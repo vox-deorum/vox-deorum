@@ -73,7 +73,7 @@ Some designs change the markup the shared reader builds for stories and the mast
 | `briefHeadingCell: true` | Wraps a brief's headline block in its own cell. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence, with percentage bars, before its text. | Pictogram Bulletin |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
-| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number on every issue, and only `edition` prints it. | Telegram Form, Coffeehouse Half-Sheet |
+| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Telegram Form, Coffeehouse Half-Sheet |
 | `storyOrder: "observed-turn"` | Puts the lead first, then stories by observation turn, with undated stories last. | Stargazer’s Almanack |
 | `frontStacks: true` | Flows the ordinary front down two stacks before crossing the gutter. | Asymmetric Grid |
 | `storyGrouping: "leaves"` | Puts the lead on its own leaf and pairs briefs on leaves with a stitch between. | Bound Palm Leaves |
