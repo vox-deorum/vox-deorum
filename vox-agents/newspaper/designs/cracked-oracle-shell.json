@@ -35,6 +35,7 @@
         "mastheadFontAssetId": "font-marcellus-400"
       }
     },
+    "rendering": { "headlineTopicMark": true },
     "assetDefinitions": [
       {
         "id": "ornament",

@@ -19,6 +19,7 @@
         "mastheadFontAssetId": "font-inter-800"
       }
     },
+    "rendering": { "storyTurn": "before-entry", "registerEntries": { "briefsOnly": true }, "mastheadImprint": "issue" },
     "layouts": [
       { "id": "incoming-cables", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "priority-cable", "variant": "breaking", "weight": { "base": 10 } },

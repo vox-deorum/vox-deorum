@@ -102,6 +102,7 @@ describe('editorial catalogue files', () => {
   it('should strip built-in design asset metadata after discovery', async () => {
     const base = await loadEditorialConfig();
     expect(base.designs.every(design => !Object.hasOwn(design, 'assetDefinitions'))).toBe(true);
+    expect(base.designs.every(design => !Object.hasOwn(design, 'rendering'))).toBe(true);
     const steamPress = base.designs.find(design => design.id === 'steam-press-broadsheet');
     expect(steamPress?.presentation.assets?.ornamentAssetId).toBe('steam-press-broadsheet.scrollwork');
   });

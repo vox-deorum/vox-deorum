@@ -30,6 +30,7 @@
         "mastheadFontAssetId": "font-cardo-700"
       }
     },
+    "rendering": { "leadCover": "side-panel" },
     "assetDefinitions": [
       {
         "id": "ferry", "kind": "image", "path": "assets/designs/brocade-picture-news/ferry.svg",

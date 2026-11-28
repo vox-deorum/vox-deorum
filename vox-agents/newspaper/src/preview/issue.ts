@@ -99,7 +99,7 @@ export function createPreviewIssue(
     publication: {
       title: masthead.title,
       motto: masthead.motto,
-      ...(design.id === "coffeehouse-half-sheet" && { editionNumber: 12 }),
+      editionNumber: 12,
       designId: design.id,
       designVersion: design.version,
       presentation: accentColor

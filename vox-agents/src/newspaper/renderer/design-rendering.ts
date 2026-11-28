@@ -1,0 +1,80 @@
+/** Browser-safe validation of rendering choices authored on built-in designs. */
+import { z } from "zod";
+import { isRecord } from "../../utils/guards.js";
+import { newspaperLayoutVariantSchema } from "../contracts/issue.js";
+import { readBuiltInDesignDocuments } from "../design-assets-source.js";
+
+/** Rendering choices a built-in design can make on top of its presentation tokens. */
+export const designRenderingSchema = z
+  .strictObject({
+    /** Mark every headline with its most specific topic. */
+    headlineTopicMark: z.literal(true).optional(),
+    /** Place the observation turn around the headline or in a dated box. */
+    storyTurn: z
+      .enum(["date-box", "docket", "before-headline", "before-entry", "after-headline"])
+      .optional(),
+    /** Give each story separate heading and account cells. */
+    registerEntries: z
+      .strictObject({
+        /** Page layouts whose stories become register entries. */
+        pageLayouts: z.array(newspaperLayoutVariantSchema).optional(),
+        /** Turn only briefs into register entries. */
+        briefsOnly: z.literal(true).optional(),
+      })
+      .optional(),
+    /** Wrap a brief's headline block in its own cell. */
+    briefHeadingCell: z.literal(true).optional(),
+    /** Show an analysis lead's evidence before its account. */
+    evidenceFirst: z.literal(true).optional(),
+    /** Give a lead story the cover image treatment. */
+    leadCover: z.enum(["image-first", "side-panel"]).optional(),
+    /** Print the issue number or the edition label in the masthead. */
+    mastheadImprint: z.enum(["issue", "edition"]).optional(),
+    /** Sort a page by the recorded observation turn. */
+    storyOrder: z.literal("observed-turn").optional(),
+    /** Split the front into two index stacks. */
+    frontStacks: z.literal(true).optional(),
+    /** Group briefs onto shared bound leaves. */
+    storyGrouping: z.literal("leaves").optional(),
+    /** Draw a decorative overlay around the publication. */
+    overlay: z.literal("cotton-cords").optional(),
+  });
+
+/** Rendering choices authored on a built-in design. */
+export type DesignRendering = z.infer<typeof designRenderingSchema>;
+
+/** Build the rendering choices declared by the built-in designs, rejecting invalid blocks. */
+export function normalizeDesignRendering(
+  documents: readonly unknown[],
+): Map<string, DesignRendering> {
+  const renderings = new Map<string, DesignRendering>();
+  for (const document of documents) {
+    if (!Array.isArray(document))
+      throw new Error("Every built-in newspaper design file must hold an array of designs.");
+    for (const design of document) {
+      if (!isRecord(design))
+        throw new Error("Every built-in newspaper design entry must be an object.");
+      const rendering = design.rendering;
+      if (rendering === undefined) continue;
+      const designId = typeof design.id === "string" && design.id.length > 0
+        ? design.id
+        : "(unknown design)";
+      const parsed = designRenderingSchema.safeParse(rendering);
+      if (!parsed.success) throw new Error(`Design "${designId}" has an invalid rendering block.`);
+      renderings.set(designId, parsed.data);
+    }
+  }
+  return renderings;
+}
+
+let renderingRegistry: ReadonlyMap<string, DesignRendering> | undefined;
+
+/** Load authored rendering choices on first use so a bad design cannot break server startup. */
+function getRenderingRegistry(): ReadonlyMap<string, DesignRendering> {
+  return renderingRegistry ??= normalizeDesignRendering(readBuiltInDesignDocuments());
+}
+
+/** Return the rendering choices authored on a design, or an empty block for an unknown id. */
+export function getDesignRendering(designId: string): DesignRendering {
+  return getRenderingRegistry().get(designId) ?? {};
+}

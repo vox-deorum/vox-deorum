@@ -14,6 +14,7 @@ import {
   newspaperDesignDefaults,
 } from "../../../src/newspaper/renderer/layout.js";
 import { getNewspaperAsset } from "../../../src/newspaper/renderer/assets.js";
+import { getDesignRendering } from "../../../src/newspaper/renderer/design-rendering.js";
 import { applyPublicationPresentation } from "./presentation.js";
 import { renderStory, applyVoteState } from "./story.js";
 import {
@@ -85,6 +86,7 @@ export function mountReader(
 ): ReaderHandle {
   const issue = parseIssueDocument(issueInput);
   const designId = issue.publication.presentation.rendererFamily;
+  const rendering = getDesignRendering(issue.publication.designId);
   const mode = options.mode ?? "reader";
   root.classList.add("vd-newspaper");
   const profile = options.profile ? parseRenderProfile(options.profile) : defaultProfile(root, designId);
@@ -113,10 +115,10 @@ export function mountReader(
     const ornament = createOrnamentImage(issue, assetBaseUrl);
     if (ornament) masthead.append(ornament);
   }
-  if (issue.publication.designId === "telegram-form") {
+  if (rendering.mastheadImprint === "issue") {
     masthead.append(createElement("span", "vd-cable-turn", `Issue ${issue.cutoff.label}`));
   }
-  if (issue.publication.designId === "coffeehouse-half-sheet") {
+  if (rendering.mastheadImprint === "edition") {
     const imprint = createElement("div", "vd-coffeehouse-imprint");
     if (issue.publication.editionNumber !== undefined)
       imprint.append(createElement("span", undefined, `No. ${issue.publication.editionNumber}`));
@@ -148,7 +150,7 @@ export function mountReader(
   publication.append(header);
 
   const pages = createElement("div", "vd-pages");
-  const boundPalmLeaves = issue.publication.designId === "bound-palm-leaves";
+  const boundPalmLeaves = rendering.storyGrouping === "leaves";
   for (const page of issue.pages) {
     const section = createElement("section", "vd-page");
     section.id = `${instancePrefix}-page-${page.id}`;
@@ -164,7 +166,7 @@ export function mountReader(
     storyList.dataset.layout = page.layout;
 
     let itemIds = page.itemIds;
-    if (issue.publication.designId === "stargazers-almanack") {
+    if (rendering.storyOrder === "observed-turn") {
       // Almanack pages read by observation date. Keep a designated lead first when the page has one.
       const undated = issue.cutoff.turn + 1;
       const byDate = (a: string, b: string) =>
@@ -175,7 +177,7 @@ export function mountReader(
     }
     const lead = page.hasLead ? itemIds[0] : undefined;
     // The ordinary Asymmetric Grid front flows down each stack before crossing the gutter.
-    const splitAsymmetricFront = issue.publication.designId === "asymmetric-grid"
+    const splitAsymmetricFront = rendering.frontStacks === true
       && page === issue.pages[0] && page.layout === "ordinary" && itemIds.length > 1;
     const leftStack = splitAsymmetricFront ? createElement("div", "vd-index-stack") : storyList;
     const rightStack = splitAsymmetricFront ? createElement("div", "vd-index-stack") : storyList;
@@ -189,7 +191,7 @@ export function mountReader(
       const story = renderStory(item, page, isLead, {
         instancePrefix,
         designId,
-        publicationDesignId: issue.publication.designId,
+        rendering,
         assetBaseUrl,
         vote: getVote(state, item.id),
       });
@@ -234,7 +236,7 @@ export function mountReader(
   root.dataset.issueId = issue.issueId;
   const presentation = applyPublicationPresentation(root, issue.publication, assetBaseUrl, instancePrefix);
   applyLayout();
-  const cottonCords = issue.publication.designId === "knotted-cord-account"
+  const cottonCords = rendering.overlay === "cotton-cords"
     ? mountCottonCords(publication, instancePrefix)
     : undefined;
 

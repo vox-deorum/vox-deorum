@@ -45,6 +45,7 @@
         "ornamentAssetId": "winged-sun-papyrus.ornament"
       }
     },
+    "rendering": { "headlineTopicMark": true },
     "assetDefinitions": [
       {
         "id": "ornament",

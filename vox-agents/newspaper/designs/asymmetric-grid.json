@@ -25,6 +25,7 @@
         "headingFontAssetId": "font-inter-800"
       }
     },
+    "rendering": { "frontStacks": true },
     "layouts": [
       { "id": "news-index", "variant": "ordinary", "weight": { "base": 12 } },
       { "id": "special-edition", "variant": "breaking", "weight": { "base": 7 } },

@@ -19,6 +19,7 @@
         "headingFontAssetId": "font-inter-800"
       }
     },
+    "rendering": { "evidenceFirst": true },
     "layouts": [
       { "id": "field-report", "variant": "ordinary", "weight": { "base": 8 } },
       { "id": "special-report", "variant": "breaking", "weight": { "base": 6 } },

@@ -27,6 +27,7 @@
         "headingFontAssetId": "font-cinzel-700"
       }
     },
+    "rendering": { "headlineTopicMark": true },
     "layouts": [
       {
         "id": "account",

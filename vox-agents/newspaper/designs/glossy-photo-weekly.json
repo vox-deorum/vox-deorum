@@ -25,6 +25,7 @@
         "headingFontAssetId": "font-inter-800"
       }
     },
+    "rendering": { "leadCover": "image-first" },
     "layouts": [
       { "id": "picture-weekly", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "special-edition", "variant": "breaking", "weight": { "base": 10 } },

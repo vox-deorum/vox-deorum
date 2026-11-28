@@ -26,6 +26,7 @@
         "mastheadFontAssetId": "font-literata-700"
       }
     },
+    "rendering": { "headlineTopicMark": true, "overlay": "cotton-cords" },
     "layouts": [
       { "id": "hanging-records", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "principal-record", "variant": "breaking", "weight": { "base": 10 } },

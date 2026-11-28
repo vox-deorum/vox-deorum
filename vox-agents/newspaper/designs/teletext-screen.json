@@ -19,6 +19,7 @@
         "headingFontAssetId": "font-inter-800"
       }
     },
+    "rendering": { "storyTurn": "after-headline", "briefHeadingCell": true },
     "layouts": [
       { "id": "news-index", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "newsflash", "variant": "breaking", "weight": { "base": 10 } },

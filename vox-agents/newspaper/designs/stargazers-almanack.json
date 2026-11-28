@@ -17,6 +17,7 @@
       },
       "assets": { "ornamentAssetId": "stargazers-almanack.ephemeris" }
     },
+    "rendering": { "storyTurn": "date-box", "storyOrder": "observed-turn" },
     "assetDefinitions": [
       {
         "id": "ephemeris", "kind": "ornament", "path": "assets/designs/stargazers-almanack/ephemeris.svg",

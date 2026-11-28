@@ -19,6 +19,7 @@
       },
       "assets": {}
     },
+    "rendering": { "mastheadImprint": "edition" },
     "layouts": [
       { "id": "essay", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "postscript", "variant": "breaking", "weight": { "base": 10 } },

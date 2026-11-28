@@ -37,6 +37,7 @@
       },
       "assets": {}
     },
+    "rendering": { "storyTurn": "before-headline", "registerEntries": { "pageLayouts": ["ordinary"] } },
     "layouts": [
       {
         "id": "folio",

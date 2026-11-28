@@ -34,6 +34,7 @@
         "mastheadFontAssetId": "font-libre-caslon-400"
       }
     },
+    "rendering": { "headlineTopicMark": true, "storyGrouping": "leaves" },
     "layouts": [
       { "id": "bound-leaves", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "opening-leaf", "variant": "breaking", "weight": { "base": 10 } },

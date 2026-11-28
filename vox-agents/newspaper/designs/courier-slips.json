@@ -37,6 +37,7 @@
         "mastheadFontAssetId": "font-cormorant-garamond-italic-600"
       }
     },
+    "rendering": { "storyTurn": "docket" },
     "layouts": [
       { "id": "dispatches", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "urgent-letter", "variant": "breaking", "weight": { "base": 10 } },

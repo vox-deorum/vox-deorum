@@ -229,7 +229,7 @@ export async function loadEditorialConfig(directory?: string): Promise<Editorial
     if (name === 'designs' && Array.isArray(custom))
       custom = custom.map((design) => withoutDesignFields(design, ['label']));
     const settings = name === 'designs' && Array.isArray(base)
-      ? base.map((design) => withoutDesignFields(design, ['assetDefinitions', 'label']))
+      ? base.map((design) => withoutDesignFields(design, ['assetDefinitions', 'label', 'rendering']))
       : base;
     const merged = overlay(settings, custom);
     // Ordinary files always exist, but a civic vocabulary file is optional in both layers.

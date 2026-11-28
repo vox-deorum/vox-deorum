@@ -25,6 +25,7 @@ import type { FilledPage } from '../selection/fill.js';
 import { pageComplete, planPage } from './page-plan.js';
 import { resolveMasthead, resolvePrintableTermText, termTextSources } from './masthead.js';
 import type { MastheadRuleSelection } from './masthead-rules.js';
+import { getDesignRendering } from '../../renderer/design-rendering.js';
 
 /** Render authored placeholders as text or links, marking names for the reader. */
 export function renderAuthoredText(
@@ -320,7 +321,8 @@ export async function presentIssue(input: {
       cutoff: { turn: input.turn, label: `Turn ${input.turn}` },
       publication: {
         title: masthead.title,
-        ...(design.id === 'coffeehouse-half-sheet' ? { editionNumber: state.issues.length + 1 } : {}),
+        // Only a design that prints an edition imprint records the edition number.
+        ...(getDesignRendering(design.id).mastheadImprint === 'edition' ? { editionNumber: state.issues.length + 1 } : {}),
         ...(masthead.motto === undefined ? {} : { motto: masthead.motto }),
         designId: design.id,
         designVersion: design.version,
