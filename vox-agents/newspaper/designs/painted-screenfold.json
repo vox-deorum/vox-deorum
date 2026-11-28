@@ -1,7 +1,7 @@
 [
   {
     "id": "painted-screenfold",
-    "version": "1",
+    "version": "2",
     "label": "Painted Screenfold",
     "title": "The Painted Annals",
     "civilizationTitles": {
@@ -22,15 +22,16 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#eee2c8",
-        "inkColor": "#29241f",
-        "accentColor": "#923e32",
-        "bodyFontAssetId": "font-literata-400",
-        "headingFontAssetId": "font-literata-700",
-        "mastheadFontAssetId": "font-marcellus-400"
+        "paperColor": "#eee3ca",
+        "inkColor": "#251b14",
+        "accentColor": "#913a2a",
+        "bodyFontAssetId": "font-libre-caslon-400",
+        "headingFontAssetId": "font-cardo-700",
+        "mastheadFontAssetId": "font-cardo-700"
       },
       "assets": {}
     },
+    "rendering": { "headlineTopicMark": true },
     "layouts": [
       {
         "id": "folio",

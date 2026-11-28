@@ -29,8 +29,8 @@ For a layout review, capture at 360, 1000, and 1200 pixels in separate folders. 
 ### Redesign an existing template
 
 1. **Pair the baseline with historical references.** Give GPT-6-Luna the design ID, the ordinary edition screenshot, and the source under [Families and designs](#families-and-designs). Ask it to download authentic examples beside the screenshot and verify that each image opens. For a set of three, look for different clues: the material close up, the way an open artifact groups entries, and how its makers used pigment or ornament. Record each source URL, credit, license, and what to look for.
-2. **Ask Claude Code for a study.** Use Opus and give it the baseline, the reference images (viewable copies if large), and one output path beside them. Ask it to look at how the artifact was made, how it grouped entries, and where it used ornament. Let it choose the composition. The study should be a single offline HTML file with its styles and artwork inline. Keep the ordinary edition's copy and controls for comparison. Pair whole stories on wide paper and stack them in order at 360 px. Include the full set of news icons in the assignment, with a little swatch sheet for the categories missing from the sample stories. See the [example study brief](#example-study-brief).
-3. **Open the study at wide and narrow widths.** Check whether the historical cues come through, the first story starts near the top, and the text and controls read clearly. Check a text-only issue even if the study includes sample engravings or illustrations. Share the HTML study for feedback before changing the template.
+2. **Ask Claude Code Opus for each study and revision.** Give it the baseline, the reference images, and one output path. Ask it to look at how the artifact was made, how it grouped entries, where it used ornament, and how it used type. Let it choose the composition. Use one offline HTML file with inline styles and artwork. Keep the ordinary edition's copy and controls for comparison. Pair whole stories on wide paper and stack them in order at 360 px. Include an icon swatch only if the format calls for headline marks. See the [example study brief](#example-study-brief).
+3. **Open the study at wide and narrow widths.** Check whether the historical cues come through, the first story starts near the top, and the text and controls read clearly. Check a text-only issue even if the study includes sample engravings or illustrations. Share the HTML for feedback before changing the template. Whenever you share a study or an updated design, include direct links to its historical references.
 4. **Have Codex port the approved study and compare the screenshots.** Reuse the reader's existing structure and controls where possible. Capture the ordinary, breaking, and analysis layouts before and after the change at 1200 px for game width and 360 px for narrow reading. Use separate output folders. If the shared sample stories pull the design out of period, also look at an issue with period copy and a civilization masthead.
 5. **Record the direction and why it works.** Add historical sources, decisions, and proposed changes to [Design decisions](#design-decisions). Put lessons that apply across templates in [Design guidelines](#design-guidelines). Leave local studies, screenshots, and generated files out of the guide.
 
@@ -53,13 +53,13 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 
 **Space and legibility.** Minimize the blank space above the masthead and keep the masthead short so the stories start sooner. Let ornament do double duty as a border or a divider. Keep story text conspicuous: use dark ink and lighten any watermark or texture that competes with it. Check narrow widths before shrinking body text to save space.
 
-**Type.** Compare fonts on the same copy and surface. Look at the shape and weight of the headlines, how much copy fits in each line, and whether links and numbers still stand out. Use the artifact's writing as a reference for stroke and rhythm. Where the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
+**Type.** Follow how the source uses lettering at each level: a masthead, a report heading, an issue line, and running copy can have very different proportions, cases, and weights. Compare fonts on the same copy and surface. Look at how much fits in a line and whether links and numbers still stand out. Where the source uses another script and the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
 
 **Ornament.** Start with how the artifact groups writing, pictures, and divisions. Give the features that identify it enough room in parts of the page every issue renders, such as tabs, side margins, rules, and the foot. Preview the issue without story illustrations so missing art cannot take the design with it. Then hide the English temporarily and check whether the remaining composition still suggests that particular artifact at wide and narrow widths.
 
 **Controls.** Make tabs and vote marks look like part of the artifact. For example, on bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. Keep the shapes easy to read and leave room to click around the marks.
 
-**News type icons.** Draw a separate SVG for each category in the template's own visual style, with shapes that stay distinct at reading size. Add `headlineTopicMark: true` to the design's `rendering` block; the reader then picks one icon for the headline in every layout from the story tags. The priority is military, congress, science, religion, culture, trade, economy, cities, domestic, international, then politics. For example, a story tagged both `trade` and `international` uses the trade mark. The older `foreign` tag counts as international. Try mixed and untagged stories, and give each topic icon an accessible label.
+**News type icons.** Use headline marks when they fit the source's visual language. Leave them out of formats that distinguish reports through type and rules alone, such as the Steam-Press Broadsheet. If the design calls for marks, draw a separate SVG for each category, with silhouettes that stay distinct at reading size. Add `headlineTopicMark: true` to the design's `rendering` block. The reader chooses the first matching tag in this order: military, congress, science, religion, culture, trade, economy, cities, domestic, international, politics. The older `foreign` tag counts as international. Check mixed and untagged stories and give each mark an accessible label.
 
 ## Rendering options
 
@@ -67,7 +67,7 @@ Some designs change the markup the shared reader builds for stories and the mast
 
 | Option | What it does | Stock designs |
 | --- | --- | --- |
-| `headlineTopicMark: true` | Puts a topic icon before each headline, chosen from the story tags. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Bound Palm Leaves, Knotted Cord Account |
+| `headlineTopicMark: true` | Puts a topic icon before each headline, chosen from the story tags. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account |
 | `storyTurn` | Chooses where the observation turn appears: a dated field at the top of the story (`date-box`), a margin docket (`docket`), before the headline (`before-headline`), at the start of the story (`before-entry`), or after the headline (`after-headline`). | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Telegram Form, Teletext Screen |
 | `registerEntries` | Splits a story into a heading cell and an account cell; `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | Quayside Ledger (ordinary pages), Telegram Form (briefs) |
 | `briefHeadingCell: true` | Wraps a brief's headline block in its own cell. | Teletext Screen |
@@ -95,7 +95,7 @@ A renderer family supplies the shared structure. A design can give it a distinct
 | Winged-Sun Papyrus (`winged-sun-papyrus`) | `folio` | Stacked painted registers for North African civs. [Nakht’s chapel](https://www.metmuseum.org/art/collection/search/548438): lotus friezes, painted columns, and a winged sun over a pale plaster wash. |
 | Scented Court Letters (`scented-court-letters`) | `folio` | Letters on dyed paper. [Gen’ei poetry manuscript](https://emuseum.nich.go.jp/detail?content_base_id=100171&content_part_id=000&langId=en): violet dye, washi fibers, and a folded slip at the foot. |
 | Bound Palm Leaves (`bound-palm-leaves`) | `folio` | Bound leaves for India, Siam, and Indonesia. [Bengal palm leaf folio](https://www.metmuseum.org/art/collection/search/74850): a painted cover, worn leaf edges, and central binding holes. |
-| Painted Screenfold (`painted-screenfold`) | `folio` | Accordion panels for The Maya and The Aztecs. [Dresden Maya Codex](https://www.slub-dresden.de/en/explore/manuscripts/the-dresden-maya-codex/content): fold marks and red ruling, repeated in the breaking and analysis bands. |
+| Painted Screenfold (`painted-screenfold`) | `folio` | Accordion panels for The Maya and The Aztecs. [Dresden Maya Codex](https://www.slub-dresden.de/en/explore/manuscripts/the-dresden-maya-codex/content): red registers and brush signs in both margins. |
 | Knotted Cord Account (`knotted-cord-account`) | `folio` | Reports hanging from a shared cord, for South American civs. [Inka khipu](https://dma.org/art/collection/object/5328374): hanging strands divide wide reports and mark the start of narrow ones. |
 | Winter Count Hide (`winter-count-hide`) | `folio` | Painted hide for North American and steppe civs. [Lone Dog’s winter count](https://centerofthewest.org/2015/12/05/treasures-lone-dogs-winter-count/): a spiral of yearly pictographs, bordered with bead rows after [Haudenosaunee wampum](https://www.onondaganation.org/culture/wampum). |
 | Stamped Bark Cloth (`stamped-bark-cloth`) | `folio` | Stamped bands for Southeast Asian and Pacific civs. [Tongan ngatu](https://collections.tepapa.govt.nz/object/83325): beaten bark and stamped triangles, with a [Marshallese rebbelib stick chart](https://www.metmuseum.org/art/collection/search/311297) for the ornaments. |
@@ -210,8 +210,9 @@ The template takes the painted rosettes, red ruling, and worn edges of the [Met'
 | [Codex Borgia, page 54](https://digi.vatlib.it/view/MSS_Borg.mess.1), pre-Columbian | Narrow red paths and dotted cells separating blocks of yellow, red, and black paint. | Unknown artist, 1898 facsimile via FAMSI. [Public Domain Mark 1.0](https://commons.wikimedia.org/wiki/File:Codex_Borgia_page_54.jpg) |
 | [Tonindeye (Zouche-Nuttall) Codex](https://commons.wikimedia.org/wiki/File:Codex_Zouche-Nuttall_01.jpg), Postclassic Mixtec, open | How the folds carry painted panels around a bend. | Michel wal's British Museum photograph, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 
-- The template uses accordion panels with fold marks and red ruling, repeated in the breaking and analysis bands.
-- Proposed direction: paint the page frame so it carries the design on a text-only issue. Give the tabs painted cells with a vermilion active state. Use paired brush signs in the left margin, looser groups in the right, and a full-width painted register at the foot. Follow the Dresden Codex's red ruling and black contours, with touches of ochre on pale paper. Keep the signs invented. At phone width, show fewer signs per row so the text keeps its room.
+- Brush signs and red ruling carry the design on text-only issues. The left margin groups signs in dense clusters, while the right mixes open spacing, upright counts, and ochre forms. The two margins crop inward at phone width to keep the outer marks legible and give the text room.
+- A short masthead shares the top with painted tabs when it fits. The browser fills the active tab in vermilion. Irregular red rules and a narrow fold separate news registers; the bottom has no decorative band.
+- The headline icons and margin signs are original drawings. The marks suggest Dresden's brushwork without assigning meanings to historical glyphs.
 
 ### Knotted Cord Account
 
@@ -232,12 +233,12 @@ These Library of Congress Prints and Photographs Division scans, which have no k
 
 | Source | What to look at |
 | --- | --- |
-| [*The Illustrated London News*, first issue, 14 May 1842](https://www.loc.gov/pictures/item/95514551/) | An illustrated masthead, a single issue line, and three tightly ruled columns. |
+| [*The Illustrated London News*, first issue, 14 May 1842](https://www.loc.gov/pictures/item/95514551/) | Arched Roman display capitals, a single issue line, and modest report headings over tightly ruled columns. |
 | [*Frank Leslie's Illustrated Newspaper*, 19 November 1859](https://www.loc.gov/item/2007683549/) | A main engraving with type set close around it. The portrait follows Martin M. Lawrence's photograph. |
-| [*How Illustrated Newspapers Are Made*, 2 August 1856](https://www.loc.gov/resource/cph.3c21643/) | Hatched shadows and small cuts inserted within columns. |
+| [*How Illustrated Newspapers Are Made*, 2 August 1856](https://www.loc.gov/pictures/item/98510934/) | Hatched shadows and small cuts inserted within columns. |
 
-- Proposed direction: draw a low waterfront engraving behind the masthead and place the turn and section controls on one ruled issue line. Let that engraving, dense type, and the column rules establish the letterpress character on text-only issues.
-- Give the lead more width than the neighbouring story. When article art is available, use an ink engraving close to the copy and keep each story in one continuous column.
+- Proposed direction: use a small arched line of Roman capitals over wide, hatched display capitals. Make report headings much smaller and set compact, justified serif copy under them. Put the turn and section controls in one ruled issue line when they fit. The type and the rules carry the design without category icons.
+- Give the lead more width than the neighbouring story. When an engraving is available, set it close to the copy and keep each story in one continuous column. The same layout must work with the engraving absent.
 
 ## Rendering constraints
 

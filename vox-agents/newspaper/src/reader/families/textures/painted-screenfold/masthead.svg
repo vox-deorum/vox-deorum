@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 33">
+  <defs>
+<symbol id="g1" viewBox="0 0 34 30"><g fill="#ece2c8" stroke="#1d1612" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M4 6Q4 2.5 8 2.5H26Q31.5 2.5 31.5 8V22Q31.5 27.5 26 27.5H8.5Q3 27.5 3 22Z"/>
+    <path stroke-width="1.6" d="M8 7.5H22Q26 7.5 26 11.4Q26 15 22 15H8.6Q6.5 15 6.5 11.3Q6.5 7.5 8 7.5Z"/>
+    <circle cx="16" cy="11.3" r="2.4" fill="#1d1612" stroke="none"/>
+    <path fill="#1d1612" d="M6 19.5Q17 16 28 19.5Q27 24.5 17 24.5Q7 24.5 6 19.5Z"/>
+    <g fill="#ece2c8" stroke="none"><circle cx="12" cy="21.2" r="1"/><circle cx="17" cy="21.6" r="1"/><circle cx="22" cy="21.2" r="1"/></g>
+  </g></symbol>
+<symbol id="g9" viewBox="0 0 34 30"><g fill="#ece2c8" stroke="#1d1612" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M3 9Q3 3 9 3Q14 1.6 20 3H26Q31 3.4 31 9V21Q31.4 27.5 25 27.5H9Q2.6 27.5 3 21Z"/>
+    <path fill="#b4432a" stroke-width="1.7" d="M9 9.4Q9 7 11.4 7H23Q25.6 7 25.6 9.6V19.4Q25.6 22.2 23 22.2H11.2Q8.6 22.2 8.6 19.4Z"/>
+    <circle cx="17.1" cy="14.6" r="3" fill="#efe1c2" stroke-width="1.4"/>
+    <circle cx="17.1" cy="14.6" r="1" fill="#1d1612" stroke="none"/>
+    <path fill="none" stroke-width="1.4" d="M7 25H13M21 25H27"/>
+  </g></symbol>
+  </defs>
+  <use href="#g9" x="0" y="1" width="33" height="29" transform="rotate(-3 16.5 15.5)"/>
+    <use href="#g1" x="35" y="3" width="33" height="29" transform="rotate(3 51.5 17.5)"/>
+</svg>
