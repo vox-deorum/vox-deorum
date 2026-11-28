@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 150" style="color:#4e8a63">
+<defs><symbol id="frond" viewBox="0 0 32 12">
+    <path d="M0 6C8-1 22 0 30 5C22 10 8 12 0 6Z" fill="#4e8a63" stroke="#1d2a1c" stroke-width=".6"/>
+    <path d="M1 6C10 4.6 20 4.6 29 5M8 5.2l3-3M8 5.4l3 3M14 5l3-3M14 5.1l3 3M20 4.9l2.6-2.4M20 5l2.6 2.6" fill="none" stroke="#efe1b9" stroke-width=".7" stroke-linecap="round"/>
+    <circle cx="29.4" cy="5" r="1.8" fill="#e8b84e" stroke="#3a1608" stroke-width=".5"/>
+  </symbol><symbol id="tree" viewBox="0 0 80 120">
+    <path d="M24 119Q40 108 56 119Z" fill="#4e8a63" stroke="#1d2a1c" stroke-width=".6"/>
+    <use href="#frond" width="32" height="12" transform="translate(40 104) rotate(-8) scale(1.1) translate(0 -6)"/>
+    <use href="#frond" width="32" height="12" transform="translate(40 104) scale(-1 1) rotate(-8) scale(1.1) translate(0 -6)"/>
+    <use href="#frond" width="32" height="12" transform="translate(40 84) rotate(-16) translate(0 -6)"/>
+    <use href="#frond" width="32" height="12" transform="translate(40 84) scale(-1 1) rotate(-16) translate(0 -6)"/>
+    <use href="#frond" width="32" height="12" transform="translate(40 62) rotate(-4) scale(.95) translate(0 -6)"/>
+    <use href="#frond" width="32" height="12" transform="translate(40 62) scale(-1 1) rotate(-4) scale(.95) translate(0 -6)"/>
+    <use href="#frond" width="32" height="12" transform="translate(40 40) rotate(-22) scale(.85) translate(0 -6)"/>
+    <use href="#frond" width="32" height="12" transform="translate(40 40) scale(-1 1) rotate(-22) scale(.85) translate(0 -6)"/>
+    <use href="#frond" width="32" height="12" transform="translate(40 22) rotate(-32) scale(.62) translate(0 -6)"/>
+    <use href="#frond" width="32" height="12" transform="translate(40 22) scale(-1 1) rotate(-32) scale(.62) translate(0 -6)"/>
+    <path d="M40 119C39 100 41 80 40 60C39.4 40 40.4 24 40 12" fill="none" stroke="#3a1608" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M40 119C39 100 41 80 40 60C39.4 40 40.4 24 40 12" fill="none" stroke="#efe1b9" stroke-width="1" stroke-linecap="round"/>
+    <path d="M40 2C44 6 44 11 40 14C36 11 36 6 40 2Z" fill="#e8b84e" stroke="#3a1608" stroke-width=".6"/>
+  </symbol><symbol id="roundel-hole" viewBox="0 0 32 32">
+    <circle cx="16" cy="16" r="15" fill="#e3b552" stroke="#3a1608" stroke-width="1.2"/>
+    <circle cx="16" cy="16" r="11.4" fill="none" stroke="currentColor" stroke-width="2.2"/>
+    <g fill="#3a1608">
+      <circle cx="29.3" cy="16" r=".8"/><circle cx="25.4" cy="25.4" r=".8"/><circle cx="16" cy="29.3" r=".8"/><circle cx="6.6" cy="25.4" r=".8"/>
+      <circle cx="2.7" cy="16" r=".8"/><circle cx="6.6" cy="6.6" r=".8"/><circle cx="16" cy="2.7" r=".8"/><circle cx="25.4" cy="6.6" r=".8"/>
+    </g>
+    <circle cx="16" cy="16" r="8.6" fill="#efe1b9" stroke="#3a1608" stroke-width=".8"/>
+  </symbol></defs>
+              <use href="#tree" x="0" y="15" width="80" height="120"/>
+              <use href="#roundel-hole" x="24" y="59" width="32" height="32"/>
+            
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 126 36">
+<defs><symbol id="roundel" viewBox="0 0 36 36">
+    <circle cx="18" cy="18" r="17" fill="#dcab48" stroke="#2a1206" stroke-width="1.2"/>
+    <circle cx="18" cy="18" r="13" fill="currentColor" stroke="#2a1206" stroke-width=".8"/>
+    <g fill="#efe1b9" stroke="#2a1206" stroke-width=".4">
+      <path d="M18 17.5C16.6 14 16.8 9.6 18 7.4C19.4 9.6 19.4 14 18 17.5Z"/>
+      <path d="M18 17.5C16.6 14 16.8 9.6 18 7.4C19.4 9.6 19.4 14 18 17.5Z" transform="rotate(45 18 18)"/>
+      <path d="M18 17.5C16.6 14 16.8 9.6 18 7.4C19.4 9.6 19.4 14 18 17.5Z" transform="rotate(90 18 18)"/>
+      <path d="M18 17.5C16.6 14 16.8 9.6 18 7.4C19.4 9.6 19.4 14 18 17.5Z" transform="rotate(135 18 18)"/>
+      <path d="M18 17.5C16.6 14 16.8 9.6 18 7.4C19.4 9.6 19.4 14 18 17.5Z" transform="rotate(180 18 18)"/>
+      <path d="M18 17.5C16.6 14 16.8 9.6 18 7.4C19.4 9.6 19.4 14 18 17.5Z" transform="rotate(225 18 18)"/>
+      <path d="M18 17.5C16.6 14 16.8 9.6 18 7.4C19.4 9.6 19.4 14 18 17.5Z" transform="rotate(270 18 18)"/>
+      <path d="M18 17.5C16.6 14 16.8 9.6 18 7.4C19.4 9.6 19.4 14 18 17.5Z" transform="rotate(315 18 18)"/>
+    </g>
+    <circle cx="18" cy="18" r="2.4" fill="#dcab48" stroke="#2a1206" stroke-width=".5"/>
+  </symbol></defs>
+          <use href="#roundel" x="0" y="0" width="36" height="36" style="color:#4e8a63"/>
+          <path d="M41.5 9C43.6 13 43.6 17.5 41.5 20C39.4 17.5 39.4 13 41.5 9Z" fill="#efe1b9" stroke="#2a1206" stroke-width=".5"/>
+          <use href="#roundel" x="47" y="2" width="32" height="32" style="color:#3a5687"/>
+          <path d="M84.5 16C86.6 20 86.6 24.5 84.5 27C82.4 24.5 82.4 20 84.5 16Z" fill="#efe1b9" stroke="#2a1206" stroke-width=".5"/>
+          <use href="#roundel" x="90" y="0" width="36" height="36" style="color:#6e1f10"/>
+          <!-- paint losses -->
+          <path d="M112 0C114 3 118 2 120 5C122 8 119 11 122 13C124 14 126 12 126 12V0Z" fill="#4a2c17"/>
+          <path d="M58 31c2-1.6 4.6-1 6 .8-2 1.8-4.2 2-6-.8Z" fill="#dccca4"/>
+        
+</svg>

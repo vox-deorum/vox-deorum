@@ -92,30 +92,33 @@
     "variants": [
       {
         "id": "defensive-pact-signed-report",
-        "headline": "We sign a defensive pact with {{ally}}",
+        "headline": "Mutual defense agreement reached with {{ally}}",
         "body": [
-          "The defensive pact with {{ally}} is signed, and the crier had the news before the ink was dry. Under its terms, an attack on either country brings both to the field. The promise is simple to state and heavy to keep."
-        ]
+          "A new defensive pact between {{terms.civilization}} and {{ally}} was signed today. The two nations will now provide military support to each other in the event of an external invasion. Observers suggest the move will create a stronger deterrent against potential enemies."
+        ],
+        "settled": true
       },
       {
         "id": "defensive-pact-signed-notice",
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "Hear it! We stand with {{ally}}",
+        "headline": "A Shield for the Nation",
         "body": [
-          "Hear it, {{terms.civic.people}}! The pact with {{ally}} is sealed, and the seal is still warm. Strike at them and you strike at us; that is the whole of it. Carry that word to every gate and every well!"
-        ]
+          "Hear me, {{terms.civic.people}}! We have signed a pact with {{ally}}! Any who attack us attack them! {{ally}} is our shield!"
+        ],
+        "settled": true
       },
       {
         "id": "defensive-pact-signed-editorial",
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "A pact for the {{terms.civic.government}}, a question for the street",
+        "headline": "Blood Brothers with {{ally}}!",
         "body": [
-          "Our {{terms.civic.government}} has promised that our soldiers will answer for {{ally}}. The clerks who signed it will not be the ones who march. Before the first recruit is called, read the terms where he drills, so he knows whose quarrel he is buying with his own blood."
-        ]
+          "At last, we are not alone! A defensive pact with {{ally}} means any who strike us will face two armies. Does this finally mean the {{terms.civic.people}} can sleep without fear? Let us hope the {{terms.civic.government}} uses this alliance for peace, and not as an excuse to drag us into someone else's quarrel!"
+        ],
+        "settled": true
       },
       {
         "id": "defensive-pact-signed-gazette",
@@ -140,8 +143,9 @@
         "id": "denounced-by-major-report",
         "headline": "{{civilization}} denounces our nation",
         "body": [
-          "{{civilization}} has denounced us in public, and the declaration was read on the steps of the foreign ministry this morning. No treaty was torn up to mark the occasion, and no envoy was called home. What has been spent is the courtesy that made quiet dealings possible."
-        ]
+          "The government of {{civilization}} has formally denounced {{terms.civilization}}, citing reasons for the break in diplomatic goodwill. The denouncement has been noted by other world powers. The {{terms.civic.government}} has not yet issued a formal response to the claims."
+        ],
+        "settled": true
       },
       {
         "id": "denounced-by-major-anecdote",
@@ -182,10 +186,11 @@
         "weight": {
           "base": 3
         },
-        "headline": "Our envoy in {{civilization}}, where we stand denounced",
+        "headline": "Diplomatic Rift with {{civilization}}",
         "body": [
-          "{{civilization}} has denounced us, and our envoy is at that court now. The words are on the record, and the envoy will report what follows."
-        ]
+          "The government of {{civilization}} has formally denounced our nation. While no military action has followed, the announcement has put {{terms.civic.people}} on edge regarding the future of trade and diplomatic cooperation."
+        ],
+        "settled": true
       }
     ]
   },
@@ -197,10 +202,11 @@
     "variants": [
       {
         "id": "first-contact-report",
-        "headline": "First contact with {{stranger}}",
+        "headline": "Contact established with {{stranger}}",
         "body": [
-          "Our envoys have met the people of {{stranger}} for the first time, and both sides now know each other by name. The meeting was formal, and the account of it fills several pages. Whatever comes next, it will begin with a conversation rather than a guess."
-        ]
+          "On {{turn}}, agents of {{terms.civilization}} made first contact with the people of {{stranger}} near {{city}}. The meeting was peaceful and provided the first opportunity for the two nations to exchange information. Diplomatic channels are now open for further communication."
+        ],
+        "settled": true
       },
       {
         "id": "first-contact-anecdote",
@@ -227,10 +233,11 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "We just met {{stranger}}",
+        "headline": "Alert: New Contact",
         "body": [
-          "First contact with {{stranger}}, confirmed this week. Names exchanged, gifts logged, no trouble. More when the envoys file their report."
-        ]
+          "{{stranger}} has entered our sphere of awareness. Initial meeting occurred at {{city}}. See the diplomatic feed for more."
+        ],
+        "settled": true
       },
       {
         "id": "first-contact-mapmaker-letter",
@@ -253,10 +260,11 @@
     "variants": [
       {
         "id": "foreign-defensive-pact-report",
-        "headline": "{{first}} and {{second}} sign a defensive pact",
+        "headline": "Defensive pact signed between {{first}} and {{second}}",
         "body": [
-          "By noon the exchange clerks were repeating it: {{first}} and {{second}} have signed a defensive pact. A broker read the notice twice, then raised his rate for anyone carrying goods between the two. A quarrel with one of them now has a second name attached."
-        ]
+          "{{first}} and {{second}} have officially formed a defensive pact. The agreement ensures that any aggression against one will be met with the combined forces of both. The pact was announced today by representatives of both governments."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-defensive-pact-analysis",

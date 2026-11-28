@@ -147,6 +147,7 @@ export function mountReader(
   publication.append(header);
 
   const pages = createElement("div", "vd-pages");
+  const boundPalmLeaves = issue.publication.designId === "bound-palm-leaves";
   for (const page of issue.pages) {
     const section = createElement("section", "vd-page");
     section.id = `${instancePrefix}-page-${page.id}`;
@@ -179,19 +180,35 @@ export function mountReader(
     const rightStack = splitAsymmetricFront ? createElement("div", "vd-index-stack") : storyList;
     if (splitAsymmetricFront) storyList.append(leftStack, rightStack);
     const leftCount = Math.floor(itemIds.length / 2);
+    let leaf: HTMLElement | undefined;
     itemIds.forEach((itemId, index) => {
       const item = itemById.get(itemId);
       if (!item) return;
-      const stack = index < leftCount ? leftStack : rightStack;
-      stack.append(
-        renderStory(item, page, itemId === lead, {
-          instancePrefix,
-          designId,
-          publicationDesignId: issue.publication.designId,
-          assetBaseUrl,
-          vote: getVote(state, item.id),
-        }),
-      );
+      const isLead = itemId === lead;
+      const story = renderStory(item, page, isLead, {
+        instancePrefix,
+        designId,
+        publicationDesignId: issue.publication.designId,
+        assetBaseUrl,
+        vote: getVote(state, item.id),
+      });
+      if (!boundPalmLeaves) {
+        (index < leftCount ? leftStack : rightStack).append(story);
+      } else if (leaf && !isLead) {
+        leaf.append(story);
+        leaf = undefined;
+      } else {
+        // The lead gets its own leaf. On a brief leaf the stitch sits between the two stories.
+        const newLeaf = createElement("div", isLead ? "vd-palm-leaf vd-palm-leaf--lead" : "vd-palm-leaf");
+        newLeaf.append(story);
+        storyList.append(newLeaf);
+        if (!isLead) {
+          const stitch = createElement("div", "vd-palm-stitch");
+          stitch.setAttribute("aria-hidden", "true");
+          newLeaf.append(stitch);
+          leaf = newLeaf;
+        }
+      }
     });
 
     content.append(storyList);

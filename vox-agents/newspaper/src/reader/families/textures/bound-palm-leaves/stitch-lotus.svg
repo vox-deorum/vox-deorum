@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 34" style="color:#4e8a63">
+<defs><symbol id="lotus" viewBox="0 0 36 24">
+    <g fill="#efe1b9" stroke="#3a1608" stroke-width=".6" stroke-linejoin="round">
+      <path d="M18 22C11 22 4 20 1 16C7 15 13 17 18 22Z"/>
+      <path d="M18 22C25 22 32 20 35 16C29 15 23 17 18 22Z"/>
+      <path d="M18 22C11 20 6 15 4 9C11 10 16 15 18 22Z"/>
+      <path d="M18 22C25 20 30 15 32 9C25 10 20 15 18 22Z"/>
+      <path d="M18 22C14 15 14 8 18 2C22 8 22 15 18 22Z" fill="#e9b9a0"/>
+    </g>
+    <path d="M6 23H30" stroke="#e3b552" stroke-width="1.2"/>
+  </symbol><symbol id="roundel-hole" viewBox="0 0 32 32">
+    <circle cx="16" cy="16" r="15" fill="#e3b552" stroke="#3a1608" stroke-width="1.2"/>
+    <circle cx="16" cy="16" r="11.4" fill="none" stroke="currentColor" stroke-width="2.2"/>
+    <g fill="#3a1608">
+      <circle cx="29.3" cy="16" r=".8"/><circle cx="25.4" cy="25.4" r=".8"/><circle cx="16" cy="29.3" r=".8"/><circle cx="6.6" cy="25.4" r=".8"/>
+      <circle cx="2.7" cy="16" r=".8"/><circle cx="6.6" cy="6.6" r=".8"/><circle cx="16" cy="2.7" r=".8"/><circle cx="25.4" cy="6.6" r=".8"/>
+    </g>
+    <circle cx="16" cy="16" r="8.6" fill="#efe1b9" stroke="#3a1608" stroke-width=".8"/>
+  </symbol></defs>
+              <use href="#lotus" x="47.8" y="6" width="32.4" height="21.6"/>
+              <use href="#lotus" x="103.8" y="6" width="32.4" height="21.6"/>
+              <use href="#lotus" x="223.8" y="6" width="32.4" height="21.6"/>
+              <use href="#lotus" x="279.8" y="6" width="32.4" height="21.6"/>
+              <g fill="#efe1b9"><circle cx="36" cy="17" r="1.3"/><circle cx="92" cy="12" r="1.3"/><circle cx="150" cy="17" r="1.3"/><circle cx="210" cy="17" r="1.3"/><circle cx="268" cy="12" r="1.3"/><circle cx="324" cy="17" r="1.3"/></g>
+              <use href="#roundel-hole" x="165" y="2" width="30" height="30"/>
+            
+</svg>

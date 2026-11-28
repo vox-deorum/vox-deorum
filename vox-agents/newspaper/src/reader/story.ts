@@ -97,6 +97,7 @@ export function renderStory(
     || publicationDesignId === "cracked-oracle-shell"
     || publicationDesignId === "cuneiform-tablet"
     || publicationDesignId === "forum-bronze"
+    || publicationDesignId === "bound-palm-leaves"
   ) {
     heading.append(renderStoryTopic(item.tags));
   }

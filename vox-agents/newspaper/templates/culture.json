@@ -68,10 +68,11 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "Hear it! {{rival}} knows our jokes",
+        "headline": "The Spread of {{terms.civilization}} Glory",
         "body": [
-          "Hear it, {{terms.civic.people}}! Our songs hold the Influential mark in {{rival}}, and the tally stands at {{percentage}}. Their taverns sing the chorus now, and their children get the last line right. Our songs, neighbors, sung back to us from over the hill!"
-        ]
+          "Hear it, {{terms.civic.people}}! The people of {{rival}} now look to us for guidance! Our glory spreads across the lands! {{rival}} follows our lead!"
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-becomes-influential-outgoing-analysis",
@@ -127,10 +128,11 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "The market remembers its own",
+        "headline": "Out With the Foreigners!",
         "body": [
-          "Two winters ago the foreign cups sold faster than the potter could copy them; this week the hold of {{rival}} has fallen to {{level}}, and the potter is throwing her own again. She asks every customer at her stall what they want next, which the big shops never do. Buy local while the buying is good."
-        ]
+          "The grip of {{rival}} is slipping! Their influence over us has fallen to {{level}}; at last, we are remembering how to be {{terms.civilizationAdjective}}! Why did we ever let their fancy habits distract us? {{terms.civic.leaderAddress}}, let us purge the rest of this foreign rot and embrace our own ways!"
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-loses-influential-incoming-chronicle",
@@ -428,10 +430,11 @@
         "weight": {
           "base": 3
         },
-        "headline": "The {{wonder}} at {{city}} is finished",
+        "headline": "{{civilization}} Unveils the {{wonder}}",
         "body": [
-          "The {{wonder}} at {{city}} is finished. One of our people is in the city now. Whatever divides the courts, a work like this is worth a look, and we will hear what our agent makes of it."
-        ]
+          "Construction is finally complete on the {{wonder}} in {{city}}. The final stones were set this morning amid great fanfare. The structure now dominates the skyline, marking a new era of prestige for {{civilization}} and drawing crowds of curious observers to the city gates."
+        ],
+        "settled": true
       }
     ]
   },
@@ -535,10 +538,11 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "ours && killer !== null",
-        "headline": "Somebody sent {{person}} to their death",
+        "headline": "Blood on the Hands of {{killer}}!",
         "body": [
-          "{{killer}} has taken {{person}} from us, and someone chose where that person would stand. Greatness does not find a battlefield by accident; a desk sent it there, and a desk has a name behind it. Publish the order and the signature, and let the council answer for both."
-        ]
+          "Our beloved {{person}} is dead, murdered by the agents of {{killer}}! Where were the guards? Where was the army? The {{terms.civic.government}} allows our greatest minds to be hunted like animals. We demand justice for this cowardice!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -761,10 +765,11 @@
         "stance": "neutral",
         "genre": "report",
         "when": "tied",
-        "headline": "A share of first place for {{civilization}}",
+        "headline": "Tourism Race Ends in Dead Heat",
         "body": [
-          "The visitors' count now has {{civilization}} level with the leader at {{tourism}} visitors, and no clerk will call the race finished. A booking agent has begun asking travelers what they like to see before naming a country. The answer decides more than it used to."
-        ]
+          "{{civilization}} has ascended to the top of the global tourism rankings, though they share the lead with another power. With a current output of {{tourism}}, the two nations are now locked in a struggle for cultural dominance."
+        ],
+        "settled": true
       },
       {
         "id": "tourism-output-leader-changes-feed",

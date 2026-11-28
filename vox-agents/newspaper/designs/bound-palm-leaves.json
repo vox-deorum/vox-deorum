@@ -1,7 +1,7 @@
 [
   {
     "id": "bound-palm-leaves",
-    "version": "1",
+    "version": "2",
     "label": "Bound Palm Leaves",
     "title": "The Nalanda Leaves",
     "civilizationTitles": {
@@ -26,9 +26,9 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f4e7c8",
-        "inkColor": "#292416",
-        "accentColor": "#24534a",
+        "paperColor": "#dfcda4",
+        "inkColor": "#25190e",
+        "accentColor": "#792815",
         "bodyFontAssetId": "font-cardo-400",
         "headingFontAssetId": "font-cardo-700",
         "mastheadFontAssetId": "font-libre-caslon-400"
