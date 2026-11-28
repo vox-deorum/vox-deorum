@@ -39,6 +39,8 @@ For a parallel batch, give each study its own template and screenshot folder. St
 
 **Type.** Compare fonts on the same copy and surface. Look at the shape and weight of the headlines, how much copy fits in each line, and whether links and numbers still stand out. Use the artifact's writing as a reference for stroke and rhythm. Where the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
 
+**Make ornament part of the page.** Start with how the reference arranges pictures, writing, and divisions. Give its most recognizable visual features enough room to shape the news. Hide the English temporarily and ask whether the page still suggests that specific artifact at wide and narrow widths. Improve the type and surface once the composition works. Pale grain, a good serif, and small illustrations did not make the second Painted Screenfold study read as Maya.
+
 **Controls.** Make tabs and vote marks look like part of the artifact. For example, on bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. Keep the shapes easy to read and leave room to click around the marks.
 
 **News type icons.** Draw a separate SVG for each category in the template's own visual style, with shapes that stay distinct at reading size. When porting, use the shared tag selection in `story.ts`. It picks one icon for the headline in every layout. The priority is military, congress, science, religion, culture, trade, economy, cities, domestic, international, then politics. For example, a story tagged both `trade` and `international` uses the trade mark. The older `foreign` tag counts as international. Try mixed and untagged stories, and give icons that identify a topic an accessible label.
@@ -79,7 +81,7 @@ The additional reference photos sit in the same folder:
 
 Opus's `painted-screenfold-study.html` uses dotted rules and small painted scenes below the headlines. The second study, `painted-screenfold-study-2.html`, takes its lead from the Dresden page. Thin red rules sit a little out of line across the fold. Brush figures sit in the margins of the prose. Clay gray wear gathers by the fold and the edges of the muted chalk ground. The 11 topic marks and quiet fallback use black and red outlines drawn for the study. Both studies are separate from the stock template.
 
-The second study embeds Juan Pablo del Peral's [Alegreya](https://github.com/huertatipografica/Alegreya) and the catalogue's [Literata](https://github.com/googlefonts/literata), with their SIL Open Font Licenses in the HTML. Alegreya gives the Latin text a more varied stroke and keeps the masthead on one line at 360 px. Open the same page with `?font=literata` to compare. See `study-2-1200.png`, `study-2-360.png`, and `study-2-long-360.png` for the Chronicle and continuous grain, `study-2-literata-1200.png` and `study-2-literata-360.png` for the type comparison, and `study-2-topic-icons.png` for marks, pigments, folds, and controls. `study-2-trade-1200.png` shows the ledger with the optional Mexica masthead. The original assignment is `_claude-assignment.txt` beside the first study.
+The second study's [Alegreya](https://github.com/huertatipografica/Alegreya) fits the masthead at 360 px. Open it with `?font=literata` for the comparison with [Literata](https://github.com/googlefonts/literata). Both fonts are embedded with their SIL Open Font Licenses. The owner found the result less recognizably Maya than the first study: restrained illustrations and regular English columns made it look like a general book. The third brief, `_claude-assignment-3.txt`, asks Opus to give painted scenes and clusters of invented signs real space inside the Dresden Codex's stacked registers.
 
 **Knotted Cord Account.** Compare the baseline `hanging-records.png` and the three museum views in `.tmp/newspaper-screenshots/knotted-cord-account/`. The full view establishes the shape of the carrier and its hanging groups. The details show what individual cords, knots, and dyes look like. Keep the museum photos as local references; draw the study's cords and marks from scratch.
 
@@ -88,6 +90,18 @@ The second study embeds Juan Pablo del Peral's [Alegreya](https://github.com/hue
 | `reference-smithsonian.jpg` | Inka khipu in full. Groups of different lengths hang from one irregular carrier cord. | [National Museum of the American Indian, Smithsonian Institution, 14/3866](https://americanindian.si.edu/exhibitions/infinityofnations/andes/143866.html). See the [museum's terms for personal or classroom use](https://americanindian.si.edu/explore/collections/archive/digital-image-requests). |
 | `reference-maxwell-closeup.jpg` | Close view of the wrapped knots and the red and green strands. | [Maxwell Museum of Anthropology, MMA 2000.6.1](https://maxwellmuseum.unm.edu/maxwell-at-home/objects/object-monday-inka-khipu). The [museum's FAQ](https://maxwellmuseum.unm.edu/about/frequently-asked-questions) asks for permission to reproduce object photos. |
 | `reference-british-mottled.jpg` | A close view of pale and dark fibers twisted into one cord, with a worn knot. | [British Museum, Am1937,0213.84](https://www.britishmuseum.org/collection/object/E_Am1937-0213-84). Reuse terms for this photo are unverified. |
+
+The adopted `knotted-cord-account-study.html` hangs stories from one cotton carrier. Long knots mark headlines, short knots mark paragraphs, and a thinner branch ties off an earlier report. At 360 px the cords share one gutter and peel away as each story ends. In a wide edition with a full-width lead, a side cord branches off below the lead to carry the right set of briefs and keep the copy clear. The ledger uses a snapped stub for the missing record. These conventions were invented for Vox Deorum. The cloth spans the whole page.
+
+At 1000 px the first headline starts about 100 px higher than in the baseline. The `after-1200` and `after-360` folders show the three layouts. `cusco-topics.png` shows all 11 topic marks and the untagged fallback, `cusco-trade.png` shows a section switch, and `cusco-long.png` shows a long first story and both selected vote styles. The original Opus brief is `_claude-assignment.txt`.
+
+**Steam-Press Broadsheet.** The baseline `broadsheet.png` and the three references are in `.tmp/newspaper-screenshots/steam-press-broadsheet/`. All three scans come from the Library of Congress Prints and Photographs Division, which lists no known restrictions on publication for them.
+
+| File | What to look at |
+| --- | --- |
+| `reference-illustrated-london-news-front-1842.jpg` | Illustrated masthead, single issue line, and three tightly ruled columns in [the first issue of *The Illustrated London News*, 14 May 1842](https://www.loc.gov/pictures/item/95514551/). |
+| `reference-frank-leslie-john-brown-1859.jpg` | Main engraving with type set close around it, from [*Frank Leslie's Illustrated Newspaper*, 19 November 1859](https://www.loc.gov/item/2007683549/). The engraved portrait follows Martin M. Lawrence's photograph. |
+| `reference-illustrated-newspaper-making-1856-full.jpg` | Hatched shadows and small cuts inserted within columns, in [*How Illustrated Newspapers Are Made*, 2 August 1856](https://www.loc.gov/resource/cph.3c21643/). |
 
 #### Claude Code prompt for Winged-Sun Papyrus
 

@@ -32,6 +32,7 @@ import {
 import { bindReaderAction, getReaderAction } from "./actions.js";
 import { createElement, resolveAssetUrl } from "./dom.js";
 import { waitForMedia } from "./measure.js";
+import { mountCottonCords } from "./cotton-cords.js";
 import "./reader.css";
 
 /** Options used by the browser reader and the fixed export bridge. */
@@ -233,6 +234,9 @@ export function mountReader(
   root.dataset.issueId = issue.issueId;
   const presentation = applyPublicationPresentation(root, issue.publication, assetBaseUrl, instancePrefix);
   applyLayout();
+  const cottonCords = issue.publication.designId === "knotted-cord-account"
+    ? mountCottonCords(publication, instancePrefix)
+    : undefined;
 
   /** Apply the shared layout metrics without rebuilding reader state or stories. */
   function applyLayout(): void {
@@ -282,6 +286,7 @@ export function mountReader(
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
     }
+    cottonCords?.redraw();
   }
 
   /** Toggle a vote and refresh every copy of the item on every page. */
@@ -346,6 +351,7 @@ export function mountReader(
   tabs.addEventListener("keydown", handleTabKeydown);
 
   const ready = presentation.ready.then(() => waitForMedia(publication)).then(() => {
+    if (!disposed) cottonCords?.redraw();
     if (!disposed && viewport?.scrollTop === 0) {
       viewport.scrollTop = state.scrollByPage[state.activePageId] ?? 0;
     }
@@ -357,6 +363,7 @@ export function mountReader(
       if (disposed) return;
       disposed = true;
       observer?.disconnect();
+      cottonCords?.dispose();
       window.removeEventListener("resize", resizeReader);
       root.removeEventListener("click", handleClick);
       tabs.removeEventListener("keydown", handleTabKeydown);

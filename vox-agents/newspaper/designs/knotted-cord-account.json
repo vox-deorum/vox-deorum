@@ -1,7 +1,7 @@
 [
   {
     "id": "knotted-cord-account",
-    "version": "1",
+    "version": "2",
     "label": "Knotted Cord Account",
     "title": "The Account of Cusco",
     "when": "self.is.southAmerican && ['Ancient', 'Classical', 'Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))",
@@ -18,12 +18,12 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#e9ddc6",
-        "inkColor": "#312421",
-        "accentColor": "#304161",
+        "paperColor": "#e4ddcf",
+        "inkColor": "#211911",
+        "accentColor": "#263d5a",
         "bodyFontAssetId": "font-literata-400",
         "headingFontAssetId": "font-literata-700",
-        "mastheadFontAssetId": "font-libre-caslon-400"
+        "mastheadFontAssetId": "font-literata-700"
       }
     },
     "layouts": [

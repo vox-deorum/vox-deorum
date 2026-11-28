@@ -98,6 +98,7 @@ export function renderStory(
     || publicationDesignId === "cuneiform-tablet"
     || publicationDesignId === "forum-bronze"
     || publicationDesignId === "bound-palm-leaves"
+    || publicationDesignId === "knotted-cord-account"
   ) {
     heading.append(renderStoryTopic(item.tags));
   }
