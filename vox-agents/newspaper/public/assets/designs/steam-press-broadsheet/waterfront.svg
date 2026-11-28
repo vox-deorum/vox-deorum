@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 124">
+  <!-- Original waterfront engraving from the Steam-Press Broadsheet study. -->
+  <defs>
+    <pattern id="hz" width="8" height="3" patternUnits="userSpaceOnUse"><rect width="8" height="3" fill="#efe6d2"/><path d="M0 1.5H8" stroke="#1d1a16" stroke-width=".65"/></pattern>
+    <pattern id="vt" width="2.9" height="8" patternUnits="userSpaceOnUse"><rect width="2.9" height="8" fill="#efe6d2"/><path d="M1.45 0V8" stroke="#1d1a16" stroke-width=".6"/></pattern>
+    <pattern id="vt2" width="2.2" height="8" patternUnits="userSpaceOnUse"><rect width="2.2" height="8" fill="#efe6d2"/><path d="M1.1 0V8" stroke="#1d1a16" stroke-width="1"/></pattern>
+    <pattern id="dg" width="3.2" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3.2" height="8" fill="#efe6d2"/><path d="M1.6 0V8" stroke="#1d1a16" stroke-width=".65"/></pattern>
+    <pattern id="dg2" width="2.5" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)"><rect width="2.5" height="8" fill="#efe6d2"/><path d="M1.25 0V8" stroke="#1d1a16" stroke-width=".95"/></pattern>
+    <pattern id="xh" width="2.8" height="2.8" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="2.8" height="2.8" fill="#efe6d2"/><path d="M0 1.4H2.8M1.4 0V2.8" stroke="#1d1a16" stroke-width=".8"/></pattern>
+    <pattern id="xd" width="2.2" height="2.2" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><rect width="2.2" height="2.2" fill="#efe6d2"/><path d="M0 1.1H2.2M1.1 0V2.2" stroke="#1d1a16" stroke-width="1.25"/></pattern>
+    <pattern id="win" width="9" height="11" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="3.2" height="5" fill="#1d1a16"/></pattern>
+    <pattern id="win2" width="7" height="8" patternUnits="userSpaceOnUse"><rect x="2.4" y="2" width="2.2" height="3.4" fill="#1d1a16"/></pattern>
+    <pattern id="wv" width="36" height="5" patternUnits="userSpaceOnUse"><rect width="36" height="5" fill="#efe6d2"/><path d="M0 1.2H21M25 3.7H36" stroke="#1d1a16" stroke-width=".7"/></pattern>
+    <pattern id="wv2" width="28" height="3.2" patternUnits="userSpaceOnUse"><rect width="28" height="3.2" fill="#efe6d2"/><path d="M0 .9H19M22 2.5H28" stroke="#1d1a16" stroke-width="1.15"/></pattern>
+    <filter id="cut" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <path id="town-shape" d="M216 102V84H262V88H300V80L326 72L352 80V86H410V82H436L444 76L452 82H470V88H530V80H600V85H650V82L668 76L686 82H700V86H760V90H800V102Z"/>
+  </defs>
+  <g filter="url(#cut)">
+    <path d="M14 40H120M30 44H150M8 48H96M860 34H990M880 38H996M900 42H980" stroke="#1d1a16" stroke-width=".6" fill="none"/>
+    <!-- far ground -->
+    <path d="M0 86C60 78 120 80 170 84L170 102H0Z" fill="url(#hz)"/>
+    <!-- clock tower -->
+    <path d="M38 102V42H58V102Z" fill="url(#vt)"/>
+    <path d="M51 42H58V102H51Z" fill="url(#xh)"/>
+    <path d="M36 42H60V38H36Z" fill="#1d1a16"/>
+    <path d="M39 38V28H57V38Z" fill="url(#vt)"/>
+    <path d="M42 37V31Q44 29 46 31V37ZM50 37V31Q52 29 54 31V37Z" fill="#1d1a16"/>
+    <path d="M37 28L48 6L59 28Z" fill="url(#dg2)"/>
+    <path d="M48 6L59 28H48Z" fill="url(#xd)"/>
+    <path d="M48 6V0" stroke="#1d1a16" stroke-width="1"/>
+    <path d="M38 102V42H58V102" fill="none" stroke="#1d1a16" stroke-width=".8"/>
+    <circle cx="48" cy="52" r="5" fill="#efe6d2" stroke="#1d1a16" stroke-width="1.1"/>
+    <path d="M48 52V48.4M48 52L50.6 53.4" stroke="#1d1a16" stroke-width=".8"/>
+    <!-- warehouse -->
+    <path d="M62 102V62L86 50L110 62V102Z" fill="url(#vt)"/>
+    <path d="M62 102V64H110V102Z" fill="url(#win)"/>
+    <path d="M110 62L128 68V102H110Z" fill="url(#xh)"/>
+    <path d="M86 50L104 56L128 68L110 62Z" fill="url(#xd)"/>
+    <path d="M62 102V62L86 50L110 62" fill="none" stroke="#1d1a16" stroke-width="1"/>
+    <path d="M82 86h8v16h-8z" fill="#1d1a16"/>
+    <!-- gasholder -->
+    <path d="M142 102V78H194V102Z" fill="url(#hz)"/>
+    <path d="M178 78H194V102H178Z" fill="url(#xh)"/>
+    <ellipse cx="168" cy="78" rx="26" ry="3.6" fill="#efe6d2" stroke="#1d1a16" stroke-width=".8"/>
+    <path d="M140 102V66M154 102V64M168 102V63M182 102V64M196 102V66" stroke="#1d1a16" stroke-width="1.1"/>
+    <path d="M140 66Q168 60 196 66M140 84Q168 79 196 84" fill="none" stroke="#1d1a16" stroke-width=".9"/>
+    <!-- mill chimney and its smoke -->
+    <path d="M210 28C204 20 212 12 222 14C226 6 240 6 246 12C256 6 272 10 274 18C286 16 296 22 292 28C282 30 272 26 264 28C254 32 242 26 234 28C226 31 216 30 210 28Z" fill="url(#dg)"/>
+    <path d="M210 28C206 22 212 16 220 18C226 12 236 14 238 20C232 24 222 22 214 28Z" fill="url(#xh)"/>
+    <path d="M204 102L206.4 32H213.6L216 102Z" fill="url(#vt2)"/>
+    <path d="M211 32H213.6L216 102H211.6Z" fill="url(#xd)"/>
+    <path d="M205 32H215V29H205Z" fill="#1d1a16"/>
+    <!-- terraces and roofs across the middle -->
+    <use xlink:href="#town-shape" fill="url(#vt)"/>
+    <use xlink:href="#town-shape" fill="url(#win2)"/>
+    <path d="M256 84h6v18h-6zM294 88h6v14h-6zM346 80h6v22h-6zM404 86h6v16h-6zM464 82h6v20h-6zM524 88h6v14h-6zM594 80h6v22h-6zM644 85h6v17h-6zM694 82h6v20h-6zM754 86h6v16h-6z" fill="url(#xh)"/>
+    <path d="M300 80L326 72L352 80Z" fill="url(#dg2)"/>
+    <path d="M436 82L444 76L452 82ZM650 82L668 76L686 82Z" fill="url(#xd)"/>
+    <path d="M230 80h3v4h-3zM240 81h3v3h-3zM280 84h3v4h-3zM370 82h3v4h-3zM386 82h3v4h-3zM490 84h3v4h-3zM560 76h3v4h-3zM575 76h3v4h-3zM620 81h3v4h-3zM720 82h3v4h-3zM738 82h3v4h-3z" fill="#1d1a16"/>
+    <use xlink:href="#town-shape" fill="none" stroke="#1d1a16" stroke-width=".8"/>
+    <!-- right: store, crane, ship -->
+    <path d="M800 102V70H846V102Z" fill="url(#vt)"/>
+    <path d="M800 102V72H846V102Z" fill="url(#win)"/>
+    <path d="M796 70L823 60L850 70Z" fill="url(#xh)"/>
+    <path d="M856 102V58" stroke="#1d1a16" stroke-width="3"/>
+    <path d="M856 96L900 46" stroke="#1d1a16" stroke-width="2.6"/>
+    <path d="M856 60L900 46" stroke="#1d1a16" stroke-width="1"/>
+    <path d="M900 46V72" stroke="#1d1a16" stroke-width=".9" stroke-dasharray="1.4 .8"/>
+    <rect x="895" y="72" width="10" height="8" fill="url(#xh)" stroke="#1d1a16" stroke-width=".8"/>
+    <path d="M932 92V14M970 92V10" stroke="#1d1a16" stroke-width="1.8"/>
+    <path d="M920 30H944M916 50H948M922 70H942M958 26H982M954 46H986M958 66H982" stroke="#1d1a16" stroke-width="1"/>
+    <path d="M921 32.5Q932 35 943 32.5M917 52.5Q932 55 947 52.5M959 28.5Q970 31 981 28.5M955 48.5Q970 51 985 48.5" stroke="#1d1a16" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M932 14L884 84M932 14L908 92M932 14L956 92M970 10L940 92M970 10L1000 90M932 20L970 16" stroke="#1d1a16" stroke-width=".55" fill="none"/>
+    <path d="M970 10L958 12L970 14Z" fill="#1d1a16"/>
+    <path d="M908 93L884 84" stroke="#1d1a16" stroke-width="1.6"/>
+    <!-- water -->
+    <path d="M0 102H1000V124H0Z" fill="url(#wv)"/>
+    <path d="M36 104h24v14H36zM62 104h48v8H62zM200 104h18v14h-18zM906 105h94v13H906z" fill="url(#wv2)"/>
+    <path d="M906 92L1000 92V106L918 106Q910 100 906 92Z" fill="url(#xd)"/>
+    <path d="M910 97H1000" stroke="#efe6d2" stroke-width=".9"/>
+    <path d="M0 100H880V104H0Z" fill="#1d1a16"/>
+    <path d="M24 100v4M52 100v4M80 100v4M108 100v4M136 100v4M164 100v4M192 100v4M220 100v4M248 100v4M276 100v4M304 100v4M332 100v4M360 100v4M388 100v4M416 100v4M444 100v4M472 100v4M500 100v4M528 100v4M556 100v4M584 100v4M612 100v4M640 100v4M668 100v4M696 100v4M724 100v4M752 100v4M780 100v4M808 100v4M836 100v4M864 100v4" stroke="#efe6d2" stroke-width=".7"/>
+    <!-- harbour craft -->
+    <path d="M780 90C772 84 760 86 752 80C744 76 734 80 726 76C732 84 742 84 750 88C760 92 770 92 780 92Z" fill="url(#dg)"/>
+    <path d="M742 110H800L794 117H748Z" fill="#1d1a16"/>
+    <path d="M756 104h20v6h-20z" fill="url(#vt)" stroke="#1d1a16" stroke-width=".6"/>
+    <path d="M778 92h5v12h-5z" fill="#1d1a16"/>
+    <path d="M318 112H352L347 116H323Z" fill="#1d1a16"/>
+    <path d="M334 112V106" stroke="#1d1a16" stroke-width="2"/>
+    <path d="M324 108L362 119" stroke="#1d1a16" stroke-width=".8"/>
+    <path d="M598 114H630L625 118H603Z" fill="#1d1a16"/>
+    <path d="M614 114V90" stroke="#1d1a16" stroke-width="1"/>
+    <path d="M614.6 92L614.6 112L630 112Q626 100 614.6 92Z" fill="url(#vt)" stroke="#1d1a16" stroke-width=".7"/>
+    <path d="M613 94L600 112H612.6Z" fill="url(#hz)" stroke="#1d1a16" stroke-width=".6"/>
+    <path d="M470 108H492L489 111H473Z" fill="#1d1a16"/>
+    <path d="M480 108V98" stroke="#1d1a16" stroke-width=".8"/>
+    <path d="M480.4 99L480.4 107L488 107Z" fill="url(#vt)" stroke="#1d1a16" stroke-width=".5"/>
+  </g>
+</svg>

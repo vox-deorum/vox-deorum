@@ -55,7 +55,7 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 
 **Type.** Follow how the source uses lettering at each level: a masthead, a report heading, an issue line, and running copy can have very different proportions, cases, and weights. Compare fonts on the same copy and surface. Look at how much fits in a line and whether links and numbers still stand out. Where the source uses another script and the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
 
-**Ornament.** Start with how the artifact groups writing, pictures, and divisions. Give the features that identify it enough room in parts of the page every issue renders, such as tabs, side margins, rules, and the foot. Preview the issue without story illustrations so missing art cannot take the design with it. Then hide the English temporarily and check whether the remaining composition still suggests that particular artifact at wide and narrow widths.
+**Ornament.** Start with how the artifact groups writing, pictures, and divisions. Give the features that identify it enough room in parts of the page every issue renders, such as the masthead, tabs, side margins, rules, and the foot. When tightening a design, trim blank space and repeated decoration first. Keep a distinctive feature such as the broadsheet's waterfront engraving even if a plain title would take less height. Preview the issue without story illustrations so missing art cannot take the design with it. Then hide the English temporarily and check whether the remaining composition still suggests that particular artifact at wide and narrow widths.
 
 **Controls.** Make tabs and vote marks look like part of the artifact. For example, on bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. Keep the shapes easy to read and leave room to click around the marks.
 
@@ -73,7 +73,7 @@ Some designs change the markup the shared reader builds for stories and the mast
 | `briefHeadingCell: true` | Wraps a brief's headline block in its own cell. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence, with percentage bars, before its text. | Pictogram Bulletin |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
-| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Telegram Form, Coffeehouse Half-Sheet |
+| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Telegram Form, Coffeehouse Half-Sheet, Steam-Press Broadsheet |
 | `storyOrder: "observed-turn"` | Puts the lead first, then stories by observation turn, with undated stories last. | Stargazer’s Almanack |
 | `frontStacks: true` | Flows the ordinary front down two stacks before crossing the gutter. | Asymmetric Grid |
 | `storyGrouping: "leaves"` | Puts the lead on its own leaf and pairs briefs on leaves with a stitch between. | Bound Palm Leaves |
@@ -109,7 +109,7 @@ A renderer family supplies the shared structure. A design can give it a distinct
 | Quayside Ledger (`quayside-ledger`) | `folio` | Ruled shipping list with paired briefs. [Lloyd’s List](https://assets.lloyds.com/media/fe594686-4cc1-4f4d-92ca-b013225d3cfb/Lloyd%27s_pocket_guide_v11Oct23.pdf): compact masthead and ruled entries. |
 | Coffeehouse Half-Sheet (`coffeehouse-half-sheet`) | `folio` | Numbered half-sheet with an essay and paired notices. [Addison and Steele’s *The Spectator*](https://collections.soane.org/b5321): a numbered imprint, fine rules, and modest serif headlines. |
 | Stargazer’s Almanack (`stargazers-almanack`) | `folio` | [Benjamin Banneker’s 1793 *Almanack and Ephemeris*](https://transcription.si.edu/pdf/8045/NMAAHC-2014_63_31_008): a turn gutter and celestial ornaments. |
-| Steam-Press Broadsheet (`steam-press-broadsheet`) | `broadsheet` | Ruled multi-column print page. Masthead ears from *The Illustrated London News*, as on its [9 June 1855 front page](https://emuseum.vassar.edu/objects/10134/the-illustrated-london-news-june-9-1855-front-page-p-56), and *Harper’s Weekly*; *The Times* rules, and *Le Petit Journal* for breaking news. |
+| Steam-Press Broadsheet (`steam-press-broadsheet`) | `broadsheet` | [*The Illustrated London News*](https://www.loc.gov/pictures/item/95514551/): an engraved waterfront under the masthead, a ruled issue line, and a broad lead beside the first brief. |
 | Brocade Picture News (`brocade-picture-news`) | `folio` | Framed lead above paired briefs, for East Asian civs. [Utagawa Yoshiiku’s 1870s news print for *Tokyo Nichi Nichi Shinbun*](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/showing-the-flag.html): a ribbon title and a lead frame that works with or without art. |
 | Hawker’s Handbill (`hawkers-handbill`) | `folio` | Centered lead over pairs of ruled notices. [José Guadalupe Posada’s *Gaceta Callejera*](https://www.metmuseum.org/art/collection/search/729891): a tight serif headline and buff letterpress paper. |
 | Evening Extra (`evening-extra`) | `folio` | Full-width headline over two columns of briefs. [*Evening World*](https://www.loc.gov/item/sn83030193/1911-03-25/ed-1/): condensed type and heavy rules, red for the breaking lead. |
@@ -229,16 +229,17 @@ The template takes the painted rosettes, red ruling, and worn edges of the [Met'
 
 ### Steam-Press Broadsheet
 
-These Library of Congress Prints and Photographs Division scans, which have no known restrictions on publication, are the sources for a redesign. The current template follows its [families table](#families-and-designs) entry.
+These Library of Congress Prints and Photographs Division scans informed the redesign. They have no known restrictions on publication.
 
 | Source | What to look at |
 | --- | --- |
-| [*The Illustrated London News*, first issue, 14 May 1842](https://www.loc.gov/pictures/item/95514551/) | Arched Roman display capitals, a single issue line, and modest report headings over tightly ruled columns. |
+| [*The Illustrated London News*, first issue, 14 May 1842](https://www.loc.gov/pictures/item/95514551/) | An engraved skyline integrated with the title, one issue line, and modest report headings over tightly ruled columns. |
 | [*Frank Leslie's Illustrated Newspaper*, 19 November 1859](https://www.loc.gov/item/2007683549/) | A main engraving with type set close around it. The portrait follows Martin M. Lawrence's photograph. |
 | [*How Illustrated Newspapers Are Made*, 2 August 1856](https://www.loc.gov/pictures/item/98510934/) | Hatched shadows and small cuts inserted within columns. |
 
-- Proposed direction: use a small arched line of Roman capitals over wide, hatched display capitals. Make report headings much smaller and set compact, justified serif copy under them. Put the turn and section controls in one ruled issue line when they fit. The type and the rules carry the design without category icons.
-- Give the lead more width than the neighbouring story. When an engraving is available, set it close to the copy and keep each story in one continuous column. The same layout must work with the engraving absent.
+- Keep the original waterfront engraving and blackletter title from the first study. They read as one masthead at game width. On a phone, the title sits just above the full engraving. The plainer Roman masthead took away too much of the newspaper's character.
+- Keep the compact arrangement: one ruled line for issue details and section tabs when they fit, Bodoni headlines, and closely set Caslon copy. Rules divide the reports without category icons. In a wide ordinary issue, a broad lead shares the first row with a brief; later briefs pair evenly. Breaking and analysis leads take the full row.
+- The masthead is permanent, so the paper keeps its character even when the issue has no story engravings. An optional engraving sits close to the story with a thin double rule around it.
 
 ## Rendering constraints
 

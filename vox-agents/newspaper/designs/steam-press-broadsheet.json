@@ -1,7 +1,7 @@
 [
   {
     "id": "steam-press-broadsheet",
-    "version": "1",
+    "version": "2",
     "label": "Steam-Press Broadsheet",
     "title": "The Morning Ledger",
     "civilizationTitles": {
@@ -22,18 +22,29 @@
       "schemaVersion": 1,
       "rendererFamily": "broadsheet",
       "tokens": {
-        "paperColor": "#f1e8d4",
-        "inkColor": "#1f1b16",
+        "paperColor": "#efe6d2",
+        "inkColor": "#1d1a16",
         "accentColor": "#7a2a1e",
         "bodyFontAssetId": "font-libre-caslon-400",
         "headingFontAssetId": "font-bodoni-moda-700",
         "mastheadFontAssetId": "font-unifrakturmaguntia-400"
       },
       "assets": {
-        "ornamentAssetId": "steam-press-broadsheet.scrollwork"
+        "ornamentAssetId": "steam-press-broadsheet.waterfront"
       }
     },
+    "rendering": { "mastheadImprint": "edition" },
     "assetDefinitions": [
+      {
+        "id": "waterfront",
+        "kind": "ornament",
+        "path": "assets/designs/steam-press-broadsheet/waterfront.svg",
+        "mediaType": "image/svg+xml",
+        "width": 1000,
+        "height": 124,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original waterfront engraving from the Steam-Press Broadsheet design study."
+      },
       {
         "id": "scrollwork",
         "kind": "ornament",
