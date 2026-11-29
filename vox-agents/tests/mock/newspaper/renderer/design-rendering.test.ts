@@ -28,7 +28,7 @@ const builtInRenderings: Array<[string, DesignRendering]> = [
     mastheadImprint: "issue",
   }],
   ["teletext-screen", { storyTurn: "after-headline", briefHeadingCell: true }],
-  ["pictogram-bulletin", { evidenceFirst: true }],
+  ["pictogram-bulletin", { evidenceFirst: true, evidenceMarks: "crates" }],
   ["glossy-photo-weekly", { leadCover: "image-first" }],
   ["brocade-picture-news", { leadCover: "side-panel" }],
   ["coffeehouse-half-sheet", { mastheadImprint: "edition" }],

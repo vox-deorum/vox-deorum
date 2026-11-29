@@ -27,6 +27,7 @@ export interface StoryRenderContext {
   vote: VoteValue;
   messageNumber?: number;
   panelNumber?: number;
+  indexNumber?: number;
 }
 
 // Specific subjects take precedence over geographic scope for the headline icon.
@@ -74,6 +75,13 @@ export function renderStory(
   }
 
   const content = createElement("div", "vd-story-content");
+  if (context.indexNumber !== undefined) {
+    const label = createElement("p", "vd-index-kicker");
+    label.append(createElement("b", undefined, String(context.indexNumber)));
+    const topic = getStoryTopic(item.tags)?.[1];
+    if (topic) label.append(createElement("span", undefined, topic));
+    content.append(label);
+  }
   if (context.panelNumber !== undefined) {
     const caption = createElement("div", "vd-comic-caption");
     const number = createElement("span", "vd-comic-number", String(context.panelNumber));
@@ -153,7 +161,7 @@ export function renderStory(
     analysisMain.append(prose);
     if (evidenceFirst && figure) analysisMain.append(figure);
     analysisMain.append(footer);
-    const evidence = renderEvidence(analysisEvidence, evidenceFirst ? null : figure, evidenceFirst);
+    const evidence = renderEvidence(analysisEvidence, evidenceFirst ? null : figure, rendering.evidenceMarks);
     if (evidenceFirst) columns.append(evidence, analysisMain);
     else columns.append(analysisMain, evidence);
     content.append(columns);
@@ -162,7 +170,7 @@ export function renderStory(
     account.append(prose);
     if (figure) account.append(figure);
     // A brief stacks its evidence in the account, which also keeps a register entry's cells intact.
-    if (analysisEvidence) account.append(renderEvidence(analysisEvidence, null, false));
+    if (analysisEvidence) account.append(renderEvidence(analysisEvidence, null));
     account.append(footer);
     if (registerEntry) content.append(headingGroup, account);
   }
@@ -292,7 +300,7 @@ function renderStoryFooter(
   return footer;
 }
 
-/** Size bars for a single series of comparable percentages. Missing observations have no bar. */
+/** Read a single series of comparable percentages. Missing observations have no value. */
 function evidenceShares(evidence: EvidenceTable): Array<number | null> | undefined {
   if (evidence.columns.length !== 2) return undefined;
   const shares: Array<number | null> = [];
@@ -312,9 +320,11 @@ function evidenceShares(evidence: EvidenceTable): Array<number | null> | undefin
   return observations >= 2 ? shares : undefined;
 }
 
-/** Render an analysis evidence table, with optional bars on comparable percentages. */
-function renderEvidence(evidence: EvidenceTable, figure: HTMLElement | null, showBars: boolean): HTMLElement {
-  const shares = showBars ? evidenceShares(evidence) : undefined;
+/** Render an evidence table with keyed pictograms when the values share a percentage scale. */
+function renderEvidence(
+  evidence: EvidenceTable, figure: HTMLElement | null, marks?: DesignRendering["evidenceMarks"],
+): HTMLElement {
+  const shares = marks ? evidenceShares(evidence) : undefined;
   const aside = createElement("aside", "vd-evidence");
   const table = createElement("table");
   const caption = createElement("caption");
@@ -346,10 +356,14 @@ function renderEvidence(evidence: EvidenceTable, figure: HTMLElement | null, sho
       const share = shares?.[index];
       if (share != null) {
         const reading = createElement("span", "vd-evidence-reading");
-        const bar = createElement("span", "vd-evidence-bar");
-        bar.setAttribute("aria-hidden", "true");
-        bar.style.setProperty("--vd-evidence-share", `${share}%`);
-        reading.append(bar, createElement("span", undefined, value));
+        const symbols = createElement("span", "vd-evidence-symbols");
+        symbols.setAttribute("aria-hidden", "true");
+        for (let points = 0; points < share; points += 10) {
+          const crate = createElement("span", "vd-evidence-crate");
+          if (share - points < 10) crate.style.setProperty("--vd-crate-fill", `${(share - points) * 10}%`);
+          symbols.append(crate);
+        }
+        reading.append(createElement("span", undefined, value), symbols);
         cell.append(reading);
       } else {
         cell.textContent = value;
@@ -361,6 +375,10 @@ function renderEvidence(evidence: EvidenceTable, figure: HTMLElement | null, sho
   table.append(body);
   aside.append(table);
 
+  if (shares) {
+    aside.append(createElement("p", "vd-evidence-key",
+      "Each crate represents 10 percentage points. A partial crate shows the remainder."));
+  }
   if (evidence.footnote) {
     aside.append(createElement("p", "vd-evidence-note", evidence.footnote));
   }

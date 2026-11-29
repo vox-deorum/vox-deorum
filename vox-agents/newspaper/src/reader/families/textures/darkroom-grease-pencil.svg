@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="82" height="82" viewBox="0 0 82 82">
+  <defs>
+    <filter id="wax" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".61" numOctaves="2" seed="9" result="tooth"/>
+      <feDisplacementMap in="SourceGraphic" in2="tooth" scale="2.8" xChannelSelector="R" yChannelSelector="G" result="stroke"/>
+      <feColorMatrix in="tooth" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 4 -1" result="flecks"/>
+      <feComposite in="stroke" in2="flecks" operator="in"/>
+    </filter>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#wax)">
+    <path stroke="#b62c20" stroke-width="3.1" d="M16 3.2C12 2.2 5.5 3.5 3.5 7S3 14 3.6 18L3.2 65Q2.8 75 6.2 77.8Q9.5 80.4 16 79L66 78.7Q76 80.5 78.5 75.9Q80.2 72.4 78.8 64L79 18Q80.5 9 77.2 5.4Q74 2.4 66 3.4L15 3.2"/>
+    <path stroke="#d64b32" stroke-width=".8" opacity=".86" d="M15 4.3Q7.9 3.1 4.9 8.9L4.5 28M4.3 38L3.9 66Q4.1 76 10.7 77.6L42 77.3M53 79.7L68 79.1Q77.3 80.5 79.2 73.4L80 55M77.9 48L78.1 17Q79.8 5.5 71.9 4.6L49 3.8M36 2.6L18 2.8"/>
+  </g>
+</svg>

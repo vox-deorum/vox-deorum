@@ -26,6 +26,8 @@ export const designRenderingSchema = z
     briefHeadingCell: z.literal(true).optional(),
     /** Show an analysis lead's evidence before its account. */
     evidenceFirst: z.literal(true).optional(),
+    /** Print comparable percentages as repeated units with a key. */
+    evidenceMarks: z.literal("crates").optional(),
     /** Give a lead story the cover image treatment. */
     leadCover: z.enum(["image-first", "side-panel"]).optional(),
     /** Print the issue number or the edition label in the masthead. */
@@ -44,8 +46,8 @@ export const designRenderingSchema = z
     storyOrder: z.literal("observed-turn").optional(),
     /** Split the front into two index stacks. */
     frontStacks: z.literal(true).optional(),
-    /** Group briefs onto shared bound leaves. */
-    storyGrouping: z.literal("leaves").optional(),
+    /** Group briefs onto shared bound leaves or film strips. */
+    storyGrouping: z.enum(["leaves", "film-strips"]).optional(),
     /** Draw a decorative overlay around the publication. */
     overlay: z.literal("cotton-cords").optional(),
   });

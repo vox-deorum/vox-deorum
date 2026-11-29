@@ -1,7 +1,7 @@
 [
   {
     "id": "asymmetric-grid",
-    "version": "1",
+    "version": "2",
     "label": "Asymmetric Grid",
     "title": "The Zurich Index",
     "when": "['Atomic', 'Information', 'Future'].includes(self.era?.replace(' Era', ''))",
@@ -18,11 +18,11 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f1f3f5",
-        "inkColor": "#152431",
-        "accentColor": "#1c5279",
-        "bodyFontAssetId": "font-inter-400",
-        "headingFontAssetId": "font-inter-800"
+        "paperColor": "#f3efe6",
+        "inkColor": "#161512",
+        "accentColor": "#c64a2c",
+        "bodyFontAssetId": "font-heros-400",
+        "headingFontAssetId": "font-heros-700"
       }
     },
     "rendering": { "frontStacks": true },

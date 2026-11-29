@@ -1,7 +1,7 @@
 [
   {
     "id": "glossy-photo-weekly",
-    "version": "1",
+    "version": "2",
     "label": "Glossy Photo Weekly",
     "title": "The National Pictorial",
     "when": "['Modern', 'Atomic'].includes(self.era?.replace(' Era', ''))",
@@ -18,11 +18,11 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f9fafb",
-        "inkColor": "#15191f",
-        "accentColor": "#1742a6",
-        "bodyFontAssetId": "font-libre-caslon-400",
-        "headingFontAssetId": "font-inter-800"
+        "paperColor": "#f4f1ea",
+        "inkColor": "#121110",
+        "accentColor": "#d42a25",
+        "bodyFontAssetId": "font-schola-400",
+        "headingFontAssetId": "font-league-gothic-400"
       }
     },
     "rendering": { "leadCover": "image-first" },

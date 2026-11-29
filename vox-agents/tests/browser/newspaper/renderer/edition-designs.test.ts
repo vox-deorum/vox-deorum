@@ -235,7 +235,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
               expect(firstBrief.left, label).toBeCloseTo(lead.left, 1);
               expect(secondBrief.top, label).toBeCloseTo(lead.top, 1);
               expect(secondBrief.left, label).toBeGreaterThan(Math.max(lead.right, firstBrief.right));
-              expect(secondBrief.width / lead.width, label).toBeCloseTo(3 / 2, 1);
+              expect(secondBrief.width, label).toBeLessThan(lead.width);
               for (let i = 3; i < rendered.stories.length; i++) {
                 expect(rendered.stories[i].left, label).toBeCloseTo(secondBrief.left, 1);
                 expect(rendered.stories[i].top, label).toBeGreaterThanOrEqual(rendered.stories[i - 1].bottom);

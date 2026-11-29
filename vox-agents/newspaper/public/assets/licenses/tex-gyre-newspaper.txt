@@ -1,0 +1,12 @@
+This distribution contains selected OpenType files from TeX Gyre Heros 2.004
+(regular and bold) and TeX Gyre Schola 2.005 (regular, bold, and italic).
+The font files and their names are unchanged. The distribution omits the
+other faces and the companion TeX files from the upstream packages.
+
+Complete upstream packages and manifests:
+https://ctan.org/pkg/tex-gyre-heros
+https://ctan.org/pkg/tex-gyre-schola
+
+Copyright 2006, 2009 for TeX Gyre extensions by B. Jackowski and J.M. Nowacki
+on behalf of the TeX users groups. See GUST-FONT-LICENSE.txt and lppl-1.3c.txt
+alongside this file for the license terms.

@@ -1,7 +1,7 @@
 [
   {
     "id": "pictogram-bulletin",
-    "version": "1",
+    "version": "2",
     "label": "Pictogram Bulletin",
     "title": "The Vienna Method",
     "when": "['Modern', 'Atomic'].includes(self.era?.replace(' Era', ''))",
@@ -12,14 +12,14 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f4f1e4",
-        "inkColor": "#182c29",
-        "accentColor": "#934529",
+        "paperColor": "#f2ead7",
+        "inkColor": "#1f1c18",
+        "accentColor": "#ab3528",
         "bodyFontAssetId": "font-inter-400",
         "headingFontAssetId": "font-inter-800"
       }
     },
-    "rendering": { "evidenceFirst": true },
+    "rendering": { "evidenceFirst": true, "evidenceMarks": "crates" },
     "layouts": [
       { "id": "field-report", "variant": "ordinary", "weight": { "base": 8 } },
       { "id": "special-report", "variant": "breaking", "weight": { "base": 6 } },

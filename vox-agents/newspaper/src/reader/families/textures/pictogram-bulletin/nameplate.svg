@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -8 1074 110">
+  <title>The Vienna Method</title>
+  <defs><filter id="ink-wear" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -6 4.9" result="holes"/>
+      <feComposite in="SourceGraphic" in2="holes" operator="in" result="worn"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="1" seed="3" result="mottle"/>
+      <feColorMatrix in="mottle" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.6 1.2" result="density"/>
+      <feComposite in="worn" in2="density" operator="in"/>
+    </filter></defs>
+  <g filter="url(#ink-wear)">
+            <g fill="none" stroke="#1f1c18" stroke-width="15">
+              <path d="M0 7.5H70M35 0V100"/>
+              <path d="M85.5 -6V100M85.5 72.5A25 25 0 0 1 135.5 72.5V100"/>
+              <path d="M203.5 70A22.5 22.5 0 1 0 196.9 85.9"/>
+              <path d="M203.5 69H158.5" stroke-width="12"/>
+            </g>
+            <g transform="translate(4 0)">
+              <polygon fill="#1f1c18" points="237,0 253,0 277,76 301,0 317,0 285,100 269,100"/>
+              <circle cx="325.5" cy="22" r="8.5" fill="#1f1c18"/>
+              <polygon fill="#1f1c18" points="656,100 666,0 682,0 701,66 720,0 736,0 746,100 731,100 725,32 708,100 694,100 677,32 671,100"/>
+              <g fill="none" stroke="#1f1c18" stroke-width="15">
+                <path d="M325.5 40V100"/>
+                <path d="M395.5 70A22.5 22.5 0 1 0 388.9 85.9"/>
+                <path d="M395.5 69H350.5" stroke-width="12"/>
+                <path d="M420.5 40V100M420.5 72.5A25 25 0 0 1 470.5 72.5V100"/>
+                <path d="M497.5 40V100M497.5 72.5A25 25 0 0 1 547.5 72.5V100"/>
+                <circle cx="593" cy="70" r="22.5"/>
+                <path d="M615.5 40V100"/>
+                <path d="M808.5 70A22.5 22.5 0 1 0 801.9 85.9"/>
+                <path d="M808.5 69H763.5" stroke-width="12"/>
+                <path d="M837 12V100M822 47.5H856"/>
+                <path d="M867.5 -6V100M867.5 72.5A25 25 0 0 1 917.5 72.5V100"/>
+                <circle cx="965" cy="70" r="22.5"/>
+                <circle cx="1035" cy="70" r="22.5"/>
+                <path d="M1057.5 -6V100"/>
+              </g>
+            </g>
+          </g>
+</svg>

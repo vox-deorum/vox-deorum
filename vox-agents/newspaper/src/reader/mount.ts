@@ -35,6 +35,8 @@ import { createElement, inlineNodesToText, resolveAssetUrl } from "./dom.js";
 import { waitForMedia } from "./measure.js";
 import { mountCottonCords } from "./cotton-cords.js";
 import { renderCableOffice } from "./telegram-form.js";
+import { arrangeWeeklySpread, renderIndexContents } from "./press-layouts.js";
+import { arrangeContactSheet } from "./darkroom-contact-sheet.js";
 import "./reader.css";
 
 /** Options used by the browser reader and the fixed export bridge. */
@@ -88,6 +90,8 @@ export function mountReader(
   const issue = parseIssueDocument(issueInput);
   const designId = issue.publication.presentation.rendererFamily;
   const rendering = getDesignRendering(issue.publication.designId);
+  const glossyPhotoWeekly = issue.publication.designId === "glossy-photo-weekly";
+  const asymmetricGrid = issue.publication.designId === "asymmetric-grid";
   const mode = options.mode ?? "reader";
   root.classList.add("vd-newspaper");
   const profile = options.profile ? parseRenderProfile(options.profile) : defaultProfile(root, designId);
@@ -125,6 +129,16 @@ export function mountReader(
 
   const masthead = createElement("div", "vd-masthead");
   const title = createElement("h1", "vd-title", issue.publication.title);
+  if (glossyPhotoWeekly && issue.publication.title === "The National Pictorial") {
+    title.classList.add("vd-weekly-nameplate");
+    title.replaceChildren(
+      createElement("span", "vd-weekly-prefix", "The National "),
+      createElement("span", "vd-weekly-word", "Pictorial"),
+    );
+  }
+  const pictogramBulletin = issue.publication.designId === "pictogram-bulletin";
+  if (pictogramBulletin && issue.publication.title === "The Vienna Method")
+    title.classList.add("vd-vienna-nameplate");
   const sundayFunnies = issue.publication.designId === "sunday-funnies";
   if (sundayFunnies) {
     const imprint = createElement("div", "vd-comic-imprint");
@@ -140,6 +154,11 @@ export function mountReader(
     title.replaceChildren("The ", createElement("span", "vd-park-row", "Park Row"), " Extra");
   }
   masthead.append(title);
+  if (pictogramBulletin) {
+    const imprint = createElement("span", "vd-vienna-imprint", "Werkstatt für Bildstatistik");
+    imprint.lang = "de";
+    masthead.append(imprint);
+  }
 
   if (rendering.mastheadLegend) {
     const { label, language, gloss } = rendering.mastheadLegend;
@@ -185,13 +204,21 @@ export function mountReader(
     tabElements.set(page.id, tab);
   }
 
-  header.append(masthead, tabs);
+  header.append(masthead);
+  if (glossyPhotoWeekly) {
+    const register = createElement("div", "vd-weekly-register");
+    register.append(createElement("span", "vd-weekly-turn", issue.cutoff.label), tabs);
+    header.append(register);
+  } else {
+    header.append(tabs);
+  }
   if (rendering.dispatchFields) header.append(renderCableOffice(issue));
   publication.append(header);
 
   const pages = createElement("div", "vd-pages");
   const boundPalmLeaves = rendering.storyGrouping === "leaves";
-  for (const page of issue.pages) {
+  const filmStrips = rendering.storyGrouping === "film-strips";
+  for (const [pageIndex, page] of issue.pages.entries()) {
     const section = createElement("section", "vd-page");
     section.id = `${instancePrefix}-page-${page.id}`;
     section.dataset.vdRegion = "page";
@@ -236,6 +263,7 @@ export function mountReader(
         vote: getVote(state, item.id),
         messageNumber: rendering.dispatchFields ? index + 1 : undefined,
         panelNumber: sundayFunnies ? index + 1 : undefined,
+        indexNumber: asymmetricGrid ? index + 1 : undefined,
       });
       if (banner && page === frontPage && page.layout === "breaking" && isLead) {
         // Keep the live headline and deck links on the printed banner.
@@ -268,10 +296,21 @@ export function mountReader(
       for (let panel = 0; panel < 3; panel++) strip.append(createElement("span"));
       content.append(strip);
     }
+    if (glossyPhotoWeekly && pageIndex === 0 && page.layout === "ordinary") arrangeWeeklySpread(storyList);
+    if (filmStrips) arrangeContactSheet(storyList);
+    if (asymmetricGrid && pageIndex === 0 && itemIds.length > 1) {
+      content.append(renderIndexContents(storyList, issue.publication.editionNumber ?? issue.cutoff.turn));
+    }
     content.append(storyList);
     if (issue.publication.motto)
       content.append(createElement("p", "vd-motto", issue.publication.motto));
-    content.append(renderEndRule(issue, assetBaseUrl));
+    if (glossyPhotoWeekly || asymmetricGrid) {
+      const folio = createElement("footer", "vd-issue-folio", String(pageIndex + 1));
+      folio.setAttribute("aria-label", `Page ${pageIndex + 1}`);
+      content.append(folio);
+    } else if (!filmStrips) {
+      content.append(renderEndRule(issue, assetBaseUrl));
+    }
     section.append(content);
     section.hidden = page.id !== state.activePageId;
 

@@ -51,17 +51,17 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 
 ## Design guidelines
 
-**Space and legibility.** Minimize the blank space above the masthead and keep the masthead short so the stories start sooner. Let ornament do double duty as a border or a divider. Give the copy strong contrast, including when the source sets pale lettering in a dark ink field. Soften any watermark or texture that competes with it. Check narrow widths before shrinking body text to save space.
+**Space and legibility.** Minimize the blank space above the masthead and keep the masthead short so the stories start sooner. Keep header text that helps identify or navigate the issue. Drop generic descriptions and repeated issue labels. Let ornament do double duty as a border or a divider. Give the copy strong contrast, including when the source sets pale lettering in a dark ink field. Soften any watermark or texture that competes with it. Check narrow widths before shrinking body text to save space.
 
-**Type.** Follow how the source uses lettering at each level. A masthead, report heading, issue line, and running copy can have different widths, cases, and weights. Compare fonts on the same copy and surface. Check word spacing and line breaks at wide and narrow widths. Set copy flush left when browser justification leaves large gaps. Where the source uses another script and the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
+**Type.** Compare a close view of the source with the same sample copy in each candidate font. Match the letter shapes, widths, case, and weights separately for the masthead, headlines, issue line, and running copy. Use a documented period face or a close revival when available, and embed the licensed study fonts so a fallback cannot change what the reviewer sees. Check word spacing and line breaks at wide and narrow widths. Set copy flush left when browser justification leaves large gaps. Where the source uses another script and the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
 
 **Local lettering.** When a source uses lettering as part of the design, use meaningful words in the language of that tradition. A Japanese publisher's slip can say 版元 and a Mexican street sheet can carry a Spanish imprint. Choose words that fit the job of the mark, such as naming the publisher, numbering the issue, or identifying a supplement. Keep the masthead, navigation, and stories legible in the reader's language. Decorative lettering can have a translation or an accessible label where readers need it.
 
 **Ornament.** Start with how the artifact groups writing, pictures, and divisions. Give the features that identify it enough room in parts of the page every issue renders, such as the masthead, tabs, side margins, rules, and the foot. When tightening a design, trim blank space and repeated decoration first. Keep a distinctive feature such as the broadsheet's waterfront engraving even if a plain title would take less height. Preview the issue without story illustrations so missing art cannot take the design with it. Then hide the English temporarily and check whether the remaining composition still suggests that particular artifact at wide and narrow widths.
 
-**Material and layout.** Look for variation in the originals and give it a place in the design. Unequal margins, gaps in a rule, a shift between pigment and its outline, and changes in the paper tone come from materials and printing. Apply the cues the source shows, at the scale it uses them. Keep the reading order predictable and the paper quiet behind the news.
+**Material and layout.** Look for variation in the originals and give it a place in the design. Unequal margins, gaps in a rule, a shift between pigment and its outline, and changes in the paper tone come from materials and printing. Apply the cues the source shows, at the scale it uses them. When the originals use open space, use spacing and small labels to group content. Draw rules only where they help the reader find a section or follow a table. Keep the reading order predictable and the paper quiet behind the news.
 
-**Controls.** Make tabs and vote marks look like part of the artifact. On bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. On block printed paper, keep small shifts in the ink inside the outline so the edge stays clear. Leave room to click around the marks. Match links to an ink already on the page. Red underlines can look like correction marks.
+**Controls.** Make tabs and vote marks look like part of the artifact. On bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. On block printed paper, keep small shifts in the ink inside the outline so the edge stays clear. Leave room to click around the marks. Underline links in the body or border ink. Keep red for printed marks and other accents, since a red underline can look like a correction.
 
 **News type icons.** Use headline marks when they fit the source's visual language. Leave them out of formats that distinguish reports through type and rules alone, such as the Steam-Press Broadsheet. If the design calls for marks, draw a separate SVG for each category, with silhouettes that stay distinct at reading size. Add `headlineTopicMark: true` to the design's `rendering` block. The reader chooses the first matching tag in this order: military, congress, science, religion, culture, trade, economy, cities, domestic, international, politics. The older `foreign` tag counts as international. Check mixed and untagged stories and give each mark an accessible label.
 
@@ -77,7 +77,8 @@ Some designs change the markup the shared reader builds for stories and the mast
 | `storyTurn` | Chooses where the observation turn appears: a dated field at the top of the story (`date-box`), a margin docket (`docket`), before the headline (`before-headline`), at the start of the story (`before-entry`), or after the headline (`after-headline`). | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Teletext Screen |
 | `registerEntries` | Splits a story into a heading cell and an account cell; `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | Quayside Ledger (ordinary pages) |
 | `briefHeadingCell: true` | Wraps a brief's headline block in its own cell. | Teletext Screen |
-| `evidenceFirst: true` | Puts an analysis lead's evidence, with percentage bars, before its text. | Pictogram Bulletin |
+| `evidenceFirst: true` | Puts an analysis lead's evidence before its text. | Pictogram Bulletin |
+| `evidenceMarks: "crates"` | Shows comparable lead percentages as equal units of ten, with partial units, exact values, and a key. | Pictogram Bulletin |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
 | `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
@@ -85,6 +86,7 @@ Some designs change the markup the shared reader builds for stories and the mast
 | `storyOrder: "observed-turn"` | Puts the lead first, then stories by observation turn, with undated stories last. | Stargazer’s Almanack |
 | `frontStacks: true` | Flows the ordinary front down two stacks before crossing the gutter. | Asymmetric Grid |
 | `storyGrouping: "leaves"` | Puts the lead on its own leaf and pairs briefs on leaves with a stitch between. | Bound Palm Leaves |
+| `storyGrouping: "film-strips"` | Pairs briefs on numbered strips and puts lead evidence in its own frame. | Darkroom Contact Sheet |
 | `overlay: "cotton-cords"` | Draws hanging cotton cords over the publication. | Knotted Cord Account |
 
 When a new template needs markup that no option produces, add an option to the schema in `design-rendering.ts` and to the reader. Name it for the behavior, not the design. Reuse an existing option when one fits instead of checking a design ID in `story.ts` or `mount.ts`.
@@ -124,11 +126,11 @@ A renderer family supplies the shared structure. A design can give it a distinct
 | Tendril Monthly (`tendril-monthly`) | `folio` | Illustrated lead panel above the briefs. [Alfred Roller’s first cover for *Ver Sacrum*](https://artsandculture.google.com/asset/titelblatt-ver-sacrum-organ-der-vereinigung-bildenden-k%C3%BCnstler-%C3%96sterreichs-1898-jg-1-heft-1/NgGTFjIUaduJQQ): botanical art across the lead frame. |
 | Telegram Form (`telegram-form`) | `folio` | Telegram form with boxed tabs and pairs of ruled briefs. [Western Union telegram](https://www.archives.gov/files/historical-docs/doc-content/images/zimmermann-telegram.pdf): service and filing boxes flank the nameplate above a typed dispatch. |
 | Sunday Funnies (`sunday-funnies`) | `folio` | Split color nameplate, numbered panels of alternating widths, and a wordless margin strip. [*Little Nemo*’s Sunday comic pages](https://blogs.loc.gov/headlinesandheroes/2018/06/before-bang-pow-zap/): flat inks, lettered plates, and narrow gutters. |
-| Pictogram Bulletin (`pictogram-bulletin`) | `folio` | Statistical plate above the lead text. [Vienna’s Isotype statistical plates](https://isotyperevisited.org/2012/08/society-and-economy.php): percentage bars leave missing values blank. |
-| Glossy Photo Weekly (`glossy-photo-weekly`) | `folio` | Picture weekly with a tinted masthead and compact briefs. [first issue of *LIFE*](https://www.life.com/history/lifes-first-ever-cover-story-building-the-fort-peck-dam-1936/): monochrome cover art, such as Paul Vanderbilt’s [1938 harbor photograph](https://www.loc.gov/item/2017868572/). A large headline works on its own. |
-| Asymmetric Grid (`asymmetric-grid`) | `folio` | [*Neue Grafik*](https://www.lars-mueller-publishers.com/neue-grafiknew-graphic-designgraphisme-actuel-1958-1965): an asymmetric front with two stories on the left. |
-| Darkroom Contact Sheet (`darkroom-contact-sheet`) | `folio` | Enlarged lead frame with one column of text above smaller frames. [Peter Hujar’s darkroom contact sheets](https://www.themorgan.org/blog/peter-hujars-contact-sheets-record-keeping-and-ephemeral-proof): silver frames, charcoal gutters, and a separate frame for analysis evidence. |
-| Cut-and-Paste Zine (`cut-and-paste-zine`) | `folio` | Briefs pair on wide pages. A lead spans both columns. [Photocopied punk fanzines](https://exhibits.library.cornell.edu/punkfest/feature/rise-of-the-fanzines) inspired the cut paper headlines and lime highlights. |
+| Pictogram Bulletin (`pictogram-bulletin`) | `folio` | Open briefs below a geometric nameplate. [Vienna’s Isotype statistical plates](https://isotyperevisited.org/2012/08/society-and-economy.php) inspired the keyed red crates above the analysis lead. |
+| Glossy Photo Weekly (`glossy-photo-weekly`) | `folio` | Red nameplate and condensed headlines after the [first issue of *LIFE*](https://www.life.com/history/lifes-first-ever-cover-story-building-the-fort-peck-dam-1936/). A photograph can anchor four briefs. Text-only editions use the full grid. |
+| Asymmetric Grid (`asymmetric-grid`) | `folio` | [*Neue Grafik*](https://www.lars-mueller-publishers.com/neue-grafiknew-graphic-designgraphisme-actuel-1958-1965): numbered reports in uneven stacks, with a contents column on wide paper. |
+| Darkroom Contact Sheet (`darkroom-contact-sheet`) | `folio` | Silver prints on charcoal film strips with numbered edges and one grease pencil outline. Analysis evidence gets its own print. See [Darkroom Contact Sheet](#darkroom-contact-sheet). |
+| Cut-and-Paste Zine (`cut-and-paste-zine`) | `folio` | Briefs pair on wide pages and a lead spans both columns. See [Cut-and-Paste Zine](#cut-and-paste-zine) for the photocopied fanzine references. |
 | Teletext Screen (`teletext-screen`) | `folio` | Broadcast headline strip and index of briefs. [BBC’s Ceefax screens](https://downloads.bbc.co.uk/rd/pubs/archive/pdffiles/engineering/bbc_engineering_111.pdf#page=8): colored tabs, fixed-width type, and a red breaking strip. |
 | Mission Console (`mission-console`) | `folio` | Framed readouts on a dark field. [Apollo Mission Control](https://www.nasa.gov/johnson/history/apollo-mcc-restoration/) consoles, ISS laptop displays, and glass cockpit panels, with an amber strip for caution alerts. |
 | Endless Scroll (`endless-scroll`) | `feed` | Full-width timeline. Social timelines such as [Bluesky](https://bsky.app): round avatars, bylines, and actions below a post. Wide posts can place photos or data beside the text. |
@@ -341,7 +343,60 @@ Draw from the Vienna workshop's flat cuts, tight print labels, and open statisti
 | [Isotype leaflet, c. 1935](https://isotype.univie.ac.at/en/category/documents/) | Otto and Marie Neurath Isotype Collection, University of Reading, via the University of Vienna. Gerd Arntz designed the emblem. No reuse terms stated on the item page. | A black and red emblem and compact sans serif lettering establish the identity on pale stock. |
 | [*Picture Dictionary*: voters, 1930–1933](https://www.wienmuseum.at/items/uploads/images/1762264128_1OpQwyeUzj4S.jpg) | Gerd Arntz and colleagues, Otto and Marie Neurath Isotype Collection, University of Reading, via the [Wien Museum](https://www.wienmuseum.at/folder_wissen_fuer_alle_Isotype_die_Bildsprache_aus_Wien). No reuse terms stated on the exhibit page. | Flat shapes, cutout details, and small specimen numbers give each figure a distinct silhouette. |
 
-Proposed direction: give the ordinary issue a geometric nameplate, a workshop emblem, a grey skyline, and numbered index tabs that work without story art. Use fine rules and folio numbers to organize the briefs. Set the analysis plate above the account. Repeat equal sized symbols with partial units for comparable percentages, print the exact values and a key, and leave the symbol row empty where the record is missing.
+- Pair the geometric nameplate and workshop emblem with a pale skyline on the wide sheet. Numbered section tabs and report labels organize the briefs with open space and a single section rule. Set links in the dark text ink.
+- Place the statistical plate before the account. Each red crate represents 10 percentage points; show partial crates and print the exact values and a key. A missing observation keeps its label and has no crates. Other kinds of evidence use a plain table.
+
+### Glossy Photo Weekly
+
+Study the cover and two interior arrangements from the [first issue of *LIFE*, 23 November 1936](https://www.life.com/history/lifes-first-ever-cover-story-building-the-fort-peck-dam-1936/). The scans and Margaret Bourke-White's photographs are from the LIFE Picture Collection. Use them for reference. The sample harbor photograph by [Paul Vanderbilt](https://www.loc.gov/item/2017868572/) is public domain and available to the reader.
+
+| Source | What to look at |
+| --- | --- |
+| [Fort Peck Dam cover](https://i0.wp.com/static.life.com/wp-content/uploads/migrated/2012/11/150330-fort-peck-dam-34-756x1024.jpg) | A compact red nameplate and date strip frame a high contrast photograph. The image keeps its strong vertical proportions. |
+| [Opening feature, page 9](https://i0.wp.com/static.life.com/wp-content/uploads/migrated/2012/11/150330-fort-peck-dam-35.jpg) | Volume and date flank the condensed name. A large photograph is followed by a narrow, heavy headline and a clear serif text block. |
+| [Fort Peck spread, pages 14–15](https://i0.wp.com/static.life.com/wp-content/uploads/migrated/2012/11/150330-fort-peck-dam-38-1024x683.jpg) | One bold photograph anchors smaller pictures, captions, and short blocks of text. Most of the divisions come from the geometry of the images and the gutters. |
+
+- Set a compact vermilion nameplate on warm coated stock. Use the narrow capitals of [League Gothic](https://www.theleagueofmoveabletype.com/league-gothic), an Alternate Gothic revival, for headlines, the issue line, and folios. Use the broad proportions and firm serifs of [TeX Gyre Schola](https://ctan.org/pkg/tex-gyre-schola), a Century Schoolbook revival, for running copy and captions. These are visual matches to the roles on page 9. Set the earlier report in a quiet italic and leave the links in text ink.
+- On the widest sheet, a monochrome photograph can sit between paired briefs; on a narrow sheet it opens the story above the copy. Keep the caption with the picture. When there is no art, let the briefs take the full width of the grid and give the first row stronger headlines.
+
+### Asymmetric Grid
+
+Use [*Neue Grafik*](https://www.lars-mueller-publishers.com/neue-grafiknew-graphic-designgraphisme-actuel-1958-1965) as a model for how size and alignment can organize a page of type. The issues were edited by Richard Paul Lohse, Josef Müller-Brockmann, Hans Neuburg, and Carlo Vivarelli. The source images are for reference; the linked pages state no license to reproduce them.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [No. 1 cover, September 1958](https://www.theprintarkive.co.uk/cdn/shop/products/1092-Neue-Grafik-1958-LMNV-1_1200x1200.jpg?v=1663775971) | *Neue Grafik*, photographed by The Print Arkive. | A bold mixed case name lines up with an oversized issue number and small contents blocks. The cover itself is black on pale stock. |
+| [No. 1 introduction](https://www.neugraphic.com/1/01a.jpg) | Original issue scanned by [Neugraphic](https://www.neugraphic.com/neue_grafik1.html). | Compact upright type, small headings and folios, and a narrow gutter carry the page without art or repeated rules. |
+| [Concert posters, No. 4, December 1959, pp. 22–23](https://storage.ghost.io/c/f9/9b/f99be44b-1513-48cb-a1ee-84aa342901cb/content/images/S3/grafik/328/03_NeueGrafik_04_Seite_22-23.jpg) | Josef Müller-Brockmann's work, shown in the Lars Müller Publishers facsimile via [*Grafik*](https://www.grafik.net/making-history/). | Images and small captions start on different rows of the same grid. The content supplies the strong shapes and occasional color. |
+
+- Set the bold mixed case name and the regular flush left copy in [TeX Gyre Heros](https://ctan.org/pkg/tex-gyre-heros). Its Helvetica roots make it a close visual stand-in for the journal's grotesque. Use weight and size for hierarchy and keep normal spacing in the copy.
+- Keep the header to the nameplate and section tabs. On a wide sheet, the edition numeral and a narrow contents column labeled *Inhalt* sit beside the numbered reports. On a narrow sheet, leave out the contents and read down the left stack before the right. Use dark ink for links and let spacing and small labels set off the stories.
+
+### Darkroom Contact Sheet
+
+Draw from the photographer's working proof: pale exposures on a dark field, edge marks, and an occasional marked selection. Use the scans for reference.
+
+| Source | Credit and reuse | What to look at |
+| --- | --- | --- |
+| [*London 12*, 1952–53](https://www.nga.gov/artworks/86987-london-12) | Robert Frank Collection, gift to the National Gallery of Art. © Robert Frank Foundation. | The horizontal strips carry tiny edge numbers. Wax pencil rectangles mark a few choices and leave most frames untouched. |
+| [*People in the City, and Signs*, Oakland, 1952](https://museumca.org/wp-content/smush-webp/2020/07/People-in-the-City-and-Signs-contact-sheet.jpg.webp) | Dorothea Lange, gift of Paul S. Taylor, © The Dorothea Lange Collection, [Oakland Museum of California](https://museumca.org/blog/how-omca-making-dorothea-langes-archive-available-all/). | Nearly square silver prints and small vertical edge lettering mark the strips. The black gaps are narrow and slightly uneven. |
+| [*Benefit, The Museum of Modern Art, New York City*, 1977](https://web-drupal-cms-prod.clevelandart.org/sites/default/files/Jan-Feb_2020_Fink_A.jpg) | © Larry Fink, gelatin silver print shown by the [Cleveland Museum of Art](https://www.clevelandart.org/articles/proof-photography-era-contact-sheet). | Grease pencil corners show a proposed crop. Small file marks and a handwritten assignment label sit outside the frames. |
+
+- Use the film edges for section tabs and frame numbers. A single red grease pencil outline marks the first print on each page. In the reader, a short white pencil stroke marks the selected tab. The thin gutters and narrow paper edge carry the design even when there are no photographs.
+- Use Heros for the headlines and film lettering and Schola for the body. Vary the exposure of the pale prints slightly and keep links in the text ink. Give a breaking story the full strip. Put the analysis table on a smaller print with two crop corners beside the lead, or below it on narrow paper.
+
+### Cut-and-Paste Zine
+
+Use the handmade pages in [Cornell University Library's fanzine exhibition](https://exhibits.library.cornell.edu/punkfest/feature/rise-of-the-fanzines) as a starting point. Look at both covers and interiors: covers show how the pieces meet, and dense interiors show what makes the copy readable. Use these images for reference only.
+
+| Source | Credit and reuse | What to look at |
+| --- | --- | --- |
+| [*Sniffin’ Glue*, no. 3, September 1976](https://taylakruger.wordpress.com/wp-content/uploads/2020/10/sg.jpg) | Mark Perry. Photograph credited to Burnside Rare Books by [Tayla Cyan](https://taylakruger.wordpress.com/2019/09/29/sniffin-glue-the-definitive-punk-zine/). No reuse license stated. | Loose marker lettering and a small typewritten line above a high contrast image. A lopsided frame and a staple give the cover its physical shape. |
+| [*Anarchy in the UK*, no. 1, December 1976](https://www.sothebys.com/en/buy/auction/2022/the-sex-pistols-the-stolper-wilson-collection/jamie-reid-and-sophie-richmond-anarchy-in-the-uk) | Jamie Reid with Sophie Richmond and Vivienne Westwood, published by Glitterbest. Photographed by Sotheby’s. No reuse license stated. | Torn labels bridge adjacent pieces. News clippings, marker captions, and tilted black shapes carry the collage into the gutter. |
+| [*City Fun*, 6 November 1979](https://www.mdmarchive.co.uk/artefact/9433/Distractions-Fast-Cars-Slaughter-and-the-Dogs-Grass-Roots-Books-Fanzine-1979) | Grass Roots Books, contributed by Abigail to Manchester Digital Music Archive. The archive lists CC BY-NC-SA 4.0. | In a packed interior without photos, heavy cut titles and a narrow vertical strip of lettering break up straight typewritten columns. |
+
+- Paste a hand lettered nameplate over a torn toner block that runs into the spine. Use one staple, a soft copier shadow, and a felt tip mark on the current tab. Keep the stock near monochrome. Put most of the copier dropout in solid blacks so the typed copy stays clear.
+- Set the body in [Courier Prime](https://quoteunquoteapps.com/courierprime/) for the dark, even slab letters on the *City Fun* page. Vary the pasted headlines with wide heavy Heros, narrow League Gothic, and one flatter Schola scrap. Give breaking news a dark banner with reversed type. Let analysis evidence sit in its own newsprint clipping beside the report on wide paper and below it on phones. Keep links underlined in ink.
 
 ## Rendering constraints
 
