@@ -490,7 +490,6 @@ local function openArticle(target)
 	for _, block in ipairs(item.body or {}) do
 		y = addTextBlock("TextInstance", Controls.DetailContent, 10, y, textWidth, inlineToText(block)) + 4
 	end
-	y = addTextBlock("TextInstance", Controls.DetailContent, 10, y, textWidth, inlineToText(item.sourceNote))
 	y = addLinkRow(Controls.DetailContent, 10, y + 4, textWidth, collectItemLinks(item))
 	Controls.DetailContent:SetSizeVal(contentWidth, math.max(1, y + 10))
 	Controls.DetailScroll:CalculateInternalSize()

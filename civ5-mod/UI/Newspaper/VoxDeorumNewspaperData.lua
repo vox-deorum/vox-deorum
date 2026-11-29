@@ -213,7 +213,7 @@ function VoxDeorumNewspaperData.InlineToText(nodes)
 	return table.concat(parts)
 end
 
--- Collect typed links from one item's headline, subheadline, body, byline, sourceNote, and earlierReport.
+-- Collect typed links from the published story and its earlier report.
 function VoxDeorumNewspaperData.CollectItemLinks(item)
 	local links = {}
 	-- Collect the links from one inline block.
@@ -229,7 +229,6 @@ function VoxDeorumNewspaperData.CollectItemLinks(item)
 	scan(item.subheadline)
 	for _, block in ipairs(item.body or {}) do scan(block) end
 	scan(item.byline)
-	scan(item.sourceNote)
 	if type(item.earlierReport) == "table" then
 		if type(item.earlierReport.target) == "table" then
 			links[#links + 1] = { text = tostring(item.earlierReport.label or ""), target = item.earlierReport.target }
