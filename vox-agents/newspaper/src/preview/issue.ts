@@ -57,6 +57,10 @@ export function readPreviewDesigns(): PreviewDesign[] {
 
 /** Use the matching artwork for a sample issue's first front story. */
 function previewIllustration(design: PreviewDesign, layout: NewspaperLayoutVariant): ItemImage | undefined {
+  if (design.id === "epaper-edition") return {
+    assetId: "epaper-edition.harbour",
+    altText: "Engraving of a steamship and workers unloading barrels at Bristol harbour.",
+  };
   const tradeIllustration = tradeIllustrations.get(design.id);
   if (tradeIllustration) return layout === "breaking" ? undefined : tradeIllustration;
   const image = design.assetDefinitions.find(asset => asset.kind === "image");

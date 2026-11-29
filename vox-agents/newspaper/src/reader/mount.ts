@@ -38,6 +38,7 @@ import { renderCableOffice } from "./telegram-form.js";
 import { arrangeWeeklySpread, renderIndexContents } from "./press-layouts.js";
 import { arrangeContactSheet } from "./darkroom-contact-sheet.js";
 import { numberTeletextStory, renderTeletextDirectory, teletextPageNumber } from "./teletext-screen.js";
+import { mountEpaperEdition } from "./epaper-edition.js";
 import "./reader.css";
 
 /** Options used by the browser reader and the fixed export bridge. */
@@ -54,6 +55,8 @@ export interface ReaderHandle {
   getState(): ReaderState;
   getActivePageId(): string;
   selectPage(pageId: string): void;
+  /** Reveal a report and focus its headline. Return false for an unknown item. */
+  focusArticle(itemId: string): boolean;
   /** Reconcile saved votes without rebuilding the paper or changing its reading position. */
   replaceVotes(votes: Record<string, VoteValue>): void;
 }
@@ -96,6 +99,10 @@ export function mountReader(
   const cutAndPasteZine = issue.publication.designId === "cut-and-paste-zine";
   const teletext = issue.publication.designId === "teletext-screen";
   const missionConsole = issue.publication.designId === "mission-console";
+  const reportPages = rendering.reportPages;
+  const feedAccount = rendering.accountTimeline
+    ? { designId: issue.publication.designId, publicationTitle: issue.publication.title, issueTurn: issue.cutoff.turn }
+    : undefined;
   const mode = options.mode ?? "reader";
   root.classList.add("vd-newspaper");
   const profile = options.profile ? parseRenderProfile(options.profile) : defaultProfile(root, designId);
@@ -169,6 +176,13 @@ export function mountReader(
     title.replaceChildren("The ", createElement("span", "vd-park-row", "Park Row"), " Extra");
   }
   masthead.append(title);
+  if (reportPages) {
+    const status = createElement("div", "vd-epaper-status");
+    status.append(createElement("span", undefined, issue.cutoff.label));
+    if (issue.publication.editionNumber !== undefined)
+      status.append(createElement("span", undefined, `No. ${issue.publication.editionNumber}`));
+    masthead.prepend(status);
+  }
   if (pictogramBulletin) {
     const imprint = createElement("span", "vd-vienna-imprint", "Werkstatt für Bildstatistik");
     imprint.lang = "de";
@@ -191,7 +205,7 @@ export function mountReader(
   if (rendering.mastheadImprint === "issue") {
     masthead.append(createElement("span", "vd-cable-turn", `Issue ${issue.cutoff.label}`));
   }
-  if (rendering.mastheadImprint === "edition") {
+  if (rendering.mastheadImprint === "edition" && !reportPages) {
     const imprint = createElement("div", "vd-coffeehouse-imprint");
     if (issue.publication.editionNumber !== undefined)
       imprint.append(createElement("span", undefined, `No. ${issue.publication.editionNumber}`));
@@ -301,6 +315,7 @@ export function mountReader(
         messageNumber: rendering.dispatchFields ? index + 1 : undefined,
         panelNumber: sundayFunnies ? index + 1 : undefined,
         indexNumber: asymmetricGrid ? index + 1 : undefined,
+        feedAccount,
       });
       if (teletext) numberTeletextStory(story, teletextPageNumber(pageIndex) + index + 1);
       if (banner && page === frontPage && page.layout === "breaking" && isLead) {
@@ -357,7 +372,7 @@ export function mountReader(
       const folio = createElement("footer", "vd-issue-folio", String(pageIndex + 1));
       folio.setAttribute("aria-label", `Page ${pageIndex + 1}`);
       content.append(folio);
-    } else if (!filmStrips) {
+    } else if (!filmStrips && !reportPages) {
       content.append(renderEndRule(issue, assetBaseUrl));
     }
     section.append(content);
@@ -368,6 +383,10 @@ export function mountReader(
   }
 
   publication.append(pages);
+  const edition = reportPages
+    ? mountEpaperEdition(issue, publication, pageElements, itemById, selectPage, viewport)
+    : undefined;
+  edition?.sectionChanged(state.activePageId);
   if (viewport) viewport.append(publication);
   const mounted = viewport ?? publication;
   root.replaceChildren(mounted);
@@ -469,6 +488,8 @@ export function mountReader(
 
     if (action.type === "select-page") {
       selectPage(action.pageId, true);
+      edition?.sectionChanged(action.pageId);
+      if (edition && viewport) viewport.scrollTop = 0;
       return;
     }
     onAction(action);
@@ -492,6 +513,8 @@ export function mountReader(
     const pageId = nextTab.dataset.vdPageId;
     if (!pageId) return;
     selectPage(pageId, true);
+    edition?.sectionChanged(pageId);
+    if (edition && viewport) viewport.scrollTop = 0;
     nextTab.focus({ preventScroll: true });
   }
 
@@ -545,7 +568,23 @@ export function mountReader(
       return state.activePageId;
     },
     selectPage(pageId: string): void {
+      if (!pageElements.has(pageId)) return;
       selectPage(pageId, false);
+      edition?.sectionChanged(pageId);
+    },
+    /** Open the right section and focus its live headline. */
+    focusArticle(itemId: string): boolean {
+      if (edition) return edition.focusArticle(itemId);
+      const page = issue.pages.find(candidate => candidate.itemIds.includes(itemId));
+      if (!page) return false;
+      selectPage(page.id, false);
+      const headline = pageElements.get(page.id)?.querySelector<HTMLElement>(
+        `[data-item-id="${CSS.escape(itemId)}"] .vd-headline`,
+      );
+      if (!headline) return false;
+      headline.tabIndex = -1;
+      headline.focus();
+      return true;
     },
     replaceVotes(votes): void {
       const next = normalizeReaderState(issue, { ...state, votes });

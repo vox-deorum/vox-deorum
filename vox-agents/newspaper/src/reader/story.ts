@@ -29,6 +29,7 @@ export interface StoryRenderContext {
   messageNumber?: number;
   panelNumber?: number;
   indexNumber?: number;
+  feedAccount?: { designId: string; publicationTitle: string; issueTurn: number };
 }
 
 // Specific subjects take precedence over geographic scope for the headline icon.
@@ -45,6 +46,20 @@ const storyTopicLabels = {
   international: "International",
   politics: "Politics",
 } as const;
+
+const feedAccounts: Readonly<Record<string, readonly [string, string]>> = {
+  military: ["Frontline Watch", "frontlinewatch"],
+  congress: ["Congress Floor", "congressfloor"],
+  science: ["Eureka Desk", "eurekadesk"],
+  religion: ["Pilgrim Road", "pilgrimroad"],
+  culture: ["Culture Circuit", "culturecircuit"],
+  trade: ["Trade Winds", "tradewinds"],
+  economy: ["Treasury Ledger", "treasuryledger"],
+  cities: ["Growing Cities", "growingcities"],
+  domestic: ["Home Affairs", "homeaffairs"],
+  international: ["Envoy Report", "envoyreport"],
+  politics: ["Council Chamber", "councilchamber"],
+};
 
 /** Build one story with the layout chosen by its page. */
 export function renderStory(
@@ -63,7 +78,7 @@ export function renderStory(
   const headingId = `${instancePrefix}-heading-${page.id}-${item.id}`;
   article.setAttribute("aria-labelledby", headingId);
 
-  if (feed) article.append(renderAvatar(item));
+  if (feed && !context.feedAccount) article.append(renderAvatar(item));
   if (rendering.storyTurn === "date-box") {
     const date = createElement("div", "vd-almanack-date");
     if (item.observedTurn === undefined) date.textContent = "Undated";
@@ -76,6 +91,7 @@ export function renderStory(
   }
 
   const content = createElement("div", "vd-story-content");
+  if (context.feedAccount) article.append(renderFeedAccount(item, assetBaseUrl, context.feedAccount));
   if (context.indexNumber !== undefined) {
     const label = createElement("p", "vd-index-kicker");
     label.append(createElement("b", undefined, String(context.indexNumber)));
@@ -139,19 +155,25 @@ export function renderStory(
 
   if (item.byline) {
     const byline = createElement("p", "vd-byline");
+    if (context.feedAccount) byline.classList.add("vd-feed-credit");
     appendInlineNodes(byline, item.byline, item.id, bindReaderAction);
     credits.append(byline);
   }
 
   const prose = createElement("div", "vd-prose");
   appendParagraphs(prose, item.body, item.id, bindReaderAction);
-  const footer = renderStoryFooter(item, vote, designId, assetBaseUrl, context.zineVoteStyle);
+  const footer = renderStoryFooter(item, vote, designId, assetBaseUrl, context.zineVoteStyle, context.feedAccount !== undefined);
   const pictureSheet = rendering.leadCover === "side-panel";
   const cover = lead && rendering.leadCover !== undefined;
   const image = renderStoryImage(item, assetBaseUrl);
   const figure = cover ? null : image;
 
-  if (lead && page.layout === "breaking" && figure) {
+  if (context.feedAccount) {
+    content.append(prose);
+    if (figure) content.append(figure);
+    if (analysisEvidence) content.append(renderEvidence(analysisEvidence, null, "bars"));
+    content.append(footer);
+  } else if (lead && page.layout === "breaking" && figure) {
     const columns = createElement("div", "vd-breaking-columns");
     const main = createElement("div", "vd-column-main");
     main.append(prose, footer);
@@ -227,6 +249,28 @@ function renderAvatar(item: IssueItem): HTMLElement {
   return avatar;
 }
 
+/** Show the recurring category account and put a recorded or issue turn on every post. */
+function renderFeedAccount(
+  item: IssueItem,
+  assetBaseUrl: string,
+  { designId, publicationTitle, issueTurn }: NonNullable<StoryRenderContext["feedAccount"]>,
+): HTMLElement {
+  const topic = getStoryTopic(item.tags)?.[0];
+  const [name, handle] = (topic && feedAccounts[topic]) || [publicationTitle, "agorafeed"];
+  const avatar = createElement("img", "vd-avatar vd-account-avatar");
+  avatar.alt = "";
+  const url = resolveAssetUrl(assetBaseUrl, `${designId}.account-${topic ?? "publication"}`);
+  if (url) avatar.src = url;
+  const turn = renderStoryTurn(item.observedTurn ?? issueTurn, true);
+  if (item.observedTurn === undefined) turn.title = "Issue turn; observation turn unavailable";
+  const identity = createElement("p", "vd-feed-identity");
+  identity.append(createElement("strong", undefined, name),
+    createElement("span", "vd-feed-handle", `@${handle}`), turn);
+  const header = createElement("header", "vd-feed-account");
+  header.append(avatar, identity);
+  return header;
+}
+
 /** Build the figure for an item image, or null when no image is registered. */
 function renderStoryImage(item: IssueItem, assetBaseUrl: string): HTMLElement | null {
   if (!item.image) return null;
@@ -251,6 +295,7 @@ function renderStoryFooter(
   designId: RendererFamily,
   assetBaseUrl: string,
   zineVoteStyle?: ZineVoteStyle,
+  hasFeedAccount = false,
 ): HTMLElement {
   const footer = createElement("footer", "vd-story-footer");
   const links = createElement("div", "vd-story-links");
@@ -291,7 +336,7 @@ function renderStoryFooter(
   }
 
   footer.append(links);
-  if (designId === "feed") {
+  if (designId === "feed" && !hasFeedAccount) {
     const actions = createElement("div", "vd-feed-actions");
     if (item.observedTurn !== undefined) actions.append(renderStoryTurn(item.observedTurn, true));
     actions.append(votes);
@@ -324,8 +369,8 @@ function evidenceShares(evidence: EvidenceTable): Array<number | null> | undefin
 }
 
 /** Render an evidence table with keyed pictograms when the values share a percentage scale. */
-function renderEvidence(
-  evidence: EvidenceTable, figure: HTMLElement | null, marks?: DesignRendering["evidenceMarks"],
+export function renderEvidence(
+  evidence: EvidenceTable, figure: HTMLElement | null = null, marks?: DesignRendering["evidenceMarks"] | "bars",
 ): HTMLElement {
   const shares = marks ? evidenceShares(evidence) : undefined;
   const aside = createElement("aside", "vd-evidence");
@@ -357,7 +402,18 @@ function renderEvidence(
     for (const value of row.values) {
       const cell = createElement("td");
       const share = shares?.[index];
-      if (share != null) {
+      if (marks === "bars" && shares) {
+        const reading = createElement("span", "vd-evidence-reading");
+        const track = createElement("span", "vd-feed-meter");
+        track.setAttribute("aria-hidden", "true");
+        if (share != null) {
+          const fill = createElement("span");
+          fill.style.width = `${share}%`;
+          track.append(fill);
+        }
+        reading.append(track, createElement("span", undefined, value));
+        cell.append(reading);
+      } else if (share != null) {
         const reading = createElement("span", "vd-evidence-reading");
         const symbols = createElement("span", "vd-evidence-symbols");
         symbols.setAttribute("aria-hidden", "true");
@@ -378,7 +434,7 @@ function renderEvidence(
   table.append(body);
   aside.append(table);
 
-  if (shares) {
+  if (shares && marks === "crates") {
     aside.append(createElement("p", "vd-evidence-key",
       "Each crate represents 10 percentage points. A partial crate shows the remainder."));
   }

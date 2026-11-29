@@ -76,6 +76,8 @@ Some designs change the markup the shared reader builds for stories and the mast
 | Option | What it does | Stock designs |
 | --- | --- | --- |
 | `headlineTopicMark: true` | Adds a category mark chosen from the story tags. The design can show an icon or print the category name. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account, Cut-and-Paste Zine |
+| `accountTimeline: true` | Gives each post a recurring category account, avatar, and turn. | Endless Scroll |
+| `reportPages: true` | Adds a numbered edition overview and individual report pages in the browser. Game pages keep the full reports and link to them from the overview. | E-Paper Edition |
 | `storyTurn` | Chooses where the observation turn appears: a dated field at the top of the story (`date-box`), a margin docket (`docket`), before the headline (`before-headline`), at the start of the story (`before-entry`), or after the headline (`after-headline`). | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Teletext Screen |
 | `registerEntries` | Splits a story into a heading cell and an account cell; `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | Quayside Ledger (ordinary pages) |
 | `briefHeadingCell: true` | Groups a brief's headline and observation turn with its printed address. | Teletext Screen |
@@ -93,7 +95,7 @@ Some designs change the markup the shared reader builds for stories and the mast
 
 When a new template needs markup that no option produces, add an option to the schema in `design-rendering.ts` and to the reader. Name it for the behavior, not the design. Reuse an existing option when one fits instead of checking a design ID in `story.ts` or `mount.ts`.
 
-Every layout keeps the editor's story order except `storyOrder: "observed-turn"`. Endless Scroll shows each known observation turn before the thumbs-up button. Telegram Form, Quayside Ledger, and Teletext Screen put it near the headline. Courier Slips uses a margin docket and Stargazer’s Almanack uses a dated field at the top of the story; both show **Undated** when no turn was recorded.
+Every layout keeps the editor's story order except `storyOrder: "observed-turn"`. Endless Scroll shows the observation turn by the account name, or the issue turn when the observation is undated. Telegram Form, Quayside Ledger, and Teletext Screen put the observation turn near the headline. Courier Slips uses a margin docket and Stargazer’s Almanack uses a dated field at the top of the story; both show **Undated** when no turn was recorded.
 
 ## Families and designs
 
@@ -136,6 +138,7 @@ A renderer family supplies the shared structure. A design can give it a distinct
 | Teletext Screen (`teletext-screen`) | `folio` | Broadcast headline strip and index of briefs with colored tabs and fixed width type. See [Teletext Screen](#teletext-screen). |
 | Mission Console (`mission-console`) | `folio` | Mission Control readouts with an amber caution signal. See [Mission Console](#mission-console). |
 | Endless Scroll (`endless-scroll`) | `feed` | A contemporary news timeline. See [Endless Scroll](#endless-scroll). |
+| E-Paper Edition (`epaper-edition`) | `folio` | A matte screen with a numbered edition front and individual report pages. See [E-Paper Edition](#e-paper-edition). |
 
 ## Which design runs
 
@@ -438,10 +441,10 @@ Use these contemporary timelines as visual references. Their screenshots show ho
 | [Threads web update](https://about.fb.com/wp-content/uploads/2025/04/Threads-Web-Updates_Header.jpg) | Meta, [Threads newsroom announcement](https://about.fb.com/news/2025/04/new-features-threads-web-experience/). | A short tab strip sets the scope. A quiet vertical rule ties related posts together. |
 | [Mastodon 4.4 mobile web](https://blog.joinmastodon.org/2025/07/mastodon-4.4/hero_hu_9095b105a5f7d04d.png) | Mastodon, [release announcement](https://blog.joinmastodon.org/2025/07/mastodon-4.4/). | Post text, optional media, and an action row share one width on a narrow screen. |
 
-- Give each news category a recurring account with a display name, handle, and distinct round icon. For example, Trade Winds reports on routes, Treasury Ledger covers the economy, and Congress Floor reports on the World Congress. Use the same tag priority as headline marks and the publication account when no tag matches. Show the recorded observation turn by the account name when available. Leave out invented authors, engagement counts, and dates.
-- Keep one post per row at every width. Align the avatar, post text, optional art, and actions in a consistent rhythm. Keep the masthead short and give breaking news priority through type and placement. Omit the separate Source section. Put useful evidence in the post itself, with exact values and missing observations shown in words.
+- Give each news category a recurring account with a display name, handle, and distinct round icon. For example, Trade Winds reports on routes, Treasury Ledger covers the economy, and Congress Floor reports on the World Congress. Use the same tag priority as headline marks and the publication account when no tag matches. Show a turn by the account name on every post. When no observation turn was recorded, use the issue cutoff. Keep the cutoff out of the masthead and leave out engagement counts.
+- Keep one post per row. On wide screens a thin spine connects the avatars and optional art can sit beside the copy. On phones put the account above full width text and stack any attachments below. Keep the masthead short, with the title and sections sharing a row when they fit. Give breaking news priority through type and a short accent rule. Leave out the separate Source section. Keep evidence in the post, with exact values and missing observations shown in words.
 
-### E-Paper Edition concept
+### E-Paper Edition
 
 These devices show how a reflective screen can carry a whole edition. Use the photos for reference.
 
@@ -451,7 +454,21 @@ These devices show how a reflective screen can carry a whole edition. Use the ph
 | [New York Times on Kindle Paperwhite](https://techinch.com/content/blog/387-On-the-Kindle-Paperwhite/kindle-nyt.JPG) | [Techinch](https://techinch.com/blog/On-the-Kindle-Paperwhite). | A simple section list and compact article titles give readers a way into the edition. |
 | [USA Today on Plastic Logic's QUE](https://scx2.b-cdn.net/gfx/news/hires/ereaderboomk.jpg) | Associated Press, [Phys.org](https://phys.org/news/2010-01-e-reader-boom-kindles-variety-options.html). | The broad display fits several columns and lets a lead story anchor the page. |
 
-- Give each report a numbered page. Repeat the page number beside its headline on the front, in the contents rail, and in the page controls. Let the front show several reports at a glance and give each open report a comfortable reading measure. Use a matte gray panel and a thin grip edge to suggest the device. Keep the front readable without pictures.
+- Use a matte gray panel and a thin grip edge to suggest the device. Set the masthead and reports in Schola and the controls in Heros. Give each report a number that follows the editor's reading order. Repeat it beside the headline on the front, in the browser contents rail, and in the page controls. Keep the front free of pictures and use engravings only inside reports.
+- In the browser, let readers turn pages, change type size, and return directly to the front. In the game, the same numbered headlines link into the section sheets, which retain the full reports. Keep analysis figures with their report and hatch a missing row while retaining its text label.
+
+### Union Press Weekly study
+
+Three fronts from the Library of Congress [Chronicling America collection](https://www.loc.gov/collections/chronicling-america/about-this-collection/) give this industrial weekly its direction. The Library lists them as believed to be in the public domain or without known restrictions.
+
+| Source | Scan contributed by | What to look at |
+| --- | --- | --- |
+| [*Industrial Freedom*, April 22, 1899](https://tile.loc.gov/image-services/iiif/service:ndnp:wa:batch_wa_hemlock_ver02:data:sn88085617:00211108484:1899042201:0208/full/2000,/0/default.jpg) | Washington State Library | An outlined serif nameplate and fine rules above close columns. An ornamental border picks out a heading while leaving the surrounding copy plain. |
+| [*The Labor World*, February 21, 1903](https://tile.loc.gov/image-services/iiif/service:ndnp:mnhi:batch_mnhi_isuzu_ver01:data:sn78000395:00212472475:1903022101:0031/full/2000,/0/default.jpg) | Minnesota Historical Society | Heavy masthead type, condensed display heads, beaded rules, and a union label in the advertising column. Different rules give different notices their place. |
+| [*The Commonwealth*, November 15, 1912](https://tile.loc.gov/image-services/iiif/service:ndnp:wa:batch_wa_cedar_ver01:data:sn84025731:00211107716:1912111501:0093/full/2000,/0/default.jpg) | University of Washington Libraries | Small boxed matter flanks the nameplate. A condensed banner and a full-width deck give way to close, ruled columns. |
+
+- Draw the character from the way a small print shop set and inked type: a weighty nameplate, tight spacing, varied rules, and a small press engraving. Put the engraving in the masthead so the weekly keeps its identity on text-only issues. Keep the newspaper copy dark on pale, quietly mottled stock.
+- Borrow the boxes and type hierarchy to distinguish sections and special notices. Fill them with real issue information rather than invented prices, advertisements, mottos, or historical seals. Keep each article in one reading column.
 
 ## Rendering constraints
 

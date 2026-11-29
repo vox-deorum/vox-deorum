@@ -125,18 +125,11 @@ function persistVote(saved: SavedView, action: Extract<ReaderAction, { type: 'vo
   voteTail = pending;
 }
 
-/** Move to the linked article in the right section and focus its headline. */
-function focusArticle(issue: IssueDocument, itemId: string): void {
-  const page = issue.pages.find(candidate => candidate.itemIds.includes(itemId));
-  if (!page || !reader) {
+/** Move to the linked article and show when it is unavailable. */
+function focusArticle(itemId: string): void {
+  if (!reader?.focusArticle(itemId)) {
     note.textContent = 'This article is unavailable in the edition.';
-    return;
   }
-  reader.selectPage(page.id);
-  const headline = readerRoot.querySelector<HTMLElement>(`[data-vd-region="page"]:not([hidden]) [data-item-id="${CSS.escape(itemId)}"] .vd-headline`);
-  if (!headline) return;
-  headline.tabIndex = -1;
-  headline.focus();
 }
 
 /** Open one saved issue and discard responses for a previous selection or run. */
@@ -157,7 +150,7 @@ async function openSaved(issueId: string, itemId?: string): Promise<void> {
       ...position, votes: readerVotes(detail.votes),
     }), { detail, archive });
     if (itemId && version === loadVersion && visible?.detail === detail
-      && document.activeElement === document.body) focusArticle(detail.issue, itemId);
+      && document.activeElement === document.body) focusArticle(itemId);
   } catch (error) {
     if (version !== loadVersion) return;
     selectedEdition = visible?.detail.issue.issueId ?? '';
@@ -180,7 +173,7 @@ function handleAction(action: ReaderAction): void {
   if (action.type === 'vote' && visible && !configuring) persistVote(visible, action);
   if (action.type !== 'follow-link') return;
   if (action.target.type === 'article') {
-    if (visible?.detail.issue.issueId === action.target.issueId) focusArticle(visible.detail.issue, action.target.itemId);
+    if (visible?.detail.issue.issueId === action.target.issueId) focusArticle(action.target.itemId);
     else if (visible && !configuring) void openSaved(action.target.issueId, action.target.itemId);
     else note.textContent = 'This earlier report is unavailable in the preview.';
   } else {

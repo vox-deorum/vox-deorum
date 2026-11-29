@@ -1,7 +1,7 @@
 [
   {
     "id": "endless-scroll",
-    "version": "1",
+    "version": "2",
     "label": "Endless Scroll",
     "title": "The Agora Feed",
     "civilizationTitles": {
@@ -28,6 +28,7 @@
         "headingFontAssetId": "font-inter-800"
       }
     },
+    "rendering": { "accountTimeline": true },
     "assetDefinitions": [
       {
         "id": "port",
@@ -38,6 +39,126 @@
         "height": 1024,
         "license": "Generated for Vox Deorum",
         "attribution": "Generated with the built-in image tool for the newspaper prototype."
+      },
+      {
+        "id": "account-military",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/military.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-congress",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/congress.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-science",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/science.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-religion",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/religion.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-culture",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/culture.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-trade",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/trade.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-economy",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/economy.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-cities",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/cities.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-domestic",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/domestic.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-international",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/international.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-politics",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/politics.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Account avatar drawn for Vox Deorum with GPT-6.2 Astra."
+      },
+      {
+        "id": "account-publication",
+        "kind": "ornament",
+        "path": "assets/designs/endless-scroll/publication.svg",
+        "mediaType": "image/svg+xml",
+        "width": 64,
+        "height": 64,
+        "license": "Vox Deorum project asset",
+        "attribution": "Authored publication avatar."
       }
     ],
     "layouts": [

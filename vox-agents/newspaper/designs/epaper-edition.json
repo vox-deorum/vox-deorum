@@ -1,0 +1,49 @@
+[
+  {
+    "id": "epaper-edition",
+    "version": "1",
+    "label": "E-Paper Edition",
+    "title": "The Daily Edition",
+    "civilizationTitles": {
+      "*": "{{terms.civilization}} Daily Edition"
+    },
+    "when": "['Information', 'Future'].includes(self.era?.replace(' Era', ''))",
+    "weight": {
+      "base": 42,
+      "adjustments": [
+        { "when": "self.era?.replace(' Era', '') === 'Information'", "add": 4 }
+      ]
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#dfded8",
+        "inkColor": "#20201e",
+        "accentColor": "#383834",
+        "bodyFontAssetId": "font-schola-400",
+        "headingFontAssetId": "font-schola-700",
+        "mastheadFontAssetId": "font-heros-700"
+      }
+    },
+    "rendering": { "reportPages": true, "mastheadImprint": "edition" },
+    "assetDefinitions": [
+      {
+        "id": "harbour",
+        "kind": "image",
+        "path": "assets/designs/epaper-edition/harbour.svg",
+        "mediaType": "image/svg+xml",
+        "width": 640,
+        "height": 300,
+        "license": "Vox Deorum project asset",
+        "attribution": "Grayscale harbour engraving drawn for Vox Deorum with Claude Code Opus."
+      }
+    ],
+    "layouts": [
+      { "id": "edition-front", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "special-edition", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "edition-in-figures", "variant": "analysis", "weight": { "base": 3 } }
+    ],
+    "pageLabels": { "front": "Front", "home": "Home", "economy": "Economy", "abroad": "World" }
+  }
+]

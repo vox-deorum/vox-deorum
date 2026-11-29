@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300">
+  <defs>
+    <pattern id="hx-sky" width="8" height="5" patternUnits="userSpaceOnUse"><path d="M0 2.5h8" stroke="#7d7c76" stroke-width=".6"/></pattern>
+    <pattern id="hx-line" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M0 1.5h4" stroke="#3c3c39" stroke-width="1"/></pattern>
+    <pattern id="hx-diag" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M0 2.5h5" stroke="#4a4945" stroke-width=".9"/></pattern>
+    <pattern id="hx-cross" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#6f6e69"/><path d="M0 0l4 4M4 0L0 4" stroke="#1d1d1b" stroke-width=".9"/></pattern>
+    <pattern id="hx-dot" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".85" fill="#4f4e4a"/></pattern>
+    <pattern id="hx-wave" width="24" height="8" patternUnits="userSpaceOnUse"><path d="M0 5q6-3 12 0t12 0" fill="none" stroke="#5b5a55" stroke-width=".9"/></pattern>
+    <linearGradient id="hx-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dad9d3" stop-opacity="0"/><stop offset="1" stop-color="#dad9d3" stop-opacity=".85"/></linearGradient>
+  </defs>
+    <rect width="640" height="300" fill="#dad9d3"/>
+    <rect width="640" height="170" fill="url(#hx-sky)"/>
+    <rect width="640" height="170" fill="url(#hx-fade)"/>
+    <path d="M420 62c10-16 34-18 44-6 8-12 30-12 38 2 14-4 28 6 24 18H404c-6-6 4-16 16-14z" fill="#dad9d3" stroke="#77766f" stroke-width=".8"/>
+    <path d="M520 112c8-10 24-10 30 0 10-6 24 0 22 10h-58c-2-6 0-10 6-10z" fill="#dad9d3" stroke="#77766f" stroke-width=".8"/>
+    <path d="M0 160c40-14 90-20 140-10s90-12 150-6 70 10 110 4V170H0z" fill="url(#hx-diag)" stroke="#55544f" stroke-width=".8"/>
+    <rect y="168" width="640" height="132" fill="#d3d2cc"/>
+    <rect y="168" width="640" height="132" fill="url(#hx-wave)"/>
+    <rect x="50" y="206" width="300" height="36" fill="url(#hx-line)" opacity=".55"/>
+    <!-- quay, stores and derrick -->
+    <path d="M384 196H640V300H404z" fill="url(#hx-cross)"/>
+    <path d="M404 226H640M408 256H640M412 284H640" stroke="#dad9d3" stroke-width="1"/>
+    <path d="M380 190H640V198H384z" fill="#c9c8c2" stroke="#2a2a28" stroke-width="1.2"/>
+    <rect x="474" y="104" width="166" height="86" fill="url(#hx-diag)" stroke="#2a2a28" stroke-width="1.4"/>
+    <path d="M466 106 557 70 648 106z" fill="url(#hx-cross)" stroke="#2a2a28" stroke-width="1.4"/>
+    <path d="M490 120h12v18h-12zM520 120h12v18h-12zM550 120h12v18h-12zM580 120h12v18h-12z" fill="#2a2a28"/>
+    <path d="M600 190v-36a14 14 0 0 1 28 0v36z" fill="#2a2a28"/>
+    <path d="M462 190V96" stroke="#2a2a28" stroke-width="4"/>
+    <path d="M462 104 372 76" stroke="#2a2a28" stroke-width="3"/>
+    <path d="M462 96 374 77M374 78V140" stroke="#2a2a28" stroke-width="1"/>
+    <g fill="url(#hx-line)" stroke="#2a2a28" stroke-width="1.2">
+      <rect x="366" y="140" width="16" height="20" rx="4"/>
+      <rect x="406" y="170" width="16" height="20" rx="4"/>
+      <rect x="424" y="170" width="16" height="20" rx="4"/>
+      <rect x="442" y="170" width="16" height="20" rx="4"/>
+      <rect x="415" y="150" width="16" height="20" rx="4"/>
+      <rect x="433" y="150" width="16" height="20" rx="4"/>
+    </g>
+    <path d="M367 146h14M367 154h14M407 176h14M407 184h14M425 176h14M425 184h14M443 176h14M443 184h14M416 156h14M416 164h14M434 156h14M434 164h14" stroke="#2a2a28" stroke-width=".9"/>
+    <!-- three workers on the quay -->
+    <g stroke="#1d1d1b" stroke-linecap="round" fill="none">
+      <path d="M396 170v11M396 181l-3 9M396 181l3 9M396 173l6 4" stroke-width="2"/>
+      <path d="M512 170v11M512 181l-3 9M512 181l3 9M512 173l-5-4M512 173l5-4" stroke-width="2"/>
+      <path d="M560 170v11M560 181l-4 9M560 181l3 9M560 173l-6 3" stroke-width="2"/>
+    </g>
+    <g fill="#1d1d1b">
+      <circle cx="396" cy="166" r="3.6"/><path d="M391 163h10v-2h-10z"/>
+      <circle cx="512" cy="166" r="3.6"/><path d="M507 163h10v-2h-10z"/>
+      <circle cx="560" cy="166" r="3.6"/><path d="M555 163h10v-2h-10z"/>
+    </g>
+    <rect x="504" y="152" width="16" height="13" rx="3" fill="url(#hx-line)" stroke="#2a2a28" stroke-width="1"/>
+    <!-- paddle steamer -->
+    <path d="M30 166 6 150" stroke="#1d1d1b" stroke-width="2"/>
+    <path d="M96 60 30 166M96 60l54 86M318 70l44 96M318 70l-48 76" stroke="#2a2a28" stroke-width="1"/>
+    <path d="M96 166V60M318 166V70" stroke="#1d1d1b" stroke-width="3"/>
+    <path d="M78 82h36M80 104h32M302 90h32" stroke="#1d1d1b" stroke-width="2"/>
+    <g fill="url(#hx-dot)" stroke="#6f6e69" stroke-width=".6">
+      <ellipse cx="250" cy="74" rx="14" ry="10"/><ellipse cx="226" cy="60" rx="20" ry="12"/>
+      <ellipse cx="194" cy="48" rx="24" ry="13"/><ellipse cx="156" cy="40" rx="26" ry="12"/>
+      <ellipse cx="118" cy="36" rx="22" ry="10"/>
+    </g>
+    <rect x="246" y="88" width="20" height="58" fill="#262624"/>
+    <rect x="246" y="98" width="20" height="5" fill="#dad9d3"/>
+    <rect x="140" y="146" width="130" height="20" fill="url(#hx-line)" stroke="#1d1d1b" stroke-width="1.2"/>
+    <path d="M30 166H362L344 202Q200 210 62 202Z" fill="url(#hx-cross)" stroke="#1d1d1b" stroke-width="1.6"/>
+    <path d="M30 166H362" stroke="#1d1d1b" stroke-width="3"/>
+    <path d="M180 166a28 28 0 0 1 56 0z" fill="#c9c8c2" stroke="#1d1d1b" stroke-width="1.4"/>
+    <path d="M208 166v-26M208 166l-19-19M208 166l19-19M208 166h-26M208 166h26" stroke="#1d1d1b" stroke-width="1"/>
+    <g fill="#dad9d3" stroke="#1d1d1b" stroke-width=".8">
+      <circle cx="70" cy="182" r="2.6"/><circle cx="96" cy="182" r="2.6"/><circle cx="122" cy="182" r="2.6"/><circle cx="148" cy="182" r="2.6"/>
+      <circle cx="174" cy="182" r="2.6"/><circle cx="242" cy="182" r="2.6"/><circle cx="268" cy="182" r="2.6"/><circle cx="294" cy="182" r="2.6"/><circle cx="320" cy="182" r="2.6"/>
+    </g>
+</svg>

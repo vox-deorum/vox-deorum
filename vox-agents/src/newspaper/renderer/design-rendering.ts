@@ -9,6 +9,10 @@ export const designRenderingSchema = z
   .strictObject({
     /** Mark every headline with its most specific topic. */
     headlineTopicMark: z.literal(true).optional(),
+    /** Identify posts by category account and show a turn on each one. */
+    accountTimeline: z.literal(true).optional(),
+    /** Add a numbered front and present individual reports as pages in the reader. */
+    reportPages: z.literal(true).optional(),
     /** Place the observation turn around the headline or in a dated box. */
     storyTurn: z
       .enum(["date-box", "docket", "before-headline", "before-entry", "after-headline"])
