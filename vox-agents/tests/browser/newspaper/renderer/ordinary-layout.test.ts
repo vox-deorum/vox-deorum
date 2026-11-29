@@ -57,7 +57,7 @@ function createStory(id: string, sentences: number): IssueItem {
 /** Built-in design ids that carry each renderer family. */
 const designIds: Record<RendererFamily, string> = { inscription: 'forum-bronze', broadsheet: 'steam-press-broadsheet', feed: 'endless-scroll', folio: 'winged-sun-papyrus' };
 
-/** Historical formats whose ordinary editions pair briefs below the lead. */
+/** Historical formats that use paired rows in ordinary editions. */
 const pairedDesigns = ['hawkers-handbill', 'quayside-ledger', 'telegram-form', 'cuneiform-tablet', 'bound-palm-leaves', 'courier-slips'] as const;
 
 /** Build a one-page ordinary issue whose stories have the given lengths. */
@@ -221,15 +221,20 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'export.html')) || !exist
           const label = `${designId}, ${count} stories at ${width}px`;
           expect(layout.overflow, label).toBe(false);
           expect(visualOrder(layout.stories), label).toEqual(ids);
-          expect(lead.left, label).toBeCloseTo(0, 1);
-          expect(lead.right, label).toBeCloseTo(layout.width, 1);
-          let previousBottom = lead.contentBottom;
-          for (let i = 0; i < briefs.length;) {
-            const left = briefs[i++];
+          const wholePagePairs = designId === 'quayside-ledger';
+          const paired = wholePagePairs ? layout.stories : briefs;
+          const first = wholePagePairs ? 0 : lead.contentBottom;
+          if (!wholePagePairs) {
+            expect(lead.left, label).toBeCloseTo(0, 1);
+            expect(lead.right, label).toBeCloseTo(layout.width, 1);
+          }
+          let previousBottom = first;
+          for (let i = 0; i < paired.length;) {
+            const left = paired[i++];
             expect(left.left, label).toBeCloseTo(0, 1);
             expect(left.top, label).toBeGreaterThanOrEqual(previousBottom);
-            if (width > 760 && i < briefs.length) {
-              const right = briefs[i++];
+            if (width > 760 && i < paired.length) {
+              const right = paired[i++];
               expect(right.top, label).toBeCloseTo(left.top, 1);
               expect(right.left, label).toBeGreaterThan(left.right);
               expect(right.right, label).toBeCloseTo(layout.width, 1);
@@ -240,16 +245,11 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'export.html')) || !exist
               previousBottom = left.contentBottom;
             }
           }
-          if (count === 4 && width === 1200) {
+          if (designId === 'courier-slips' && count === 4 && width === 1200) {
             const leadStory = page.locator('.vd-story--lead');
             const prose = (await leadStory.locator('.vd-prose').boundingBox())!;
-            if (designId === 'quayside-ledger') {
-              const heading = (await leadStory.locator('.vd-headline').boundingBox())!;
-              expect(heading.x + heading.width, label).toBeLessThan(prose.x);
-            } else if (designId === 'courier-slips') {
-              const art = (await leadStory.locator('.vd-story-art').boundingBox())!;
-              expect(art.x, label).toBeGreaterThan(prose.x + prose.width);
-            }
+            const art = (await leadStory.locator('.vd-story-art').boundingBox())!;
+            expect(art.x, label).toBeGreaterThan(prose.x + prose.width);
           }
         }
       }

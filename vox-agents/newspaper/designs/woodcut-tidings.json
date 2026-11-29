@@ -1,7 +1,7 @@
 [
   {
     "id": "woodcut-tidings",
-    "version": "1",
+    "version": "2",
     "label": "Woodcut Tidings",
     "title": "The Nuremberg Wonder Sheet",
     "when": "self.era?.replace(' Era', '') === 'Renaissance'",
@@ -12,14 +12,18 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f4efdf",
-        "inkColor": "#26231c",
-        "accentColor": "#53422f",
+        "paperColor": "#e8d3a8",
+        "inkColor": "#1c1712",
+        "accentColor": "#37291f",
         "bodyFontAssetId": "font-cardo-400",
-        "headingFontAssetId": "font-cardo-700",
-        "mastheadFontAssetId": "font-cardo-700"
-      },
-      "assets": { "ornamentAssetId": "woodcut-tidings.device" }
+        "headingFontAssetId": "font-unifrakturmaguntia-400",
+        "mastheadFontAssetId": "font-unifrakturmaguntia-400"
+      }
+    },
+    "rendering": {
+      "mastheadDate": "register",
+      "mastheadLegend": { "label": "Newe Zeyttung", "language": "de", "gloss": "New tidings" },
+      "evidenceMarks": "bars"
     },
     "assetDefinitions": [
       {

@@ -19,9 +19,9 @@ const builtInRenderings: Array<[string, DesignRendering]> = [
   ["forum-bronze", { headlineTopicMark: true }],
   ["bound-palm-leaves", { headlineTopicMark: true, storyGrouping: "leaves" }],
   ["knotted-cord-account", { headlineTopicMark: true, overlay: "cotton-cords" }],
-  ["stargazers-almanack", { storyTurn: "date-box", storyOrder: "observed-turn" }],
+  ["stargazers-almanack", { mastheadDate: "title", storyTurn: "date-box", storyOrder: "observed-turn" }],
   ["courier-slips", { storyTurn: "docket" }],
-  ["quayside-ledger", { storyTurn: "before-headline", registerEntries: { pageLayouts: ["ordinary"] } }],
+  ["quayside-ledger", { mastheadDate: "register", titleOrnamentBefore: "Shipping List", storyTurn: "dateline" }],
   ["telegram-form", {
     storyTurn: "before-entry",
     registerEntries: { briefsOnly: true },
@@ -31,7 +31,7 @@ const builtInRenderings: Array<[string, DesignRendering]> = [
   ["pictogram-bulletin", { evidenceFirst: true, evidenceMarks: "crates" }],
   ["glossy-photo-weekly", { leadCover: "image-first" }],
   ["brocade-picture-news", { leadCover: "side-panel" }],
-  ["coffeehouse-half-sheet", { mastheadImprint: "edition" }],
+  ["coffeehouse-half-sheet", { mastheadImprint: "edition", mastheadDate: "register", sectionCatchword: true }],
   ["asymmetric-grid", { frontStacks: true }],
 ];
 

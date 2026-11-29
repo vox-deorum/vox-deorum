@@ -189,18 +189,36 @@ export function mountReader(
     masthead.append(imprint);
   }
 
+  let mastheadLegend: HTMLElement | undefined;
   if (rendering.mastheadLegend) {
     const { label, language, gloss } = rendering.mastheadLegend;
-    const legend = createElement("div", "vd-masthead-legend");
+    mastheadLegend = createElement("div", "vd-masthead-legend");
+    mastheadLegend.title = gloss;
     const lettering = createElement("span", undefined, label);
     lettering.lang = language;
-    legend.append(lettering, createElement("small", undefined, gloss));
-    masthead.append(legend);
+    mastheadLegend.append(lettering, createElement("small", undefined, gloss));
+    if (rendering.mastheadDate !== "register") masthead.append(mastheadLegend);
   }
 
-  if (issue.publication.presentation.assets?.ornamentAssetId) {
-    const ornament = createOrnamentImage(issue, assetBaseUrl);
-    if (ornament) masthead.append(ornament);
+  const ornament = createOrnamentImage(issue, assetBaseUrl);
+  if (ornament) {
+    const position = rendering.titleOrnamentBefore === undefined
+      ? -1 : issue.publication.title.indexOf(rendering.titleOrnamentBefore);
+    if (position > 0) {
+      ornament.classList.add("vd-title-ornament");
+      title.replaceChildren(
+        createElement("span", "vd-title-prefix", issue.publication.title.slice(0, position).trimEnd()),
+        " ", ornament, " ",
+        createElement("span", "vd-title-suffix", issue.publication.title.slice(position)),
+      );
+    } else {
+      masthead.append(ornament);
+    }
+  }
+  if (rendering.mastheadDate === "title") {
+    const date = createElement("span", "vd-title-date");
+    date.append(createElement("i", "vd-title-for", "for "), issue.cutoff.label);
+    title.append(" ", date);
   }
   if (rendering.mastheadImprint === "issue") {
     masthead.append(createElement("span", "vd-cable-turn", `Issue ${issue.cutoff.label}`));
@@ -209,7 +227,18 @@ export function mountReader(
     const imprint = createElement("div", "vd-coffeehouse-imprint");
     if (issue.publication.editionNumber !== undefined)
       imprint.append(createElement("span", undefined, `No. ${issue.publication.editionNumber}`));
-    imprint.append(createElement("span", undefined, issue.cutoff.label));
+    if (!rendering.mastheadDate) imprint.append(createElement("span", undefined, issue.cutoff.label));
+    if (imprint.hasChildNodes()) masthead.append(imprint);
+  }
+  const returnsImprint = rendering.mastheadImprint === "returns";
+  if (returnsImprint) {
+    const imprint = createElement("div", "vd-returns-imprint");
+    imprint.append(createElement("p", "vd-returns-label", "Close of Returns"));
+    if (frontPage?.layout === "breaking")
+      imprint.append(createElement("p", "vd-returns-extra", "Special edition"));
+    const cutoff = createElement("p", "vd-returns-cutoff");
+    cutoff.append("Turn ", createElement("strong", undefined, String(issue.cutoff.turn)));
+    imprint.append(cutoff, createElement("p", "vd-returns-place", issue.receiver.label));
     masthead.append(imprint);
   }
 
@@ -221,6 +250,13 @@ export function mountReader(
     const tab = createElement("button", "vd-tab", page.label);
     if (teletext) {
       tab.prepend(createElement("span", "vd-teletext-page-number", `${teletextPageNumber(pageIndex)} `));
+    }
+    if (returnsImprint) {
+      const dots = createElement("span", "vd-contents-dots");
+      const number = createElement("span", "vd-contents-number", String(pageIndex + 1));
+      dots.setAttribute("aria-hidden", "true");
+      number.setAttribute("aria-hidden", "true");
+      tab.append(dots, number);
     }
     tab.type = "button";
     tab.id = `${instancePrefix}-tab-${page.id}`;
@@ -240,6 +276,16 @@ export function mountReader(
   if (glossyPhotoWeekly) {
     const register = createElement("div", "vd-weekly-register");
     register.append(createElement("span", "vd-weekly-turn", issue.cutoff.label), tabs);
+    header.append(register);
+  } else if (returnsImprint) {
+    const contents = createElement("div", "vd-returns-contents");
+    contents.append(createElement("p", "vd-returns-label", "Contents"), tabs);
+    masthead.prepend(contents);
+  } else if (rendering.mastheadDate === "register") {
+    const register = createElement("div", "vd-issue-register");
+    const date = createElement("p", "vd-issue-date", issue.cutoff.label);
+    if (mastheadLegend) register.append(mastheadLegend);
+    register.append(tabs, date);
     header.append(register);
   } else {
     header.append(tabs);
@@ -309,6 +355,7 @@ export function mountReader(
         instancePrefix,
         designId,
         rendering,
+        issueTurn: issue.cutoff.turn,
         assetBaseUrl,
         vote: getVote(state, item.id),
         zineVoteStyle: cutAndPasteZine ? zineVoteStyles[index % zineVoteStyles.length] : undefined,
@@ -374,6 +421,14 @@ export function mountReader(
       content.append(folio);
     } else if (!filmStrips && !reportPages) {
       content.append(renderEndRule(issue, assetBaseUrl));
+    }
+    const nextPage = rendering.sectionCatchword && issue.pages[pageIndex + 1];
+    if (nextPage) {
+      const catchword = createElement("button", "vd-section-catchword", nextPage.label);
+      catchword.type = "button";
+      catchword.setAttribute("aria-label", `Next section: ${nextPage.label}`);
+      bindReaderAction(catchword, { type: "select-page", pageId: nextPage.id, previousPageId: page.id });
+      content.append(catchword);
     }
     section.append(content);
     section.hidden = page.id !== state.activePageId;

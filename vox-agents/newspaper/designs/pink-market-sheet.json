@@ -1,0 +1,32 @@
+[
+  {
+    "id": "pink-market-sheet",
+    "version": "1",
+    "label": "Pink Market Sheet",
+    "title": "The Exchange Courier",
+    "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
+    "weight": {
+      "base": 30,
+      "adjustments": [{ "when": "self.era?.replace(' Era', '') === 'Industrial'", "add": 10 }]
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#eac4ae",
+        "inkColor": "#211814",
+        "accentColor": "#211814",
+        "bodyFontAssetId": "font-schola-400",
+        "headingFontAssetId": "font-schola-700",
+        "mastheadFontAssetId": "font-unifrakturmaguntia-400"
+      }
+    },
+    "rendering": { "mastheadImprint": "returns", "evidenceMarks": "bars" },
+    "layouts": [
+      { "id": "market-sheet", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "special-edition", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "market-returns", "variant": "analysis", "weight": { "base": 3 } }
+    ],
+    "pageLabels": { "front": "Headlines", "economy": "Economy", "abroad": "Foreign" }
+  }
+]

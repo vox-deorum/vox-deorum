@@ -1,59 +1,378 @@
-/* A letterpress calendar: each observation has its own ruled entry. */
+﻿/* A stitched letterpress booklet with a ruled calendar gutter. */
 .vd-newspaper[data-publication-design="stargazers-almanack"] {
-  & .vd-masthead {
-    display: grid;
-    justify-items: center;
-    border: 3px double var(--vd-ink);
-    padding: 8px 12px;
+  --almanack-board: #a8a49b;
+  --almanack-gutter: clamp(52px, 5cqi, 64px);
+  --almanack-grain: url("./textures/stargazers-almanack/grain.svg");
+  --almanack-mottle: url("./textures/stargazers-almanack/mottle.svg");
+  --almanack-wear: url("./textures/stargazers-almanack/inkmask.svg") 0 0 / 220px 90px repeat;
+  --almanack-band: url("./textures/stargazers-almanack/band.svg");
+  --almanack-side-left: url("./textures/stargazers-almanack/side-l.svg");
+  --almanack-side-right: url("./textures/stargazers-almanack/side-r.svg");
+  --almanack-rule: url("./textures/stargazers-almanack/rule-x.svg");
+  --almanack-double: url("./textures/stargazers-almanack/rule-xx.svg");
+  --almanack-vertical: url("./textures/stargazers-almanack/rule-y.svg");
+  --almanack-spread: url("./textures/stargazers-almanack/rule-yy.svg");
+  --almanack-stitch: url("./textures/stargazers-almanack/stitch.svg");
+  --almanack-inset-left: 34px;
+  --almanack-inset-right: 16px;
+  --almanack-frame-gap: 17px;
+
+  background: var(--almanack-board);
+  font-weight: 420;
+  font-variant-numeric: oldstyle-nums;
+
+  & .vd-reader-viewport {
+    background: var(--almanack-board);
+    box-shadow: 0 2px 5px rgb(40 30 20 / 28%);
   }
+
+  /* One sheet under the header and every page, with a softened spine. */
+  & .vd-publication {
+    clip-path: polygon(0 6px, 16px 2px, 44px 4px, 30% 1px, 30.6% 4px, 31.2% 0,
+      63% 3px, 87% 0, calc(100% - 34px) 5px, calc(100% - 10px) 1px, 100% 12px,
+      calc(100% - 3px) 130px, 100% 31%, calc(100% - 2px) 58%, 100% calc(100% - 40px),
+      calc(100% - 4px) calc(100% - 9px), calc(100% - 52px) 100%, 71% calc(100% - 3px),
+      46% 100%, 21% calc(100% - 4px), 9px 100%, 0 calc(100% - 22px), 2px 52%, 0 21%);
+    background:
+      var(--almanack-stitch) 6px 0 / 22px 360px repeat-y,
+      linear-gradient(90deg, rgb(105 64 22 / 34%), transparent 36px),
+      radial-gradient(ellipse 150px 90px at 97% 2%, rgb(150 95 35 / 38%), transparent),
+      radial-gradient(circle at 2.5% 63%, rgb(150 95 35 / 26%) 0 7px, transparent 26px),
+      radial-gradient(circle at 98.6% 81%, rgb(150 95 35 / 22%) 0 5px, transparent 20px),
+      radial-gradient(ellipse 200px 60px at 40% 100%, rgb(140 88 32 / 30%), transparent),
+      var(--almanack-grain),
+      var(--almanack-mottle),
+      radial-gradient(ellipse at 52% 44%, color-mix(in srgb, var(--vd-paper), white 30%),
+        var(--vd-paper) 62%, color-mix(in srgb, var(--vd-paper), #ab7730 34%));
+    box-shadow: inset 0 0 48px rgb(140 90 35 / 42%);
+  }
+
+  & :is(.vd-header, .vd-page) {
+    --almanack-text-left: max(var(--vd-paper-padding), calc(var(--almanack-inset-left) + var(--almanack-frame-gap)));
+    --almanack-text-right: max(var(--vd-paper-padding), calc(var(--almanack-inset-right) + var(--almanack-frame-gap)));
+    position: relative;
+    background: transparent;
+  }
+
+  & .vd-header {
+    padding: 28px calc(var(--almanack-text-right) + var(--vd-scrollbar-gutter)) 0 var(--almanack-text-left);
+  }
+  & .vd-page { padding-block: 0 31px; }
+  & .vd-page-content {
+    padding-inline: calc(var(--almanack-text-left) - var(--vd-paper-padding))
+      calc(var(--almanack-text-right) - var(--vd-paper-padding));
+  }
+
+  /* Cast flowers at head and foot; strip ornaments down the sides. */
+  & :is(.vd-header, .vd-page)::before,
+  & :is(.vd-header, .vd-page)::after {
+    position: absolute;
+    inset-inline: var(--almanack-inset-left) calc(var(--almanack-inset-right) + var(--vd-scrollbar-gutter));
+    pointer-events: none;
+    mask: var(--almanack-wear);
+    content: "";
+  }
+
+  & :is(.vd-header, .vd-page)::before {
+    inset-block: 0;
+    background:
+      var(--almanack-side-left) 0 0 / 10px 26px repeat-y,
+      var(--almanack-side-right) 100% 9px / 10px 26px repeat-y;
+  }
+
+  & .vd-header::before { inset-block-start: 25px; }
+  & .vd-page::before { inset-block-end: 25px; }
+
+  & .vd-header::after {
+    top: 12px;
+    height: 12px;
+    background: var(--almanack-band) 0 0 / 96px 12px repeat-x;
+  }
+
+  & .vd-page::after {
+    bottom: 12px;
+    height: 12px;
+    background: var(--almanack-band) 37px 0 / 96px 12px repeat-x;
+    transform: scaleY(-1);
+  }
+
+  & .vd-end-rule:not(:has(.vd-end-ornament)) { display: none; }
+  & .vd-masthead { padding: 3px 0 5px; }
+
   & .vd-title {
-    font-variant: small-caps;
-    font-size: calc(clamp(34px, 5.3cqi, 64px) * var(--vd-text-scale));
-    letter-spacing: .025em;
+    font-size: calc(clamp(18px, 3cqi, 35px) * var(--vd-text-scale));
+    line-height: 1.15;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    mask: var(--almanack-wear);
   }
-  & .vd-ornament { width: 96px; margin: 4px auto 0; }
-  & .vd-tabs { border-bottom: 3px double var(--vd-ink); }
-  & .vd-storylist .vd-story {
-    display: grid;
-    grid-template-columns: clamp(72px, 9cqi, 110px) minmax(0, 1fr);
-    margin: 0;
-    padding: 0;
+
+  & .vd-title-date {
+    display: inline-block;
+    font-size: .8em;
+    font-variant-numeric: lining-nums;
+    letter-spacing: .01em;
+    text-transform: none;
+  }
+
+  & .vd-tabs {
+    gap: 0;
     border: 0;
-    border-top: 1px solid var(--vd-ink);
+    padding-block: 4px 6px;
+    background:
+      var(--almanack-rule) 0 0 / 397px 3px repeat-x,
+      var(--almanack-double) 61px 100% / 397px 5px repeat-x;
   }
+
+  & .vd-tab {
+    min-height: 34px;
+    padding: 5px clamp(12px, 1.7cqi, 20px) 4px;
+    font: 400 calc(17.5px * var(--vd-text-scale)) / 1.4 var(--vd-font-display);
+    letter-spacing: .02em;
+  }
+
+  & .vd-tab + .vd-tab { background: var(--almanack-vertical) 0 40% / 3px 353px no-repeat; }
+  & .vd-tab[aria-selected="true"]::after { display: none; }
+  & .vd-tab:hover { text-decoration: underline; text-underline-offset: 3px; }
+  &[data-mode="reader"] .vd-tab[aria-selected="true"] {
+    color: inherit;
+    box-shadow: inset 0 0 0 1px currentColor;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  & .vd-storylist[data-layout] { gap: 0; }
+
+  & .vd-storylist[data-layout] > .vd-story {
+    display: grid;
+    grid-template-columns: var(--almanack-gutter) minmax(0, 1fr);
+    margin: 0;
+    padding: 3px 0 0;
+    border: 0;
+    max-width: none;
+    background: var(--almanack-rule) 0 0 / 397px 3px repeat-x;
+  }
+
+  & .vd-storylist[data-layout] > .vd-story:first-child { padding-top: 0; background: none; }
+  & .vd-story-content { min-width: 0; padding: 8px 4px 12px 13px; }
+
   & .vd-almanack-date {
-    padding: 14px 6px;
-    border-right: 3px double var(--vd-ink);
-    text-align: center;
+    padding: 13px 6px 0 1px;
+    background: var(--almanack-vertical) 100% 0 / 3px 353px repeat-y;
     color: var(--vd-accent);
-    font: small-caps calc(15px * var(--vd-text-scale))/1.15 var(--vd-font-body);
+    font: 400 calc(13px * var(--vd-text-scale)) / 1 var(--vd-font-display);
+    letter-spacing: .05em;
+    text-align: center;
   }
+
+  & .vd-almanack-date:not(:has(b)) { font-style: italic; letter-spacing: 0; }
+
+  & .vd-almanack-date span {
+    display: block;
+    padding-top: 7px;
+    background: var(--almanack-rule) 0 0 / 397px 3px repeat-x;
+  }
+
   & .vd-almanack-date b {
     display: block;
+    padding: 4px 0 7px;
+    background: var(--almanack-rule) 140px 100% / 397px 3px repeat-x;
     color: var(--vd-ink);
-    font: calc(clamp(26px, 3.8cqi, 46px) * var(--vd-text-scale))/1.05 var(--vd-font-display);
+    font: 400 calc(clamp(21px, 2.2cqi, 26px) * var(--vd-text-scale)) / 1 var(--vd-font-body);
     font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: 0;
     overflow-wrap: anywhere;
   }
-  & .vd-story-content { min-width: 0; padding: 14px 0 16px clamp(12px, 2cqi, 28px); }
-  & .vd-storylist .vd-story .vd-prose { line-height: 1.48; }
-  & .vd-breaking-columns, & .vd-analysis-columns { display: block; }
-  & .vd-evidence { margin-top: 16px; border-block: 3px double var(--vd-ink); padding-block: 10px; }
-  & .vd-end-ornament { width: 100px; }
+
+  & .vd-storylist[data-layout] .vd-story .vd-headline {
+    max-width: none;
+    margin: 0 0 6px;
+    font: 400 calc(clamp(19px, 1.95cqi, 23px) * var(--vd-text-scale)) / 1.18 var(--vd-font-body);
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
+  & .vd-storylist[data-layout] .vd-story .vd-deck {
+    margin: 0 0 .45em;
+    padding: 0;
+    border: 0;
+    font: italic 400 calc(clamp(16px, 1.6cqi, 19px) * var(--vd-text-scale)) / 1.25 var(--vd-font-body);
+  }
+
+  & .vd-storylist[data-layout] .vd-story .vd-byline { margin: 0 0 .45em; }
+
+  & .vd-prose {
+    font-size: calc(clamp(15.5px, 1.4cqi, 16px) * var(--vd-text-scale));
+    line-height: 1.5;
+  }
+
+  & .vd-prose p { margin-bottom: .45em; text-wrap: pretty; }
+  & .vd-prose strong { font-weight: 420; font-style: italic; }
+  & :is(.vd-headline, .vd-deck, .vd-byline, .vd-prose, .vd-story-links) a { color: inherit; }
+
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
+    font-size: calc(clamp(27px, 5.15cqi, 58px) * var(--vd-text-scale));
+    line-height: 1.04;
+    letter-spacing: .05em;
+    mask: var(--almanack-wear);
+  }
+
+  & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-headline {
+    font-size: calc(clamp(23px, 3cqi, 36px) * var(--vd-text-scale));
+    line-height: 1.12;
+  }
+
+  & .vd-storylist:is([data-layout="breaking"], [data-layout="analysis"]) .vd-story--lead {
+    & :is(.vd-headline, .vd-deck, .vd-byline) { text-align: center; }
+
+    & :is(.vd-prose, .vd-breaking-columns, .vd-analysis-columns)::before {
+      display: block;
+      width: min(130px, 50%);
+      height: 3px;
+      margin: 7px auto 12px;
+      background: var(--vd-ink);
+      mask: var(--almanack-wear);
+      content: "";
+    }
+
+    & :is(.vd-breaking-columns, .vd-analysis-columns)::before { grid-column: 1 / -1; margin-bottom: 0; }
+    & .vd-column-main .vd-prose::before { content: none; }
+  }
+
+  & .vd-breaking-columns, & .vd-analysis-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px 18px;
+  }
+
+  & .vd-story-content > .vd-prose,
+  & .vd-story-content > .vd-story-footer { max-width: 43em; margin-inline: auto; }
+  & .vd-breaking-columns img, & .vd-story-art img { height: auto; }
+
+  & .vd-evidence {
+    margin: 10px 0 0;
+    padding: 8px 0 0;
+    border: 0;
+    background: var(--almanack-double) 0 0 / 397px 5px repeat-x;
+  }
+
+  & .vd-evidence caption { margin-bottom: 6px; text-align: center; }
+  & .vd-evidence caption strong {
+    margin: 2px 0;
+    font: 400 calc(19px * var(--vd-text-scale)) / 1.2 var(--vd-font-body);
+  }
+
+  & .vd-evidence-description {
+    color: var(--vd-accent);
+    font: italic 400 calc(14.5px * var(--vd-text-scale)) / 1.35 var(--vd-font-body);
+  }
+
+  & .vd-evidence :is(th, td) { border: 0; padding: 4px 7px; }
+  & .vd-evidence :is(th, td) + :is(th, td) { background: var(--almanack-vertical) 0 0 / 3px 353px repeat-y; }
+
+  & .vd-evidence thead th {
+    background:
+      var(--almanack-rule) 0 0 / 397px 3px repeat-x,
+      var(--almanack-double) 0 100% / 397px 5px repeat-x;
+    font: 400 calc(15px * var(--vd-text-scale)) / 1.2 var(--vd-font-display);
+    letter-spacing: .03em;
+    text-transform: none;
+  }
+
+  & .vd-evidence thead th + th {
+    background:
+      var(--almanack-rule) 0 0 / 397px 3px repeat-x,
+      var(--almanack-double) 0 100% / 397px 5px repeat-x,
+      var(--almanack-vertical) 0 0 / 3px 353px repeat-y;
+  }
+
+  & .vd-evidence tbody th { font-size: calc(15px * var(--vd-text-scale)); }
+  & .vd-evidence td { font: 400 calc(20px * var(--vd-text-scale)) / 1.5 var(--vd-font-body); }
+  & .vd-evidence tbody :is(th, td) { font-variant-numeric: lining-nums tabular-nums; }
+  & .vd-evidence .vd-missing td { font-size: calc(15px * var(--vd-text-scale)); }
+  & .vd-evidence-note {
+    margin-top: 4px;
+    padding-top: 6px;
+    background: var(--almanack-rule) 0 0 / 397px 3px repeat-x;
+  }
+
+  & .vd-story-footer,
+  & .vd-prose + .vd-story-footer:not(:has(.vd-text-link)) { margin-top: 6px; gap: 6px 12px; }
+  & .vd-story-links:empty { display: none; }
+  & .vd-votes { margin-left: auto; gap: 0; }
+
+  /* The game still measures the standard slots for its own vote icons. */
+  &[data-mode="reader"] .vd-vote {
+    width: auto;
+    min-width: 46px;
+    min-height: 32px;
+    padding: 6px 9px 5px;
+    border-radius: 0;
+    font: 400 calc(11.5px * var(--vd-text-scale)) / 1.3 var(--vd-font-body);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+
+  &[data-mode="reader"] .vd-vote-icon { display: none; }
+  &[data-mode="reader"] .vd-vote + .vd-vote { border-left-color: currentColor; }
+  &[data-mode="reader"] .vd-vote[data-vd-vote-value="up"]::after { content: "Aye"; }
+  &[data-mode="reader"] .vd-vote[data-vd-vote-value="down"]::after { content: "Nay"; }
+  &[data-mode="reader"] .vd-vote:hover { text-decoration: underline; }
+  &[data-mode="reader"] .vd-vote[aria-pressed="true"] { font-style: italic; }
 }
 
-@container newspaper (width <= 520px) {
+@container newspaper (width > 760px) {
   .vd-newspaper[data-publication-design="stargazers-almanack"] {
-    & .vd-storylist .vd-story { display: block; }
-    & .vd-almanack-date {
-      display: flex;
-      align-items: baseline;
-      gap: .45em;
-      border: 0;
-      padding: 9px 0 0;
+    & .vd-storylist[data-layout="ordinary"] > .vd-story--lead { grid-column: auto; }
+
+    & .vd-storylist[data-layout] > .vd-story:nth-child(even),
+    & .vd-storylist:is([data-layout="breaking"], [data-layout="analysis"]):has(> .vd-story--lead) > .vd-story:nth-child(odd):not(:first-child) {
+      padding-left: 12px;
+      background: var(--almanack-rule) 0 0 / 397px 3px repeat-x, var(--almanack-spread) 0 0 / 5px 353px repeat-y;
     }
-    & .vd-almanack-date b { font-size: calc(24px * var(--vd-text-scale)); }
-    & .vd-story-content { padding: 6px 0 14px; }
-    & .vd-storylist .vd-story .vd-prose { font-size: calc(16px * var(--vd-text-scale)); }
+
+    & .vd-storylist:is([data-layout="breaking"], [data-layout="analysis"]):has(> .vd-story--lead) > .vd-story:nth-child(even) {
+      padding-left: 0;
+      background: var(--almanack-rule) 0 0 / 397px 3px repeat-x;
+    }
+
+    & .vd-storylist[data-layout]:not(:has(> .vd-story--lead)):not([data-layout="ordinary"]) > .vd-story:nth-child(2),
+    & .vd-storylist[data-layout="ordinary"] > .vd-story:nth-child(2) {
+      padding-top: 0;
+      background: var(--almanack-spread) 0 0 / 5px 353px repeat-y;
+    }
+
+    & .vd-breaking-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+
+@container newspaper (width >= 900px) {
+  .vd-newspaper[data-publication-design="stargazers-almanack"] {
+    & .vd-analysis-columns { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+    & .vd-analysis-columns .vd-evidence {
+      margin: 0;
+      padding: 0 0 0 18px;
+      background: var(--almanack-spread) 0 0 / 5px 353px repeat-y;
+    }
+  }
+}
+
+@container newspaper (width <= 560px) {
+  .vd-newspaper[data-publication-design="stargazers-almanack"] {
+    & :is(.vd-header, .vd-page) {
+      --almanack-gutter: 48px;
+      --almanack-inset-left: 22px;
+      --almanack-inset-right: 6px;
+      --almanack-frame-gap: 12px;
+    }
+
+    & .vd-header { padding-top: 23px; }
+    & .vd-header::before { inset-block-start: 20px; }
+    & .vd-header::after { top: 7px; }
+    & .vd-title { letter-spacing: .09em; }
+    & .vd-title-date { display: block; }
+    & .vd-tab { font-size: calc(17px * var(--vd-text-scale)); }
+    & .vd-story-content { padding-inline: 10px 2px; }
+    & .vd-almanack-date { font-size: calc(12.5px * var(--vd-text-scale)); }
   }
 }

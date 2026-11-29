@@ -1,23 +1,21 @@
 [
   {
     "id": "stargazers-almanack",
-    "version": "1",
+    "version": "2",
     "label": "Stargazer’s Almanack",
     "title": "The Turn Almanack",
-    "motto": "A calendar of observations and public affairs",
     "when": "['Renaissance', 'Industrial'].includes(self.era?.replace(' Era', ''))",
     "weight": { "base": 50 },
     "presentation": {
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f6efdc", "inkColor": "#262820", "accentColor": "#67452c",
-        "bodyFontAssetId": "font-cardo-400", "headingFontAssetId": "font-cardo-700",
-        "mastheadFontAssetId": "font-cardo-700"
-      },
-      "assets": { "ornamentAssetId": "stargazers-almanack.ephemeris" }
+        "paperColor": "#ebdab5", "inkColor": "#2b1f14", "accentColor": "#4f3c28",
+        "bodyFontAssetId": "font-libre-baskerville", "headingFontAssetId": "font-im-fell-english-400",
+        "mastheadFontAssetId": "font-libre-baskerville"
+      }
     },
-    "rendering": { "storyTurn": "date-box", "storyOrder": "observed-turn" },
+    "rendering": { "mastheadDate": "title", "storyTurn": "date-box", "storyOrder": "observed-turn" },
     "assetDefinitions": [
       {
         "id": "ephemeris", "kind": "ornament", "path": "assets/designs/stargazers-almanack/ephemeris.svg",

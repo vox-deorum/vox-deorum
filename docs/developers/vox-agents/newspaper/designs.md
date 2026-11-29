@@ -29,12 +29,12 @@ For a layout review, capture at 360, 1000, and 1200 pixels in separate folders. 
 ### Redesign an existing template
 
 1. **Pair the baseline with real examples.** Give GPT-6-Luna the design ID, the ordinary edition screenshot, and the source under [Families and designs](#families-and-designs). Ask it to download authentic examples beside the screenshot and verify that each image opens. Find three references with distinct cues, such as a close view of the material, the way an intact example groups entries, and the way it uses color or controls. Record each source URL, credit, license, and what to look for.
-2. **Ask Claude Code Opus for each study and revision.** Give it the baseline, the reference images, and one output path. Ask it to compare the original lettering, page structure, and surface. Let it choose the composition. Use one offline HTML file with inline styles and artwork. Keep the ordinary edition's copy and controls for comparison. Pair whole stories on wide paper where the format calls for it, and stack them in order at 360 px. Include an icon swatch when the format uses a set of marks, such as headline symbols or account avatars. See the [example study brief](#example-study-brief).
+2. **Ask Claude Code Opus for each study and revision.** Give it the baseline, the reference images, and one output path. Ask it to compare the original lettering, page structure, and surface. Use GPT-6.2 Astra by default for new SVG ornaments, icons, and paper textures. Give Opus those assets to compose into one offline HTML file with the fonts and artwork embedded. Keep the ordinary edition's copy and controls for comparison. Pair whole stories in reading order on wide paper and stack them at 360 px. Include an icon swatch when the format uses a set of marks, such as headline symbols or account avatars. See the [example study brief](#example-study-brief).
 3. **Open the study at wide and narrow widths.** Check whether the format comes through, the first story starts near the top, and the text and controls read clearly. Check a text-only issue even if the study includes sample engravings or illustrations. Share the HTML for feedback before changing the template. Whenever you share a study or an updated design, include direct links to its references.
-4. **Port the approved study and compare the screenshots.** Use Opus for the port when feedback calls for a new composition. Codex checks the result in the real reader. Reuse its structure and controls where possible. Capture ordinary, breaking, and analysis at 1200 px for game width and 360 px for narrow reading. If the shared sample stories pull the design out of period, also look at an issue with period copy and a civilization masthead.
+4. **Port the approved study and compare the screenshots.** Use GPT-6.2 Sol for ports that can be implemented in parallel. Reuse the reader's structure and controls where possible. Capture ordinary, breaking, and analysis at 1200 px for game width and 360 px for narrow reading. If the shared sample stories pull the design out of period, also look at an issue with period copy and a civilization masthead.
 5. **Record the direction and why it works.** Add sources, decisions, and proposed changes to [Design decisions](#design-decisions). Put lessons that apply across templates in [Design guidelines](#design-guidelines). Leave local studies, screenshots, and generated files out of the guide.
 
-For a parallel batch, give each study its own template and screenshot folder. Start the next reference and study while Codex ports the previous one. Keep edits to a template's styles and assets where possible, and review a shared renderer change separately if several designs need it.
+For a parallel batch, give each study its own template and screenshot folder. Run the Luna searches in parallel and start each Opus study when its references and SVG artwork are ready. Give each port its own design files, and keep one writer for the shared renderer.
 
 ### Example study brief
 
@@ -45,7 +45,7 @@ Work in <repository> on one independent design sketch for Vox Deorum's Winged-Su
 - <folder>/<first-study>.html (first HTML demo, including its four sample stories)
 - <folder>/<baseline>.png (current production baseline)
 - <folder>/<reference>.jpg (The Met's facsimile of Nakht's offering chapel)
-Write only <folder>/<new-study>.html. The user wants a more stylish reimplementation, use your own composition and art direction. Use the painted horizontal registers, lotus bands, limited pigment (teal, terracotta, ochre) and overall visual character as starting points. Design for a historical artifact with distinctive details and not a modern web page with texture. You may draw your own inline SVG. Aim for immediate visual difference from the original sketch while being useful as a newspaper. Keep the upper margin minimal, the masthead short, and body text conspicuous against quiet texture. Use the same four articles and labels The Register and Trade for side-by-side comparisons, pair on wide paper (over 760 px) and stack in order at narrow widths (check conceptually at 360 px), keep one continuous text column per story, and retain recognizable navigation, story links and sample vote affordances. Output one self-contained offline HTML with no external dependencies. Keep the code simple; if adding functions, provide a brief purpose comment. Write plain language without em dashes. Do not run shell / tests; Codex will verify.
+Write only <folder>/<new-study>.html. Use the painted horizontal registers, lotus bands, and limited pigment (teal, terracotta, ochre) as starting points. Choose your own composition and draw original SVG where it helps. Make the surface, marks, and lettering feel like the historical artifact. Keep the upper margin minimal, the masthead short, and body text conspicuous against quiet texture. Use the same four articles and the labels The Register and Trade. Arrange the four stories in two pairs over 760 px and stack them in order at 360 px. Keep one continuous text column per story, recognizable navigation, links, and sample votes. Output one self-contained offline HTML with no external dependencies. Give each function a brief purpose comment. Write plain language without em dashes. Codex will verify the result in a browser.
 Stay within the assigned paths and task. Preserve unrelated edits. Do not change Git state, delegate further, or access secrets. Report blocked actions and uncertainty instead of attempting workarounds. Return the affected paths and evidence for each acceptance criterion.
 ```
 
@@ -54,6 +54,10 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 **Space and legibility.** Minimize the blank space above the masthead and keep the masthead short so the stories start sooner. Keep header text that helps identify or navigate the issue. Drop generic descriptions and repeated issue labels. Let ornament do double duty as a border or a divider. Give the copy strong contrast, including when the source sets pale lettering in a dark ink field. Soften any watermark or texture that competes with it. Check narrow widths before shrinking body text to save space.
 
 **Article evidence.** Leave out standalone Sources blocks and repeated editor credits. Put attribution and caveats in the story where readers need them. Use a table or caption when it makes figures and missing observations easier to read. Keep source records in the editorial audit.
+
+**Dates.** Give the issue date a clear place in the imprint when the original does. Use the date the issue actually carries, such as its cutoff turn. In a story dateline, distinguish the observation turn from the issue turn if the latter fills an empty field.
+
+**Story grid.** Keep ordinary newspaper fronts in two columns and two rows of whole reports on wide paper. Read across the top pair before the next pair. On narrow paper, stack the same reports in order. Borrow typography, rules, and ornament from multi-column originals while keeping that grid. A breaking or analysis lead can span both columns; pair its briefs underneath.
 
 **Type.** Compare a close view of the source with the same sample copy in each candidate font. Match the letter shapes, widths, case, and weights separately for the masthead, headlines, issue line, and running copy. Use a documented period face or a close revival when available, and embed the licensed study fonts so a fallback cannot change what the reviewer sees. Check word spacing and line breaks at wide and narrow widths. Set copy flush left when browser justification leaves large gaps. Where the source uses another script and the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
 
@@ -80,15 +84,19 @@ Some designs change the markup the shared reader builds for stories and the mast
 | `headlineTopicMark: true` | Adds a category mark chosen from the story tags. The design can show an icon or print the category name. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account, Cut-and-Paste Zine |
 | `accountTimeline: true` | Gives each post a recurring category account, avatar, and turn. | Endless Scroll |
 | `reportPages: true` | Adds a numbered edition overview and individual report pages in the browser. Game pages keep the full reports and link to them from the overview. | E-Paper Edition |
-| `storyTurn` | Chooses where the observation turn appears: a dated field at the top of the story (`date-box`), a margin docket (`docket`), before the headline (`before-headline`), at the start of the story (`before-entry`), or after the headline (`after-headline`). | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Teletext Screen |
-| `registerEntries` | Splits a story into a heading cell and an account cell; `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | Quayside Ledger (ordinary pages) |
+| `storyTurn` | Places a turn in a date box, margin docket, dateline, or beside the headline or entry. A dateline uses the issue turn if the observation turn is missing and labels it accordingly. | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Telegram Form, Teletext Screen |
+| `registerEntries` | Splits a story into a heading cell and an account cell; `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | Telegram Form |
 | `briefHeadingCell: true` | Groups a brief's headline and observation turn with its printed address. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence before its text. | Pictogram Bulletin |
 | `evidenceMarks: "crates"` | Shows comparable lead percentages as equal units of ten, with partial units, exact values, and a key. | Pictogram Bulletin |
+| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars alongside their exact values. Missing observations have no filled bar. | Pink Market Sheet, Woodcut Tidings |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
-| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly |
+| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff unless the date is printed elsewhere; `returns` puts numbered section tabs and the cutoff in boxes beside the title. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly, Pink Market Sheet |
+| `mastheadDate` | Puts the cutoff date beside the tabs (`register`) or in the title (`title`). | Illuminated Town Book, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack |
+| `titleOrnamentBefore` | Sets the words a masthead ornament should appear before. If the words are absent, the ornament goes below the title. | Quayside Ledger |
+| `sectionCatchword: true` | Prints a control at the foot of the page that opens the next section. | Coffeehouse Half-Sheet |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
-| `mastheadLegend` | Adds a printed label with its language and an English gloss. | Brocade Picture News |
+| `mastheadLegend` | Adds a printed label with its language and an English gloss in the masthead or dated register. | Brocade Picture News, Woodcut Tidings |
 | `storyOrder: "observed-turn"` | Puts the lead first, then stories by observation turn, with undated stories last. | Stargazer’s Almanack |
 | `frontStacks: true` | Flows the ordinary front down two stacks before crossing the gutter. | Asymmetric Grid |
 | `storyGrouping: "leaves"` | Puts the lead on its own leaf and pairs briefs on leaves with a stitch between. | Bound Palm Leaves |
@@ -97,7 +105,7 @@ Some designs change the markup the shared reader builds for stories and the mast
 
 When a new template needs markup that no option produces, add an option to the schema in `design-rendering.ts` and to the reader. Name it for the behavior, not the design. Reuse an existing option when one fits instead of checking a design ID in `story.ts` or `mount.ts`.
 
-Every layout keeps the editor's story order except `storyOrder: "observed-turn"`. Endless Scroll shows the observation turn by the account name, or the issue turn when the observation is undated. Telegram Form, Quayside Ledger, and Teletext Screen put the observation turn near the headline. Courier Slips uses a margin docket and Stargazer’s Almanack uses a dated field at the top of the story; both show **Undated** when no turn was recorded.
+Every layout keeps the editor's story order except `storyOrder: "observed-turn"`. Endless Scroll shows the turn by the account name; Quayside Ledger prints it beside the topic. Both can fall back to the issue turn. Telegram Form and Teletext Screen put the observation turn near the headline. Courier Slips uses a margin docket and Stargazer’s Almanack uses a ruled turn field; both show **Undated** when no observation turn was recorded.
 
 ## Families and designs
 
@@ -130,6 +138,7 @@ A renderer family supplies the shared structure. A design can give it a distinct
 | Hawker’s Handbill (`hawkers-handbill`) | `folio` | Centered lead over pairs of distinctly framed notices. [*Gaceta Callejera*](https://www.metmuseum.org/art/collection/search/729891) supplies the slanted masthead and broken rules; [*La Paloma Azul*](https://www.metmuseum.org/art/collection/search/717634) supplies the pink stock. |
 | Evening Extra (`evening-extra`) | `folio` | Banner headlines over a blackletter nameplate, then ruled columns of briefs. [*Evening World*](https://www.loc.gov/item/sn83030193/1911-03-25/ed-1/): condensed type and edition stamps. |
 | Union Press Weekly (`union-press-weekly`) | `folio` | A heavy Roman nameplate and printer's cut above paired briefs. See [Union Press Weekly](#union-press-weekly). |
+| Pink Market Sheet (`pink-market-sheet`) | `folio` | Salmon newsprint, boxed masthead ears, and ruled pairs of briefs with compact returns tables. See [Pink Market Sheet](#pink-market-sheet). |
 | Tendril Monthly (`tendril-monthly`) | `folio` | Illustrated lead panel above the briefs. [Alfred Roller’s first cover for *Ver Sacrum*](https://artsandculture.google.com/asset/titelblatt-ver-sacrum-organ-der-vereinigung-bildenden-k%C3%BCnstler-%C3%96sterreichs-1898-jg-1-heft-1/NgGTFjIUaduJQQ): botanical art across the lead frame. |
 | Telegram Form (`telegram-form`) | `folio` | Telegram form with boxed tabs and pairs of ruled briefs. [Western Union telegram](https://www.archives.gov/files/historical-docs/doc-content/images/zimmermann-telegram.pdf): service and filing boxes flank the nameplate above a typed dispatch. |
 | Sunday Funnies (`sunday-funnies`) | `folio` | Split color nameplate, numbered panels of alternating widths, and a wordless margin strip. [*Little Nemo*’s Sunday comic pages](https://blogs.loc.gov/headlinesandheroes/2018/06/before-bang-pow-zap/): flat inks, lettered plates, and narrow gutters. |
@@ -244,6 +253,66 @@ The template takes the painted rosettes, red ruling, and worn edges of the [Met'
 - At 360 px the cords share one gutter and peel away as each story ends. With a full-width lead on wide paper, a side cord branches below the lead to carry the right-hand briefs and keep the copy clear.
 - A snapped stub marks a missing record in the analysis ledger.
 - These conventions are invented for Vox Deorum rather than read from khipu. Because of the reuse terms, the cords and marks are drawn from scratch and the photos are not shipped.
+
+### Illuminated Town Book
+
+These civic manuscripts show how scribes used colored initials and ruled space to organize public records.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [Toulouse Capitouls register, 1375–1400](https://ica.themorgan.org/manuscript/128485) | The Morgan Library & Museum, MS M.717, fol. 1r. | Red and blue paragraph marks in tightly ruled entries, with illumination concentrated in the margin. |
+| [Customary laws of Paternò, 1405](https://images.museumwnf.org/full/sharing_history/sh_partners/it_01_b/3.jpg) | Archivio di Stato di Catania, via Museum With No Frontiers. Reuse terms are not stated on the image. | A large colored initial introduces the text; smaller initials and red lettering separate the entries. |
+| [Endres Tucher’s town building office book, 1464–1475](https://www.uni-bamberg.de/presse/pm/artikel/ausstellung-im-germanischen-nationalmuseum/) | Germanisches Nationalmuseum, on loan from the Paul Wolfgang Merkel Family Foundation. | A large blue and red initial, broad writing margins, and red rubrics in a working administrative manuscript. |
+
+Use blackletter for the short title and Cardo for the running text. Frame the opening initial, then use simpler blue and red capitals and paragraph marks for later entries. A painted gilt vine on the left and a lighter red pen trail on the right carry the illumination down the sheet. Keep both visible on phones. Let the margins carry the stronger wear and keep the parchment quieter under the text. A small balance device identifies the register; ruled accounts align the figures on analysis pages.
+
+### Woodcut Tidings
+
+The three German-language broadsides are from the Wickiana collection at Zentralbibliothek Zürich, with a Public Domain Mark.
+
+| Source | What to look at |
+| --- | --- |
+| [Hans Glaser’s Nuremberg news sheet, 1561](https://www.e-manuscripta.ch/zuzneb/content/titleinfo/2723858) | A large hand-colored woodcut, worn sheet edges, and closely set text. |
+| [Jakob Kündig’s *Nüwe Zyttung*, 1550](https://www.e-manuscripta.ch/zuzneb/content/titleinfo/2725665) | A blackletter title over a strong cut, with an enlarged opening initial and a visible fold across the sheet. |
+| [Hans Moser’s *Ein wunderbarliche Geschicht*, 1573](https://www.e-manuscripta.ch/zuzneb/wick/content/titleinfo/2724313) | A headline and cut organize a sheet of narrow, dense text columns. |
+
+Carry the block print into the vine frame and masthead so the sheet still reads without a story illustration. A hand-colored sun and a crescent moon flank the blackletter title. Their carved faces and hatching echo the 1550 and 1561 prints. Use Cardo for prose, a carved ground behind the opening initial, and subdued chain lines, fibers, and a soft fold on the laid rag paper. The German issue label belongs on the issue rule with the tabs and date.
+
+### Quayside Ledger
+
+Shipping papers mark places, dates, and numeric returns with compact type and rules. The historical prints are in the public domain; the scans are from the named archives.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [*The Universal Asylum, and Columbian Magazine*, September 1791](https://tile.loc.gov/storage-services/service/sgp/sgpbatches/batch_dlc_himalayan_ver02/data/sn83030483/print/1791092101/0003.pdf) | Library of Congress. | The Marine List names the port before listing its arrivals. |
+| [*Shipping and Commercial List*, January 26, 1816](https://fraser.stlouisfed.org/files/docs/publications/scl/scl_18160126.pdf#page=1) | FRASER, Federal Reserve Bank of St. Louis. | A compact masthead and issue line over narrative notices and dense arrival and clearance lists. |
+| [*Shipping and Commercial List*, August 17, 1819](https://fraser.stlouisfed.org/files/docs/publications/scl/scl_18190817.pdf#page=1) | FRASER, Federal Reserve Bank of St. Louis. | The almanac and Marine List sit below the issue line. The [second page](https://fraser.stlouisfed.org/files/docs/publications/scl/scl_18190817.pdf#page=2) shows how quotation tables align their figures. |
+
+Put a small ship cut inside the Bodoni masthead and use Caslon on quiet cream paper for the prose. Follow the 1791 page with a fine upright rule through the center, short centered cutoffs between reports, and double rules between sections. Set story topics in capitals and print the recorded turn in the dateline. Use a labeled issue turn where there is no observation turn. Align figures in the returns and keep missing observations explicit.
+
+### Coffeehouse Half-Sheet
+
+These public-domain issue scans are from the Internet Archive periodicals collection.
+
+| Source | What to look at |
+| --- | --- |
+| [*The Daily Courant*, March 11, 1702](https://archive.org/details/sim_daily-courant_1702-03-11_1) | Large title over a ruled date and a pronounced opening initial. |
+| [*The Spectator*, March 19, 1711](https://archive.org/details/sim_spectator-1711_1711-03-19_1-8_16) | Roman issue number in the corner, a prominent title, and dense setting for an essay. |
+| [*The Spectator*, April 12, 1711](https://archive.org/details/sim_spectator-1711_1711-04-12_1-8_37) | The rules and italic date line make a clear break between the title and the first paragraph. |
+
+Use [IM Fell English](https://github.com/google/fonts/tree/main/ofl/imfellenglish) for the mixed-case masthead, running text, and italic date. Keep the issue number in the corner and give the date a clear spot between the two masthead rules. Set the copy flush left so word spacing stays even. A drop initial opens the first report, and the catchword at the foot opens the next section. A light fold and laid paper carry the half-sheet character.
+
+### Stargazer’s Almanack
+
+Benjamin Banneker’s [*Almanack and Ephemeris for 1793*](https://nmaahc.si.edu/object/nmaahc_2014.63.31) was printed by Joseph Crukshank on folded and stitched paper. The Smithsonian National Museum of African American History and Culture lists no known copyright restrictions on accession 2014.63.31.
+
+| Source | What to look at |
+| --- | --- |
+| [Calendar and ephemeris leaf](https://transcription.si.edu/pdf/8045/NMAAHC-2014_63_31_005) | A spaced month heading above close date columns and a narrow table of planetary positions. |
+| [Peace-Office essay](https://transcription.si.edu/pdf/8045/NMAAHC-2014_63_31_008) | A plain prose setting with a small capital opening and a strong heading rule. |
+| [Virginia court notices](https://transcription.si.edu/pdf/8045/NMAAHC-2014_63_31_012) | Close serif type with outer paper edges still visible. |
+
+Set the title and cutoff together like the month heading. Use [Libre Baskerville](https://github.com/google/fonts/tree/main/ofl/librebaskerville) for the sturdy book type and lining figures, and IM Fell English for the smaller labels. Short lengths of rule and a slim gutter labeled **Turn** carry the calendar grid into the four reports. A stitch and a narrow printed border identify the booklet from the edges. Reserve tables for data the game actually observed.
 
 ### Steam-Press Broadsheet
 
@@ -474,7 +543,7 @@ Three fronts from the Library of Congress [Chronicling America collection](https
 - Use the linked lozenges of *The Labor World* around the masthead boxes and selected notices. Use double rules across the issue strip and fine straight rules between reports. Concentrating the ornament on the boxed matter preserves the hierarchy of the original. Fill the right box with the actual edition and cutoff and move them below the title on narrow paper.
 - Set a condensed League Gothic breaking banner over a wider deck. Mix condensed and compact serif heads in paired briefs. On analysis pages, set the evidence alongside the prose as a compact returns table with dotted rules and missing turns labeled. Keep the harbour cut optional.
 
-### Pink Market Sheet study
+### Pink Market Sheet
 
 This industrial financial sheet draws on the way trade papers put prices and market commentary on the same page. The [*Financial Times* history by Anita Hague and Richard Asquith](https://www.asiarchive.com/wp-content/uploads/2013/03/587.pdf#page=3) dates the change from white to pink paper to 1893. Use pale salmon as the stock color and print in dark ink.
 
@@ -484,8 +553,8 @@ This industrial financial sheet draws on the way trade papers put prices and mar
 | [*The Financial News*, October 10, 1905](https://sammlungen.ub.uni-frankfurt.de/rothschild/download/webcache/1000/4301123) | Rothschild Collection, Universitätsbibliothek Johann Christian Senckenberg. [Digitization policy](https://sammlungen.ub.uni-frankfurt.de/wiki/digipolicy). | Boxed masthead ears and separate columns for prose and figures. |
 | [*The Financier and Bullionist*, June 27, 1905](https://sammlungen.ub.uni-frankfurt.de/rothschild/download/webcache/1000/4301194) | Rothschild Collection, Universitätsbibliothek Johann Christian Senckenberg. | Small uppercase headings, narrow column rules, and compact quotation tables next to reports. |
 
-- Follow the 1888 *Financial Times* front page for the proportions: a large blackletter nameplate with a drawn opening flourish, small unboxed navigation, and a single thin issue strip. Let the pale salmon stock supply the color and use dark rules and links.
-- Use compact serif type, centered section heads, and fine vertical rules to group whole articles. Set saved game observations as returns beside the analysis lead, with aligned figures, an explicit missing row, and a short explanatory footnote. Keep ads, prices, and category marks out of the sheet.
+- Set the nameplate in UnifrakturMaguntia over an original drawn swash, with two ruled ears. The left one holds the numbered contents; the right one prints the reporting cutoff and flags a special edition. Let the pale salmon stock supply the color and use dark rules and links.
+- Arrange ordinary reports in two pairs, using TeX Gyre Schola, centered capital headings, and fine rules. Run the breaking headline across the page between heavy rules. Set actual observations beside the analysis lead as a compact returns table with aligned figures, a shared percentage scale, and missing observations called out. Leave out ads, prices, and category marks.
 
 ## Rendering constraints
 

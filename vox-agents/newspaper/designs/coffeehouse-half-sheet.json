@@ -1,25 +1,25 @@
 [
   {
     "id": "coffeehouse-half-sheet",
-    "version": "1",
+    "version": "2",
     "label": "Coffeehouse Half-Sheet",
-    "title": "Papers from Button’s",
+    "title": "Papers from BUTTON’S",
     "when": "['Renaissance', 'Industrial'].includes(self.era?.replace(' Era', ''))",
     "weight": { "base": 48, "adjustments": [{ "when": "self.name === 'England'", "add": 16 }] },
     "presentation": {
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#faf6e9",
-        "inkColor": "#25221d",
-        "accentColor": "#322e27",
-        "bodyFontAssetId": "font-libre-caslon-400",
+        "paperColor": "#efe5cf",
+        "inkColor": "#1d1813",
+        "accentColor": "#433729",
+        "bodyFontAssetId": "font-im-fell-english-400",
         "headingFontAssetId": "font-libre-caslon-700",
-        "mastheadFontAssetId": "font-libre-caslon-400"
+        "mastheadFontAssetId": "font-im-fell-english-400"
       },
       "assets": {}
     },
-    "rendering": { "mastheadImprint": "edition" },
+    "rendering": { "mastheadImprint": "edition", "mastheadDate": "register", "sectionCatchword": true },
     "layouts": [
       { "id": "essay", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "postscript", "variant": "breaking", "weight": { "base": 10 } },

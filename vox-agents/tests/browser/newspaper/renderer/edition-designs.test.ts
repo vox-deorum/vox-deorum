@@ -155,9 +155,9 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
               fits: date.left >= paper.left && date.right <= paper.right,
             };
           }));
-          expect(dates, label).toHaveLength(2);
-          expect(dates.map(date => [date.itemId, date.text]), label)
-            .toEqual([[lead.id, `Turn ${lead.observedTurn}`], [brief.id, 'Turn 0']]);
+          const expectedDates = [[lead.id, `Turn ${lead.observedTurn}`], [brief.id, 'Turn 0']];
+          if (id === 'quayside-ledger') expectedDates.push([undated.id, `Issue turn ${issue.cutoff.turn}`]);
+          expect(dates.map(date => [date.itemId, date.text]), label).toEqual(expectedDates);
           const placement = id === 'endless-scroll' ? 'beforeUpVote' : id === 'teletext-screen' ? 'directlyBelow' : 'above';
           expect(dates.every(date => date.fits && date[placement]), label).toBe(true);
           if (id === 'endless-scroll') {
@@ -229,6 +229,10 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
               expect(firstBrief.top, label).toBeGreaterThanOrEqual(lead.bottom);
               expect(firstBrief.top, label).toBeCloseTo(secondBrief.top, 1);
               expect(secondBrief.left, label).toBeGreaterThanOrEqual(firstBrief.right);
+            } else if (front.layout === 'ordinary' && id === 'quayside-ledger') {
+              expect(firstBrief.top, label).toBeCloseTo(lead.top, 1);
+              expect(firstBrief.left, label).toBeGreaterThan(lead.right);
+              expect(secondBrief.top, label).toBeGreaterThanOrEqual(Math.max(lead.bottom, firstBrief.bottom));
             } else if (front.layout === 'ordinary' && id === 'asymmetric-grid') {
               expect(rendered.stories, label).toHaveLength(5);
               expect(firstBrief.top, label).toBeGreaterThanOrEqual(lead.bottom);
@@ -344,6 +348,9 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
     if (!browser) { context.skip(unavailable); return; }
     const { designs } = await loadEditorialConfig();
     const customBriefs = new Set(['endless-scroll', 'asymmetric-grid', 'teletext-screen']);
+    const pairedFronts = new Set([
+      'illuminated-town-book', 'woodcut-tidings', 'quayside-ledger', 'coffeehouse-half-sheet', 'stargazers-almanack',
+    ]);
     const page = await browser.newPage();
     const violations: string[] = [];
     try {
@@ -381,6 +388,12 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
               ? [front.itemIds[0], ...front.itemIds.slice(1).reverse()]
               : front.itemIds;
             if (stories.some((story, index) => story.id !== readingOrder[index])) violations.push(`${label}: story order`);
+            if (front.layout === 'ordinary' && width === 1200 && pairedFronts.has(id)) {
+              if (Math.abs(lead.top - first.top) > 1 || lead.right > first.left + 1
+                || Math.max(lead.bottom, first.bottom) > second.top + 1)
+                violations.push(`${label}: the first two reports should pair above the next row`);
+              continue;
+            }
             const paired = Math.abs(first.top - second.top) <= 1 && first.right <= second.left + 1;
             const stacked = first.bottom <= second.top + 1;
             if (lead.bottom > first.top + 1 || (width === 1200 ? !paired : !stacked)) {

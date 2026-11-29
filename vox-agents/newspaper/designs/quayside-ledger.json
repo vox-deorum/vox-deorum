@@ -1,7 +1,7 @@
 [
   {
     "id": "quayside-ledger",
-    "version": "1",
+    "version": "2",
     "label": "Quayside Ledger",
     "title": "The Antwerp Shipping List",
     "civilizationTitles": {
@@ -28,16 +28,32 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f4f3ea",
-        "inkColor": "#222e38",
-        "accentColor": "#3c586d",
+        "paperColor": "#eee7d8",
+        "inkColor": "#1c1a17",
+        "accentColor": "#37322b",
         "bodyFontAssetId": "font-libre-caslon-400",
         "headingFontAssetId": "font-libre-caslon-700",
-        "mastheadFontAssetId": "font-libre-caslon-400"
+        "mastheadFontAssetId": "font-bodoni-moda-700"
       },
-      "assets": {}
+      "assets": { "ornamentAssetId": "quayside-ledger.ship" }
     },
-    "rendering": { "storyTurn": "before-headline", "registerEntries": { "pageLayouts": ["ordinary"] } },
+    "rendering": {
+      "mastheadDate": "register",
+      "titleOrnamentBefore": "Shipping List",
+      "storyTurn": "dateline"
+    },
+    "assetDefinitions": [
+      {
+        "id": "ship",
+        "kind": "ornament",
+        "path": "assets/designs/quayside-ledger/ship.svg",
+        "mediaType": "image/svg+xml",
+        "width": 120,
+        "height": 84,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original ship cut drawn for the Quayside Ledger study with Claude Code Opus."
+      }
+    ],
     "layouts": [
       {
         "id": "folio",

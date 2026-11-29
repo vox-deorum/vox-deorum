@@ -1,58 +1,272 @@
-/* A printer's device opens the sheet. The lead reads down like a title page. */
+/* A Renaissance news sheet printed on laid rag paper from carved blocks. */
 .vd-newspaper[data-publication-design="woodcut-tidings"] {
-  --rag-grain: radial-gradient(ellipse at 4px 8px, #64573513 0 .6px, transparent 1px) 0 0 / 37px 29px,
-    radial-gradient(ellipse at 11px 2px, #64573510 0 .7px, transparent 1.3px) 0 0 / 61px 47px;
+  --vd-page-background: #57524b;
+  --vd-vote-background: #efdbb3;
+  --woodcut-gap: clamp(22px, 4cqi, 48px);
+  --woodcut-rule: url("./textures/woodcut-tidings/double-rule.svg") repeat-x 0 0 / 420px 9px;
+  --woodcut-brief-rule: url("./textures/woodcut-tidings/brief-rule.svg") repeat-x 0 0 / 420px 7px;
+  --woodcut-gutter: url("./textures/woodcut-tidings/column-rule.svg") repeat-y left top / 4px 380px;
+  --woodcut-wear: url("./textures/woodcut-tidings/ink-wear.svg");
+  --woodcut-frame: clamp(8px, 1.07cqi, 12px);
 
-  & .vd-header, & .vd-page { background: var(--rag-grain), var(--vd-paper); }
-  & .vd-header { padding-top: clamp(8px, 1.6cqi, 18px); }
+  & .vd-publication {
+    background:
+      radial-gradient(ellipse 35% 30% at 8% 10%, rgb(150 96 38 / 14%), transparent),
+      radial-gradient(ellipse 35% 30% at 94% 91%, rgb(140 88 34 / 16%), transparent),
+      radial-gradient(ellipse 65% 55% at 48% 43%, rgb(250 238 208 / 32%), transparent),
+      url("./textures/woodcut-tidings/laid-paper.svg") repeat -137px -53px / 640px,
+      var(--vd-paper);
+    box-shadow: inset 0 0 22px rgb(130 82 30 / 16%), inset 0 0 110px rgb(150 98 38 / 18%);
+  }
+  & :is(.vd-header, .vd-page) { background: transparent; }
+  & .vd-header { padding-top: clamp(4px, 1cqi, 12px); }
   & .vd-masthead {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: clamp(40px, 15cqi, 105px) minmax(0, max-content) clamp(40px, 15cqi, 105px);
     justify-content: center;
     align-items: center;
-    gap: 0 clamp(8px, 1.4cqi, 18px);
-    padding: 0 0 10px;
+    gap: 0 clamp(2px, 1cqi, 14px);
+    padding: 0 0 4px;
   }
-  & .vd-ornament { order: -1; width: clamp(25px, 4.5cqi, 48px); margin: 0; }
-  & .vd-title { font-size: calc(clamp(24px, 4.4cqi, 52px) * var(--vd-text-scale)); font-weight: 700; }
-  & .vd-tabs { border-block: 1px solid var(--vd-ink); }
-  & .vd-tab { padding-block: 5px; font-variant: small-caps; }
-  & .vd-storylist .vd-story--lead .vd-headline {
-    max-width: 24ch;
-    margin: 0 auto .16em;
-    font-size: calc(clamp(35px, 5.5cqi, 70px) * var(--vd-text-scale));
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -.04em;
-    text-transform: none;
-    text-align: center;
+  & .vd-masthead::before, & .vd-masthead::after {
+    content: "";
+    grid-row: 1;
+    aspect-ratio: 112 / 88;
+    mix-blend-mode: multiply;
+    mask: var(--woodcut-wear) 23px 9px / 76px;
   }
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
-    max-width: 20ch;
-    font-size: calc(clamp(40px, 7.3cqi, 88px) * var(--vd-text-scale));
+  & .vd-masthead::before {
+    grid-column: 1;
+    background: url("./textures/woodcut-tidings/sun.svg") center / contain no-repeat;
   }
-  & .vd-storylist .vd-story--lead :is(.vd-deck, .vd-byline) {
-    margin: 0 auto .65em;
+  & .vd-masthead::after {
+    grid-column: 3;
+    background: url("./textures/woodcut-tidings/moon.svg") center / contain no-repeat;
+    mask-position: 51px 37px;
+    transform: scaleX(-1);
+  }
+  & .vd-title {
+    grid-area: 1 / 2;
+    max-width: 100%;
+    padding: .06em 0 .09em;
+    font-size: calc(clamp(25px, 5cqi, 60px) * var(--vd-text-scale));
+    line-height: 1.04;
+    text-shadow: 0 0 .6px rgb(28 23 18 / 45%);
+    mask: var(--woodcut-wear) 0 0 / 120px;
+  }
+  & .vd-masthead-legend {
+    flex: 0 0 auto;
+    font: 400 calc(clamp(14px, 1.8cqi, 18px) * var(--vd-text-scale)) / 1.13 var(--vd-font-masthead);
+  }
+  & .vd-masthead-legend small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  & :is(.vd-ornament, .vd-end-ornament) { display: none; }
+  & .vd-issue-register {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 12px;
+    padding-block: 9px 3px;
+    background: var(--woodcut-rule);
+    border-block-end: 1px solid var(--vd-ink);
+  }
+  & .vd-tabs {
+    flex: 1 1 auto;
+    gap: 0 clamp(5px, 1.7cqi, 20px);
     border: 0;
+  }
+  & .vd-tab {
+    padding: 5px 4px;
+    font-size: calc(clamp(12px, 1.3cqi, 15px) * var(--vd-text-scale));
+    font-variant: small-caps;
+    letter-spacing: .035em;
+  }
+  & .vd-tab[aria-selected="true"]::after { display: none; }
+  &[data-mode="reader"] .vd-tab[aria-selected="true"] {
+    background: linear-gradient(transparent 52%, rgb(173 85 54 / 34%) 53% 86%, transparent 87%);
+    color: var(--vd-ink);
+  }
+  & .vd-issue-date {
+    margin: 0 0 0 auto;
+    font: italic calc(15px * var(--vd-text-scale)) / 1.3 var(--vd-font-body);
+  }
+
+  & .vd-page { padding-block: 8px 13px; }
+  & .vd-storylist[data-layout] {
+    gap: 0 var(--woodcut-gap);
+    padding: 0 clamp(9px, 1.9cqi, 22px) 6px;
+    border: var(--woodcut-frame) solid transparent;
+    border-image: url("./textures/woodcut-tidings/vine-frame.svg") 14 / var(--woodcut-frame) round;
+  }
+  & .vd-storylist[data-layout] > .vd-story {
+    position: relative;
+    max-width: none;
+    margin: 0;
+    padding: 11px 0 9px;
+    border: 0;
+  }
+  & .vd-storylist[data-layout] > .vd-story + .vd-story::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 7px;
+    background: var(--woodcut-brief-rule);
+  }
+  & .vd-storylist[data-layout] > .vd-story + .vd-story { padding-top: 15px; }
+  & .vd-storylist[data-layout] .vd-story .vd-headline {
+    margin: 0 0 5px;
+    padding: .04em 0 .09em;
+    font: 400 calc(clamp(24px, 2.45cqi, 30px) * var(--vd-text-scale)) / 1.07 var(--vd-font-display);
+    text-transform: none;
+    mask: var(--woodcut-wear) 0 0 / 90px;
+  }
+  & .vd-storylist[data-layout] .vd-story .vd-headline:focus-within { mask: none; }
+  & .vd-storylist[data-layout] .vd-story .vd-deck {
+    margin: 0 0 7px;
     padding: 0;
+    border: 0;
+    font: italic calc(17px * var(--vd-text-scale)) / 1.3 var(--vd-font-body);
+  }
+  & .vd-storylist[data-layout] .vd-story .vd-byline { margin: 0 0 8px; }
+  & .vd-prose {
+    font-size: calc(clamp(16px, 1.52cqi, 18px) * var(--vd-text-scale));
+    line-height: 1.52;
+  }
+  & .vd-prose p { margin-block-end: .55em; }
+  & .vd-prose p:last-child { margin-block-end: 0; }
+  & .vd-number { font-variant-numeric: oldstyle-nums; }
+  & .vd-storylist > .vd-story:first-child .vd-prose > p:first-child::first-letter {
+    float: left;
+    margin: .12em .16em .02em 0;
+    padding: .06em .15em .01em;
+    border: 3px double #e0c99d;
+    background: url("./textures/woodcut-tidings/initial-ground.svg") repeat;
+    color: #f0e0bd;
+    font: 400 calc(clamp(37px, 4.4cqi, 54px) * var(--vd-text-scale)) / 1 var(--vd-font-display);
+    text-shadow: 0 0 2px var(--vd-ink), 0 0 3px var(--vd-ink);
+  }
+  & :is(.vd-headline, .vd-prose, .vd-byline, .vd-story-links) a { color: inherit; }
+  & .vd-story-art { margin: 12px 0 8px; }
+  & .vd-story-art img { height: auto; max-height: 280px; object-fit: contain; }
+
+  & .vd-storylist:is([data-layout="analysis"], [data-layout="breaking"]) > .vd-story--lead {
+    padding-block-end: 16px;
+  }
+  & .vd-storylist:is([data-layout="analysis"], [data-layout="breaking"]) > .vd-story--lead + .vd-story::before {
+    height: 9px;
+    background: var(--woodcut-rule);
+  }
+  & .vd-storylist:is([data-layout="analysis"], [data-layout="breaking"]) .vd-story--lead :is(.vd-headline, .vd-deck, .vd-byline) {
+    margin-inline: auto;
     text-align: center;
     text-wrap: balance;
   }
-  & .vd-story-art { margin: 8px 0 18px; }
-  & .vd-story-art img { height: auto; max-height: 370px; object-fit: contain; }
-  & .vd-story--lead .vd-story-content:has(> .vd-story-art) {
-    display: flex;
-    flex-direction: column;
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
+    max-width: 18ch;
+    font-size: calc(clamp(34px, 6.9cqi, 82px) * var(--vd-text-scale));
+    line-height: 1.02;
   }
-  & .vd-story--lead .vd-story-content:has(> .vd-story-art) > :is(.vd-prose, .vd-story-footer) { order: 1; }
-  & .vd-breaking-columns { display: flex; flex-direction: column; gap: 0; }
-  & .vd-breaking-columns .vd-story-art { order: -1; }
-  & .vd-storylist .vd-story--brief { border-top: 3px solid var(--vd-ink); padding-top: 12px; }
-  & .vd-evidence { border-block: 3px double var(--vd-ink); padding-block: 12px; }
-  & .vd-number { font-weight: 700; }
-  & .vd-end-ornament { display: none; }
-  & .vd-end-rule { margin: 20px auto 0; width: 28%; height: 4px; border-block: 1px solid var(--vd-ink); }
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-deck {
+    max-width: 60ch;
+    color: #843925;
+    font-size: calc(clamp(18px, 2.1cqi, 24px) * var(--vd-text-scale));
+  }
+  & .vd-deck a { color: var(--vd-ink); }
+  & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-headline {
+    max-width: 27ch;
+    font-size: calc(clamp(30px, 4.65cqi, 55px) * var(--vd-text-scale));
+  }
+  & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-deck { max-width: 60ch; }
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-story-content > :is(.vd-prose, .vd-story-footer) {
+    max-width: 66ch;
+    margin-inline: auto;
+  }
+  & :is(.vd-analysis-columns, .vd-breaking-columns) { gap: 13px var(--woodcut-gap); }
+
+  & .vd-evidence {
+    padding-block-start: 9px;
+    background: var(--woodcut-rule);
+  }
+  & .vd-evidence caption { margin: 0 0 5px; font-style: italic; }
+  & .vd-evidence caption strong {
+    margin: 0;
+    font: 400 calc(25px * var(--vd-text-scale)) / 1.13 var(--vd-font-display);
+  }
+  & .vd-evidence :is(th, td) { padding-block: 6px; border-bottom-color: var(--vd-rule); }
+  & .vd-evidence td { font: 400 calc(19px * var(--vd-text-scale)) / 1.1 var(--vd-font-body); }
+  & .vd-evidence-reading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4.5em;
+    align-items: center;
+    gap: 7px;
+  }
+  & .vd-feed-meter {
+    height: 12px;
+    border-inline: 1px solid var(--vd-ink);
+    background: linear-gradient(var(--vd-rule), var(--vd-rule)) center / 100% 1px no-repeat;
+  }
+  & .vd-feed-meter span {
+    display: block;
+    height: 100%;
+    background: repeating-linear-gradient(-45deg, var(--vd-ink) 0 1px, transparent 1px 3.5px), #cbad70;
+  }
+  & .vd-missing .vd-feed-meter {
+    height: 0;
+    border: 0;
+    border-block-start: 1px dashed var(--vd-ink);
+    background: none;
+  }
+
+  & .vd-story-content .vd-story-footer { gap: 5px 10px; margin-top: 6px; }
+  & .vd-vote { border-radius: 0; }
+  & .vd-end-rule {
+    display: block;
+    width: min(33%, 180px);
+    height: 9px;
+    margin: 8px auto 0;
+    background: var(--woodcut-rule);
+  }
+  & .vd-end-rule::before, & .vd-end-rule::after { display: none; }
 }
-@container newspaper (max-width: 650px) {
-  .vd-newspaper[data-publication-design="woodcut-tidings"] .vd-analysis-columns { grid-template-columns: minmax(0, 1fr); }
+
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="woodcut-tidings"] {
+    & .vd-storylist[data-layout="ordinary"] > .vd-story--lead { grid-column: auto; }
+    & .vd-storylist[data-layout="ordinary"] > .vd-story:nth-child(2) {
+      padding-top: 11px;
+    }
+    & .vd-storylist[data-layout="ordinary"] > .vd-story:nth-child(2)::before { display: none; }
+    & .vd-storylist[data-layout="ordinary"] > .vd-story:nth-child(even)::after,
+    & .vd-storylist:not([data-layout="ordinary"]) > .vd-story--brief:nth-child(even of .vd-story--brief)::after {
+      content: "";
+      position: absolute;
+      inset: 14px auto 9px calc(var(--woodcut-gap) / -2 - 2px);
+      width: 4px;
+      background: var(--woodcut-gutter);
+    }
+    & .vd-storylist[data-layout="ordinary"] > .vd-story:nth-child(odd):nth-child(n+3)::before,
+    & .vd-storylist:not([data-layout="ordinary"]) > .vd-story--brief:nth-child(odd of .vd-story--brief)::before {
+      inset-inline-end: calc(var(--woodcut-gap) / -2);
+    }
+    & .vd-storylist[data-layout="ordinary"] > .vd-story:nth-child(even):nth-child(n+4)::before,
+    & .vd-storylist:not([data-layout="ordinary"]) > .vd-story--brief:nth-child(even of .vd-story--brief)::before {
+      inset-inline-start: calc(var(--woodcut-gap) / -2);
+    }
+    & .vd-storylist:not([data-layout="ordinary"]) > .vd-story--lead + .vd-story--brief + .vd-story--brief::before {
+      height: 9px;
+      background: var(--woodcut-rule);
+      background-position-x: calc(var(--woodcut-gap) / -2);
+    }
+    & .vd-evidence {
+      margin-inline-start: calc(var(--woodcut-gap) / -2);
+      padding: 0 0 0 calc(var(--woodcut-gap) / 2);
+      background: var(--woodcut-gutter);
+    }
+  }
 }

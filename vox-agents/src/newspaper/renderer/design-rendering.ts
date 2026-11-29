@@ -15,7 +15,7 @@ export const designRenderingSchema = z
     reportPages: z.literal(true).optional(),
     /** Place the observation turn around the headline or in a dated box. */
     storyTurn: z
-      .enum(["date-box", "docket", "before-headline", "before-entry", "after-headline"])
+      .enum(["date-box", "docket", "dateline", "before-headline", "before-entry", "after-headline"])
       .optional(),
     /** Give each story separate heading and account cells. */
     registerEntries: z
@@ -30,12 +30,18 @@ export const designRenderingSchema = z
     briefHeadingCell: z.literal(true).optional(),
     /** Show an analysis lead's evidence before its account. */
     evidenceFirst: z.literal(true).optional(),
-    /** Print comparable percentages as repeated units with a key. */
-    evidenceMarks: z.literal("crates").optional(),
+    /** Print comparable percentages as repeated units or scaled bars. */
+    evidenceMarks: z.enum(["crates", "bars"]).optional(),
     /** Give a lead story the cover image treatment. */
     leadCover: z.enum(["image-first", "side-panel"]).optional(),
-    /** Print the issue number or the edition label in the masthead. */
-    mastheadImprint: z.enum(["issue", "edition"]).optional(),
+    /** Print a cutoff or edition, optionally alongside a numbered contents box. */
+    mastheadImprint: z.enum(["issue", "edition", "returns"]).optional(),
+    /** Print the issue date alongside the section tabs or as part of the title. */
+    mastheadDate: z.enum(["register", "title"]).optional(),
+    /** Place the masthead ornament inside the title before the given words. */
+    titleOrnamentBefore: z.string().min(1).optional(),
+    /** Use the next section's label as the catchword at the foot of the page. */
+    sectionCatchword: z.literal(true).optional(),
     /** Add the filing box and individual fields of a received cablegram. */
     dispatchFields: z.literal(true).optional(),
     /** Print the front page's headlines above the nameplate. */

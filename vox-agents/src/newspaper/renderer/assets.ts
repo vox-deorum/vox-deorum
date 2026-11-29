@@ -21,7 +21,7 @@ export interface NewspaperAsset {
   license: string;
   licensePath?: string;
   attribution: string;
-  font?: { family: string; weight: number; style: "normal" | "italic"; fallback: string };
+  font?: { family: string; weight: number | `${number} ${number}`; style: "normal" | "italic"; fallback: string };
 }
 
 /** Assets shared by every design, including fonts and vote icons. */
@@ -105,6 +105,46 @@ const sharedNewspaperAssets = {
     license: "OFL-1.1",
     licensePath: "assets/licenses/librecaslontext-OFL.txt",
     attribution: "Libre Caslon Text by the Libre Caslon Text Project Authors.",
+  },
+  "font-im-fell-english-400": {
+    id: "font-im-fell-english-400",
+    kind: "font",
+    font: { family: "IM Fell English", weight: 400, style: "normal", fallback: "Georgia, serif" },
+    path: "assets/fonts/im-fell-english-normal-400.ttf",
+    mediaType: "font/ttf",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/im-fell-english-OFL.txt",
+    attribution: "IM Fell English by Igino Marini.",
+  },
+  "font-im-fell-english-italic-400": {
+    id: "font-im-fell-english-italic-400",
+    kind: "font",
+    font: { family: "IM Fell English", weight: 400, style: "italic", fallback: "Georgia, serif" },
+    path: "assets/fonts/im-fell-english-italic-400.ttf",
+    mediaType: "font/ttf",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/im-fell-english-OFL.txt",
+    attribution: "IM Fell English by Igino Marini.",
+  },
+  "font-libre-baskerville": {
+    id: "font-libre-baskerville",
+    kind: "font",
+    font: { family: "Libre Baskerville", weight: "400 700", style: "normal", fallback: "Georgia, serif" },
+    path: "assets/fonts/libre-baskerville-variable.ttf",
+    mediaType: "font/ttf",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/libre-baskerville-OFL.txt",
+    attribution: "Libre Baskerville by the Libre Baskerville Project Authors.",
+  },
+  "font-libre-baskerville-italic": {
+    id: "font-libre-baskerville-italic",
+    kind: "font",
+    font: { family: "Libre Baskerville", weight: "400 700", style: "italic", fallback: "Georgia, serif" },
+    path: "assets/fonts/libre-baskerville-italic-variable.ttf",
+    mediaType: "font/ttf",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/libre-baskerville-OFL.txt",
+    attribution: "Libre Baskerville by the Libre Baskerville Project Authors.",
   },
   "font-inter-400": {
     id: "font-inter-400",

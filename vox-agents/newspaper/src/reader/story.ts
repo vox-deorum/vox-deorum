@@ -23,6 +23,7 @@ export interface StoryRenderContext {
   instancePrefix: string;
   designId: RendererFamily;
   rendering: DesignRendering;
+  issueTurn: number;
   assetBaseUrl: string;
   vote: VoteValue;
   zineVoteStyle?: ZineVoteStyle;
@@ -82,7 +83,7 @@ export function renderStory(
   if (rendering.storyTurn === "date-box") {
     const date = createElement("div", "vd-almanack-date");
     if (item.observedTurn === undefined) date.textContent = "Undated";
-    else date.append(createElement("span", undefined, "Observed turn"), createElement("b", undefined, String(item.observedTurn)));
+    else date.append(createElement("span", undefined, "Turn"), createElement("b", undefined, String(item.observedTurn)));
     article.append(date);
   }
   if (rendering.storyTurn === "docket") {
@@ -133,6 +134,7 @@ export function renderStory(
     ? createElement("div", "vd-teletext-heading")
     : headingGroup;
   if (headlineBlock !== headingGroup) headingGroup.append(headlineBlock);
+  if (storyTurn === "dateline") headlineBlock.append(renderDateline(item, context.issueTurn));
   if (turn !== undefined && (storyTurn === "before-entry" || storyTurn === "before-headline")) {
     // A before-entry brief mounts its turn in the content, ahead of any register heading and account.
     const target = storyTurn === "before-entry" && !lead ? content : headlineBlock;
@@ -238,6 +240,16 @@ function renderStoryTopic(tags: readonly string[]): HTMLElement {
 /** Build the observation turn for a heading or feed action row. */
 function renderStoryTurn(turn: number, inline = false): HTMLElement {
   return createElement(inline ? "span" : "p", "vd-story-turn", `Turn ${turn}`);
+}
+
+/** Print the actual story date or, if it is unknown, identify the issue date. */
+function renderDateline(item: IssueItem, issueTurn: number): HTMLElement {
+  const line = createElement("p", "vd-story-dateline");
+  const topic = getStoryTopic(item.tags)?.[1];
+  if (topic) line.append(createElement("span", "vd-story-dateline-topic", `${topic},`), " ");
+  const date = item.observedTurn === undefined ? `Issue turn ${issueTurn}` : `Turn ${item.observedTurn}`;
+  line.append(createElement("span", "vd-story-turn", date));
+  return line;
 }
 
 /** Build the feed avatar, using the headline initial when needed. */
@@ -368,9 +380,9 @@ function evidenceShares(evidence: EvidenceTable): Array<number | null> | undefin
   return observations >= 2 ? shares : undefined;
 }
 
-/** Render an evidence table with keyed pictograms when the values share a percentage scale. */
+/** Render an evidence table with optional marks when the values share a percentage scale. */
 export function renderEvidence(
-  evidence: EvidenceTable, figure: HTMLElement | null = null, marks?: DesignRendering["evidenceMarks"] | "bars",
+  evidence: EvidenceTable, figure: HTMLElement | null = null, marks?: DesignRendering["evidenceMarks"],
 ): HTMLElement {
   const shares = marks ? evidenceShares(evidence) : undefined;
   const aside = createElement("aside", "vd-evidence");

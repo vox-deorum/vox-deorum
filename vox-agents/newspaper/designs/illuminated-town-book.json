@@ -1,7 +1,7 @@
 [
   {
     "id": "illuminated-town-book",
-    "version": "1",
+    "version": "2",
     "label": "Illuminated Town Book",
     "title": "The Town Book",
     "civilizationTitles": {
@@ -15,14 +15,15 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f4ead2",
-        "inkColor": "#20364c",
-        "accentColor": "#843e32",
+        "paperColor": "#f2e6c9",
+        "inkColor": "#2a1d15",
+        "accentColor": "#962f21",
         "bodyFontAssetId": "font-cardo-400",
         "headingFontAssetId": "font-cardo-700",
         "mastheadFontAssetId": "font-unifrakturmaguntia-400"
       }
     },
+    "rendering": { "mastheadDate": "register" },
     "layouts": [
       { "id": "entries", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "proclamation", "variant": "breaking", "weight": { "base": 10 } },

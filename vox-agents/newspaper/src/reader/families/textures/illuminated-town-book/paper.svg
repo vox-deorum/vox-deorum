@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="512" viewBox="0 0 448 512">
+<defs><filter id="skin" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency=".009 .013" numOctaves="4" seed="17" stitchTiles="stitch"/>
+<feColorMatrix type="matrix" values="0 0 0 0 .41 0 0 0 0 .27 0 0 0 0 .13 1.05 0 0 0 -.35" result="cloud"/>
+<feTurbulence type="fractalNoise" baseFrequency=".38 .27" numOctaves="2" seed="11" stitchTiles="stitch"/>
+<feColorMatrix type="matrix" values="0 0 0 0 .40 0 0 0 0 .29 0 0 0 0 .18 0 .62 0 0 -.24"/>
+<feMerge><feMergeNode in="cloud"/><feMergeNode/></feMerge></filter></defs>
+<rect width="448" height="512" fill="#f2e6c9"/><rect width="448" height="512" filter="url(#skin)" opacity=".58"/>
+</svg>
