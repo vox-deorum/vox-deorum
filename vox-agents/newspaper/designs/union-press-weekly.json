@@ -1,0 +1,48 @@
+[
+  {
+    "id": "union-press-weekly",
+    "version": "1",
+    "label": "Union Press Weekly",
+    "title": "Union Press Weekly",
+    "civilizationTitles": {
+      "*": "{{terms.civilization}} Union Press"
+    },
+    "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
+    "weight": {
+      "base": 35,
+      "adjustments": [{ "when": "self.era?.replace(' Era', '') === 'Industrial'", "add": 13 }]
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#ece7da",
+        "inkColor": "#211d17",
+        "accentColor": "#40372a",
+        "bodyFontAssetId": "font-schola-400",
+        "headingFontAssetId": "font-league-gothic-400",
+        "mastheadFontAssetId": "font-schola-700"
+      },
+      "assets": { "ornamentAssetId": "union-press-weekly.platen-press" }
+    },
+    "rendering": { "mastheadImprint": "edition" },
+    "assetDefinitions": [
+      {
+        "id": "platen-press",
+        "kind": "ornament",
+        "path": "assets/designs/union-press-weekly/platen-press.svg",
+        "mediaType": "image/svg+xml",
+        "width": 120,
+        "height": 65,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original engraving of a treadle jobbing press, based on period platen presses such as Museums Victoria item ST 44212."
+      }
+    ],
+    "layouts": [
+      { "id": "weekly-issue", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "stop-press", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "weekly-returns", "variant": "analysis", "weight": { "base": 3 } }
+    ],
+    "pageLabels": { "front": "Headlines", "economy": "Trade and Industry", "abroad": "Correspondence" }
+  }
+]

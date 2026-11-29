@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 52 52">
+  <!-- Four corner sorts around alternating cast-metal chain sorts. Sliced as a border. -->
+  <g fill="none" stroke="#30271c" stroke-width="1.05" stroke-linejoin="round">
+    <path id="links" d="M6 3.5 10.7 1 15 3.5 10.5 6 6 3.5m9 0 4.5-2.35L24 3.5l-4.5 2.45L15 3.5m9 0L28 1l4.4 2.4L28 6l-4-2.5m8.4-.1L37 1.2l4.5 2.2L37 6l-4.6-2.6m9.1 0 4.5-2.25 1.5 1.1m0 2.3L46 5.8l-4.5-2.4"/>
+    <use href="#links" transform="rotate(90 26 26)"/>
+    <use href="#links" transform="rotate(180 26 26)"/>
+    <use href="#links" transform="rotate(270 26 26)"/>
+    <path id="corner" d="M6 3.5 3.5 1 1 3.5 3.5 6z" fill="#30271c"/>
+    <use href="#corner" transform="rotate(90 26 26)"/>
+    <use href="#corner" transform="rotate(180 26 26)"/>
+    <use href="#corner" transform="rotate(270 26 26)"/>
+  </g>
+</svg>

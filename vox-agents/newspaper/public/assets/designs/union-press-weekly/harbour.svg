@@ -1,0 +1,120 @@
+<svg viewBox="0 0 320 170" xmlns="http://www.w3.org/2000/svg" color="#211d17">
+<defs>
+<pattern id="hc-trade-sky" width="6" height="4" patternUnits="userSpaceOnUse">
+<path d="M0 2H6" stroke="currentColor" stroke-width=".45">
+</path>
+</pattern>
+<pattern id="hc-trade-mid" width="6" height="2.2" patternUnits="userSpaceOnUse">
+<path d="M0 1.1H6" stroke="currentColor" stroke-width=".75">
+</path>
+</pattern>
+<pattern id="hc-trade-wat" width="9" height="3" patternUnits="userSpaceOnUse">
+<path d="M0 1.5H9" stroke="currentColor" stroke-width="1.05">
+</path>
+</pattern>
+<pattern id="hc-trade-dg" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<path d="M0 0V3" stroke="currentColor" stroke-width=".75">
+</path>
+</pattern>
+</defs>
+<g stroke="currentColor" stroke-linejoin="round" fill="currentColor">
+<rect x=".5" y=".5" width="319" height="169" style="fill:#ece7da">
+</rect>
+<rect x="1" y="44" width="318" height="50" fill="url(#hc-trade-sky)" stroke="none">
+</rect>
+<path d="M231 60C226 51 236 46 233 39C230 32 242 27 252 25C262 23 270 18 284 18" fill="none" stroke-width="2.4">
+</path>
+<path d="M236 57C238 50 246 47 250 41C256 35 270 33 282 28" fill="none" stroke-width="1">
+</path>
+<path d="M1 93L30 88L58 90L92 84L128 89L176 86L230 90L276 86L319 89V98H1Z" fill="url(#hc-trade-mid)" stroke="none">
+</path>
+<rect x="1" y="98" width="318" height="32" fill="url(#hc-trade-wat)" stroke="none">
+</rect>
+<path d="M176 40V100M270 44V100" stroke-width="1.7" fill="none">
+</path>
+<path d="M165 55H187M167 67H185M259 59H281" stroke-width="1.3" fill="none">
+</path>
+<path d="M176 40L270 44M176 41L152 100M176 41L200 100M270 45L246 100M270 45L298 100" stroke-width=".55" fill="none">
+</path>
+<rect x="222" y="60" width="11" height="31" stroke="none">
+</rect>
+<rect x="222" y="65" width="11" height="2.6" stroke="none" style="fill:#ece7da">
+</rect>
+<rect x="196" y="90" width="42" height="10" stroke-width="1" style="fill:#ece7da">
+</rect>
+<path d="M202 93v4M208 93v4M214 93v4M220 93v4M226 93v4M232 93v4" stroke-width="1.6" fill="none">
+</path>
+<path d="M148 100H302L291 118H161Z" stroke="none">
+</path>
+<path d="M153 105H298" stroke-width="1.1" style="stroke:#ece7da">
+</path>
+<path d="M164 122H196M206 125H246M256 122H284M176 128H200M232 128H262" stroke-width="1.4" fill="none">
+</path>
+<rect x="1" y="130" width="318" height="39" stroke="none" style="fill:#ece7da">
+</rect>
+<rect x="1" y="150" width="318" height="19" fill="url(#hc-trade-dg)" stroke="none">
+</rect>
+<path d="M1 130.5H319" stroke-width="1.8" fill="none">
+</path>
+<path d="M1 140H319M30 131V140M78 131V140M126 131V140M174 131V140M222 131V140M270 131V140M54 140V150M102 140V150M150 140V150M198 140V150M246 140V150M294 140V150M1 150H319" stroke-width=".6" fill="none">
+</path>
+<rect x="10" y="42" width="84" height="88" stroke-width="1.3" style="fill:#ece7da">
+</rect>
+<rect x="72" y="42" width="22" height="88" fill="url(#hc-trade-dg)" stroke-width="1.3">
+</rect>
+<path d="M5 44L52 19L99 44Z" stroke="none">
+</path>
+<g stroke="none">
+<rect x="18" y="54" width="10" height="13">
+</rect>
+<rect x="34" y="54" width="10" height="13">
+</rect>
+<rect x="50" y="54" width="10" height="13">
+</rect>
+<rect x="18" y="76" width="10" height="13">
+</rect>
+<rect x="34" y="76" width="10" height="13">
+</rect>
+<rect x="50" y="76" width="10" height="13">
+</rect>
+<rect x="28" y="104" width="22" height="26">
+</rect>
+</g>
+<rect x="112" y="68" width="5" height="62" stroke="none">
+</rect>
+<path d="M114.5 72L160 50" stroke-width="2.6" fill="none">
+</path>
+<path d="M114.5 92L160 50" stroke-width="1" fill="none">
+</path>
+<path d="M159 51V90" stroke-width=".8" fill="none">
+</path>
+<rect x="153" y="90" width="12" height="10" rx="2" stroke="none">
+</rect>
+<rect x="124" y="118" width="10" height="12" rx="2.5" stroke-width="1" style="fill:#ece7da">
+</rect>
+<path d="M124 121.5h10M124 126.5h10" stroke-width=".8" fill="none">
+</path>
+<rect x="136" y="118" width="10" height="12" rx="2.5" stroke-width="1" style="fill:#ece7da">
+</rect>
+<path d="M136 121.5h10M136 126.5h10" stroke-width=".8" fill="none">
+</path>
+<rect x="130" y="106" width="10" height="12" rx="2.5" stroke-width="1" style="fill:#ece7da">
+</rect>
+<path d="M130 109.5h10M130 114.5h10" stroke-width=".8" fill="none">
+</path>
+<circle cx="152" cy="113" r="2.6" stroke="none">
+</circle>
+<rect x="149" y="116" width="6" height="8" rx="1" stroke="none">
+</rect>
+<path d="M150.4 124V130M153.6 124V130" stroke-width="1.6" fill="none">
+</path>
+<circle cx="168" cy="113" r="2.6" stroke="none">
+</circle>
+<rect x="165" y="116" width="6" height="8" rx="1" stroke="none">
+</rect>
+<path d="M166.4 124V130M169.6 124V130" stroke-width="1.6" fill="none">
+</path>
+<rect x="163" y="103" width="10" height="8" rx="2" stroke-width=".9" style="fill:#ece7da">
+</rect>
+</g>
+</svg>

@@ -455,7 +455,7 @@ These devices show how a reflective screen can carry a whole edition. Use the ph
 | [USA Today on Plastic Logic's QUE](https://scx2.b-cdn.net/gfx/news/hires/ereaderboomk.jpg) | Associated Press, [Phys.org](https://phys.org/news/2010-01-e-reader-boom-kindles-variety-options.html). | The broad display fits several columns and lets a lead story anchor the page. |
 
 - Use a matte gray panel and a thin grip edge to suggest the device. Set the masthead and reports in Schola and the controls in Heros. Give each report a number that follows the editor's reading order. Repeat it beside the headline on the front, in the browser contents rail, and in the page controls. Keep the front free of pictures and use engravings only inside reports.
-- In the browser, let readers turn pages, change type size, and return directly to the front. In the game, the same numbered headlines link into the section sheets, which retain the full reports. Keep analysis figures with their report and hatch a missing row while retaining its text label.
+- In the browser, let readers turn pages, change type size, and return directly to the front. In the game, numbered headlines open the article detail view, and the section sheets retain the full reports. Keep analysis figures with their report and hatch a missing row while retaining its text label.
 
 ### Union Press Weekly study
 
@@ -467,8 +467,8 @@ Three fronts from the Library of Congress [Chronicling America collection](https
 | [*The Labor World*, February 21, 1903](https://tile.loc.gov/image-services/iiif/service:ndnp:mnhi:batch_mnhi_isuzu_ver01:data:sn78000395:00212472475:1903022101:0031/full/2000,/0/default.jpg) | Minnesota Historical Society | Heavy masthead type, condensed display heads, beaded rules, and a union label in the advertising column. Different rules give different notices their place. |
 | [*The Commonwealth*, November 15, 1912](https://tile.loc.gov/image-services/iiif/service:ndnp:wa:batch_wa_cedar_ver01:data:sn84025731:00211107716:1912111501:0093/full/2000,/0/default.jpg) | University of Washington Libraries | Small boxed matter flanks the nameplate. A condensed banner and a full-width deck give way to close, ruled columns. |
 
-- Draw the character from the way a small print shop set and inked type: a weighty nameplate, tight spacing, varied rules, and a small press engraving. Put the engraving in the masthead so the weekly keeps its identity on text-only issues. Keep the newspaper copy dark on pale, quietly mottled stock.
-- Borrow the boxes and type hierarchy to distinguish sections and special notices. Fill them with real issue information rather than invented prices, advertisements, mottos, or historical seals. Keep each article in one reading column.
+- Set a heavy Roman nameplate with a press flywheel in the O and a small engraving of a composing stick in the side box. Keep the wear in the display letters and rules, with dark body text on pale newsprint. The masthead should still identify the weekly when there are no story pictures.
+- Use beaded rules and boxed matter to distinguish sections and special notices. Set a condensed breaking banner above a wider deck, and alternate condensed and compact serif heads for pairs of briefs. Fill the boxes with issue information rather than invented prices, advertisements, mottos, or seals. Keep each article in one reading column.
 
 ## Rendering constraints
 
