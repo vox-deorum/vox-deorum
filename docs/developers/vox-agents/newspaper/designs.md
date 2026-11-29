@@ -53,7 +53,7 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 
 **Space and legibility.** Minimize the blank space above the masthead and keep the masthead short so the stories start sooner. Let ornament do double duty as a border or a divider. Keep story text conspicuous: use dark ink and lighten any watermark or texture that competes with it. Check narrow widths before shrinking body text to save space.
 
-**Type.** Follow how the source uses lettering at each level: a masthead, a report heading, an issue line, and running copy can have very different proportions, cases, and weights. Compare fonts on the same copy and surface. Look at how much fits in a line and whether links and numbers still stand out. Where the source uses another script and the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
+**Type.** Follow how the source uses lettering at each level. A masthead, report heading, issue line, and running copy can have different widths, cases, and weights. Compare fonts on the same copy and surface. Check word spacing and line breaks at wide and narrow widths. Set copy flush left when browser justification leaves large gaps. Where the source uses another script and the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
 
 **Local lettering.** When a source uses lettering as part of the design, use meaningful words in the language of that tradition. A Japanese publisher's slip can say 版元 and a Mexican street sheet can carry a Spanish imprint. Choose words that fit the job of the mark, such as naming the publisher, numbering the issue, or identifying a supplement. Keep the masthead, navigation, and stories legible in the reader's language. Decorative lettering can have a translation or an accessible label where readers need it.
 
@@ -117,7 +117,7 @@ A renderer family supplies the shared structure. A design can give it a distinct
 | Steam-Press Broadsheet (`steam-press-broadsheet`) | `broadsheet` | [*The Illustrated London News*](https://www.loc.gov/pictures/item/95514551/): an engraved waterfront under the masthead, a ruled issue line, and a broad lead beside the first brief. |
 | Brocade Picture News (`brocade-picture-news`) | `folio` | A title ribbon above unequal pairs of briefs, for East Asian civs. [Utagawa Yoshiiku’s *Showing the Flag*](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/showing-the-flag.html) supplies the ribbon, the winged bearers, and the vermilion frame. |
 | Hawker’s Handbill (`hawkers-handbill`) | `folio` | Centered lead over pairs of distinctly framed notices. [*Gaceta Callejera*](https://www.metmuseum.org/art/collection/search/729891) supplies the slanted masthead and broken rules; [*La Paloma Azul*](https://www.metmuseum.org/art/collection/search/717634) supplies the pink stock. |
-| Evening Extra (`evening-extra`) | `folio` | Full-width headline over two columns of briefs. [*Evening World*](https://www.loc.gov/item/sn83030193/1911-03-25/ed-1/): condensed type and heavy rules, red for the breaking lead. |
+| Evening Extra (`evening-extra`) | `folio` | Banner headlines over a blackletter nameplate, then ruled columns of briefs. [*Evening World*](https://www.loc.gov/item/sn83030193/1911-03-25/ed-1/): condensed type and edition stamps. |
 | Tendril Monthly (`tendril-monthly`) | `folio` | Illustrated lead panel above the briefs. [Alfred Roller’s first cover for *Ver Sacrum*](https://artsandculture.google.com/asset/titelblatt-ver-sacrum-organ-der-vereinigung-bildenden-k%C3%BCnstler-%C3%96sterreichs-1898-jg-1-heft-1/NgGTFjIUaduJQQ): botanical art across the lead frame. |
 | Telegram Form (`telegram-form`) | `folio` | Telegram form with boxed tabs and pairs of ruled briefs. [Western Union telegram](https://tile.loc.gov/storage-services/service/mss/mss65570/ms/s6/55/70/-0/16/09/mss65570-01609/mss65570-01609.pdf): routing boxes and a typewritten headline strip. |
 | Sunday Funnies (`sunday-funnies`) | `folio` | Broad lead panel above smaller color panels. [*Little Nemo*’s Sunday comic pages](https://blogs.loc.gov/headlinesandheroes/2018/06/before-bang-pow-zap/): flat colors, narrow gutters, and varied panel sizes. |
@@ -275,7 +275,7 @@ The template draws on Mexican street sheets printed by Antonio Vanegas Arroyo an
 
 ### Evening Extra
 
-The proposed design draws on three front pages of *The Evening World* from the Library of Congress's Chronicling America collection. The New York Public Library supplied these public domain issues. The monochrome scans show the type and ruling; they do not establish the color of the ink or paper.
+Evening Extra draws on three front pages of *The Evening World* from the Library of Congress's Chronicling America collection. The New York Public Library supplied these public domain issues. The monochrome scans show the type and ruling; they do not establish the color of the ink or paper.
 
 | Source | What to look at |
 | --- | --- |
@@ -283,8 +283,22 @@ The proposed design draws on three front pages of *The Evening World* from the L
 | [16 June 1891, Extra](https://tile.loc.gov/image-services/iiif/service:ndnp:nn:batch_nn_isahakyan_ver01:data:sn83030193:00206539586:1891061603:0237/full/pct:12.5/0/default.jpg) | The two EXTRA labels put the edition on either side of the name. The price line separates the masthead from tightly packed reports. |
 | [20 April 1912, Latest Extra](https://www.loc.gov/item/sn83030193/1912-04-20/ed-1/) | Rectangular edition stamps and large display type make the breaking news clear. Narrow sans serif heads alternate with wider Roman heads below. |
 
-- Put actual banner headlines above the nameplate. Use oval edition marks in the ordinary issue and rectangular stamps for the extra. Fit the reader's tabs into the one-cent price line.
-- Use narrow rules to pair text-only reports and give the headlines different weights and widths. For breaking news, give the lead a single bold line above the nameplate where it fits. Keep another full-width row for the lead's copy before the briefs.
+- The ordinary front prints two of its headlines above the blackletter nameplate. The breaking front puts its lead headline and deck there instead. Oval edition marks become boxed EXTRA stamps, and the one-cent price line carries the reader's tabs.
+- Pair briefs with narrow rules and vary the headline faces. Use one centered measure for the breaking story's prose, links, and votes, with room beside the story when it has art. Set the body flush left to keep word spacing even.
+- Give the newsprint a slightly uneven edge, fine fibers, and wear near the margins. Keep the tone behind the text quiet enough for dark ink to read clearly.
+
+### Tendril Monthly
+
+The Vienna Secession's *Ver Sacrum* changed its cover from issue to issue. Use these scans as references for original artwork.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [January 1898 cover](https://artsandculture.google.com/asset/titelblatt-ver-sacrum-organ-der-vereinigung-bildenden-k%C3%BCnstler-%C3%96sterreichs-1898-jg-1-heft-1/NgGTFjIUaduJQQ) | Alfred Roller, Secession, Wien | Angular letterforms and an olive tree panel divide the ochre cover into blocks. The roots break out of the planter. |
+| [September 1898 cover](https://onlinecollection.leopoldmuseum.org/objekt/7726-ver-sacrum-zeitschrift-der-vereinigung-bildender-kunstler-osterreichs-grunderausgabe-september-1898-1-jg-h-9/) | Leopold Museum, Vienna, inv. 5979 | Pale lettering and an image share a green field. The ruled edge and paper wear are visible even at a glance. |
+| [*Duchess and Footboy*, 1901](https://artsandculture.google.com/asset/book-illustration-%E2%80%9Educhess-and-footboy%E2%80%9C-by-koloman-moser-in-ver-sacrum-1901-vol-4-no-21-p-356/hAGphvgR1ODMzg?hl=en) | Koloman Moser, Secession, Wien | Stems, diamonds, and a warm spot color form a frame around a strong black and white illustration. |
+
+- Set angular lettering beside a botanical block print. Fit the tabs into the same olive field and use short German issue and imprint lines. This gives the text-only front the character of a printed journal without spending a row on an illustration.
+- Use ochre stock, olive ink, and small rust accents. Put the geometric stem in the gutter on wide paper and use it as a divider between stacked stories on narrow paper. Keep grain and wear quiet under the serif body text.
 
 ## Rendering constraints
 

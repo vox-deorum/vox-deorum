@@ -30,6 +30,8 @@ export const designRenderingSchema = z
     leadCover: z.enum(["image-first", "side-panel"]).optional(),
     /** Print the issue number or the edition label in the masthead. */
     mastheadImprint: z.enum(["issue", "edition"]).optional(),
+    /** Print the front page's headlines above the nameplate. */
+    frontPageBanner: z.literal(true).optional(),
     /** Print a short label in the source tradition's language with an English gloss. */
     mastheadLegend: z.strictObject({
       label: z.string().min(1),

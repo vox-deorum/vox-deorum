@@ -31,7 +31,7 @@ import {
   toggleVote,
 } from "../../../src/newspaper/renderer/state.js";
 import { bindReaderAction, getReaderAction } from "./actions.js";
-import { createElement, resolveAssetUrl } from "./dom.js";
+import { createElement, inlineNodesToText, resolveAssetUrl } from "./dom.js";
 import { waitForMedia } from "./measure.js";
 import { mountCottonCords } from "./cotton-cords.js";
 import "./reader.css";
@@ -106,9 +106,27 @@ export function mountReader(
   const publication = createElement("div", "vd-publication");
   const header = createElement("header", "vd-header");
   header.dataset.vdRegion = "header";
+  const frontPage = issue.pages[0];
+  const banner = rendering.frontPageBanner
+    ? createElement("div", "vd-front-banner")
+    : undefined;
+  if (banner && frontPage) {
+    header.dataset.frontLayout = frontPage.layout;
+    if (frontPage.layout === "ordinary") {
+      // Reprint the outside headlines above the folded sheet. The complete stories remain below.
+      for (const itemId of new Set([frontPage.itemIds[0], frontPage.itemIds.at(-1)])) {
+        const item = itemId && itemById.get(itemId);
+        if (item) banner.append(createElement("p", "vd-banner-headline", inlineNodesToText(item.headline)));
+      }
+    }
+    header.append(banner);
+  }
 
   const masthead = createElement("div", "vd-masthead");
   const title = createElement("h1", "vd-title", issue.publication.title);
+  if (issue.publication.designId === "evening-extra" && issue.publication.title === "The Park Row Extra") {
+    title.replaceChildren("The ", createElement("span", "vd-park-row", "Park Row"), " Extra");
+  }
   masthead.append(title);
 
   if (rendering.mastheadLegend) {
@@ -204,6 +222,12 @@ export function mountReader(
         assetBaseUrl,
         vote: getVote(state, item.id),
       });
+      if (banner && page === frontPage && page.layout === "breaking" && isLead) {
+        // Keep the live headline and deck links on the printed banner.
+        for (const element of story.querySelectorAll(":scope > .vd-story-content > :is(.vd-headline, .vd-deck)")) {
+          banner.append(element);
+        }
+      }
       if (!boundPalmLeaves) {
         (index < leftCount ? leftStack : rightStack).append(story);
       } else if (leaf && !isLead) {

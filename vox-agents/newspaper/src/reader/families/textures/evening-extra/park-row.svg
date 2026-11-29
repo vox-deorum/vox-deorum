@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 72">
+  <defs>
+    <clipPath id="sky"><path d="M0 0h200v50H0z"/></clipPath>
+    <mask id="sun">
+      <path fill="#fff" d="M0 0h200v72H0z"/>
+      <path stroke="#000" d="M70 37h60m-60 4h60m-60 4.5h60"/>
+    </mask>
+  </defs>
+  <g clip-path="url(#sky)" color="#211b15">
+    <g fill="none" stroke="currentColor">
+      <circle cx="100" cy="50" r="36" stroke-width="20" stroke-dasharray="1 4.655"/>
+      <circle cx="100" cy="50" r="30" stroke-width="8" stroke-dasharray=".7 4.012" stroke-dashoffset="2.4"/>
+      <circle cx="100" cy="50" r="22.5" stroke-width=".8"/>
+      <circle cx="100" cy="50" r="46.5" stroke-width=".6"/>
+    </g>
+    <circle cx="100" cy="50" r="19" fill="currentColor" mask="url(#sun)"/>
+  </g>
+  <g fill="none" stroke="#211b15" stroke-linejoin="round">
+    <path d="M2 50h25m146 0h25" stroke-width="1.2"/>
+    <path d="M27 53H6l8 7-8 7h24m143-14h21l-8 7 8 7h-24" stroke-width="1.1"/>
+    <path d="M30 67l4 3m136-3-4 3" stroke-width="1.1"/>
+    <path d="M28 48h144v20H28z" fill="#e8dfc9" stroke-width="1.2"/>
+    <path d="M30.6 50.4h138.8v15.2H30.6z" stroke-width=".5"/>
+  </g>
+</svg>
