@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 160">
+  <defs>
+    <symbol id="cloud" viewBox="0 0 54 34" overflow="visible">
+      <path d="M8 30 C1 30 1 20 10 20 C10 11 23 9 27 16 C31 7 45 9 44 20 C53 19 54 30 46 30 Z" />
+    </symbol>
+    <symbol id="roofs" viewBox="0 0 100 60" overflow="visible">
+      <g stroke="#1c1814" stroke-width="1.6" stroke-linejoin="round">
+        <rect x="52" y="6" width="6" height="12" fill="#f5ebd3" />
+        <path d="M-2 62 V34 L12 22 L26 34 V30 H35 V19 L48 8 L61 19 V36 H66 V28 L80 16 L94 28 V40 H102 V62 Z" fill="#f5ebd3" />
+        <path d="M13.4 23.4 L-1 35.4 H27.8 Z" fill="#c8442b" stroke="none" />
+        <path d="M49.4 9.4 L35.4 20.4 H63.4 Z" fill="#c8442b" stroke="none" />
+        <path d="M81.4 17.4 L65.4 30.4 H97.4 Z" fill="#c8442b" stroke="none" />
+        <path d="M12 22 L-2 34 H26 Z M48 8 L34 19 H62 Z M80 16 L64 29 H96 Z" fill="none" />
+        <g fill="#ebbd45">
+          <rect x="7" y="40" width="7" height="8" />
+          <rect x="42" y="25" width="6" height="7" />
+          <rect x="44" y="42" width="7" height="8" />
+          <rect x="76" y="34" width="7" height="8" />
+        </g>
+        <path d="M-2 56 H102" fill="none" />
+      </g>
+    </symbol>
+    <symbol id="sun" viewBox="0 0 100 100" overflow="visible">
+      <g stroke="#1c1814" stroke-width="2" stroke-linejoin="round">
+        <g fill="#ebbd45">
+          <use href="#ray-l" />
+          <use href="#ray-l" transform="rotate(60 50 50)" />
+          <use href="#ray-l" transform="rotate(120 50 50)" />
+          <use href="#ray-l" transform="rotate(180 50 50)" />
+          <use href="#ray-l" transform="rotate(240 50 50)" />
+          <use href="#ray-l" transform="rotate(300 50 50)" />
+        </g>
+        <g fill="#c8442b">
+          <use href="#ray-s" transform="rotate(30 50 50)" />
+          <use href="#ray-s" transform="rotate(90 50 50)" />
+          <use href="#ray-s" transform="rotate(150 50 50)" />
+          <use href="#ray-s" transform="rotate(210 50 50)" />
+          <use href="#ray-s" transform="rotate(270 50 50)" />
+          <use href="#ray-s" transform="rotate(330 50 50)" />
+        </g>
+      </g>
+      <circle cx="51.6" cy="51.2" r="27" fill="#ebbd45" />
+      <circle cx="51.6" cy="51.2" r="27" fill="url(#dots)" />
+      <circle cx="50" cy="50" r="27" fill="none" stroke="#1c1814" stroke-width="2.4" />
+      <circle cx="36.5" cy="57.5" r="5" fill="#c8442b" opacity=".75" />
+      <circle cx="65.5" cy="57.5" r="5" fill="#c8442b" opacity=".75" />
+      <g fill="#1c1814">
+        <ellipse cx="41.5" cy="45.5" rx="2.6" ry="3.6" />
+        <ellipse cx="58.5" cy="45.5" rx="2.6" ry="3.6" />
+      </g>
+      <g fill="none" stroke="#1c1814" stroke-linecap="round">
+        <path d="M37 38.5 Q41.5 35.5 46 38.5" stroke-width="1.6" />
+        <path d="M54 38.5 Q58.5 35.5 63 38.5" stroke-width="1.6" />
+        <path d="M50.5 48 Q47.5 53 51 54.5" stroke-width="1.6" />
+        <path d="M40 59 Q50 69 60 59" stroke-width="2.4" />
+      </g>
+    </symbol>
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+      <circle cx="2" cy="2" r=".8" fill="#1c1814" opacity=".17" />
+    </pattern>
+    <path id="ray-l" d="M45 27 L50 2 L55 27" />
+    <path id="ray-s" d="M46 27 L50 10 L54 27" />
+  </defs>
+  <use href="#cloud" x="8" y="30" width="40" height="25" fill="#f5ebd3" stroke="#1c1814" stroke-width="1.6" />
+  <use href="#sun" x="22" y="66" width="56" height="56" />
+  <use href="#roofs" x="0" y="100" width="100" height="60" />
+</svg>

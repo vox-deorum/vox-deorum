@@ -1,7 +1,7 @@
 [
   {
     "id": "sunday-funnies",
-    "version": "1",
+    "version": "2",
     "label": "Sunday Funnies",
     "title": "The Sunday Colour",
     "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
@@ -12,12 +12,12 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f7ecd4",
-        "inkColor": "#25231f",
-        "accentColor": "#823728",
+        "paperColor": "#f5ebd3",
+        "inkColor": "#1c1814",
+        "accentColor": "#932f20",
         "bodyFontAssetId": "font-libre-caslon-400",
-        "headingFontAssetId": "font-inter-800",
-        "mastheadFontAssetId": "font-inter-800"
+        "headingFontAssetId": "font-libre-caslon-700",
+        "mastheadFontAssetId": "font-libre-caslon-700"
       }
     },
     "layouts": [

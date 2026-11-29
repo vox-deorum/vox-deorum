@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 60">
+  <defs>
+    <symbol id="moon" viewBox="0 0 100 100" overflow="visible">
+      <circle cx="52" cy="51.5" r="34" fill="#f2d47f" />
+      <circle cx="52" cy="51.5" r="34" fill="url(#dots)" />
+      <circle cx="50" cy="50" r="34" fill="none" stroke="#1c1814" stroke-width="2.6" />
+      <circle cx="35" cy="58" r="5" fill="#c8442b" opacity=".6" />
+      <circle cx="65" cy="58" r="5" fill="#c8442b" opacity=".6" />
+      <g fill="none" stroke="#1c1814" stroke-linecap="round" stroke-width="2.4">
+        <path d="M34 46 Q39 51 44 46" />
+        <path d="M56 46 Q61 51 66 46" />
+        <path d="M45 63 Q50 66 55 63" />
+      </g>
+    </symbol>
+    <filter id="rough" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="7" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <symbol id="star" viewBox="0 0 20 20">
+      <path d="M10 1.5 L12.4 7.4 L18.6 7.6 L13.7 11.6 L15.5 17.8 L10 14.2 L4.5 17.8 L6.3 11.6 L1.4 7.6 L7.6 7.4 Z" />
+    </symbol>
+    <text id="t-cont" x="92" y="40" rotate="-3 2 -1 3 -2 1 -3 2 0 -2 2 0 -3 1 2 -2 3 -1 2 -3 1" font-family="'Bookman Old Style', 'URW Bookman', Georgia, serif" font-style="italic" font-weight="700" font-size="29" textLength="372" lengthAdjust="spacingAndGlyphs">Continued Next Sunday</text>
+    <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+      <circle cx="2" cy="2" r=".8" fill="#1c1814" opacity=".17" />
+    </pattern>
+  </defs>
+  <g fill="#f6e7c4">
+    <use href="#star" x="476" y="10" width="12" height="12" />
+    <use href="#star" x="512" y="30" width="9" height="9" />
+    <use href="#star" x="540" y="8" width="7" height="7" />
+    <use href="#star" x="2" y="40" width="8" height="8" />
+    <circle cx="498" cy="44" r="1.6" />
+    <circle cx="530" cy="50" r="1.6" />
+  </g>
+  <use href="#moon" x="20" y="4" width="52" height="52" />
+  <g font-family="'Bookman Old Style', Georgia, serif" font-style="italic" font-weight="700" fill="#f6e7c4">
+    <text x="74" y="16" font-size="9">z</text>
+    <text x="80" y="10" font-size="11">z</text>
+  </g>
+  <g filter="url(#rough)" stroke-linejoin="round">
+    <use href="#t-cont" fill="#1c1814" stroke="#1c1814" stroke-width="5" transform="translate(2.4 2.4)" />
+    <use href="#t-cont" fill="#1c1814" stroke="#1c1814" stroke-width="4.5" />
+    <use href="#t-cont" fill="#ebbd45" transform="translate(-1.2 -.9)" />
+    <use href="#t-cont" fill="#f8eccd" />
+  </g>
+</svg>

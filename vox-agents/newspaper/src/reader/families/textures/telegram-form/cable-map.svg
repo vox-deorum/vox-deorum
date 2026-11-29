@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="112" viewBox="0 0 560 112">
+  <title>Atlantic cable landings at Heart’s Content and Valentia</title>
+  <defs>
+    <pattern id="hatch" width="2.8" height="2.8" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path d="M0 0v2.8" stroke="#253343" stroke-width=".85" opacity=".58"/>
+    </pattern>
+    <g id="coasts">
+      <!-- Labrador, the Northern Peninsula and the bays of Newfoundland -->
+      <path d="M-8-6H58l-2 5-7 2 4 2-6 3 3 2-9 1-4 4 4-1-3 4-8 1-4 3-7 1-4 4-6-1-6 3-7 1z
+        M46 21l4-6 3 1-1 7-4 10-1 7-3 5 2 3 4-1 1-8 4-4 1 6 3-1 2-6 4 3 2-2 1 7 4 2 1-5 5 2 2 5 6 1-3 5 4-1 3-6 2 3-1 5-5 5 1 3 6-4 4 1-3 5-6 4 3 3 5-5 2 2-3 4 3 1 5-5 2 3-1 7-6 3-5-1-2-6-4-2-3 3-4-1-2 6-4 2 1-8-3 2-3 6-5-2-3 3-3-2-5 3-3-1-6 3-6-1-5 3-4-3 3-6 3-3-2-2 3-6-1-5 4-8 3-6 2-10z
+        M-6 89l8-3 5-4 3 2 6-3 6 1-2 4-9 5-6 5-6 2-5 5z"/>
+      <!-- Ireland, the Hebrides, Scotland, Wales and Cornwall -->
+      <path d="M462 80l6-3-3-1 7-4-4 1-4-2 4-3-2-1 6-2 3-4-5 1-3-2 4-2-4-1 3-3 4 1 1-4 6 2 2-3-4-2 2-3 5-1 1-3 4 1 2-4 3 2-1 3 4-2 5 1 4 4 1 5-3 4 3 2-3 4-1 8-4 8-6 5-6 1-4 3-4-1-10 4-2-1 6-4-9 3-2-1 7-4-8 2-2-2 7-4-9 2z
+        M549 0l7-3 11 1v64l-7 9-4 7-6 3-2 5-6 4-8 3-2 4-8 3-8 1-6 5-3-1 4-5 3-2 3-5 6-2 2-3-5-2-5 1 1-4 5-3 2-6-4 1 2-4 6-2 2-7-2-5 2-5-4 1-3 4-3-1 3-7 3-3-5-1-4 4-1-3 6-7-1-3-7 6 3-8 4-4-2-2 4-5-5 3 2-6 4-3-2-3 5-4 3-6 4 2z
+        M519 16l4-6 2 1-1 5-4 4-2-1z M516 22l3-3 1 4-4 4-2-1z M523 27l4-4 2 2-3 5-3 1z"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="#354455" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#coasts" stroke-width="8" opacity=".13"/>
+    <use href="#coasts" stroke-width="4.8" stroke-dasharray=".8 1.35" opacity=".37"/>
+    <use href="#coasts" stroke-width="2.6" opacity=".23"/>
+    <use href="#coasts" fill="url(#hatch)" stroke-width=".95"/>
+    <path d="M96 65C165 95 295 79 465 84M96 65C195 112 347 94 465 84M96 65C179 126 378 103 465 84" stroke-width=".85"/>
+    <path d="M96 65C214 107 332 81 465 84" stroke-width=".65" stroke-dasharray="2.5 1.7"/>
+  </g>
+  <g fill="#253343">
+    <circle cx="96" cy="65" r="1.9"/><circle cx="465" cy="84" r="1.9"/>
+    <g font-family="Georgia,serif" font-style="italic" font-size="5.7">
+      <text x="103" y="64">Heart’s Content</text><text x="457" y="80" text-anchor="end">Valentia</text>
+    </g>
+    <g text-anchor="middle" font-family="Georgia,serif" font-size="5.4" letter-spacing="1.2">
+      <text x="59" y="96">NEWFOUNDLAND</text><text x="487" y="101">IRELAND</text>
+    </g>
+  </g>
+</svg>

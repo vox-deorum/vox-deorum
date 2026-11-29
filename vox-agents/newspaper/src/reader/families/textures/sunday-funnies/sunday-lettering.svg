@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 112">
+  <defs>
+    <filter id="rough" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="7" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <text id="t-sunday" x="8" y="100 97 101 96 100 97" rotate="-4 3 -2 4 -3 2" font-family="'Cooper Black', 'Bookman Old Style', 'URW Bookman', Georgia, serif" font-weight="700" font-size="68" textLength="224" lengthAdjust="spacingAndGlyphs">SUNDAY</text>
+  </defs>
+  <path d="M92 5 H150 L144 16.5 L150 28 H92 L98 16.5 Z" fill="#f6e7c4" stroke="#1c1814" stroke-width="1.6" stroke-linejoin="round" />
+  <text x="123" y="21.6" text-anchor="middle" font-family="'Bookman Old Style', Georgia, serif" font-weight="700" font-size="13" letter-spacing="5" fill="#1c1814">THE</text>
+  <g filter="url(#rough)" stroke-linejoin="round">
+    <use href="#t-sunday" fill="#1c1814" stroke="#1c1814" stroke-width="7" transform="translate(3.6 3.6)" />
+    <use href="#t-sunday" fill="#1c1814" stroke="#1c1814" stroke-width="6.5" />
+    <use href="#t-sunday" fill="#ebbd45" transform="translate(-1.6 -1.2)" />
+    <use href="#t-sunday" fill="#f8eccd" />
+  </g>
+</svg>

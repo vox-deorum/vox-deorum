@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 112">
+  <defs>
+    <filter id="rough" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="7" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+    <text id="t-colour" x="10" y="66 70 65 69 66 70" rotate="3 -3 2 -4 3 -2" font-family="'Cooper Black', 'Bookman Old Style', 'URW Bookman', Georgia, serif" font-weight="700" font-size="66" textLength="220" lengthAdjust="spacingAndGlyphs">COLOUR</text>
+  </defs>
+  <g filter="url(#rough)" stroke-linejoin="round">
+    <use href="#t-colour" fill="#1c1814" stroke="#1c1814" stroke-width="7" transform="translate(3.6 3.6)" />
+    <use href="#t-colour" fill="#1c1814" stroke="#1c1814" stroke-width="6.5" />
+    <use href="#t-colour" fill="#c8442b" transform="translate(-1.6 -1.2)" />
+    <use href="#t-colour" fill="#ebbd45" />
+  </g>
+  <path d="M60 81 H180 L173 92.5 L180 104 H60 L67 92.5 Z" fill="#f6e7c4" stroke="#1c1814" stroke-width="1.6" stroke-linejoin="round" />
+  <text x="121.5" y="97" text-anchor="middle" font-family="'Bookman Old Style', Georgia, serif" font-weight="700" font-size="11" letter-spacing="3" fill="#1c1814">SUPPLEMENT</text>
+</svg>

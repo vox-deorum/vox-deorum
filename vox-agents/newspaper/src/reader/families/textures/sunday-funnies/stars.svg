@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 120">
+  <defs>
+    <symbol id="star" viewBox="0 0 20 20">
+      <path d="M10 1.5 L12.4 7.4 L18.6 7.6 L13.7 11.6 L15.5 17.8 L10 14.2 L4.5 17.8 L6.3 11.6 L1.4 7.6 L7.6 7.4 Z" />
+    </symbol>
+  </defs>
+  <g fill="#f6e7c4">
+    <use href="#star" x="6" y="58" width="9" height="9" />
+    <use href="#star" x="88" y="38" width="8" height="8" />
+    <use href="#star" x="68" y="6" width="7" height="7" />
+    <use href="#star" x="102" y="94" width="9" height="9" />
+    <use href="#star" x="388" y="18" width="9" height="9" />
+    <use href="#star" x="402" y="92" width="10" height="10" />
+    <use href="#star" x="464" y="38" width="8" height="8" />
+    <use href="#star" x="374" y="58" width="7" height="7" />
+    <use href="#star" x="38" y="44" width="6" height="6" />
+    <use href="#star" x="440" y="104" width="7" height="7" />
+    <use href="#star" x="128" y="8" width="6" height="6" />
+    <use href="#star" x="346" y="6" width="7" height="7" />
+    <circle cx="50" cy="30" r="1.8" />
+    <circle cx="84" cy="64" r="1.8" />
+    <circle cx="16" cy="100" r="1.8" />
+    <circle cx="420" cy="34" r="1.8" />
+    <circle cx="470" cy="86" r="1.8" />
+    <circle cx="396" cy="72" r="1.8" />
+  </g>
+  <g stroke="#1c1814" stroke-width="1.2" stroke-linejoin="round">
+    <g fill="#ebbd45" transform="translate(1.2 1)">
+      <use href="#star" x="20" y="10" width="24" height="24" />
+      <use href="#star" x="54" y="76" width="20" height="20" />
+      <use href="#star" x="424" y="56" width="26" height="26" />
+      <use href="#star" x="446" y="6" width="17" height="17" />
+    </g>
+    <g fill="none">
+      <use href="#star" x="20" y="10" width="24" height="24" />
+      <use href="#star" x="54" y="76" width="20" height="20" />
+      <use href="#star" x="424" y="56" width="26" height="26" />
+      <use href="#star" x="446" y="6" width="17" height="17" />
+    </g>
+  </g>
+</svg>

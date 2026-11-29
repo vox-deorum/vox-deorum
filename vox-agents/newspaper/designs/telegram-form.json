@@ -1,7 +1,7 @@
 [
   {
     "id": "telegram-form",
-    "version": "1",
+    "version": "2",
     "label": "Telegram Form",
     "title": "Via Valentia",
     "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
@@ -12,14 +12,13 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f4e5ad",
-        "inkColor": "#2b2350",
-        "accentColor": "#51416f",
-        "bodyFontAssetId": "font-libre-caslon-400",
-        "mastheadFontAssetId": "font-inter-800"
+        "paperColor": "#f0e6cc",
+        "inkColor": "#1c1b19",
+        "accentColor": "#9a2a1d",
+        "mastheadFontAssetId": "font-libre-caslon-700"
       }
     },
-    "rendering": { "storyTurn": "before-entry", "registerEntries": { "briefsOnly": true }, "mastheadImprint": "issue" },
+    "rendering": { "dispatchFields": true },
     "layouts": [
       { "id": "incoming-cables", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "priority-cable", "variant": "breaking", "weight": { "base": 10 } },

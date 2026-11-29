@@ -51,7 +51,7 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 
 ## Design guidelines
 
-**Space and legibility.** Minimize the blank space above the masthead and keep the masthead short so the stories start sooner. Let ornament do double duty as a border or a divider. Keep story text conspicuous: use dark ink and lighten any watermark or texture that competes with it. Check narrow widths before shrinking body text to save space.
+**Space and legibility.** Minimize the blank space above the masthead and keep the masthead short so the stories start sooner. Let ornament do double duty as a border or a divider. Give the copy strong contrast, including when the source sets pale lettering in a dark ink field. Soften any watermark or texture that competes with it. Check narrow widths before shrinking body text to save space.
 
 **Type.** Follow how the source uses lettering at each level. A masthead, report heading, issue line, and running copy can have different widths, cases, and weights. Compare fonts on the same copy and surface. Check word spacing and line breaks at wide and narrow widths. Set copy flush left when browser justification leaves large gaps. Where the source uses another script and the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
 
@@ -61,9 +61,11 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 
 **Material and layout.** Look for variation in the originals and give it a place in the design. Unequal margins, gaps in a rule, a shift between pigment and its outline, and changes in the paper tone come from materials and printing. Apply the cues the source shows, at the scale it uses them. Keep the reading order predictable and the paper quiet behind the news.
 
-**Controls.** Make tabs and vote marks look like part of the artifact. On bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. On block printed paper, keep small shifts in the ink inside the outline so the edge stays clear. Leave room to click around the marks.
+**Controls.** Make tabs and vote marks look like part of the artifact. On bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. On block printed paper, keep small shifts in the ink inside the outline so the edge stays clear. Leave room to click around the marks. Match links to an ink already on the page. Red underlines can look like correction marks.
 
 **News type icons.** Use headline marks when they fit the source's visual language. Leave them out of formats that distinguish reports through type and rules alone, such as the Steam-Press Broadsheet. If the design calls for marks, draw a separate SVG for each category, with silhouettes that stay distinct at reading size. Add `headlineTopicMark: true` to the design's `rendering` block. The reader chooses the first matching tag in this order: military, congress, science, religion, culture, trade, economy, cities, domestic, international, politics. The older `foreign` tag counts as international. Check mixed and untagged stories and give each mark an accessible label.
+
+**Pictorial evidence.** Give decorative silhouettes and data symbols separate places on the page. When repeating a symbol to show a quantity, keep the unit size fixed, provide a key and exact values, and label missing observations explicitly.
 
 ## Rendering options
 
@@ -72,12 +74,13 @@ Some designs change the markup the shared reader builds for stories and the mast
 | Option | What it does | Stock designs |
 | --- | --- | --- |
 | `headlineTopicMark: true` | Puts a topic icon before each headline, chosen from the story tags. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account |
-| `storyTurn` | Chooses where the observation turn appears: a dated field at the top of the story (`date-box`), a margin docket (`docket`), before the headline (`before-headline`), at the start of the story (`before-entry`), or after the headline (`after-headline`). | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Telegram Form, Teletext Screen |
-| `registerEntries` | Splits a story into a heading cell and an account cell; `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | Quayside Ledger (ordinary pages), Telegram Form (briefs) |
+| `storyTurn` | Chooses where the observation turn appears: a dated field at the top of the story (`date-box`), a margin docket (`docket`), before the headline (`before-headline`), at the start of the story (`before-entry`), or after the headline (`after-headline`). | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Teletext Screen |
+| `registerEntries` | Splits a story into a heading cell and an account cell; `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | Quayside Ledger (ordinary pages) |
 | `briefHeadingCell: true` | Wraps a brief's headline block in its own cell. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence, with percentage bars, before its text. | Pictogram Bulletin |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
-| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Telegram Form, Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill |
+| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill |
+| `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
 | `mastheadLegend` | Adds a printed label with its language and an English gloss. | Brocade Picture News |
 | `storyOrder: "observed-turn"` | Puts the lead first, then stories by observation turn, with undated stories last. | Stargazer’s Almanack |
 | `frontStacks: true` | Flows the ordinary front down two stacks before crossing the gutter. | Asymmetric Grid |
@@ -119,8 +122,8 @@ A renderer family supplies the shared structure. A design can give it a distinct
 | Hawker’s Handbill (`hawkers-handbill`) | `folio` | Centered lead over pairs of distinctly framed notices. [*Gaceta Callejera*](https://www.metmuseum.org/art/collection/search/729891) supplies the slanted masthead and broken rules; [*La Paloma Azul*](https://www.metmuseum.org/art/collection/search/717634) supplies the pink stock. |
 | Evening Extra (`evening-extra`) | `folio` | Banner headlines over a blackletter nameplate, then ruled columns of briefs. [*Evening World*](https://www.loc.gov/item/sn83030193/1911-03-25/ed-1/): condensed type and edition stamps. |
 | Tendril Monthly (`tendril-monthly`) | `folio` | Illustrated lead panel above the briefs. [Alfred Roller’s first cover for *Ver Sacrum*](https://artsandculture.google.com/asset/titelblatt-ver-sacrum-organ-der-vereinigung-bildenden-k%C3%BCnstler-%C3%96sterreichs-1898-jg-1-heft-1/NgGTFjIUaduJQQ): botanical art across the lead frame. |
-| Telegram Form (`telegram-form`) | `folio` | Telegram form with boxed tabs and pairs of ruled briefs. [Western Union telegram](https://tile.loc.gov/storage-services/service/mss/mss65570/ms/s6/55/70/-0/16/09/mss65570-01609/mss65570-01609.pdf): routing boxes and a typewritten headline strip. |
-| Sunday Funnies (`sunday-funnies`) | `folio` | Broad lead panel above smaller color panels. [*Little Nemo*’s Sunday comic pages](https://blogs.loc.gov/headlinesandheroes/2018/06/before-bang-pow-zap/): flat colors, narrow gutters, and varied panel sizes. |
+| Telegram Form (`telegram-form`) | `folio` | Telegram form with boxed tabs and pairs of ruled briefs. [Western Union telegram](https://www.archives.gov/files/historical-docs/doc-content/images/zimmermann-telegram.pdf): service and filing boxes flank the nameplate above a typed dispatch. |
+| Sunday Funnies (`sunday-funnies`) | `folio` | Split color nameplate, numbered panels of alternating widths, and a wordless margin strip. [*Little Nemo*’s Sunday comic pages](https://blogs.loc.gov/headlinesandheroes/2018/06/before-bang-pow-zap/): flat inks, lettered plates, and narrow gutters. |
 | Pictogram Bulletin (`pictogram-bulletin`) | `folio` | Statistical plate above the lead text. [Vienna’s Isotype statistical plates](https://isotyperevisited.org/2012/08/society-and-economy.php): percentage bars leave missing values blank. |
 | Glossy Photo Weekly (`glossy-photo-weekly`) | `folio` | Picture weekly with a tinted masthead and compact briefs. [first issue of *LIFE*](https://www.life.com/history/lifes-first-ever-cover-story-building-the-fort-peck-dam-1936/): monochrome cover art, such as Paul Vanderbilt’s [1938 harbor photograph](https://www.loc.gov/item/2017868572/). A large headline works on its own. |
 | Asymmetric Grid (`asymmetric-grid`) | `folio` | [*Neue Grafik*](https://www.lars-mueller-publishers.com/neue-grafiknew-graphic-designgraphisme-actuel-1958-1965): an asymmetric front with two stories on the left. |
@@ -297,8 +300,48 @@ The Vienna Secession's *Ver Sacrum* changed its cover from issue to issue. Use t
 | [September 1898 cover](https://onlinecollection.leopoldmuseum.org/objekt/7726-ver-sacrum-zeitschrift-der-vereinigung-bildender-kunstler-osterreichs-grunderausgabe-september-1898-1-jg-h-9/) | Leopold Museum, Vienna, inv. 5979 | Pale lettering and an image share a green field. The ruled edge and paper wear are visible even at a glance. |
 | [*Duchess and Footboy*, 1901](https://artsandculture.google.com/asset/book-illustration-%E2%80%9Educhess-and-footboy%E2%80%9C-by-koloman-moser-in-ver-sacrum-1901-vol-4-no-21-p-356/hAGphvgR1ODMzg?hl=en) | Koloman Moser, Secession, Wien | Stems, diamonds, and a warm spot color form a frame around a strong black and white illustration. |
 
-- Set angular lettering beside a botanical block print. Fit the tabs into the same olive field and use short German issue and imprint lines. This gives the text-only front the character of a printed journal without spending a row on an illustration.
-- Use ochre stock, olive ink, and small rust accents. Put the geometric stem in the gutter on wide paper and use it as a divider between stacked stories on narrow paper. Keep grain and wear quiet under the serif body text.
+- Draw the angular masthead and serif copy in warm white against a saturated ink field, as on the September cover. Let exposed stock show through at the edges, and keep grain and wear quiet under the text.
+- Give the botanical block print and geometric ornament room to make an impression. A broad leaf border on the left and a lighter chain on the right give the sheet different edges. Keep the gutter and story rules lighter so they guide the eye to the copy. Fit the plant print, angular lettering, and tabs into one masthead, with short German issue and imprint lines.
+
+### Telegram Form
+
+Use period cablegrams as references for original artwork. Each shows a different part of the form's design.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [Anglo-American cablegram, 8 April 1897](https://storage.googleapis.com/mnhs-finding-aids-public/library/findaids/00698/pdf/5355.pdf) | James J. Hill Papers, Minnesota Historical Society | A blackletter company name and Atlantic route engraving sit above the routing fields. An oval purple stamp crosses a rule. |
+| [Western Union telegram, 19 January 1917](https://www.archives.gov/files/historical-docs/doc-content/images/zimmermann-telegram.pdf) | U.S. National Archives | Service and filing boxes flank the large company name. Double rules separate the preprinted form from the typewritten message. |
+| [Canadian Pacific railway telegram, 14 August 1933](https://hub.catalogit.app/northern-ontario-railroad-museum-and-heritage-centre/folder/entry/canadian-pacific-railway-telegram-from-t.-a.-wilson-esquire-to-s.-b.-mcconnell) | Northern Ontario Railroad Museum and Heritage Centre, item 2022.321.01 | Folded stock, hand marks, and uneven typewriter ink give the dispatch its material character. |
+
+- Center the nameplate between Newfoundland and Ireland. Keep the engraved cable routes below the name, with the section tabs in a service box and the issue details opposite. Mark the selected service with a typed X in the browser.
+- File each dispatch with its observation turn, message number, and word count. Use the form's blue border ink for links and rules. A violet receiving stamp crosses the masthead rule on ordinary editions. Reserve red for the breaking priority stamp and service field.
+- Give the pale paper a matte, frosted finish with soft clouding and fine grain. Keep dark type clear by avoiding strong folds, directional streaks, and show-through behind the news.
+
+### Sunday Funnies
+
+Draw from the lettering, panel rhythm, and spot colors of early Sunday comics. The examples guide original page ornaments.
+
+| Source | Credit and reuse | What to look at |
+| --- | --- | --- |
+| [*Little Nemo in Slumberland*, 14 February 1909](https://bmj2k.files.wordpress.com/2012/02/little-nemo-19090214-l.jpg?h=1024&w=790) | Winsor McCay, public domain strip, color scan via *The Saturday Comics*. The [Library of Congress](https://blogs.loc.gov/headlinesandheroes/2018/06/before-bang-pow-zap/) identifies the strip in that day's *Omaha Daily Bee*. | The lettered title is printed in two blocks across the first row. Numbered corners, tight gutters, and panels of several widths and heights guide the eye through the page. |
+| [*The Washington Times*, 12 January 1919](https://comicbookexperience.com/exhibition/artifact/cs-ca-krazy-kat-1919-01-12-p174) | George Herriman and other artists, public domain scan via ComicBook Experience. | A narrow vertical strip runs beside the wide rows. Each strip has its own heading above boxed panels with irregular lettering and a strong black outline. The scan is monochrome. |
+| [*Banana Oil* and *Count Screwloose of Tooloose*, 10 November 1929](https://1.bp.blogspot.com/-5R3_WgH8fkI/UIXvP7NyHWI/AAAAAAAAI1Q/Cg5OX3VFS0A/s1600/Screwball%2BSunday%2B3%2Bpage%2B1%2BMilt%2BGross%2B1929%2Bcount%2Bscrewloose.jpg) | Milt Gross, original public domain strips from the Paul Tumey collection in a 2012 presentation. | The original panels use a small palette of flat inks, warm paper inside the balloons, and expressive black contours. |
+
+- The stock nameplate splits into vermilion and blue panels, with the section tabs between them on wide sheets and beneath them on narrow ones. Civilization titles use live lettering over the same two inks.
+- Numbered corners and topic labels guide the eye through narrow gutters and slightly uneven black frames. Briefs pair in alternating wide and narrow panels. Breaking and analysis leads get their own row. Put the halftone dots in the colored bands and leave the news on quiet warm paper.
+- Keep the comic art in the parts of the page that always print. The wide margin tells a three-panel story about a rising sun, the footer closes with a sleeping moon, and the earlier-report link takes the shape of a speech balloon.
+
+### Pictogram Bulletin
+
+Draw from the Vienna workshop's flat cuts, tight print labels, and open statistical plates. Use the reference images to guide original artwork.
+
+| Source | Credit and reuse | What to look at |
+| --- | --- | --- |
+| [*Streiks und Aussperrungen*, plate 88 of *Gesellschaft und Wirtschaft*, 1930](https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~325234~90094188) | Otto Neurath and Vienna's Social and Economic Museum, scan from the David Rumsey Map Collection, David Rumsey Map Center, Stanford University Libraries, under the [collection's terms](https://www.davidrumsey.com/about/copyright-and-permissions). The [Wienbibliothek im Rathaus copy](https://www.digital.wienbibliothek.at/wbrobv/content/pageview/2296036) is marked public domain. | A muted factory silhouette sets the context. Red fists of one size show the amounts, including partial units. The legend, years, and plate number make the sheet readable. |
+| [Isotype leaflet, c. 1935](https://isotype.univie.ac.at/en/category/documents/) | Otto and Marie Neurath Isotype Collection, University of Reading, via the University of Vienna. Gerd Arntz designed the emblem. No reuse terms stated on the item page. | A black and red emblem and compact sans serif lettering establish the identity on pale stock. |
+| [*Picture Dictionary*: voters, 1930–1933](https://www.wienmuseum.at/items/uploads/images/1762264128_1OpQwyeUzj4S.jpg) | Gerd Arntz and colleagues, Otto and Marie Neurath Isotype Collection, University of Reading, via the [Wien Museum](https://www.wienmuseum.at/folder_wissen_fuer_alle_Isotype_die_Bildsprache_aus_Wien). No reuse terms stated on the exhibit page. | Flat shapes, cutout details, and small specimen numbers give each figure a distinct silhouette. |
+
+Proposed direction: give the ordinary issue a geometric nameplate, a workshop emblem, a grey skyline, and numbered index tabs that work without story art. Use fine rules and folio numbers to organize the briefs. Set the analysis plate above the account. Repeat equal sized symbols with partial units for comparable percentages, print the exact values and a key, and leave the symbol row empty where the record is missing.
 
 ## Rendering constraints
 

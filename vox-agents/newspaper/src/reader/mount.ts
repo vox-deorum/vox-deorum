@@ -34,6 +34,7 @@ import { bindReaderAction, getReaderAction } from "./actions.js";
 import { createElement, inlineNodesToText, resolveAssetUrl } from "./dom.js";
 import { waitForMedia } from "./measure.js";
 import { mountCottonCords } from "./cotton-cords.js";
+import { renderCableOffice } from "./telegram-form.js";
 import "./reader.css";
 
 /** Options used by the browser reader and the fixed export bridge. */
@@ -124,6 +125,17 @@ export function mountReader(
 
   const masthead = createElement("div", "vd-masthead");
   const title = createElement("h1", "vd-title", issue.publication.title);
+  const sundayFunnies = issue.publication.designId === "sunday-funnies";
+  if (sundayFunnies) {
+    const imprint = createElement("div", "vd-comic-imprint");
+    imprint.append(
+      createElement("span", undefined, "The Comic Section"),
+      createElement("span", undefined, issue.cutoff.label),
+      createElement("span", undefined, "In Four Colours"),
+    );
+    header.append(imprint);
+    if (issue.publication.title === "The Sunday Colour") masthead.classList.add("vd-comic-nameplate");
+  }
   if (issue.publication.designId === "evening-extra" && issue.publication.title === "The Park Row Extra") {
     title.replaceChildren("The ", createElement("span", "vd-park-row", "Park Row"), " Extra");
   }
@@ -174,6 +186,7 @@ export function mountReader(
   }
 
   header.append(masthead, tabs);
+  if (rendering.dispatchFields) header.append(renderCableOffice(issue));
   publication.append(header);
 
   const pages = createElement("div", "vd-pages");
@@ -221,6 +234,8 @@ export function mountReader(
         rendering,
         assetBaseUrl,
         vote: getVote(state, item.id),
+        messageNumber: rendering.dispatchFields ? index + 1 : undefined,
+        panelNumber: sundayFunnies ? index + 1 : undefined,
       });
       if (banner && page === frontPage && page.layout === "breaking" && isLead) {
         // Keep the live headline and deck links on the printed banner.
@@ -247,6 +262,12 @@ export function mountReader(
       }
     });
 
+    if (sundayFunnies) {
+      const strip = createElement("div", "vd-comic-strip");
+      strip.setAttribute("aria-hidden", "true");
+      for (let panel = 0; panel < 3; panel++) strip.append(createElement("span"));
+      content.append(strip);
+    }
     content.append(storyList);
     if (issue.publication.motto)
       content.append(createElement("p", "vd-motto", issue.publication.motto));

@@ -9,6 +9,7 @@ import type { VoteValue } from "../../../src/newspaper/contracts/reader.js";
 import { getNewspaperAsset, newspaperVoteIconAssets } from "../../../src/newspaper/renderer/assets.js";
 import type { DesignRendering } from "../../../src/newspaper/renderer/design-rendering.js";
 import { bindReaderAction } from "./actions.js";
+import { renderCableFields } from "./telegram-form.js";
 import {
   appendInlineNodes,
   appendParagraphs,
@@ -24,6 +25,8 @@ export interface StoryRenderContext {
   rendering: DesignRendering;
   assetBaseUrl: string;
   vote: VoteValue;
+  messageNumber?: number;
+  panelNumber?: number;
 }
 
 // Specific subjects take precedence over geographic scope for the headline icon.
@@ -71,6 +74,21 @@ export function renderStory(
   }
 
   const content = createElement("div", "vd-story-content");
+  if (context.panelNumber !== undefined) {
+    const caption = createElement("div", "vd-comic-caption");
+    const number = createElement("span", "vd-comic-number", String(context.panelNumber));
+    number.setAttribute("aria-hidden", "true");
+    caption.append(number);
+    const [topic, label] = getStoryTopic(item.tags) ?? [];
+    if (topic && label) {
+      article.dataset.topic = topic;
+      caption.append(createElement("span", "vd-comic-topic", label));
+    }
+    content.append(caption);
+  }
+  if (context.messageNumber !== undefined) {
+    content.append(renderCableFields(item, context.messageNumber, lead && page.layout === "breaking"));
+  }
   // A register entry has two cells: its heading and its account.
   const registerEntries = rendering.registerEntries;
   const registerEntry = registerEntries !== undefined
@@ -163,13 +181,18 @@ export function renderStory(
   return article;
 }
 
+/** Find the most specific recognized topic in a story's saved tags. */
+function getStoryTopic(tags: readonly string[]): [string, string] | undefined {
+  // Older issues used "foreign" for the international desk.
+  return Object.entries(storyTopicLabels).find(([tag]) =>
+    tags.includes(tag) || (tag === "international" && tags.includes("foreign")),
+  );
+}
+
 /** Mark a headline with the most specific recognized topic in its saved tags. */
 function renderStoryTopic(tags: readonly string[]): HTMLElement {
   const mark = createElement("span", "vd-story-topic");
-  // Older issues used "foreign" for the international desk.
-  const [topic, label] = Object.entries(storyTopicLabels).find(([tag]) =>
-    tags.includes(tag) || (tag === "international" && tags.includes("foreign")),
-  ) ?? [];
+  const [topic, label] = getStoryTopic(tags) ?? [];
   if (topic && label) {
     mark.dataset.topic = topic;
     mark.setAttribute("role", "img");
