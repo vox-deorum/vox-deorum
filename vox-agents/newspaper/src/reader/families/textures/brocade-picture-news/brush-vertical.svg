@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 640" preserveAspectRatio="none">
+<defs>
+  <linearGradient id="beni-color" x1="0" x2="0" y1="0" y2="1">
+    <stop stop-color="#963531"/>
+    <stop offset=".24" stop-color="#a82c2b"/>
+    <stop offset=".56" stop-color="#9c2327"/>
+    <stop offset=".83" stop-color="#af3b32"/>
+    <stop offset="1" stop-color="#802428"/>
+  </linearGradient>
+  <path id="beni-pass-edge"
+    d="M0 2.5l9-.6 9 1 23-.6 20 .1 15 .8 19-.7 24 .4 14-.9 28-.2 14 1 25-.4 30 .7 20-.9 17 .2
+       12-1.2 26 .8 21-.5 22 1.2 15-.8 22-.1 19 .8 20-1 25 .6 34-1 19 .6 27 .1 19 .9 23-1.1 29-.4
+       11 .8 27-.8 15 .5 3-.5 19 .4v19.7l-26 .6-17-.5-15 .8-21-.1-28 1.1-15-1-31 .3-20-.7-18 .8-12-.3
+       -23 1.2-21-.8-17 .2-21-.9-24 1.1-24-.4-20 .1-26-.8-21 .8-31-.7-18 .9-19-.7-27 .4-20-.8-14 .7-23-.1-16 .8L0 22.1Z"/>
+  <clipPath id="beni-pass-clip"><use href="#beni-pass-edge"/></clipPath>
+  <filter id="beni-dry" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".04 .6" numOctaves="2" seed="19" />
+    <feColorMatrix values="0 0 0 0 .91  0 0 0 0 .75  0 0 0 0 .58  1.3 0 0 0 -.66"/>
+  </filter>
+  <g id="beni-pass" clip-path="url(#beni-pass-clip)">
+    <rect width="640" height="24" fill="url(#beni-color)"/>
+    <g fill="none" stroke-linecap="round">
+      <path stroke="#672024" opacity=".45" stroke-width="1.8" d="M-8 4q59 2 104 .1t89-.1m36-.4q82-1 128 .2t82 .3m46-1.3q87 1.6 164-.3"/>
+      <path stroke="#cb6550" opacity=".4" stroke-width="1.1" d="M-2 7q43-1 88-.3t90 .3m29 .2q60 1 87-.3m92 1q41-1 75-.2t108-.7"/>
+      <path stroke="#6a2328" opacity=".47" stroke-width="2.2" d="M-5 15q59 1 118-.5t108 .2m16 .2q84-1 125 0t126 .2m19-1q56 .8 137-.4"/>
+      <path stroke="#bd5745" opacity=".48" stroke-width="1.7" d="M-6 18q55-.4 109 .1m31 .1q55 .3 106-.3t101 .1m29 .7q74-.1 123-.9t146 .6"/>
+      <path stroke="#edb18f" opacity=".28" stroke-width=".8" d="M9 20q27 1 79 0m39 .3q43 .1 67-.4m36 .2q41 .2 90-.3m42 .5q13 .1 45-.3m77 .4q42 .5 88-.6"/>
+    </g>
+    <rect width="640" height="24" filter="url(#beni-dry)" opacity=".52"/>
+  </g>
+</defs>
+<use href="#beni-pass" transform="matrix(0 -1 1 0 0 640)"/>
+</svg>

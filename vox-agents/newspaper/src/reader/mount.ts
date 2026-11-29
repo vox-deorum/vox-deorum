@@ -111,6 +111,15 @@ export function mountReader(
   const title = createElement("h1", "vd-title", issue.publication.title);
   masthead.append(title);
 
+  if (rendering.mastheadLegend) {
+    const { label, language, gloss } = rendering.mastheadLegend;
+    const legend = createElement("div", "vd-masthead-legend");
+    const lettering = createElement("span", undefined, label);
+    lettering.lang = language;
+    legend.append(lettering, createElement("small", undefined, gloss));
+    masthead.append(legend);
+  }
+
   if (issue.publication.presentation.assets?.ornamentAssetId) {
     const ornament = createOrnamentImage(issue, assetBaseUrl);
     if (ornament) masthead.append(ornament);

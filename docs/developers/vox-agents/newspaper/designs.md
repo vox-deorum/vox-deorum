@@ -61,7 +61,7 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 
 **Material and layout.** Look for variation in the originals and give it a place in the design. Unequal margins, gaps in a rule, a shift between pigment and its outline, and changes in the paper tone come from materials and printing. Apply the cues the source shows, at the scale it uses them. Keep the reading order predictable and the paper quiet behind the news.
 
-**Controls.** Make tabs and vote marks look like part of the artifact. For example, on bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. Keep the shapes easy to read and leave room to click around the marks.
+**Controls.** Make tabs and vote marks look like part of the artifact. On bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. On block printed paper, keep small shifts in the ink inside the outline so the edge stays clear. Leave room to click around the marks.
 
 **News type icons.** Use headline marks when they fit the source's visual language. Leave them out of formats that distinguish reports through type and rules alone, such as the Steam-Press Broadsheet. If the design calls for marks, draw a separate SVG for each category, with silhouettes that stay distinct at reading size. Add `headlineTopicMark: true` to the design's `rendering` block. The reader chooses the first matching tag in this order: military, congress, science, religion, culture, trade, economy, cities, domestic, international, politics. The older `foreign` tag counts as international. Check mixed and untagged stories and give each mark an accessible label.
 
@@ -77,7 +77,8 @@ Some designs change the markup the shared reader builds for stories and the mast
 | `briefHeadingCell: true` | Wraps a brief's headline block in its own cell. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence, with percentage bars, before its text. | Pictogram Bulletin |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
-| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Telegram Form, Coffeehouse Half-Sheet, Steam-Press Broadsheet |
+| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Telegram Form, Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill |
+| `mastheadLegend` | Adds a printed label with its language and an English gloss. | Brocade Picture News |
 | `storyOrder: "observed-turn"` | Puts the lead first, then stories by observation turn, with undated stories last. | Stargazer’s Almanack |
 | `frontStacks: true` | Flows the ordinary front down two stacks before crossing the gutter. | Asymmetric Grid |
 | `storyGrouping: "leaves"` | Puts the lead on its own leaf and pairs briefs on leaves with a stitch between. | Bound Palm Leaves |
@@ -114,7 +115,7 @@ A renderer family supplies the shared structure. A design can give it a distinct
 | Coffeehouse Half-Sheet (`coffeehouse-half-sheet`) | `folio` | Numbered half-sheet with an essay and paired notices. [Addison and Steele’s *The Spectator*](https://collections.soane.org/b5321): a numbered imprint, fine rules, and modest serif headlines. |
 | Stargazer’s Almanack (`stargazers-almanack`) | `folio` | [Benjamin Banneker’s 1793 *Almanack and Ephemeris*](https://transcription.si.edu/pdf/8045/NMAAHC-2014_63_31_008): a turn gutter and celestial ornaments. |
 | Steam-Press Broadsheet (`steam-press-broadsheet`) | `broadsheet` | [*The Illustrated London News*](https://www.loc.gov/pictures/item/95514551/): an engraved waterfront under the masthead, a ruled issue line, and a broad lead beside the first brief. |
-| Brocade Picture News (`brocade-picture-news`) | `folio` | Framed lead above paired briefs, for East Asian civs. [Utagawa Yoshiiku’s 1870s news print for *Tokyo Nichi Nichi Shinbun*](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/showing-the-flag.html): a ribbon title and a lead frame that works with or without art. |
+| Brocade Picture News (`brocade-picture-news`) | `folio` | A title ribbon above unequal pairs of briefs, for East Asian civs. [Utagawa Yoshiiku’s *Showing the Flag*](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/showing-the-flag.html) supplies the ribbon, the winged bearers, and the vermilion frame. |
 | Hawker’s Handbill (`hawkers-handbill`) | `folio` | Centered lead over pairs of distinctly framed notices. [*Gaceta Callejera*](https://www.metmuseum.org/art/collection/search/729891) supplies the slanted masthead and broken rules; [*La Paloma Azul*](https://www.metmuseum.org/art/collection/search/717634) supplies the pink stock. |
 | Evening Extra (`evening-extra`) | `folio` | Full-width headline over two columns of briefs. [*Evening World*](https://www.loc.gov/item/sn83030193/1911-03-25/ed-1/): condensed type and heavy rules, red for the breaking lead. |
 | Tendril Monthly (`tendril-monthly`) | `folio` | Illustrated lead panel above the briefs. [Alfred Roller’s first cover for *Ver Sacrum*](https://artsandculture.google.com/asset/titelblatt-ver-sacrum-organ-der-vereinigung-bildenden-k%C3%BCnstler-%C3%96sterreichs-1898-jg-1-heft-1/NgGTFjIUaduJQQ): botanical art across the lead frame. |
@@ -247,7 +248,7 @@ These Library of Congress Prints and Photographs Division scans informed the red
 
 ### Brocade Picture News
 
-The proposed redesign draws on Utagawa Yoshiiku's color woodblock supplements to *Tokyo Nichi Nichi Shinbun*. These records are from the Lavenberg Collection of Japanese Prints at the University of Oregon. Reuse terms for the study scans are unconfirmed.
+The template draws on Utagawa Yoshiiku's color woodblock supplements to *Tokyo Nichi Nichi Shinbun*. The references are from the Lavenberg Collection of Japanese Prints at the University of Oregon. The template uses original drawings; reuse terms for the scans are unconfirmed.
 
 | Source | What to look at |
 | --- | --- |
@@ -255,9 +256,9 @@ The proposed redesign draws on Utagawa Yoshiiku's color woodblock supplements to
 | [*Man Ousts His Wife and Her Lover*, no. 940, 1875](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/man-ousts-his-wife-and-her-lover.html) | Roof lines and changes of color make room for the writing among the figures on a single printed surface. |
 | [*Granddaughter-In-Law*, no. 838, 1874](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/grand-daughter-in-law.html) | Bold patterns and outlines distinguish overlapping shapes, with fine lettering in the open field. |
 
-- Keep the folded ribbon, hanging issue slip, and small winged bearers in every issue. Follow the bent poses, lowered eyes, and fine feather lines of the printed figures. Keep people and scenes that depict the news in the article artwork. Judge the permanent ornaments on a text-only issue.
-- Build the vermilion frame from overlapping strokes, with uneven edges and streaks running in the direction of each pass. Let the warm gray surface vary gently and keep its fibers faint. Give the briefs unequal widths and separate them with tapered rules and fields of color.
-- The ribbon tail reads 錦繪新聞 (illustrated brocade news), right to left as on the sample banners. The side slip reads 版元 (publisher). The English title and section labels stay readable.
+- The folded title ribbon, hanging issue slip, and small winged bearers appear on every issue. The bearers follow the bent poses and fine feather lines of the prints. When a story has its own illustration, it shares the printed surface with the copy.
+- The vermilion frame uses overlapping strokes with uneven edges and grain running along each pass. Breaking news gets a broad, centered lead above the unequal pairs of briefs. Tapered rules separate the briefs. The tab ink stays inside a complete keyline, with indigo selection in the browser.
+- The ribbon tail reads 錦繪新聞 (illustrated brocade news) from right to left. The publisher's slip at the foot reads 版元. These marks use a six-character subset of [Noto Serif JP](https://github.com/notofonts/noto-cjk/tree/main/Serif), bundled under the SIL Open Font License.
 
 ### Hawker’s Handbill
 
@@ -271,6 +272,19 @@ The template draws on Mexican street sheets printed by Antonio Vanegas Arroyo an
 
 - A tall, condensed, slanted masthead sits on pink stock with broken black rules. A heavy open bracket and a vine border frame the first pair of notices. Plainer rules and different headline styles distinguish the later notices. The type and rules carry the sheet when there is no story illustration.
 - *Hoja volante de la plaza* shares the issue line with the turn and edition number. *Avisos* marks the start of the notices. The hawker's cry, *¡A centavo la hoja!*, runs in the wide gutter and returns beside the printer's imprint at the foot. News and navigation stay in English.
+
+### Evening Extra
+
+The proposed design draws on three front pages of *The Evening World* from the Library of Congress's Chronicling America collection. The New York Public Library supplied these public domain issues. The monochrome scans show the type and ruling; they do not establish the color of the ink or paper.
+
+| Source | What to look at |
+| --- | --- |
+| [25 March 1911, Final Edition](https://www.loc.gov/item/sn83030193/1911-03-25/ed-1/) | A Roman headline and an italic headline above the newspaper name, between thin rules. Oval edition stamps flank the name. |
+| [16 June 1891, Extra](https://tile.loc.gov/image-services/iiif/service:ndnp:nn:batch_nn_isahakyan_ver01:data:sn83030193:00206539586:1891061603:0237/full/pct:12.5/0/default.jpg) | The two EXTRA labels put the edition on either side of the name. The price line separates the masthead from tightly packed reports. |
+| [20 April 1912, Latest Extra](https://www.loc.gov/item/sn83030193/1912-04-20/ed-1/) | Rectangular edition stamps and large display type make the breaking news clear. Narrow sans serif heads alternate with wider Roman heads below. |
+
+- Put actual banner headlines above the nameplate. Use oval edition marks in the ordinary issue and rectangular stamps for the extra. Fit the reader's tabs into the one-cent price line.
+- Use narrow rules to pair text-only reports and give the headlines different weights and widths. For breaking news, give the lead a single bold line above the nameplate where it fits. Keep another full-width row for the lead's copy before the briefs.
 
 ## Rendering constraints
 

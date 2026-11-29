@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 100">
+  <title>Winged bearer at the rolled end of the broadsheet</title>
+  <g transform="scale(.5)" stroke="#49392d" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+    <!-- The far foot shows from behind the turning yellow leaf. -->
+    <path fill="#ecddc2" d="M90 108c7-2 12 2 13 10 2 10-2 18-7 26-4 6-6 10-5 14l3 7c1 2 0 4-1 4-1 1-2 0-3 0-1 2-3 1-4 0-4 1-7-2-9-4l-6-5c-2-2-2-5 1-8 7-8 10-17 10-27z"/>
+    <path fill="none" stroke-width=".85" d="M83 162c1 3 3 5 5 6m0-7 3 7m1-6 1 4"/>
+    <!-- The low wing lies behind the hip; the longer flights fan out from its shoulder. -->
+    <path fill="#e8c575" d="M63 59C50 59 42 67 34 77 24 88 18 103 8 120c6-2 10-5 14-8l-2 5 10-8 1 2 10-9 1 1 8-7 6-2c3-5 6-11 8-17z"/>
+    <path fill="#c19c4f" stroke="none" d="M15 112c10-17 16-23 25-26l14-4-4 7-12 8-10 7-12 11z"/>
+    <path fill="none" stroke-width="1.05" d="M62 63C46 66 40 76 29 92c7-4 12-5 17-6 4-1 8-4 13-8M46 73c-3 4-6 9-7 14m13-17c-3 4-6 9-7 15m10-11-5 10m7-7-3 6M30 92c-5 6-10 16-14 22m20-24c-6 6-10 14-14 22m19-24-11 21m16-23-9 17m15-19-7 14"/>
+    <!-- A single continuous silhouette describes the flank, forward knee and pointed foot. -->
+    <path fill="#eddec5" d="M70 53c-9 1-15 6-17 15-1 8-2 16-9 25-6 8-10 15-10 26 0 8 2 13 1 20l-1 15c0 8 1 16-2 21l-4 9c-1 2-2 5-1 7l2 1c0 2 2 2 3 1 1 2 3 2 4 0 2 1 4-1 5-3 4-1 5-6 6-11 2-4 5-7 5-11l-1-9c0-6 5-13 7-20 4-7 5-13 6-18 2-4 8-9 12-13 9-9 15-22 15-34 1-9-6-19-12-22z"/>
+    <path fill="#dcc6a8" stroke="none" d="M51 80c0 11-7 21-12 29 2-10 6-16 12-29zm-15 59c5 3 9 3 12 0-2 5-8 6-12 2zm-3 37c5 2 9 1 13-2-2 5-8 7-13 4z"/>
+    <path fill="none" stroke-width="1.02" d="M58 93c-1 6 0 10 3 14m4-17c-1 7 1 11 5 15m-33 27c6-1 12 4 10 8-2 4-7 4-10 2m-4 30c3 3 8 4 12 1m-16 13c0 1-1 4 0 6m3-6c-1 3-1 5 0 7m3-7c0 3 0 5 1 6m2-7 1 5"/>
+    <!-- Reverse of the title paper: its uneven lower edge falls between the legs. -->
+    <path fill="#dbc26b" d="M156 19c-12-1-21 0-30 3-8 2-12 8-19 10l-7 3c1 12-1 23-2 36-1 14-3 30-10 39-4 6-9 8-14 14-5 4-9 10-7 13l4 5c1 3-4 6-4 10 0 3 4 3 3 7l-5 10c11-5 19-14 28-14 4-1 4-8 7-12 2-2 9-2 13-6 8-7 5-15 10-20 5-7 10-12 8-18l-4-6c-1-3 2-6 5-9 8-4 14-3 24-6z"/>
+    <path fill="#f0d983" stroke="none" d="M127 24c-5 7-4 15-5 27l-1 28c-1-11-3-26-1-40 0-6 3-12 7-15z"/>
+    <path fill="none" stroke-width=".82" d="M125 25c-4 10-3 20-3 31l-1 22m11 7c-3 2-6 6-6 10m-24 46c5-1 8-3 10-5"/>
+    <!-- Only the hooked fingertips of the far hand come above the paper. -->
+    <path fill="#ebdbc0" d="M111 29c-1-3-1-6 1-8 1-1 3-1 4-1 0-2 2-3 4-2 1-2 4-2 5 0 1-1 3-1 4 1 1 2 1 5 0 7l-2 1-2-1-2 2-2-1-2 1-2-2-2 2z"/>
+    <path fill="none" stroke-width=".92" d="M115 21c1 0 2 3 2 5m3-7c1 1 2 6 2 8m3-8 1 6"/>
+    <!-- Curved hairline, lowered lids and the set jaw are drawn with the key block. -->
+    <path fill="#ecdbc1" d="M68 47c-2 4-3 8-3 12 4 5 13 9 23 10l8-3 1-8c0-6 2-10 4-14 2-7 2-14-3-19-7-8-21-8-30-4-9 6-10 15-7 24 2 4 4 5 7 2z"/>
+    <path fill="#4c3929" d="M61 53c-1-3-3-5-4-7-2-6 0-11-1-16 0-5 3-9 7-12 2-4 5-7 10-8 6-3 12-1 18 0l8 1c6 1 10 6 10 11 1 4-1 8-4 10l-4 2-2-8c-1-4-7-4-13-6-5-1-10-3-13-5 1 5-3 9-4 13-2 5-3 9-2 15-2-1-4-1-5 1-2 2 0 6 3 9z"/>
+    <path fill="none" stroke="#796049" stroke-width=".82" d="M58 36c-1-6 4-11 7-16m-5 19c-1-7 2-13 6-18m-4 19c0-5 2-11 5-15m22-12c9-1 15 1 18 7m-14-5c5 1 9 3 11 7m-7-4 5 6"/>
+    <path fill="#edddc4" d="M67 43c-2-3-5-3-6-1-2 2 0 7 4 9l3 1m32-18c1-4 5-6 6-3 1 2-1 5-4 7"/>
+    <path fill="#594231" stroke="none" d="M72 35c2-3 5-4 9-6-1 4-5 6-9 6zm15-7c3-2 7-2 10-2-1 3-5 5-9 4z"/>
+    <path fill="none" stroke-width="1.04" d="M74 40c2 0 4-1 6-3m9-2c3 0 5-2 6-3m-11 5c0 2 3 3 4 5-1 1-3 1-5 1m6 4c2 0 5-1 7-2m-5 5 4-1m-26 4c5 5 13 8 22 5m-19 2c5 4 12 7 18 6m-27-21 2 3m37-13 2-2"/>
+    <!-- The near sleeve of flesh crosses the leaf; the thumb braces the curl below. -->
+    <path fill="#ecddc3" d="M69 58c-8-1-14 2-15 9-1 8 5 16 12 21 6 5 11 7 17 9 6 5 15 7 24 7l8 2 4 4 3 4c2 1 3 0 2-2l-1-4 4 4c2 1 3-1 1-3l-3-5 5 3c2 1 3-1 1-3l-5-5 6 2c3 1 3-1 1-3l-7-6c-3-2-7-3-11-2l-9-4c-7-4-12-9-18-11-1-3-2-6-4-9"/>
+    <path fill="none" stroke-width="1.03" d="M62 80c3 6 8 9 13 10m6 0 5 3m24 4c3-1 4-3 5-5m2 7c2-1 3-2 4-4m0 7 3 3"/>
+  </g>
+</svg>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 84">
+  <title>Winged bearer leaning over the far end of the broadsheet</title>
+  <g transform="scale(.5)" stroke="#49392d" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+    <!-- A slack turn of the ribbon, with scallops made by its folds. -->
+    <path fill="#b4a4b9" d="M7 70c14 3 24 2 34-4 13-7 26-15 39-13l37 30c0 18 10 37 23 52 2 4 2 9 5 14l3 10c-7-1-10-6-14-7-4 0-4 3-9-1-6-3-4-11-9-13-3-2-7 1-11-3-4-3-2-11-6-14-5-4-11 0-14-6-3-4 1-8-2-11-3-4-10 0-13-3-4-3-2-8-7-10-4-1-8 3-13 1-6-2-5-7-11-7-6 0-10 4-17 3L7 91z"/>
+    <path fill="#cfbec8" stroke="none" d="M83 104c11 10 21 16 26 26-8-6-12-6-15-9-1-7-4-12-11-17zm32 32c9 6 14 8 17 16-6-2-7-6-11-6z"/>
+    <!-- The farther leg drops from below the lifted knee. -->
+    <path fill="#e4d0b2" d="M137 90c10-6 18 1 21 10s2 17-2 23c-2 6 0 10 4 15l5 7c1 3-2 6-4 7-2 2-2 6-3 8-1 2-2 3-4 3-1 2-3 2-4 1-1 2-4 1-5 0-2 1-4 1-5 0-2 0-3-1-2-3l4-5c-3 1-7 0-7-2 0-1 3-2 5-2l3-1c1-5 2-10 0-14-5-9-12-15-16-26-3-8 0-15 10-21z"/>
+    <path fill="none" stroke-width="1.03" d="M144 134c3 5 3 10 1 16m-3 7c4 0 9-1 13-5m-14 8-2 3m6-4-2 5m6-5-2 5m6-6-1 5"/>
+    <!-- The far ranks of feathers are in shadow. -->
+    <path fill="#826646" d="M77 39c6-7 19-12 32-10 13 1 28 6 42 15 13 8 24 17 38 25-6 0-12-1-19-4l4 4-13-4 2 3-12-3 2 2-13-2c-13-3-23-6-33-12L83 48z"/>
+    <path fill="none" stroke="#644d37" stroke-width="1.05" d="M92 36c24-10 60 13 89 30m-81-30c23-4 44 9 68 25m-55-22c16 2 33 10 46 20m-28-16 31 20m-39-17 25 15"/>
+    <!-- Head, nape, flank and the nearer leg form one long contour. -->
+    <path fill="#ecddc3" d="M77 25c0 5 3 9 7 12 4 2 11 3 17 6 3 3 8 7 14 9 18 8 31 18 39 31 4 7 5 16 2 23 4 1 10 0 15-1 7-2 12-2 17 1l6 5c3 2 4 4 3 7 0 3-2 5-4 5-1 2-3 3-4 2-2 2-3 2-5 1-1 1-3 0-3-1-1 1-5 1-5-1-1-2 2-4 3-7-5 4-13 6-21 6-12 1-24-2-34-9-7-6-13-13-18-22-10-3-19-7-24-14l-6-13c-3-4-8-6-13-8-4-2-9-3-14-3-3 0-6-1-9-4l-3-4c-1-1-4-1-4-2 0-1 1-2 2-2-2 0-4 0-4-2l1-3c-3 1-6 0-6-1 0-2 3-6 4-9l1-4c-2-6 1-13 6-17 8-7 21-7 30-1 5 4 8 10 8 17z"/>
+    <path fill="#d9c2a4" stroke="none" d="M144 103c3-5 7-12 5-19 6 6 5 14 3 21zm-21 6c8 8 17 11 28 13-12 0-22-5-28-13zm-61-56c5-1 11-5 14-8-2 4-6 9-10 10z"/>
+    <path fill="none" stroke-width="1.12" d="M94 67c2 6 6 10 11 13m-3 1 4 11m19-17c14 8 19 18 18 27m-1 4c3-4 5-9 6-14m3 9 3 5m22 11c3-3 5-5 9-6m-3 10-1 4m5-5-2 6m6-7-2 6m5-7-1 5"/>
+    <!-- A warm band of short coverts over the much longer ochre primaries. -->
+    <path fill="#e7c77d" d="M81 43c7-6 15-7 23-5 13 3 26 10 37 20 8 7 16 19 25 29-6-2-12-5-18-10l2 4-12-8 2 3-11-7 1 3-10-7-2 2-8-6-1 2-7-5-4 2-8-11z"/>
+    <path fill="#c6a45f" stroke="none" d="M113 49c16 4 30 17 44 32l-11-7-17-15z"/>
+    <path fill="none" stroke-width=".98" d="M83 43c8-4 18-4 26 1s13 11 24 15l11 3m-42-7c15 2 24 0 32 5m-38-9 5 8m1-8 6 10m0-10 8 13m-3-12 8 13m-2-12 8 15m-2-14 12 17m-6-15 15 18m-8-16 20 22m-14-19 18 19"/>
+    <!-- The far wrist is barely visible behind the near one. -->
+    <path fill="#dfcaad" d="M60 57c-8 3-14 11-19 19l-8 10-11 7c-4 0-7 1-10 4l-4 7c-1 2 0 4 2 3l4-4-2 5c0 2 1 2 3 1l6-5 8-5c8-2 16-7 20-13l16-22z"/>
+    <!-- The near arm pulls the edge of the paper toward the body. -->
+    <path fill="#eddec5" d="M67 51c-9 1-15 9-18 17-2 5-2 11-4 16-4 2-7 6-10 10l-6 6c-6 0-10 3-13 7l-5 5c-1 2 0 3 2 2l5-3-3 4c0 2 2 2 4 0l4-3-2 3c0 2 2 2 5 0l4-4-1 3c1 1 3 0 5-2l5-6c2-2 5-2 8-4 8-3 14-9 18-15 4-4 7-8 10-14 2-4 6-8 10-11"/>
+    <path fill="none" stroke-width="1.1" d="M48 81c-1 3-1 5 0 7m14-9c-2 3-5 5-7 5m6-2-3 3m-24 12c4 1 6 3 6 6m-9-4c3 0 5 2 6 5m-17 5 4-2"/>
+    <!-- The cropped hair is combed forward at the temple and swept back over the ear. -->
+    <path fill="#503c2b" d="M33 20c-2-3-3-6-1-9 2-3 5-5 9-7 5-3 11-3 16-2 5 0 7 1 10 3 5 1 9 5 11 9 3 4 3 9 4 14 1 4 4 6 6 9-6 1-13-1-18-4-3-2-5-4-7-7-2-1-4 0-6 2l-3-1c-1-2-2-3-2-6-3 0-5-2-6-4l-3-3c-3 2-7 3-10 2z"/>
+    <path fill="none" stroke="#775f47" stroke-width=".85" d="M33 14c2-6 8-9 14-10m-10 9c1-3 4-5 8-7m4-1c8-1 14 4 17 10m-14-9c8 1 12 8 15 15m-9-13c9 6 10 16 16 22m-10-20c8 7 8 16 13 21m-9-18c8 5 6 11 12 18"/>
+    <path fill="#ecdbc1" d="M59 28c2-4 6-6 8-3 1 3-2 7-6 9"/>
+    <path fill="none" stroke-width=".85" d="M61 29c3-4 5-4 4-1l-2 2"/>
+    <path fill="#594231" stroke="none" d="M32 24c2-2 7-1 11 2-3 1-7-1-11-1z"/>
+    <path fill="none" stroke-width="1.12" d="M31 29c3 1 6 2 10 1m-9 1 4 1m-5 7 3-1m0 6 5 1m-2 2 3 1m9 7c4 3 9 4 13 3"/>
+  </g>
+</svg>

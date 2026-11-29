@@ -1,7 +1,7 @@
 [
   {
     "id": "brocade-picture-news",
-    "version": "1",
+    "version": "2",
     "label": "Brocade Picture News",
     "title": "The Ginza Picture Dispatch",
     "civilizationTitles": {
@@ -22,15 +22,19 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f5e7c7",
-        "inkColor": "#203b4b",
-        "accentColor": "#a93524",
+        "paperColor": "#d3cebe",
+        "inkColor": "#1f1b18",
+        "accentColor": "#84291f",
         "bodyFontAssetId": "font-cardo-400",
         "headingFontAssetId": "font-cardo-700",
-        "mastheadFontAssetId": "font-cardo-700"
+        "mastheadFontAssetId": "font-literata-700"
       }
     },
-    "rendering": { "leadCover": "side-panel" },
+    "rendering": {
+      "leadCover": "side-panel",
+      "mastheadImprint": "edition",
+      "mastheadLegend": { "label": "錦繪新聞", "language": "ja", "gloss": "illustrated brocade news" }
+    },
     "assetDefinitions": [
       {
         "id": "ferry", "kind": "image", "path": "assets/designs/brocade-picture-news/ferry.svg",

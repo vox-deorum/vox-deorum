@@ -30,6 +30,12 @@ export const designRenderingSchema = z
     leadCover: z.enum(["image-first", "side-panel"]).optional(),
     /** Print the issue number or the edition label in the masthead. */
     mastheadImprint: z.enum(["issue", "edition"]).optional(),
+    /** Print a short label in the source tradition's language with an English gloss. */
+    mastheadLegend: z.strictObject({
+      label: z.string().min(1),
+      language: z.string().min(1),
+      gloss: z.string().min(1),
+    }).optional(),
     /** Sort a page by the recorded observation turn. */
     storyOrder: z.literal("observed-turn").optional(),
     /** Split the front into two index stacks. */
