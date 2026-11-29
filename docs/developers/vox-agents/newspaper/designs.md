@@ -57,7 +57,7 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 
 **Local lettering.** When a source uses lettering as part of the design, use meaningful words in the language of that tradition. A Japanese publisher's slip can say 版元 and a Mexican street sheet can carry a Spanish imprint. Choose words that fit the job of the mark, such as naming the publisher, numbering the issue, or identifying a supplement. Keep the masthead, navigation, and stories legible in the reader's language. Decorative lettering can have a translation or an accessible label where readers need it.
 
-**Ornament.** Start with how the artifact groups writing, pictures, and divisions. Give the features that identify it enough room in parts of the page every issue renders, such as the masthead, tabs, side margins, rules, and the foot. When tightening a design, trim blank space and repeated decoration first. Keep a distinctive feature such as the broadsheet's waterfront engraving even if a plain title would take less height. Preview the issue without story illustrations so missing art cannot take the design with it. Then hide the English temporarily and check whether the remaining composition still suggests that particular artifact at wide and narrow widths.
+**Ornament.** Look at where the source uses decoration, as well as what it draws. A period border around two masthead boxes can identify a sheet while ordinary stories keep their plain rules. Give distinctive marks a place that every issue renders, such as the masthead, tabs, side margins, or foot. Trim blank space and repeated decoration before cutting a feature such as the broadsheet's waterfront engraving. Preview the issue without story illustrations. Then hide the English temporarily and check whether the composition still suggests the artifact at wide and narrow widths.
 
 **Material and layout.** Look for variation in the originals and give it a place in the design. Unequal margins, gaps in a rule, a shift between pigment and its outline, and changes in the paper tone come from materials and printing. Apply the cues the source shows, at the scale it uses them. On a handmade sheet, vary the width and starting point of whole pieces. A uniform row of tilted boxes still reads as a grid. Short labels can take more expressive lettering than long passages. Draw rules where they help the reader find a section or follow a table, and keep the reading order predictable.
 
@@ -84,7 +84,7 @@ Some designs change the markup the shared reader builds for stories and the mast
 | `evidenceFirst: true` | Puts an analysis lead's evidence before its text. | Pictogram Bulletin |
 | `evidenceMarks: "crates"` | Shows comparable lead percentages as equal units of ten, with partial units, exact values, and a key. | Pictogram Bulletin |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
-| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill |
+| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
 | `mastheadLegend` | Adds a printed label with its language and an English gloss. | Brocade Picture News |
 | `storyOrder: "observed-turn"` | Puts the lead first, then stories by observation turn, with undated stories last. | Stargazer’s Almanack |
@@ -127,6 +127,7 @@ A renderer family supplies the shared structure. A design can give it a distinct
 | Brocade Picture News (`brocade-picture-news`) | `folio` | A title ribbon above unequal pairs of briefs, for East Asian civs. [Utagawa Yoshiiku’s *Showing the Flag*](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/showing-the-flag.html) supplies the ribbon, the winged bearers, and the vermilion frame. |
 | Hawker’s Handbill (`hawkers-handbill`) | `folio` | Centered lead over pairs of distinctly framed notices. [*Gaceta Callejera*](https://www.metmuseum.org/art/collection/search/729891) supplies the slanted masthead and broken rules; [*La Paloma Azul*](https://www.metmuseum.org/art/collection/search/717634) supplies the pink stock. |
 | Evening Extra (`evening-extra`) | `folio` | Banner headlines over a blackletter nameplate, then ruled columns of briefs. [*Evening World*](https://www.loc.gov/item/sn83030193/1911-03-25/ed-1/): condensed type and edition stamps. |
+| Union Press Weekly (`union-press-weekly`) | `folio` | A heavy Roman nameplate and printer's cut above paired briefs. See [Union Press Weekly](#union-press-weekly). |
 | Tendril Monthly (`tendril-monthly`) | `folio` | Illustrated lead panel above the briefs. [Alfred Roller’s first cover for *Ver Sacrum*](https://artsandculture.google.com/asset/titelblatt-ver-sacrum-organ-der-vereinigung-bildenden-k%C3%BCnstler-%C3%96sterreichs-1898-jg-1-heft-1/NgGTFjIUaduJQQ): botanical art across the lead frame. |
 | Telegram Form (`telegram-form`) | `folio` | Telegram form with boxed tabs and pairs of ruled briefs. [Western Union telegram](https://www.archives.gov/files/historical-docs/doc-content/images/zimmermann-telegram.pdf): service and filing boxes flank the nameplate above a typed dispatch. |
 | Sunday Funnies (`sunday-funnies`) | `folio` | Split color nameplate, numbered panels of alternating widths, and a wordless margin strip. [*Little Nemo*’s Sunday comic pages](https://blogs.loc.gov/headlinesandheroes/2018/06/before-bang-pow-zap/): flat inks, lettered plates, and narrow gutters. |
@@ -457,7 +458,7 @@ These devices show how a reflective screen can carry a whole edition. Use the ph
 - Use a matte gray panel and a thin grip edge to suggest the device. Set the masthead and reports in Schola and the controls in Heros. Give each report a number that follows the editor's reading order. Repeat it beside the headline on the front, in the browser contents rail, and in the page controls. Keep the front free of pictures and use engravings only inside reports.
 - In the browser, let readers turn pages, change type size, and return directly to the front. In the game, numbered headlines open the article detail view, and the section sheets retain the full reports. Keep analysis figures with their report and hatch a missing row while retaining its text label.
 
-### Union Press Weekly study
+### Union Press Weekly
 
 Three fronts from the Library of Congress [Chronicling America collection](https://www.loc.gov/collections/chronicling-america/about-this-collection/) give this industrial weekly its direction. The Library lists them as believed to be in the public domain or without known restrictions.
 
@@ -467,8 +468,22 @@ Three fronts from the Library of Congress [Chronicling America collection](https
 | [*The Labor World*, February 21, 1903](https://tile.loc.gov/image-services/iiif/service:ndnp:mnhi:batch_mnhi_isuzu_ver01:data:sn78000395:00212472475:1903022101:0031/full/2000,/0/default.jpg) | Minnesota Historical Society | Heavy masthead type, condensed display heads, beaded rules, and a union label in the advertising column. Different rules give different notices their place. |
 | [*The Commonwealth*, November 15, 1912](https://tile.loc.gov/image-services/iiif/service:ndnp:wa:batch_wa_cedar_ver01:data:sn84025731:00211107716:1912111501:0093/full/2000,/0/default.jpg) | University of Washington Libraries | Small boxed matter flanks the nameplate. A condensed banner and a full-width deck give way to close, ruled columns. |
 
-- Set a heavy Roman nameplate with a press flywheel in the O and a small engraving of a composing stick in the side box. Keep the wear in the display letters and rules, with dark body text on pale newsprint. The masthead should still identify the weekly when there are no story pictures.
-- Use beaded rules and boxed matter to distinguish sections and special notices. Set a condensed breaking banner above a wider deck, and alternate condensed and compact serif heads for pairs of briefs. Fill the boxes with issue information rather than invented prices, advertisements, mottos, or seals. Keep each article in one reading column.
+- Put an engraved treadle press in the left masthead box. The curved spokes, open platen, and foot treadle follow the [1903–04 Old Style Chandler & Price press](https://collections.museumsvictoria.com.au/items/404303) at Museums Victoria. The drawing is original; the museum photo is CC BY 4.0. Use bold Schola above dark running copy and keep the slightly worn type and press visible in text-only editions.
+- Use the linked lozenges of *The Labor World* around the masthead boxes and selected notices. Use double rules across the issue strip and fine straight rules between reports. Concentrating the ornament on the boxed matter preserves the hierarchy of the original. Fill the right box with the actual edition and cutoff and move them below the title on narrow paper.
+- Set a condensed League Gothic breaking banner over a wider deck. Mix condensed and compact serif heads in paired briefs. On analysis pages, set the evidence alongside the prose as a compact returns table with dotted rules and missing turns labeled. Keep the harbour cut optional.
+
+### Pink Market Sheet study
+
+This industrial financial sheet draws on the way trade papers put prices and market commentary on the same page. The [*Financial Times* history by Anita Hague and Richard Asquith](https://www.asiarchive.com/wp-content/uploads/2013/03/587.pdf#page=3) dates the change from white to pink paper to 1893. Use pale salmon as the stock color and print in dark ink.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [*Financial Times*, February 13, 1888](https://upload.wikimedia.org/wikipedia/commons/1/12/Financial_Times_1888_front_page.jpg) | Financial Times scan, [public domain](https://commons.wikimedia.org/wiki/File:Financial_Times_1888_front_page.jpg). | An ornate blackletter title over a narrow, ruled edition line. This issue predates pink paper. |
+| [*The Financial News*, October 10, 1905](https://sammlungen.ub.uni-frankfurt.de/rothschild/download/webcache/1000/4301123) | Rothschild Collection, Universitätsbibliothek Johann Christian Senckenberg. [Digitization policy](https://sammlungen.ub.uni-frankfurt.de/wiki/digipolicy). | Boxed masthead ears and separate columns for prose and figures. |
+| [*The Financier and Bullionist*, June 27, 1905](https://sammlungen.ub.uni-frankfurt.de/rothschild/download/webcache/1000/4301194) | Rothschild Collection, Universitätsbibliothek Johann Christian Senckenberg. | Small uppercase headings, narrow column rules, and compact quotation tables next to reports. |
+
+- Set the nameplate in UnifrakturMaguntia with an original swash, and the reports and figures in Schola. Put the section index and issue cutoff in the narrow masthead boxes. Use dark rules and links, and let the stock supply the color.
+- Build the financial character with numeral alignment, compact headings, and fine column rules. Set saved game observations as returns beside the analysis lead. Use exact values, an explicit missing row, and a short explanatory footnote. Paired briefs and narrow source notes suggest the period's closely set columns without splitting a report's prose. Keep ads, prices, and category marks out of the sheet.
 
 ## Rendering constraints
 

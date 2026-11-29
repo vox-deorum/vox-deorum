@@ -36,6 +36,16 @@
         "height": 65,
         "license": "Vox Deorum project asset",
         "attribution": "Original engraving of a treadle jobbing press, based on period platen presses such as Museums Victoria item ST 44212."
+      },
+      {
+        "id": "harbour",
+        "kind": "image",
+        "path": "assets/designs/union-press-weekly/harbour.svg",
+        "mediaType": "image/svg+xml",
+        "width": 320,
+        "height": 170,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original harbour engraving drawn for Vox Deorum with Claude Code Opus."
       }
     ],
     "layouts": [

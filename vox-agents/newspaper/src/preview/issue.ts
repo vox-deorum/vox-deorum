@@ -43,6 +43,10 @@ const tradeIllustrations = new Map<string, ItemImage>([
     assetId: "woodcut-tidings.harbour",
     altText: "Woodcut of a sailing barge beside a stone quay and riverside warehouses.",
   }],
+  ["union-press-weekly", {
+    assetId: "union-press-weekly.harbour",
+    altText: "Engraving of a steamship moored beside a dock crane and warehouse.",
+  }],
   ["glossy-photo-weekly", {
     assetId: "glossy-photo-weekly.harbor-tugs",
     altText: "Two steam tugboats seen from above in New York Harbor.",
