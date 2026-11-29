@@ -1,7 +1,7 @@
 [
   {
     "id": "hawkers-handbill",
-    "version": "1",
+    "version": "2",
     "label": "Hawker’s Handbill",
     "title": "News from the Zócalo",
     "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
@@ -12,14 +12,15 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#ead0a6",
-        "inkColor": "#241d18",
-        "accentColor": "#523825",
+        "paperColor": "#ee9e94",
+        "inkColor": "#1d1615",
+        "accentColor": "#542c28",
         "bodyFontAssetId": "font-libre-caslon-400",
         "headingFontAssetId": "font-libre-caslon-700",
-        "mastheadFontAssetId": "font-libre-caslon-700"
+        "mastheadFontAssetId": "font-inter-800"
       }
     },
+    "rendering": { "mastheadImprint": "edition" },
     "layouts": [
       { "id": "street-sheet", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "late-handbill", "variant": "breaking", "weight": { "base": 10 } },

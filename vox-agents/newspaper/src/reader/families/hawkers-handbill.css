@@ -1,65 +1,228 @@
-/* A buff street sheet, with the biggest type reserved for the day's notice. */
+/* Pink letterpress stock, worn rules, and different type and frames for paired notices. */
 .vd-newspaper[data-publication-design="hawkers-handbill"] {
-  & .vd-header, & .vd-page {
-    background-image: radial-gradient(ellipse at 2px 3px, #66370814 .65px, transparent 1px),
-      linear-gradient(96deg, #84562610, transparent 21% 72%, #84562615);
-    background-size: 9px 7px, 100% 100%;
+  --handbill-serif: var(--vd-font-display);
+  --handbill-gothic: var(--vd-font-masthead);
+  --handbill-weak-ink: color-mix(in srgb, var(--vd-ink) 62%, transparent);
+  --handbill-rule: linear-gradient(90deg, var(--vd-ink) 0 17%,
+    transparent 17% 17.5%, var(--vd-ink) 17.5% 53%, var(--handbill-weak-ink) 53% 56%,
+    var(--vd-ink) 56% 83%, transparent 83% 83.3%, var(--vd-ink) 83.3% 100%);
+  --handbill-fine-rule: linear-gradient(90deg, var(--vd-ink) 0 28%, transparent 28% 29%,
+    var(--vd-ink) 29% 70%, var(--handbill-weak-ink) 70% 74%, var(--vd-ink) 74% 100%);
+  --handbill-double-rule: var(--handbill-rule) left top / 100% 3px no-repeat,
+    var(--handbill-fine-rule) left bottom / 100% 1px no-repeat;
+  --handbill-upright: linear-gradient(var(--vd-ink) 0 22%, transparent 22% 23%,
+    var(--vd-ink) 23% 66%, var(--handbill-weak-ink) 66% 70%, var(--vd-ink) 70% 100%);
+  --handbill-gutter: clamp(44px, 5.4cqi, 64px);
+  --vd-page-background: #d8d3cc;
+
+  & .vd-publication {
+    background-image: url("./textures/hawkers-handbill/paper.svg"),
+      radial-gradient(ellipse at 25% 12%, #ffefe44d, transparent 62%),
+      radial-gradient(ellipse at 89% 94%, #a13b3317, transparent 67%),
+      linear-gradient(90deg, transparent calc(50% - 1px), #78322c12 50%, #fff0e838 calc(50% + 1px), transparent calc(50% + 3px));
   }
-  & .vd-masthead { padding-block: 7px; border-block: 4px double var(--vd-ink); }
+  & .vd-header, & .vd-page { background: transparent; }
+  & .vd-header { padding-block-start: 7px; }
+  & .vd-masthead {
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 8px;
+    background: var(--handbill-rule) left bottom / 100% 3px no-repeat;
+  }
+  & .vd-coffeehouse-imprint {
+    order: -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 12px;
+    padding: 0 0 8px;
+    background: var(--handbill-double-rule);
+    background-position: left bottom, left bottom 5px;
+    font-size: calc(clamp(10px, 1.2cqi, 13px) * var(--vd-text-scale));
+    text-align: start;
+  }
+  & .vd-coffeehouse-imprint::before {
+    content: "Hoja volante de la plaza" / "";
+    margin-inline-end: auto;
+    font-style: italic;
+  }
+  & .vd-coffeehouse-imprint > :first-child:has(+ span) { order: 1; }
   & .vd-title {
-    font-size: calc(clamp(21px, 3.4cqi, 39px) * var(--vd-text-scale));
+    width: 136%;
+    margin-inline: -18%;
+    padding-block: 10px 3px;
+    font-size: calc(clamp(29px, 8.7cqi, 108px) * var(--vd-text-scale));
+    font-weight: 800;
+    letter-spacing: -.06em;
+    line-height: 1;
+    text-transform: uppercase;
+    transform: scaleX(.69) skewX(-10deg);
+  }
+  & .vd-tabs {
+    gap: 0 clamp(14px, 2.8cqi, 30px);
+    border: 0;
+  }
+  & .vd-tab {
+    padding-block: 4px 5px;
+    font-family: var(--handbill-serif);
     font-weight: 700;
-    letter-spacing: .06em;
+  }
+  & .vd-tab[aria-selected="true"] { color: inherit; }
+  & .vd-tab[aria-selected="true"]::after { display: none; }
+  &[data-mode="reader"] .vd-tab[aria-selected="true"]::after {
+    display: block;
+    background: var(--handbill-rule);
+  }
+
+  & .vd-page { padding-block: 6px 18px; }
+  & .vd-page-content::before {
+    content: "✦  AVISOS  ✦" / "";
+    display: block;
+    margin-bottom: 10px;
+    padding: 4px 0 6px;
+    background: var(--handbill-fine-rule) left bottom / 100% 1px no-repeat;
+    font-size: calc(12px * var(--vd-text-scale));
+    font-weight: 700;
+    letter-spacing: .23em;
+    text-align: center;
+  }
+  & .vd-storylist[data-layout] { gap: 19px var(--handbill-gutter); }
+  & .vd-storylist[data-layout] > .vd-story--brief {
+    position: relative;
+    margin: 0;
+    padding: 13px 0 0;
+    border: 0;
+    background: var(--handbill-fine-rule) left top / 100% 1px no-repeat;
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(1 of .vd-story--brief) {
+    padding: 15px 4px 12px 15px;
+    background: var(--handbill-double-rule),
+      var(--handbill-upright) left top / 4px 100% no-repeat,
+      var(--handbill-fine-rule) left bottom / 100% 1px no-repeat;
+    background-size: 100% 3px, 100% 1px, 4px 100%, 100% 1px;
+    /* The fine companion of the top rule is above the text, not at the foot of the bracket. */
+    background-position: left top, left top 5px, left top, left bottom;
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(2 of .vd-story--brief) {
+    padding: 5px 7px 7px;
+    border: 13px solid transparent;
+    border-image: url("./textures/hawkers-handbill/vine.svg") 16 round;
+    background: none;
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(3 of .vd-story--brief) {
+    padding-top: 15px;
+    background: var(--handbill-double-rule);
+    background-position: left top, left top 5px;
+  }
+  & .vd-storylist[data-layout] .vd-story--brief .vd-headline {
+    margin: 0 0 .27em;
+    font-size: calc(clamp(24px, 3.3cqi, 39px) * var(--vd-text-scale));
+    line-height: 1.04;
+    text-align: center;
+  }
+  & .vd-story--brief:nth-child(2 of .vd-story--brief) .vd-headline {
+    font-style: italic;
+    font-weight: 400;
+  }
+  & .vd-story--brief:nth-child(3 of .vd-story--brief) .vd-headline {
+    font-family: var(--handbill-gothic);
+    font-weight: 800;
+    letter-spacing: -.045em;
     text-transform: uppercase;
   }
-  & .vd-tabs { gap: 0 1.25em; }
-  & .vd-tab { padding-block: 4px; }
-  & .vd-page { padding-block-start: clamp(13px, 2cqi, 23px); }
+  & .vd-storylist[data-layout] .vd-story--brief:nth-child(4 of .vd-story--brief) .vd-headline {
+    font-size: calc(clamp(19px, 2.5cqi, 29px) * var(--vd-text-scale));
+    letter-spacing: .055em;
+    text-transform: uppercase;
+  }
   & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
-    max-width: 23ch;
-    margin: 0 auto .18em;
-    font-size: calc(clamp(35px, 6.8cqi, 80px) * var(--vd-text-scale));
+    max-width: 27ch;
+    margin: 0 auto .21em;
+    font-size: calc(clamp(33px, 5.6cqi, 65px) * var(--vd-text-scale));
     font-weight: 700;
-    line-height: .98;
-    letter-spacing: -.045em;
+    line-height: 1.01;
+    letter-spacing: -.04em;
     text-align: center;
-    overflow-wrap: anywhere;
   }
   & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
-    max-width: 20ch;
-    font-size: calc(clamp(40px, 7.7cqi, 92px) * var(--vd-text-scale));
+    max-width: 23ch;
+    font-family: var(--handbill-gothic);
+    font-size: calc(clamp(35px, 6.5cqi, 80px) * var(--vd-text-scale));
+    font-weight: 800;
   }
   & .vd-storylist[data-layout] .vd-story--lead .vd-deck {
-    margin: 0 auto .4em;
-    max-width: 44ch;
-    padding-bottom: 0;
+    max-width: 52ch;
+    margin: 0 auto .45em;
+    padding: 0;
     border: 0;
+    font-size: calc(clamp(17px, 2cqi, 24px) * var(--vd-text-scale));
     text-align: center;
   }
-  & .vd-storylist[data-layout] .vd-story--lead .vd-byline { margin: 0 0 .55em; text-align: center; }
-  & .vd-story--lead .vd-story-content > .vd-prose {
-    max-width: 64ch;
-    margin-inline: auto;
+  & .vd-storylist[data-layout] .vd-story--lead .vd-byline { margin: 0 0 .5em; text-align: center; }
+  & .vd-story--brief :is(.vd-deck, .vd-byline) { margin: 0 0 .4em; }
+  & .vd-story--lead .vd-story-content > .vd-prose { max-width: 68ch; margin-inline: auto; }
+  & .vd-prose { font-size: calc(clamp(16px, 1.55cqi, 18px) * var(--vd-text-scale)); line-height: 1.45; }
+  & .vd-story-art { margin-block: 8px 11px; }
+  & .vd-story-art img {
+    height: auto;
+    max-height: clamp(190px, 28cqi, 330px);
+    object-fit: contain;
   }
-  & .vd-storylist[data-layout] .vd-story--brief {
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1px solid var(--vd-ink);
-  }
-  & .vd-storylist[data-layout] .vd-story--lead + .vd-story--brief { border-top-style: double; border-top-width: 4px; }
-  & .vd-storylist[data-layout] .vd-story--brief .vd-headline {
-    margin-bottom: .2em;
-    font-size: calc(clamp(21px, 2.7cqi, 29px) * var(--vd-text-scale));
-  }
-  & .vd-story--brief .vd-deck, & .vd-story--brief .vd-byline { margin: 0 0 .4em; }
+  & .vd-story-footer { margin-top: .5em; }
+  & .vd-votes { margin-inline-start: auto; gap: 5px; }
+  & .vd-vote { width: 31px; height: 26px; padding: 2px 5px; border-color: var(--handbill-weak-ink); border-radius: 0; }
+  & .vd-vote[aria-pressed="true"] { background: color-mix(in srgb, var(--vd-ink) 16%, transparent); }
   & .vd-evidence { border-block: 3px double var(--vd-ink); padding-block: .5em; }
   & .vd-evidence caption { margin-bottom: .5em; }
-  & .vd-evidence th, & .vd-evidence td { padding-block: .25em; }
+  & .vd-evidence :is(th, td) { padding-block: .25em; }
+  & .vd-end-rule {
+    margin-top: 16px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    padding-top: 10px;
+    background: var(--handbill-double-rule);
+    background-position: left top, left top 5px;
+    color: var(--vd-ink);
+    font-size: calc(12px * var(--vd-text-scale));
+    font-style: italic;
+  }
+  & .vd-end-rule::before, & .vd-end-rule::after { flex: none; height: auto; background: none; }
+  & .vd-end-rule::before { content: "¡A centavo la hoja!" / ""; }
+  & .vd-end-rule::after { content: "Imprenta de la plaza" / ""; }
 }
 
 @container newspaper (width > 760px) {
   .vd-newspaper[data-publication-design="hawkers-handbill"] {
-    & .vd-storylist[data-layout] .vd-story--brief:nth-child(-n + 2 of .vd-story--brief) { border-top: 4px double var(--vd-ink); }
+    & .vd-storylist[data-layout] { grid-template-columns: minmax(0, 1.07fr) minmax(0, .93fr); }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(2 of .vd-story--brief) {
+      border-width: 16px;
+      padding-inline: 10px;
+    }
+    & .vd-story--brief:nth-child(2 of .vd-story--brief)::before {
+      content: "¡A centavo la hoja!" / "";
+      position: absolute;
+      inset-block: -16px;
+      left: calc(var(--handbill-gutter) * -.5 - 16px);
+      display: grid;
+      place-items: center;
+      width: 26px;
+      border-block: 1px solid var(--handbill-weak-ink);
+      font: 800 12px / 1 var(--handbill-gothic);
+      letter-spacing: .14em;
+      text-align: center;
+      text-transform: uppercase;
+      writing-mode: vertical-rl;
+      transform: translateX(-50%) rotate(180deg);
+    }
     & .vd-storylist[data-layout="ordinary"] .vd-story--brief .vd-prose { max-width: 64ch; }
+  }
+}
+
+@container newspaper (width <= 480px) {
+  .vd-newspaper[data-publication-design="hawkers-handbill"] {
+    & .vd-storylist[data-layout] { row-gap: 14px; }
+    & .vd-tab { font-size: calc(13px * var(--vd-text-scale)); }
+    & .vd-title { padding-block-start: 6px; font-size: calc(clamp(29px, 10cqi, 48px) * var(--vd-text-scale)); }
   }
 }
