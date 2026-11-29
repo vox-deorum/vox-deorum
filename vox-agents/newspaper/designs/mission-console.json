@@ -1,7 +1,7 @@
 [
   {
     "id": "mission-console",
-    "version": "1",
+    "version": "2",
     "label": "Mission Console",
     "title": "Orbital Relay",
     "civilizationTitles": {
@@ -21,12 +21,12 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#070d18",
-        "inkColor": "#e3ebf4",
-        "accentColor": "#62e3b0",
-        "bodyFontAssetId": "font-inter-400",
-        "headingFontAssetId": "font-inter-600",
-        "mastheadFontAssetId": "font-inter-500"
+        "paperColor": "#0b100d",
+        "inkColor": "#a2f0ae",
+        "accentColor": "#e0ffe4",
+        "bodyFontAssetId": "font-ibm-plex-mono-400",
+        "headingFontAssetId": "font-ibm-plex-mono-600",
+        "mastheadFontAssetId": "font-heros-700"
       }
     },
     "layouts": [

@@ -29,10 +29,10 @@ For a layout review, capture at 360, 1000, and 1200 pixels in separate folders. 
 ### Redesign an existing template
 
 1. **Pair the baseline with real examples.** Give GPT-6-Luna the design ID, the ordinary edition screenshot, and the source under [Families and designs](#families-and-designs). Ask it to download authentic examples beside the screenshot and verify that each image opens. Find three references with distinct cues, such as a close view of the material, the way an intact example groups entries, and the way it uses color or controls. Record each source URL, credit, license, and what to look for.
-2. **Ask Claude Code Opus for each study and revision.** Give it the baseline, the reference images, and one output path. Ask it to compare the original lettering, page structure, and surface. Let it choose the composition. Use one offline HTML file with inline styles and artwork. Keep the ordinary edition's copy and controls for comparison. Pair whole stories on wide paper where the format calls for it, and stack them in order at 360 px. Include an icon swatch only if the format calls for headline marks. See the [example study brief](#example-study-brief).
-3. **Open the study at wide and narrow widths.** Check whether the historical cues come through, the first story starts near the top, and the text and controls read clearly. Check a text-only issue even if the study includes sample engravings or illustrations. Share the HTML for feedback before changing the template. Whenever you share a study or an updated design, include direct links to its historical references.
+2. **Ask Claude Code Opus for each study and revision.** Give it the baseline, the reference images, and one output path. Ask it to compare the original lettering, page structure, and surface. Let it choose the composition. Use one offline HTML file with inline styles and artwork. Keep the ordinary edition's copy and controls for comparison. Pair whole stories on wide paper where the format calls for it, and stack them in order at 360 px. Include an icon swatch when the format uses a set of marks, such as headline symbols or account avatars. See the [example study brief](#example-study-brief).
+3. **Open the study at wide and narrow widths.** Check whether the format comes through, the first story starts near the top, and the text and controls read clearly. Check a text-only issue even if the study includes sample engravings or illustrations. Share the HTML for feedback before changing the template. Whenever you share a study or an updated design, include direct links to its references.
 4. **Port the approved study and compare the screenshots.** Use Opus for the port when feedback calls for a new composition. Codex checks the result in the real reader. Reuse its structure and controls where possible. Capture ordinary, breaking, and analysis at 1200 px for game width and 360 px for narrow reading. If the shared sample stories pull the design out of period, also look at an issue with period copy and a civilization masthead.
-5. **Record the direction and why it works.** Add historical sources, decisions, and proposed changes to [Design decisions](#design-decisions). Put lessons that apply across templates in [Design guidelines](#design-guidelines). Leave local studies, screenshots, and generated files out of the guide.
+5. **Record the direction and why it works.** Add sources, decisions, and proposed changes to [Design decisions](#design-decisions). Put lessons that apply across templates in [Design guidelines](#design-guidelines). Leave local studies, screenshots, and generated files out of the guide.
 
 For a parallel batch, give each study its own template and screenshot folder. Start the next reference and study while Codex ports the previous one. Keep edits to a template's styles and assets where possible, and review a shared renderer change separately if several designs need it.
 
@@ -425,8 +425,8 @@ Draw from Apollo and Shuttle ground control. Use these photographs for reference
 | [Shuttle Mission Control panel](https://www.nasa.gov/wp-content/uploads/static/history/computers/p256.jpg) | NASA, S-80-26315, figure 8-2 in [*Computers in Spaceflight*](https://www.nasa.gov/wp-content/uploads/static/history/computers/Ch8-2.html). | A dark CRT displays aligned blocks of text. Recessed keys and separate annunciator banks sit on the lighter console around it. |
 | [Working DEC VT100](https://commons.wikimedia.org/wiki/File:DEC_VT100_(30280228885).jpg) | Wolfgang Stief, CC0. | The recessed hood shades the rounded glass. A broad reflection and dark corners show the shape of the tube even where there is no text. |
 
-- Set the masthead and section keys into a short painted rail. Use Heros for the engraved legends and show the real issue turn on digit drums. Use [IBM Plex Mono](https://github.com/IBM/plex) on the dark glass, with brighter green for headings, figures, and links. Keep the screws and handles on the frame and the copy on a quiet field.
-- Put ordinary briefs on one rounded screen, separated by thin rules. Give a breaking lead a square wall board and light one amber caution lamp. Set the analysis table beside the lead's prose on wide screens and below it on phones, with values aligned on the right and missing observations labeled in words.
+- Set the masthead and recessed section keys into a short rail of painted metal. Use Heros for the engraved legends and show the real issue turn on digit drums. Put screws and pull handles on the frame. Recess the screen in a dark hood and use edge shadows, a soft reflection, and a fine raster to show the curve of the glass. Use [IBM Plex Mono](https://github.com/IBM/plex) with a soft phosphor glow and brighter green for headings and figures.
+- Keep the issue on one tube. Pair ordinary briefs with thin rules. Light the amber caution lamp for a breaking front and set its lead in larger type above a double rule on the same glass. Put the analysis table beside the lead's prose on wide screens and below it on phones, with values aligned on the right and missing observations labeled in words.
 
 ### Endless Scroll
 
@@ -438,8 +438,20 @@ Use these contemporary timelines as visual references. Their screenshots show ho
 | [Threads web update](https://about.fb.com/wp-content/uploads/2025/04/Threads-Web-Updates_Header.jpg) | Meta, [Threads newsroom announcement](https://about.fb.com/news/2025/04/new-features-threads-web-experience/). | A short tab strip sets the scope. A quiet vertical rule ties related posts together. |
 | [Mastodon 4.4 mobile web](https://blog.joinmastodon.org/2025/07/mastodon-4.4/hero_hu_9095b105a5f7d04d.png) | Mastodon, [release announcement](https://blog.joinmastodon.org/2025/07/mastodon-4.4/). | Post text, optional media, and an action row share one width on a narrow screen. |
 
-- Keep one story per row at every width. Put the observation turn with the post information and keep votes beneath the copy. Let wide stories use the space beside the prose for an image or evidence when available. Preserve the reading order when that material moves below the text on phones.
-- Build the publication's identity out of its masthead, navigation, and the rhythm of the entries. Use the story's actual subject, category, or avatar for identity. Only show authors, counts, and dates when the issue supplies them.
+- Give each news category a recurring account with a display name, handle, and distinct round icon. For example, Trade Winds reports on routes, Treasury Ledger covers the economy, and Congress Floor reports on the World Congress. Use the same tag priority as headline marks and the publication account when no tag matches. Show the recorded observation turn by the account name when available. Leave out invented authors, engagement counts, and dates.
+- Keep one post per row at every width. Align the avatar, post text, optional art, and actions in a consistent rhythm. Keep the masthead short and give breaking news priority through type and placement. Omit the separate Source section. Put useful evidence in the post itself, with exact values and missing observations shown in words.
+
+### E-Paper Edition concept
+
+These devices show how a reflective screen can carry a whole edition. Use the photos for reference.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [NRC front page on reMarkable](https://terkuile.app/assets/remarkable-paperboy/nrc.jpg) | [reMarkable Paperboy project](https://terkuile.app/projects/remarkable-paperboy.html). | The gray of the display and the surrounding frame stay visible around the entire printed page. |
+| [New York Times on Kindle Paperwhite](https://techinch.com/content/blog/387-On-the-Kindle-Paperwhite/kindle-nyt.JPG) | [Techinch](https://techinch.com/blog/On-the-Kindle-Paperwhite). | A simple section list and compact article titles give readers a way into the edition. |
+| [USA Today on Plastic Logic's QUE](https://scx2.b-cdn.net/gfx/news/hires/ereaderboomk.jpg) | Associated Press, [Phys.org](https://phys.org/news/2010-01-e-reader-boom-kindles-variety-options.html). | The broad display fits several columns and lets a lead story anchor the page. |
+
+- Give each report a numbered page. Repeat the page number beside its headline on the front, in the contents rail, and in the page controls. Let the front show several reports at a glance and give each open report a comfortable reading measure. Use a matte gray panel and a thin grip edge to suggest the device. Keep the front readable without pictures.
 
 ## Rendering constraints
 

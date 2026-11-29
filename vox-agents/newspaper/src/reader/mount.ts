@@ -95,6 +95,7 @@ export function mountReader(
   const asymmetricGrid = issue.publication.designId === "asymmetric-grid";
   const cutAndPasteZine = issue.publication.designId === "cut-and-paste-zine";
   const teletext = issue.publication.designId === "teletext-screen";
+  const missionConsole = issue.publication.designId === "mission-console";
   const mode = options.mode ?? "reader";
   root.classList.add("vd-newspaper");
   const profile = options.profile ? parseRenderProfile(options.profile) : defaultProfile(root, designId);
@@ -129,7 +130,7 @@ export function mountReader(
     }
     header.append(banner);
   }
-  if (teletext && frontPage) header.dataset.frontLayout = frontPage.layout;
+  if ((teletext || missionConsole) && frontPage) header.dataset.frontLayout = frontPage.layout;
 
   const masthead = createElement("div", "vd-masthead");
   const title = createElement("h1", "vd-title", issue.publication.title);
@@ -228,6 +229,22 @@ export function mountReader(
     header.append(register);
   } else {
     header.append(tabs);
+  }
+  if (missionConsole) {
+    const handle = createElement("span", "vd-console-handle");
+    handle.setAttribute("aria-hidden", "true");
+    const caution = createElement("span", "vd-console-lamp", "Caution");
+    if (frontPage?.layout !== "breaking") caution.setAttribute("aria-hidden", "true");
+    const counter = createElement("div", "vd-console-counter");
+    const digits = createElement("span", "vd-console-drums");
+    for (const digit of String(issue.cutoff.turn)) digits.append(createElement("span", undefined, digit));
+    digits.setAttribute("aria-hidden", "true");
+    const turn = createElement("span", "vd-console-turn", "Turn");
+    counter.setAttribute("role", "img");
+    counter.setAttribute("aria-label", issue.cutoff.label);
+    turn.setAttribute("aria-hidden", "true");
+    counter.append(turn, digits);
+    header.append(handle, caution, counter);
   }
   const teletextStatus = teletext ? createElement("span", "vd-teletext-status", "P100") : undefined;
   if (teletextStatus) masthead.prepend(teletextStatus);
