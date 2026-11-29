@@ -252,8 +252,6 @@ export const issueItemSchema = z.object({
   byline: inlineTextSchema.optional(),
   /** Article paragraphs. */
   body: paragraphsSchema,
-  /** Editorial explanation of the observations supporting the item. */
-  sourceNote: inlineTextSchema,
   /** Optional link and summary for earlier coverage. */
   earlierReport: earlierReportLinkSchema.optional(),
   /** Optional illustration with alternative text. */

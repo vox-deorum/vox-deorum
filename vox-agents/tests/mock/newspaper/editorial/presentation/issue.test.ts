@@ -373,7 +373,7 @@ describe('masthead terms', () => {
     expect([...prepareFrontLayouts(config, weights, master).keys()].map(design => design.id)).toEqual(['early-account', 'fallback']);
   });
 
-  it('should resolve the masthead and source note without attributing terms to unrelated articles', async () => {
+  it('should resolve the masthead without attributing terms to unrelated articles', async () => {
     const config = createConfig();
     config.designs[0].title = 'The {{terms.ruler}} Times';
     config.designs[0].motto = '{{terms.amount}} voices';
@@ -385,9 +385,6 @@ describe('masthead terms', () => {
     const result = await render(config, [createCandidate(config, 'home')], 'masthead', terms);
 
     expect(result.issue.publication).toMatchObject({ title: 'The Party Times', motto: '0 voices' });
-    expect(result.issue.items[0].sourceNote).toEqual([
-      { type: 'text', text: 'From the editors of The Party Times' },
-    ]);
     expect(result.mastheadSources).toEqual([source]);
     const printed = result.itemCandidates.get(result.issue.items[0].id)!;
     expect(printed.sources).not.toEqual(expect.arrayContaining([source]));

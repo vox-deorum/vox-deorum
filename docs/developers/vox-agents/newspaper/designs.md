@@ -53,6 +53,8 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 
 **Space and legibility.** Minimize the blank space above the masthead and keep the masthead short so the stories start sooner. Keep header text that helps identify or navigate the issue. Drop generic descriptions and repeated issue labels. Let ornament do double duty as a border or a divider. Give the copy strong contrast, including when the source sets pale lettering in a dark ink field. Soften any watermark or texture that competes with it. Check narrow widths before shrinking body text to save space.
 
+**Article evidence.** Leave out standalone Sources blocks and repeated editor credits. Put attribution and caveats in the story where readers need them. Use a table or caption when it makes figures and missing observations easier to read. Keep source records in the editorial audit.
+
 **Type.** Compare a close view of the source with the same sample copy in each candidate font. Match the letter shapes, widths, case, and weights separately for the masthead, headlines, issue line, and running copy. Use a documented period face or a close revival when available, and embed the licensed study fonts so a fallback cannot change what the reviewer sees. Check word spacing and line breaks at wide and narrow widths. Set copy flush left when browser justification leaves large gaps. Where the source uses another script and the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
 
 **Local lettering.** When a source uses lettering as part of the design, use meaningful words in the language of that tradition. A Japanese publisher's slip can say 版元 and a Mexican street sheet can carry a Spanish imprint. Choose words that fit the job of the mark, such as naming the publisher, numbering the issue, or identifying a supplement. Keep the masthead, navigation, and stories legible in the reader's language. Decorative lettering can have a translation or an accessible label where readers need it.
@@ -443,7 +445,7 @@ Use these contemporary timelines as visual references. Their screenshots show ho
 | [Mastodon 4.4 mobile web](https://blog.joinmastodon.org/2025/07/mastodon-4.4/hero_hu_9095b105a5f7d04d.png) | Mastodon, [release announcement](https://blog.joinmastodon.org/2025/07/mastodon-4.4/). | Post text, optional media, and an action row share one width on a narrow screen. |
 
 - Give each news category a recurring account with a display name, handle, and distinct round icon. For example, Trade Winds reports on routes, Treasury Ledger covers the economy, and Congress Floor reports on the World Congress. Use the same tag priority as headline marks and the publication account when no tag matches. Show a turn by the account name on every post. When no observation turn was recorded, use the issue cutoff. Keep the cutoff out of the masthead and leave out engagement counts.
-- Keep one post per row. On wide screens a thin spine connects the avatars and optional art can sit beside the copy. On phones put the account above full width text and stack any attachments below. Keep the masthead short, with the title and sections sharing a row when they fit. Give breaking news priority through type and a short accent rule. Leave out the separate Source section. Keep evidence in the post, with exact values and missing observations shown in words.
+- Keep one post per row. On wide screens a thin spine connects the avatars and optional art can sit beside the copy. On phones put the account above full width text and stack any attachments below. Keep the masthead short, with the title and sections sharing a row when they fit. Give breaking news priority through type and a short accent rule.
 
 ### E-Paper Edition
 
@@ -482,8 +484,8 @@ This industrial financial sheet draws on the way trade papers put prices and mar
 | [*The Financial News*, October 10, 1905](https://sammlungen.ub.uni-frankfurt.de/rothschild/download/webcache/1000/4301123) | Rothschild Collection, Universitätsbibliothek Johann Christian Senckenberg. [Digitization policy](https://sammlungen.ub.uni-frankfurt.de/wiki/digipolicy). | Boxed masthead ears and separate columns for prose and figures. |
 | [*The Financier and Bullionist*, June 27, 1905](https://sammlungen.ub.uni-frankfurt.de/rothschild/download/webcache/1000/4301194) | Rothschild Collection, Universitätsbibliothek Johann Christian Senckenberg. | Small uppercase headings, narrow column rules, and compact quotation tables next to reports. |
 
-- Set the nameplate in UnifrakturMaguntia with an original swash, and the reports and figures in Schola. Put the section index and issue cutoff in the narrow masthead boxes. Use dark rules and links, and let the stock supply the color.
-- Build the financial character with numeral alignment, compact headings, and fine column rules. Set saved game observations as returns beside the analysis lead. Use exact values, an explicit missing row, and a short explanatory footnote. Paired briefs and narrow source notes suggest the period's closely set columns without splitting a report's prose. Keep ads, prices, and category marks out of the sheet.
+- Follow the 1888 *Financial Times* front page for the proportions: a large blackletter nameplate with a drawn opening flourish, small unboxed navigation, and a single thin issue strip. Let the pale salmon stock supply the color and use dark rules and links.
+- Use compact serif type, centered section heads, and fine vertical rules to group whole articles. Set saved game observations as returns beside the analysis lead, with aligned figures, an explicit missing row, and a short explanatory footnote. Keep ads, prices, and category marks out of the sheet.
 
 ## Rendering constraints
 

@@ -277,7 +277,6 @@ export async function presentIssue(input: {
       body: variant.body.map((paragraph) =>
         renderAuthoredText(paragraph, candidate.values, variant, candidate.names)
       ),
-      sourceNote: [{ type: 'text', text: `From the editors of ${masthead.title}` }],
       ...(earlier
         ? {
             earlierReport: {

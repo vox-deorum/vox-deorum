@@ -901,9 +901,6 @@ describe('editorial engine', () => {
       expect(order.issue.publication.title).toBe(titles[ruleId]);
       expect(order.issue.publication.motto).toBeUndefined();
       expect(order.issue.pages[0].label).toBe(labels[ruleId]);
-      expect(order.issue.items[0].sourceNote).toEqual([
-        { type: 'text', text: `From the editors of ${titles[ruleId]}` },
-      ]);
       expect(order.decision.evidence).toContainEqual(snapshot(0, 10, {}).source);
 
       const freedom = await publish('Freedom', 10);

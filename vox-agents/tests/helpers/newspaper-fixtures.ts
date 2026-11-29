@@ -56,7 +56,6 @@ export function createNewspaperIssue(): IssueDocument {
         seriesKeys: [],
         headline: [{ type: "text", text: "Front page report" }],
         body: [[{ type: "text", text: "Body" }]],
-        sourceNote: [{ type: "text", text: "Source observation" }],
       },
       {
         id: "analysis-item",
@@ -64,7 +63,6 @@ export function createNewspaperIssue(): IssueDocument {
         seriesKeys: [],
         headline: [{ type: "text", text: "Analysis report" }],
         body: [[{ type: "text", text: "Analysis body" }]],
-        sourceNote: [{ type: "text", text: "Source observation" }],
       },
     ],
   };

@@ -264,9 +264,6 @@ describe('masthead presentation', () => {
     expect(result.mastheadRuleId).toBe('winner');
     expect(result.mastheadSources).toEqual([conditionSource, titleSource, frontSource]);
     expect(result.mastheadSources).not.toContainEqual(unusedSource);
-    expect(result.issue.items[0].sourceNote).toEqual([
-      { type: 'text', text: 'From the editors of Rule Title' },
-    ]);
   });
 
   it('should keep the design title, motto and page labels when no rule wins', async () => {

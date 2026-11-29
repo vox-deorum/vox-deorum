@@ -67,12 +67,6 @@
           { "type": "text", "text": " to see where another partner could spread the risk." }
         ]
       ],
-      "sourceNote": [
-        {
-          "type": "text",
-          "text": "The largest partner supplied 38% of foreign trade income on turn 211 and 54% on turn 225. No observation survives for turn 218."
-        }
-      ],
       "image": {
         "assetId": "endless-scroll.port",
         "altText": "Container cranes and a cargo ship at blue hour."
@@ -118,12 +112,6 @@
           { "type": "text", "text": " shows the wider balance." }
         ]
       ],
-      "sourceNote": [
-        {
-          "type": "text",
-          "text": "Reports from returning visitors and comparable cultural observations show greater influence over five turns. The reports do not establish which venue caused the change."
-        }
-      ],
       "avatar": { "initials": "P", "tone": "rose" }
     },
     {
@@ -143,12 +131,6 @@
           { "type": "text", "text": "'s workshops have reopened and its population is growing. Food supplies remain tight. Inspect the city's needs before assigning more workers." }
         ]
       ],
-      "sourceNote": [
-        {
-          "type": "text",
-          "text": "The latest city observation shows reopened workshops and population growth. The food surplus remains small; no further improvement is assumed."
-        }
-      ],
       "avatar": { "initials": "Y", "tone": "sage" }
     },
     {
@@ -156,24 +138,21 @@
       "tags": ["domestic"],
       "seriesKeys": [],
       "headline": [{ "type": "text", "text": "Council approves a second reservoir" }],
-      "body": [[{ "type": "text", "text": "Surveyors marked higher ground for a new reservoir after the council approved the site. Work will start with the channel that feeds the old waterworks." }]],
-      "sourceNote": [{ "type": "text", "text": "The council minutes name the site and the first channel. They give no date for filling the new reservoir." }]
+      "body": [[{ "type": "text", "text": "Surveyors marked higher ground for a new reservoir after the council approved the site. Work will start with the channel that feeds the old waterworks." }]]
     },
     {
       "id": "convoy",
       "tags": ["international", "military", "economy"],
       "seriesKeys": [],
       "headline": [{ "type": "text", "text": "Northern convoy reaches the strait" }],
-      "body": [[{ "type": "text", "text": "The first grain ships have cleared the strait under escort. Their captains report that the crossing is open, though two merchant ships are still awaiting repairs." }]],
-      "sourceNote": [{ "type": "text", "text": "The captains reported arrival at the strait and named two ships held back for repairs." }]
+      "body": [[{ "type": "text", "text": "The first grain ships have cleared the strait under escort. Their captains report that the crossing is open, though two merchant ships are still awaiting repairs." }]]
     },
     {
       "id": "embassy",
       "tags": ["international", "economy"],
       "seriesKeys": [],
       "headline": [{ "type": "text", "text": "Border talks resume at the summer embassy" }],
-      "body": [[{ "type": "text", "text": "Envoys have returned to the summer embassy to discuss the boundary and reopen traffic through mountain passes. They will exchange maps before the next meeting." }]],
-      "sourceNote": [{ "type": "text", "text": "Both delegations confirmed they had returned and agreed to exchange maps." }]
+      "body": [[{ "type": "text", "text": "Envoys have returned to the summer embassy to discuss the boundary and reopen traffic through mountain passes. They will exchange maps before the next meeting." }]]
     }
   ]
 }

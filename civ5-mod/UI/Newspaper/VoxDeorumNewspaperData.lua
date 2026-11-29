@@ -133,7 +133,7 @@ function VoxDeorumNewspaperData.ValidateFixture(fixture)
 		if earlier ~= nil and (type(earlier) ~= "table" or type(earlier.target) ~= "table"
 			or not validArray(earlier.summary, validInline, false)) then return false end
 		return type(item.headline) == "table" and #item.headline > 0 and validInline(item.headline)
-			and validInline(item.subheadline) and validInline(item.sourceNote)
+			and validInline(item.subheadline)
 			and validArray(item.body, validInline, true) and validEvidence(item.evidenceTable)
 	end
 	-- Reject duplicate pages and item references that would display an empty or ambiguous issue.

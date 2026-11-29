@@ -51,7 +51,6 @@ function createStory(id: string, sentences: number): IssueItem {
       { type: 'link', text: 'Babylon', target: { type: 'civilization', civilizationId: '6' } },
       { type: 'text', text: sentence.repeat(sentences) },
     ]],
-    sourceNote: [{ type: 'text', text: 'Source observation' }],
   };
 }
 
