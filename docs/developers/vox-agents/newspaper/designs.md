@@ -241,6 +241,19 @@ These Library of Congress Prints and Photographs Division scans informed the red
 - Keep the compact arrangement: one ruled line for issue details and section tabs when they fit, Bodoni headlines, and closely set Caslon copy. Rules divide the reports without category icons. In a wide ordinary issue, a broad lead shares the first row with a brief; later briefs pair evenly. Breaking and analysis leads take the full row.
 - The masthead is permanent, so the paper keeps its character even when the issue has no story engravings. An optional engraving sits close to the story with a thin double rule around it.
 
+### Brocade Picture News
+
+The proposed redesign draws on Utagawa Yoshiiku's color woodblock supplements to *Tokyo Nichi Nichi Shinbun*. These records are from the Lavenberg Collection of Japanese Prints at the University of Oregon. Reuse terms for the study scans are unconfirmed.
+
+| Source | What to look at |
+| --- | --- |
+| [*Showing the Flag*, no. 849, 1874](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/showing-the-flag.html) | A cream title ribbon held by two figures, a smaller folded panel for the issue number, and a strong red border. |
+| [*Man Ousts His Wife and Her Lover*, no. 940, 1875](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/man-ousts-his-wife-and-her-lover.html) | Roof lines and changes of color make room for the writing among the figures on a single printed surface. |
+| [*Granddaughter-In-Law*, no. 838, 1874](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/grand-daughter-in-law.html) | Bold patterns and outlines distinguish overlapping shapes, with fine lettering in the open field. |
+
+- The study puts a cream title scroll, a small hanging issue tag, and pennant tabs above the stories. The red edge and signed publisher slips keep the print recognizable when an issue has no story art.
+- Heavy, cut-looking display lettering sets off horizontal serif copy. Tapered rules and thin washes divide the stories without category icons. An optional port scene meets the story as an open field of color, without a separate picture frame.
+
 ## Rendering constraints
 
 - Give every story one continuous column of text, including the lead. A lead can fill the row. Its body still reads straight down, even when art or evidence sits alongside it.
