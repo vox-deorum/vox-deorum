@@ -266,6 +266,36 @@ const sharedNewspaperAssets = {
     licensePath: "assets/licenses/literata-OFL.txt",
     attribution: "Literata by the Literata Project Authors.",
   },
+  "font-bedstead-400": {
+    id: "font-bedstead-400",
+    kind: "font",
+    font: { family: "Bedstead", weight: 400, style: "normal", fallback: '"Courier New", monospace' },
+    path: "assets/fonts/bedstead.otf",
+    mediaType: "font/otf",
+    license: "CC0-1.0",
+    licensePath: "assets/licenses/bedstead-CC0.txt",
+    attribution: "Bedstead by Ben Harris.",
+  },
+  "font-courier-prime-400": {
+    id: "font-courier-prime-400",
+    kind: "font",
+    font: { family: "Courier Prime", weight: 400, style: "normal", fallback: '"Courier New", monospace' },
+    path: "assets/fonts/courier-prime-regular.ttf",
+    mediaType: "font/ttf",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/courier-prime-OFL.txt",
+    attribution: "Courier Prime by Alan Dague-Greene for Quote-Unquote Apps.",
+  },
+  "font-courier-prime-700": {
+    id: "font-courier-prime-700",
+    kind: "font",
+    font: { family: "Courier Prime", weight: 700, style: "normal", fallback: '"Courier New", monospace' },
+    path: "assets/fonts/courier-prime-bold.ttf",
+    mediaType: "font/ttf",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/courier-prime-OFL.txt",
+    attribution: "Courier Prime by Alan Dague-Greene for Quote-Unquote Apps.",
+  },
   "font-league-gothic-400": {
     id: "font-league-gothic-400",
     kind: "font",
@@ -451,12 +481,40 @@ const sharedNewspaperAssets = {
 /** Asset identifiers declared by the shared renderer. */
 type SharedNewspaperAssetId = keyof typeof sharedNewspaperAssets;
 
+/** The zine repeats these hand-drawn pairs in page order. */
+export const zineVoteStyles = ["circle", "arrow", "box"] as const;
+export type ZineVoteStyle = typeof zineVoteStyles[number];
+type VoteDirection = "up" | "down";
+
+/** Get both states of a drawn zine vote mark. */
+function zineVoteIconPair(style: ZineVoteStyle, direction: VoteDirection) {
+  const stem = `vote-zine-${style}-${direction}`;
+  return { neutral: `${stem}-neutral`, selected: `${stem}-selected` };
+}
+
+/** Register both states of all three zine vote pairs for reader and game capture. */
+function zineVoteIconEntries(): Array<[string, NewspaperAsset]> {
+  return zineVoteStyles.flatMap(style => (["up", "down"] as const).flatMap(direction =>
+    Object.values(zineVoteIconPair(style, direction)).map<[string, NewspaperAsset]>(id => [id, {
+      id,
+      kind: "vote-icon",
+      path: `assets/families/zine/${id.replace("vote-zine-", "vote-")}.svg`,
+      mediaType: "image/svg+xml",
+      width: 24,
+      height: 24,
+      license: "Vox Deorum project asset",
+      attribution: "Authored vote icon for Cut-and-Paste Zine.",
+    }]),
+  ));
+}
+
 let assetRegistry: ReadonlyMap<string, NewspaperAsset> | undefined;
 
 /** Load authored definitions on first use so a bad design cannot break server startup. */
 function getAssetRegistry(): ReadonlyMap<string, NewspaperAsset> {
   return assetRegistry ??= new Map([
     ...Object.entries(sharedNewspaperAssets),
+    ...zineVoteIconEntries(),
     ...normalizeDesignAssets(readBuiltInDesignDocuments()),
   ]);
 }
@@ -507,6 +565,20 @@ export const newspaperVoteIconAssets = {
   RendererFamily,
   Record<"up" | "down", { neutral: SharedNewspaperAssetId; selected: SharedNewspaperAssetId }>
 >;
+
+/** Resolve a story's two vote assets for a direction, falling back to the family pair. */
+export function getNewspaperVoteIconPair(family: RendererFamily, direction: VoteDirection, style?: string) {
+  const zineStyle = family === "folio" ? zineVoteStyles.find(candidate => candidate === style) : undefined;
+  return zineStyle ? zineVoteIconPair(zineStyle, direction) : newspaperVoteIconAssets[family][direction];
+}
+
+/** List the pairs accepted by the export bridge or a saved renderer-family bundle. */
+export function listNewspaperVoteIconPairs(family: RendererFamily, direction: VoteDirection, includeZine: boolean) {
+  const base = newspaperVoteIconAssets[family][direction];
+  return family === "folio" && includeZine
+    ? [base, ...zineVoteStyles.map(style => zineVoteIconPair(style, direction))]
+    : [base];
+}
 
 /** Return a registered asset, or undefined for an unknown id. */
 export function getNewspaperAsset(id: string): NewspaperAsset | undefined {

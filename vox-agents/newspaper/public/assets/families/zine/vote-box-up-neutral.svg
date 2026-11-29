@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Reader vote mask: a rough ruled box with a tick that runs out past its corner. -->
+  <path d="M6 5.8C13 5.2 22 5.6 28.6 5.3C28.3 13 28.8 21 28.6 28.7C20 29.1 12 28.6 5.5 29C5.8 21 5.3 13 6.2 4.4" stroke-width="2.2"/>
+  <path d="M10.4 17.2L15.2 23L30.5 3.8" stroke-width="3.2"/>
+</svg>

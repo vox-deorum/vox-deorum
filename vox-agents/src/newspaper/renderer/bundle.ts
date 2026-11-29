@@ -7,7 +7,7 @@
  * cache.
  */
 import { computeRenderLayout } from "./layout.js";
-import { newspaperVoteIconAssets } from "./assets.js";
+import { listNewspaperVoteIconPairs } from "./assets.js";
 import { z } from "zod";
 
 import {
@@ -236,8 +236,8 @@ function refineRenderBundle(bundle: RenderBundle, ctx: z.RefinementCtx): void {
       if (!rectFits(slot.rect, page.width, page.height)) {
         addIssue(ctx, [...slotPath, "rect"], "A vote slot rectangle must stay inside its page.");
       }
-      const icons = newspaperVoteIconAssets[bundle.designId][slot.value];
-      if (slot.neutralAssetId !== icons.neutral || slot.selectedAssetId !== icons.selected) {
+      const pairs = listNewspaperVoteIconPairs(bundle.designId, slot.value, true);
+      if (!pairs.some(pair => slot.neutralAssetId === pair.neutral && slot.selectedAssetId === pair.selected)) {
         addIssue(ctx, slotPath, "Vote icons must match the publication design and vote direction.");
       }
     });

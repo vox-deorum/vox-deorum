@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 40" preserveAspectRatio="none">
+  <!-- Two thin rules that are not quite parallel, as typed around the tab line on a duplicated cover. -->
+  <path d="M0 1.4 L396 2.8 M2 38.8 L400 37" stroke="#131210" stroke-width="1.15" fill="none" vector-effect="non-scaling-stroke"/>
+</svg>

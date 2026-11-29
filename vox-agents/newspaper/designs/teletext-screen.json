@@ -1,7 +1,7 @@
 [
   {
     "id": "teletext-screen",
-    "version": "1",
+    "version": "2",
     "label": "Teletext Screen",
     "title": "Teletext Bulletin",
     "when": "['Atomic', 'Information'].includes(self.era?.replace(' Era', ''))",
@@ -12,11 +12,11 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#0a1016",
-        "inkColor": "#f3f6f7",
-        "accentColor": "#52e1e4",
-        "bodyFontAssetId": "font-inter-400",
-        "headingFontAssetId": "font-inter-800"
+        "paperColor": "#000000",
+        "inkColor": "#ffffff",
+        "accentColor": "#00ffff",
+        "bodyFontAssetId": "font-bedstead-400",
+        "headingFontAssetId": "font-bedstead-400"
       }
     },
     "rendering": { "storyTurn": "after-headline", "briefHeadingCell": true },

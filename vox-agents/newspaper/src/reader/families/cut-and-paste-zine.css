@@ -1,43 +1,616 @@
-/* Photocopied punk fanzine: cut headline strips and highlighted figures. */
+/*
+ * Cut-and-Paste Zine: a short-run photocopied paste-up.
+ *
+ * Marker nameplate on a torn toner block, one staple and a copier shadow at the spine.
+ * Typed copy in Courier Prime. Headlines are separate pasted strips in four cuts,
+ * and real story categories become mismatched labels. Briefs sit on a 12-column
+ * sheet with unequal widths and staggered starts, using one pattern for a front
+ * without a lead and another after a lead. Three hand-drawn vote pairs repeat in
+ * page order in the reader and game.
+ */
 .vd-newspaper[data-publication-design="cut-and-paste-zine"] {
-  --paste-highlight: oklch(from var(--vd-accent) max(l, .84) c h);
+  --zine-toner: #121110;
+  --zine-scrap: #f7f5ef;
+  --zine-bright: #fbfaf6;
+  --zine-newsprint: #dcd8cc;
+  --zine-clipping: #f1efe8;
+  --zine-shadow: rgb(19 18 16 / 52%);
+  --zine-stock: url("./textures/cut-and-paste-zine/stock.svg?inline");
+  --zine-dropout: url("./textures/cut-and-paste-zine/dropout.svg?inline");
+  --zine-rule-heavy: url("./textures/cut-and-paste-zine/rule-heavy.svg?inline");
+  --zine-rule-vertical: url("./textures/cut-and-paste-zine/rule-vertical.svg?inline");
   --vd-rule: var(--vd-ink);
+  --vd-page-background: #3a3934;
+  --vd-vote-background: var(--vd-paper);
 
-  & .vd-publication { --vd-accent: var(--vd-ink); }
-  & .vd-masthead { padding: 12px 4px 16px; text-align: left; }
-  & .vd-title {
-    width: fit-content;
-    max-width: 100%;
-    padding: .04em .22em .09em;
-    background: var(--paste-highlight);
-    font-weight: 800;
-    letter-spacing: -.065em;
-    transform: rotate(-1.5deg);
+  /* Paper: quiet specks everywhere, the dark copier shadow only in the spine margin. */
+  & .vd-publication {
+    --zine-spine: calc(var(--vd-paper-padding) * .62);
+    background-color: var(--vd-paper);
+    background-image:
+      linear-gradient(90deg, rgb(19 18 16 / 80%) 0, rgb(19 18 16 / 38%) calc(var(--zine-spine) * .18),
+        rgb(19 18 16 / 10%) calc(var(--zine-spine) * .55), rgb(19 18 16 / 0%) var(--zine-spine)),
+      var(--zine-stock);
+    background-repeat: no-repeat, repeat;
+    background-size: 100% 100%, 480px 480px;
   }
-  & .vd-tabs { justify-content: flex-start; border-bottom: 3px solid var(--vd-ink); }
-  & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+  & .vd-header, & .vd-page { background: transparent; }
+
+  /* Header: nameplate block on the left, typed tab line beside it on wide paper. */
+  & .vd-header {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    gap: 6px 28px;
+    padding-top: 8px;
+  }
+  & .vd-header::before {
+    position: absolute;
+    z-index: 2;
+    top: 14px;
+    left: calc(var(--vd-paper-padding) * .22);
+    width: 9px;
+    height: 46px;
+    background: url("./textures/cut-and-paste-zine/staple.svg?inline") center / 100% 100% no-repeat;
+    transform: rotate(3deg);
+    pointer-events: none;
+    content: "";
+  }
+
+  & .vd-masthead {
+    justify-self: start;
+    max-width: 100%;
+    padding: 8px 0 11px;
+    text-align: left;
+    isolation: isolate;
+  }
+  /* Black toner block bled into the spine and torn on the right, short of the strip. */
+  & .vd-masthead::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0 34px 0 calc(-1 * var(--vd-paper-padding));
+    background: var(--zine-toner) var(--zine-dropout);
+    clip-path: polygon(0 0, calc(100% - 9px) 0, calc(100% - 2px) 9%, calc(100% - 12px) 19%, 100% 30%,
+      calc(100% - 9px) 41%, calc(100% - 1px) 52%, calc(100% - 14px) 63%, calc(100% - 4px) 74%,
+      calc(100% - 11px) 86%, 100% 94%, calc(100% - 7px) 100%, 0 100%);
+    content: "";
+  }
+
+  /* Stock title: drawn marker lettering. The h1 keeps its text, moved out of view inside the box. */
+  & .vd-title.vd-zine-nameplate {
+    width: calc(clamp(224px, 31cqi, 344px) * var(--vd-text-scale));
+    max-width: 100%;
+    aspect-ratio: 392 / 96;
+    overflow: hidden;
+    color: transparent;
+    background: url("./textures/cut-and-paste-zine/nameplate.svg?inline") center / 100% 100% no-repeat;
+    font-size: 16px;
+    line-height: 1;
+    white-space: nowrap;
+    text-indent: 110%;
+    transform: rotate(-1.6deg);
+  }
+  /* Any other title: live condensed capitals on a pasted strip over the same block. */
+  & .vd-title:not(.vd-zine-nameplate) {
+    width: fit-content;
+    max-width: calc(100% - 6px);
+    margin-left: 4px;
+    padding: .08em .26em .02em .18em;
+    background: var(--zine-scrap);
+    box-shadow: 1.5px 1.8px 0 var(--zine-shadow);
+    font: 400 calc(clamp(36px, 5.2cqi, 62px) * var(--vd-text-scale)) / .98 var(--vd-font-masthead, var(--vd-font-display));
+    letter-spacing: .015em;
+    text-align: left;
+    text-transform: uppercase;
+    transform: rotate(-1.4deg);
+  }
+
+  /* Tabs: one typed line between lopsided rules, each section cut from a different source. */
+  & .vd-tabs {
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px 24px;
+    margin: 0 0 4px;
+    padding: 11px 8px 10px;
+    border: 0;
+    background: url("./textures/cut-and-paste-zine/frame.svg?inline") 0 0 / 100% 100% no-repeat;
+  }
+  & .vd-tab {
+    min-height: 30px;
+    padding: 5px 8px 4px;
+    color: var(--vd-ink);
+    font: 700 calc(14px * var(--vd-text-scale)) / 1.1 var(--vd-font-body);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  & .vd-tab:hover { text-decoration: underline 2px; text-underline-offset: 3px; }
+  & .vd-tabs > .vd-tab:nth-child(4n+1) {
+    background: var(--zine-scrap);
+    box-shadow: 1.2px 1.4px 0 var(--zine-shadow);
+    transform: rotate(-1.8deg);
+  }
+  & .vd-tabs > .vd-tab:nth-child(4n+2) {
+    padding: 4px 12px 2px;
+    color: var(--zine-scrap);
+    font: 400 calc(21px * var(--vd-text-scale)) / 1 var(--vd-font-masthead, var(--vd-font-display));
+    letter-spacing: .03em;
+    transform: translateY(2px) rotate(2.4deg);
+  }
+  & .vd-tabs > .vd-tab:nth-child(4n+2)::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--zine-toner) var(--zine-dropout);
+    clip-path: polygon(0 10%, 100% 0, 96% 100%, 3% 90%);
+    content: "";
+  }
+  & .vd-tabs > .vd-tab:nth-child(4n+3) {
+    padding-inline: 4px;
+    font: 700 calc(17px * var(--vd-text-scale)) / 1 var(--vd-font-display);
+    letter-spacing: -.035em;
+    text-transform: lowercase;
+    transform: translateY(-3px) rotate(-3.5deg);
+  }
+  & .vd-tabs > .vd-tab:nth-child(4n+4) {
+    background: var(--zine-newsprint);
+    box-shadow: 1.2px 1.4px 0 var(--zine-shadow);
+    font-weight: 400;
+    letter-spacing: .24em;
+    transform: translateY(3px) rotate(1.3deg);
+  }
+  /* The browser rings the current section in felt tip. Export stays neutral for the game. */
+  &[data-mode="reader"] .vd-tab[aria-selected="true"]::after {
+    inset: -8px -11px -7px;
+    height: auto;
+    background: url("./textures/cut-and-paste-zine/tab-loop.svg?inline") center / 100% 100% no-repeat;
+  }
+
+  & :is(a, button, [tabindex]):focus-visible { outline: 2px dashed var(--vd-ink); outline-offset: 3px; }
+
+  & .vd-page { padding-top: 16px; padding-bottom: 28px; }
+
+  /* Stories: no card frames. Spacing, rules and the pasted strips group them. */
+  & .vd-storylist[data-layout] > .vd-story {
+    position: relative;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  & .vd-story-content { position: relative; }
+  & .vd-story-content:where(:has(> .vd-headline > .vd-story-topic[data-topic])) {
+    padding-top: calc(30px * var(--vd-text-scale));
+  }
+
+  /* Each headline line is its own cut strip; the faint edge is the copy shadow. */
+  & .vd-storylist[data-layout] .vd-headline {
     display: inline;
-    padding: 0 .14em .035em;
-    background: var(--vd-ink);
-    color: var(--vd-paper);
+    margin: 0;
+    padding: .05em .2em .02em .14em;
+    color: var(--vd-ink);
+    background: var(--zine-scrap);
+    box-shadow: 1.2px 1.3px 0 var(--zine-shadow), -.6px -.6px 0 rgb(19 18 16 / 18%);
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
-    font-weight: 800;
-    line-height: 1.32;
-    letter-spacing: -.045em;
-    text-transform: uppercase;
-    overflow-wrap: anywhere;
+    font: 700 calc(clamp(24px, 2.7cqi, 31px) * var(--vd-text-scale)) / 1.3 var(--vd-font-display);
+    letter-spacing: -.035em;
+    text-align: left;
+    text-transform: none;
+    -webkit-text-stroke: .02em currentColor;
   }
-  & .vd-story--lead .vd-headline a { color: inherit; }
-  & .vd-storylist[data-layout] .vd-story--lead .vd-headline + * { margin-top: 14px; }
-  & .vd-storylist[data-layout] .vd-story--lead :is(.vd-deck, .vd-byline) {
+  & .vd-storylist[data-layout] .vd-headline a { color: inherit; }
+
+  /* Four cuts of brief headline, by position among the page's briefs. */
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief) .vd-headline {
+    background: var(--zine-bright);
+    font: 400 calc(clamp(32px, 3.6cqi, 42px) * var(--vd-text-scale)) / 1.12 var(--vd-font-masthead, var(--vd-font-display));
+    letter-spacing: .015em;
+    text-transform: uppercase;
+    -webkit-text-stroke: 0;
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) .vd-headline {
+    background: var(--zine-newsprint);
+    font: 400 calc(clamp(24px, 2.65cqi, 30px) * var(--vd-text-scale)) / 1.26 var(--vd-font-display);
+    letter-spacing: -.02em;
+    -webkit-text-stroke: 0;
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) .vd-headline {
+    padding: .12em .32em .08em .24em;
+    color: var(--zine-scrap);
+    background: var(--zine-toner);
+    box-shadow: none;
+    font: 700 calc(clamp(19px, 2.15cqi, 25px) * var(--vd-text-scale)) / 1.46 var(--vd-font-display);
+    letter-spacing: .005em;
+    text-transform: uppercase;
+    -webkit-text-stroke: 0;
+  }
+
+  /* Lead headlines: condensed capitals for an ordinary lead, dense grotesque for analysis. */
+  & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+    font: 400 calc(clamp(40px, 6cqi, 74px) * var(--vd-text-scale)) / 1.08 var(--vd-font-masthead, var(--vd-font-display));
+    letter-spacing: .012em;
+    text-transform: uppercase;
+    -webkit-text-stroke: 0;
+  }
+  & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-headline {
+    padding: .04em .16em 0 .1em;
+    font: 700 calc(clamp(28px, 4.7cqi, 54px) * var(--vd-text-scale)) / 1.17 var(--vd-font-display);
+    letter-spacing: -.045em;
+    -webkit-text-stroke: .028em currentColor;
+  }
+  /* Breaking: white capitals reversed out of a cut toner block that runs off the right edge. */
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
+    position: relative;
+    display: block;
+    margin: 0 calc(-1 * (var(--vd-paper-padding) + var(--vd-scrollbar-gutter))) 0 -8px;
+    padding: 12px calc(var(--vd-paper-padding) + var(--vd-scrollbar-gutter)) 8px 18px;
+    color: var(--zine-scrap);
+    background: var(--zine-toner) var(--zine-dropout);
+    box-shadow: none;
+    font: 400 calc(clamp(52px, 10.6cqi, 120px) * var(--vd-text-scale)) / .9 var(--vd-font-masthead, var(--vd-font-display));
+    text-wrap: balance;
+    clip-path: polygon(0 7%, 100% 0, 100% 100%, 1.1% 95%);
+  }
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline:has(> .vd-story-topic[data-topic]) {
+    padding-top: calc(22px + 28px * var(--vd-text-scale));
+  }
+  & .vd-storylist[data-layout="breaking"] > .vd-story--lead > .vd-story-content { padding-top: 0; }
+
+  /* Category labels: the story's real tag, set in a different cut for each brief position. */
+  & .vd-story-topic { display: none; }
+  & .vd-story-topic[data-topic] {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: -3px;
+    display: block;
+    padding: 5px 9px 4px 8px;
+    color: var(--zine-scrap);
+    background: var(--zine-toner);
+    font: 700 calc(12.5px * var(--vd-text-scale)) / 1 var(--vd-font-body);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    -webkit-text-stroke: 0;
+    clip-path: polygon(0 10%, 5% 0, 50% 7%, 96% 0, 100% 14%, 97% 100%, 52% 92%, 3% 100%);
+    transform: rotate(-2.5deg);
+    transform-origin: 0 100%;
+  }
+  & .vd-story-topic[data-topic]::before { content: attr(aria-label); }
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-story-topic[data-topic] {
+    top: 20px;
+    left: 18px;
+    color: var(--vd-ink);
+    background: var(--zine-scrap);
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief) .vd-story-topic[data-topic] {
+    top: -2px;
+    left: 0;
+    padding: 0;
+    color: var(--zine-scrap);
+    background: none;
+    font: 700 calc(21px * var(--vd-text-scale)) / 1 var(--vd-font-display);
+    letter-spacing: -.035em;
+    text-transform: lowercase;
+    -webkit-text-stroke: 1.1px var(--vd-ink);
+    text-shadow: 2px 2px 0 var(--vd-ink);
+    clip-path: none;
+    transform: rotate(3deg);
+    transform-origin: 0 0;
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) .vd-story-topic[data-topic] {
+    left: 0;
+    padding: 0 2px 2px 0;
+    border-bottom: 3px solid var(--vd-ink);
+    color: var(--vd-ink);
+    background: none;
+    font: 400 calc(22px * var(--vd-text-scale)) / 1 var(--vd-font-masthead, var(--vd-font-display));
+    letter-spacing: .07em;
+    clip-path: none;
+    transform: rotate(-1deg);
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) .vd-story-topic[data-topic] {
+    left: 0;
+    padding: 0 14px 3px 0;
+    border-bottom: 2px solid var(--vd-ink);
+    color: var(--vd-ink);
+    background: none;
+    font: 400 calc(12.5px * var(--vd-text-scale)) / 1 var(--vd-font-display);
+    letter-spacing: .3em;
+    clip-path: none;
+    transform: rotate(1.5deg);
+  }
+  /* A drawn arrowhead finishes the fourth label's underline. */
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) .vd-story-topic[data-topic]::after {
+    position: absolute;
+    right: -2px;
+    bottom: -6px;
+    width: 9px;
+    height: 10px;
+    background: var(--vd-ink);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    content: "";
+  }
+
+  /* Deck, byline and typed copy. */
+  & .vd-storylist[data-layout] .vd-story :is(.vd-deck, .vd-byline) {
+    margin: 0 0 12px;
     padding: 0;
     border: 0;
     text-align: left;
+    opacity: 1;
   }
-  & .vd-story--brief .vd-headline { font-weight: 800; letter-spacing: -.04em; }
-  & .vd-storylist[data-layout] .vd-story--brief { border-top: 2px dotted var(--vd-ink); }
-  & .vd-number { padding-inline: .1em; color: var(--vd-ink); background: var(--paste-highlight); }
-  & .vd-evidence { border: 2px dotted var(--vd-ink); padding: clamp(8px, 1.3cqi, 18px); }
-  & .vd-evidence caption strong { padding-inline: .2em; color: var(--vd-paper); background: var(--vd-ink); }
+  & .vd-storylist[data-layout] .vd-story .vd-deck {
+    font: 700 calc(clamp(16px, 1.75cqi, 19px) * var(--vd-text-scale)) / 1.4 var(--vd-font-body);
+  }
+  & .vd-storylist[data-layout] .vd-story .vd-byline {
+    font: 400 calc(13px * var(--vd-text-scale)) / 1.3 var(--vd-font-body);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  & .vd-storylist[data-layout] .vd-story-content > .vd-headline + * { margin-top: 14px; }
+  & .vd-storylist[data-layout="breaking"] .vd-story-content > .vd-headline + * { margin-top: 16px; }
+
+  & .vd-prose {
+    font: 400 calc(16px * var(--vd-text-scale)) / 1.52 var(--vd-font-body);
+    text-shadow: 0 0 .45px rgb(19 18 16 / 55%);
+  }
+  & .vd-story--lead .vd-story-content > :is(.vd-prose, .vd-deck, .vd-byline),
+  & .vd-story--lead .vd-column-main > .vd-prose { max-width: 66ch; }
+  & :is(.vd-prose, .vd-deck, .vd-byline, .vd-evidence, .vd-motto) a,
+  & .vd-text-link,
+  & .vd-number { color: inherit; }
+  & :is(.vd-prose, .vd-deck) a, & .vd-text-link { text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  & .vd-number { font-weight: 700; font-variant-numeric: normal; }
+
+  & .vd-story-footer {
+    gap: 4px 14px;
+    margin-top: 10px;
+    font-size: calc(15px * var(--vd-text-scale));
+  }
+  & .vd-prose + .vd-story-footer:not(:has(.vd-text-link)) { margin-top: 4px; }
+  & .vd-story-links { flex: 1 1 auto; }
+  & .vd-text-link { font: 400 calc(14px * var(--vd-text-scale)) / 1.3 var(--vd-font-body); }
+
+  /* Keep the game slot and enlarge the same mark slightly for the browser. */
+  & .vd-votes { gap: 2px; margin-inline-start: auto; }
+  & .vd-vote {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: var(--vd-vote-background);
+  }
+  & .vd-vote[aria-pressed="true"] {
+    border-color: transparent;
+    background-color: var(--vd-vote-background);
+  }
+  & .vd-vote:focus-visible { outline-offset: -1px; }
+  &[data-mode="reader"] .vd-vote-icon { width: 26px; height: 26px; }
+  &[data-mode="reader"] .vd-vote:hover {
+    background-color: color-mix(in srgb, var(--vd-ink) 8%, var(--vd-vote-background));
+  }
+
+  /* A heavy pasted rule under a lead, cut short of the right edge. */
+  & .vd-storylist[data-layout] > .vd-story--lead { padding-bottom: 30px; }
+  & .vd-storylist[data-layout] > .vd-story--lead:not(:last-child)::after {
+    position: absolute;
+    right: 21%;
+    bottom: 8px;
+    left: -6px;
+    height: 6px;
+    background: var(--zine-rule-heavy) 0 0 / 100% 100% no-repeat;
+    content: "";
+  }
+  /* Hand-ruled column line beside every second brief; a heavy rule over every third. */
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief)::before {
+    position: absolute;
+    top: 2px;
+    bottom: 22px;
+    left: 8px;
+    width: 6px;
+    background: var(--zine-rule-vertical) 0 0 / 100% 100% no-repeat;
+    content: "";
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief)::before {
+    position: absolute;
+    top: 8px;
+    right: 16%;
+    left: 0;
+    height: 5px;
+    background: var(--zine-rule-heavy) 0 0 / 100% 100% no-repeat;
+    content: "";
+  }
+
+  /* Analysis evidence: a separate newsprint clipping. Only its paper tilts; the table stays upright. */
+  & .vd-analysis-columns { gap: clamp(20px, 3cqi, 38px); }
+  & .vd-evidence {
+    position: relative;
+    isolation: isolate;
+    align-self: start;
+    margin: 2px 6px 6px 0;
+    padding: 16px 20px 14px;
+    border: 0;
+    font-family: var(--vd-font-display);
+  }
+  & .vd-evidence::before,
+  & .vd-evidence::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    clip-path: polygon(0 1.4%, 99.2% 0, 100% 98.8%, .6% 100%);
+    transform: rotate(.8deg);
+    content: "";
+  }
+  & .vd-evidence::before { background: rgb(19 18 16 / 55%); translate: 1.6px 1.9px; }
+  & .vd-evidence::after { background: var(--zine-clipping); }
+  & .vd-evidence caption {
+    margin-bottom: 8px;
+    font-size: calc(14.5px * var(--vd-text-scale));
+    line-height: 1.35;
+  }
+  & .vd-evidence caption strong {
+    margin-bottom: 5px;
+    padding-bottom: 5px;
+    border-bottom: 3px solid var(--vd-ink);
+    font: 700 calc(23px * var(--vd-text-scale)) / 1.08 var(--vd-font-display);
+    letter-spacing: -.02em;
+  }
+  & .vd-evidence th, & .vd-evidence td { padding: 6px 0; border-bottom: 1px solid var(--vd-ink); }
+  & .vd-evidence thead th {
+    border-bottom-width: 1.5px;
+    font: 700 calc(11.5px * var(--vd-text-scale)) / 1.2 var(--vd-font-display);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  & .vd-evidence tbody th { font: 400 calc(15.5px * var(--vd-text-scale)) / 1.3 var(--vd-font-display); }
+  & .vd-evidence td {
+    font: 400 calc(32px * var(--vd-text-scale)) / 1 var(--vd-font-masthead, var(--vd-font-display));
+    font-variant-numeric: normal;
+  }
+  & .vd-evidence .vd-missing td { font: 400 calc(14px * var(--vd-text-scale)) / 1.4 var(--vd-font-body); }
+  & .vd-evidence-note {
+    margin-top: 8px;
+    font: 400 calc(13px * var(--vd-text-scale)) / 1.45 var(--vd-font-body);
+  }
+
+  /* Story art is reduced to toner on the stock with the same copy shadow as the strips. */
+  & .vd-story-art {
+    margin: 14px 0;
+    background-color: var(--vd-paper);
+    box-shadow: 1.4px 1.6px 0 var(--zine-shadow);
+    isolation: isolate;
+  }
+  & .vd-story-art img { mix-blend-mode: luminosity; }
+  & .vd-story-art figcaption {
+    padding: 5px 6px 4px;
+    font: 400 calc(13px * var(--vd-text-scale)) / 1.35 var(--vd-font-body);
+  }
+
+  /* Foot: a dashed cut line instead of a printed rule. */
+  & .vd-motto {
+    color: var(--vd-ink);
+    font: 400 calc(15px * var(--vd-text-scale)) / 1.4 var(--vd-font-body);
+    text-align: left;
+  }
+  & .vd-end-rule { justify-content: flex-start; margin-top: 30px; }
+  & .vd-end-rule::before {
+    flex: 0 1 52%;
+    height: 0;
+    border-top: 1.5px dashed var(--vd-ink);
+    background: none;
+  }
+  & .vd-end-rule::after { display: none; }
+
+  @container newspaper (width > 760px) {
+    & .vd-header { grid-template-columns: fit-content(62%) minmax(0, 1fr); }
+    & .vd-tabs { margin-bottom: 8px; }
+    & .vd-analysis-columns { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+
+    & .vd-storylist[data-layout] {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 0;
+      align-items: start;
+    }
+    & .vd-storylist[data-layout] > .vd-story--lead { grid-column: 1 / -1; }
+
+    /* Front without a lead: wide and narrow, then an indented strip beside a lower, wider cut. */
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+1 of .vd-story--brief) {
+      grid-column: 1 / 8;
+      padding: 4px 34px 30px 0;
+    }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief) {
+      grid-column: 8 / -1;
+      margin-top: 30px;
+      padding: 0 0 30px 30px;
+    }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) {
+      grid-column: 1 / 6;
+      padding: 26px 28px 26px 0;
+    }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) {
+      grid-column: 6 / -1;
+      margin-top: 44px;
+      padding: 0 0 26px 32px;
+    }
+
+    /* After a lead: narrow then wide, then a wide cut indented past an empty column beside a lower narrow one. */
+    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(4n+1 of .vd-story--brief) {
+      grid-column: 1 / 6;
+      padding: 6px 30px 30px 0;
+    }
+    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(4n+2 of .vd-story--brief) {
+      grid-column: 6 / -1;
+      margin-top: 22px;
+    }
+    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) {
+      grid-column: 1 / 8;
+      padding-right: 32px;
+    }
+    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) {
+      grid-column: 8 / -1;
+      margin-top: 52px;
+      padding-left: 26px;
+    }
+
+    /* A brief with no partner widens rather than leaving a hole. */
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(1 of .vd-story--brief):nth-last-child(1 of .vd-story--brief),
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief):nth-last-child(1 of .vd-story--brief) {
+      grid-column: 1 / 10;
+    }
+
+    /* The third brief's category runs up a narrow strip beside its copy, as on a packed gig page. */
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) > .vd-story-content {
+      min-height: calc(168px * var(--vd-text-scale));
+      padding: 0 0 0 calc(46px * var(--vd-text-scale));
+    }
+    & .vd-storylist[data-layout]:has(> .vd-story--lead) > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) > .vd-story-content {
+      padding-left: max(calc(46px * var(--vd-text-scale)), calc(100% / 7));
+    }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) .vd-story-topic[data-topic] {
+      top: 2px;
+      padding: 0 0 0 4px;
+      border-bottom: 0;
+      border-left: 3px solid var(--vd-ink);
+      font-size: calc(24px * var(--vd-text-scale));
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      transform-origin: 50% 50%;
+    }
+  }
+
+  @container newspaper (width <= 760px) {
+    & .vd-header { gap: 8px; padding-top: 6px; }
+    & .vd-tabs { gap: 6px 20px; padding: 9px 4px 8px 6px; }
+    & .vd-storylist[data-layout] > .vd-story + .vd-story { margin-top: 30px; }
+    & .vd-storylist[data-layout] > .vd-story--lead { padding-bottom: 24px; }
+
+    /* Stacked briefs still start in different places: a ruled indent, a heavy rule, a narrower last cut. */
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief) { padding-left: 16px; }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+2 of .vd-story--brief)::before {
+      top: 0;
+      bottom: 4px;
+      left: 0;
+    }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief) { padding-top: 20px; }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+3 of .vd-story--brief)::before { top: 0; right: 14%; }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n+4 of .vd-story--brief) { margin-left: 18px; }
+
+    & .vd-prose { font-size: calc(15.5px * var(--vd-text-scale)); line-height: 1.5; }
+    & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
+      margin-left: -6px;
+      padding-left: 12px;
+    }
+    & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-story-topic[data-topic] { left: 12px; }
+    & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-headline {
+      font-size: calc(clamp(26px, 7.6cqi, 40px) * var(--vd-text-scale));
+    }
+    & .vd-evidence { margin-top: 8px; }
+    & .vd-evidence::before, & .vd-evidence::after { transform: rotate(.4deg); }
+    & .vd-evidence td { font-size: calc(28px * var(--vd-text-scale)); }
+  }
 }

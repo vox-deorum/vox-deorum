@@ -1,7 +1,7 @@
 [
   {
     "id": "cut-and-paste-zine",
-    "version": "1",
+    "version": "2",
     "label": "Cut-and-Paste Zine",
     "title": "The Paste-Up",
     "when": "['Atomic', 'Information'].includes(self.era?.replace(' Era', ''))",
@@ -18,13 +18,15 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f8f6ee",
-        "inkColor": "#25231e",
-        "accentColor": "#d9e58b",
-        "bodyFontAssetId": "font-inter-400",
-        "headingFontAssetId": "font-inter-800"
+        "paperColor": "#ebe7dc",
+        "inkColor": "#131210",
+        "accentColor": "#131210",
+        "bodyFontAssetId": "font-courier-prime-400",
+        "headingFontAssetId": "font-heros-700",
+        "mastheadFontAssetId": "font-league-gothic-400"
       }
     },
+    "rendering": { "headlineTopicMark": true },
     "layouts": [
       { "id": "clippings", "variant": "ordinary", "weight": { "base": 12 } },
       { "id": "cover-story", "variant": "breaking", "weight": { "base": 8 } },

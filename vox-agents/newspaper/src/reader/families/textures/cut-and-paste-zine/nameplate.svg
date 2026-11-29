@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 392 96">
+  <!-- Stock nameplate for The Paste-Up: original marker lettering on a torn strip with a copier shadow.
+       THE runs up the left side; PASTE-UP is one line of blunt capitals. The live h1 text stays in the page. -->
+  <defs>
+    <filter id="marker" x="-4%" y="-8%" width="108%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="2" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <path id="strip" d="M2.3 8.3 L23.3 3.7 L42.7 6.4 L66 1.8 L93 5.5 L120 1.4 L147.4 4.6 L178.5 .5 L205.6 4.1 L236.7 .9 L263.8 5.1 L294.9 1.8 L322 5.5 L349.2 1.4 L372.5 3.7 L388 .9 L382.6 27.6 L388 53.4 L383.3 89.2 L357 86.5 L329.8 91.1 L298.8 87.9 L271.6 91.5 L240.6 87.4 L209.5 90.6 L178.5 86.9 L147.4 91.1 L116.4 87.9 L85.4 91.5 L58.2 87.4 L31 90.6 L7.8 87.4 L0 64.4 L4.7 36.8 Z"/>
+    <path id="gP" d="M5 61 L6.5 3 M6 4 C27 -1 37 9 34 20 C31 31 18 33 7 31"/>
+    <path id="gA" d="M2 61 C7 41 12 20 18.5 1.5 C25 21 30 40 35 60 M9.5 39 C17 37.5 23 37 29.5 37.5"/>
+    <path id="gS" d="M33 9 C28 1 9 -1 6 11 C3 23 32 25 34 41 C36 57 15 63 3 53"/>
+    <path id="gT" d="M1 4.5 C13 3 25 2.5 37 3 M19.5 3.5 L18.5 61"/>
+    <path id="gE" d="M31 3 L6 2.5 L5 59.5 L33 60.5 M6 30.5 L26 29"/>
+    <path id="gH" d="M4 1 L3 61 M29 2 L29.5 60 M3.5 31 L29 30"/>
+    <path id="gD" d="M2 35 L19 33.5"/>
+    <path id="gU" d="M5 1 L4 41 C4 62 33 63 33 41 L34 2"/>
+  </defs>
+  <use href="#strip" transform="translate(1.6 1.9)" fill="#131210" fill-opacity=".62"/>
+  <use href="#strip" fill="#f7f5ef"/>
+  <g transform="translate(12 12)" filter="url(#marker)" fill="none" stroke="#131210" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke-width="11" transform="translate(5 64) rotate(-90) scale(.36)">
+      <use href="#gT"/>
+      <use href="#gH" transform="translate(45 0)"/>
+      <use href="#gE" transform="translate(80 0)"/>
+    </g>
+    <g stroke-width="8">
+      <use href="#gP" transform="translate(36 4) rotate(-1.5)"/>
+      <use href="#gA" transform="translate(81 3) rotate(1)"/>
+      <use href="#gS" transform="translate(125 5) rotate(-2)"/>
+      <use href="#gT" transform="translate(167 2) rotate(1.5)"/>
+      <use href="#gE" transform="translate(212 4) rotate(-1)"/>
+      <use href="#gD" transform="translate(253 4)"/>
+      <use href="#gU" transform="translate(280 3) rotate(1)"/>
+      <use href="#gP" transform="translate(325 5) rotate(-2)"/>
+    </g>
+  </g>
+</svg>

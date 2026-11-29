@@ -5,7 +5,7 @@
  * for interaction maps, while each capture plan records the document origin of
  * its region so the Node worker can take screenshots without guessing offsets.
  */
-import { newspaperVoteIconAssets } from "../../../src/newspaper/renderer/assets.js";
+import { getNewspaperVoteIconPair } from "../../../src/newspaper/renderer/assets.js";
 import type { CapturePlan, CaptureStrip } from "../../../src/newspaper/renderer/bridge.js";
 import type {
   ActionGeometry,
@@ -159,7 +159,7 @@ export function collectVoteSlots(
     if (!itemId || (value !== "up" && value !== "down")) continue;
     const rects = collectElementRects(element, regionRect);
     if (rects.length === 0) continue;
-    const icons = newspaperVoteIconAssets[designId][value];
+    const icons = getNewspaperVoteIconPair(designId, value, element.dataset.vdVoteStyle);
     slots.push({
       itemId,
       value,

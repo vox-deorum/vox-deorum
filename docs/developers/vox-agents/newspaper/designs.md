@@ -28,10 +28,10 @@ For a layout review, capture at 360, 1000, and 1200 pixels in separate folders. 
 
 ### Redesign an existing template
 
-1. **Pair the baseline with historical references.** Give GPT-6-Luna the design ID, the ordinary edition screenshot, and the source under [Families and designs](#families-and-designs). Ask it to download authentic examples beside the screenshot and verify that each image opens. For a set of three, look for different clues: the material close up, the way an open artifact groups entries, and how its makers used pigment or ornament. Record each source URL, credit, license, and what to look for.
-2. **Ask Claude Code Opus for each study and revision.** Give it the baseline, the reference images, and one output path. Ask it to compare how the originals arrange text, where they use local lettering and ornament, and what makes the surface look printed or worn. Let it choose the composition. Use one offline HTML file with inline styles and artwork. Keep the ordinary edition's copy and controls for comparison. Pair whole stories on wide paper and stack them in order at 360 px. Include an icon swatch only if the format calls for headline marks. See the [example study brief](#example-study-brief).
+1. **Pair the baseline with real examples.** Give GPT-6-Luna the design ID, the ordinary edition screenshot, and the source under [Families and designs](#families-and-designs). Ask it to download authentic examples beside the screenshot and verify that each image opens. Find three references with distinct cues, such as a close view of the material, the way an intact example groups entries, and the way it uses color or controls. Record each source URL, credit, license, and what to look for.
+2. **Ask Claude Code Opus for each study and revision.** Give it the baseline, the reference images, and one output path. Ask it to compare the original lettering, page structure, and surface. Let it choose the composition. Use one offline HTML file with inline styles and artwork. Keep the ordinary edition's copy and controls for comparison. Pair whole stories on wide paper where the format calls for it, and stack them in order at 360 px. Include an icon swatch only if the format calls for headline marks. See the [example study brief](#example-study-brief).
 3. **Open the study at wide and narrow widths.** Check whether the historical cues come through, the first story starts near the top, and the text and controls read clearly. Check a text-only issue even if the study includes sample engravings or illustrations. Share the HTML for feedback before changing the template. Whenever you share a study or an updated design, include direct links to its historical references.
-4. **Have Codex port the approved study and compare the screenshots.** Reuse the reader's existing structure and controls where possible. Capture the ordinary, breaking, and analysis layouts before and after the change at 1200 px for game width and 360 px for narrow reading. Use separate output folders. If the shared sample stories pull the design out of period, also look at an issue with period copy and a civilization masthead.
+4. **Port the approved study and compare the screenshots.** Use Opus for the port when feedback calls for a new composition. Codex checks the result in the real reader. Reuse its structure and controls where possible. Capture ordinary, breaking, and analysis at 1200 px for game width and 360 px for narrow reading. If the shared sample stories pull the design out of period, also look at an issue with period copy and a civilization masthead.
 5. **Record the direction and why it works.** Add historical sources, decisions, and proposed changes to [Design decisions](#design-decisions). Put lessons that apply across templates in [Design guidelines](#design-guidelines). Leave local studies, screenshots, and generated files out of the guide.
 
 For a parallel batch, give each study its own template and screenshot folder. Start the next reference and study while Codex ports the previous one. Keep edits to a template's styles and assets where possible, and review a shared renderer change separately if several designs need it.
@@ -59,9 +59,11 @@ Stay within the assigned paths and task. Preserve unrelated edits. Do not change
 
 **Ornament.** Start with how the artifact groups writing, pictures, and divisions. Give the features that identify it enough room in parts of the page every issue renders, such as the masthead, tabs, side margins, rules, and the foot. When tightening a design, trim blank space and repeated decoration first. Keep a distinctive feature such as the broadsheet's waterfront engraving even if a plain title would take less height. Preview the issue without story illustrations so missing art cannot take the design with it. Then hide the English temporarily and check whether the remaining composition still suggests that particular artifact at wide and narrow widths.
 
-**Material and layout.** Look for variation in the originals and give it a place in the design. Unequal margins, gaps in a rule, a shift between pigment and its outline, and changes in the paper tone come from materials and printing. Apply the cues the source shows, at the scale it uses them. When the originals use open space, use spacing and small labels to group content. Draw rules only where they help the reader find a section or follow a table. Keep the reading order predictable and the paper quiet behind the news.
+**Material and layout.** Look for variation in the originals and give it a place in the design. Unequal margins, gaps in a rule, a shift between pigment and its outline, and changes in the paper tone come from materials and printing. Apply the cues the source shows, at the scale it uses them. On a handmade sheet, vary the width and starting point of whole pieces. A uniform row of tilted boxes still reads as a grid. Short labels can take more expressive lettering than long passages. Draw rules where they help the reader find a section or follow a table, and keep the reading order predictable.
 
-**Controls.** Make tabs and vote marks look like part of the artifact. On bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. On block printed paper, keep small shifts in the ink inside the outline so the edge stays clear. Leave room to click around the marks. Underline links in the body or border ink. Keep red for printed marks and other accents, since a red underline can look like a correction.
+**Old screens.** Study a photograph of the display switched on. A dark panel and green type on their own still read as an ordinary web page. Show the depth of the bezel, light falling off near the edges of the glass, and the way phosphor lights the letters. Put the strongest reflections near the edges so the text stays sharp. The housing and display should read as parts of the same object even with a text-only issue.
+
+**Controls.** Make tabs and vote marks look like part of the artifact. On bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. On block printed paper, keep small shifts in the ink inside the outline so the edge stays clear. For a screen, distinguish its physical controls from the type and rules on the glass. Leave room to click around the marks. Underline links in the body or border ink. Keep red for printed marks and other accents, since a red underline can look like a correction.
 
 **News type icons.** Use headline marks when they fit the source's visual language. Leave them out of formats that distinguish reports through type and rules alone, such as the Steam-Press Broadsheet. If the design calls for marks, draw a separate SVG for each category, with silhouettes that stay distinct at reading size. Add `headlineTopicMark: true` to the design's `rendering` block. The reader chooses the first matching tag in this order: military, congress, science, religion, culture, trade, economy, cities, domestic, international, politics. The older `foreign` tag counts as international. Check mixed and untagged stories and give each mark an accessible label.
 
@@ -73,10 +75,10 @@ Some designs change the markup the shared reader builds for stories and the mast
 
 | Option | What it does | Stock designs |
 | --- | --- | --- |
-| `headlineTopicMark: true` | Puts a topic icon before each headline, chosen from the story tags. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account |
+| `headlineTopicMark: true` | Adds a category mark chosen from the story tags. The design can show an icon or print the category name. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account, Cut-and-Paste Zine |
 | `storyTurn` | Chooses where the observation turn appears: a dated field at the top of the story (`date-box`), a margin docket (`docket`), before the headline (`before-headline`), at the start of the story (`before-entry`), or after the headline (`after-headline`). | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Teletext Screen |
 | `registerEntries` | Splits a story into a heading cell and an account cell; `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | Quayside Ledger (ordinary pages) |
-| `briefHeadingCell: true` | Wraps a brief's headline block in its own cell. | Teletext Screen |
+| `briefHeadingCell: true` | Groups a brief's headline and observation turn with its printed address. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence before its text. | Pictogram Bulletin |
 | `evidenceMarks: "crates"` | Shows comparable lead percentages as equal units of ten, with partial units, exact values, and a key. | Pictogram Bulletin |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
@@ -130,10 +132,10 @@ A renderer family supplies the shared structure. A design can give it a distinct
 | Glossy Photo Weekly (`glossy-photo-weekly`) | `folio` | Red nameplate and condensed headlines after the [first issue of *LIFE*](https://www.life.com/history/lifes-first-ever-cover-story-building-the-fort-peck-dam-1936/). A photograph can anchor four briefs. Text-only editions use the full grid. |
 | Asymmetric Grid (`asymmetric-grid`) | `folio` | [*Neue Grafik*](https://www.lars-mueller-publishers.com/neue-grafiknew-graphic-designgraphisme-actuel-1958-1965): numbered reports in uneven stacks, with a contents column on wide paper. |
 | Darkroom Contact Sheet (`darkroom-contact-sheet`) | `folio` | Silver prints on charcoal film strips with numbered edges and one grease pencil outline. Analysis evidence gets its own print. See [Darkroom Contact Sheet](#darkroom-contact-sheet). |
-| Cut-and-Paste Zine (`cut-and-paste-zine`) | `folio` | Briefs pair on wide pages and a lead spans both columns. See [Cut-and-Paste Zine](#cut-and-paste-zine) for the photocopied fanzine references. |
-| Teletext Screen (`teletext-screen`) | `folio` | Broadcast headline strip and index of briefs. [BBC’s Ceefax screens](https://downloads.bbc.co.uk/rd/pubs/archive/pdffiles/engineering/bbc_engineering_111.pdf#page=8): colored tabs, fixed-width type, and a red breaking strip. |
-| Mission Console (`mission-console`) | `folio` | Framed readouts on a dark field. [Apollo Mission Control](https://www.nasa.gov/johnson/history/apollo-mcc-restoration/) consoles, ISS laptop displays, and glass cockpit panels, with an amber strip for caution alerts. |
-| Endless Scroll (`endless-scroll`) | `feed` | Full-width timeline. Social timelines such as [Bluesky](https://bsky.app): round avatars, bylines, and actions below a post. Wide posts can place photos or data beside the text. |
+| Cut-and-Paste Zine (`cut-and-paste-zine`) | `folio` | Briefs occupy uneven strips, with staggered starts and a few hand ruled dividers. See [Cut-and-Paste Zine](#cut-and-paste-zine). |
+| Teletext Screen (`teletext-screen`) | `folio` | Broadcast headline strip and index of briefs with colored tabs and fixed width type. See [Teletext Screen](#teletext-screen). |
+| Mission Console (`mission-console`) | `folio` | Mission Control readouts with an amber caution signal. See [Mission Console](#mission-console). |
+| Endless Scroll (`endless-scroll`) | `feed` | A contemporary news timeline. See [Endless Scroll](#endless-scroll). |
 
 ## Which design runs
 
@@ -395,8 +397,49 @@ Use the handmade pages in [Cornell University Library's fanzine exhibition](http
 | [*Anarchy in the UK*, no. 1, December 1976](https://www.sothebys.com/en/buy/auction/2022/the-sex-pistols-the-stolper-wilson-collection/jamie-reid-and-sophie-richmond-anarchy-in-the-uk) | Jamie Reid with Sophie Richmond and Vivienne Westwood, published by Glitterbest. Photographed by Sotheby’s. No reuse license stated. | Torn labels bridge adjacent pieces. News clippings, marker captions, and tilted black shapes carry the collage into the gutter. |
 | [*City Fun*, 6 November 1979](https://www.mdmarchive.co.uk/artefact/9433/Distractions-Fast-Cars-Slaughter-and-the-Dogs-Grass-Roots-Books-Fanzine-1979) | Grass Roots Books, contributed by Abigail to Manchester Digital Music Archive. The archive lists CC BY-NC-SA 4.0. | In a packed interior without photos, heavy cut titles and a narrow vertical strip of lettering break up straight typewritten columns. |
 
-- Paste a hand lettered nameplate over a torn toner block that runs into the spine. Use one staple, a soft copier shadow, and a felt tip mark on the current tab. Keep the stock near monochrome. Put most of the copier dropout in solid blacks so the typed copy stays clear.
-- Set the body in [Courier Prime](https://quoteunquoteapps.com/courierprime/) for the dark, even slab letters on the *City Fun* page. Vary the pasted headlines with wide heavy Heros, narrow League Gothic, and one flatter Schola scrap. Give breaking news a dark banner with reversed type. Let analysis evidence sit in its own newsprint clipping beside the report on wide paper and below it on phones. Keep links underlined in ink.
+- Paste a hand lettered nameplate over a torn toner block that runs into the spine. Add one staple and a soft copier shadow. Cut the section tabs from different kinds of type and ring the current tab in felt tip in the browser. Keep most of the copier dropout in solid blacks so the copy stays clear.
+- Stagger whole clippings and vary their widths and indents. Give each category label its own treatment by position, including an outlined word and a vertical strip. Set the upright body in [Courier Prime](https://quoteunquoteapps.com/courierprime/) with dark underlined links. Use Heros and League Gothic for pasted headlines and reverse the breaking headline out of toner. The analysis table sits on a tilted newsprint backing beside the report on wide paper and below it on phones.
+- Repeat three pairs of hand drawn vote marks in page order: circled plus and minus, arrows, and checked and crossed boxes. Fill the drawing when selected. Use the same artwork in the browser and game.
+
+### Teletext Screen
+
+Study Ceefax captures from the Teletext Museum for the type, few flat colors, and short lines of an actual text service. Use the captures as visual references.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [BBC1 page 100, 3 October 1983](https://teletext.mb21.co.uk/gallery/ceefax/evening/19831003/100.gif) | BBC Ceefax, captured by Mark Cook and [archived by the Teletext Museum](https://teletext.mb21.co.uk/gallery/ceefax/main1.shtml). | A blue band carries the yellow block name. Right aligned page numbers, dotted leaders, and short blue rules organize the compact index. |
+| [King's Cross fire report, 28 November 1987](https://teletext.mb21.co.uk/gallery/ceefax/ceefax-298s03-19871128.GIF) | BBC Ceefax, [Teletext Museum's In Vision archive](https://teletext.mb21.co.uk/gallery/ceefax/in-vision.shtml). | A thin blue signal line passes behind cyan and yellow block letters. The white opening and cyan paragraphs share one left edge above the bottom page links. |
+| [Freddie Mercury report, 25 November 1991](https://teletext.mb21.co.uk/gallery/ceefax/cx_merc2.gif) | BBC Ceefax, [Teletext Museum's 1991 gallery](https://teletext.mb21.co.uk/gallery/ceefax/main2.shtml). | A small cyan news mark sits beside the headline, leaving most of the frame to the story. A blue strip holds the related page numbers. |
+
+- Use [Ben Harris's Bedstead](https://bjh21.me.uk/bedstead/), based on the Mullard SAA5050 character generator, for selectable text. Draw a short mosaic nameplate and keep most type to white, cyan, or yellow on black. Use solid blue bands for divisions and links to numbered pages.
+- Give the ordinary edition an index with dotted leaders and right aligned addresses. The same numbers mark the stories below. A row jumps to the headline in the browser and opens the article in the game. On the breaking edition, put the lead first, with the directory beside it or below on phones. Set the analysis evidence like a teletext price table, with values aligned on the right and missing rows labeled in words. Let the reading rows reflow on narrow screens.
+
+### Mission Console
+
+Draw from Apollo and Shuttle ground control. Use these photographs for reference.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [Apollo 11 at touchdown, 20 July 1969](https://www.nasa.gov/image-detail/amf-s69-39601/) | NASA, S69-39601. | Tightly grouped switches and labels share a sloped surface. A control belongs to a bank, with blank space separating the banks. |
+| [Apollo 13 Mission Control, 16 April 1970](https://www.nasa.gov/image-detail/amf-s70-35368/) | NASA, S70-35368. | A few large plots and tables serve the room. The smaller console screens carry denser readouts. |
+| [Shuttle Mission Control panel](https://www.nasa.gov/wp-content/uploads/static/history/computers/p256.jpg) | NASA, S-80-26315, figure 8-2 in [*Computers in Spaceflight*](https://www.nasa.gov/wp-content/uploads/static/history/computers/Ch8-2.html). | A dark CRT displays aligned blocks of text. Recessed keys and separate annunciator banks sit on the lighter console around it. |
+| [Working DEC VT100](https://commons.wikimedia.org/wiki/File:DEC_VT100_(30280228885).jpg) | Wolfgang Stief, CC0. | The recessed hood shades the rounded glass. A broad reflection and dark corners show the shape of the tube even where there is no text. |
+
+- Set the masthead and section keys into a short painted rail. Use Heros for the engraved legends and show the real issue turn on digit drums. Use [IBM Plex Mono](https://github.com/IBM/plex) on the dark glass, with brighter green for headings, figures, and links. Keep the screws and handles on the frame and the copy on a quiet field.
+- Put ordinary briefs on one rounded screen, separated by thin rules. Give a breaking lead a square wall board and light one amber caution lamp. Set the analysis table beside the lead's prose on wide screens and below it on phones, with values aligned on the right and missing observations labeled in words.
+
+### Endless Scroll
+
+Use these contemporary timelines as visual references. Their screenshots show how a feed can mark identity, time, and actions without interrupting a post.
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [Bluesky Following feed](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/54/33/44/54334473-5955-3c02-0ef4-855bc2374078/ios_5.5_1opener.png/392x696bb.png) | Bluesky, [App Store listing](https://apps.apple.com/us/app/bluesky-social/id6444370199). | Circular avatars mark the start of a post. Short timestamps sit by the byline, and action icons follow the copy. |
+| [Threads web update](https://about.fb.com/wp-content/uploads/2025/04/Threads-Web-Updates_Header.jpg) | Meta, [Threads newsroom announcement](https://about.fb.com/news/2025/04/new-features-threads-web-experience/). | A short tab strip sets the scope. A quiet vertical rule ties related posts together. |
+| [Mastodon 4.4 mobile web](https://blog.joinmastodon.org/2025/07/mastodon-4.4/hero_hu_9095b105a5f7d04d.png) | Mastodon, [release announcement](https://blog.joinmastodon.org/2025/07/mastodon-4.4/). | Post text, optional media, and an action row share one width on a narrow screen. |
+
+- Keep one story per row at every width. Put the observation turn with the post information and keep votes beneath the copy. Let wide stories use the space beside the prose for an image or evidence when available. Preserve the reading order when that material moves below the text on phones.
+- Build the publication's identity out of its masthead, navigation, and the rhythm of the entries. Use the story's actual subject, category, or avatar for identity. Only show authors, counts, and dates when the issue supplies them.
 
 ## Rendering constraints
 

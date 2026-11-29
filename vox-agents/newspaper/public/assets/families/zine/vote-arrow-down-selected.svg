@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34">
+  <!-- Reader vote mask: the down arrow filled in solid, with a scribbled stroke past the tip. -->
+  <path d="M16.8 30.8L29 17.6L21.4 17.5L21.9 3.3L11.6 3.1L12.2 17.4L4.8 17Z" fill="#000" stroke="#000" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M16.8 30.8L13.6 33" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

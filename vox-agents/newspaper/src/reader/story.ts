@@ -6,7 +6,7 @@ import type {
 } from "../../../src/newspaper/contracts/issue.js";
 import type { RendererFamily } from "../../../src/newspaper/contracts/design.js";
 import type { VoteValue } from "../../../src/newspaper/contracts/reader.js";
-import { getNewspaperAsset, newspaperVoteIconAssets } from "../../../src/newspaper/renderer/assets.js";
+import { getNewspaperAsset, getNewspaperVoteIconPair, type ZineVoteStyle } from "../../../src/newspaper/renderer/assets.js";
 import type { DesignRendering } from "../../../src/newspaper/renderer/design-rendering.js";
 import { bindReaderAction } from "./actions.js";
 import { renderCableFields } from "./telegram-form.js";
@@ -25,6 +25,7 @@ export interface StoryRenderContext {
   rendering: DesignRendering;
   assetBaseUrl: string;
   vote: VoteValue;
+  zineVoteStyle?: ZineVoteStyle;
   messageNumber?: number;
   panelNumber?: number;
   indexNumber?: number;
@@ -111,7 +112,7 @@ export function renderStory(
   const credits = evidenceFirst && analysisMain ? analysisMain : headingGroup;
   const turn = item.observedTurn;
   const storyTurn = rendering.storyTurn;
-  // A design with a brief heading cell always wraps a brief's headline block, which wide paper places in a left cell.
+  // A brief heading cell keeps the address, headline, and turn together.
   const headlineBlock = rendering.briefHeadingCell === true && !lead
     ? createElement("div", "vd-teletext-heading")
     : headingGroup;
@@ -144,7 +145,7 @@ export function renderStory(
 
   const prose = createElement("div", "vd-prose");
   appendParagraphs(prose, item.body, item.id, bindReaderAction);
-  const footer = renderStoryFooter(item, vote, designId, assetBaseUrl);
+  const footer = renderStoryFooter(item, vote, designId, assetBaseUrl, context.zineVoteStyle);
   const pictureSheet = rendering.leadCover === "side-panel";
   const cover = lead && rendering.leadCover !== undefined;
   const image = renderStoryImage(item, assetBaseUrl);
@@ -249,6 +250,7 @@ function renderStoryFooter(
   vote: VoteValue,
   designId: RendererFamily,
   assetBaseUrl: string,
+  zineVoteStyle?: ZineVoteStyle,
 ): HTMLElement {
   const footer = createElement("footer", "vd-story-footer");
   const links = createElement("div", "vd-story-links");
@@ -273,6 +275,7 @@ function renderStoryFooter(
     button.type = "button";
     button.dataset.vdVoteItem = item.id;
     button.dataset.vdVoteValue = value;
+    if (zineVoteStyle) button.dataset.vdVoteStyle = zineVoteStyle;
     button.setAttribute(
       "aria-label",
       `${value === "up" ? "More" : "Less"} coverage like: ${inlineNodesToText(item.headline)}`,
@@ -404,7 +407,7 @@ export function applyVoteState(
     button.setAttribute("aria-pressed", String(selected));
     const icon = button.querySelector<HTMLImageElement>("img");
     if (!icon) continue;
-    const assetId = newspaperVoteIconAssets[designId][direction][selected ? "selected" : "neutral"];
+    const assetId = getNewspaperVoteIconPair(designId, direction, button.dataset.vdVoteStyle)[selected ? "selected" : "neutral"];
     const url = resolveAssetUrl(assetBaseUrl, assetId);
     if (url) icon.src = url;
   }

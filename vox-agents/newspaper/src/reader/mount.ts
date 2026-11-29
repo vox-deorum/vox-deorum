@@ -13,7 +13,7 @@ import {
   defaultRenderProfile,
   newspaperDesignDefaults,
 } from "../../../src/newspaper/renderer/layout.js";
-import { getNewspaperAsset } from "../../../src/newspaper/renderer/assets.js";
+import { getNewspaperAsset, zineVoteStyles } from "../../../src/newspaper/renderer/assets.js";
 import { getDesignRendering } from "../../../src/newspaper/renderer/design-rendering.js";
 import { applyPublicationPresentation } from "./presentation.js";
 import { renderStory, applyVoteState } from "./story.js";
@@ -37,6 +37,7 @@ import { mountCottonCords } from "./cotton-cords.js";
 import { renderCableOffice } from "./telegram-form.js";
 import { arrangeWeeklySpread, renderIndexContents } from "./press-layouts.js";
 import { arrangeContactSheet } from "./darkroom-contact-sheet.js";
+import { numberTeletextStory, renderTeletextDirectory, teletextPageNumber } from "./teletext-screen.js";
 import "./reader.css";
 
 /** Options used by the browser reader and the fixed export bridge. */
@@ -92,6 +93,8 @@ export function mountReader(
   const rendering = getDesignRendering(issue.publication.designId);
   const glossyPhotoWeekly = issue.publication.designId === "glossy-photo-weekly";
   const asymmetricGrid = issue.publication.designId === "asymmetric-grid";
+  const cutAndPasteZine = issue.publication.designId === "cut-and-paste-zine";
+  const teletext = issue.publication.designId === "teletext-screen";
   const mode = options.mode ?? "reader";
   root.classList.add("vd-newspaper");
   const profile = options.profile ? parseRenderProfile(options.profile) : defaultProfile(root, designId);
@@ -126,9 +129,17 @@ export function mountReader(
     }
     header.append(banner);
   }
+  if (teletext && frontPage) header.dataset.frontLayout = frontPage.layout;
 
   const masthead = createElement("div", "vd-masthead");
   const title = createElement("h1", "vd-title", issue.publication.title);
+  if (teletext && issue.publication.title === "Teletext Bulletin") {
+    title.classList.add("vd-teletext-nameplate");
+    title.setAttribute("aria-label", issue.publication.title);
+    const service = createElement("span", "vd-teletext-service", "TELE\nTEXT");
+    service.setAttribute("aria-hidden", "true");
+    title.replaceChildren(service);
+  }
   if (glossyPhotoWeekly && issue.publication.title === "The National Pictorial") {
     title.classList.add("vd-weekly-nameplate");
     title.replaceChildren(
@@ -139,6 +150,9 @@ export function mountReader(
   const pictogramBulletin = issue.publication.designId === "pictogram-bulletin";
   if (pictogramBulletin && issue.publication.title === "The Vienna Method")
     title.classList.add("vd-vienna-nameplate");
+  // The stock zine title shows its marker lettering; the live h1 text stays for assistive technology.
+  if (cutAndPasteZine && issue.publication.title === "The Paste-Up")
+    title.classList.add("vd-zine-nameplate");
   const sundayFunnies = issue.publication.designId === "sunday-funnies";
   if (sundayFunnies) {
     const imprint = createElement("div", "vd-comic-imprint");
@@ -188,8 +202,11 @@ export function mountReader(
   tabs.setAttribute("role", "tablist");
   tabs.setAttribute("aria-label", "News sections");
 
-  for (const page of issue.pages) {
+  for (const [pageIndex, page] of issue.pages.entries()) {
     const tab = createElement("button", "vd-tab", page.label);
+    if (teletext) {
+      tab.prepend(createElement("span", "vd-teletext-page-number", `${teletextPageNumber(pageIndex)} `));
+    }
     tab.type = "button";
     tab.id = `${instancePrefix}-tab-${page.id}`;
     tab.dataset.vdPageId = page.id;
@@ -212,6 +229,8 @@ export function mountReader(
   } else {
     header.append(tabs);
   }
+  const teletextStatus = teletext ? createElement("span", "vd-teletext-status", "P100") : undefined;
+  if (teletextStatus) masthead.prepend(teletextStatus);
   if (rendering.dispatchFields) header.append(renderCableOffice(issue));
   publication.append(header);
 
@@ -261,10 +280,12 @@ export function mountReader(
         rendering,
         assetBaseUrl,
         vote: getVote(state, item.id),
+        zineVoteStyle: cutAndPasteZine ? zineVoteStyles[index % zineVoteStyles.length] : undefined,
         messageNumber: rendering.dispatchFields ? index + 1 : undefined,
         panelNumber: sundayFunnies ? index + 1 : undefined,
         indexNumber: asymmetricGrid ? index + 1 : undefined,
       });
+      if (teletext) numberTeletextStory(story, teletextPageNumber(pageIndex) + index + 1);
       if (banner && page === frontPage && page.layout === "breaking" && isLead) {
         // Keep the live headline and deck links on the printed banner.
         for (const element of story.querySelectorAll(":scope > .vd-story-content > :is(.vd-headline, .vd-deck)")) {
@@ -300,6 +321,17 @@ export function mountReader(
     if (filmStrips) arrangeContactSheet(storyList);
     if (asymmetricGrid && pageIndex === 0 && itemIds.length > 1) {
       content.append(renderIndexContents(storyList, issue.publication.editionNumber ?? issue.cutoff.turn));
+    }
+    if (teletext && page.layout !== "analysis" && itemIds.length > 1) {
+      const stories = Array.from(storyList.children);
+      const exportIssueId = mode === "export" ? issue.issueId : undefined;
+      if (page.layout === "breaking" && page.hasLead && stories[0]) {
+        const leadRow = createElement("div", "vd-teletext-lead-row");
+        leadRow.append(stories[0], renderTeletextDirectory(stories.slice(1), exportIssueId));
+        storyList.prepend(leadRow);
+      } else if (page.layout === "ordinary") {
+        content.append(renderTeletextDirectory(stories, exportIssueId));
+      }
     }
     content.append(storyList);
     if (issue.publication.motto)
@@ -380,6 +412,10 @@ export function mountReader(
       const selected = pageId === state.activePageId;
       tab.setAttribute("aria-selected", String(selected));
       tab.tabIndex = selected ? 0 : -1;
+    }
+    if (teletextStatus && mode === "reader") {
+      const activeIndex = issue.pages.findIndex(page => page.id === state.activePageId);
+      teletextStatus.textContent = `P${teletextPageNumber(activeIndex)}`;
     }
     cottonCords?.redraw();
   }

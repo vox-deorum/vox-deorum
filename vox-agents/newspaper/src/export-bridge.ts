@@ -7,7 +7,7 @@
  * coordinates agree.
  */
 import { computeRenderLayout } from "../../src/newspaper/renderer/layout.js";
-import { getNewspaperAsset, newspaperVoteIconAssets } from "../../src/newspaper/renderer/assets.js";
+import { getNewspaperAsset, listNewspaperVoteIconPairs } from "../../src/newspaper/renderer/assets.js";
 import {
   newspaperRendererVersion,
   type RenderLayoutMetrics,
@@ -179,12 +179,13 @@ async function measurePage(): Promise<PageMeasurement> {
 async function mountVoteIcon(assetId: string): Promise<void> {
   const current = mountedState();
   const design = current.issueDocument.publication.presentation.rendererFamily;
-  const icons = newspaperVoteIconAssets[design];
+  const zine = current.issueDocument.publication.designId === "cut-and-paste-zine";
+  const icons = (["up", "down"] as const).flatMap(direction => listNewspaperVoteIconPairs(design, direction, zine));
   const asset = getNewspaperAsset(assetId);
   if (
     !asset ||
     asset.kind !== "vote-icon" ||
-    !Object.values(icons).some((pair) => pair.neutral === assetId || pair.selected === assetId)
+    !icons.some((pair) => pair.neutral === assetId || pair.selected === assetId)
   ) {
     throw new Error(`Unknown vote icon "${assetId}" for design "${design}".`);
   }
@@ -195,7 +196,8 @@ async function mountVoteIcon(assetId: string): Promise<void> {
   image.src = url.href;
   image.width = 24;
   image.height = 24;
-  image.style.cssText = "position:fixed;left:0;top:0;width:24px;height:24px;display:block;z-index:1;";
+  // Keep the standalone capture above the masthead's artwork.
+  image.style.cssText = "position:fixed;left:0;top:0;width:24px;height:24px;display:block;z-index:10;";
   image.style.backgroundColor = "var(--vd-vote-background, var(--vd-paper))";
   voteIcon?.remove();
   voteIcon = image;
