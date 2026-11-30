@@ -28,7 +28,6 @@
     "values": {
       "cityState": "event.oldOwner.name",
       "captor": "event.newOwner.name",
-      "cityName": "event.knows('city') && event.city.knows('name') ? event.city.name : null",
       "distance": "event.knows('distance') ? event.distance.own : null"
     },
     "tier": "crisis",
@@ -229,7 +228,6 @@
     "values": {
       "cityState": "event.oldOwner.name",
       "captor": "event.newOwner.name",
-      "cityName": "event.knows('city') && event.city.knows('name') ? event.city.name : null",
       "distance": "event.knows('distance') ? event.distance.own : null"
     },
     "tier": "major",

@@ -593,7 +593,7 @@ This industrial financial sheet draws on the way trade papers put prices and mar
 
 ### Wax Dispatch Tablet
 
-Proposed: give the two columns separate recesses in one open wooden diptych. Carry the grain of the worn wood into the darker writing fields and set the display type like incised Latin capitals. Keep the hinge and binding holes in the gutter. Give the lead its own wide leaf and stack the leaves in reading order on narrow screens. The [British Museum's diptych](https://www.britishmuseum.org/collection/object/Y_EA29527) shows how the leaves join. London Museum's [fragment with wax](https://www.londonmuseum.org.uk/collections/v/object-754949/writing-tablet/) and [single leaf](https://www.londonmuseum.org.uk/collections/v/object-26583/writing-tablet/) show the depth of the recess and the placement of scratches and binding holes.
+Proposed: give the two columns separate recesses in one open wooden diptych. Carry the grain of the worn wood into the darker writing fields. Use Marcellus capitals for the incised lettering and Alegreya for the copy. Keep the hinge and binding holes in the gutter. Give the lead its own wide leaf and stack the leaves in reading order on narrow screens. The [British Museum's diptych](https://www.britishmuseum.org/collection/object/Y_EA29527) shows how the leaves join. London Museum's [fragment with wax](https://www.londonmuseum.org.uk/collections/v/object-754949/writing-tablet/) and [single leaf](https://www.londonmuseum.org.uk/collections/v/object-26583/writing-tablet/) show the depth of the recess and the placement of scratches and binding holes.
 
 ### Ottoman Official Gazette
 

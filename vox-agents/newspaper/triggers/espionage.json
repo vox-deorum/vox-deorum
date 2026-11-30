@@ -142,7 +142,6 @@
     ],
     "values": {
       "result": "event.spyResult",
-      "cityName": "event.get('cityName') ?? null",
       "culprit": "event.get('sourcePlayer.name') ?? null",
       "earlier": "event.get('sourcePlayer.id') === undefined ? 0 : events.filter(e => e.turn < event.turn && e.is.foreignOperation && e.get('sourcePlayer.id') === event.get('sourcePlayer.id')).length"
     },
@@ -161,7 +160,6 @@
     ],
     "values": {
       "result": "event.spyResult",
-      "cityName": "event.get('cityName') ?? null",
       "target": "event.get('targetPlayer.name') ?? null",
       "possibleTechnology": "event.get('tech') ?? null"
     },
@@ -179,8 +177,7 @@
       "['Detected', 'KilledNotIdentified'].includes(event.spyResult)"
     ],
     "values": {
-      "result": "event.spyResult",
-      "cityName": "event.get('cityName') ?? null"
+      "result": "event.spyResult"
     },
     "tier": "result === 'KilledNotIdentified' ? 'notable' : 'routine'",
     "adjust": "event.stake.espionage",
@@ -219,7 +216,6 @@
     ],
     "values": {
       "result": "event.spyResult",
-      "cityName": "event.get('cityName') ?? null",
       "target": "event.get('targetPlayer.name') ?? null",
       "possibleTechnology": "event.get('tech') ?? null"
     },
@@ -239,7 +235,6 @@
     ],
     "values": {
       "possibleTechnology": "event.tech",
-      "cityName": "event.get('cityName') ?? null",
       "target": "event.get('targetPlayer.name') ?? null"
     },
     "tier": "notable",

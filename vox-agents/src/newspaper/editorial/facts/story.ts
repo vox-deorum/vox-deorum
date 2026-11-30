@@ -114,5 +114,9 @@ export function storyIdentity(
       for (const [key, field] of Object.entries(civicIdentity(target, civic, link)))
         for (const alias of identityNames(subject.kind, key, name)) fields[alias] = field;
   }
+  // An event can record a city name even when its city reference is unavailable.
+  const recordedCity = subject.fields?.cityName;
+  if (subject.kind === 'event' && !fields.city && typeof recordedCity?.value === 'string' && recordedCity.value.trim())
+    fields.city = recordedCity;
   return fields;
 }

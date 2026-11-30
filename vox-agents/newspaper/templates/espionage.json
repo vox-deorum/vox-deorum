@@ -323,7 +323,7 @@
     "id": "spy-caught-at-home-account",
     "triggers": ["spy-caught-at-home"],
     "tags": ["politics", "international"],
-    "names": ["cityName", "culprit"],
+    "names": ["city", "culprit"],
     "variants": [
       {
         "id": "spy-caught-at-home-identified",
@@ -346,10 +346,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "when": "cityName !== null",
-        "headline": "Hear it! A spy is taken in {{cityName}}",
+        "headline": "Hear it! A spy is taken in {{city}}",
         "body": [
-          "{{cityName}}, attend, {{terms.civic.people}}! A stranger came among you to pry into your affairs, and the watch laid hands on him before he finished. Held fast! Go back to your suppers; the watch does not sleep."
+          "{{city}}, attend, {{terms.civic.people}}! A stranger came among you to pry into your affairs, and the watch laid hands on him before he finished. Held fast! Go back to your suppers; the watch does not sleep."
         ]
       },
       {
@@ -407,7 +406,7 @@
     "id": "spy-detected-abroad-account",
     "triggers": ["spy-detected-abroad"],
     "tags": ["politics", "international"],
-    "names": ["cityName", "possibleTechnology", "target"],
+    "names": ["city", "possibleTechnology", "target"],
     "variants": [
       {
         "id": "spy-detected-abroad-report",
@@ -443,10 +442,9 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "when": "cityName !== null",
-        "headline": "One of ours is marked in {{cityName}}",
+        "headline": "One of ours is marked in {{city}}",
         "body": [
-          "In this season a man of ours was observed at his task in {{cityName}}. The watch questioned the gatekeepers for an afternoon and then let the affair drop. Whether he left with anything of value, this record does not say."
+          "In this season a man of ours was observed at his task in {{city}}. The watch questioned the gatekeepers for an afternoon and then let the affair drop. Whether he left with anything of value, this record does not say."
         ]
       }
     ]
@@ -455,7 +453,7 @@
     "id": "spy-detected-at-home-account",
     "triggers": ["spy-detected-at-home"],
     "tags": ["politics", "international"],
-    "names": ["cityName"],
+    "names": ["city"],
     "variants": [
       {
         "id": "spy-detected-at-home-report",
@@ -488,10 +486,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "report",
-        "when": "cityName !== null",
-        "headline": "Someone was watching {{cityName}}",
+        "headline": "Someone was watching {{city}}",
         "body": [
-          "A stranger with quick eyes was working {{cityName}} this week, and he did not come from any house on our street. He was a foreign spy, and no one can name the man who hired him. The market still sold its bread, but every unfamiliar face at a stall got a long look."
+          "A stranger with quick eyes was working {{city}} this week, and he did not come from any house on our street. He was a foreign spy, and no one can name the man who hired him. The market still sold its bread, but every unfamiliar face at a stall got a long look."
         ]
       }
     ]
