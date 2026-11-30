@@ -31,7 +31,7 @@
     ],
     "values": { "cityState": "city.owner.name", "religion": "city.majorityReligion" },
     "tier": "notable",
-    "adjust": "city.owner.stake.relation",
+    "adjust": "city.owner.stake.cityState",
     "tags": ["politics", "international"]
   },
   {
@@ -224,13 +224,12 @@
     "event": "PantheonFounded",
     "when": [
       "event.player.major",
-      "event.city.knows('name')",
-      "event.beliefType?.trim()"
+      "event.get('cityName') || event.get('city.name')"
     ],
     "values": {
       "civilization": "event.player.name",
       "ours": "event.player.self",
-      "belief": "event.beliefType"
+      "belief": "typeof event.get('beliefName') === 'string' ? event.beliefName.trim() || null : null"
     },
     "tier": "ours ? 'notable' : 'routine'",
     "adjust": "event.player.stake.relation",

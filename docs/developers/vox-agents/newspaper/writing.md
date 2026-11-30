@@ -6,7 +6,7 @@ Use this guide to write or revise a [stock variant](editorial.md#catalogue-and-e
 
 Use only the [placeholders listed for your task](editorial.md#placeholders-and-facts). An unknown placeholder makes the story unprintable.
 
-A placeholder prints its own unit, so write it alone: `on {{observedTurn}}`, not `on turn {{observedTurn}}`. `{{turn}}` is the current turn, `{{turnsLeft}}` prints `3 turns`, and `{{distance}}` prints `4 tiles`. Add a noun to a plain count with `{{count|regiment|regiments}}`.
+A placeholder prints its own unit. Write `on {{observedTurn}}` for the date of an event. `{{turn}}` is the issue's current turn, `{{turnsLeft}}` prints `3 turns`, and `{{distance}}` prints `4 tiles`. Add a noun to a plain count with `{{count|regiment|regiments}}`.
 
 ## Keep the body to one short paragraph
 
@@ -36,8 +36,7 @@ Put the subject and verb close together: “Merchants brought grain from Memphis
 
 - Join two short sentences that carry one thought: “She says the new prayers feel right: the old gods are gone.” A crier keeps the short calls.
 - Make the point directly. Write “The capture gives us a vital strategic pivot” without first building up through “more than just territory”.
-- Prefer a measured claim. “We should not ignore it” reads truer than “we cannot afford to ignore it”.
-- Report what is known. Leave out what nobody said and what did not happen, unless the absence is the news, as with a gift sent “with no terms attached”.
+- Let the voice make a strong claim when it fits. When a variant gets a fact wrong, fix the line and keep the voice. Leave out caveats that change neither the news nor what this writer would say.
 
 ## Use concrete names when available
 
@@ -51,14 +50,15 @@ At first mention, name the city, civilization, leader, or religion if it is avai
 
 Write in the variant's [voice, stance, and genre](editorial.md#variant-styles). They set how the piece sounds, what position it takes, and what job it does.
 
-- Give the story a perspective. A military zone analysis can come from the general staff; a completed building can be announced by the local mayor.
-- Use the player's record for game facts. You may invent people reacting to the news: a crowd can wave flags when a country gains its freedom, a resident can curse the government when things go wrong. A quote is optional; add one only when it helps.
+- Write from what the paper's civilization knows. A science report can say “First in learning” without accounting for countries its readers have never met. A military analysis can sound like the general staff, and a mayor can take credit for a new library.
+- Keep the event itself straight: who acted, who was affected, and what changed. You may invent a reaction or a small detail that brings the story to life: a crowd can wave flags when a country gains its freedom, or a resident can curse the government when things go wrong. Leave unknown details out when they would change what happened.
 
 ## Use relevant numbers in the game world
 
 Choose wording readers can picture, and turn a figure or a game term into words when it would break the scene.
 
 - “We lead by 3 technologies” works because readers understand what the count measures.
+- `{{population}}` and `{{largestPopulation}}` print the game's census estimate, such as `4.4 million`. You can follow the placeholder with “people” or “residents”.
 - Write “The city is badly damaged” in place of “The city has 100/300 HP.” Hit points have no place in the world.
 - A puppet city is “semi-autonomous”, and a front posture is printed through its placeholder.
 - Use `regiment` for military units and `team` for civilian units.
@@ -124,5 +124,5 @@ Each row is a draft the editor corrected before settling it.
 - Does the first sentence tell readers what happened and who did it?
 - Is the body one paragraph, unless it is a ledger?
 - Did you use concrete names and pick civic terms where they fit?
-- Do the facts and numbers support the claims?
+- Does the story get the event right and sound like it came from this civilization?
 - Does the ending follow from the news and fit the genre, and would it be out of place in any other story?

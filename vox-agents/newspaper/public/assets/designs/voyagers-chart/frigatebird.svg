@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="84" height="36" viewBox="0 0 84 36">
+<style>
+      .sk {fill:none;stroke:#5a3b22;stroke-width:1.400;stroke-linecap:round;stroke-linejoin:round}
+      .h {stroke:#3c2614;stroke-width:2.300}
+      .t {stroke-width:0.850;opacity:.85}
+      .x {stroke-width:0.800;opacity:.7}
+      .f {fill:#3c2614;stroke:none}
+      .w {fill:#d9c4a0;stroke:none;opacity:.3}
+    </style>
+
+<g class="sk">
+          <path class="f" d="M38.6 18C34 13.6 29 10 23 8.4 16.6 9.4 9 12.6 1.4 17.4 9.6 14.2 16.4 12.4 22.4 12 28 13.6 33 17 36.6 20.6Z"/>
+          <path class="f" d="M45 17.4C50 12 55 8 60.6 6.4 67 6.4 75 8.4 83 11 75 9.8 67.4 9.6 61.6 10 56 12.4 51 16 46.6 20Z"/>
+          <path class="f" d="M36.6 20.4C40 17.4 46 16.6 53.6 19.2 55.6 19.8 57.6 20.4 58.6 21.4 57.6 21.8 56.6 21.6 55.6 21.2 50 22.4 43 23 37.4 22.2Z"/>
+          <path class="h" d="M38 21.8C34.4 24.8 31 28.6 28 33.6"/>
+          <path d="M39 22.4C37.8 26 37 30 37 34.6"/>
+          <path class="x" d="M20 13.2l-3 2.4M14.6 14.2l-2.6 2M66 10.4l3 1.6"/>
+        </g>
+
+</svg>

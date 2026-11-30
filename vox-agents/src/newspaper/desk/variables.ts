@@ -23,6 +23,7 @@ type DeskVariableSpec = Omit<DeskVariable, 'aliases' | 'prints'> & { aliases?: s
 function variablePrints(name: string): string {
   const unit = placeholderUnit(name);
   if (unit?.kind === 'turn') return 'turn N';
+  if (unit?.kind === 'population') return 'residents as a number, for example 4.4 million';
   if (unit?.kind === 'unit') return `N ${unit.plural ?? unit.singular}`;
   return 'as is';
 }
@@ -49,11 +50,17 @@ function groupSource(trigger: DeskTriggerDefinition): string {
   return typeof by === 'string' ? by : `triggerValues.${trigger.id}.key`;
 }
 
+/** Include the default date for event and incident subjects alongside authored values. */
+function triggerValues(trigger: DeskTriggerDefinition) {
+  const dated = trigger.subject === 'event' || trigger.subject === 'incident';
+  return { ...(dated ? { observedTurn: `${trigger.subject}.turn` } : {}), ...trigger.values };
+}
+
 /** Count repeated scalar value names across triggers. */
 function repeatedTriggerNames(triggers: readonly DeskTriggerDefinition[]): Set<string> {
   const counts = new Map<string, number>();
   for (const trigger of triggers) {
-    for (const [name, value] of Object.entries(trigger.values ?? {})) {
+    for (const [name, value] of Object.entries(triggerValues(trigger))) {
       if (Array.isArray(value)) continue;
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
@@ -65,7 +72,7 @@ function repeatedTriggerNames(triggers: readonly DeskTriggerDefinition[]): Set<s
 function triggerVariables(triggers: readonly DeskTriggerDefinition[], repeated: ReadonlySet<string>): DeskVariableSpec[] {
   const variables: DeskVariableSpec[] = [];
   for (const trigger of triggers) {
-    for (const [name, value] of Object.entries(trigger.values ?? {})) {
+    for (const [name, value] of Object.entries(triggerValues(trigger))) {
       if (Array.isArray(value)) continue;
       const qualified = `triggerValues.${trigger.id}.${name}`;
       variables.push({

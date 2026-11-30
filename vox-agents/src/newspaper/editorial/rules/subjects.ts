@@ -7,6 +7,7 @@ import type { ExpressionBindings } from '../shared/expressions.js';
 export interface RuleSubject {
   key: string;
   bindings: ExpressionBindings;
+  observedTurn?: number;
   sources?: NewspaperFactModel['events'][number]['sources'];
   conflictKey?: string;
 }
@@ -34,6 +35,7 @@ export function listRuleSubjects(rule: EditorialTriggerRule, facts: NewspaperFac
         typeof event.fields.type?.value === 'string' && types.has(event.fields.type.value)
       ).sort((a, b) => a.turn - b.turn || a.id - b.id).map(event => ({
         key: `event/${event.id}`, bindings: { event: reference('event', event.id) }, sources: event.sources,
+        observedTurn: event.turn,
       }));
     }
     case 'pair':
@@ -44,7 +46,7 @@ export function listRuleSubjects(rule: EditorialTriggerRule, facts: NewspaperFac
       return facts.incidents.filter(incident => incident.turn > facts.previous && incident.turn <= facts.turn)
         .sort((a, b) => a.turn - b.turn || a.id.localeCompare(b.id)).map(incident => ({
           key: `incident/${incident.id}`, bindings: { incident: reference('incident', incident.id) },
-          sources: incident.sources, conflictKey: `incident/${incident.id}`,
+          sources: incident.sources, conflictKey: `incident/${incident.id}`, observedTurn: incident.turn,
         }));
   }
 }

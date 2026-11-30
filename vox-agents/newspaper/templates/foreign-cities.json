@@ -21,7 +21,7 @@
         "genre": "report",
         "headline": "Baby Boom in {{owner}}",
         "body": [
-          "Travelers returning from the east report that {{city}} has achieved the status of a {{milestone}}. The census of {{population}} indicates a period of significant growth for the city and the governance of {{owner}}."
+          "Travelers returning from the east report that {{city}} has achieved the status of a {{milestone}}. The census counts {{population}} people, a mark of how fast the city has grown under {{owner}}."
         ],
         "settled": true
       }
@@ -51,7 +51,7 @@
         "when": "cause == 'famine'",
         "headline": "The Hunger of {{city}}",
         "body": [
-          "Famine has taken hold in {{city}}, turning the urban center into a scene of desperation. The {{owner.civic.government}}'s response has been slow, and the reserves are reportedly empty. This crisis reveals a dangerous fragility in {{owner}}'s supply chains: a state that cannot feed its own people is a state in decline. "
+          "Famine has taken hold in {{city}}, turning the urban center into a scene of desperation. The {{owner.civic.government}}'s response has been slow. This crisis reveals a dangerous fragility in {{owner}}'s supply chains: a state that cannot feed its own people is a state in decline."
         ],
         "settled": true
       },
@@ -123,9 +123,9 @@
         "when": "knownWar",
         "headline": "Heavy damage reported in {{city}}",
         "body": [
-          "{{city}} is reeling from a series of strikes that have left its defenses and residential quarters in shambles. The current conflict has turned the city into a graveyard of stone and steel. If {{owner}} cannot secure the perimeter and begin repairs, the city may become a strategic liability rather than a stronghold."
+          "{{city}} is reeling from heavy damage. The current conflict has turned whole streets into a graveyard of stone and steel. If {{owner}} cannot secure the perimeter and begin repairs, the city may become a strategic liability rather than a stronghold."
         ],
-        "subheadline": "War-torn infrastructure collapses in {{owner}}'s territory"
+        "subheadline": "Heavy damage in {{owner}}'s territory"
       },
       {
         "id": "foreign-city-takes-heavy-damage-repair-report",
@@ -143,7 +143,7 @@
         "when": "!knownWar",
         "headline": "A City in Ruins: {{city}}",
         "body": [
-          "{{city}} is reeling from heavy damage that has left its infrastructure in shambles. Whether the cause was a natural disaster or internal sabotage, the scale of the ruins is staggering. {{owner.civic.government}} needs rapid reconstruction before the city's economic output collapses."
+          "{{city}} is reeling from heavy damage. The longer the streets stay blocked, the longer the merchants will take their wagons somewhere else. The {{owner.civic.government}} has a city to rebuild."
         ],
         "settled": true
       }
@@ -412,7 +412,7 @@
         "id": "foreign-city-raises-settlers-report",
         "headline": "Settler team departs {{city}}",
         "body": [
-          "{{owner}} has raised settlers from the population of {{city}}. The departure of {{lost}} residents has left some local markets quieter than usual. The settlers now carry the tools needed to found a new settlement."
+          "{{owner}} has raised settlers from the population of {{city}}. The city's population fell by {{lost}} when the party left, and some local markets are quieter than usual. The settlers now carry the tools needed to found a new settlement."
         ]
       },
       {

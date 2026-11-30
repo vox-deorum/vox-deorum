@@ -55,7 +55,7 @@ const ownPlayerFields = [
   'CurrentResearch', 'NextPolicyTurns', 'PolicyBranches', 'FoundedReligion', 'MajorityReligion',
   'OutgoingTradeRoutes', 'IncomingTradeRoutes'
 ] as const;
-const foreignPlayerFields = ['Era', 'Cities', 'Population', 'CulturePerTurn', 'TourismPerTurn',
+const foreignPlayerFields = ['Score', 'Era', 'Cities', 'Population', 'CulturePerTurn', 'TourismPerTurn',
   'Technologies', 'PolicyBranches', 'FoundedReligion', 'MajorityReligion'] as const;
 /** City fields reported only by the newspaper, outside the strategist's city list and its schema. */
 const newspaperCityOnlyFields = ['UnhappinessSources'] as const;
@@ -335,6 +335,10 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     fields: ['OwnerID', 'CityID', 'BuildingType', 'IsGoldPurchase', 'IsFaithPurchase'],
     subjects: { playerIdFields: ['OwnerID'] }, cityIDs: { CityID: 'OwnerID' }
   },
+  CityProjectComplete: {
+    fields: ['PlayerID', 'CityID', 'ProjectType'], subjects: playerSubject,
+    cities: { City: 'PlayerID' }, cityIDs: { CityID: 'PlayerID' }
+  },
   CityInvestedBuilding: {
     fields: ['PlayerID', 'CityID', 'BuildingClass', 'Invested'],
     subjects: playerSubject, cityIDs: { CityID: 'PlayerID' }
@@ -343,7 +347,7 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   PlayerCityFounded: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject },
   UnitCityFounded: { fields: ['PlayerID', 'UnitID', 'UnitType', 'PlotX', 'PlotY'], subjects: playerSubject },
   CityPuppeted: { fields: ['PlayerID', 'CityID'], subjects: playerSubject, cityIDs: { CityID: 'PlayerID' } },
-  CityRazed: { fields: ['PlayerID', 'CityX', 'CityY'], subjects: playerSubject },
+  CityRazed: { fields: ['PlayerID', 'CityX', 'CityY'], subjects: playerSubject, cities: { City: 'PlayerID' } },
   SetPopulation: { fields: ['CityX', 'CityY', 'OldPopulation', 'NewPopulation'], subjects: { playerIdFields: [] } },
   CapitalChanged: {
     fields: ['PlayerID', 'NewCapitalCityID', 'OldCapitalCityID'], subjects: playerSubject,
@@ -359,6 +363,20 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   UnitKilledInCombat: {
     fields: ['KillerPlayerID', 'KilledPlayerID', 'KilledUnitType', 'KillingUnitID'],
     subjects: { playerIdFields: ['KillerPlayerID', 'KilledPlayerID'] }
+  },
+  UnitCaptured: {
+    fields: ['NewOwnerID', 'OldOwnerID', 'CapturingUnitID', 'CapturedUnitID', 'WasKilled', 'CaptureType'],
+    subjects: { playerIdFields: ['NewOwnerID', 'OldOwnerID'] }
+  },
+  NuclearDetonation: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject },
+  NaturalWonderDiscovered: { fields: ['TeamID', 'FeatureType', 'PlotX', 'PlotY', 'IsFirst'], subjects: teamSubject },
+  BarbariansCampCleared: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject },
+  MinorGiftUnit: {
+    fields: ['MinorPlayerID', 'MajorPlayerID', 'UnitType'], subjects: diplomaticEventSubjects.MinorGiftUnit
+  },
+  PlayerBullied: {
+    fields: ['BullyingPlayerID', 'MinorPlayerID', 'Amount', 'UnitType', 'YieldType'],
+    subjects: diplomaticEventSubjects.PlayerBullied
   },
   UnitCreated: {
     fields: ['PlayerID', 'UnitID', 'UnitType', 'PlotX', 'PlotY', 'Person'], subjects: playerSubject,
@@ -408,7 +426,7 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   PlayerAdoptPolicyBranch: { fields: ['PlayerID', 'BranchType'], subjects: playerSubject },
   IdeologySwitched: { fields: ['PlayerID', 'OldBranchType', 'NewBranchType'], subjects: playerSubject },
   PantheonFounded: {
-    fields: ['PlayerID', 'CityID', 'ReligionType', 'BeliefType'],
+    fields: ['PlayerID', 'CityID', 'ReligionType', 'BeliefName'],
     subjects: playerSubject,
     cities: { City: 'PlayerID' },
     cityIDs: { CityID: 'PlayerID' }
@@ -441,6 +459,7 @@ const eventNameFields = {
   ReligionID: 'Religion', UnitType: 'Unit', KilledUnitType: 'Unit', GreatPersonType: 'Unit', BuildingType: 'Building',
   // Building investment records a readable building class under the same reported name.
   BuildingClass: 'Building',
+  ProjectType: 'Project', FeatureType: 'Feature',
   // A great person's own name is recorded in the unit metadata rather than as a payload field.
   Person: 'Person'
 } as const;
@@ -581,6 +600,27 @@ function recordedBoolean(value: unknown): boolean | undefined {
   return undefined;
 }
 
+/** Recognize two adjacent, already witnessed hooks that report the same live capture. */
+function sameLiveCapture(capture: Selectable<GameEvent> | undefined, kill: Selectable<GameEvent> | undefined,
+  context: NewspaperProjectionContext): boolean {
+  if (capture?.Type !== 'UnitCaptured' || kill?.Type !== 'UnitKilledInCombat' || capture.Turn !== kill.Turn ||
+    !witnessedEvent(capture, context.receiverPlayerID) || !witnessedEvent(kill, context.receiverPlayerID)) return false;
+  const { KillerPlayerID, KilledPlayerID, KillingUnitID } = kill.Payload;
+  const { WasKilled, CaptureType, NewOwnerID, OldOwnerID, CapturingUnitID } = capture.Payload;
+  // Numeric 1 uses the unit type in place of a unit ID. Historic rows call both forms "Combat".
+  return explicitlyFalse(WasKilled) && (CaptureType === 0 || CaptureType === 'Combat') &&
+    typeof KillingUnitID === 'number' && Number.isSafeInteger(KillingUnitID) && KillingUnitID >= 0 &&
+    NewOwnerID === KillerPlayerID && OldOwnerID === KilledPlayerID && CapturingUnitID === KillingUnitID &&
+    typeof NewOwnerID === 'number' && typeof OldOwnerID === 'number' &&
+    knowsPlayer(NewOwnerID, context) && knowsPlayer(OldOwnerID, context);
+}
+
+/** Read the preceding or following event only within this turn's witnessed stream. */
+function adjacentEvent(row: Selectable<GameEvent>, context: NewspaperProjectionContext, offset: number) {
+  const index = context.turnEvents?.indexOf(row) ?? -1;
+  return index < 0 ? undefined : context.turnEvents?.[index + offset];
+}
+
 /** Report a named great person's death once, and not when the same unit was expended in that turn. */
 function reportablePrekill(row: Selectable<GameEvent>, context: NewspaperProjectionContext): boolean {
   const { OwnerID, UnitID, DelayKill } = row.Payload;
@@ -607,7 +647,10 @@ function copyCityPositions(config: NewspaperEventConfig, row: Selectable<GameEve
   let city: NewspaperCityObservation | undefined;
   const fields = Object.entries(config.cityIDs ?? {});
   for (const [idField, ownerField] of fields) {
-    const position = cityAtEvent(row, row.Payload[idField], row.Payload[ownerField], context);
+    const prefix = idField.slice(0, -2);
+    const endpoint = row.Type === 'PlayerTradeRouteCompleted'
+      ? row.Payload[prefix] as Record<string, unknown> | undefined : undefined;
+    const position = cityAtEvent(row, row.Payload[idField], row.Payload[ownerField], context, recordedName(endpoint?.Name));
     if (!position) continue;
     if (fields.length === 1 || idField === config.mainCityID) {
       city = position.row;
@@ -615,7 +658,6 @@ function copyCityPositions(config: NewspaperEventConfig, row: Selectable<GameEve
       values.CityY = position.row.Y;
     }
     if (fields.length > 1) {
-      const prefix = idField.slice(0, -2);
       values[`${prefix}X`] = position.row.X;
       values[`${prefix}Y`] = position.row.Y;
     }
@@ -690,6 +732,7 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   const receiverTeam = context.players.find(player => player.Key === context.receiverPlayerID)?.TeamID;
   const involved = config.reportWhenInvolved === true && matchesSubjects(config.subjects, payload, context.receiverPlayerID, receiverTeam);
   if (!involved && !knowsSubjects(config.subjects, payload, context, config.optionalPlayers)) return undefined;
+  if (row.Type === 'UnitKilledInCombat' && sameLiveCapture(adjacentEvent(row, context, -1), row, context)) return undefined;
   const related: NewspaperSourceReference[] = [];
   if (config.insight && !hasInsight(config.insight, payload, context, related)) return undefined;
 
@@ -701,6 +744,23 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
       if (text) values[eventNameFields[field as keyof typeof eventNameFields]] = text;
     } else if (Object.hasOwn(payload, field)) values[field] = payload[field];
   }
+  if (row.Type === 'CityCaptureComplete' && typeof payload.CapturedGreatWorks === 'number' &&
+    Number.isSafeInteger(payload.CapturedGreatWorks) && payload.CapturedGreatWorks >= 0) {
+    values.CapturedGreatWorks = payload.CapturedGreatWorks;
+  }
+  if (row.Type === 'UnitCaptured') {
+    const kill = adjacentEvent(row, context, 1);
+    // The legacy unit enrichment looked up a local ID across all owners. Use the paired
+    // hook's actual victim type when available.
+    if (kill && sameLiveCapture(row, kill, context)) {
+      const type = recordedName(kill.Payload.KilledUnitType);
+      if (type) {
+        values.Unit = type;
+        related.push(source('GameEvents', kill));
+      }
+    }
+  }
+  if (row.Type === 'PlayerBullied' && values.Unit === 'None') delete values.Unit;
   if (row.Type === 'MinorAlliesChanged' && (typeof values.IsNowAlly === 'boolean' || typeof values.IsNowAlly === 'number')) {
     values.IsNowAlly = values.IsNowAlly !== false && values.IsNowAlly !== 0;
   }
@@ -732,6 +792,13 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   }
   // Keep nested city labels only with an explicitly known recorded owner.
   for (const [key, ownerField] of Object.entries(config.cities ?? {})) {
+    // Project completion names a local city ID; use the dated owner join in place of
+    // the recorder's generic city lookup.
+    if (row.Type === 'CityProjectComplete') {
+      const name = recordedName(mainCity?.Name);
+      if (name) values[key] = { Name: name };
+      continue;
+    }
     const city = payload[key] as Record<string, unknown> | null;
     if (city && typeof city === 'object' && knowsPlayer(payload[ownerField], context)) values[key] = pickFields(city, ['Name', 'City']);
   }

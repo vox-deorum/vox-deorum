@@ -30,8 +30,9 @@
     "values": {
       "initiator": "incident.initiator.knows('name') ? incident.initiator.name : null",
       "target": "incident.target.knows('name') ? incident.target.name : null",
-      "nearestDistance": "(() => { const known = [incident.initiator, incident.target].filter(p => p.get('distance')).map(p => p.get('distance')); return known.length ? Math.min(...known) : null; })()",
-      "near": "nearestDistance !== null && nearestDistance <= nearby"
+      "nearestDistance": "(() => { const known = [incident.initiator, incident.target].map(p => p.get('distance')).filter(Number.isFinite); return known.length ? Math.min(...known) : null; })()",
+      "near": "nearestDistance !== null && nearestDistance <= nearby",
+      "nearestParticipant": "near ? ((incident.initiator.get('distance') ?? Infinity) === nearestDistance ? initiator : target) : null"
     },
     "tier": "notable",
     "adjust": "incident.pair.stake.relation",
@@ -48,8 +49,10 @@
     "values": {
       "initiator": "incident.initiator.knows('name') ? incident.initiator.name : null",
       "target": "incident.target.knows('name') ? incident.target.name : null",
-      "nearestDistance": "(() => { const known = [incident.initiator, incident.target].filter(p => p.get('distance')).map(p => p.get('distance')); return known.length ? Math.min(...known) : null; })()",
-      "near": "nearestDistance !== null && nearestDistance <= nearby"
+      "nearestDistance": "(() => { const known = [incident.initiator, incident.target].map(p => p.get('distance')).filter(Number.isFinite); return known.length ? Math.min(...known) : null; })()",
+      "near": "nearestDistance !== null && nearestDistance <= nearby",
+      "nearestParticipant": "near ? ((incident.initiator.get('distance') ?? Infinity) === nearestDistance ? initiator : target) : null",
+      "direct": "incident.directDeclaration"
     },
     "tier": "notable",
     "adjust": "incident.pair.stake.relation",
@@ -74,14 +77,10 @@
   {
     "id": "peace-capitulation",
     "subject": "incident",
-    "when": [
-      "incident.kind === 'peace'",
-      "incident.capitulation",
-      "incident.initiator.major && incident.target.major"
-    ],
+    "when": ["incident.kind === 'peace'", "incident.capitulation", "incident.get('initiator.major') && incident.get('target.major')"],
     "values": {
-      "initiator": "incident.initiator.name",
-      "target": "incident.target.name",
+      "initiator": "incident.get('initiator.name') ?? null",
+      "target": "incident.get('target.name') ?? null",
       "role": "incident.get('role') ?? null"
     },
     "tier": "role !== null && role !== 'none' ? 'major' : 'notable'",
@@ -94,7 +93,13 @@
       "incident.kind === 'peace'",
       "Array.isArray(incident.concessions) && incident.concessions.length > 0"
     ],
-    "values": { "concessions": "incident.concessions.join(', ')", "count": "incident.concessions.length", "role": "incident.get('role') ?? null", "initiator": "incident.initiator.name", "target": "incident.target.name" },
+    "values": {
+      "concessions": "incident.concessions.join(', ')",
+      "count": "incident.concessions.length",
+      "role": "incident.get('role') ?? null",
+      "initiator": "incident.get('initiator.name') ?? null",
+      "target": "incident.get('target.name') ?? null"
+    },
     "tier": "role !== null && role !== 'none' ? 'major' : 'routine'",
     "tags": ["politics", "military", "international"]
   },
@@ -130,18 +135,17 @@
   {
     "id": "vassals-join-war",
     "subject": "incident",
-    "when": [
-      "incident.kind == 'war'",
-      "incident.participants.some(p => p.reason == 'vassal')"
-    ],
+    "when": ["incident.kind == 'war'", "incident.participants.some(p => p.reason === 'vassal' && p.player.get('name'))"],
     "values": {
       "hostileAllies": "(() => { const names = incident.hostileCityStateAllies.filter(entry => entry.player.get('name')).map(entry => entry.player.name); return names.length ? ' Hostile city-state allies: ' + names.join(', ') + '.' : ''; })()",
-      "vassals": "incident.participants.filter(p => p.reason == 'vassal').map(p => p.player.name).join(', ')",
-      "initiator": "incident.initiator.name",
-      "target": "incident.target.name"
+      "vassals": "incident.participants.filter(p => p.reason === 'vassal' && p.player.get('name')).map(p => p.player.name).join(', ')",
+      "initiator": "incident.get('initiator.name') ?? null",
+      "target": "incident.get('target.name') ?? null",
+      "initiatorVassals": "incident.participants.filter(p => p.reason === 'vassal' && p.side === 'initiator' && p.player.get('name')).map(p => p.player.name).join(', ')",
+      "targetVassals": "incident.participants.filter(p => p.reason === 'vassal' && p.side === 'target' && p.player.get('name')).map(p => p.player.name).join(', ')"
     },
     "tier": "incident.knows('role') && incident.role !== 'none' ? 'major' : 'routine'",
-    "urgent": "incident.role == 'target'"
+    "urgent": "incident.get('role') === 'target'"
   },
   {
     "id": "war-advantage-stalls",
@@ -170,7 +174,8 @@
     ],
     "values": {
       "first": "incident.initiator.name",
-      "second": "incident.target.name"
+      "second": "incident.target.name",
+      "direct": "incident.directDeclaration"
     },
     "tier": "notable",
     "adjust": "incident.pair.stake.relation",
@@ -194,11 +199,19 @@
   {
     "id": "war-involving-us",
     "subject": "incident",
-    "when": [
-      "incident.kind == 'war'",
-      "incident.role != 'none'"
-    ],
-    "values": { "role": "incident.role", "reason": "incident.get('reason') ?? null", "initiator": "incident.initiator.name", "target": "incident.target.name", "hostileAllies": "(() => { const names = incident.hostileCityStateAllies.filter(entry => entry.player.get('name')).map(entry => entry.player.name); return names.length ? ' Hostile city-state allies: ' + names.join(', ') + '.' : ''; })()" },
+    "when": ["incident.kind === 'war'", "['initiator', 'target', 'joined'].includes(incident.get('role'))"],
+    "values": {
+      "role": "incident.role",
+      "reason": "incident.get('reason') ?? null",
+      "initiator": "incident.get('initiator.name') ?? null",
+      "target": "incident.get('target.name') ?? null",
+      "hostileAllies": "(() => { const names = incident.hostileCityStateAllies.filter(entry => entry.player.get('name')).map(entry => entry.player.name); return names.length ? ' Hostile city-state allies: ' + names.join(', ') + '.' : ''; })()",
+      "direct": "incident.directDeclaration",
+      "pactAllies": "(() => { const names = incident.participants.filter(p => p.reason === 'pact' && p.side === role && !p.player.self && p.player.get('name')).map(p => p.player.name); return names.length ? ' Defensive pact partners on our side: ' + names.join(', ') + '.' : ''; })()",
+      "side": "(incident.participants.find(p => p.player.self) ?? incident.cityStateParticipants.find(p => p.player.self))?.side ?? null",
+      "sideName": "side === 'initiator' ? initiator : side === 'target' ? target : null",
+      "opponent": "side === 'initiator' ? target : side === 'target' ? initiator : null"
+    },
     "tier": "role == 'target' ? 'crisis' : 'major'",
     "adjust": "self.stake.war",
     "urgent": "role == 'target'",

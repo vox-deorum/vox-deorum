@@ -765,27 +765,15 @@ describe('probe overlay', () => {
     });
 
     describe('defender reports', () => {
-      it.each([
-        { label: 'prefers the linked city', location: { CityX: 0, CityY: 0, CityName: 'Recorded name' }, name: 'Paris' },
-        { label: 'falls back to the recorded name', location: { CityName: 'Recorded name' }, name: 'Recorded name' },
-        { label: 'omits copy that needs an unknown city', location: {}, name: undefined },
-      ])('should render stock spy coverage that $label', async ({ location, name }) => {
-        const report = probeEvent('EspionageResult', {
-          Perspective: 'target', SpyResult: 'Detected', SourcePlayerID: 1, TargetPlayerID: 0, ...location,
-        });
-        const projected = probeEvidence({ turn: 8, ownCities: [{ name: 'Paris' }], events: [report] });
-        const templateId = 'spy-detected-at-home-account';
-        const config = probeCatalogue(['spy-detected-at-home'], [templateId]);
-        const { candidates } = await inspect(projected, config);
-        const story = candidates.find(candidate => candidate.templateIds.includes(templateId))!;
-        const named = story.variants.find(variant => variant.id === 'spy-detected-at-home-tabloid');
-
-        if (name === undefined) {
-          expect(named).toBeUndefined();
-        } else {
-          expect(named).toBeDefined();
-          expect(headlineText(renderAuthoredText(named!.headline, story.values, named!, story.names))).toContain(name);
-        }
+      it.each(['Detected', 'KilledNotIdentified'])('should report %s without needing a source or city', async (outcome) => {
+        const report = probeEvent('EspionageResult', { Perspective: 'target', SpyResult: outcome, TargetPlayerID: 0 });
+        const projected = probeEvidence({ turn: 8, events: [report] });
+        const config = probeCatalogue(['spy-detected-at-home'], ['spy-detected-at-home-account']);
+        const result = await inspect(projected, config);
+        const story = candidateArticle(result, 'spy-detected-at-home-account');
+        expect(story?.values).toMatchObject({ result: outcome });
+        expect(story?.sources).toContainEqual(report.source);
+        expect(story?.values).not.toHaveProperty('culprit');
       });
 
       it('should name a resolved source and cite its player row', async () => {

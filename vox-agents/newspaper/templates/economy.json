@@ -41,7 +41,7 @@
         "genre": "letter",
         "headline": "EMPTY COFFERS, EMPTY STOMACHS!",
         "body": [
-          "Sir, I hear the treasury is bleeding {{deficit}} every turn. Does this mean the work on the new roads stops tomorrow? We cannot eat the {{terms.civic.government}}'s grand plans if there is no coin to pay the workers. Who is actually paying for this waste? — A Mason"
+          "Sir, I hear the treasury is bleeding {{deficit}} every turn. Does this mean the work on the new roads stops tomorrow? We cannot eat the {{terms.civic.government}}'s grand plans if there is no coin to pay the workers. Who is actually paying for this waste? Signed, A Mason"
         ]
       }
     ]
@@ -99,7 +99,7 @@
         "id": "treasury-reserve-recovers-report",
         "headline": "The treasury gains time against the deficit",
         "body": [
-          "The treasury can meet its bills for {{turnsLeft}} now, with {{gold}} gold in hand and {{deficit}} gold still leaving each season. That is more cover than the last count showed, and the clerk at the pay window has started paying the smaller claims again. The queue at his window is shorter; the book of names is not."
+          "The treasury can meet its bills for {{turnsLeft}} more, with {{gold}} gold in hand and {{deficit}} gold still leaving each season. That is more cover than the last count showed, and the clerk at the pay window has started paying the smaller claims again. The queue at his window is shorter; the book of names is not."
         ]
       },
       {

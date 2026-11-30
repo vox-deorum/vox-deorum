@@ -335,7 +335,7 @@
         "when": "result === 'Identified'",
         "headline": "A foreign spy, caught and named",
         "body": [
-          "Our officers took a foreign agent inside our borders, and the documents on him carried the mark of the service that sent him. The magistrate studied the seal a second time before he reached for wax. A formal protest is on its way to that court, where it will be denied in equally formal language."
+          "Our officers identified a foreign agent inside our borders, and the papers he carried bore the mark of the service that sent him. The magistrate studied the seal a second time before he reached for wax. A formal protest is on its way to that court, where it will be denied in equally formal language."
         ]
       },
       {
@@ -353,7 +353,7 @@
         "genre": "notice",
         "headline": "A Foreign Spy Foiled",
         "body": [
-          "Hear me, {{terms.civic.people}}! A spy from {{culprit}} was {{result}} in {{city}}! Our walls are secure and our secrets safe. The plot has failed!"
+          "Hear me, {{terms.civic.people}}! A spy from {{culprit}} was stopped in {{city}}! Our walls are secure and our secrets safe. The plot has failed!"
         ]
       },
       {
@@ -387,7 +387,7 @@
         },
         "headline": "Traitors in {{city}}!",
         "body": [
-          "A spy from {{culprit}} was {{result}} right here in {{city}}! How many more are hiding in our cellars while the {{terms.civic.government}} sleeps? Wake up and secure our borders!"
+          "A spy from {{culprit}} was stopped right here in {{city}}! How many more are hiding in our cellars while the {{terms.civic.government}} sleeps? Wake up and secure our borders!"
         ]
       },
       {
@@ -400,7 +400,7 @@
           "base": 3
         },
         "headline": "The Open Door Policy",
-        "subheadline": "Another spy from {{culprit}} was {{result}} in {{city}}",
+        "subheadline": "Another spy from {{culprit}} was stopped in {{city}}",
         "body": [
           "This is no longer a matter of foreign cunning, but of domestic incompetence. The {{terms.civic.government}} continues to leave the back door open while claiming our security is absolute."
         ]
@@ -440,7 +440,7 @@
         "when": "possibleTechnology !== null",
         "headline": "A Diplomatic Setback in {{target}}",
         "body": [
-          "We are informed that one of our agents was detected in {{city}} while attempting to secure the secrets of {{possibleTechnology}}. Though the agent has been captured, the pursuit of such knowledge is essential for the continued progression of {{terms.civilization}}. We must refine our methods of espionage to ensure that no secret remains hidden from our reach."
+          "We are informed that one of our agents was spotted in {{city}} while attempting to secure the secrets of {{possibleTechnology}}. The pursuit of such knowledge is essential for the continued progression of {{terms.civilization}}. We must refine our methods of espionage to ensure that no secret remains hidden from our reach."
         ]
       },
       {
@@ -484,7 +484,7 @@
         "genre": "notice",
         "headline": "To the Residents of {{city}}",
         "body": [
-          "Be informed that a foreign spy was recently {{result}} while attempting to undermine our security. The {{terms.civic.government}} thanks the citizenry for their alertness and continues to strengthen our defenses."
+          "Be informed that a foreign spy was recently stopped while attempting to undermine our security. The {{terms.civic.government}} thanks the citizenry for their alertness and continues to strengthen our defenses."
         ]
       },
       {
@@ -493,9 +493,9 @@
         "stance": "populist",
         "genre": "report",
         "headline": "SNOOP OUTED IN {{city}}!",
-        "subheadline": "Foreign agent {{result}}",
+        "subheadline": "Foreign agent stopped",
         "body": [
-          "A foreign spy tried to play us for fools in {{city}}, but they were {{result}}. The {{terms.civic.people}} are demanding to know how they got past the gates. One spy is a mistake, but a nest of them is a nightmare."
+          "A foreign spy tried to play us for fools in {{city}}, but they were stopped. The {{terms.civic.people}} are demanding to know how they got past the gates. One spy is a mistake, but a nest of them is a nightmare."
         ]
       }
     ]
@@ -548,7 +548,7 @@
         "when": "starving",
         "headline": "Hunger in {{city}}, as our agent tells it",
         "body": [
-          "Our agent in {{city}} reports that the city's food reserves are running low and that it loses food each turn. The bakers sell what flour they have by the handful, and families from the outer streets walk in to look for bread. He will write again when the markets change."
+          "Our agent in {{city}} reports that food is running short. The bakers sell what flour they have by the handful, and families from the outer streets walk in to look for bread. He will write again when the markets change."
         ]
       }
     ]
@@ -557,12 +557,12 @@
     "id": "spy-exposed-abroad-account",
     "triggers": ["spy-exposed-abroad"],
     "tags": ["politics", "international"],
-    "names": ["target"],
+    "names": ["city", "target"],
     "variants": [
       {
         "id": "spy-exposed-abroad-identified",
         "when": "result === 'Identified'",
-        "headline": "{{target}} identifies {{terms.civilization}} spy",
+        "headline": "{{target}} identifies an agent of {{terms.civilization}}",
         "body": [
           "An operative of {{terms.civilization}} has been identified abroad. No further details on the mission have been released."
         ]
@@ -570,9 +570,9 @@
       {
         "id": "spy-exposed-abroad-killed",
         "when": "result === 'Killed'",
-        "headline": "{{target}} forces kill {{terms.civilization}} operative",
+        "headline": "{{target}} kills an operative from {{terms.civilization}}",
         "body": [
-          "A spy from {{terms.civilization}} has been killed in {{city}}. The incident occurred in the early hours of the morning during a raid by {{target}} security forces. The loss of the agent leaves our local network compromised."
+          "A spy from {{terms.civilization}} has been killed in {{city}}. The loss of the agent leaves our local network compromised."
         ]
       },
       {

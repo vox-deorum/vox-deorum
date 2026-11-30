@@ -171,7 +171,8 @@ export function cityOwner(row: CityRow, context: NewspaperCityProjectionContext)
 }
 
 /** Join a city within its recorded owner, date and lifetime. Leave simultaneous or competing observations unresolved. */
-export function cityAtEvent(event: EventRow, id: unknown, ownerID: unknown, context: NewspaperCityProjectionContext):
+export function cityAtEvent(event: EventRow, id: unknown, ownerID: unknown, context: NewspaperCityProjectionContext,
+  routeLabel?: string):
   { row: CityRow; ownerEvent?: EventRow } | undefined {
   if (typeof id !== 'number' || !Number.isInteger(id) || id < 0 || !knowsPlayer(ownerID, context)) return undefined;
   const cities = cityIndex(context.cityHistory);
@@ -185,6 +186,11 @@ export function cityAtEvent(event: EventRow, id: unknown, ownerID: unknown, cont
     if (plot === undefined) return undefined;
     if (seen.has(plot)) continue;
     seen.add(plot);
+    // A witnessed route also identifies the city-state and names its endpoint. Both labels
+    // must agree with a permitted observation of that local city ID.
+    const namedEndpoint = routeLabel !== undefined && row.Name === routeLabel && row.Owner === 'City-States' &&
+      canReadCity(row, context) &&
+      context.players.some(player => player.Key === ownerID && player.IsMajor === 0 && player.Civilization === routeLabel);
     const owner = cityOwner(row, context);
     if (owner && owner.id !== ownerID) continue;
     const newer = cities?.byPlot.get(plot)?.find(other => compareDates(other, event) <= 0);
@@ -200,8 +206,8 @@ export function cityAtEvent(event: EventRow, id: unknown, ownerID: unknown, cont
       if ((change && compareDates(change, row) === 0) || (flip && compareDates(flip, row) === 0)) return undefined;
       continue;
     }
-    if (found || !owner || compareDates(row, event) === 0) return undefined;
-    found = { row, ownerEvent: owner.event };
+    if (found || (!owner && !namedEndpoint) || compareDates(row, event) === 0) return undefined;
+    found = { row, ownerEvent: owner?.event };
   }
   return found;
 }

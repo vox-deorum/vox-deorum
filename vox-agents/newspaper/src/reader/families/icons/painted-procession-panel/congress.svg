@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<g fill="none" stroke-width="2.6">
+<path stroke="#55808f" stroke-dasharray="4.5 1.2" d="M4 23.4A13 12.4 -4 1 1 28.2 23.1"/>
+<path stroke="#211a15" stroke-dasharray="4 1.2" d="M7.5 22.1A9 9.4 3 1 1 24.5 22.2"/>
+<path stroke="#953f30" stroke-dasharray="4.2 1.2" d="M11.1 20.8A5.2 5.2 0 1 1 20.9 20.7"/>
+</g>
+<circle cx="16" cy="21.6" r="1.4" fill="#211a15"/>
+<path fill="#953f30" d="M3.4 26.6C10 25.8 22 25.9 28.8 26.4L28.4 28.9C21 28.4 11 28.5 3.8 29.1Z"/>
+</svg>

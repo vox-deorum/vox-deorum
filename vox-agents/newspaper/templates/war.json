@@ -48,7 +48,7 @@
     "id": "foreign-peace-nearby-account",
     "triggers": ["foreign-peace-nearby"],
     "tags": ["politics", "military", "international"],
-    "names": ["initiator", "target"],
+    "names": ["initiator", "target", "nearestParticipant"],
     "variants": [
       {
         "id": "foreign-peace-nearby-report",
@@ -67,7 +67,8 @@
         "headline": "Peace Prevails Between {{initiator}} and {{target}}",
         "body": [
           "The cessation of war in our neighborhood is a blessing that shall surely revitalize local trade. We commend the diplomacy that brought these two powers to a common understanding."
-        ]
+        ],
+        "when": "near"
       },
       {
         "id": "foreign-peace-nearby-analysis",
@@ -95,15 +96,15 @@
     "id": "foreign-war-nearby-account",
     "triggers": ["foreign-war-nearby"],
     "tags": ["politics", "military", "international"],
-    "names": ["initiator", "target"],
+    "names": ["initiator", "target", "nearestParticipant"],
     "variants": [
       {
         "id": "foreign-war-nearby-report",
-        "when": "near",
+        "when": "near && direct",
         "headline": "{{initiator}} declares war on {{target}}",
-        "subheadline": "Combat begins {{nearestDistance}} from our borders",
+        "subheadline": "{{nearestParticipant}} has a city {{nearestDistance}} from one of ours",
         "body": [
-          "{{initiator}} has launched a military campaign against {{target}}. The fighting is occurring {{nearestDistance}} from our territory. Our border patrols have been alerted to keep a close watch on the movement of foreign regiments."
+          "{{initiator}} has declared war on {{target}}. Our border patrols have been alerted to keep a close watch on the movement of foreign regiments."
         ]
       },
       {
@@ -113,9 +114,9 @@
         "genre": "analysis",
         "when": "near",
         "headline": "War Erupts on Our Doorstep",
-        "subheadline": "{{initiator}} attacks {{target}}",
+        "subheadline": "{{initiator}} and {{target}} go to war",
         "body": [
-          "The conflict between {{initiator}} and {{target}} has brought the sounds of battle to within {{nearestDistance}} of our borders. While the fighting is foreign, the instability is local. A war this close creates a vacuum of power that could either be a shield for our interests or a conduit for chaos. {{terms.civic.leaderTitle}} must decide if we remain spectators or seize the advantage."
+          "{{initiator}} and {{target}} are at war, and {{nearestParticipant}} has a city just {{nearestDistance}} from one of ours. While the fighting is foreign, the instability is local. A war this close creates a vacuum of power that could either be a shield for our interests or a conduit for chaos. {{terms.civic.leaderTitle}} must decide if we remain spectators or seize the advantage."
         ]
       },
       {
@@ -126,7 +127,8 @@
         "headline": "{{initiator}} declares war on {{target}}",
         "body": [
           "The border regions tonight. {{initiator}} has declared war on {{target}}. Military observers say the situation is fluid. We are monitoring the movements of both armies."
-        ]
+        ],
+        "when": "direct"
       },
       {
         "id": "foreign-war-nearby-editorial",
@@ -136,7 +138,7 @@
         "when": "near",
         "headline": "Their war, our doorstep",
         "body": [
-          "The war between {{initiator}} and {{target}} is being fought {{nearestDistance}} from our farms, and our {{terms.civic.government}} has said almost nothing about it. The {{terms.civic.people}} deserve to know whether our roads, our markets and our sons are exposed. {{terms.civic.leaderAddress}}, speak plainly to your {{terms.civic.people}} before the silence spends the last of their patience."
+          "{{initiator}} and {{target}} are at war, and {{nearestParticipant}} has a city just {{nearestDistance}} from one of ours. Our {{terms.civic.government}} has said almost nothing about it. The {{terms.civic.people}} deserve to know whether our roads, our markets and our sons are exposed. {{terms.civic.leaderAddress}}, speak plainly to your {{terms.civic.people}} before the silence spends the last of their patience."
         ]
       },
       {
@@ -144,10 +146,9 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "when": "near",
         "headline": "{{initiator}} and {{target}} enter war",
         "body": [
-          "A state of war was declared between {{initiator}} and {{target}}. This conflict is situated {{nearestDistance}} from the borders of {{terms.civilization}}."
+          "The year's record sets down that {{initiator}} and {{target}} went to war on {{observedTurn}}. The scribe leaves the next line open for what follows."
         ]
       }
     ]
@@ -160,9 +161,9 @@
     "variants": [
       {
         "id": "peace-capitulation-report",
-        "headline": "{{target}} capitulates to {{initiator}}",
+        "headline": "Capitulation ends the war between {{initiator}} and {{target}}",
         "body": [
-          "{{target}} has formally surrendered to {{initiator}}, bringing an end to the war. The terms of the capitulation were accepted without further resistance. Hostilities have ceased across all fronts."
+          "The war between {{initiator}} and {{target}} ended in capitulation on {{observedTurn}}. The envoys have finished their work; the soldiers can start for home."
         ]
       },
       {
@@ -172,7 +173,7 @@
         "genre": "obituary",
         "headline": "Hostilities Between Nations Come to a Close",
         "body": [
-          "The era of enmity between {{initiator}} and {{target}} has come to its close. Peace was established through capitulation on {{turn}}, and the swords are returned to the forge."
+          "The era of enmity between {{initiator}} and {{target}} has come to its close. Peace was established through capitulation on {{observedTurn}}, and the swords are returned to the forge."
         ]
       },
       {
@@ -180,10 +181,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "when": "role === 'target'",
-        "headline": "{{target}} Surrenders to {{initiator}}",
+        "headline": "What Capitulation Will Cost",
         "body": [
-          "{{target}} has capitulated to {{initiator}}, ending the conflict on terms dictated by the victor. The surrender comes after a series of crushing defeats that left the military exhausted. This peace is not a treaty between equals, but a submission that leaves {{target}}'s sovereignty in a fragile state."
+          "The war between {{initiator}} and {{target}} ended in capitulation on {{observedTurn}}. One government had to give way. Its people will spend the coming years finding out how much of their old freedom the peace has left them."
         ]
       },
       {
@@ -191,10 +191,10 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "when": "role === 'initiator'",
-        "headline": "{{target}} Accepts Terms of Peace",
+        "when": "role === 'initiator' || role === 'target'",
+        "headline": "Peace at Last",
         "body": [
-          "We are gratified to report that {{target}} has accepted the terms offered by {{terms.civilization}}, bringing a formal end to the current hostilities. It is our hope that the cessation of conflict will allow the {{terms.civic.people}} and the people of {{target}} to rebuild their lives in harmony. Stability has returned, and with it, the possibility of future cooperation."
+          "The war has ended in capitulation. It is our hope that the peace will let the {{terms.civic.people}} and their neighbors rebuild their lives in harmony."
         ]
       }
     ]
@@ -209,7 +209,7 @@
         "id": "peace-concessions-report",
         "headline": "{{initiator}} and {{target}} agree to peace terms",
         "body": [
-          "{{initiator}} and {{target}} have signed a peace treaty involving {{count}} concessions, including {{concessions}}. The agreement aims to resolve the core disputes of the war. Envoys are now overseeing the implementation of these terms."
+          "{{initiator}} and {{target}} have signed a peace treaty involving {{count|concession|concessions}}, including {{concessions}}. The agreement aims to resolve the core disputes of the war. Envoys are now overseeing the implementation of these terms."
         ]
       },
       {
@@ -219,7 +219,7 @@
         "genre": "ledger",
         "headline": "A Settlement Between {{initiator}} and {{target}}",
         "body": [
-          "We are informed that a treaty of peace has been signed, involving several concessions to bring the conflict to a close.",
+          "We are informed that a treaty of peace has been signed on the terms below.",
           "Total Concessions: {{count}}",
           "Terms: {{concessions}}"
         ]
@@ -242,7 +242,7 @@
         "genre": "report",
         "headline": "{{initiator}} and {{target}} sign peace treaty",
         "body": [
-          "The capital tonight. Peace returns between {{initiator}} and {{target}}. The agreement includes {{count}} concessions: {{concessions}}. Both sides call the treaty a step toward stability. Negotiations are now concluded."
+          "The capital tonight. Peace returns between {{initiator}} and {{target}}. The agreement includes {{count|concession|concessions}}: {{concessions}}. Both sides call the treaty a step toward stability. Negotiations are now concluded."
         ]
       }
     ]
@@ -251,7 +251,7 @@
     "id": "peace-on-one-front-account",
     "triggers": ["peace-on-one-front"],
     "tags": ["politics", "military", "international"],
-    "names": ["remaining", "settled"],
+    "names": ["settled", "remaining"],
     "variants": [
       {
         "id": "peace-on-one-front-report",
@@ -352,14 +352,15 @@
     "id": "vassals-join-war-account",
     "triggers": ["vassals-join-war"],
     "tags": ["military"],
-    "names": ["initiator", "target", "vassals"],
+    "names": ["initiator", "target", "vassals", "initiatorVassals", "targetVassals"],
     "variants": [
       {
         "id": "vassals-join-war-report",
-        "headline": "{{vassals}} join the war between {{initiator}} and {{target}}",
+        "headline": "Vassals take up arms on both sides",
         "body": [
-          "{{vassals}} have been called to arms to support their respective sides in the war between {{initiator}} and {{target}}. Military officials say the arrival of these forces will shift the balance of power.{{hostileAllies}}"
-        ]
+          "Vassalage brought {{initiatorVassals}} into the war on {{initiator}}’s side and {{targetVassals}} into the war on {{target}}’s side on {{observedTurn}}.{{hostileAllies}}"
+        ],
+        "when": "!!initiator && !!target && !!initiatorVassals && !!targetVassals"
       },
       {
         "id": "vassals-join-war-analysis",
@@ -368,7 +369,7 @@
         "genre": "analysis",
         "headline": "Vassals Join the Fray",
         "body": [
-          "The war between {{initiator}} and {{target}} has expanded as {{vassals}} enter the conflict.{{hostileAllies}} These minor powers are now bound to the fate of their overlords, transforming a bilateral struggle into a regional war. The commitment of these states ensures that the conflict will be longer and far more costly."
+          "Vassalage has brought {{vassals}} into the fighting. The quarrel has spread because the powers that began it can call other countries to arms. Every new banner makes it harder for the diplomats to bring this war to an end.{{hostileAllies}}"
         ]
       },
       {
@@ -378,7 +379,7 @@
         "genre": "report",
         "headline": "The record of vassalage honored",
         "body": [
-          "The book of oaths sets down that {{vassals}} joined the war between {{initiator}} and {{target}} under the bond of vassalage. Their banners went where their master's went, as they have in earlier reigns. The scribe records that the oath was kept and enters no price beside it.{{hostileAllies}}"
+          "The book of oaths sets down that {{vassals}} joined the war between {{initiator}} and {{target}} under the bond of vassalage. Their banners went where their masters' went, as they have in earlier reigns. The scribe records that the oath was kept and enters no price beside it.{{hostileAllies}}"
         ]
       },
       {
@@ -504,7 +505,7 @@
         "genre": "analysis",
         "headline": "The Endless War: {{turns}} Since the First Shot",
         "body": [
-          "We have now been at war with {{opponent}} for {{turns}}. While early victories provided hope, the conflict has devolved into a series of costly skirmishes over ruined ground. The persistence of this war indicates a failure of diplomacy and a terrifying resolve on both sides to see the struggle through."
+          "We have now been at war with {{opponent}} for {{turns}}. The persistence of this war indicates a failure of diplomacy and a terrifying resolve on both sides to see the struggle through."
         ]
       },
       {
@@ -534,14 +535,14 @@
     "id": "war-involving-us-account",
     "triggers": ["war-involving-us"],
     "tags": ["politics", "military"],
-    "names": ["initiator", "target"],
+    "names": ["initiator", "target", "sideName", "opponent"],
     "variants": [
       {
         "id": "war-involving-us-report",
-        "when": "role !== 'target'",
+        "when": "role === 'initiator' && direct && !!initiator && !!target",
         "headline": "{{terms.civilization}} declares war on {{target}}",
         "body": [
-          "Regiments are now marching toward the border to establish a presence. The public has gathered in the squares to see the army depart. The {{terms.civic.people}} are bracing for a long struggle."
+          "Regiments are now marching toward the border to establish a presence. The public has gathered in the squares to see the army depart. The {{terms.civic.people}} are bracing for a long struggle.{{pactAllies}}{{hostileAllies}}"
         ]
       },
       {
@@ -549,21 +550,10 @@
         "voice": "broadcast",
         "stance": "national",
         "genre": "report",
-        "when": "role === 'target'",
+        "when": "role === 'target' && direct && !!initiator && !!target",
         "headline": "{{initiator}} Declares War on {{terms.civilization}}",
         "body": [
-          "We are under attack. {{initiator}} has declared war on {{terms.civilization}}.{{hostileAllies}} Our borders are being reinforced as we speak."
-        ]
-      },
-      {
-        "id": "war-involving-us-crier",
-        "voice": "crier",
-        "stance": "national",
-        "genre": "notice",
-        "when": "role === 'target'",
-        "headline": "War with {{initiator}}",
-        "body": [
-          "Hear me, {{terms.civic.people}}! {{initiator}} has declared war upon {{terms.civilization}}! To arms, every one of you! We must defend our home!"
+          "We are under attack. {{initiator}} declared war on {{terms.civilization}} on {{observedTurn}}.{{pactAllies}}{{hostileAllies}} Our borders are being reinforced as we speak."
         ]
       },
       {
@@ -571,10 +561,18 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "report",
-        "when": "role === 'initiator'",
+        "when": "role === 'initiator' && !!target",
         "headline": "A state of war with {{target}}",
         "body": [
-          "{{terms.civilization}} and {{target}} are now in a state of war. The {{terms.civic.government}} is said to have weighed the question at length before deciding. The first levy left the yard before this edition was set, and the couriers were still dusty when they passed the window. We hope the weighing was as careful as we are told.{{hostileAllies}}"
+          "{{terms.civilization}} and {{target}} are now in a state of war. The {{terms.civic.government}} is said to have weighed the question at length before deciding. The first levy left the yard before this edition was set, and the couriers were still dusty when they passed the window. We hope the weighing was as careful as we are told.{{pactAllies}}{{hostileAllies}}"
+        ]
+      },
+      {
+        "id": "war-involving-us-indirect-target",
+        "when": "role === 'target' && !direct && !!initiator && !!target",
+        "headline": "War with {{initiator}}",
+        "body": [
+          "We went to war with {{initiator}} on {{observedTurn}}. The watch has called up the border garrisons.{{pactAllies}}{{hostileAllies}}"
         ]
       },
       {
@@ -582,11 +580,46 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "when": "role === 'joined' && reason === 'pact'",
+        "when": "role === 'joined' && reason === 'pact' && !!sideName && !!opponent",
         "headline": "Blood for a promise!",
-        "subheadline": "A pact with {{initiator}} leads to war",
+        "subheadline": "A pact with {{sideName}} leads to war",
         "body": [
-          "Our soldiers now march against {{target}} simply because the {{terms.civic.government}} signed a piece of paper. We are fighting a war we do not understand for an ally who does not care. {{terms.civic.leaderAddress}}, who gave you the right to trade our lives for a pact?"
+          "Our soldiers now march against {{opponent}} simply because the {{terms.civic.government}} signed a piece of paper. We are fighting a war we do not understand for an ally who does not care. {{terms.civic.leaderAddress}}, who gave you the right to trade our lives for a pact?"
+        ]
+      },
+      {
+        "id": "war-involving-us-vassal",
+        "headline": "We join {{sideName}} at war",
+        "body": [
+          "We joined {{sideName}} against {{opponent}} on {{observedTurn}} through a vassalage obligation."
+        ],
+        "when": "role === 'joined' && reason === 'vassal' && !!sideName && !!opponent"
+      },
+      {
+        "id": "war-involving-us-joined",
+        "headline": "We join {{sideName}} at war",
+        "body": [
+          "We joined {{sideName}} against {{opponent}} on {{observedTurn}}."
+        ],
+        "when": "role === 'joined' && reason !== 'pact' && reason !== 'vassal' && !!sideName && !!opponent"
+      },
+      {
+        "id": "war-involving-us-crier",
+        "voice": "crier",
+        "stance": "national",
+        "genre": "notice",
+        "when": "role === 'target' && direct && !!initiator && !!target",
+        "headline": "War with {{initiator}}",
+        "body": [
+          "Hear me, {{terms.civic.people}}! {{initiator}} declared war upon {{terms.civilization}} on {{observedTurn}}! To arms, every one of you! We must defend our home!{{pactAllies}}{{hostileAllies}}"
+        ]
+      },
+      {
+        "id": "war-involving-us-brief",
+        "when": "role === 'joined' && (!sideName || !opponent)",
+        "headline": "Our country enters a war",
+        "body": [
+          "We entered the war on {{observedTurn}}. Couriers have carried word to the garrisons."
         ]
       }
     ]
@@ -603,14 +636,14 @@
       "values": {
         "attackers": "Array.from(new Map(merge.members.map(({ incident }) => [incident.initiator.id, incident.initiator.name])).values()).join(', ')",
         "otherFronts": "(() => { const declarations = merge.members.map(m => m.incident); const fresh = new Set(declarations.map(i => i.initiator.id)); const first = declarations.reduce((a, b) => b.turn < a.turn ? b : a); const earlier = new Set(first.earlierWarOpponents.map(entry => entry.player.id)); const ongoing = [], other = []; for (const rival of self.wars) { if (!rival.get('major') || !rival.knows('id') || fresh.has(rival.id)) continue; (earlier.has(rival.id) ? ongoing : other).push(rival.name); } return [ongoing.length ? 'Already at war with: ' + ongoing.join(', ') + '.' : '', other.length ? 'Other active fronts: ' + other.join(', ') + '.' : ''].filter(Boolean).join(' ') || 'These declarations account for all active major fronts.'; })()",
-        "allies": "(() => { const named = new Map(); for (const { incident } of merge.members) for (const entry of incident.hostileCityStateAllies) if (entry.player.get('name')) named.set(entry.player.id, entry.player.name); return named.size ? ' Hostile city-state allies: ' + [...named.values()].join(', ') + '.' : ''; })()"
+        "allies": "(() => { const hostile = new Map(), defenders = new Map(); for (const { incident } of merge.members) { for (const entry of incident.hostileCityStateAllies) if (entry.player.get('name')) hostile.set(entry.player.id, entry.player.name); for (const p of incident.participants) if (p.reason === 'pact' && p.side === 'target' && !p.player.self && p.player.get('name')) defenders.set(p.player.id, p.player.name); } return (defenders.size ? ' Defensive pact partners on our side: ' + [...defenders.values()].join(', ') + '.' : '') + (hostile.size ? ' Hostile city-state allies: ' + [...hostile.values()].join(', ') + '.' : ''); })()"
       },
       "variants": [
         {
           "id": "war-on-three-fronts-merged-report",
           "headline": "War on {{count|front|fronts}}",
           "body": [
-            "New declarations reached the capital today from {{merge.values.attackers}}.{{merge.values.allies}}",
+            "New declarations reached the capital from {{merge.values.attackers}}.{{merge.values.allies}}",
             "{{merge.values.otherFronts}} The map room has no wall left for another pin."
           ],
           "weight": {
@@ -635,7 +668,7 @@
         "headline": "A War of Attrition",
         "subheadline": "Divided forces face {{enemies}}",
         "body": [
-          "With {{count}} enemies—{{enemies}}—attacking simultaneously, the {{terms.civilizationAdjective}} military is effectively paralyzed. Splitting our regiments across so many borders has turned our defense into a sieve. The {{terms.civic.leaderTitle}} has led us into a conflict we cannot win through force alone. How many more {{terms.civic.people}} must die for this diplomatic failure?"
+          "With {{count}} enemies at war with us, the {{terms.civilizationAdjective}} military is effectively paralyzed. Splitting our regiments across so many borders has turned our defense into a sieve. The {{terms.civic.leaderTitle}} has led us into a conflict we cannot win through force alone. How many more {{terms.civic.people}} must die for this diplomatic failure?"
         ]
       },
       {
@@ -862,7 +895,7 @@
       "values": {
         "attackers": "Array.from(new Map(merge.members.map(({ incident }) => [incident.initiator.id, incident.initiator.name])).values()).join(', ')",
         "distinctAttackers": "new Set(merge.members.map(m => m.incident.initiator.id)).size",
-        "allies": "(() => { const named = new Map(); for (const { incident } of merge.members) for (const entry of incident.hostileCityStateAllies) if (entry.player.get('name')) named.set(entry.player.id, entry.player.name); return named.size ? ' Hostile city-state allies: ' + [...named.values()].join(', ') + '.' : ''; })()"
+        "allies": "(() => { const hostile = new Map(), defenders = new Map(); for (const { incident } of merge.members) { for (const entry of incident.hostileCityStateAllies) if (entry.player.get('name')) hostile.set(entry.player.id, entry.player.name); for (const p of incident.participants) if (p.reason === 'pact' && p.side === 'target' && !p.player.self && p.player.get('name')) defenders.set(p.player.id, p.player.name); } return (defenders.size ? ' Defensive pact partners on our side: ' + [...defenders.values()].join(', ') + '.' : '') + (hostile.size ? ' Hostile city-state allies: ' + [...hostile.values()].join(', ') + '.' : ''); })()"
       },
       "variants": [
         {

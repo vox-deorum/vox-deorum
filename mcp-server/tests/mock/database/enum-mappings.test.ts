@@ -50,12 +50,15 @@ describe('enum mappings checked against the live game', () => {
     sqlite = new Database(':memory:');
     sqlite.exec(enumMappingTables.map(([table]) => `CREATE TABLE ${table} (ID INTEGER, Type TEXT, Description TEXT);`).join('\n'));
     sqlite.exec(`INSERT INTO Units VALUES (5, 'UNIT_GREAT_SCIENTIST', 'Great Scientist');`);
+    sqlite.exec(`ALTER TABLE Beliefs ADD ShortDescription TEXT;
+      INSERT INTO Beliefs VALUES (7, 'BELIEF_GOD_OF_WAR', '+2 Faith from Barracks.', 'TXT_KEY_BELIEF_GOD_OF_WAR_SHORT');`);
     enumDatabase = new Kysely({ dialect: new SqliteDialect({ database: sqlite }) });
 
     const text = new Database(':memory:');
     text.exec(`
       CREATE TABLE LocalizedText (Language TEXT, Tag TEXT, Text TEXT);
       INSERT INTO LocalizedText VALUES ('en_US', 'TXT_KEY_POLICY_LEGALISM', 'Ceremony');
+      INSERT INTO LocalizedText VALUES ('en_US', 'TXT_KEY_BELIEF_GOD_OF_WAR_SHORT', 'God of War');
     `);
     textDatabase = new Kysely({ dialect: new SqliteDialect({ database: text }) });
 
@@ -88,6 +91,17 @@ describe('enum mappings checked against the live game', () => {
     const report = await client.call({ Type: 'GreatPersonExpended', Original: true });
     expect(report.events).toEqual([
       expect.objectContaining({ ID: 1, Type: 'GreatPersonExpended', GreatPersonType: 'Great Scientist', UnitID: 8 }),
+    ]);
+  });
+
+  it('records the name of a pantheon alongside its effects text', async () => {
+    await gameDatabase.initializeMappings(gameChecksums);
+    await store.storeGameEvent(1, 'PantheonFounded', { PlayerID: 1, CityID: 8, ReligionType: 0, BeliefType: 7 });
+    client = await connectToolClient(createGetEventsTool());
+
+    const report = await client.call({ Type: 'PantheonFounded', Original: true });
+    expect(report.events).toEqual([
+      expect.objectContaining({ BeliefName: 'God of War', BeliefType: '+2 Faith from Barracks.' }),
     ]);
   });
 

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "voyagers-chart",
+    "version": "1",
+    "label": "Voyager’s Chart",
+    "title": "The Voyagers’ Record",
+    "when": "self.name === 'Polynesia' && ['Renaissance', 'Industrial'].includes(self.era?.replace(' Era', ''))",
+    "weight": { "base": 70 },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#f2eee3",
+        "inkColor": "#2b2017",
+        "accentColor": "#5a3b22",
+        "bodyFontAssetId": "font-libre-caslon-400",
+        "headingFontAssetId": "font-fondamento-400",
+        "mastheadFontAssetId": "font-fondamento-400"
+      }
+    },
+    "rendering": { "mastheadDate": "register" },
+    "layouts": [
+      { "id": "chart", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "dispatch", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "soundings", "variant": "analysis", "weight": { "base": 3 } }
+    ],
+    "pageLabels": { "front": "Chart", "home": "Landfalls", "economy": "Cargo", "abroad": "Passages" }
+  }
+]

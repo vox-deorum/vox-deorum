@@ -94,6 +94,7 @@ A tier expression can distinguish stories of different kinds, for example `ours 
 
 | To weigh | What to use |
 | --- | --- |
+| A city-state in the news | `player.stake.cityState`, for proximity and our ties to it |
 | A civilization's relationship to the reader | For a foreign wonder, use `city.owner.stake.relation`: a friend within seven tiles can add 14 points, while a distant neutral civilization can subtract 8. A diplomat at their capital and a spy in their cities add intel after the clamp, up to 15 more. For news about two civilizations, use `pair.stake.relation`. |
 | The city itself | Use `city.stake.place`. A foreign city six tiles from our nearest city gets +5; one 100 tiles away gets −8. `city.stake.intel` adds 3 for our spy on arrival, up to the cap of 10 from 1300 network points, plus 5 for our diplomat at the owner's capital. Use visible `city.isCapital` or `city.population` to add a separate bonus for a foreign capital or a large foreign city. |
 | An offensive near a city | Use [tactical observations](facts.md#tactical-observations) to detect a shift in posture. [Rank the offensive by the city's location](examples.md#a-nearby-offensive-outranks-a-distant-one). |

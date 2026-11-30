@@ -25,7 +25,7 @@
         "when": "population !== null",
         "headline": "{{population}} remain in {{city}} as the flames spread",
         "body": [
-          "Smoke from {{city}} shows from the ridge road. {{civilization}} is razing the city around {{population}} people who are still in it. Officers at the gate say the burning will take {{turns}} more and that the roads out stay passable for now. With hopes that this tragic situation may soon come to an end, many families still refuse to leave, "
+          "Smoke from {{city}} shows from the ridge road. {{civilization}} is razing the city with {{population}} people still in it. Officers at the gate say the burning will take {{turns}} more and that the roads out stay passable for now. Many families still refuse to leave."
         ],
         "weight": {
           "base": 1
@@ -149,7 +149,7 @@
         "body": [
           "The unrest gripping {{city}} is a direct result of the {{owner.civic.government}}'s failure to protect its own land. {{pillagedPopulation}} people are now suffering because the military was nowhere to be found. Where were the patrols? Who should be responsible for the failure?"
         ],
-        "subheadline": "{{pillagedPopulation}} million displaced by raids",
+        "subheadline": "{{pillagedPopulation|resident|residents}} angry over the raids",
         "settled": true
       },
       {
@@ -159,7 +159,7 @@
         "genre": "anecdote",
         "headline": "RAIDERS STRIP {{city}}!",
         "body": [
-          "Old Tom found his hen-house empty and his fence smashed this morning. {{pillagedPopulation}} people are surveying the wreckage. {{pillagedPopulation}} are suffering because the patrols were nowhere to be found."
+          "Old Tom found his hen-house empty and his fence smashed this morning. {{pillagedPopulation|resident is|residents are}} surveying the wreckage. Where were the patrols?"
         ],
         "settled": true
       },
@@ -210,7 +210,7 @@
         "genre": "obituary",
         "headline": "A Final Prayer for {{city}}",
         "body": [
-          "At its height, {{city}} served as a bastion of the spirit, fostering a community of {{population}} believers. We recall the great festivals that once filled its squares with hymns of praise. This trial has come to pass, and as the walls fall over the next {{turns}}, we entrust its memory to the heavens."
+          "{{city}} was a bastion of the spirit, home to {{population}} people. We recall the great festivals that once filled its squares with hymns of praise. As the walls fall over the next {{turns}}, we entrust its memory to the heavens."
         ],
         "settled": true
       },

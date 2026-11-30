@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<path fill="#211a15" d="M2.6 25.8C11 25.3 21 25.4 29.4 25.6L29.5 29.6C21 29.2 11 29.3 2.4 29.8Z"/>
+<path fill="#722e25" d="M5.4 22.3 26.4 22.1 26.7 26 5.2 26.2Z"/>
+<path fill="#7f9ba6" stroke="#211a15" stroke-width="1.2" stroke-linejoin="round" d="M8.2 15.4C13 14.8 19 14.9 23.8 15.3L24.1 22.6 8 22.8Z"/>
+<!-- red strokes echo the marks painted on the Pitsa altar -->
+<path fill="none" stroke="#953f30" stroke-width="1.4" stroke-linecap="round" d="M11.6 18.4 11.4 20.6M15.8 18.2V20.5M19.9 18.5 20.2 20.6"/>
+<path fill="#953f30" fill-rule="evenodd" d="M16.4 1.8C17.4 5.2 21.8 7.2 21.4 11.1 21.2 12.6 20.2 13.6 19.2 14.2H12.8C11 13.4 10.2 11.8 10.6 10 11 8.2 12.6 7.4 13.2 5.6 14.2 7.2 13.8 8.6 14.8 9.4 15.8 7.2 15.2 4.2 16.4 1.8ZM15.6 13.8C14.6 12.4 15.2 11 16.5 9.6 17.4 11 18.6 12.2 17.7 13.8Z"/>
+<path fill="#211a15" d="M6.6 13.8C13 13 19.6 13.2 25.4 13.7L25.2 16C19 15.6 13 15.6 6.8 16.2Z"/>
+</svg>

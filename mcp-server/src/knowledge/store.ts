@@ -377,6 +377,9 @@ export class KnowledgeStore {
    * Store a game event with automatic visibility determination
    */
   async storeGameEvent<T extends object>(id: number, type: string, payload: T, visibilityFlags?: number[]): Promise<void> {
+    if (type === 'PantheonFounded' && 'BeliefType' in payload && typeof payload.BeliefType === 'number') {
+      payload = { ...payload, BeliefName: payload.BeliefType };
+    }
     // Explain the enums for LLM readability
     payload = await gameDatabase.localizeObject(explainEnums(payload));
     

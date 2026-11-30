@@ -80,9 +80,10 @@
     "variants": [
       {
         "id": "congress-resolution-defeated-report",
+        "when": "isEnact",
         "headline": "The Congress votes down a motion on {{resolution}}",
         "body": [
-          "The Congress has voted down a motion from {{proposer}} concerning {{resolution}}. Officials gathered the draft after the vote, while delegates compared the final count in the chamber. For now, the existing arrangement stays in place."
+          "The Congress voted down a motion on {{resolution}}. Officials gathered the draft after the vote, while delegates compared the final count in the chamber. For now, the existing arrangement stays in place."
         ],
         "weight": {
           "base": 1
@@ -91,6 +92,7 @@
       },
       {
         "id": "congress-resolution-defeated-named",
+        "when": "isEnact && proposer",
         "voice": "tabloid",
         "stance": "neutral",
         "genre": "report",
@@ -111,7 +113,7 @@
         "when": "!isEnact",
         "headline": "The Congress keeps {{resolution}} in force",
         "body": [
-          "{{proposer}} failed to persuade the Congress to repeal {{resolution}}, and the old law stands. Its opponents spent weeks courting votes but still came up short. Before another try, they would need a new session and better arithmetic."
+          "The Congress voted to keep {{resolution}} in force. Its opponents spent weeks courting votes but came up short. Before another try, they will need a new session and better arithmetic."
         ],
         "weight": {
           "base": 1
@@ -139,13 +141,26 @@
     "id": "congress-resolution-passed-account",
     "triggers": ["congress-resolution-passed"],
     "tags": ["international", "congress"],
-    "names": ["resolution", "proposer"],
+    "names": ["resolution", "proposer", "decision"],
     "variants": [
       {
+        "id": "congress-resolution-passed-hegemony",
+        "when": "isEnact && decision && resolution === 'Global Hegemony'",
+        "headline": "The Congress backs {{decision}} for Global Hegemony",
+        "body": ["The Congress chose {{decision}} in the Global Hegemony vote. The clerk read the tally in a hall so quiet that the scratch of his pen carried to the back row. Delegates left to carry the result home."]
+      },
+      {
+        "id": "congress-resolution-passed-host",
+        "when": "isEnact && decision && resolution === 'Choose Host'",
+        "headline": "The Congress chooses {{decision}} as host",
+        "body": ["The Congress chose {{decision}} to host its sessions. A clerk entered the name at the head of the roll, and the delegation's neighbors were quick to offer congratulations. Delegations can start making arrangements for the next meeting."]
+      },
+      {
         "id": "congress-resolution-passed-report",
+        "when": "isEnact && !decision",
         "headline": "Congress approves the motion on {{resolution}}",
         "body": [
-          "The Congress has passed a motion from {{proposer}} concerning {{resolution}}. Delegates checked the final tally as the chair announced the result. Tomorrow, copies of the decision will go out to every capital."
+          "The Congress passed the motion on {{resolution}}. Delegates checked the final tally as the chair announced the result. Tomorrow, copies of the decision will go out to every capital."
         ],
         "weight": {
           "base": 1
@@ -157,7 +172,7 @@
         "voice": "gazette",
         "stance": "national",
         "genre": "report",
-        "when": "isEnact",
+        "when": "isEnact && !decision && proposer",
         "headline": "The Congress enacts {{resolution}}",
         "body": [
           "The Congress has enacted {{resolution}} on a proposal from {{proposer}}, giving the measure force across its member realms. A clerk read the final wording to the chamber as delegates compared it with the copies before them. Its effects will now be felt well beyond the hall."
@@ -175,7 +190,7 @@
         "when": "!isEnact",
         "headline": "The old order on {{resolution}} falls",
         "body": [
-          "The Congress has struck {{resolution}} from its books at the urging of {{proposer}}. In the record rooms, clerks pulled the instruction from its place and filed the repeal beside it. A few delegations tried to keep the old rule in force, but the vote went against them."
+          "The Congress struck {{resolution}} from its books. In the record rooms, clerks pulled the measure from its place and filed the repeal beside it."
         ],
         "weight": {
           "base": 1
@@ -187,7 +202,7 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "when": "ours",
+        "when": "ours && !decision",
         "headline": "Hear it! Our motion on {{resolution}} has passed",
         "body": [
           "Hear it, {{terms.civic.people}} of {{proposer}}! Our motion on {{resolution}} has passed in the Congress. Our voices carried in that chamber, and they shall carry farther still!"
@@ -251,7 +266,7 @@
   {
     "id": "congress-session-approaching-account",
     "triggers": ["congress-session-approaching"],
-    "tags": ["international", "congress"],
+    "tags": ["congress"],
     "names": ["league"],
     "variants": [
       {
@@ -260,14 +275,6 @@
         "headline": "The World Congress sits in {{turnsUntil}}",
         "body": [
           "Delegates expect the Congress to sit again in {{turnsUntil}}. In the lodging houses, envoys are sorting their papers and counting the promises they can still collect. Down at the chamber, porters are hauling benches into the gallery, and the corridors smell of fresh ink."
-        ]
-      },
-      {
-        "id": "congress-session-approaching-at-hand",
-        "when": "turnsUntil < 2",
-        "headline": "The World Congress sits at any moment",
-        "body": [
-          "Any moment now, the Congress opens and the gavel will fall. The agenda is already on the table, the galleries are full, and half the world is holding its breath. The first name called will settle more than the room expects."
         ]
       },
       {
@@ -286,7 +293,7 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "ledger",
-        "when": "turnsUntil >= 2",
+        "when": "turnsUntil >= 2 && count !== null",
         "headline": "Countdown to the session",
         "body": [
           "Sitting opens in {{turnsUntil}}.",
@@ -301,7 +308,7 @@
         "when": "turnsUntil >= 2",
         "headline": "A clash of interests awaits the Congress",
         "body": [
-          "The Congress will convene in {{turnsUntil}}. The agenda suggests a clash of interests that could reshape global trade. While {{terms.civilization}} holds considerable sway, the voting bloc is unpredictable. We must coordinate our allies now to ensure the results favor our expansion."
+          "The Congress meets in {{turnsUntil}}. Until the delegations take their seats, every promise is still worth testing. Our envoys have a few days left to decide which bargains can be made without giving away the point of coming."
         ]
       }
     ]
@@ -309,16 +316,24 @@
   {
     "id": "congress-session-imminent-account",
     "triggers": ["congress-session-imminent"],
-    "tags": ["international", "congress"],
+    "tags": ["congress"],
     "names": ["league"],
     "variants": [
       {
         "id": "congress-session-imminent-report",
         "headline": "{{count}} motions on the {{league}} agenda",
         "body": [
-          "The {{league}} opens tomorrow with {{count}} proposals to be considered. The outcomes of these votes will shape the current international order."
+          "The {{league}} opens tomorrow with {{count|proposal|proposals}} to be considered. The outcomes of these votes will shape the current international order."
         ],
-        "settled": true
+        "settled": true,
+        "when": "count > 0"
+      },
+      {
+        "id": "congress-session-approaching-at-hand",
+        "headline": "The World Congress Opens Tomorrow",
+        "body": [
+          "Word from the chamber: the Congress opens tomorrow. Porters are setting the last benches out while the delegates look for votes."
+        ]
       },
       {
         "id": "congress-session-imminent-notice",
@@ -394,7 +409,7 @@
   {
     "id": "congress-voting-opens-account",
     "triggers": ["congress-voting-opens"],
-    "tags": ["international", "congress"],
+    "tags": ["congress"],
     "names": ["league"],
     "variants": [
       {
@@ -697,7 +712,7 @@
         "genre": "report",
         "headline": "Travel limits proposed by {{proposer}}",
         "body": [
-          "{{proposer}} has put {{resolution}} before the Congress. The motion would apply border limits in every nation represented, including{{terms.civilization}}. In towns along the frontier roads, families are asking what a ban would mean for trade and for relatives living close to the line. Until the delegations decide, the crossings stay as they are."
+          "{{proposer}} has put {{resolution}} before the Congress. The motion would apply border limits in every nation represented, including {{terms.civilization}}. In towns along the frontier roads, families are asking what a ban would mean for trade and for relatives living close to the line. Until the delegations decide, the crossings stay as they are."
         ],
         "weight": {
           "base": 1

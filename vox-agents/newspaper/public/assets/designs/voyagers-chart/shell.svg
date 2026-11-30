@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="34" height="40" viewBox="0 0 34 40">
+<style>
+      .sk {fill:none;stroke:#5a3b22;stroke-width:1.260;stroke-linecap:round;stroke-linejoin:round}
+      .h {stroke:#3c2614;stroke-width:2.070}
+      .t {stroke-width:0.765;opacity:.85}
+      .x {stroke-width:0.720;opacity:.7}
+      .f {fill:#3c2614;stroke:none}
+      .w {fill:#d9c4a0;stroke:none;opacity:.3}
+    </style>
+
+<g class="sk">
+  <path d="M15 2.4C19.6 6.4 25.4 10.6 28.6 16.4 31.8 22.4 31.2 29.6 26.6 33.8 22.6 37.2 16 38.2 11 36 6 33.8 3.6 28.6 5.4 23.6 7 17.6 10.6 9.6 15 2.4Z"/>
+  <path class="h" d="M5.6 23.4C3.6 28.6 6 33.8 11 36 14 37.4 18 37.6 21.6 36.6"/>
+  <path d="M10.4 11.6C13.6 13 17.6 13 21.4 10.8M7.4 18.8C12.6 21.2 20.4 21 26.4 16.6"/>
+  <path d="M14.2 26.4C17.6 23.8 23.6 25 25.6 30.4 23 33.6 17.6 34.2 14.4 31.8 12.8 30.4 12.6 28 14.2 26.4Z"/>
+  <path class="t" d="M16 27.6C18.6 26.4 22 27.4 23.4 30.2"/>
+  <path class="x" d="M8.4 22.4l1.8 2.6M7 26.2l2 2.4M7.8 30.2l2 2M12 14.2l1.2 2.2M15.2 14.8l1 2.2M18.6 14.4l.8 2.2M11.6 21.4l.8 2.4M15.6 21.8l.6 2.4M19.6 21.6l.6 2.4"/>
+  <path class="t" d="M4.6 39.2h3.2M9.6 39.6h4.6M16 39.4h5.4M23.4 38.8h3"/>
+</g>
+
+</svg>

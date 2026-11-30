@@ -451,7 +451,7 @@
         "id": "great-person-born-report",
         "headline": "A great figure emerges: {{person}}",
         "body": [
-          "The news has spread quickly through {{civilization}}, with many hoping this individual will lead the nation to new heights. The arrival of such a distinguished person promises to accelerate our progress in the arts and sciences. Local citizens are already calling them a national treasure."
+          "The news has spread quickly through {{civilization}}, with many hoping this individual will lead the nation to new heights. The arrival of such a distinguished person promises to accelerate the nation's work in the arts and sciences. Local citizens are already calling them a national treasure."
         ]
       },
       {
@@ -559,7 +559,7 @@
         "id": "great-person-expended-report",
         "headline": "The work of {{person}} is complete",
         "body": [
-          "{{person}} has expended their talents for the benefit of {{civilization}}. The {{terms.civic.government}} has officially recorded their achievements."
+          "{{person}} has expended their talents for the benefit of {{civilization}}, and the state has officially recorded their achievements."
         ]
       },
       {
@@ -580,7 +580,7 @@
         "genre": "analysis",
         "headline": "The Utility of {{person}}",
         "body": [
-          "{{civilization}} has seen the deployment of {{person}} to enhance our national infrastructure. We have traded a scholar for a system."
+          "{{civilization}} has seen the deployment of {{person}} to enhance its national infrastructure. The nation has traded a scholar for a system."
         ]
       },
       {
@@ -607,7 +607,7 @@
         "id": "great-works-added-report",
         "headline": "New masterpieces arrive in {{city}}",
         "body": [
-          "{{terms.civilization}} has brought {{added}} great works to {{city}}. A small crowd gathered at the docks to catch a glimpse of the crates. With {{total}} works now on site, the city's galleries are nearly full."
+          "{{terms.civilization}} has brought {{added|great work|great works}} to {{city}}. A small crowd gathered at the docks to catch a glimpse of the crates. The city now holds {{total|work|works}}."
         ]
       },
       {
@@ -617,7 +617,7 @@
         "genre": "notice",
         "headline": "Notice to the patrons of {{city}}",
         "body": [
-          "We are pleased to announce that {{added}} new treasures have graced our halls, bringing the city's collection to a total of {{total}} masterpieces; let every soul seek inspiration within these hallowed walls."
+          "We are pleased to announce the arrival of {{added|new treasure|new treasures}}, bringing the city's collection to a total of {{total|masterpiece|masterpieces}}; let every soul seek inspiration within these hallowed walls."
         ]
       },
       {
@@ -627,7 +627,7 @@
         "genre": "analysis",
         "headline": "The Concentration of Genius in {{city}}",
         "body": [
-          "With the addition of {{added}} new masterpieces, {{city}} now houses {{total}} great works, cementing its status as the cultural heart of the nation. While this concentration of art brings immense prestige, it creates a stark divide between the enlightened center and the provincial outskirts. The {{terms.civic.government}} must decide if these treasures should remain in one vault or if the nation's spirit is better served by dispersing this brilliance across all provinces."
+          "With the addition of {{added|new masterpiece|new masterpieces}}, {{city}} now houses {{total|great work|great works}}, cementing its status as the cultural heart of the nation. While this concentration of art brings immense prestige, it creates a stark divide between the enlightened center and the provincial outskirts. The {{terms.civic.government}} must decide if these treasures should remain in one vault or if the nation's spirit is better served by dispersing this brilliance across all provinces."
         ]
       },
       {
@@ -637,7 +637,7 @@
         "genre": "anecdote",
         "headline": "MORE MASTERPIECES",
         "body": [
-          "A student in {{city}} filled his sketchbook with the {{added}} new additions in the city gallery. With {{total}} works, there's no room left to walk. It's a miracle we can breathe."
+          "A student in {{city}} filled his sketchbook with the {{added|new addition|new additions}} in the city gallery. With {{total|work|works}}, there's no room left to walk, he says. It's a miracle we can breathe."
         ],
         "settled": true
       }
@@ -654,7 +654,7 @@
         "id": "great-works-lost-report",
         "headline": "Cultural loss in {{city}}",
         "body": [
-          "The collection in {{city}} has decreased by {{lost}} great works. This leaves the city with a total of {{total}} works. {{terms.civic.people}} have expressed concern over the gaps in the gallery walls."
+          "The collection in {{city}} has decreased by {{lost|great work|great works}}. This leaves the city with a total of {{total|work|works}}. {{terms.civic.people}} have expressed concern over the gaps in the gallery walls."
         ]
       },
       {
@@ -664,7 +664,7 @@
         "genre": "obituary",
         "headline": "The Diminishing of {{city}}'s Treasures",
         "body": [
-          "In this year, {{lost}} great works vanished from {{city}}, which once boasted {{total}}. For generations, the {{terms.civic.people}} found wisdom in these halls. Now, only empty plinths remain to mark the loss of our ancestors' legacy."
+          "In this year, {{lost|great work|great works}} vanished from {{city}}, leaving {{total|work|works}} in the collection. For generations, the {{terms.civic.people}} found wisdom in these halls. The empty plinths mark the loss of part of our ancestors' legacy."
         ]
       },
       {
@@ -684,7 +684,7 @@
         "genre": "anecdote",
         "headline": "A gap in the gallery of {{city}}",
         "body": [
-          "They say {{lost}} works of art have vanished from {{city}}. A painter stood before the empty plinth and wept. He says the beauty is gone, and only {{total}} pieces remain. We are left with a hollow square and a heavy heart."
+          "They say the gallery in {{city}} has lost {{lost|work of art|works of art}}. A painter stood before the empty plinth and wept. He says the beauty is gone, and only {{total|piece|pieces}} remain. We are left with a hollow square and a heavy heart."
         ]
       }
     ]
@@ -728,7 +728,7 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "{{city}}'S NEW JEWEL",
+        "headline": "NEW JEWEL FOR {{city}}",
         "body": [
           "A child in {{city}} tried to touch the base of the {{wonder}}, as the guard shouted at him to move along. The whole town is staring at the architectural marvel: it's finally finished!"
         ],
@@ -759,7 +759,7 @@
         "when": "!tied",
         "headline": "{{civilization}} attains global cultural primacy",
         "body": [
-          "We are pleased to report that {{civilization}} has ascended to the foremost position in global tourism, generating {{tourism}} tourism per turn. Our monuments and arts now cast a shadow that reaches every corner of the known world. It is a triumph that brings immense prestige to our {{terms.civic.people}}."
+          "We are pleased to report that {{civilization}} has ascended to the foremost position in global tourism, generating {{tourism}} tourism per turn. Its monuments and arts now cast a shadow that reaches every corner of the known world. It is a triumph that brings immense prestige to {{civilization}}."
         ]
       },
       {
@@ -770,7 +770,7 @@
         "when": "tied",
         "headline": "Tourism Race Ends in Dead Heat",
         "body": [
-          "{{civilization}} has ascended to the top of the global tourism rankings, though they share the lead with another power. With a current output of {{tourism}}, the two nations are now locked in a struggle for cultural dominance."
+          "{{civilization}} shares first place in global tourism with an output of {{tourism}}. The nations at the top are locked in a struggle for cultural dominance."
         ],
         "settled": true
       },

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="70" height="74" viewBox="0 0 70 74">
+<style>
+      .isle .o {fill:none;stroke:#5a3b22;stroke-width:1.05;stroke-linejoin:round;stroke-linecap:round}
+      .isle .re {fill:none;stroke:#3c2614;stroke-width:1.6;stroke-linecap:round;opacity:.8}
+      .isle .wash {fill:#d9c4a0;opacity:.22}
+      .isle .halo {fill:none;stroke:#b39468;stroke-width:6;opacity:.17}
+      .isle .hatch {fill:url(#vcHatch)}
+      .isle .dot {fill:#5a3b22}
+      .isle .ring {fill:none;stroke:#5a3b22;stroke-width:1}
+      .isle .pool {fill:#3c2614}
+    </style>
+
+<g class="isle">
+        <path class="o" d="M24 9c3-3 8-2 9 1 2 3 0 7-4 8-4 1-7-2-6-5 0-2 0-3 1-4z"/>
+        <path class="re" d="M24 9c3-3 8-2 9 1"/>
+        <circle class="dot" cx="44" cy="26" r="1.2"/>
+        <circle class="ring" cx="14" cy="34" r="2.1"/>
+        <circle class="dot" cx="31" cy="40" r=".9"/>
+        <circle class="dot" cx="35.6" cy="43.2" r=".7"/>
+        <path class="o" d="M46 56c4-4 11-5 16-2 1 1 0 2-1 2-4-1-9 0-13 2-2 1-3 0-2-2z"/>
+      </g>
+
+</svg>

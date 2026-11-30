@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="132" viewBox="0 0 44 132">
+<style>
+      .isle .o {fill:none;stroke:#5a3b22;stroke-width:1.05;stroke-linejoin:round;stroke-linecap:round}
+      .isle .re {fill:none;stroke:#3c2614;stroke-width:1.6;stroke-linecap:round;opacity:.8}
+      .isle .wash {fill:#d9c4a0;opacity:.22}
+      .isle .halo {fill:none;stroke:#b39468;stroke-width:6;opacity:.17}
+      .isle .hatch {fill:url(#vcHatch)}
+      .isle .dot {fill:#5a3b22}
+      .isle .ring {fill:none;stroke:#5a3b22;stroke-width:1}
+      .isle .pool {fill:#3c2614}
+    </style>
+
+<g class="isle">
+        <path class="wash" d="M17 4C21 5 22 10 20.6 15 19.6 19 22.4 23 22 29 21.6 34 24.6 38 24 45 23.4 51 20.8 55 21.6 61 22.4 67 25.4 72 24.6 79 23.8 85 20.6 89 20.8 95 21 101 23 106 21.6 112 20.2 118 17.6 124 14.6 127 12 129.4 9.4 127 10.2 122 11 117 13.2 113 12.4 107 11.6 101 9 97 9.6 90 10.2 84 13 80 12.6 73 12.2 67 9.4 62 10.2 55 11 48 14.2 44 13.6 37 13 31 10.6 26 12 19 13 13 13.6 6 17 4Z"/>
+        <path class="o" d="M17 4C21 5 22 10 20.6 15 19.6 19 22.4 23 22 29 21.6 34 24.6 38 24 45 23.4 51 20.8 55 21.6 61 22.4 67 25.4 72 24.6 79 23.8 85 20.6 89 20.8 95 21 101 23 106 21.6 112 20.2 118 17.6 124 14.6 127 12 129.4 9.4 127 10.2 122 11 117 13.2 113 12.4 107 11.6 101 9 97 9.6 90 10.2 84 13 80 12.6 73 12.2 67 9.4 62 10.2 55 11 48 14.2 44 13.6 37 13 31 10.6 26 12 19 13 13 13.6 6 17 4Z"/>
+        <path class="re" d="M17 4C21 5 22 10 20.6 15"/>
+        <path class="re" stroke-width="1.4" opacity=".5" d="M12.6 73C12.2 67 9.4 62 10.2 55"/>
+        <circle class="pool" cx="17.2" cy="4.3" r=".95"/>
+        <circle class="ring" cx="37" cy="40" r="1.9"/>
+        <circle class="dot" cx="33" cy="76" r="1.15"/>
+        <circle class="dot" cx="39" cy="98" r=".8"/>
+      </g>
+
+</svg>

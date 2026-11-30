@@ -7,24 +7,14 @@
     "extends": "city",
     "variants": [
       {
-        "id": "active-war-zone-analysis-press",
-        "voice": "press",
-        "stance": "rationalist",
-        "genre": "analysis",
-        "headline": "{{city}}'s {{domain}} Becomes a Killing Field",
-        "body": [
-          "In the {{domain}} of {{city}}, {{ourUnits}} {{terms.civilizationAdjective}} regiments face {{theirUnits}} from {{opponent}}. If the rate of attrition continues at this pace, the victor will be determined by logistics and replenishment rather than bravery."
-        ]
-      },
-      {
         "id": "active-war-zone-analysis-chronicle",
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "analysis",
-        "when": "posture !== null",
-        "headline": "Forces of {{opponent}} Clash with {{terms.civilization}} at {{city}}",
+        "when": "posture !== null && posture !== 'NONE'",
+        "headline": "The armies gather at {{city}}",
         "body": [
-          "It is written that in the {{domain}} of {{city}}, the armies of {{terms.civilization}} and {{opponent}} have converged. The records show {{ourUnits}} of our own regiments facing {{theirUnits}} of the enemy. Despite a {{posture}} posture, neither side has secured a decisive advantage in this sector."
+          "It is written that the armies of {{terms.civilization}} and {{opponent}} have converged on the {{front}} near {{city}}. The rolls count {{ourUnits}} regiments on our side and {{theirUnits}} on theirs."
         ]
       },
       {
@@ -32,9 +22,19 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "analysis",
-        "headline": "{{terms.civic.government}} Risks {{city}} in the {{domain}}!",
+        "headline": "{{terms.civic.government}} Risks {{city}}!",
         "body": [
-          "Why persist in the {{domain}}? With {{ourUnits}} regiments struggling against {{theirUnits}} from {{opponent}}, {{city}} has become a magnet for misery. The {{terms.civic.government}} claims we hold the line, but the people of the {{domain}} see only burning roofs and broken lives. If we cannot break this deadlock soon, the whole of {{terms.civilization}} will bleed dry for a few tiles of dirt."
+          "Why make the people of {{city}} bear this risk? {{ourUnits}} of our regiments face {{theirUnits}} from {{opponent}} on the {{front}}. The generals can move their pieces on a map. The families who live here cannot move their roofs."
+        ]
+      },
+      {
+        "id": "active-war-zone-analysis-press",
+        "voice": "press",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "headline": "Two Armies Face Off Near {{city}}",
+        "body": [
+          "On the {{front}} near {{city}}, {{ourUnits}} {{terms.civilizationAdjective}} regiments face {{theirUnits}} from {{opponent}}. The side that can keep its troops fed and supplied will have the advantage when the fighting starts."
         ]
       }
     ]
@@ -47,20 +47,13 @@
     "extends": "city",
     "variants": [
       {
-        "id": "barbarians-at-the-gates-report",
-        "headline": "Barbarians in sight of {{city}}",
-        "body": [
-          "Smoke from the raiders' fires has been rising beyond the ridge above {{city}}, and the watch counts {{barbarians}} of them. The last farm outside the wall was abandoned at midday, its door still open. The garrison has shut the north gate and sent for help."
-        ]
-      },
-      {
         "id": "barbarians-at-the-gates-crier",
         "voice": "crier",
         "stance": "populist",
         "genre": "notice",
         "headline": "Barbarians threaten {{city}}",
         "body": [
-          "Hear it, {{terms.civic.people}} of {{city}}! Barbarians are at the walls! {{barbarians}} of them are here! Lock your doors!"
+          "Hear it, {{terms.civic.people}} of {{city}}! The watch has counted {{barbarians|Barbarian unit|Barbarian units}} nearby. Lock your doors!"
         ]
       },
       {
@@ -81,7 +74,7 @@
         "genre": "analysis",
         "headline": "The Barbarian Variable in {{city}}",
         "body": [
-          "The presence of barbarians at the gates of {{city}} is an inconvenient fact that the {{terms.civic.government}} cannot ignore. While some call for panic, the data shows the enemy lacks the siege equipment to break the walls. The real danger is the disruption of trade, which will bleed the city dry long before the gates ever fall."
+          "The presence of barbarians at the gates of {{city}} is an inconvenient fact that the {{terms.civic.government}} cannot ignore. The real danger is the disruption of trade, which will bleed the city dry long before the gates ever fall."
         ]
       },
       {
@@ -92,7 +85,14 @@
         "when": "posture !== null && posture !== 'NONE'",
         "headline": "{{city}} faces barbarian threat",
         "body": [
-          "In this year, {{barbarians}} marauders approached the gates of {{city}}. The defense was organized under a {{posture}} posture."
+          "In this year, the watch of {{city}} counted {{barbarians|Barbarian unit|Barbarian units}} outside the city. The garrison made ready to meet them."
+        ]
+      },
+      {
+        "id": "barbarians-at-the-gates-report",
+        "headline": "Barbarians in sight of {{city}}",
+        "body": [
+          "Smoke from the raiders' fires has been rising beyond the ridge above {{city}}, and the watch counts {{barbarians}} of them. The last farm outside the wall was abandoned at midday, its door still open. The garrison has shut the north gate and sent for help."
         ]
       }
     ]
@@ -106,9 +106,9 @@
     "variants": [
       {
         "id": "besieged-and-starving-report",
-        "headline": "{{city}} goes hungry under siege",
+        "headline": "Food runs short in battered {{city}}",
         "body": [
-          "Food in {{city}} is running short, and the siege has begun to show at every table. A porter at the grain exchange says the sacks now weigh less than their labels promise. The city is counting meals by the week, and the count is falling."
+          "Food in {{city}} is running short, and the damage has begun to show at every table. A porter at the grain exchange says the sacks now weigh less than their labels promise. The city is counting meals by the week, and the count is falling."
         ]
       },
       {
@@ -118,7 +118,7 @@
         "genre": "analysis",
         "headline": "Hunger Haunts the Streets of {{city}}",
         "body": [
-          "Our people in {{city}} are starving, trapped between a ruthless enemy and a {{terms.civic.government}} that offers only prayers. The damage to the city is severe, but the hollow cheeks of the children are the true tragedy. Whether {{terms.leader}} manages to break the siege soon or not, the trust between the {{terms.civic.people}} and their leaders is already gone."
+          "Our people in {{city}} have damaged walls and too little grain coming in. The {{terms.civic.government}} keeps its eye on the defenses. The families lining up for bread would like {{terms.leader}} to spare an eye for the market as well."
         ]
       },
       {
@@ -126,9 +126,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "{{city}} Starves While the Council Waits!",
+        "headline": "Who Will Feed {{city}}?",
         "body": [
-          "{{city}} is besieged and starving. A mother in the square tried to trade her wedding ring for a handful of oats this morning, but the bins were empty."
+          "{{city}} is damaged and falling short of food. A mother in the square tried to trade her wedding ring for a sack of oats this morning. The merchant asked if she had anything she could eat instead."
         ]
       },
       {
@@ -138,7 +138,7 @@
         "genre": "notice",
         "headline": "To the faithful of {{city}}: hold fast",
         "body": [
-          "To the faithful in {{city}}: the granaries are nearly bare and the gates must remain shut. Throw open the shrines to anyone without a warm room, and share what bread you can spare. The season will turn, and what is given now will not be forgotten."
+          "To the faithful in {{city}}: food is running short. Throw open the shrines to anyone without a warm room, and share what bread you can spare. The season will turn, and what is given now will not be forgotten."
         ]
       }
     ]
@@ -154,7 +154,7 @@
         "id": "enemy-city-takes-heavy-damage-report",
         "headline": "The walls of {{city}} are failing",
         "body": [
-          "Half of the wall of {{city}}, held by {{civilization}}, is down, and its rubble lies in the streets. A carter who passed beneath the gate said he could see the sky through the breach. The defenders have not begun repairs, which suggests they have given up on the outer wall."
+          "Half of the wall of {{city}}, held by {{civilization}}, is down, and its rubble lies in the streets. A carter who passed beneath the gate said he could see the sky through the breach."
         ]
       },
       {
@@ -176,7 +176,7 @@
         "genre": "report",
         "headline": "Abroad tonight: heavy damage at {{city}}",
         "body": [
-          "Word from abroad tonight: half of {{city}}'s wall, held by {{civilization}}, is down. Engineers say the breach is wide enough to march through. The city still flies its flag, but the stone no longer argues for it."
+          "Word from abroad tonight: {{city}} has suffered heavy damage. The city still flies {{civilization}}'s flag, but the stone no longer argues for it."
         ]
       },
       {
@@ -184,10 +184,10 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "{{city}} Crumbles Under Fire",
+        "headline": "The Defenses of {{city}} Falter",
         "subheadline": "The defenses of {{civilization}} falter",
         "body": [
-          "The heavy shelling of {{city}} has left the city badly damaged. While the residents may still be fighting, the physical reality is clear: the fortifications are spent. For {{terms.civilization}}, this is more than a tactical victory; it is a demonstration of absolute superiority."
+          "The defenses of {{city}} are badly damaged. Every day {{civilization}} spends patching the walls gives our generals another day to decide how to exploit the opening."
         ]
       }
     ]
@@ -201,9 +201,9 @@
     "variants": [
       {
         "id": "enemy-front-posture-offensive-report",
-        "headline": "{{civilization}} prepares offensive actions",
+        "headline": "{{civilization}} prepares an offensive near {{city}}",
         "body": [
-          "Observers report that {{civilization}} has transitioned from {{previousPosture}} to a {{posture}} posture on {{observedTurn}}, most notable in {{city}}'s {{domain}} area. The move indicates a shift in the priorities of {{civilization}}'s high command."
+          "Observers saw {{civilization}} prepare for an offensive on the {{front}} near {{city}} on {{observedTurn}}. The garrison is watching for the first move."
         ],
         "settled": true
       },
@@ -215,7 +215,7 @@
         "when": "previousPosture !== 'NONE'",
         "headline": "{{civilization}} Drops the Mask at {{city}}",
         "body": [
-          "The records from {{observedTurn}} are clear: {{civilization}} has adopted a {{posture}} posture. The {{previousPosture}} was a facade, a temporary pause to consolidate strength for a strike in the {{domain}}. We are no longer dealing with border friction, but with a calculated attempt to dismantle our presence in the region."
+          "On {{observedTurn}}, {{civilization}} prepared for an offensive on the {{front}} near {{city}}. Our own commanders must decide whether to reinforce the line or draw the enemy farther from its supplies."
         ]
       },
       {
@@ -223,9 +223,9 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} shifts to {{posture}} posture",
+        "headline": "{{civilization}} prepares to strike near {{city}}",
         "body": [
-          "On {{observedTurn}}, the forces of {{civilization}} changed their disposition in the {{domain}} of {{city}}. The previous {{previousPosture}} posture was replaced by a {{posture}} posture."
+          "On {{observedTurn}}, the forces of {{civilization}} made ready to attack on the {{front}} near {{city}}. The clerk set the change down on the same page as the latest muster."
         ]
       },
       {
@@ -235,7 +235,7 @@
         "genre": "report",
         "headline": "{{civilization}} IS COMING!",
         "body": [
-          "{{civilization}} has stopped playing games. Reports from {{observedTurn}} show they have adopted a {{posture}} in the {{domain}}. The people of {{city}} remember when the enemy was just {{previousPosture}}. Now, the only thing coming our way is steel."
+          "{{civilization}} is getting ready to strike on the {{front}} near {{city}}. The watch saw it on {{observedTurn}}. How many more warnings does the council need before it sends men to the line?"
         ],
         "subheadline": "{{civilization}} drops the mask",
         "settled": true
@@ -249,9 +249,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "{{civilization}} Shifts to {{posture}} Near {{city}}",
+        "headline": "{{civilization}} prepares to attack near {{city}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} abandoned its {{previousPosture}} status in the {{domain}} for a {{posture}} posture. The movement of troops near {{city}} suggests a plan for a swift strike. The time for observation has passed; the time for fortification has begun."
+          "On {{observedTurn}}, {{civilization}} made ready to attack on the {{front}} near {{city}}. The movement of troops near {{city}} suggests a plan for a swift strike. The time for observation has passed; the time for fortification has begun."
         ]
       }
     ]
@@ -267,7 +267,7 @@
         "id": "enemy-front-posture-regroup-report",
         "headline": "{{civilization}} regrouping near {{city}}",
         "body": [
-          "After a period of {{previousPosture}}, {{civilization}} has adopted a {{posture}} posture near {{city}}'s {{domain}} area {{observedTurn}}. Military analysts believe the enemy is now attempting to stabilize its front."
+          "On {{observedTurn}}, {{civilization}} stopped pulling back on the {{front}} near {{city}}. Military analysts believe the enemy is now attempting to stabilize its front."
         ],
         "settled": true
       },
@@ -278,9 +278,9 @@
         "genre": "analysis",
         "headline": "The Enemy Recovers",
         "body": [
-          "After a period of {{previousPosture}}, {{civilization}} has adopted a {{posture}} posture in the {{domain}} area of {{city}} as of {{observedTurn}}. The retreat is over, and the enemy is now stabilizing its lines. This regrouping is a warning: we must not mistake their reorganization for weakness."
+          "{{civilization}} regrouped on the {{front}} near {{city}} on {{observedTurn}}. The retreat is over, and the enemy is now stabilizing its lines. This regrouping is a warning: we must not mistake their reorganization for weakness."
         ],
-        "subheadline": "{{civilization}} shifts to {{posture}} near {{city}}",
+        "subheadline": "{{civilization}} regroups near {{city}}",
         "settled": true
       },
       {
@@ -290,7 +290,7 @@
         "genre": "report",
         "headline": "The board at {{city}} is updated",
         "body": [
-          "The front board for {{city}} was updated on {{observedTurn}}. The reading moved from {{previousPosture}} to {{posture}} in the {{domain}} area, and the city is held by {{civilization}}. In plain words: the force our watchers saw pulling back has stopped and is being put in order again."
+          "The front board for {{city}} was updated on {{observedTurn}}. The force from {{civilization}} our watchers saw pulling back has stopped and is being put in order again."
         ]
       },
       {
@@ -300,7 +300,7 @@
         "genre": "editorial",
         "headline": "A False Retreat at {{city}}!",
         "body": [
-          "On {{observedTurn}}, the {{civilization}} ceased their {{previousPosture}} to {{posture}} in the {{domain}} area. Was the withdrawal just a trick to lure us into a false sense of security? Our {{terms.civic.people}} cannot sleep while the enemy gathers strength so close to {{city}}. Stop the talk in the council and send the guards now!"
+          "On {{observedTurn}}, {{civilization}} stopped pulling back on the {{front}} near {{city}}. Was the withdrawal just a trick to lure us into a false sense of security? Our {{terms.civic.people}} cannot sleep while the enemy gathers strength so close to {{city}}. Stop the talk in the council and send the guards now!"
         ],
         "settled": true
       }
@@ -315,9 +315,9 @@
     "variants": [
       {
         "id": "enemy-front-posture-withdraw-report",
-        "headline": "{{civilization}} Withdraws from {{domain}}",
+        "headline": "{{civilization}} prepares to withdraw near {{city}}",
         "body": [
-          "As of {{observedTurn}}, military reports indicate that {{civilization}} has shifted its posture to {{posture}} near {{city}}'s {{domain}} area. Their forces had previously maintained a {{previousPosture}} posture. While this movement leaves the region around {{city}} quieter, it remains unclear if the shift is permanent or tactical."
+          "On {{observedTurn}}, {{civilization}} prepared to pull back from the {{front}} near {{city}}. The watch is keeping its eye on the roads out."
         ],
         "settled": true
       },
@@ -328,9 +328,9 @@
         "genre": "analysis",
         "headline": "A Strategic Retreat, or a Trap?",
         "body": [
-          "The forces of {{civilization}} abandoned their {{previousPosture}} posture in the {{domain}} on {{observedTurn}}, withdrawing from the vicinity of {{city}}. While the {{terms.civic.government}} hails this as a victory, we must ask if it is a trap or a sign of a deeper collapse in the enemy's line. Moving too quickly into the vacuum could leave our own forces exposed to a counter-strike."
+          "The forces of {{civilization}} prepared to withdraw from the {{front}} near {{city}} on {{observedTurn}}. While the {{terms.civic.government}} hails this as a victory, we must ask if it is a trap or a sign of a deeper collapse in the enemy's line. Moving too quickly into the vacuum could leave our own forces exposed to a counter-strike."
         ],
-        "subheadline": "{{civilization}} withdraws from the {{domain}}",
+        "subheadline": "{{civilization}} draws back on the {{front}}",
         "settled": true
       },
       {
@@ -340,7 +340,7 @@
         "genre": "report",
         "headline": "Movement on the Front",
         "body": [
-          "The forces of {{civilization}} have withdrawn from their position in the {{domain}} near {{city}}. This change from a {{previousPosture}} posture was observed on {{observedTurn}}."
+          "The forces of {{civilization}} made preparations to withdraw from the {{front}} near {{city}} on {{observedTurn}}."
         ],
         "settled": true
       },
@@ -351,7 +351,7 @@
         "genre": "anecdote",
         "headline": "QUIET AT LAST?",
         "body": [
-          "A lookout in {{city}} saw {{civilization}} army started to leave the {{domain}} on {{observedTurn}}. They spent weeks in a {{previousPosture}} posture, eyeing our walls. Now the dust settles, and the tavern is full of people asking where the war went."
+          "A lookout in {{city}} saw the army of {{civilization}} make ready to leave the {{front}} on {{observedTurn}}. Now the dust settles, and the tavern is full of people asking where the war went."
         ],
         "settled": true
       }
@@ -368,7 +368,7 @@
         "id": "enemy-troops-sighted-near-city-report",
         "headline": "Enemy Troops Sighted Near {{city}}",
         "body": [
-          "Regiments from {{enemies}} have been spotted in the vicinity of {{city}}. Local scouts confirmed the presence of these forces today, and garrison forces are reportedly on alert. The {{terms.civic.government}} has been notified of the sighting. "
+          "Regiments from {{enemies}} have been spotted in the vicinity of {{city}}. Local scouts confirmed the presence of these forces today, and garrison forces are reportedly on alert. The {{terms.civic.government}} has been notified of the sighting."
         ],
         "settled": true
       },
@@ -379,7 +379,7 @@
         "genre": "notice",
         "headline": "ENEMIES APPROACHING",
         "body": [
-          "Hear it, {{terms.civic.people}}! The {{enemies}} are at our doorstep in {{city}}! Gather your courage and your weapons. Fight for {{terms.civilization}}, fight for your homes!"
+          "Hear it, {{terms.civic.people}}! Troops from {{enemies}} are at our doorstep in {{city}}! Gather your courage and your weapons. Fight for {{terms.civilization}}, fight for your homes!"
         ],
         "settled": true
       },
@@ -390,7 +390,7 @@
         "genre": "analysis",
         "headline": "Emergency at {{city}}",
         "body": [
-          "{{city}} is now under direct threat as {{enemies}} move their forces into the immediate vicinity. By placing pressure on {{city}}, the enemy is testing our reaction time and our resolve. Firmness now is the only way to deter a full-scale assault on our {{owner.civic.people}}."
+          "{{city}} is now under direct threat as forces from {{enemies}} move into the immediate vicinity. By placing pressure on {{city}}, the enemy is testing our reaction time and our resolve. Firmness now is the only way to deter a full-scale assault on our {{owner.civic.people}}."
         ],
         "subheadline": "{{enemies}} assemble near our walls",
         "settled": true
@@ -414,10 +414,78 @@
     "tags": ["politics", "military"],
     "variants": [
       {
-        "id": "enemy-units-lost-in-combat-report",
-        "headline": "{{count|enemy unit|enemy units}} destroyed in the field",
+        "id": "enemy-units-lost-in-combat-capture",
+        "headline": "Our forces capture a unit",
         "body": [
-          "The latest fighting cost {{victim}} {{count|regiment|regiments}}, every one of them marching under the same standard. Our soldiers have stacked the captured colors beside the gate, and the pile reaches a man's shoulder. {{victim}} will need a season to replace what fell in an afternoon."
+          "Our forces captured a unit{{opponentPhrase}} on {{observedTurn}}.{{unitPhrase}}"
+        ],
+        "when": "count === 1 && capture"
+      },
+      {
+        "id": "enemy-units-lost-in-combat-loss",
+        "headline": "Our forces destroy a unit",
+        "body": [
+          "Our forces destroyed an enemy unit{{opponentPhrase}} on {{observedTurn}}.{{unitPhrase}}"
+        ],
+        "when": "count === 1 && !capture"
+      },
+      {
+        "id": "enemy-units-lost-in-combat-opponent-great-person",
+        "headline": "{{count}} enemy units lost in action",
+        "body": [
+          "Our forces destroyed or captured {{count}} units from {{opponent}} this issue. Among them: {{example.greatPerson}}."
+        ],
+        "when": "count > 1 && typeof opponent === 'string' && !!example.greatPerson"
+      },
+      {
+        "id": "enemy-units-lost-in-combat-opponent-example",
+        "headline": "{{count}} enemy units lost in action",
+        "body": [
+          "Our forces destroyed or captured {{count}} units from {{opponent}} this issue. The rolls list {{example.reportedUnit}} among them."
+        ],
+        "when": "count > 1 && typeof opponent === 'string' && !example.greatPerson && !!example.reportedUnit"
+      },
+      {
+        "id": "enemy-units-lost-in-combat-opponent-count",
+        "headline": "{{count}} enemy units lost in action",
+        "body": [
+          "Our forces destroyed or captured {{count}} units from {{opponent}} this issue. The count has reached the war office."
+        ],
+        "when": "count > 1 && typeof opponent === 'string' && !example.reportedUnit"
+      },
+      {
+        "id": "enemy-units-lost-in-combat-great-person",
+        "headline": "{{count}} enemy units lost in action",
+        "body": [
+          "Our forces destroyed or captured {{count}} enemy units this issue. Among them: {{example.greatPerson}}."
+        ],
+        "when": "count > 1 && typeof opponent !== 'string' && !!example.greatPerson"
+      },
+      {
+        "id": "enemy-units-lost-in-combat-example",
+        "headline": "{{count}} enemy units lost in action",
+        "body": [
+          "Our forces destroyed or captured {{count}} enemy units this issue. The rolls list {{example.reportedUnit}} among them."
+        ],
+        "when": "count > 1 && typeof opponent !== 'string' && !example.greatPerson && !!example.reportedUnit"
+      },
+      {
+        "id": "enemy-units-lost-in-combat-count",
+        "headline": "{{count}} enemy units lost in action",
+        "body": [
+          "Our forces destroyed or captured {{count}} enemy units this issue. The count has reached the war office."
+        ],
+        "when": "count > 1 && typeof opponent !== 'string' && !example.reportedUnit"
+      },
+      {
+        "id": "enemy-units-lost-in-combat-report",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit",
+        "headline": "{{opponent}} loses {{count}} units in the field",
+        "body": [
+          "The latest fighting cost {{opponent}} {{count}} units, including {{example.reportedUnit}}. Our soldiers have stacked the captured colors beside the gate, and the pile reaches a man's shoulder. {{opponent}} will need a season to replace what was lost."
         ]
       },
       {
@@ -425,12 +493,13 @@
         "voice": "press",
         "stance": "national",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} Crushes {{victim}}'s Frontline",
+        "headline": "{{opponent}} loses {{count}} units against {{terms.civilization}}",
         "body": [
-          "Enemy casualties: {{count}}",
-          "Engagement date: {{turn}}",
-          "The carnage has severely weakened {{victim}}'s strategic depth."
-        ]
+          "Enemy losses this issue: {{count}}",
+          "Opposing power: {{opponent}}",
+          "Among the losses: {{example.reportedUnit}}"
+        ],
+        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit"
       },
       {
         "id": "enemy-units-lost-in-combat-broadcast",
@@ -439,44 +508,47 @@
         "genre": "report",
         "headline": "{{count|enemy unit|enemy units}} destroyed in the fighting",
         "body": [
-          "From the front tonight: our troops have destroyed {{count|regiment|regiments}} of {{victim}}. Every one of them marched under the same flag, and that flag now hangs in our camp. A season of recruiting will not replace what an afternoon took."
-        ]
+          "From the front tonight: our forces have destroyed or captured {{count}} units from {{opponent}}. The latest list includes {{example.reportedUnit}}. A season of recruiting will not easily make up the losses."
+        ],
+        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit"
       },
       {
         "id": "enemy-units-lost-in-combat-crier",
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "when": "count >= 5",
-        "headline": "{{victim}} Army Broken",
+        "when": "count >= 5 && typeof opponent === 'string' && !!example.reportedUnit",
+        "headline": "{{opponent}} suffers {{count}} losses!",
         "body": [
-          "Hear it, {{terms.civic.people}}! We have crushed {{count}} regiments of {{victim}}! The field is ours and the enemy flees! Victory for {{terms.civilization}}!"
+          "Hear it, {{terms.civic.people}}! We have taken {{count}} of the enemy out of the fight! The rolls of {{opponent}} are missing {{example.reportedUnit}}. Victory to our soldiers!"
         ]
       }
-    ]
+    ],
+    "names": ["opponent"]
   },
   {
     "id": "foreign-capital-falls-account",
     "triggers": ["foreign-capital-falls"],
     "tags": ["politics", "military", "international"],
-    "names": ["city", "loser", "winner"],
+    "names": ["cityLabel", "capitalDescription", "loser", "winner"],
     "variants": [
       {
         "id": "foreign-capital-falls-report",
-        "headline": "{{city}} falls to {{winner}}",
+        "headline": "{{cityLabel}} falls to {{winner}}",
         "body": [
-          "News has come that {{winner}} has taken {{city}}, the capital of {{loser}}, by force. The report arrived with a ship's cargo, and the customs clerk read it twice before entering the duty. The fighting is elsewhere, but the prices it moves are not."
-        ]
+          "On {{observedTurn}}, {{winner}} took {{capitalDescription}} by force. The report arrived with a ship's cargo, and the customs clerk read it twice before entering the duty. The fighting is elsewhere, but the prices it moves are not."
+        ],
+        "when": "!!cityLabel && !!winner && !!loser"
       },
       {
         "id": "foreign-capital-falls-analysis",
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{winner}} Seizes {{city}}",
+        "headline": "{{winner}} Seizes {{cityLabel}}",
         "subheadline": "The fall of {{loser}}'s capital alters the regional balance",
         "body": [
-          "{{winner}} has captured {{city}}, the seat of power for {{loser}}. The city fell after a sustained assault, leaving the remnants of the government in flight. While {{loser}} still holds territory, the loss of the capital disrupts the central command, leaving the future of the state in question."
+          "{{winner}} took {{capitalDescription}} on {{observedTurn}}. Losing the capital forces {{loser}} to decide where it can still command its armies and collect its taxes."
         ]
       },
       {
@@ -486,7 +558,7 @@
         "genre": "report",
         "headline": "The fall of a capital",
         "body": [
-          "The year's record states that {{winner}} took by arms {{city}}, the capital of {{loser}}. The keeper of the rolls entered the fall beside the accounts of plague and drought. Prayer was ordered for the city's people, and no cause was written."
+          "The year's record states that {{winner}} took {{capitalDescription}} on {{observedTurn}}. The keeper of the rolls entered the fall beside the accounts of plague and drought. Prayer was ordered for the city's people."
         ]
       },
       {
@@ -494,34 +566,60 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Abroad tonight: {{city}} falls",
+        "headline": "Abroad tonight: {{cityLabel}} falls",
         "body": [
-          "Abroad tonight, {{winner}} has seized {{city}}, the capital of {{loser}}. New maps will be needed by morning, and every court that watches the map will be busy before the week ends."
+          "Abroad tonight, {{winner}} seized {{capitalDescription}} on {{observedTurn}}. New maps will be needed by morning, and every court that watches the map will be busy before the week ends."
         ]
+      },
+      {
+        "id": "foreign-capital-falls-named-city",
+        "headline": "{{cityLabel}} captured",
+        "body": [
+          "{{cityLabel}} fell on {{observedTurn}}."
+        ],
+        "when": "!!cityLabel && (!winner || !loser)"
+      },
+      {
+        "id": "foreign-capital-falls-named-parties",
+        "headline": "{{winner}} captures a capital",
+        "body": [
+          "{{winner}} captured a capital from {{loser}} on {{observedTurn}}."
+        ],
+        "when": "!cityLabel && !!winner && !!loser"
+      },
+      {
+        "id": "foreign-capital-falls-brief",
+        "headline": "Capital captured",
+        "body": [
+          "A capital was captured on {{observedTurn}}."
+        ],
+        "when": "!cityLabel && (!winner || !loser)"
       }
-    ]
+    ],
+    "links": null
   },
   {
     "id": "nearby-capital-falls-account",
     "triggers": ["nearby-capital-falls"],
     "tags": ["military"],
-    "names": ["capitalDescription", "winner"],
+    "names": ["cityLabel", "capitalDescription", "loser", "winner"],
     "variants": [
       {
         "id": "nearby-capital-falls-report",
         "headline": "A capital falls near our own border",
         "body": [
-          "A capital has fallen near our border: {{winner}} has taken {{capitalDescription}}. Refugees have already been seen on the road, carrying what they could tie to a cart. Our frontier posts are counting them as they pass."
-        ]
+          "{{winner}} took {{capitalDescription}} on {{observedTurn}}. The capital is {{distance}} from our nearest city. Our frontier posts are watching for travelers coming down the road with news."
+        ],
+        "when": "!!cityLabel && !!winner && !!loser"
       },
       {
         "id": "nearby-capital-falls-analysis",
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{winner}} Captures {{capitalDescription}}",
+        "headline": "{{winner}} takes a capital near our frontier",
         "body": [
-          "The fall of {{capitalDescription}} to {{winner}} has brought the center of a collapsed regime to our very doorstep. This shift in power replaces a known neighbor with an ambitious conqueror. The sudden vacancy of power in the region creates a dangerous vacuum that may draw our own borders into the conflict."
+          "{{winner}} took {{capitalDescription}} on {{observedTurn}}, just {{distance}} from our nearest city. A neighbor has lost its seat of power, and a conqueror has gained a place at our doorstep. Our envoys should find out what {{winner}} means to do with it."
         ]
       },
       {
@@ -531,7 +629,7 @@
         "genre": "report",
         "headline": "The fall of a capital near our borders",
         "body": [
-          "The annals record that {{winner}} captured {{capitalDescription}} in this year. The court scribe wrote the entry in a steady hand and left a space beside it for the terms. That space remains empty, and the border has been quiet since."
+          "The annals record that {{winner}} captured {{capitalDescription}} on {{observedTurn}}. The court scribe wrote the entry in a steady hand and set it alongside the names of the towns on our frontier."
         ]
       },
       {
@@ -539,26 +637,52 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{winner}} captures {{capitalDescription}}",
+        "headline": "The map changes at our frontier",
         "body": [
-          "Major shift in the neighborhood. {{winner}} has taken control of {{capitalDescription}}, leaving {{loser}} without their seat of power. The regional map is changing fast."
+          "Major shift in the neighborhood: {{winner}} took {{capitalDescription}} on {{observedTurn}}. The regional map is changing fast."
         ]
+      },
+      {
+        "id": "nearby-capital-falls-named-city",
+        "headline": "{{cityLabel}} captured",
+        "body": [
+          "{{cityLabel}} fell on {{observedTurn}}. The capital is {{distance}} from the nearest of our cities."
+        ],
+        "when": "!!cityLabel && (!winner || !loser)"
+      },
+      {
+        "id": "nearby-capital-falls-named-parties",
+        "headline": "{{winner}} captures a capital",
+        "body": [
+          "{{winner}} captured a capital from {{loser}} on {{observedTurn}}. The capital is {{distance}} from the nearest of our cities."
+        ],
+        "when": "!cityLabel && !!winner && !!loser"
+      },
+      {
+        "id": "nearby-capital-falls-brief",
+        "headline": "Capital captured",
+        "body": [
+          "A capital was captured on {{observedTurn}}. The capital is {{distance}} from the nearest of our cities."
+        ],
+        "when": "!cityLabel && (!winner || !loser)"
       }
-    ]
+    ],
+    "links": null
   },
   {
     "id": "nearby-city-captured-account",
     "triggers": ["nearby-city-captured"],
     "tags": ["cities", "military"],
-    "names": ["city", "loser", "winner"],
+    "names": ["cityLabel", "loser", "winner"],
     "variants": [
       {
         "id": "nearby-city-captured-report",
-        "headline": "{{winner}} Secures Control of {{city}}",
+        "headline": "{{winner}} Secures Control of {{cityLabel}}",
         "body": [
-          "{{winner}} has seized {{city}} from {{loser}}. News of the conquest reached {{terms.civilizationAdjective}} capital this morning. The city has now transitioned to the administration of {{winner}}."
+          "{{winner}} seized {{cityLabel}} from {{loser}} on {{observedTurn}}. News of the conquest reached the {{terms.civilizationAdjective}} capital this morning."
         ],
-        "settled": true
+        "settled": true,
+        "when": "!!cityLabel && !!winner && !!loser"
       },
       {
         "id": "nearby-city-captured-analysis",
@@ -566,9 +690,9 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "near",
-        "headline": "The Fall of {{city}}",
+        "headline": "The Fall of {{cityLabel}}",
         "body": [
-          "The capture of {{city}} by {{winner}} has redrawn the regional map, bringing the front line just {{distance}} from our own borders. This victory gives {{winner}} a dominant tactical position over {{loser}}, threatening trade routes and settlements. Whether this serves as a buffer or a bridgehead for further aggression, {{terms.civilization}} must now reckon with the reality of {{winner}}'s expanded ambition."
+          "The capture of {{cityLabel}} by {{winner}} on {{observedTurn}} has redrawn the regional map, just {{distance}} from our nearest city. This victory gives {{winner}} a dominant tactical position over {{loser}}, threatening trade routes and settlements. Whether this serves as a buffer or a bridgehead for further aggression, {{terms.civilization}} must now reckon with the reality of {{winner}}'s expanded ambition."
         ],
         "subheadline": "{{winner}} seizes key hub from {{loser}}",
         "settled": true
@@ -579,9 +703,9 @@
         "stance": "neutral",
         "genre": "notice",
         "when": "near",
-        "headline": "Conquest in {{city}}",
+        "headline": "Conquest in {{cityLabel}}",
         "body": [
-          "We are informed that {{city}}, located {{distance}} from our borders, has been seized by {{winner}} from the control of {{loser}}."
+          "We are informed that {{cityLabel}}, {{distance}} from our nearest city, was seized by {{winner}} from {{loser}} on {{observedTurn}}."
         ],
         "settled": true
       },
@@ -593,12 +717,37 @@
         "when": "near",
         "headline": "{{winner}} AT OUR DOORSTEP!",
         "body": [
-          "{{winner}} has seized {{city}} from {{loser}}. Refugees are already streaming in, as the enemy is only {{distance}} from here. We can hear the drums; our walls better be strong."
+          "{{winner}} seized {{cityLabel}} from {{loser}} on {{observedTurn}}. Refugees are already streaming in from just {{distance}} away. We can hear the drums; our walls better be strong."
         ],
-        "subheadline": "{{city}} falls to the enemy",
+        "subheadline": "{{cityLabel}} falls to the enemy",
         "settled": true
+      },
+      {
+        "id": "nearby-city-captured-named-city",
+        "headline": "{{cityLabel}} captured",
+        "body": [
+          "{{cityLabel}} fell on {{observedTurn}}."
+        ],
+        "when": "!!cityLabel && (!winner || !loser)"
+      },
+      {
+        "id": "nearby-city-captured-named-parties",
+        "headline": "{{winner}} captures a city",
+        "body": [
+          "{{winner}} captured a city from {{loser}} on {{observedTurn}}."
+        ],
+        "when": "!cityLabel && !!winner && !!loser"
+      },
+      {
+        "id": "nearby-city-captured-brief",
+        "headline": "City captured",
+        "body": [
+          "A city was captured on {{observedTurn}}."
+        ],
+        "when": "!cityLabel && (!winner || !loser)"
       }
-    ]
+    ],
+    "links": null
   },
   {
     "id": "neighbor-army-overtakes-account",
@@ -722,7 +871,7 @@
         "id": "our-city-takes-heavy-damage-report",
         "headline": "{{city}} Suffers Heavy Damage",
         "body": [
-          "{{city}} has sustained significant damage during recent hostilities. Labor teams have begun assessing the wreckage to determine the extent of the losses, while priority is being given to the city's fortifications."
+          "{{city}} has sustained significant damage. Labor teams have begun assessing the wreckage to determine the extent of the losses, while priority is being given to the city's fortifications."
         ],
         "settled": true
       },
@@ -755,7 +904,7 @@
         "genre": "notice",
         "headline": "HOLD THE LINE",
         "body": [
-          "Attention, {{terms.civic.people}}! The streets of {{city}} lie in ruins! Do not falter, for the survival of {{terms.civilization}} depends on our resolve. Hold the line!"
+          "Attention, {{terms.civic.people}}! {{city}} has taken heavy damage! Do not falter, for the survival of {{terms.civilization}} depends on our resolve. Hold the line!"
         ],
         "settled": true
       }
@@ -772,7 +921,7 @@
         "id": "own-front-posture-counterattack-report",
         "headline": "{{city}} prepares to push back",
         "body": [
-          "The defense of {{city}} has evolved. As of {{observedTurn}}, the {{terms.civic.government}} has ordered a move from {{previousPosture}} to a {{posture}} posture."
+          "On {{observedTurn}}, our forces made ready to counterattack on the {{front}} near {{city}}. The garrison that held the line is ready to move out."
         ],
         "settled": true
       },
@@ -783,7 +932,7 @@
         "genre": "analysis",
         "headline": "The Tide Turns at {{city}}",
         "body": [
-          "On {{observedTurn}}, our forces near {{city}} transitioned from a {{previousPosture}} stance to {{posture}} in the {{domain}}. The period of absorbing the enemy's blows is over, as we are seizing the initiative and forcing the enemy onto their heels. We have weathered the storm; now we are the storm."
+          "On {{observedTurn}}, our forces near {{city}} prepared to counterattack on the {{front}}. The period of absorbing the enemy's blows is over: we're taking back the initiative. We have weathered the storm; now we are the storm."
         ],
         "settled": true
       },
@@ -794,7 +943,7 @@
         "genre": "report",
         "headline": "A change on the board at {{city}}",
         "body": [
-          "The front board for {{city}} shows a new entry tonight, dated {{observedTurn}}. The reading moved from {{previousPosture}} to {{posture}} in the {{domain}} zone. The force that dug in around the city now means to come out and strike."
+          "The front board for {{city}} shows a new entry tonight, dated {{observedTurn}}. Our forces on the {{front}} are preparing to counterattack. The force that dug in around the city now means to come out and strike."
         ]
       },
       {
@@ -804,7 +953,7 @@
         "genre": "report",
         "headline": "Our line at {{city}} is read anew",
         "body": [
-          "Dispatches from the map room state that the front at {{city}} has been reassessed from {{previousPosture}} to {{posture}}, with the change entered on {{observedTurn}}. The dispatch describes the {{domain}} zone and offers no forecast. We print the entry as it stands."
+          "Dispatches dated {{observedTurn}} say our forces will make ready to strike back on the {{front}} near {{city}}. The garrison is counting its stores before it moves."
         ]
       }
     ]
@@ -820,7 +969,7 @@
         "id": "own-front-posture-defensive-report",
         "headline": "Defensive measures increased in {{city}}",
         "body": [
-          "Military reports indicate that {{city}} transitioned to a {{posture}} posture on {{observedTurn}}. The shift from {{previousPosture}} reflects a renewed emphasis on city fortifications."
+          "Military reports indicate that our forces dug in on the {{front}} near {{city}} on {{observedTurn}}. The shift reflects a renewed emphasis on city fortifications."
         ],
         "settled": true
       },
@@ -831,7 +980,7 @@
         "genre": "report",
         "headline": "The Gates of {{city}} Barred",
         "body": [
-          "Letters from the district relate that {{city}} has shifted to {{posture}}, leaving behind its {{previousPosture}} disposition. While the {{terms.civic.government}} claims this ensureth the safety of the realm, the {{terms.civic.people}} must wonder why such a desperate measure became necessary."
+          "Letters from the district relate that our forces have dug in on the {{front}} near {{city}}. While the {{terms.civic.government}} claims this ensures the safety of the realm, the {{terms.civic.people}} must wonder why such a desperate measure became necessary."
         ],
         "settled": true
       },
@@ -842,7 +991,7 @@
         "genre": "notice",
         "headline": "Defense of {{city}}",
         "body": [
-          "Hear me, {{terms.civic.people}}! The army is no longer marching forward. They are digging in right here in {{city}} to hold the line. We are the shield now! The shield of {{terms.civilization}}!"
+          "Hear me, {{terms.civic.people}}! The army is digging in near {{city}} to hold the line. We are the shield now! The shield of {{terms.civilization}}!"
         ],
         "settled": true
       },
@@ -853,7 +1002,7 @@
         "genre": "report",
         "headline": "The Defensive Disposition of {{city}}",
         "body": [
-          "At {{observedTurn}}, the {{terms.civic.government}} ordered the forces in {{city}} to adopt a {{posture}} posture. This shift from {{previousPosture}} was executed within {{city}}'s {{domain}} area, as recorded by the {{terms.civic.government}}'s scribes."
+          "On {{observedTurn}}, our forces dug in on the {{front}} near {{city}}. The scribes set down the new disposition next to the city muster."
         ],
         "settled": true
       }
@@ -865,10 +1014,78 @@
     "tags": ["politics", "military"],
     "variants": [
       {
-        "id": "units-lost-in-combat-report",
-        "headline": "{{count}} of our regiments lost in action",
+        "id": "units-lost-in-combat-capture",
+        "headline": "One of our units is captured",
         "body": [
-          "The latest fighting with {{killer}} cost us {{count|regiment|regiments}}. The news reached the war office in a single dispatch, and the clerk who copied it left the room without speaking. The lists of names will take longer to prepare than the count did."
+          "One of our own was captured{{opponentPhrase}} on {{observedTurn}}.{{unitPhrase}}"
+        ],
+        "when": "count === 1 && capture"
+      },
+      {
+        "id": "units-lost-in-combat-loss",
+        "headline": "Our forces lose one unit",
+        "body": [
+          "We lost a unit{{opponentPhrase}} on {{observedTurn}}.{{unitPhrase}}"
+        ],
+        "when": "count === 1 && !capture"
+      },
+      {
+        "id": "units-lost-in-combat-opponent-great-person",
+        "headline": "{{count}} of our units lost in action",
+        "body": [
+          "The fighting with {{opponent}} cost us {{count}} units this issue. Among them: {{example.greatPerson}}."
+        ],
+        "when": "count > 1 && typeof opponent === 'string' && !!example.greatPerson"
+      },
+      {
+        "id": "units-lost-in-combat-opponent-example",
+        "headline": "{{count}} of our units lost in action",
+        "body": [
+          "The fighting with {{opponent}} cost us {{count}} units this issue. The rolls list {{example.reportedUnit}} among them."
+        ],
+        "when": "count > 1 && typeof opponent === 'string' && !example.greatPerson && !!example.reportedUnit"
+      },
+      {
+        "id": "units-lost-in-combat-opponent-count",
+        "headline": "{{count}} of our units lost in action",
+        "body": [
+          "The fighting with {{opponent}} cost us {{count}} units this issue. The clerks are still putting names to the tally."
+        ],
+        "when": "count > 1 && typeof opponent === 'string' && !example.reportedUnit"
+      },
+      {
+        "id": "units-lost-in-combat-great-person",
+        "headline": "{{count}} of our units lost in action",
+        "body": [
+          "The fighting cost us {{count}} units this issue. Among them: {{example.greatPerson}}."
+        ],
+        "when": "count > 1 && typeof opponent !== 'string' && !!example.greatPerson"
+      },
+      {
+        "id": "units-lost-in-combat-example",
+        "headline": "{{count}} of our units lost in action",
+        "body": [
+          "The fighting cost us {{count}} units this issue. The rolls list {{example.reportedUnit}} among them."
+        ],
+        "when": "count > 1 && typeof opponent !== 'string' && !example.greatPerson && !!example.reportedUnit"
+      },
+      {
+        "id": "units-lost-in-combat-count",
+        "headline": "{{count}} of our units lost in action",
+        "body": [
+          "The fighting cost us {{count}} units this issue. The clerks are still putting names to the tally."
+        ],
+        "when": "count > 1 && typeof opponent !== 'string' && !example.reportedUnit"
+      },
+      {
+        "id": "units-lost-in-combat-report",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit",
+        "headline": "{{count}} of our units lost in action",
+        "body": [
+          "The latest fighting with {{opponent}} cost us {{count}} units. The news reached the war office in a single dispatch, and the clerk who copied it left the room without speaking. One of the losses was {{example.reportedUnit}}. The full list of names will take longer to prepare than the count did."
         ]
       },
       {
@@ -876,14 +1093,15 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "{{killer}} Smashes Our Defenses",
-        "subheadline": "Failure at the front recorded on {{turn}}",
+        "headline": "{{opponent}} Inflicts {{count}} Losses",
+        "subheadline": "Losses entered on the muster rolls",
         "body": [
-          "Loss: {{count}}",
-          "Aggressor: {{killer}}",
-          "Date: {{turn}}",
-          "Total: More blood than the {{terms.civic.government}} promised we would shed."
-        ]
+          "Losses this issue: {{count}}",
+          "Opposing power: {{opponent}}",
+          "Among the losses: {{example.reportedUnit}}",
+          "The rolls count more blood than the {{terms.civic.government}} promised we would shed."
+        ],
+        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit"
       },
       {
         "id": "units-lost-in-combat-anecdote",
@@ -892,18 +1110,116 @@
         "genre": "anecdote",
         "headline": "TOO MANY EMPTY CHAIRS!",
         "body": [
-          "The local pub is quiet tonight. Three more boys were lost to {{killer}}'s blades. The barkeep is pouring drinks for ghosts."
-        ]
+          "The local pub is quiet tonight. The talk is of {{count}} losses, and one name on the roll is {{example.reportedUnit}}. The barkeep is pouring drinks for ghosts."
+        ],
+        "when": "count >= 3 && !!example.reportedUnit"
       },
       {
         "id": "units-lost-in-combat-spoken",
         "voice": "spoken",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{killer}} slays {{count}} {{terms.civilizationAdjective}} regiments",
+        "headline": "{{count}} losses against {{opponent}}",
         "body": [
-          "Word comes that {{killer}} has broken our lines. They say {{count}} were lost in a single clash. It is told that the survivors walked for two days before reaching the nearest hearth."
-        ]
+          "Word comes that we lost {{count}} units fighting {{opponent}}. They say {{example.reportedUnit}} was among the losses. The names travel more slowly than the news."
+        ],
+        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit"
+      }
+    ],
+    "names": ["opponent"]
+  },
+  {
+    "id": "units-built-account",
+    "triggers": ["units-built"],
+    "tags": ["cities", "domestic"],
+    "variants": [
+      {
+        "id": "units-built-single-typed",
+        "headline": "Our cities train a unit",
+        "body": [
+          "One of our cities trained a unit on {{observedTurn}}. Unit type: {{unit}}."
+        ],
+        "when": "count === 1 && !!example.unit"
+      },
+      {
+        "id": "units-built-single",
+        "headline": "Our cities train a unit",
+        "body": [
+          "One of our cities trained a unit on {{observedTurn}}."
+        ],
+        "when": "count === 1 && !example.unit"
+      },
+      {
+        "id": "units-built-shared-type",
+        "headline": "Our cities train {{count}} units",
+        "body": [
+          "Our cities trained {{count}} units this issue, all of the same type: {{unit}}."
+        ],
+        "when": "count > 1 && typeof unit === 'string'"
+      },
+      {
+        "id": "units-built-great-person",
+        "headline": "Our cities train {{count}} units",
+        "body": [
+          "Our cities trained {{count}} units this issue. One was a {{example.greatPerson}}."
+        ],
+        "when": "count > 1 && typeof unit !== 'string' && !!example.greatPerson"
+      },
+      {
+        "id": "units-built-example",
+        "headline": "Our cities train {{count}} units",
+        "body": [
+          "Our cities trained {{count}} units this issue. One unit type reported: {{example.unit}}."
+        ],
+        "when": "count > 1 && typeof unit !== 'string' && !example.greatPerson && !!example.unit"
+      },
+      {
+        "id": "units-built-general",
+        "headline": "Our cities train {{count}} units",
+        "body": [
+          "Our cities trained {{count}} units this issue."
+        ],
+        "when": "count > 1 && !example.unit"
+      }
+    ]
+  },
+  {
+    "id": "foreign-unit-captured-account",
+    "triggers": ["foreign-unit-captured"],
+    "tags": ["military", "international"],
+    "names": ["captor", "formerOwner"],
+    "variants": [
+      {
+        "id": "foreign-unit-captured-full",
+        "headline": "A unit changes hands",
+        "body": [
+          "{{captor}} captured a unit from {{formerOwner}} on {{observedTurn}}. The report identifies the unit as {{unit}}."
+        ],
+        "when": "!!captor && !!formerOwner && !!unit"
+      },
+      {
+        "id": "foreign-unit-captured-parties",
+        "headline": "A unit changes hands",
+        "body": [
+          "{{captor}} captured a unit from {{formerOwner}} on {{observedTurn}}."
+        ],
+        "when": "!!captor && !!formerOwner && !unit"
+      },
+      {
+        "id": "foreign-unit-captured-type",
+        "headline": "A unit changes hands",
+        "body": [
+          "A unit changed hands on {{observedTurn}}. The report identifies the unit as {{unit}}."
+        ],
+        "when": "(!captor || !formerOwner) && !!unit"
+      },
+      {
+        "id": "foreign-unit-captured-brief",
+        "headline": "A unit changes hands",
+        "body": [
+          "A unit changed hands on {{observedTurn}}."
+        ],
+        "when": "(!captor || !formerOwner) && !unit"
       }
     ]
   }

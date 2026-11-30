@@ -5,19 +5,21 @@
     "event": "PlayerPlunderedTradeRoute",
     "when": [
       "event.destinationOwner.self",
-      "!event.originOwner.self",
+      "!event.get('originOwner.self')",
       "event.plunderingPlayerId !== self.id"
     ],
     "values": {
-      "originCity": "event.get('originCity.name') ?? null",
-      "originCiv": "event.originOwner.name",
-      "destinationCity": "event.get('destinationCity.name') ?? null",
+      "originCity": "event.get('originCityName') ?? event.get('originCity.name') ?? null",
+      "originCiv": "event.get('originOwner.name') ?? null",
+      "destinationCity": "event.get('destinationCityName') ?? event.get('destinationCity.name') ?? null",
       "destinationCiv": "event.get('destinationOwner.name') ?? null",
-      "plunderer": "event.plunderingPlayer.name",
+      "plunderer": "event.get('plunderingPlayer.name') ?? null",
+      "raiders": "plunderer ?? 'Raiders'",
+      "shipment": "originCity || originCiv ? 'a shipment from ' + (originCity ?? originCiv) : 'a shipment'",
       "gold": "event.get('plunderGoldValue') ?? null"
     },
     "tier": "notable",
-    "adjust": "event.originOwner.stake.relation",
+    "adjust": "event.get('originOwner.stake.relation') ?? 0",
     "tags": ["economy", "trade"]
   },
   {
@@ -41,18 +43,19 @@
     "event": "PlayerTradeRouteCompleted",
     "when": [
       "event.originPlayer.self !== event.destinationPlayer.self",
-      "distance(event.originCity, event.destinationCity) >= regional"
+      "event.get('routeDistance') >= regional"
     ],
     "values": {
-      "originCity": "event.originCity.name",
+      "originCity": "event.get('originCityName') ?? event.get('originCity.name') ?? null",
       "originCiv": "event.get('originPlayer.name') ?? null",
-      "destinationCity": "event.destinationCity.name",
+      "destinationCity": "event.get('destinationCityName') ?? event.get('destinationCity.name') ?? null",
       "destinationCiv": "event.get('destinationPlayer.name') ?? null",
-      "routeDistance": "distance(event.originCity, event.destinationCity)",
+      "routeDistance": "event.routeDistance",
       "outgoing": "event.originPlayer.self"
     },
-    "tier": "routine",
-    "tags": ["economy", "trade", "international"]
+    "tier": "major",
+    "adjust": "Math.min(8, routeDistance - regional)",
+    "tags": ["trade"]
   },
   {
     "id": "our-trade-route-plundered",
@@ -63,15 +66,16 @@
       "event.plunderingPlayerId !== self.id"
     ],
     "values": {
-      "originCity": "event.get('originCity.name') ?? null",
+      "originCity": "event.get('originCityName') ?? event.get('originCity.name') ?? null",
       "originCiv": "event.get('originOwner.name') ?? null",
-      "destinationCity": "event.get('destinationCity.name') ?? null",
-      "destinationCiv": "event.destinationOwner.name",
-      "plunderer": "event.plunderingPlayer.name",
+      "destinationCity": "event.get('destinationCityName') ?? event.get('destinationCity.name') ?? null",
+      "destinationCiv": "event.get('destinationOwner.name') ?? null",
+      "plunderer": "event.get('plunderingPlayer.name') ?? null",
+      "raiders": "plunderer ?? 'Raiders'",
       "gold": "event.get('plunderGoldValue') ?? null"
     },
     "tier": "major",
-    "adjust": "event.plunderingPlayer.stake.relation",
+    "adjust": "event.get('plunderingPlayer.stake.relation') ?? 0",
     "tags": ["economy", "trade"]
   },
   {
@@ -129,17 +133,17 @@
     "event": "PlayerPlunderedTradeRoute",
     "when": [
       "event.plunderingPlayerId === self.id",
-      "!event.originOwner.self"
+      "!event.get('originOwner.self')"
     ],
     "values": {
-      "originCity": "event.get('originCity.name') ?? null",
-      "originCiv": "event.originOwner.name",
-      "destinationCity": "event.get('destinationCity.name') ?? null",
+      "originCity": "event.get('originCityName') ?? event.get('originCity.name') ?? null",
+      "originCiv": "event.get('originOwner.name') ?? null",
+      "destinationCity": "event.get('destinationCityName') ?? event.get('destinationCity.name') ?? null",
       "destinationCiv": "event.get('destinationOwner.name') ?? null",
       "gold": "event.get('plunderGoldValue') ?? null"
     },
     "tier": "notable",
-    "adjust": "event.originOwner.stake.relation",
+    "adjust": "event.get('originOwner.stake.relation') ?? 0",
     "tags": ["economy", "trade"]
   }
 ]

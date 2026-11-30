@@ -111,6 +111,7 @@ Spies and diplomats add points through the intel stakes. They do not unlock fact
 | Stock stake | What changes the score |
 | --- | --- |
 | `player.stake.relation` | `min(20, max(-15, proximity + ties + cityState)) + player.stake.intel` for another player; the receiver scores 0. Proximity adds 8 within `neighboring` (7 tiles), 4 within `nearby` (15 tiles), 0 from 16 to `regional` (25 tiles), and -8 beyond `regional`. Ties add 10 for war, 6 for friendship or a pact, 6 for a denouncement in either direction, and 8 for a vassal or master tie. A city-state adds 4 when allied to us, or subtracts 6. |
+| `player.stake.cityState` | City-state news weighs proximity, friendship or alliance, and our pledge of protection. Uses map distance when available and the recorded proximity otherwise. Ties at the previous issue can count, since a demand for tribute or change of ally can break them. Use the rule's tier or a separate adjustment for our direct involvement. |
 | `player.stake.intel` | `min(15, diplomat + player.stake.spy)`. The diplomat weight is 3 when our diplomat is posted, 6 from 200 network points and 10 from 800 points. Added into `player.stake.relation` outside its clamp. |
 | `pair.stake.relation` | Uses the other player's relationship score if the receiver is in the pair; otherwise uses the higher of the two scores. |
 | `player.stake.front` | For a known opponent at war with the receiver, weighs distance, the magnitude of the war score, and war weariness. A city-state front gets a penalty in place of distance points. Adds `player.stake.spy`. |

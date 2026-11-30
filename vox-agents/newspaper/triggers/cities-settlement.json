@@ -2,11 +2,12 @@
   {
     "id": "distant-colony-founded",
     "subject": "event",
-    "event": "PlayerCityFounded",
+    "event": ["PlayerCityFounded", "UnitCityFounded"],
     "when": [
       "event.player.self",
       "event.city.name",
-      "event.city.distance.capital >= nearby"
+      "event.city.distance.capital >= nearby",
+      "event.is.preferredFounding"
     ],
     "values": {
       "distance": "event.city.distance.capital"

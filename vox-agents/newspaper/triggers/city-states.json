@@ -11,7 +11,7 @@
     ],
     "values": { "ally": "incident.target.name", "aggressor": "incident.initiator.name" },
     "tier": "major",
-    "adjust": "incident.target.stake.relation",
+    "adjust": "incident.target.stake.cityState",
     "tags": ["politics", "military"]
   },
   {
@@ -31,7 +31,7 @@
       "distance": "event.knows('distance') ? event.distance.own : null"
     },
     "tier": "crisis",
-    "adjust": "event.stake.place",
+    "adjust": "event.oldOwner.stake.cityState",
     "urgent": "event.get('distance.own') <= neighboring",
     "tags": ["politics", "military", "international"]
   },
@@ -45,7 +45,7 @@
     ],
     "values": { "cityState": "event.minorPlayer.name", "rival": "event.newAllyPlayer.name" },
     "tier": "major",
-    "adjust": ["event.newAllyPlayer.stake.relation", "event.minorPlayer.stake.relation"]
+    "adjust": ["event.newAllyPlayer.stake.relation", "event.minorPlayer.stake.cityState"]
   },
   {
     "id": "city-state-ally-gained",
@@ -56,8 +56,8 @@
       "!event.get('oldAllyPlayer.self')"
     ],
     "values": { "cityState": "event.minorPlayer.name", "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null", "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null" },
-    "tier": "notable",
-    "adjust": "event.minorPlayer.stake.relation",
+    "tier": "major",
+    "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]
   },
   {
@@ -72,8 +72,8 @@
       "cityState": "event.minorPlayer.name",
       "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null"
     },
-    "tier": "notable",
-    "adjust": "event.minorPlayer.stake.relation",
+    "tier": "major",
+    "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]
   },
   {
@@ -90,8 +90,8 @@
       "friend": "event.newAllyPlayer.name",
       "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null"
     },
-    "tier": "notable",
-    "adjust": "event.minorPlayer.stake.relation",
+    "tier": "major",
+    "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]
   },
   {
@@ -108,6 +108,7 @@
       "friendship": "event.knows('newFriendship') ? event.newFriendship : null"
     },
     "tier": "began ? 'routine' : 'notable'",
+    "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]
   },
   {
@@ -131,7 +132,7 @@
       "cityState": "player.name"
     },
     "tier": "filler",
-    "adjust": "player.stake.relation",
+    "adjust": "player.stake.cityState",
     "tags": ["politics", "international"]
   },
   {
@@ -153,6 +154,7 @@
       "cityState": "player.name"
     },
     "tier": "routine",
+    "adjust": "player.stake.cityState",
     "tags": ["politics", "international"]
   },
   {
@@ -175,7 +177,7 @@
       "cityState": "player.name"
     },
     "tier": "filler",
-    "adjust": "player.stake.relation",
+    "adjust": "player.stake.cityState",
     "tags": ["politics", "international"]
   },
   {
@@ -193,7 +195,7 @@
       "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null"
     },
     "tier": "notable",
-    "adjust": "event.minorPlayer.stake.relation",
+    "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]
   },
   {
@@ -211,7 +213,7 @@
       "aggressor": "incident.initiator.name"
     },
     "tier": "notable",
-    "adjust": "incident.target.stake.relation",
+    "adjust": "incident.target.stake.cityState",
     "tags": ["politics", "military", "international"]
   },
   {
@@ -231,7 +233,7 @@
       "distance": "event.knows('distance') ? event.distance.own : null"
     },
     "tier": "major",
-    "adjust": "event.stake.place",
+    "adjust": "event.oldOwner.stake.cityState",
     "tags": ["politics", "military", "international"]
   }
 ]

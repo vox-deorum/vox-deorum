@@ -104,6 +104,12 @@
         ]
       },
       {
+        "id": "incoming-trade-route-plundered-account-brief",
+        "when": "!originCity || !destinationCity || !plunderer",
+        "headline": "Raiders seize an incoming shipment",
+        "body": ["{{raiders}} plundered {{shipment}} bound for one of our cities. Merchants now have to decide which orders they can still fill."]
+      },
+      {
         "id": "incoming-trade-route-plundered-account-robber",
         "voice": "press",
         "stance": "hawkish",
@@ -196,14 +202,14 @@
   {
     "id": "long-trade-route-completed-account",
     "triggers": ["long-trade-route-completed"],
-    "tags": ["economy", "trade", "international"],
+    "tags": ["trade"],
     "names": ["originCity", "originCiv", "destinationCity", "destinationCiv"],
     "variants": [
       {
         "id": "long-trade-route-completed-account-report",
         "headline": "Trade run complete from {{originCity}} to {{destinationCity}}",
         "body": [
-          "A trade run from {{originCity}} to {{destinationCity}} has finished. The cities are {{routeDistance}} tiles apart. Another run would give merchants at both ends time to line up new orders."
+          "A trade run from {{originCity}} to {{destinationCity}} has finished. The cities are {{routeDistance}} apart. Another run would give merchants at both ends time to line up new orders."
         ]
       },
       {
@@ -225,7 +231,7 @@
         "when": "!outgoing",
         "headline": "A Grand Caravan Arrives from {{originCity}}",
         "body": [
-          "We are pleased to announce that a trade route of {{routeDistance}} has been established, linking the markets of {{originCity}} in {{originCiv}} to our own {{destinationCity}}. This arduous journey speaks to the courage of the merchants and the mutual desire for prosperity. We anticipate that the exchange of exotic wares will enrich the lives of all our {{terms.civic.people}}."
+          "Merchants from {{originCity}} in {{originCiv}} have completed the run to our own {{destinationCity}}, {{routeDistance}} away. The journey speaks to the courage of the traders, and we hope the exchange enriches the lives of all our {{terms.civic.people}}."
         ]
       },
       {
@@ -233,9 +239,9 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "New commerce path spans {{routeDistance}}",
+        "headline": "A Trade Run of {{routeDistance}}",
         "body": [
-          "The chronicles record a new path of commerce, spanning {{routeDistance}} from {{originCity}} in {{originCiv}} to {{destinationCity}} in {{destinationCiv}}. Goods and travelers now flow steadily between the two cities."
+          "The chronicles record the completion of the trade run from {{originCity}} in {{originCiv}} to {{destinationCity}} in {{destinationCiv}}, a distance of {{routeDistance}}. The traders will have much to tell before they set out again."
         ]
       },
       {
@@ -243,9 +249,9 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Long trade route links {{originCity}} and {{destinationCity}}",
+        "headline": "Traders finish the run from {{originCity}} to {{destinationCity}}",
         "body": [
-          "A {{routeDistance}} trade route is now open between {{originCity}} ({{terms.civilization}}) and {{destinationCity}} ({{destinationCiv}}). In both cities, merchants and travelers are busily preparing for their next trip."
+          "The trade run from {{originCity}} to {{destinationCity}} is complete. Merchants in both cities are already taking orders for the next trip."
         ],
         "settled": true
       }
@@ -267,6 +273,12 @@
           "base": 1
         },
         "settled": true
+      },
+      {
+        "id": "our-trade-route-plundered-account-brief",
+        "when": "!originCity || !destinationCity || !plunderer",
+        "headline": "Raiders seize one of our shipments",
+        "body": ["{{raiders}} plundered one of our outbound shipments. The merchants who sent the goods will have to decide whether to risk another run."]
       },
       {
         "id": "our-trade-route-plundered-account-robber",
@@ -382,6 +394,12 @@
           "base": 1
         },
         "settled": true
+      },
+      {
+        "id": "we-plunder-foreign-trade-route-account-brief",
+        "when": "!originCiv || !destinationCiv",
+        "headline": "Our forces seize a foreign shipment",
+        "body": ["Our forces intercepted a foreign shipment and took its cargo. The merchants waiting at the other end will have to find another supplier."]
       },
       {
         "id": "we-plunder-foreign-trade-route-account-gold",

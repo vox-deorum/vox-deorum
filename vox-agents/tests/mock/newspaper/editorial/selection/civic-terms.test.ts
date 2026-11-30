@@ -140,14 +140,14 @@ describe('newspaper civic vocabulary', () => {
     expect(plainRecord.sources).not.toContainEqual(home.source);
   });
 
-  it('should print the same stock crier variant with Fealty and with neutral defaults without a home row', async () => {
-    const id = 'congress-new-proposals-ours';
-    const template = stock.templates.find(entry => entry.variants.some(variant => variant.id === id))!;
+  it('should print Fealty vocabulary with a home row and default vocabulary without one', async () => {
+    const id = 'public-notice';
     const config = await parseEditorialConfig({
       ...stock,
-      triggers: [{ id: 'congress-new-proposals', subject: 'world', tier: 'filler', when: 'true',
-        values: { ours: 'true', ourProposal: '"Merchant Passage"', ourProposer: '"France"' } }],
-      templates: [{ ...template, variants: template.variants.filter(variant => variant.id === id) }],
+      triggers: [{ id, subject: 'world', tier: 'filler', when: 'true' }],
+      templates: [{ id, triggers: [id], tags: [], variants: [{
+        id, headline: 'Public notice', body: ['Gather round, {{terms.civic.people}}.'],
+      }] }],
     });
     const home = player(0, 10, { PolicyBranches: { Fealty: ['A'] } });
     const fealty = await check(config, evidence([home]));

@@ -41,6 +41,50 @@ function deal(from = 1, to = 2) {
 }
 
 describe('newspaper field projection', () => {
+  it('should report a witnessed live capture once, keeping a kill when the capture is lethal, unmatched, or unseen', () => {
+    const capture = { ID: 90, Turn: 10, CreatedAt: 3010, Player0: 1, Type: 'UnitCaptured', Payload: {
+      NewOwnerID: 0, OldOwnerID: 1, CapturingUnitID: 80, CapturedUnitID: 20, WasKilled: false, CaptureType: 'Combat',
+      CapturedUnit: { UnitType: 'Archer' },
+      CapturingUnit: { UnitType: 'Warrior', AIType: 'FastAttack' },
+    } };
+    const kill = { ID: 91, Turn: 10, CreatedAt: 3010, Player0: 1, Type: 'UnitKilledInCombat', Payload: {
+      KillerPlayerID: 0, KilledPlayerID: 1, KillingUnitID: 80, KilledUnitType: 'Worker',
+    } };
+    const projection = (previous: typeof capture) => ({ ...context(), turnEvents: [previous, kill] as any });
+    const actual = projectNewspaperEvent(capture as any, projection(capture));
+    expect(actual?.values).toMatchObject({ Unit: 'Worker', WasKilled: false });
+    expect(actual?.values).not.toHaveProperty('Person');
+    expect(actual?.values).not.toHaveProperty('CapturingUnit');
+    expect(projectNewspaperEvent(capture as any, context())?.values).not.toHaveProperty('Unit');
+    expect(projectNewspaperEvent(kill as any, projection(capture))).toBeUndefined();
+    expect(projectNewspaperEvent(kill as any, projection({ ...capture, Player0: 0 }))).toBeDefined();
+    for (const change of [{ WasKilled: true }, { CapturingUnitID: -1 }, { CaptureType: 'Conversion' }]) {
+      expect(projectNewspaperEvent(kill as any, projection({ ...capture, Payload: { ...capture.Payload, ...change } }))).toBeDefined();
+    }
+  });
+
+  it('should publish only permitted labels and outcomes for new witnessed stories', () => {
+    const cases = [
+      ['NuclearDetonation', { PlayerID: 1, PlotX: 4, PlotY: 5, HurtBystander: true, Plot: { Owner: 'Civ3' } },
+        { PlayerID: 1, PlotX: 4, PlotY: 5 }],
+      ['CityRazed', { PlayerID: 1, CityX: 4, CityY: 5, City: { City: 'Siena', Owner: 'Civ1' } },
+        { PlayerID: 1, CityX: 4, CityY: 5, City: { City: 'Siena' } }],
+      ['CityProjectComplete', { PlayerID: 1, ProjectType: 'Public Works', Scrap: 14 }, { PlayerID: 1, Project: 'Public Works' }],
+      ['NaturalWonderDiscovered', { TeamID: 0, FeatureType: 'Mount Kailash', IsFirst: false, Extra: true },
+        { TeamID: 0, Feature: 'Mount Kailash', IsFirst: false }],
+      ['PantheonFounded', { PlayerID: 1, BeliefType: '+2 Faith' }, { PlayerID: 1 }],
+      ['PantheonFounded', { PlayerID: 1, BeliefType: '+2 Faith', BeliefName: 'God of War' },
+        { PlayerID: 1, BeliefName: 'God of War' }],
+      ['CityCaptureComplete', { OldOwnerID: 1, NewOwnerID: 2, CapturedGreatWorks: 1, TotalGreatWorks: 3 },
+        { OldOwnerID: 1, NewOwnerID: 2, CapturedGreatWorks: 1 }],
+    ];
+    for (const [Type, Payload, expected] of cases) {
+      const row = { ID: 90, Turn: 10, CreatedAt: 3010, Player0: 1, Type, Payload } as any;
+      expect(projectNewspaperEvent(row, context())?.values).toEqual(expected);
+      expect(projectNewspaperEvent({ ...row, Player0: 0 }, context())).toBeUndefined();
+    }
+  });
+
   it('should preserve missing, null, false, zero and sentinel values through generic selection', () => {
     const row = { zero: 0, off: false, empty: null, sentinel: -1 };
     expect(pickFields(row, ['zero', 'off', 'empty', 'sentinel', 'absent'] as any)).toEqual(row);
@@ -303,6 +347,12 @@ describe('newspaper field projection', () => {
     expect(projectNewspaperPlayer(row, context(800))?.values).toHaveProperty('MilitaryStrength', 42);
     expect(projectNewspaperPlayer({ ...row, Player0: 2 }, context())?.values).toHaveProperty('MilitaryStrength', 42);
     expect(projectNewspaperPlayer({ ...row, Key: 0, MilitaryStrength: 0, Player0: 2 }, context())?.values).toHaveProperty('MilitaryStrength', 0);
+    expect(projectNewspaperPlayer({ ...row, Player0: 0 }, context())).toBeUndefined();
+  });
+
+  it('should keep recorded major scores comparable without exposing an unseen score', () => {
+    const row = { ID: 7, Key: 1, Turn: 9, CreatedAt: 1009, Player0: 1, Score: 42 } as any;
+    expect(projectNewspaperPlayer(row, context())?.values).toHaveProperty('Score', 42);
     expect(projectNewspaperPlayer({ ...row, Player0: 0 }, context())).toBeUndefined();
   });
 

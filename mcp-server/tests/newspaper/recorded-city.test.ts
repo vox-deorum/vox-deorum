@@ -29,6 +29,25 @@ async function minor(key: number, name: string, turn: number): Promise<void> {
 }
 
 describe('dated newspaper joins', () => {
+  it('joins a witnessed route to a visible, named city-state endpoint after earlier fog', async () => {
+    await minor(22, 'Sidon', 8);
+    await city({ ID: 22, Key: 43, Turn: 9, X: 7, Owner: 'City-States', Name: 'Sidon', Player0: 0 });
+    await city({ ID: 23, Key: 43, Turn: 10, X: 7, Owner: 'City-States', Name: 'Sidon', Player0: 1 });
+    await event(db, 201, 11, 'PlayerTradeRouteCompleted', {
+      OriginPlayerID: 1, OriginCityID: 42, DestinationPlayerID: 22, DestinationCityID: 43,
+      DestinationCity: { Name: 'Sidon' },
+    });
+    const visible = await queryNewspaperEvidence(db, request);
+    expect(visible.events.find(row => row.source.id === 201)).toMatchObject({
+      values: { DestinationCityX: 7, DestinationCityY: 4 }, relatedSources: expect.arrayContaining([{ table: 'CityInformations', id: 23, turn: 10, createdAt: port.CreatedAt }]),
+    });
+    expect(visible.cities.find(row => row.subjectID === 43)?.values).not.toHaveProperty('OwnerID');
+
+    await db.updateTable('CityInformations').set({ Player0: 0 }).where('ID', '=', 23).execute();
+    const hidden = await queryNewspaperEvidence(db, request);
+    expect(hidden.events.find(row => row.source.id === 201)?.values).not.toHaveProperty('DestinationCityX');
+  });
+
   it('joins training to a uniquely matching permitted creation and city, independently for each receiver', async () => {
     await db.updateTable('PlayerSummaries').set({ Player1: 2 }).where('Key', '=', 1).execute();
     await db.updateTable('PlayerSummaries').set({ Player1: 1 }).where('Key', '=', 0).execute();

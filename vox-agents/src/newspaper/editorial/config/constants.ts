@@ -7,7 +7,7 @@ const reservedValueNames = new Set([
   ...editorialShortcutSubjects, 'world', 'self', 'cities', 'players', 'events', 'pairs', 'incidents',
   'turn', 'game', 'activeResolution', 'held', 'crossed', 'dropped', 'pct', 'changed', 'majorsWith', 'key', 'matches',
   'press', 'printed', 'story',
-  'values', 'triggerValues', 'group', 'subject', 'period', '$kind',
+  'values', 'triggerValues', 'group', 'example', 'subject', 'period', '$kind',
   'cityId', 'playerId', 'pairId', 'eventId', 'incidentId', 'ownerId',
   'globalThis', 'undefined', 'Infinity', 'NaN', '__proto__', 'constructor',
   'Object', 'Function', 'Boolean', 'Symbol', 'Number', 'BigInt', 'String', 'Array', 'RegExp',

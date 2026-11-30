@@ -1,0 +1,129 @@
+﻿import { beforeAll, describe, expect, it } from 'vitest';
+import type { NewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import { scaleEditorialConstants } from '../../../../src/newspaper/editorial/config/constants.js';
+import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
+import type { EditorialConfig } from '../../../../src/newspaper/editorial/config/schema.js';
+import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
+import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
+import { matchTemplates, substitute } from '../../../../src/newspaper/editorial/selection/templates.js';
+
+const desk = ['units-lost-in-combat', 'enemy-units-lost-in-combat', 'units-built'];
+type Event = NewspaperEvidence['events'][number];
+let config: EditorialConfig;
+
+/** Build a projected event with a unique source row. */
+function event(id: number, type: string, values: Event['values'], turn = 10): Event {
+  return { type, values, source: { table: 'GameEvents', id, turn, createdAt: 10 } };
+}
+
+/** Build a projected casualty with an optional recorded unit type. */
+function kill(id: number, killer: number, loser: number, unit?: string, turn = 10): Event {
+  return event(id, 'UnitKilledInCombat', { KillerPlayerID: killer, KilledPlayerID: loser, ...(unit && { Unit: unit }) }, turn);
+}
+
+/** Run the stock unit rules and check whether they can produce printable candidates. */
+async function report(events: Event[]) {
+  const players = [0, 1, 2].map(subjectID => ({
+    subjectID,
+    values: {},
+    source: { table: 'PlayerSummaries' as const, id: subjectID, turn: 10, createdAt: 10 },
+  }));
+  const facts = buildNewspaperFacts({
+    request: { receiverPlayerID: 0, cutoffTurn: 10, previousCheckTurn: 5 },
+    players, cities: [], events, comparisons: { players: [], cities: [] },
+  }, { playerIdentities: { 0: { name: 'Siam', major: true }, 1: { name: 'France', major: true }, 2: { name: 'Quebec City', major: false } } });
+  const compiled = await getEditorialExpressions(config);
+  const evaluated = await evaluateTriggerRules({
+    rules: config.triggers, compiled, facts, constants: config.constants, speedMultiplier: 1,
+  });
+  expect(evaluated.audit.flatMap(rule => [...rule.subjects, ...rule.groups]).filter(item => item.outcome === 'error')).toEqual([]);
+  const candidates = await matchTemplates(evaluated.developments, config, compiled, {
+    facts, constants: scaleEditorialConstants(config.constants, 1),
+  });
+  return Object.fromEntries(candidates.map(item => [item.ruleIds[0], item]));
+}
+
+describe('stock unit reports', () => {
+  beforeAll(async () => {
+    const stock = await loadEditorialConfig();
+    config = await parseEditorialConfig({
+      ...stock,
+      triggers: stock.triggers.filter(rule => desk.includes(rule.id)),
+      templates: stock.templates.filter(template => template.triggers.some(rule => desk.includes(rule))),
+    });
+  });
+
+  it('should print a singleton with its known type and actual event date, including a nonmajor opponent', async () => {
+    const reportById = await report([kill(1, 2, 0, 'Explorer')]);
+    const candidate = reportById['units-lost-in-combat'];
+    expect(candidate.importance).toBe(57);
+    const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values));
+    expect(copy.some(text => text.includes('Explorer') && text.includes('Quebec City') && text.includes('turn 10'))).toBe(true);
+  });
+
+  it('should group each side once and choose a Great Person as the example of a mixed group', async () => {
+    const reportById = await report([
+      kill(1, 0, 2, 'Worker'), kill(2, 0, 1, 'Great Admiral'),
+      kill(3, 1, 0), kill(4, 63, 0, 'Warrior'),
+    ]);
+    expect(Object.keys(reportById).sort()).toEqual(['enemy-units-lost-in-combat', 'units-lost-in-combat']);
+    const outgoing = reportById['enemy-units-lost-in-combat'];
+    expect(outgoing.values.count).toBe(2);
+    expect(outgoing.values).not.toHaveProperty('opponent');
+    expect(outgoing.importance).toBe(64);
+    expect(outgoing.variants.map(variant => substitute(variant.body.join(' '), outgoing.values)).join(' '))
+      .toContain('Great Admiral');
+    const incoming = reportById['units-lost-in-combat'];
+    expect(incoming.values.count).toBe(2);
+    expect(incoming.values['example.reportedUnit']).toBe('Warrior');
+  });
+
+  it.each([[false, true], [0, 1]])('should report a live capture and omit a lethal capture (%s / %s)', async (live, lethal) => {
+    const reportById = await report([
+      event(1, 'UnitCaptured', { NewOwnerID: 1, OldOwnerID: 0, WasKilled: live, CaptureType: 'Combat', Unit: 'Worker' }),
+      event(2, 'UnitCaptured', { NewOwnerID: 1, OldOwnerID: 0, WasKilled: lethal, CaptureType: 'Combat', Unit: 'Warrior' }),
+    ]);
+    const candidate = reportById['units-lost-in-combat'];
+    expect(candidate.values).toMatchObject({ count: 1, capture: true, unit: 'Worker' });
+    const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values)).join(' ');
+    for (const fact of ['Worker', 'France', 'turn 10']) expect(copy).toContain(fact);
+    expect(copy).toMatch(/captur/i);
+  });
+
+  it('should print a count with a shared opponent even if no unit could be named', async () => {
+    const reportById = await report([kill(1, 0, 1), kill(2, 0, 1)]);
+    const candidate = reportById['enemy-units-lost-in-combat'];
+    expect(candidate.values).toMatchObject({ count: 2, opponent: 'France' });
+    expect(candidate.values).not.toHaveProperty('example.reportedUnit');
+    expect(candidate.variants).toHaveLength(1);
+    const copy = substitute(candidate.variants[0].body.join(' '), candidate.values);
+    expect(copy).toContain('France');
+    expect(copy).toContain('2');
+  });
+
+  it.each([
+    [[9], 9],
+    [[9, 9], 9],
+    [[9, 10], undefined],
+  ] as const)('should expose the observation date for group member turns %j only when shared', async (turns, observedTurn) => {
+    const reportById = await report(turns.map((turn, index) => kill(index + 1, 1, 0, 'Explorer', turn)));
+    const candidate = reportById['units-lost-in-combat'];
+    expect(candidate.period.to).toBe(10);
+    expect(candidate.values.observedTurn).toBe(observedTurn);
+  });
+
+  it('should count completed domestic builds without names and omit both purchase forms', async () => {
+    const reportById = await report([
+      event(1, 'CityTrained', { PlayerID: 0, Unit: 'Galley', WithGold: false, WithFaith: false }),
+      event(2, 'CityTrained', { PlayerID: 0, WithGold: 0, WithFaith: 0 }),
+      event(3, 'CityTrained', { PlayerID: 0, Unit: 'Warrior', WithGold: true, WithFaith: false }),
+      event(4, 'CityTrained', { PlayerID: 0, Unit: 'Missionary', WithGold: false, WithFaith: 1 }),
+      event(5, 'CityTrained', { PlayerID: 1, Unit: 'Worker', WithGold: false, WithFaith: false }),
+    ]);
+    const candidate = reportById['units-built'];
+    expect(candidate.values.count).toBe(2);
+    expect(candidate.importance).toBe(51.25);
+    expect(candidate.values['example.unit']).toBe('Galley');
+    expect(candidate.variants).toHaveLength(1);
+  });
+});

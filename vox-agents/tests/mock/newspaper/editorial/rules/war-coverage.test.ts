@@ -10,14 +10,14 @@ import { context, evidence, event, relationship, snapshot } from '../../../../he
 import { editionBriefTemplate, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 
 interface Attack { player: number; ally?: number; turn?: number }
-interface WarFixture { active?: number[]; ongoing?: number[]; defensiveAlly?: number; vassal?: number; hiddenNames?: number[] }
+interface WarFixture { active?: number[]; ongoing?: number[]; defensiveAlly?: number; pactDefender?: number; vassal?: number; hiddenNames?: number[] }
 
 let stock: EditorialConfig;
 beforeAll(async () => { stock = await loadEditorialConfig(); });
 
 /** Reproduce the visible summaries and native calls for declarations and their joining city-states. */
 function declarations(attacks: Attack[], options: WarFixture): NewspaperEvidence {
-  const { active, ongoing = [], defensiveAlly, vassal } = options;
+  const { active, ongoing = [], defensiveAlly, pactDefender, vassal } = options;
   const calls: NewspaperEvidence['events'] = [];
   const history = [snapshot(0, 8, [
     ...attacks.map(({ player }) => relationship(player)),
@@ -32,6 +32,10 @@ function declarations(attacks: Attack[], options: WarFixture): NewspaperEvidence
     if (player === attacks[0].player && defensiveAlly !== undefined) {
       history.push(snapshot(defensiveAlly, turn - 1, [relationship(player)], { majorAllyPlayerID: 0 }));
       calls.push(event('DeclareWar', calls.length + 1, turn, defensiveAlly, player, { IsAggressor: false }));
+    }
+    if (player === attacks[0].player && pactDefender !== undefined) {
+      history.push(snapshot(pactDefender, turn - 1, [relationship(0, 'peace', { defensivePact: true })]));
+      calls.push(event('DeclareWar', calls.length + 1, turn, pactDefender, player, { IsAggressor: false }));
     }
     if (player === attacks[0].player && vassal !== undefined) {
       history.push(snapshot(player, turn - 1, [relationship(vassal, 'peace', { vassal: 'voluntary' })]));
@@ -115,6 +119,16 @@ describe('newspaper declaration coverage', () => {
     expect(stories.find(story => story.includes('Brazil'))).toContain('Geneva');
     expect(stories.find(story => story.includes('India'))).not.toContain('Geneva');
     expect(stories.join(' ')).not.toMatch(/Riga|Sidon/);
+  });
+
+  it('names a defensive pact partner even when the declaration wins the slot', async () => {
+    const result = await check([{ player: 1 }], { pactDefender: 2 });
+    expect(result.status).toBe('published');
+    if (result.status !== 'published') return;
+    const record = result.state.issues[0].items.find(item => item.ruleIds?.includes('war-involving-us'));
+    expect(record).toBeDefined();
+    const article = result.issue.items.find(item => item.id === record?.id)!;
+    expect(articleText(article)).toContain('India');
   });
 
   it('uses the fronts lead for two new wars and an existing enemy', async () => {

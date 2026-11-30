@@ -186,7 +186,7 @@
         "id": "city-growth-milestone-report",
         "headline": "A {{milestone}} at last: {{city}} passes {{population}}",
         "body": [
-          "The count in {{city}} now stands at {{population}} people, making it a {{milestone}}. The newest lane is still muddy, but new families have already moved in. City officials say markets stays busy all day long, straining all kinds of public infrastructure."
+          "The count in {{city}} now stands at {{population}} people, making it a {{milestone}}. The newest lane is still muddy, but new families have already moved in. City officials say markets stay busy all day long, straining all kinds of public infrastructure."
         ],
         "weight": {
           "base": 1
@@ -200,7 +200,7 @@
         "genre": "analysis",
         "headline": "The Weight of Growth in {{city}}",
         "body": [
-          "The census is in: {{city}} is now a {{milestone}} with {{population}} residents. While the numbers signal a triumph of expansion, the city's appetite for better amenities is ever growing faster. It is up to {{owner.civic.government}} to provide for its people and lead the world."
+          "The census is in: {{city}} is now a {{milestone}} with {{population}} residents. While the numbers signal a triumph of expansion, the city's appetite for better amenities grows ever faster. It is up to {{owner.civic.government}} to provide for its people and lead the world."
         ],
         "settled": true
       },
@@ -211,7 +211,7 @@
         "genre": "notice",
         "headline": "Notice of population growth in {{city}}",
         "body": [
-          "Hear me, {{terms.civic.people}}! {{city}} has passed {{population}} people and is officially a {{milestone}}! Our borders expand and our power grows. {{city}} is a {{milestone}}!"
+          "Hear me, {{terms.civic.people}}! {{city}} has reached {{population}} people and is officially a {{milestone}}! Our borders expand and our power grows. {{city}} is a {{milestone}}!"
         ],
         "settled": true
       },
@@ -250,7 +250,7 @@
         "genre": "analysis",
         "headline": "The Shame of Peacetime Hunger",
         "body": [
-          "With a daily shortfall of {{shortfall}} and only {{foodStored}} left in the granaries, the math of survival at {{city}} is grim.  The {{owner.civic.government}} continues to project an image of prosperity, but the empty stomachs of the {{owner.civic.people}} tell the truth. Why was there no reserve?"
+          "With a daily shortfall of {{shortfall}} and only {{foodStored}} left in the granaries, the math of survival at {{city}} is grim. The {{owner.civic.government}} continues to project an image of prosperity, but the empty stomachs of the {{owner.civic.people}} tell the truth. Why was there no reserve?"
         ],
         "subheadline": "{{city}} starves while the country is at peace",
         "settled": true

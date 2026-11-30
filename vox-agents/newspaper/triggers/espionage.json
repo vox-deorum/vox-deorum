@@ -53,7 +53,7 @@
       "influence": "event.get('influenceChange') ?? null"
     },
     "tier": "success ? 'notable' : 'routine'",
-    "adjust": "players.find(p => p.get('name') === event.get('cityState'))?.stake.relation ?? 0",
+    "adjust": "players.find(p => p.get('cityState') && p.get('name') === event.cityState)?.stake.cityState ?? 0",
     "tags": ["politics", "international"]
   },
   {

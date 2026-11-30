@@ -375,9 +375,9 @@
     "variants": [
       {
         "id": "city-state-quest-countdown-disappeared-report",
-        "headline": "Request from {{cityState}} expires",
+        "headline": "{{questTypePrefix}}A request from {{cityState}} leaves the list",
         "body": [
-          "A request from {{cityState}} has been removed from the official records. {{questTermsLine}} The opportunity to fulfill these terms before {{previousDeadline}} is no longer available."
+          "A request from {{cityState}} no longer appears on the list.{{questTermsLine}}"
         ],
         "links": []
       },
@@ -396,9 +396,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "report",
-        "headline": "{{cityState}} withdraws diplomatic request",
+        "headline": "{{questTypePrefix}}A request from {{cityState}} is off the docket",
         "body": [
-          "The opportunity to fulfill the latest request from {{cityState}} has expired. {{questTermsLine}} The diplomatic window closed on {{previousDeadline}}, leaving the potential reward on the table."
+          "The latest request from {{cityState}} is no longer on the docket.{{questTermsLine}} It was due on turn {{previousDeadline}}."
         ]
       }
     ]
@@ -415,7 +415,7 @@
         "when": "turnsLeft > 0",
         "headline": "{{questTypePrefix}}Deadline nears for {{cityState}} request",
         "body": [
-          "{{cityState}} has requested assistance, and the deadline is in {{turnsLeft}}.{{questTermsLine}} The {{terms.civic.government}} must decide if it will act before the offer expires."
+          "{{cityState}} has requested assistance, and the deadline is in {{turnsLeft}}.{{questTermsLine}} Our council must decide if it will act before the offer expires."
         ],
         "links": []
       },
@@ -436,7 +436,7 @@
         "when": "turnsLeft === 0",
         "headline": "Notice: {{cityState}} Deadline",
         "body": [
-          "The deadline for {{cityState}} is here. {{questTypePrefix}}{{questTermsLine}} must be completed soon. Check the diplomacy tab for details."
+          "Today is the deadline for the request from {{cityState}}.{{questTermsLine}}"
         ]
       },
       {

@@ -8,6 +8,11 @@ import type {
 import { uniqueSources } from '../shared/sources.js';
 import { fact, type FactField, type FactObject } from './model.js';
 
+/** These ballots encode a player ID rather than a yes/no or another choice. */
+export function hasPlayerDecision(resolution: unknown): boolean {
+  return resolution === 'Choose Host' || resolution === 'Global Hegemony';
+}
+
 /** Compare proposals by the direction they would move the resolution and their recorded name. */
 function proposalKey(proposal: NewspaperCongressProposal): string {
   return `${proposal.isEnact ? 'enact' : 'repeal'}/${proposal.name}`;

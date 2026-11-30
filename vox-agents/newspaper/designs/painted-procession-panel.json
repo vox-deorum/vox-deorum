@@ -1,0 +1,50 @@
+[
+  {
+    "id": "painted-procession-panel",
+    "version": "1",
+    "label": "Painted Procession Panel",
+    "title": "The Agora Dispatch",
+    "when": "self.name === 'Greece' && self.era?.replace(' Era', '') === 'Ancient'",
+    "weight": { "base": 55 },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#ead4a8",
+        "inkColor": "#211912",
+        "accentColor": "#722e25",
+        "bodyFontAssetId": "font-gentium-book-plus-400",
+        "headingFontAssetId": "font-alegreya-variable",
+        "mastheadFontAssetId": "font-alegreya-variable"
+      },
+      "assets": { "ornamentAssetId": "painted-procession-panel.procession" }
+    },
+    "rendering": { "mastheadDate": "register", "headlineTopicMark": true },
+    "assetDefinitions": [
+      {
+        "id": "procession",
+        "kind": "ornament",
+        "path": "assets/designs/painted-procession-panel/procession.svg",
+        "mediaType": "image/svg+xml",
+        "width": 1120,
+        "height": 156,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original painted procession drawn for Vox Deorum, inspired by the painted wooden Pitsa panels."
+      }
+    ],
+    "layouts": [
+      { "id": "notices", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "dispatch", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "accounts", "variant": "analysis", "weight": { "base": 3 } }
+    ],
+    "pageLabels": {
+      "front": "Council",
+      "war": "Campaigns",
+      "assembly": "Assembly",
+      "economy": "Harbour",
+      "learning": "Learning",
+      "home": "At Home",
+      "abroad": "Envoys"
+    }
+  }
+]

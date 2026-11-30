@@ -1,0 +1,99 @@
+[
+  {
+    "id": "nuclear-detonation",
+    "subject": "event",
+    "event": "NuclearDetonation",
+    "when": "true",
+    "values": {
+      "attacker": "event.get('player.name') ?? null",
+      "place": "event.get('cityName') ?? event.get('city.name') ?? null"
+    },
+    "tier": "crisis",
+    "urgent": "event.get('player.self') === true || event.get('city.own') === true",
+    "tags": ["military", "international"]
+  },
+  {
+    "id": "city-razed",
+    "subject": "event",
+    "event": "CityRazed",
+    "when": "true",
+    "values": {
+      "place": "event.get('cityName') ?? event.get('city.name') ?? null",
+      "actor": "event.get('player.name') ?? null"
+    },
+    "tier": "major",
+    "tags": ["military", "international"]
+  },
+  {
+    "id": "city-project-completed",
+    "subject": "event",
+    "event": "CityProjectComplete",
+    "when": [
+      "event.get('project')",
+      "event.project !== 'Public Works' || event.get('player.self') === true"
+    ],
+    "values": {
+      "project": "event.project",
+      "place": "event.get('cityName') ?? event.get('city.name') ?? null"
+    },
+    "tier": "project === 'Public Works' ? 'routine' : 'major'",
+    "adjust": "project === 'Public Works' ? -5 : 5",
+    "tags": ["science", "domestic"]
+  },
+  {
+    "id": "natural-wonder-discovered",
+    "subject": "event",
+    "event": "NaturalWonderDiscovered",
+    "when": [
+      "event.get('teamId') === self.get('teamId') && event.knows('teamId')",
+      "event.get('feature')"
+    ],
+    "values": {
+      "feature": "event.feature"
+    },
+    "tier": "routine",
+    "tags": ["science", "domestic"]
+  },
+  {
+    "id": "barbarian-camp-cleared",
+    "subject": "event",
+    "event": "BarbariansCampCleared",
+    "when": ["event.get('player.self') === true"],
+    "tier": "routine",
+    "adjust": "-5",
+    "tags": ["military", "domestic"]
+  },
+  {
+    "id": "city-state-unit-gift",
+    "subject": "event",
+    "event": "MinorGiftUnit",
+    "when": ["event.get('majorPlayer.self') === true"],
+    "values": {
+      "cityState": "event.get('minorPlayer.name') ?? null",
+      "unit": "event.get('unit') ?? null"
+    },
+    "tier": "routine",
+    "adjust": "event.get('minorPlayer.stake.cityState') ?? 0",
+    "tags": ["military", "international"]
+  },
+  {
+    "id": "city-state-tribute",
+    "subject": "event",
+    "event": "PlayerBullied",
+    "when": ["event.get('bullyingPlayer.self') === true || event.get('bullyingPlayer.name')"],
+    "values": {
+      "ours": "event.get('bullyingPlayer.self') === true",
+      "collector": "event.get('bullyingPlayer.name') ?? null",
+      "cityState": "event.get('minorPlayer.name') ?? null",
+      "gold": "event.get('yieldType') === 'Gold' && event.get('amount') > 0 ? event.amount : null",
+      "targetName": "cityState ?? 'a city-state'",
+      "tribute": "gold ? gold + ' gold in tribute' : 'tribute'"
+    },
+    "tier": "routine",
+    "adjust": [
+      "ours ? 20 : 0",
+      "event.get('minorPlayer.stake.cityState') ?? 0"
+    ],
+    "tags": ["economy", "international"]
+  }
+]

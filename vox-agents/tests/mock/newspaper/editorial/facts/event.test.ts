@@ -40,6 +40,39 @@ function facts(
 
 describe('newspaper event facts', () => {
   describe('projected names', () => {
+    it('should expose readable event labels even when no city link or route distance exists', () => {
+      const capture = event(100, 8, 'CityCaptureComplete', { City: { City: 'Paris' }, CapturedGreatWorks: 2 });
+      const route = event(101, 8, 'PlayerTradeRouteCompleted', {
+        OriginCity: { Name: 'Coimbra' }, DestinationCity: { Name: 'Lhasa' }, OriginCityX: 1, OriginCityY: 3,
+      });
+      const razing = event(102, 8, 'CityRazed', { City: { Name: 'Marseille' } });
+      const rows = facts([capture, route, razing], [], {}).events.map(row => row.fields);
+      expect(rows[0]).toMatchObject({ cityName: { value: 'Paris' }, capturedGreatWorks: { value: 2 } });
+      expect(rows[0]).not.toHaveProperty('city');
+      expect(rows[1]).toMatchObject({ originCityName: { value: 'Coimbra' }, destinationCityName: { value: 'Lhasa' } });
+      expect(rows[1]).not.toHaveProperty('routeDistance');
+      expect(rows[2]).toMatchObject({ cityName: { value: 'Marseille' } });
+
+      route.values.DestinationCityX = 6;
+      route.values.DestinationCityY = 3;
+      const dated = facts([route], [], {}).events[0].fields;
+      expect(dated.routeDistance?.value).toBe(5);
+      expect(dated).not.toHaveProperty('destinationCity');
+    });
+
+    it('should name a known public ballot choice without a proposer and leave other decision IDs unnamed', () => {
+      const election = (id: number, ResolutionType: string, Decision: number) => event(id, 8, 'ResolutionResult', {
+        ResolutionType, Decision, ProposerPlayerID: -1, IsEnact: true, Passed: true,
+      });
+      const rows = facts([
+        election(100, 'Global Hegemony', 1), election(101, 'Choose Host', 2), election(102, 'World Religion', 1),
+      ], [player(0), player(1), player(2, 9)], { 1: { name: 'Portugal' }, 2: { name: 'France' } }).events.map(row => row.fields);
+      expect(rows[0].decisionName?.value).toBe('Portugal');
+      expect(rows[0]).not.toHaveProperty('proposerPlayer');
+      expect(rows[1]).not.toHaveProperty('decisionName');
+      expect(rows[2]).not.toHaveProperty('decisionName');
+    });
+
     it('should expose technology, policy, branch, and religion names under camel-case keys', () => {
       const tech = event(100, 8, 'TeamTechResearched', { TeamID: 4, Tech: 'Writing', ChangeAmount: 1 });
       const policy = event(101, 8, 'PlayerAdoptPolicy', { PlayerID: 0, Policy: 'Liberty' });

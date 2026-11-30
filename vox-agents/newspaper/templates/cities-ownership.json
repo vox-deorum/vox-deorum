@@ -8,14 +8,13 @@
       "match": "member.templateIds.includes('city-capture-involving-us-account') && lead.event.knows('city') && member.event.knows('city') && lead.event.city.id === member.event.city.id",
       "min": 1,
       "values": {
-        "transfers": "(() => { const captures = [gained, ...merge.members.map(member => member.gained)]; const gains = captures.filter(Boolean).length; const losses = captures.length - gains; const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'; return gains && losses ? 'We gained the city ' + times(gains) + ' and lost it ' + times(losses) + '.' : gains ? 'We gained the city ' + times(gains) + '.' : 'We lost the city ' + times(losses) + '.'; })()",
-        "holder": "event.city.own ? ' The latest report puts it under our flag.' : event.city.get('owner.name') ? ' At last report, it was held by ' + event.city.get('owner.name') + '.' : ''"
+        "transfers": "(() => { const captures = [gained, ...merge.members.map(member => member.gained)]; const gains = captures.filter(Boolean).length; const losses = captures.length - gains; const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'; return gains && losses ? 'We gained the city ' + times(gains) + ' and lost it ' + times(losses) + '.' : gains ? 'We gained the city ' + times(gains) + '.' : 'We lost the city ' + times(losses) + '.'; })()"
       },
       "variants": [
         {
           "id": "city-capture-roundup",
           "headline": "Flags change over {{city}}",
-          "body": ["This office has reported {{city}} changing hands more than once, and each report went to print as it arrived. {{merge.values.transfers}}{{merge.values.holder}} Folk there have learned to leave the gate unpainted until they are sure who holds it next."]
+          "body": ["{{city}} changed hands more than once this issue. {{merge.values.transfers}} Folk there have learned to leave the gate unpainted until they are sure who holds it next."]
         }
       ]
     },
@@ -23,7 +22,7 @@
     "variants": [
       {
         "id": "city-capture-gained",
-        "when": "gained",
+        "when": "gained && !(works > 0)",
         "headline": "{{terms.civilization}} takes control of {{city}}",
         "body": [
           "{{city}} has fallen to {{terms.civilization}}. Our forces moved in from the outskirts and secured the city center after the defense by {{formerOwner}} collapsed. Local leaders are awaiting further instructions from {{terms.civic.leaderAddress}}."
@@ -35,7 +34,7 @@
         "voice": "general",
         "stance": "neutral",
         "genre": "report",
-        "when": "!gained",
+        "when": "!gained && !(works > 0)",
         "headline": "{{city}} falls to {{captor}}",
         "body": [
           "Forces from {{captor}} have taken {{city}}, previously a stronghold of {{terms.civilization}}, after a sustained assault. Observers report that the transition occurred quickly. Local {{terms.civic.people}} are now adjusting to the administration of {{captor}}."
@@ -47,7 +46,7 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "when": "gained",
+        "when": "gained && conquest && !(works > 0)",
         "headline": "The Fall of {{city}}",
         "body": [
           "The capture of {{city}} provides {{terms.civilization}} with a vital strategic pivot. While {{formerOwner}} may claim the loss is merely a border adjustment, this victory transforms a defense hub into a launchpad for further expansion."
@@ -60,12 +59,40 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "when": "!gained",
+        "when": "!gained && conquest && !(works > 0)",
         "headline": "Disaster at {{city}}",
         "body": [
           "{{captor}} has seized {{city}}! Was the {{terms.civic.government}} asleep while the enemy marched? Our {{terms.civic.people}} pay the price for this negligence. We demand to know why our defenses were so weak!"
         ],
         "settled": true
+      },
+      {
+        "id": "city-capture-works",
+        "when": "place && captor && works > 0",
+        "links": [],
+        "headline": "{{captor}} takes {{city}}",
+        "body": ["{{captor}} took {{city}} on {{observedTurn}} and seized {{works|great work|great works}}. The city's keepers will have to draw up a new inventory."]
+      },
+      {
+        "id": "city-capture-named",
+        "when": "place && captor && !(works > 0) && (!event.get('city.id') || (gained && !formerOwner))",
+        "links": [],
+        "headline": "{{captor}} takes {{city}}",
+        "body": ["{{captor}} took {{city}} on {{observedTurn}}. A clerk will have to find a new seal for the city's register."]
+      },
+      {
+        "id": "city-capture-named-loss",
+        "when": "place && !gained && !captor",
+        "links": [],
+        "headline": "{{terms.civilization}} loses {{city}}",
+        "body": ["{{city}} fell on {{observedTurn}}. Families in town will have new authorities to reckon with."]
+      },
+      {
+        "id": "city-capture-unnamed",
+        "when": "!place",
+        "links": [],
+        "headline": "A city changes hands",
+        "body": ["A city changed hands on {{observedTurn}}. Couriers are carrying the news to the capital."]
       }
     ]
   },

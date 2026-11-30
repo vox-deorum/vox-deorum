@@ -407,6 +407,7 @@ export class DatabaseManager {
     } catch (error) {
       for (const [, mappedName] of enumMappingTables) delete enumMappings[mappedName];
       delete enumMappings["GreatPersonType"];
+      delete enumMappings.BeliefName;
       throw error;
     }
   }
@@ -430,6 +431,9 @@ export class DatabaseManager {
         continue;
       }
       mappings[mappedName] = await this.buildEnumMapping(rows, language);
+      if (tableName === 'Beliefs') {
+        mappings.BeliefName = await this.buildEnumMapping(rows, language, 'ShortDescription');
+      }
     }
 
     if (mismatches.length > 0) {
@@ -464,15 +468,15 @@ export class DatabaseManager {
   }
 
   /**
-   * Turn a table's rows into an ID-to-name mapping, using the localized Description or a readable Type
+   * Turn a table's rows into an ID-to-label mapping using the selected text field or a readable Type.
    */
-  private async buildEnumMapping(rows: Record<string, unknown>[], language: string): Promise<Record<number, string>> {
+  private async buildEnumMapping(rows: Record<string, unknown>[], language: string, label = 'Description'): Promise<Record<number, string>> {
     const tableMap: Record<number, string> = { "-1": "None" };
     for (const row of rows) {
       if (!('ID' in row)) continue;
       const id = Number(row.ID);
-      if ('Description' in row) {
-        tableMap[id] = String(row.Description);
+      if (typeof row[label] === 'string' && row[label]) {
+        tableMap[id] = row[label];
       } else if ('Type' in row && !isNaN(id)) {
         const type = String(row.Type);
         tableMap[id] = changeCase.pascalCase(type.includes('_') ? type.split('_').slice(1).join('_') : type);

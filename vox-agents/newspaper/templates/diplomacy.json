@@ -188,7 +188,7 @@
         },
         "headline": "Diplomatic Rift with {{civilization}}",
         "body": [
-          "The government of {{civilization}} has formally denounced our nation. While no military action has followed, the announcement has put {{terms.civic.people}} on edge regarding the future of trade and diplomatic cooperation."
+          "The government of {{civilization}} has formally denounced our nation. The announcement has put {{terms.civic.people}} on edge regarding the future of trade and diplomatic cooperation."
         ],
         "settled": true
       }
@@ -204,7 +204,7 @@
         "id": "first-contact-report",
         "headline": "Contact established with {{stranger}}",
         "body": [
-          "On {{turn}}, agents of {{terms.civilization}} made first contact with the people of {{stranger}} near {{city}}. The meeting was peaceful and provided the first opportunity for the two nations to exchange information. Diplomatic channels are now open for further communication."
+          "On {{observedTurn}}, agents of {{terms.civilization}} made first contact with the people of {{stranger}}. The meeting was peaceful and gave the two nations their first chance to exchange information. Diplomatic channels are now open."
         ],
         "settled": true
       },
@@ -235,7 +235,7 @@
         "genre": "notice",
         "headline": "Alert: New Contact",
         "body": [
-          "{{stranger}} has entered our sphere of awareness. Initial meeting occurred at {{city}}. See the diplomatic feed for more."
+          "We met people from {{stranger}} on {{observedTurn}}. See the diplomatic feed for more."
         ],
         "settled": true
       },
@@ -515,7 +515,7 @@
         "id": "mutual-denunciation-report",
         "headline": "Hostilities rise as {{terms.civilization}} and {{civilization}} trade insults",
         "body": [
-          "The {{terms.civic.government}} and the government of {{civilization}} have denounced each other. Each side claims the other has violated international norms. Envoys have been recalled from both capitals."
+          "The {{terms.civic.government}} and the government of {{civilization}} have denounced each other. Each side claims the other has violated international norms. The envoys will have to decide what can still be said behind closed doors."
         ]
       },
       {
@@ -524,9 +524,9 @@
         "stance": "hawkish",
         "genre": "report",
         "subheadline": "{{civilization}} rejects {{terms.civilization}}'s claims",
-        "headline": "The Road to War Opens with Mutual Denunciation",
+        "headline": "Two Governments Make Enemies of Each Other",
         "body": [
-          "{{terms.civilization}} and {{civilization}} are now in a state of mutual hostility. This formal break in relations removes the last barrier to a necessary conflict."
+          "{{terms.civilization}} and {{civilization}} are now in a state of mutual hostility. After this exchange, anyone still asking our {{terms.civic.government}} to trust the word of {{civilization}} had better say what that trust has bought us."
         ]
       },
       {

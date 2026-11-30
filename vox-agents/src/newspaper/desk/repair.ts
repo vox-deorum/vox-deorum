@@ -49,7 +49,8 @@ export function repairCopy(text: DeskText, variables: readonly Pick<DeskVariable
       parts[index] = '{{' + name + (unit === undefined ? key.slice(base.length) : '') + '}}';
       // A turn point prints `turn N`, so a written `turn` before it repeats the unit.
       if (unit?.kind === 'turn') parts[index - 1] = parts[index - 1].replace(/\bturn\s+$/i, '');
-      else if (unit) parts[index + 2] = parts[index + 2].replace(unitWord(unit.singular, unit.plural), '');
+      else if (unit?.kind === 'population') parts[index + 2] = parts[index + 2].replace(unitWord('million'), '');
+      else if (unit?.kind === 'unit') parts[index + 2] = parts[index + 2].replace(unitWord(unit.singular, unit.plural), '');
     }
     return parts.join('');
   };

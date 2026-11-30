@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="960" viewBox="0 0 1180 960" preserveAspectRatio="none">
+<defs>
+  <filter id="soil" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".009 .017" numOctaves="4" seed="27"/>
+    <feColorMatrix values="0 0 0 0 .59  0 0 0 0 .33  0 0 0 0 .15  1.26 0 0 0 -.55"/>
+  </filter>
+  <filter id="calcite" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".18 .31" numOctaves="2" seed="29"/>
+    <feColorMatrix values="0 0 0 0 .32  0 0 0 0 .21  0 0 0 0 .12  .74 0 0 0 -.403"/>
+  </filter>
+  <filter id="rough" x="-30%" y="-45%" width="160%" height="190%">
+    <feTurbulence type="fractalNoise" baseFrequency=".022 .071" numOctaves="3" seed="7" result="edge"/>
+    <feDisplacementMap in="SourceGraphic" in2="edge" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <linearGradient id="dark" x2=".25" y2="1" gradientUnits="objectBoundingBox">
+    <stop stop-color="#a85527" stop-opacity=".52"/><stop offset="1" stop-color="#be7e4d" stop-opacity=".07"/>
+  </linearGradient>
+  <radialGradient id="chalk">
+    <stop stop-color="#fff2d0" stop-opacity=".78"/><stop offset=".65" stop-color="#fae5be" stop-opacity=".38"/><stop offset="1" stop-color="#fae5be" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<path d="M0 0H1179L1180 69Q1120 34 1060 50T945 35Q904 71 843 47T683 43Q641 82 573 61T430 53Q352 31 304 51T187 57Q126 68 104 133T0 194Z" fill="url(#dark)" filter="url(#rough)"/>
+<g fill="url(#chalk)">
+  <ellipse cx="823" cy="93" rx="267" ry="100"/>
+  <ellipse cx="482" cy="88" rx="235" ry="87"/>
+  <ellipse cx="263" cy="721" rx="425" ry="365" opacity=".5"/>
+  <ellipse cx="874" cy="480" rx="400" ry="372" opacity=".4"/>
+</g>
+<g filter="url(#rough)" fill="#ac602f">
+  <path opacity=".14" d="M0 190Q36 159 81 185T205 170L233 192Q125 212 87 246L23 257Z"/>
+  <path opacity=".19" d="M1140 2l40 18v220q-38-22-43-64l-11-41 7-37-35-80Z"/>
+  <path opacity=".18" d="M0 950q89-88 167-45t179 20q34 4 60 35H0ZM596 960q112-49 152-46t143-30q30-14 82-3 58-5 90-33t117-29v141Z"/>
+  <path opacity=".15" d="M87 80q69 26 143-3t122 3l-36 17-75 7-92 10-71-7ZM618 140l52-9 71-23 40 1-30 17-91 31-61 2Z"/>
+</g>
+<rect width="1180" height="960" filter="url(#soil)" opacity=".49"/>
+<rect width="1180" height="960" filter="url(#calcite)" opacity=".47"/>
+</svg>

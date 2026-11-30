@@ -137,9 +137,9 @@
     "variants": [
       {
         "id": "foreign-faith-deepens-report",
-        "headline": "{{terms.civilization}} strengthens the practice of {{religion}}",
+        "headline": "{{civilization}} strengthens the practice of {{religion}}",
         "body": [
-          "{{terms.civilization}} has seen its commitment to {{religion}} deepen. The {{stage}} nature of this growth has led to a more organized religious hierarchy. New rituals are being established in the capital's temples."
+          "{{civilization}} has seen its commitment to {{religion}} deepen. This growth has led to a more organized religious hierarchy. New rituals are being established in the capital's temples."
         ]
       },
       {
@@ -413,7 +413,7 @@
         "genre": "notice",
         "headline": "{{religion}} Grows Stronger",
         "body": [
-          "Hear it, {{terms.civic.people}}! Our faith in {{religion}} has been {{stage}}! The gods smile upon {{terms.civilization}}! Our spirit is renewed!"
+          "Hear it, {{terms.civic.people}}! Our faith in {{religion}} has grown stronger! The gods smile upon {{terms.civilization}}! Our spirit is renewed!"
         ]
       }
     ]
@@ -449,7 +449,7 @@
         "genre": "letter",
         "headline": "Faith Boosts Our Trade",
         "body": [
-          "To the Editor, my ledgers show that {{divided}} of our cities now embrace {{others}}. Why should we fear this diversity? A city that prays in many tongues is a city that trades with many ports. Let {{terms.civic.leaderAddress}} leave our souls to us and our gold to the market. — A Silk Trader"
+          "To the Editor, my ledgers show that {{divided}} of our cities now embrace {{others}}. Why should we fear this diversity? A city that prays in many tongues is a city that trades with many ports. Let {{terms.civic.leaderAddress}} leave our souls to us and our gold to the market. Signed, A Silk Trader"
         ]
       },
       {
@@ -559,6 +559,14 @@
         "headline": "Notice of the Pantheon of {{belief}}",
         "body": [
           "The belief of {{belief}} is now recorded as the guiding spiritual force of {{civilization}}."
+        ]
+      },
+      {
+        "id": "pantheon-founded-brief",
+        "when": "!belief",
+        "headline": "{{civilization}} founds a pantheon in {{city}}",
+        "body": [
+          "{{civilization}} has raised its first pantheon in {{city}}, and the ceremony lasted from noon until the lamps were lit. Families came forward one at a time to name the power they would honor, and the list grew longer with each household. A people who can name what they worship has taken the first step toward a common faith."
         ]
       }
     ]

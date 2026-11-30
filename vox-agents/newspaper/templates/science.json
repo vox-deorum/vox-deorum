@@ -390,8 +390,7 @@
         "headline": "{{civilization}} Now Leads in Science",
         "body": [
           "Research Index: {{count}}",
-          "Global Standing: 1",
-          "Tied Status: {{tied}}"
+          "Global Standing: 1"
         ]
       },
       {

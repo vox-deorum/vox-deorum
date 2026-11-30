@@ -86,6 +86,34 @@ const map: Term = ['Maps', 'World Map'];
 const technology: Term = ['Techs', 'Technology: Printing Press'];
 
 describe('stock foreign desk', () => {
+  it('should give tribute more weight for proximity, our involvement, and ties to the city-state', async () => {
+    const targets = [10, 14, 10, 11, 12, 13];
+    const calls = targets.map((target, index) => {
+      const collector = index === 2 ? 0 : 1;
+      return event('PlayerBullied', index + 1, 9, collector, target, {
+        BullyingPlayerID: collector, MinorPlayerID: target, Amount: 100, YieldType: 'Gold',
+      });
+    });
+    const history = [
+      snapshot(0, 5, [relationship(1), relationship(10), relationship(11, 'peace', { friendship: true }),
+        relationship(12), relationship(13, 'peace', { protected: true }), relationship(14)]),
+      snapshot(12, 5, [], { majorAllyPlayerID: 0 }),
+      snapshot(0, 10, [relationship(1), relationship(11), relationship(13, 'peace', { protected: false, proximity: 'Close' })]),
+    ];
+    const locations = [...new Set(targets)].filter(id => id !== 13)
+      .map(id => city(id + 20, 8, id, context.playerNames![id], id === 14 ? 3 : 30));
+    const result = await publish(evidence(calls, history), [home, ...locations]);
+    const tribute = result.decision.triggerAudit.find(entry => entry.rule === 'city-state-tribute')!;
+    const weights = new Map(tribute.subjects.map(subject => [subject.subject, subject.importance!]));
+    const weight = (id: number) => weights.get(`event/${id}`)!;
+    expect(fired(result, 'city-state-tribute')).toHaveLength(calls.length);
+    for (const id of [2, 3, 4, 5, 6]) expect(weight(id)).toBeGreaterThan(weight(1));
+    expect(weight(5)).toBeGreaterThan(weight(4));
+    expect(weight(6)).toBeGreaterThan(weight(3));
+    const coverage = result.decision.coverage?.candidates.filter(item => item.template === 'city-state-tribute-account');
+    expect(coverage).toHaveLength(calls.length);
+  });
+
   describe('completed deals', () => {
     it.each([
       ['technology-deal', 'buy', [gold], [technology]],
@@ -119,7 +147,7 @@ describe('stock foreign desk', () => {
       expect(fired(result, 'embassy-agreement')).toEqual(['event/3', 'event/4']);
       expect(fired(result, 'research-agreement')).toEqual(['event/5']);
       expect(fired(result, 'comprehensive-agreement')).toEqual([]);
-      expectStory(result, 'embassy-agreement', ['Brazil', 'Embassy']);
+      expectStory(result, 'embassy-agreement', ['Brazil']);
     });
 
     it('should cover the package and its matching border grant while retaining an independent deal and reverse grant', async () => {
@@ -236,12 +264,13 @@ describe('stock foreign desk', () => {
     expect(result.decision.evidence).toContainEqual(expect.objectContaining({ table: 'GameEvents', id: 1 }));
   });
 
-  it('should skip the capture when the capital has no readable city name', async () => {
+  it('should report a verified capital capture without a readable city name', async () => {
     const result = await publish(evidence([
       event('CityCaptureComplete', 1, 9, 2, 1,
         { IsCapital: true, IsConquest: true, OldOwnerID: 1, NewOwnerID: 2, CityX: 4, CityY: 0 }),
     ], [snapshot(0, 8, [relationship(1), relationship(2)])]), [home]);
-    expect(fired(result, 'nearby-capital-falls')).toEqual([]);
+    expect(fired(result, 'nearby-capital-falls')).toEqual(['event/1']);
+    expectStory(result, 'nearby-capital-falls', ['Brazil', 'India', 'turn 9']);
   });
 
   it('should avoid doubling a name when the capital and its former owner share it', async () => {
@@ -305,13 +334,13 @@ describe('stock foreign desk', () => {
     expectStory(result, 'city-state-ally-defects', ['Geneva', 'Brazil']);
   });
 
-  it('should rank a distant defection below a nearby one and raise it when our diplomat is with the new ally', async () => {
-    /** Publish Geneva (near) and Riga (far) both defecting to Brazil, optionally with our diplomat in Brazil. */
-    const defections = async (diplomat: boolean) => {
+  it('should weigh proximity, protection, and our diplomat when a city-state defects', async () => {
+    /** Publish Geneva and Riga defecting to Brazil, with optional ties to either side. */
+    const defections = async (diplomat: boolean, protectsRiga = false) => {
       const input = evidence([
         event('SetAlly', 1, 9, 10, 1, { MinorPlayerID: 10, OldAllyPlayerID: 0, NewAllyPlayerID: 1 }),
         event('SetAlly', 3, 9, 12, 1, { MinorPlayerID: 12, OldAllyPlayerID: 0, NewAllyPlayerID: 1 }),
-      ], [snapshot(0, 10, [relationship(1), relationship(10), relationship(12)])]);
+      ], [snapshot(0, 10, [relationship(1), relationship(10), relationship(12, 'peace', { protected: protectsRiga })])]);
       if (diplomat) input.players.find(player => player.subjectID === 1)!.values.OurDiplomatThere = true;
       return publish(input, [home, city(20, 10, 10, 'Geneva', 4), city(22, 10, 12, 'Riga', 30)]);
     };
@@ -326,6 +355,8 @@ describe('stock foreign desk', () => {
 
     const posted = await defections(true);
     expect(importance(posted, 'event/3')).toBeGreaterThan(importance(plain, 'event/3'));
+    const protectedState = await defections(false, true);
+    expect(importance(protectedState, 'event/3')).toBeGreaterThan(importance(plain, 'event/3'));
   });
 
   it('should report a city-state alliance ending when the game explicitly records no successor', async () => {
@@ -397,7 +428,7 @@ describe('stock foreign desk', () => {
       event('PlayerPlunderedTradeRoute', index + 1, 9, plunderer, origin, {
         PlunderingPlayerID: plunderer, OriginOwnerID: origin, DestinationOwnerID: destination,
       })), [snapshot(0, 10, [relationship(1), relationship(2), relationship(3)])]));
-    expect(fired(result, 'our-trade-route-plundered')).toEqual(['event/1']);
+    expect(fired(result, 'our-trade-route-plundered')).toEqual(['event/1', 'event/5']);
     expect(fired(result, 'incoming-trade-route-plundered')).toEqual(['event/2']);
     expect(fired(result, 'we-plunder-foreign-trade-route')).toEqual(['event/3']);
     expectStory(result, 'our-trade-route-plundered', ['Brazil']);

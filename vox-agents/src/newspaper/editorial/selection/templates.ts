@@ -14,15 +14,15 @@ import { uniqueSources } from '../shared/sources.js';
 type TemplateValues = Record<string, RuleScalar>;
 type Period = RuleDevelopment['period'];
 type BatchFacts = Pick<ExpressionBatch, 'constants' | 'facts'>;
-/** A placeholder's printed unit: a turn label or a unit that follows the number. */
-export type PlaceholderUnit = { kind: 'turn' } | { kind: 'unit'; singular: string; plural?: string };
+/** A placeholder's printed unit. */
+export type PlaceholderUnit = { kind: 'turn' } | { kind: 'population' }
+  | { kind: 'unit'; singular: string; plural?: string };
 
 /** Built-in unit patterns keyed by placeholder name; `*` matches any text. */
 const unitPatterns: Readonly<Record<string, string>> = {
   '*happiness*': 'percent',
   '*weariness*': 'percent',
   '*percentage': 'percent',
-  '*population*': 'million',
   '*points*': 'point|points',
   '*turns*': 'turn|turns',
   '*distance*': 'tile|tiles',
@@ -47,6 +47,7 @@ export function placeholderUnit(name: string): PlaceholderUnit | undefined {
   if (name === 'period.from' || name === 'period.to' || last === 'turn' ||
     (last.endsWith('Turn') && !last.endsWith('PerTurn')))
     return { kind: 'turn' };
+  if (last === 'population' || last === 'largestPopulation') return { kind: 'population' };
   const unit = unitMatchers.find((entry) => entry.pattern.test(name))?.unit;
   if (unit === undefined) return undefined;
   const [singular, plural] = unit.split('|');
@@ -100,6 +101,13 @@ export function placeholderName(key: string): string {
 function formatted(value: RuleScalar, unit: PlaceholderUnit | undefined): string {
   if (unit === undefined) return String(value);
   if (unit.kind === 'turn') return `turn ${value}`;
+  if (unit.kind === 'population') {
+    if (typeof value !== 'number') return String(value);
+    // Civ V's CvCity::getRealPopulation converts city size to thousands of residents.
+    const thousands = Math.floor(value ** 2.8);
+    return thousands < 1000 ? (thousands * 1000).toLocaleString('en-US')
+      : `${Number((thousands / 1000).toFixed(1))} million`;
+  }
   const label = unit.plural !== undefined && Math.abs(Number(value)) !== 1 ? unit.plural : unit.singular;
   return `${String(value)} ${label}`;
 }
@@ -193,6 +201,18 @@ function supportingMatch(ids: readonly string[], rules: ReadonlyMap<string, Rule
   return { parts, period: { from, to } };
 }
 
+/** Expose the first nonempty value per field as an optional example from a group. */
+function groupExamples(matches: readonly { values: TemplateValues }[]): TemplateValues {
+  const examples: TemplateValues = Object.create(null);
+  for (const match of matches) {
+    for (const [name, value] of Object.entries(match.values)) {
+      if (value == null || (typeof value === 'string' && value.trim() === '')) continue;
+      if (!Object.hasOwn(examples, name)) examples[name] = value;
+    }
+  }
+  return examples;
+}
+
 /** Build candidate bindings and printable values without flattening members of a group. */
 function templateFacts(
   parts: readonly RuleDevelopment[], period: Period, facts?: BatchFacts['facts'], terms?: EditorialTerms,
@@ -230,9 +250,10 @@ function templateFacts(
   }
   for (const name of repeated) delete values[name];
   const group = groups.length === 1 ? groups[0] : undefined;
+  const example = group && groupExamples(group.matches);
   const bindings: ExpressionBindings = {
     ...values,
-    ...(group ? { group, key: group.key, count: group.count } : {}),
+    ...(group ? { group, key: group.key, count: group.count, example } : {}),
     ...(subject.ref ? { [subject.kind]: subject.ref } : {}),
     subject: { $kind: 'subject', key: subject.key, kind: subject.kind, ...(subject.ref ? { ref: subject.ref } : {}) },
     period, values, triggerValues,
@@ -255,6 +276,7 @@ function templateFacts(
       key: group.key, count: group.count,
       'group.key': group.key, 'group.count': group.count,
     } : {}),
+    ...(example && Object.fromEntries(Object.entries(example).map(([name, value]) => [`example.${name}`, value]))),
   };
   return { bindings, placeholders, identity };
 }

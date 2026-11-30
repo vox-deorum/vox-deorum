@@ -22,7 +22,11 @@ The editor [combines reports](../editorial.md#combining-stories) when enough art
 
 ## When a city changes hands again
 
-The paper combines capture reports involving the receiver when the events can be linked to the same city at the cutoff. The combined report counts the gains and losses it covers and identifies the holder in the latest readable report when known. A lone capture still has its own story.
+The paper combines capture reports involving the receiver when the events can be linked to the same city. The combined report counts gains and losses during the issue. A lone capture is dated, and a recorded city name can appear even when the city can no longer be linked.
+
+## Unit reports
+
+One witnessed combat loss can make the paper. Each issue can report our losses and the losses we inflicted, with more weight for larger totals. The copy names a lone unit or gives an example from a mixed group. When a live capture is immediately followed by its matching kill record, the paper counts one capture. Other sequences can contribute both records, so treat the totals as approximate. The home desk likewise gives larger rounds of completed unit production more weight. Gold and faith purchases are separate from production.
 
 ## Pair facts in rules
 

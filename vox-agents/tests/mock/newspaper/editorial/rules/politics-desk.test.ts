@@ -15,10 +15,10 @@ const ruleIds = [
   'falls-to-last-place', 'golden-age-begins', 'faith-drifts', 'treasury-falls-into-deficit',
   'unhappiness-sets-in', 'revolt-threshold-crossed', 'war-weariness-sets-in',
   'war-turns-against-us', 'war-turns-our-way',
-  'ideology-adopted', 'rival-adopts-ideology', 'policy-branch-opened', 'religion-founded',
+  'ideology-adopted', 'rival-adopts-ideology', 'policy-branch-opened', 'religion-founded', 'pantheon-founded',
   'new-era', 'happiness-recovers', 'treasury-returns-to-surplus', 'golden-age-ends', 'peace-returns',
   'cities-share-grievance', 'city-pillaged-unrest', 'city-famine-unrest',
-  'congress-session-imminent', 'congress-voting-opens', 'congress-new-proposals',
+  'congress-session-approaching', 'congress-session-imminent', 'congress-voting-opens', 'congress-new-proposals',
   'congress-resolution-passed', 'congress-resolution-defeated', 'congress-sanctions-on-us',
   'congress-world-ideology', 'congress-world-religion', 'congress-world-project',
   'trade-network-opens', 'last-trade-route-ends',
@@ -517,13 +517,26 @@ describe('stock politics desk', () => {
         events: [defeated, unresolved, unnamed],
       }));
       const failedFired = firedSubjects(rule(defeating, 'congress-resolution-defeated'));
-      expect(failedFired).toHaveLength(1);
-      expect(failedFired[0].subject).toBe('event/901');
+      expect(failedFired.map(fired => fired.subject)).toEqual(['event/901', 'event/903']);
       expect(passedFired[0].importance).toBeGreaterThan(failedFired[0].importance!);
       expect(subjectValue(failedFired[0], 'resolution')).toBe('Embargo City-States');
       expect(subjectValue(failedFired[0], 'isEnact')).toBe(false);
       expect(subjectValue(failedFired[0], 'proposer')).toBe('Brazil');
       expect(subjectValue(failedFired[0], 'ours')).toBe(false);
+      expect(subjectValue(failedFired[1], 'proposer')).toBeNull();
+    });
+
+    it('should report a public vote without a proposer and name a known choice', async () => {
+      const ballot = eventRow('ResolutionResult', 910, 19, {
+        IsEnact: true, Passed: true, ResolutionType: 'Global Hegemony', Decision: 1,
+      });
+      const withBallot = (players: NewspaperSnapshot[]) => check(fixture({ cutoff, previous, events: [ballot], players }));
+      const receiver = playerRow(0, cutoff);
+      const known = await withBallot([receiver, playerRow(1, 19)]);
+      const hidden = await withBallot([receiver]);
+      expect(subjectValue(firedSubjects(rule(known, 'congress-resolution-passed'))[0], 'decision')).toBe('Brazil');
+      expect(subjectValue(firedSubjects(rule(hidden, 'congress-resolution-passed'))[0], 'decision')).toBeNull();
+      expect(subjectValue(firedSubjects(rule(known, 'congress-resolution-passed'))[0], 'proposer')).toBeNull();
     });
 
     it('should report sanctions and world resolutions against our identity', async () => {
@@ -677,6 +690,20 @@ describe('stock politics desk', () => {
         beforePlayers: [playerRow(0, 20, { PolicyBranches: { Tradition: ['Socialism'] } })],
       }));
       expect(firedSubjects(rule(unchanged, 'policy-branch-opened'))).toEqual([]);
+    });
+
+    it('uses the recorded name when reporting a new pantheon and still covers older events without one', async () => {
+      for (const name of ['God of War', undefined]) {
+        const audit = await check(fixture({
+          players: [playerRow(0, 10), playerRow(1, 10)],
+          events: [eventRow('PantheonFounded', 1, 10, {
+            PlayerID: 1, City: { Name: 'Recife' }, ...(name ? { BeliefName: name } : {}),
+          })],
+        }));
+        const [founded] = firedSubjects(rule(audit, 'pantheon-founded'));
+        expect(founded).toBeDefined();
+        expect(subjectValue(founded, 'belief')).toBe(name ?? null);
+      }
     });
 
     it('should report a newly founded religion once', async () => {

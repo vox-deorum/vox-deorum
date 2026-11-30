@@ -13,6 +13,18 @@ export function eventConfig(type: string) {
   return Object.hasOwn(newspaperEventConfigs, type) ? newspaperEventConfigs[type] : undefined;
 }
 
+/** Publish already projected labels independently of links to cities at the cutoff. */
+export function eventCityNames(event: NewspaperEvent): [string, string][] {
+  const config = eventConfig(event.type);
+  return Object.keys(config?.cities ?? {}).flatMap(field => {
+    const city = event.values[field];
+    if (!isRecord(city)) return [];
+    const label = [city.Name, city.City].find((name): name is string => typeof name === 'string' && !!name.trim());
+    if (!label) return [];
+    return [[`${field}Name`, label]];
+  });
+}
+
 /** Read a nonnegative recorded player or city ID. */
 export function recordedId(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;

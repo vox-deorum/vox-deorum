@@ -72,6 +72,7 @@ Prose and links use `{{name}}` placeholders. A placeholder prints its own unit, 
 | `{{city}}`, `{{cityId}}` | City name and ID for a city subject or the city linked to an event |
 | `{{subject.name}}`, `{{subject.id}}` | Name and ID of the visible subject |
 | `{{turn}}` | The current turn, which is the issue's cutoff |
+| `{{observedTurn}}` | The turn of an event or incident, or the common turn of a group whose members all share that date |
 | `{{period.from}}`, `{{period.to}}` | Matched rules' shared window, with an exclusive lower bound and inclusive cutoff. Each prints as `turn X`. |
 | `{{city.owner.name}}`, `{{city.owner.leader}}` | Identity of a directly referenced subject. A city owner's name and ID also have the aliases `{{owner}}` and `{{ownerId}}`. |
 | `{{lost}}`, `{{originCity}}` | Rule-defined values, for example a population drop or one endpoint in the stock trade routes |
@@ -81,11 +82,13 @@ Prose and links use `{{name}}` placeholders. A placeholder prints its own unit, 
 
 In event stories, `{{city}}` prints the linked city's name when it is known and uses the event's recorded `cityName` otherwise. When neither is available, the newspaper can only use variants that do not need the name.
 
+Pantheon stories use the belief's in-game name. Older recordings that only stored the belief's effects can still print a founding brief.
+
 The Writing Desk lists bare trigger values and short reference names such as `owner`. It omits IDs, `subject.*` names, and `period.*` names. Before checking copy, the desk repairs a spelling that matches just one listed name, either through a runtime alias or by ignoring case, punctuation, and a trailing `name`. For example, `{{city.name}}` and `{{cityName}}` become `{{city}}` when `city` is the only match. The same step drops stray braces and removes redundant units in phrases such as `{{turnsLeft}} turns` or `turn {{observedTurn}}`. The runtime still accepts longer aliases and IDs for links and overlays.
 
 Identity placeholders follow one reference from a subject. For example, an event can use `{{event.city.name}}`. To print its city's owner, define a trigger value for that fact. World and group subjects have no automatic name or ID. If a reference such as `city.formerOwner` is missing from the Writing Desk's variable list, expose the name as a trigger value to use it there.
 
-For a single group, print a non-null scalar `{{key}}` or `{{count}}`. A grouped rule's other values print only when every member has the same value; for example, `{{victim}}` prints when all lost units fell to one civilization. Expressions can read `group.matches`. If several rules supply the same value, qualify it: `{{triggerValues.conversions.count}}` names the group from the `conversions` rule. Its members are available in `triggerValues.conversions.matches`. Ambiguous bare values leave the variant out.
+For a single group, print `{{key}}` or `{{count}}`. Other values print when every member has the same value. For example, `{{opponent}}` can name a common opponent in a combat roundup. Use `{{example.unit}}` for the first available unit name in a mixed group; a variant condition can read it as `example.unit`. Expressions can also read `group.matches`. If several rules supply the same value, qualify it: `{{triggerValues.conversions.count}}` names the group from the `conversions` rule. Its members are available in `triggerValues.conversions.matches`. Ambiguous bare values leave the variant out.
 
 List name placeholders without braces in `names`, such as `terms.leader`. The reader underlines them using `vd-name` and keeps declared links clickable.
 
@@ -95,10 +98,9 @@ The editor matches unit patterns against the placeholder name, ignoring case.
 | --- | --- |
 | `turn`, `period.from`, `period.to`, or a name ending in `Turn` other than `PerTurn` (such as `observedTurn`) | `turn 42`, capitalized as `Turn 42` at the start of a sentence |
 | Ends in `percentage` or contains `happiness` or `weariness` | percent |
-| Contains `population` | million |
 | Contains `points`, `turns`, or `distance` | point, turn, or tile, with a plural as needed |
 
-Use `{{count|power|powers}}` to append a noun to a plain count.
+Use `{{count|power|powers}}` to append a noun to a plain count. `{{population}}` and `{{largestPopulation}}` convert city size to a census estimate using Civ V's population formula. Counts tied to a game effect, such as citizens affected by famine, keep their original scale.
 
 ### Sharing links
 

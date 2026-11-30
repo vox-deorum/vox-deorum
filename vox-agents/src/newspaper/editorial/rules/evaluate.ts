@@ -235,6 +235,9 @@ export async function evaluateTriggerRules({
         continue;
       }
       const placeholders = matchValues(results.slice(guards.length), values);
+      // Dated subjects carry their own date; an authored value may select a different observation.
+      if (subject.observedTurn !== undefined && rule.values?.observedTurn === undefined)
+        placeholders.observedTurn = subject.observedTurn;
       const tail = results.slice(guards.length + values.length);
       if (!rule.group) {
         emit(subject.key, [subject.key], placeholders, sources, tail, record);

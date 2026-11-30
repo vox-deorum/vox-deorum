@@ -14,7 +14,8 @@
       "ourUnits": "JSON.parse(contact).ourUnits",
       "theirUnits": "JSON.parse(contact).theirUnits",
       "domain": "JSON.parse(contact).domain",
-      "posture": "JSON.parse(contact).posture"
+      "posture": "JSON.parse(contact).posture",
+      "front": "domain === 'Land' ? 'land front' : domain === 'Sea' ? 'sea front' : 'front'"
     },
     "tier": "notable",
     "adjust": "city.stake.place",
@@ -89,7 +90,8 @@
       "observedTurn": "city.tacticalPostureChanges[changeIndex].turn",
       "domain": "city.tacticalPostureChanges[changeIndex].domain",
       "previousPosture": "city.tacticalPostureChanges[changeIndex].previousPosture",
-      "posture": "city.tacticalPostureChanges[changeIndex].posture"
+      "posture": "city.tacticalPostureChanges[changeIndex].posture",
+      "front": "domain === 'Land' ? 'land front' : domain === 'Sea' ? 'sea front' : 'front'"
     },
     "tier": "notable",
     "adjust": "city.stake.place",
@@ -111,7 +113,8 @@
       "observedTurn": "city.tacticalPostureChanges[changeIndex].turn",
       "domain": "city.tacticalPostureChanges[changeIndex].domain",
       "previousPosture": "city.tacticalPostureChanges[changeIndex].previousPosture",
-      "posture": "city.tacticalPostureChanges[changeIndex].posture"
+      "posture": "city.tacticalPostureChanges[changeIndex].posture",
+      "front": "domain === 'Land' ? 'land front' : domain === 'Sea' ? 'sea front' : 'front'"
     },
     "tier": "routine",
     "adjust": "city.stake.place",
@@ -133,7 +136,8 @@
       "observedTurn": "city.tacticalPostureChanges[changeIndex].turn",
       "domain": "city.tacticalPostureChanges[changeIndex].domain",
       "previousPosture": "city.tacticalPostureChanges[changeIndex].previousPosture",
-      "posture": "city.tacticalPostureChanges[changeIndex].posture"
+      "posture": "city.tacticalPostureChanges[changeIndex].posture",
+      "front": "domain === 'Land' ? 'land front' : domain === 'Sea' ? 'sea front' : 'front'"
     },
     "tier": "routine",
     "adjust": "city.stake.place",
@@ -157,23 +161,27 @@
   {
     "id": "enemy-units-lost-in-combat",
     "subject": "event",
-    "event": "UnitKilledInCombat",
+    "event": ["UnitKilledInCombat", "UnitCaptured"],
     "when": [
-      "event.killerPlayer.self",
-      "!event.killedPlayer.self",
-      "event.killedPlayer.major",
-      "event.unit"
+      "event.type === 'UnitKilledInCombat' || event.get('wasKilled') === false",
+      "(event.type === 'UnitKilledInCombat' ? event.get('killerPlayerId') : event.get('newOwnerId')) === self.id",
+      "(() => { const id = event.type === 'UnitKilledInCombat' ? event.get('killedPlayerId') : event.get('oldOwnerId'); return Number.isInteger(id) && id >= 0 && id !== self.id; })()"
     ],
     "values": {
-      "unit": "event.unit",
-      "victim": "event.killedPlayer.name"
+      "unit": "event.get('unit') ?? null",
+      "opponent": "(event.type === 'UnitKilledInCombat' ? event.get('killedPlayer.name') : event.get('oldOwner.name')) ?? null",
+      "capture": "event.type === 'UnitCaptured'",
+      "opponentPhrase": "opponent ? (capture ? ' from ' : ' belonging to ') + opponent : ''",
+      "unitPhrase": "unit ? ' Unit: ' + unit + '.' : ''",
+      "reportedUnit": "unit && capture ? unit + ' (captured)' : unit",
+      "greatPerson": "greatPeople.includes(unit) ? reportedUnit : null"
     },
     "group": {
-      "by": "event.killedPlayer.id",
-      "min": 3
+      "by": "'outgoing-combat'",
+      "min": 1
     },
     "tier": "notable",
-    "adjust": "Math.min(15, 4 * count)",
+    "adjust": "54 - 60 + 40 * (count - 1) / (count + 2)",
     "tags": ["politics", "military"]
   },
   {
@@ -181,19 +189,18 @@
     "subject": "event",
     "event": "CityCaptureComplete",
     "when": [
-      "event.isCapital",
-      "event.isConquest",
-      "!event.oldOwner.self && !event.newOwner.self",
-      "event.get('city.name')",
-      "!event.get('distance') || event.distance.own > nearby"
+      "event.isCapital && event.isConquest",
+      "event.get('oldOwnerId') !== self.id && event.get('newOwnerId') !== self.id",
+      "!((event.get('distance.own') ?? Infinity) <= nearby)"
     ],
     "values": {
-      "loser": "event.oldOwner.name",
-      "winner": "event.newOwner.name",
-      "distance": "event.get('distance') ? event.distance.own : null"
+      "loser": "event.get('oldOwner.name') ?? null",
+      "winner": "event.get('newOwner.name') ?? null",
+      "cityLabel": "event.get('cityName') ?? event.get('city.name') ?? null",
+      "capitalDescription": "cityLabel && loser ? (cityLabel === loser ? cityLabel : cityLabel + ' (capital of ' + loser + ')') : null"
     },
-    "tier": "notable",
-    "adjust": "event.stake.place",
+    "tier": "major",
+    "adjust": "event.get('distance.own') != null ? event.stake.place : 0",
     "tags": ["politics", "military", "international"]
   },
   {
@@ -202,35 +209,33 @@
     "event": "CityCaptureComplete",
     "when": [
       "event.isCapital && event.isConquest",
-      "!event.oldOwner.self && !event.newOwner.self",
-      "event.get('distance.own') <= nearby"
+      "event.get('oldOwnerId') !== self.id && event.get('newOwnerId') !== self.id",
+      "(event.get('distance.own') ?? Infinity) <= nearby"
     ],
     "values": {
-      "loser": "event.oldOwner.name",
-      "winner": "event.newOwner.name",
-      "capitalDescription": "event.city.name === loser ? event.city.name : event.city.name + ' (' + loser + \"'s capital)\""
+      "loser": "event.get('oldOwner.name') ?? null",
+      "winner": "event.get('newOwner.name') ?? null",
+      "cityLabel": "event.get('cityName') ?? event.get('city.name') ?? null",
+      "capitalDescription": "cityLabel && loser ? (cityLabel === loser ? cityLabel : cityLabel + ' (capital of ' + loser + ')') : null",
+      "distance": "event.get('distance.own') ?? null"
     },
     "tier": "major",
-    "adjust": "event.stake.place"
+    "adjust": "event.get('distance.own') != null ? event.stake.place : 0"
   },
   {
     "id": "nearby-city-captured",
     "subject": "event",
     "event": "CityCaptureComplete",
-    "when": [
-      "event.isConquest",
-      "event.isCapital === false",
-      "!event.oldOwner.self && !event.newOwner.self",
-      "event.get('city.name')"
-    ],
+    "when": ["event.isCapital === false && event.isConquest", "event.get('oldOwnerId') !== self.id && event.get('newOwnerId') !== self.id"],
     "values": {
-      "loser": "event.oldOwner.name",
-      "winner": "event.newOwner.name",
-      "distance": "event.get('distance') ? event.distance.own : null",
-      "near": "event.get('distance.own') <= nearby"
+      "loser": "event.get('oldOwner.name') ?? null",
+      "winner": "event.get('newOwner.name') ?? null",
+      "cityLabel": "event.get('cityName') ?? event.get('city.name') ?? null",
+      "distance": "event.get('distance.own') ?? null",
+      "near": "distance !== null && distance <= nearby"
     },
     "tier": "notable",
-    "adjust": "event.stake.place",
+    "adjust": "event.get('distance.own') != null ? event.stake.place : 0",
     "tags": ["cities", "military"]
   },
   {
@@ -299,7 +304,8 @@
       "observedTurn": "city.tacticalPostureChanges[changeIndex].turn",
       "domain": "city.tacticalPostureChanges[changeIndex].domain",
       "previousPosture": "city.tacticalPostureChanges[changeIndex].previousPosture",
-      "posture": "city.tacticalPostureChanges[changeIndex].posture"
+      "posture": "city.tacticalPostureChanges[changeIndex].posture",
+      "front": "domain === 'Land' ? 'land front' : domain === 'Sea' ? 'sea front' : 'front'"
     },
     "tier": "routine",
     "adjust": "city.stake.place",
@@ -319,7 +325,8 @@
       "observedTurn": "city.tacticalPostureChanges[changeIndex].turn",
       "domain": "city.tacticalPostureChanges[changeIndex].domain",
       "previousPosture": "city.tacticalPostureChanges[changeIndex].previousPosture",
-      "posture": "city.tacticalPostureChanges[changeIndex].posture"
+      "posture": "city.tacticalPostureChanges[changeIndex].posture",
+      "front": "domain === 'Land' ? 'land front' : domain === 'Sea' ? 'sea front' : 'front'"
     },
     "tier": "routine",
     "adjust": "city.stake.place",
@@ -329,22 +336,58 @@
   {
     "id": "units-lost-in-combat",
     "subject": "event",
-    "event": "UnitKilledInCombat",
+    "event": ["UnitKilledInCombat", "UnitCaptured"],
     "when": [
-      "event.killedPlayer.self",
-      "event.killerPlayer.is.foreignMajor",
-      "event.unit"
+      "event.type === 'UnitKilledInCombat' || event.get('wasKilled') === false",
+      "(event.type === 'UnitKilledInCombat' ? event.get('killedPlayerId') : event.get('oldOwnerId')) === self.id",
+      "(() => { const id = event.type === 'UnitKilledInCombat' ? event.get('killerPlayerId') : event.get('newOwnerId'); return Number.isInteger(id) && id >= 0 && id !== self.id; })()"
     ],
     "values": {
-      "unit": "event.unit",
-      "killer": "event.killerPlayer.name"
+      "unit": "event.get('unit') ?? null",
+      "opponent": "(event.type === 'UnitKilledInCombat' ? event.get('killerPlayer.name') : event.get('newOwner.name')) ?? null",
+      "capture": "event.type === 'UnitCaptured'",
+      "opponentPhrase": "opponent ? (capture ? ' by ' : ' to ') + opponent : ''",
+      "unitPhrase": "unit ? ' Unit: ' + unit + '.' : ''",
+      "reportedUnit": "unit && capture ? unit + ' (captured)' : unit",
+      "greatPerson": "greatPeople.includes(unit) ? reportedUnit : null"
     },
     "group": {
-      "by": "event.killerPlayer.id",
-      "min": 3
+      "by": "'incoming-combat'",
+      "min": 1
     },
     "tier": "notable",
-    "adjust": "Math.min(20, 5 * count)",
+    "adjust": "57 - 60 + 40 * (count - 1) / (count + 2)",
     "tags": ["politics", "military"]
+  },
+  {
+    "id": "units-built",
+    "subject": "event",
+    "event": "CityTrained",
+    "when": ["event.get('playerId') === self.id", "event.get('withGold') === false && event.get('withFaith') === false"],
+    "values": {
+      "unit": "event.get('unit') ?? null",
+      "greatPerson": "greatPeople.includes(unit) ? unit : null"
+    },
+    "group": {
+      "by": "'domestic-builds'",
+      "min": 1
+    },
+    "tier": "routine",
+    "adjust": "25 * (count - 1) / (count + 2)",
+    "tags": ["cities", "domestic"]
+  },
+  {
+    "id": "foreign-unit-captured",
+    "subject": "event",
+    "event": "UnitCaptured",
+    "when": ["event.get('wasKilled') === false", "event.get('newOwnerId') !== self.id && event.get('oldOwnerId') !== self.id"],
+    "values": {
+      "unit": "event.get('unit') ?? null",
+      "captor": "event.get('newOwner.name') ?? null",
+      "formerOwner": "event.get('oldOwner.name') ?? null"
+    },
+    "tier": "routine",
+    "adjust": "5",
+    "tags": ["military", "international"]
   }
 ]

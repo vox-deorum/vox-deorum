@@ -87,7 +87,7 @@
         "when": "direction === 'exchange'",
         "headline": "Technology exchange completed with {{partner}}",
         "body": [
-          "{{terms.civilization}} has exchanged technology with {{partner}}. The terms read: {{dealTerms}}. The {{terms.civic.government}} confirms the transfer is underway."
+          "{{terms.civilization}} has exchanged technology with {{partner}}. The terms read: {{dealTerms}} The {{terms.civic.government}} confirms the transfer is underway."
         ],
         "settled": true
       },
@@ -96,7 +96,7 @@
         "when": "direction === 'gift-in'",
         "headline": "A technology gift from {{partner}}",
         "body": [
-          "{{partner}} has made our {{terms.civic.government}} a gift of knowledge. The terms read: {{dealTerms}}. Our educational scholars are busy preparing a new school curriculum."
+          "{{partner}} has made our {{terms.civic.government}} a gift of knowledge. The terms read: {{dealTerms}} Our educational scholars are busy preparing a new school curriculum."
         ],
         "settled": true
       },
@@ -105,7 +105,7 @@
         "when": "direction === 'gift-out'",
         "headline": "A technology gift for {{partner}}",
         "body": [
-          "Our {{terms.civic.government}} has made {{partner}} a gift of knowledge. The terms read: {{dealTerms}}. Our scholars and translators are busy preparing materials to finalize this arrangement."
+          "Our {{terms.civic.government}} has made {{partner}} a gift of knowledge. The terms read: {{dealTerms}} Our scholars and translators are busy preparing materials to finalize this arrangement."
         ],
         "settled": true
       }
@@ -122,7 +122,7 @@
         "when": "direction === 'buy'",
         "headline": "A new map purchased from {{partner}}",
         "body": [
-          "Our {{player.civic.government}} have bought a map from {{partner}} for {{weGive}}. Cartographers and harbor masters in {{terms.civilization}} are examining it with their own charts. In a few days, {{terms.civilizationAdjective}} bookstores will start selling the new map."
+          "The {{player.civic.government}} has bought a map from {{partner}} for {{weGive}}. Cartographers and harbor masters in {{terms.civilization}} are examining it with their own charts. In a few days, {{terms.civilizationAdjective}} bookstores will start selling the new map."
         ],
         "settled": true
       },
@@ -131,7 +131,7 @@
         "when": "direction === 'sell'",
         "headline": "Cartographic sale agreed with {{partner}}",
         "body": [
-          "A map deal with {{partner}} is complete. The terms read: {{dealTerms}}. In {{terms.civilization}}, merchants are checking the new charts before the next voyage."
+          "A map deal with {{partner}} is complete. The terms read: {{dealTerms}} In {{terms.civilization}}, merchants are checking the new charts before the next voyage."
         ],
         "settled": true
       },
@@ -149,7 +149,7 @@
         "when": "direction === 'gift-in'",
         "headline": "A gift of charts from {{partner}}",
         "body": [
-          "We have received a world map from {{partner}}, given freely and without terms. {{terms.civilizationAdjective}} cartographers and harbor masters are comparing it with their charts.  Scholars are still debating about the existence of these places."
+          "We have received a world map from {{partner}}, given freely and without terms. {{terms.civilizationAdjective}} cartographers and harbor masters are comparing it with their charts. Scholars are still debating the existence of these places."
         ],
         "settled": true
       },
@@ -158,7 +158,7 @@
         "when": "direction === 'gift-out'",
         "headline": "We gifted a world map to {{partner}}",
         "body": [
-          "Our {{terms.civic.government}} has made {{partner}} a gift of maps. Merchants and scholars in {{terms.civilization}} will now gain our knowledge of distant coasts and roads."
+          "Our {{terms.civic.government}} has made {{partner}} a gift of maps. Merchants and scholars in {{partner}} will now gain our knowledge of distant coasts and roads."
         ],
         "settled": true
       }
@@ -185,7 +185,7 @@
         "when": "weGive === null || weGet === null",
         "headline": "One-sided agreement signed with {{partner}}",
         "body": [
-          "A comprehensive set of terms has been agreed upon between {{terms.civilization}} and {{partner}}. {{dealTerms}} "
+          "A comprehensive set of terms has been agreed upon between {{terms.civilization}} and {{partner}}. {{dealTerms}}"
         ],
         "settled": true
       },
@@ -212,7 +212,7 @@
         "id": "other-diplomatic-deal-report",
         "headline": "New agreement reached with {{partner}}",
         "body": [
-          "{{terms.civilization}} and {{partner}} have signed a specific diplomatic contract: {{dealTerms}} "
+          "{{terms.civilization}} and {{partner}} have signed a specific diplomatic contract: {{dealTerms}}"
         ],
         "settled": true
       }

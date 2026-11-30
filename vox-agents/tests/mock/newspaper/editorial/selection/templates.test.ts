@@ -277,17 +277,22 @@ describe('newspaper placeholder printing', () => {
   it('should infer units from placeholder names', () => {
     expect(substitute('{{turnsLeft}} at {{routeDistance}}', { turnsLeft: 1, routeDistance: 3 }))
       .toBe('1 turn at 3 tiles');
-    expect(substitute('{{largestPopulation}} at {{happinessPercentage}}',
-      { largestPopulation: 12, happinessPercentage: 62 })).toBe('12 million at 62 percent');
+    expect(substitute('{{happinessPercentage}}', { happinessPercentage: 62 })).toBe('62 percent');
     expect(substitute('{{wearinessPercent}}', { wearinessPercent: 60 })).toBe('60 percent');
     expect(substitute('{{dropPoints}}', { dropPoints: 5 })).toBe('5 points');
     expect(substitute('{{unrestPoints}}', { unrestPoints: -1 })).toBe('-1 point');
     expect(substitute('{{nearestDistance}}', { nearestDistance: 3 })).toBe('3 tiles');
-    expect(substitute('{{faminePopulation}}', { faminePopulation: 3 })).toBe('3 million');
+    expect(substitute('{{faminePopulation}}', { faminePopulation: 3 })).toBe('3');
     expect(substitute('{{faminePopulation}} {{terms.civic.people}}',
-      { faminePopulation: 3, 'terms.civic.people': 'citizens' })).toBe('3 million citizens');
+      { faminePopulation: 3, 'terms.civic.people': 'citizens' })).toBe('3 citizens');
     expect(substitute('{{wallStrength}} of {{maxWallStrength}}',
       { wallStrength: 100, maxWallStrength: 300 })).toBe('100 of 300');
+  });
+
+  it('should convert city size to residents using the game census scale', () => {
+    expect(substitute('{{population}}', { population: 20 })).toBe('4.4 million');
+    expect(substitute('{{largestPopulation}}', { largestPopulation: 10 })).toBe('630,000');
+    expect(substitute('{{faminePopulation}}', { faminePopulation: 3 })).toBe('3');
   });
 
   it('should print turn points, period bounds, and merge values as turn labels', () => {
@@ -337,7 +342,7 @@ describe('newspaper placeholder printing', () => {
       renderAuthoredText(variant.headline, selected[0].values, variant, selected[0].names)
     );
     expect(nodes.map((node) => node.text).join(''))
-      .toBe('12 million people at 62 percent, famine at 1 million, war in 3 turns, city 2 tiles');
+      .toBe('1.1 million people at 62 percent, famine at 1, war in 3 turns, city 2 tiles');
     const body = renderAuthoredText(variant.body[0], selected[0].values, variant);
     expect(body.map((node) => node.text).join('')).toBe('After turn 8 and by turn 10.');
   });

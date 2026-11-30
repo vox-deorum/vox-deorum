@@ -3,14 +3,17 @@ import { eventReportTurn, type NewspaperEvent, type NewspaperSnapshot,
 import { isRecord } from '../../../utils/guards.js';
 import { uniqueSources } from '../shared/sources.js';
 import { classifyDeal, coveringDeal } from './deal.js';
-import { eventCityTargets, eventConfig, eventPlot, recordedId, resolveEventCity } from './event-city.js';
+import { hexDistance, mapWrap } from './distance.js';
+import { eventCityNames, eventCityTargets, eventConfig, eventPlot, recordedId, resolveEventCity } from './event-city.js';
+import { hasPlayerDecision } from './congress.js';
 import { fact, recordedFact, reference, rowSources, type FactBuildContext, type FactField, type FactObject } from './model.js';
 
 const actingPlayerFields: Readonly<Record<string, string>> = {
   DeclareWar: 'OriginatingPlayerID', MakePeace: 'OriginatingPlayerID', DealMade: 'FromPlayerID',
   SetAlly: 'MinorPlayerID', MinorAlliesChanged: 'MinorPlayerID', MinorFriendsChanged: 'MinorPlayerID',
   CityCaptureComplete: 'NewOwnerID', CityFlipped: 'NewOwnerID', PlayerLiberated: 'LiberatingPlayerID',
-  CombatResult: 'AttackingPlayerID', UnitKilledInCombat: 'KillerPlayerID',
+  CombatResult: 'AttackingPlayerID', UnitKilledInCombat: 'KillerPlayerID', UnitCaptured: 'NewOwnerID',
+  MinorGiftUnit: 'MajorPlayerID', PlayerBullied: 'BullyingPlayerID',
   PlayerTradeRouteCompleted: 'OriginPlayerID', PlayerPlunderedTradeRoute: 'PlunderingPlayerID',
   UnitPrekill: 'OwnerID',
 };
@@ -41,7 +44,7 @@ export function recordedBoolean(value: unknown): boolean | undefined {
 /** Keep structured permitted deal terms available under the same naming convention. */
 function payloadValue(field: string, value: unknown): unknown {
   if (field === 'Person') return typeof value === 'string' && value.trim() ? value : undefined;
-  if (/^Is[A-Z]/.test(field) || ['Starting', 'HasTech', 'Passed', 'WithGold', 'WithFaith'].includes(field)) {
+  if (/^Is[A-Z]/.test(field) || ['Starting', 'HasTech', 'Passed', 'WithGold', 'WithFaith', 'WasKilled'].includes(field)) {
     return value === null ? null : recordedBoolean(value);
   }
   if (['FromGives', 'ToGives'].includes(field) && isRecord(value) && !Object.keys(value).length) return [];
@@ -195,6 +198,12 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
     fields[camelCase(field.slice(0, -2))] = player;
     if (field === actingField) fields.player = player;
   }
+  if (type === 'ResolutionResult' && hasPlayerDecision(values.ResolutionType)) {
+    const player = eventPlayerFact(values.Decision, event, context, sources);
+    const id = recordedId(values.Decision);
+    const label = id === undefined ? undefined : context.metadata.playerIdentities?.[id]?.name;
+    if (player && label) fields.decisionName = fact(label, player.sources);
+  }
   // A single projected TeamID names the team that owns the event. Diplomatic events with
   // separately named team roles keep their own acting player above.
   const teamFields = config?.subjects.teamIdFields ?? [];
@@ -207,6 +216,10 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
   }
 
   const { main, named } = eventCityTargets(event);
+  for (const [field, label] of eventCityNames(event)) fields[camelCase(field)] = fact(label, sources);
+  if (type === 'PlayerTradeRouteCompleted' && named.length === 2) {
+    fields.routeDistance = fact(hexDistance(named[0].plot, named[1].plot, mapWrap(context.metadata)), sources);
+  }
   for (const target of named) {
     const city = resolveEventCity(event, target, context);
     if (city && target.field) {

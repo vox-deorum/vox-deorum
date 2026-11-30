@@ -1,0 +1,157 @@
+[
+  {
+    "id": "nuclear-detonation-account",
+    "triggers": ["nuclear-detonation"],
+    "tags": ["military", "international"],
+    "names": ["attacker", "city"],
+    "variants": [
+      {
+        "id": "nuclear-detonation-city",
+        "when": "attacker && place",
+        "headline": "{{attacker}} detonates a nuclear weapon at {{city}}",
+        "body": ["{{attacker}} detonated a nuclear weapon at {{city}} on {{observedTurn}}. People in the neighboring towns watched the horizon for word from the city."]
+      },
+      {
+        "id": "nuclear-detonation-report",
+        "when": "attacker && !place",
+        "headline": "{{attacker}} detonates a nuclear weapon",
+        "body": ["{{attacker}} detonated a nuclear weapon on {{observedTurn}}. The flash lit up the horizon."]
+      },
+      {
+        "id": "nuclear-detonation-brief",
+        "when": "!attacker",
+        "headline": "A nuclear weapon detonates",
+        "body": ["A nuclear weapon detonated on {{observedTurn}}. The flash drew eyes to the horizon."]
+      }
+    ]
+  },
+  {
+    "id": "city-razed-account",
+    "triggers": ["city-razed"],
+    "tags": ["military", "international"],
+    "names": ["actor", "city"],
+    "variants": [
+      {
+        "id": "city-razed-report",
+        "when": "actor && place",
+        "headline": "{{actor}} destroys {{city}}",
+        "body": ["{{actor}} finished razing {{city}} on {{observedTurn}}. Travelers will have to find another stop where the city once stood."]
+      },
+      {
+        "id": "city-razed-named",
+        "when": "place && !actor",
+        "headline": "{{city}} is gone",
+        "body": ["The razing of {{city}} ended on {{observedTurn}}. Travelers will have to find another stop where the city once stood."]
+      },
+      {
+        "id": "city-razed-brief",
+        "when": "!place",
+        "headline": "A city is razed",
+        "body": ["The razing of a city ended on {{observedTurn}}. The houses and streets are gone."]
+      }
+    ]
+  },
+  {
+    "id": "city-project-completed-account",
+    "triggers": ["city-project-completed"],
+    "tags": ["science", "domestic"],
+    "names": ["city", "project"],
+    "variants": [
+      {
+        "id": "city-project-completed-city",
+        "when": "place && project === 'Public Works'",
+        "headline": "{{city}} finishes its public works",
+        "body": ["{{city}} has completed its public works. The crews are already asking what comes next."]
+      },
+      {
+        "id": "city-project-completed-report",
+        "when": "place && project !== 'Public Works'",
+        "headline": "{{city}} completes the {{project}}",
+        "body": ["The team at {{city}} completed the {{project}}. The workshops kept their lamps burning late to finish it."]
+      },
+      {
+        "id": "city-project-completed-brief",
+        "when": "!place",
+        "headline": "Work on {{project}} is complete",
+        "body": ["The work on {{project}} is complete. Word reached the workshops before the morning bell."]
+      }
+    ]
+  },
+  {
+    "id": "natural-wonder-discovered-account",
+    "triggers": ["natural-wonder-discovered"],
+    "tags": ["science", "domestic"],
+    "names": ["feature"],
+    "variants": [
+      {
+        "id": "natural-wonder-discovered-report",
+        "headline": "Our explorers find {{feature}}",
+        "body": ["Our explorers discovered {{feature}}. Mapmakers have a new name to mark on the charts."]
+      }
+    ]
+  },
+  {
+    "id": "barbarian-camp-cleared-account",
+    "triggers": ["barbarian-camp-cleared"],
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "barbarian-camp-cleared-report",
+        "headline": "Our forces clear a barbarian camp",
+        "body": ["Our forces cleared a barbarian camp. Travelers have one less camp to skirt."]
+      }
+    ]
+  },
+  {
+    "id": "city-state-unit-gift-account",
+    "triggers": ["city-state-unit-gift"],
+    "tags": ["military", "international"],
+    "names": ["cityState", "unit"],
+    "variants": [
+      {
+        "id": "city-state-unit-gift-report",
+        "when": "cityState && unit",
+        "headline": "{{cityState}} sends us reinforcements",
+        "body": ["{{cityState}} sent a gift to our forces: {{unit}}. Word of the new arrival spread from the gate to the market."]
+      },
+      {
+        "id": "city-state-unit-gift-brief",
+        "when": "!cityState || !unit",
+        "headline": "A city-state sends us a unit",
+        "body": ["A city-state has sent us a unit. Word of the gift spread from the gate to the market."]
+      }
+    ]
+  },
+  {
+    "id": "city-state-tribute-account",
+    "triggers": ["city-state-tribute"],
+    "tags": ["economy", "international"],
+    "names": ["cityState", "collector", "targetName"],
+    "variants": [
+      {
+        "id": "city-state-tribute-gold",
+        "when": "ours && cityState && gold > 0",
+        "headline": "{{cityState}} pays tribute",
+        "body": ["{{cityState}} paid us {{gold}} gold in tribute. The treasury has a new entry to make before it closes its books."]
+      },
+      {
+        "id": "city-state-tribute-report",
+        "when": "ours && cityState && !(gold > 0)",
+        "headline": "We demand tribute from {{cityState}}",
+        "body": ["Our officials demanded tribute from {{cityState}}. Word of the demand reached the market square."]
+      },
+      {
+        "id": "city-state-tribute-brief",
+        "when": "ours && !cityState",
+        "headline": "We demand tribute",
+        "body": ["Our officials demanded tribute from a city-state. The envoys brought word back to the capital."]
+      },
+      {
+        "id": "city-state-tribute-foreign",
+        "when": "!ours",
+        "headline": "{{collector}} takes tribute from {{targetName}}",
+        "body": ["{{collector}} took {{tribute}} from {{targetName}}. The envoys now have news to carry to the neighboring courts."]
+      }
+    ]
+  }
+]

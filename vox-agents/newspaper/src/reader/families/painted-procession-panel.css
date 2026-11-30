@@ -1,0 +1,311 @@
+/* A continuous ochre ground on a chipped timber panel. */
+.vd-newspaper[data-publication-design="painted-procession-panel"] {
+  --vd-page-background: #8e979d;
+  --panel-timber:
+    url("/assets/designs/painted-procession-panel/timber.svg") 0 0 / 640px 280px,
+    linear-gradient(180deg, #392619, #2c1c12 45%, #352218);
+  --panel-inset: 9px;
+  --panel-muted: #5a4630;
+  --panel-blue: #3c6170;
+  --panel-rule: url("/assets/designs/painted-procession-panel/paint-rule.svg");
+  --panel-rule-broken: url("/assets/designs/painted-procession-panel/paint-rule-broken.svg");
+  --panel-rule-lead: url("/assets/designs/painted-procession-panel/paint-rule-lead.svg");
+  --vd-vote-background: #f3e4c6;
+
+  & .vd-reader-viewport { background: #302016; }
+  & .vd-publication {
+    position: relative;
+    isolation: isolate;
+    background: var(--panel-timber);
+  }
+  & .vd-publication::before {
+    position: absolute;
+    z-index: -1;
+    inset: var(--panel-inset) calc(var(--vd-scrollbar-gutter) + var(--panel-inset))
+      14px var(--panel-inset);
+    background:
+      url("/assets/designs/painted-procession-panel/gesso.svg") center / max(950px, 100%) 100% no-repeat,
+      linear-gradient(156deg, #d3a76f 0%, #ead4a8 28%, #ead8b2 64%, #d8b988 100%);
+    box-shadow: inset 0 0 26px #7446233b;
+    clip-path: polygon(
+      30px 0, 18% 3px, 31% 1px, 47% 4px, 63% 2px, 78% 5px, 91% 2px, calc(100% - 3px) 4px,
+      100% 22%, calc(100% - 4px) 24%, calc(100% - 2px) 31%, 100% 48%, calc(100% - 9px) 51%,
+      calc(100% - 3px) 55%, 100% 74%, calc(100% - 2px) calc(100% - 30px),
+      calc(100% - 12px) calc(100% - 4px), 84% 100%, 71% calc(100% - 3px), 58% calc(100% - 9px),
+      52% calc(100% - 2px), 33% 100%, 14% calc(100% - 4px), 4px calc(100% - 2px),
+      0 82%, 6px 80%, 2px 76%, 0 40%, 3px 120px, 0 70px
+    );
+    content: "";
+  }
+  & :is(.vd-header, .vd-page) { background: transparent; }
+  & .vd-header {
+    position: relative;
+    padding-block: var(--panel-inset) 0;
+  }
+  & .vd-masthead {
+    margin-left: calc(var(--panel-inset) - var(--vd-paper-padding));
+    margin-right: calc(var(--panel-inset) - var(--vd-paper-padding));
+    padding: 0;
+    text-align: start;
+  }
+  & .vd-masthead .vd-ornament {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+  }
+  & .vd-title {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 8%;
+    inset-inline: 28.6% 30%;
+    font-size: calc(clamp(23px, 3.6cqi, 42px) * var(--vd-text-scale));
+    font-weight: 500;
+    line-height: 1.02;
+    letter-spacing: .02em;
+    text-wrap: pretty;
+  }
+  & .vd-issue-date {
+    position: absolute;
+    top: calc(var(--panel-inset) + 1.8cqi);
+    right: calc(var(--vd-scrollbar-gutter) + var(--panel-inset) + 6px);
+    margin: 0;
+    font-size: calc(14px * var(--vd-text-scale));
+    letter-spacing: .14em;
+    line-height: 1;
+    writing-mode: vertical-rl;
+  }
+  & .vd-tabs {
+    justify-content: start;
+    gap: 0 4px;
+    margin: 1px 0 0;
+    border: 0;
+  }
+  & .vd-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    min-height: 44px;
+    padding: 7px 10px 10px;
+    color: var(--panel-muted);
+    font: 600 calc(17px * var(--vd-text-scale)) / 1.15 var(--vd-font-display);
+  }
+  & .vd-tab::before {
+    color: var(--vd-accent);
+    font: 400 calc(11px * var(--vd-text-scale)) / 1.15 var(--vd-font-body);
+    letter-spacing: .14em;
+  }
+  & .vd-tab[data-vd-page-id="front"]::before { content: "ΒΟΥΛΗ" / ""; }
+  & .vd-tab[data-vd-page-id="war"]::before { content: "ΣΤΡΑΤΟΣ" / ""; }
+  & .vd-tab[data-vd-page-id="assembly"]::before { content: "ΕΚΚΛΗΣΙΑ" / ""; }
+  & .vd-tab[data-vd-page-id="economy"]::before { content: "ΛΙΜΗΝ" / ""; }
+  & .vd-tab[data-vd-page-id="learning"]::before { content: "ΠΑΙΔΕΙΑ" / ""; }
+  & .vd-tab[data-vd-page-id="home"]::before { content: "ΟΙΚΟΣ" / ""; }
+  & .vd-tab[data-vd-page-id="abroad"]::before { content: "ΠΡΕΣΒΕΙΣ" / ""; }
+  & .vd-tab:hover { text-decoration: underline; text-underline-offset: 3px; }
+  &:is([data-mode="reader"], [data-preview-screenshot]) .vd-tab[aria-selected="true"] { color: var(--vd-ink); }
+  &:is([data-mode="reader"], [data-preview-screenshot]) .vd-tab[aria-selected="true"]::after {
+    display: block;
+    inset: auto 7px 3px;
+    height: 5px;
+    background: var(--panel-rule) 0 0 / 100% 100% no-repeat;
+  }
+
+  & .vd-page { padding-block: 12px 38px; }
+  & .vd-storylist[data-layout] { gap: 26px clamp(25px, 5cqi, 58px); }
+  & .vd-storylist[data-layout] > .vd-story {
+    margin: 0;
+    padding: 17px 0 0;
+    border: 0;
+    background: var(--panel-rule) 0 0 / 100% 6px no-repeat;
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief:nth-child(even of .vd-story--brief) {
+    background-image: var(--panel-rule-broken);
+  }
+  & .vd-storylist[data-layout] > .vd-story--lead {
+    padding-top: 24px;
+    background: var(--panel-rule-lead) 0 0 / 100% 11px no-repeat;
+  }
+  & .vd-storylist[data-layout] .vd-story .vd-headline {
+    margin: 0 0 8px;
+    font-size: calc(clamp(22px, 2.3cqi, 28px) * var(--vd-text-scale));
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: normal;
+    text-align: start;
+    text-transform: none;
+  }
+  & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+    font-size: calc(clamp(30px, 4.4cqi, 50px) * var(--vd-text-scale));
+    line-height: 1.02;
+    letter-spacing: .005em;
+  }
+  & .vd-story-topic {
+    display: inline-block;
+    width: .94em;
+    height: .94em;
+    margin-inline-end: .27em;
+    vertical-align: -.1em;
+    background: var(--panel-topic, url("./icons/painted-procession-panel/default.svg?inline")) center / contain no-repeat;
+  }
+  & .vd-story-topic:not([data-topic]) { opacity: .72; }
+  & [data-topic="military"] { --panel-topic: url("./icons/painted-procession-panel/military.svg?inline"); }
+  & [data-topic="congress"] { --panel-topic: url("./icons/painted-procession-panel/congress.svg?inline"); }
+  & [data-topic="science"] { --panel-topic: url("./icons/painted-procession-panel/science.svg?inline"); }
+  & [data-topic="religion"] { --panel-topic: url("./icons/painted-procession-panel/religion.svg?inline"); }
+  & [data-topic="culture"] { --panel-topic: url("./icons/painted-procession-panel/culture.svg?inline"); }
+  & [data-topic="trade"] { --panel-topic: url("./icons/painted-procession-panel/trade.svg?inline"); }
+  & [data-topic="economy"] { --panel-topic: url("./icons/painted-procession-panel/economy.svg?inline"); }
+  & [data-topic="cities"] { --panel-topic: url("./icons/painted-procession-panel/cities.svg?inline"); }
+  & [data-topic="domestic"] { --panel-topic: url("./icons/painted-procession-panel/domestic.svg?inline"); }
+  & [data-topic="international"] { --panel-topic: url("./icons/painted-procession-panel/international.svg?inline"); }
+  & [data-topic="politics"] { --panel-topic: url("./icons/painted-procession-panel/politics.svg?inline"); }
+  & .vd-storylist[data-layout] .vd-story :is(.vd-deck, .vd-byline) {
+    margin: 0 0 9px;
+    padding: 0;
+    border: 0;
+    color: var(--panel-muted);
+    text-align: start;
+  }
+  & .vd-storylist[data-layout] .vd-story .vd-deck {
+    font: 400 calc(clamp(18px, 2cqi, 21px) * var(--vd-text-scale)) / 1.35 var(--vd-font-display);
+  }
+  & .vd-prose {
+    max-width: 66ch;
+    font-size: calc(clamp(17.5px, 1.75cqi, 19px) * var(--vd-text-scale));
+    line-height: 1.52;
+  }
+  & .vd-prose p:not(:last-child) { margin-bottom: .55em; }
+  & :is(.vd-headline, .vd-deck, .vd-byline, .vd-prose) a,
+  & .vd-text-link { color: inherit; }
+  & :is(a, button, .vd-headline):focus-visible { outline-color: var(--panel-blue); outline-offset: 2px; }
+
+  & .vd-story-content .vd-story-footer {
+    justify-content: flex-end;
+    gap: 6px 12px;
+    margin-top: 6px;
+  }
+  & .vd-story-links { margin-inline-end: auto; }
+  & .vd-votes { gap: 8px; }
+  & .vd-vote {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid #211a15b3;
+    border-radius: 50% 46% 52% 48% / 48% 52% 46% 50%;
+    background: var(--vd-vote-background);
+  }
+  &[data-mode="reader"] .vd-vote:hover { background: #ead4a8; }
+  &[data-mode="reader"] .vd-vote[aria-pressed="true"] { border: 2px solid var(--vd-accent); }
+  &[data-mode="reader"] .vd-vote[data-vd-vote-value="down"][aria-pressed="true"] { border-color: var(--panel-blue); }
+  & .vd-end-rule { display: none; }
+
+  & .vd-analysis-columns { gap: clamp(16px, 3.4cqi, 40px); }
+  & .vd-evidence {
+    position: relative;
+    padding: 19px clamp(9px, 1.5cqi, 18px) 12px;
+    border: 1px solid #211a158c;
+    border-radius: 3px 6px 4px 5px;
+    background: #f2e9d280;
+  }
+  & .vd-evidence::before {
+    position: absolute;
+    inset: -1px -1px auto;
+    height: 8px;
+    border-radius: 3px 6px 0 0;
+    background: linear-gradient(90deg, #55808f, #7f9ba6 46%, #7f9ba68c 64%, #7f9ba6 78%);
+    content: "";
+  }
+  & .vd-evidence caption { margin-bottom: 8px; color: var(--panel-muted); }
+  & .vd-evidence caption strong {
+    margin-bottom: 2px;
+    color: var(--vd-ink);
+    font-size: calc(21px * var(--vd-text-scale));
+    font-weight: 600;
+  }
+  & .vd-evidence :is(th, td) { padding: 6px 4px; border-color: #7b33225c; }
+  & .vd-evidence thead th { font-weight: 700; }
+  & .vd-evidence td {
+    font: 700 calc(17px * var(--vd-text-scale)) / 1.25 var(--vd-font-body);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+}
+
+@container newspaper (width > 1080px) {
+  /* A short register fits in the open field above the altar. Longer registers sit below the scene. */
+  .vd-newspaper[data-publication-design="painted-procession-panel"] {
+    & .vd-header:has(.vd-tabs):not(:has(.vd-tab:nth-child(3))) { padding-bottom: 14px; }
+    & .vd-tabs:not(:has(.vd-tab:nth-child(3))) {
+      position: absolute;
+      inset-block-start: calc(var(--panel-inset) + 1.5cqi);
+      inset-inline: 72.5% calc(var(--vd-scrollbar-gutter) + var(--panel-inset) + 18px);
+    }
+  }
+}
+
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="painted-procession-panel"] {
+    /* In a text lead, the painted rule spans both the headline and the account. */
+    & .vd-story--lead > .vd-story-content:not(:has(.vd-analysis-columns, .vd-breaking-columns, .vd-story-art)) {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-rows: auto auto 1fr;
+      column-gap: clamp(24px, 4cqi, 48px);
+      align-items: start;
+      & > :is(.vd-headline, .vd-deck, .vd-byline) { grid-column: 1; }
+      & > .vd-prose { grid-column: 2; grid-row: 1 / span 3; padding-top: 4px; }
+      & > .vd-story-footer { grid-column: 2; }
+    }
+  }
+}
+
+@container newspaper (width <= 760px) {
+  .vd-newspaper[data-publication-design="painted-procession-panel"] {
+    & .vd-header, & .vd-publication::before { --panel-inset: 6px; }
+    & .vd-page { padding-bottom: 28px; }
+    & .vd-page-content { padding-inline: 8px; }
+    & .vd-storylist[data-layout] { row-gap: 21px; }
+    & .vd-analysis-columns { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+@container newspaper (width <= 600px) {
+  /* Make room for the name on its own line and keep the altar end of the painting in view. */
+  .vd-newspaper[data-publication-design="painted-procession-panel"] {
+    & .vd-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) max-content;
+      align-items: center;
+    }
+    & :is(.vd-masthead, .vd-issue-register) { display: contents; }
+    & .vd-title {
+      position: relative;
+      inset: auto;
+      grid-area: 1 / 1;
+      padding: 12px 6px 4px 15px;
+      font-size: calc(25px * var(--vd-text-scale));
+    }
+    & .vd-issue-date {
+      position: static;
+      grid-area: 1 / 2;
+      font-size: calc(13px * var(--vd-text-scale));
+      letter-spacing: .1em;
+      writing-mode: horizontal-tb;
+    }
+    & .vd-masthead .vd-ornament {
+      grid-area: 2 / 1 / auto / -1;
+      width: calc(100% + 2 * (var(--vd-paper-padding) - var(--panel-inset)));
+      max-width: none;
+      height: 94px;
+      margin-inline: calc(var(--panel-inset) - var(--vd-paper-padding));
+      object-fit: cover;
+      object-position: right bottom;
+    }
+    & .vd-tabs { grid-area: 3 / 1 / auto / -1; }
+    & .vd-tab { padding-inline: 6px; }
+  }
+}

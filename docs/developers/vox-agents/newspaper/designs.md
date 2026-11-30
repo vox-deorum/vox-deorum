@@ -42,7 +42,7 @@ Stock designs can add or rearrange reader markup with a `rendering` block. The r
 
 | Option | What it does | Stock designs |
 | --- | --- | --- |
-| `headlineTopicMark: true` | Adds a category icon or label from the first matching story tag. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Scented Court Letters, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account, Cut-and-Paste Zine |
+| `headlineTopicMark: true` | Adds a category icon or label for the highest priority recognized story tag. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Painted Procession Panel, Scented Court Letters, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account, Cut-and-Paste Zine |
 | `accountTimeline: true` | Gives each post a recurring category account, avatar, and turn. | Endless Scroll |
 | `reportPages: true` | Adds a numbered edition overview and individual report pages in the browser. Game pages keep the full reports and link to them from the overview. | E-Paper Edition |
 | `storyTurn` | Places a turn in a date box, margin docket, dateline, or beside the headline or entry. A dateline uses the issue turn if the observation turn is missing and labels it accordingly. | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Telegram Form, Teletext Screen |
@@ -54,7 +54,7 @@ Stock designs can add or rearrange reader markup with a `rendering` block. The r
 | `evidenceMarks: "dots"` | Plots comparable percentages on a shared scale in table order. An open ring marks a missing observation. The table carries the actual values and labels. | Caravan Manuscript |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
 | `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff unless the date is printed elsewhere; `returns` puts numbered section tabs and the cutoff in boxes beside the title. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly, Pink Market Sheet, Brazilian Lithographic Weekly |
-| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Wax Dispatch Tablet, Scented Court Letters, Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Embroidered Frieze, Caravan Manuscript, Courier Slips, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack, Ottoman Official Gazette, Constructivist Journal, Zulu Letterpress Weekly, Central Daily Press |
+| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Painted Procession Panel, Wax Dispatch Tablet, Scented Court Letters, Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Embroidered Frieze, Caravan Manuscript, Courier Slips, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack, Voyager’s Chart, Ottoman Official Gazette, Constructivist Journal, Zulu Letterpress Weekly, Central Daily Press |
 | `mastheadNameplate` | Prints the ornament as the masthead for the named title, with a running title and optional gloss in the date register. The artwork can have its own lettering and language. Custom titles appear as text. | Zulu Letterpress Weekly, Central Daily Press |
 | `titleOrnamentBefore` | Sets the words a masthead ornament should appear before. If the words are absent, the ornament goes below the title. | Quayside Ledger |
 | `sectionCatchword: true` | Prints a control at the foot of the page that opens the next section. | Coffeehouse Half-Sheet |
@@ -80,6 +80,7 @@ A family supplies shared reader markup. The catalogue below identifies each stoc
 | Stock design | Family |
 | --- | --- |
 | [Forum Bronze](#forum-bronze) (`forum-bronze`) | `inscription` |
+| [Painted Procession Panel](#painted-procession-panel) (`painted-procession-panel`) | `folio` |
 | [Wax Dispatch Tablet](#wax-dispatch-tablet) (`wax-dispatch-tablet`) | `folio` |
 | [Cracked Oracle Shell](#cracked-oracle-shell) (`cracked-oracle-shell`) | `folio` |
 | [Cuneiform Tablet](#cuneiform-tablet) (`cuneiform-tablet`) | `folio` |
@@ -100,6 +101,7 @@ A family supplies shared reader markup. The catalogue below identifies each stoc
 | [Quayside Ledger](#quayside-ledger) (`quayside-ledger`) | `folio` |
 | [Coffeehouse Half-Sheet](#coffeehouse-half-sheet) (`coffeehouse-half-sheet`) | `folio` |
 | [Stargazer’s Almanack](#stargazers-almanack) (`stargazers-almanack`) | `folio` |
+| [Voyager’s Chart](#voyagers-chart) (`voyagers-chart`) | `folio` |
 | [Steam-Press Broadsheet](#steam-press-broadsheet) (`steam-press-broadsheet`) | `broadsheet` |
 | [Ottoman Official Gazette](#ottoman-official-gazette) (`ottoman-official-gazette`) | `folio` |
 | [Brocade Picture News](#brocade-picture-news) (`brocade-picture-news`) | `folio` |
@@ -620,17 +622,17 @@ Use an outlined nameplate, hatched penwork, and faint stone impression like the 
 
 Take the condensed display type and strong blocks of flat ink from [*LEF* no. 2 (1923)](https://www.moma.org/collection/works/15160) and [no. 2 (1924)](https://www.moma.org/collection/works/15163) at MoMA. Use dark ink and green in the nameplate and large report numbers. Keep the reports in compact serif type, as on the [inside pages of no. 1 (1923)](https://ruslitrev1917.imli.ru/source/periodicals/LEF/LEF-1923-01/). In analysis, match the bars to a shared percentage scale and leave missing observations unfilled with a text label.
 
-### Painted Procession Panel (proposed)
+### Painted Procession Panel
 
-Use the [painted wooden Pitsa panel](https://www.searchculture.gr/aggregator/edm/mnam/000150-460811?language=en) for Ancient Greece. Draw one shallow procession in flat red, mineral blue, and dark ink, with varied figures on a shared baseline and lettering in the open space. Use the [surviving companion panel](https://commons.wikimedia.org/wiki/File:Pitsa_panel_NAMA_16466_1.jpg) to place chips and losses. Carry the mottled ochre ground behind reports and expose the dark timber at the broken edges.
+*The Agora Dispatch*, for Ancient Greece, follows the [painted wooden Pitsa panel](https://www.searchculture.gr/aggregator/edm/mnam/000150-460811?language=en). A shallow procession in red, mineral blue, and dark ink leaves open space for the masthead. The [companion panel](https://commons.wikimedia.org/wiki/File:Pitsa_panel_NAMA_16466_1.jpg) guides the breaks in the mottled gesso that expose the dark timber. Short Greek labels accompany the English section names. Original painted signs distinguish the 11 headline categories. A lyre marks culture, a handled jar marks trade, and a sailing galley marks international news. Untagged reports get a small palmette.
 
 ### Zulu Letterpress Weekly
 
 The Industrial and Modern design for the Zulus takes its narrow slab lettering from the [first issue of *Ilanga lase Natal*, 10 April 1903](https://emandulo.apc.uct.ac.za/collection/Fuze/Ilanga/ILN_Ist_edition_Vol_1_No_1_p_1_c_1.pdf). The drawn isiZulu nameplate reads *Izindaba Zethu* (Our News). The English running title shares the ruled issue line with the turn. The [1919 inside page](https://emandulo.apc.uct.ac.za/collection/Fuze/Ilanga/ILN_April_25_1919_p_2_c_5.pdf) and [1920 inside page](https://emandulo.apc.uct.ac.za/collection/Fuze/Ilanga/ILN_Oct_1_1920_p_7_c_1.pdf) inform the mix of boxed, condensed, and serif headings over closely set reports.
 
-### Voyager’s Chart (proposed)
+### Voyager’s Chart
 
-Use [Tupaia’s chart](https://teara.govt.nz/en/map/46867/tupaias-chart), the [1776 Forster copy](https://www.uni-potsdam.de/en/iaa-cult/staff/schwarz/tupaias-map), and the [1778 Forster and Faden chart](https://www.sl.nsw.gov.au/collection-items/chart-representing-isles-south-sea) for Polynesia. Set the reports in the open water of a ruled chart on pale laid paper and keep the fold in the gutter. Vary the scale of island contours, shoals, and pen labels. Add a few original sketches of sea life in the open margins, drawing on the practice of voyage sketchbooks such as [Sydney Parkinson’s](https://searcharchives.bl.uk/catalog/032-003410273). Leave the headlines clear and keep the sketches apart from the marks that represent places.
+*The Voyagers’ Record*, for Renaissance and Industrial Polynesia, follows [Tupaia’s chart](https://teara.govt.nz/en/map/46867/tupaias-chart), the [1776 Forster copy](https://www.uni-potsdam.de/en/iaa-cult/staff/schwarz/tupaias-map), and the [1778 Forster and Faden chart](https://www.sl.nsw.gov.au/collection-items/chart-representing-isles-south-sea). Reports sit in the open water of a pale laid chart with the fold in the gutter. Island contours, shoals, and pen labels vary in scale. A frigatebird, flying fish, shell, and dolphin occupy open spaces away from headlines and geographic marks. The original animal sketches draw on the practice of voyage notebooks such as [Sydney Parkinson’s](https://searcharchives.bl.uk/catalog/032-003410273).
 
 ### Central Daily Press
 

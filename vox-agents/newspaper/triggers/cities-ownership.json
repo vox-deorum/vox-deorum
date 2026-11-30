@@ -5,15 +5,16 @@
     "event": "CityCaptureComplete",
     "when": [
       "event.get('coveredByDeal') === undefined",
-      "event.get('city.name')",
-      "(event.newOwner.self && event.get('oldOwner.name')) || (event.oldOwner.self && event.get('newOwner.name'))"
+      "event.get('newOwner.self') || event.get('oldOwner.self')"
     ],
     "values": {
       "formerOwner": "event.get('oldOwner.name') ?? null",
       "captor": "event.get('newOwner.name') ?? null",
-      "gained": "event.newOwner.self",
+      "place": "event.get('cityName') ?? event.get('city.name') ?? null",
+      "gained": "event.get('newOwner.self') === true",
       "capital": "event.get('isCapital') ?? null",
-      "conquest": "event.get('isConquest') ?? null"
+      "conquest": "event.get('isConquest') ?? null",
+      "works": "event.get('capturedGreatWorks') ?? null"
     },
     "tier": "!gained || capital ? 'crisis' : 'major'",
     "adjust": "!gained && capital ? 5 : 0",
@@ -63,7 +64,7 @@
       "city.get('before.isPuppet')",
       "!city.isPuppet && city.isOccupied"
     ],
-    "tier": "notable",
+    "tier": "major",
     "adjust": "city.stake.place",
     "tags": ["cities", "domestic"]
   },
