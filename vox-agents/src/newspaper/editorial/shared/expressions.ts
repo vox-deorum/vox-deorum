@@ -1,7 +1,7 @@
 /** Compile editorial expressions once and evaluate each check in a fresh QuickJS sandbox. */
 import { readFile } from 'node:fs/promises';
 import { parse } from 'acorn';
-import { Intrinsics, QuickJS, type QuickJSOptions } from 'quickjs-wasi';
+import { Intrinsics, QuickJS, type JSValueHandle, type QuickJSOptions } from 'quickjs-wasi';
 import { errorMessage } from '../../../utils/errors.js';
 import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
 import type { ChoiceExpressionError } from '../../contracts/publication.js';
@@ -371,9 +371,15 @@ async function evaluateRemaining(
     using payload = vm.newString(input);
     vm.setProp(batch, 'input', payload);
   }
+  let piece: JSValueHandle | undefined;
   if (facts) {
     // Only the dispatcher can read these indexed pieces. Authored rules see the fact views.
-    using readFact = vm.newFunction('readFactPiece', address => vm.newString(facts.pieces[address.toNumber()]));
+    using readFact = vm.newFunction('readFactPiece', address => {
+      // QuickJS duplicates the return value after this callback exits.
+      piece?.dispose();
+      piece = undefined;
+      return piece = vm.newString(facts.pieces[address.toNumber()]);
+    });
     using index = vm.newString(facts.index);
     vm.setProp(batch, 'factIndex', index);
     vm.setProp(batch, 'readFact', readFact);
@@ -388,7 +394,11 @@ async function evaluateRemaining(
   vm.setProp(batch, 'results', results);
   vm.setProp(vm.global, 'editorialBatch', batch);
   try {
-    vm.evalBytecode(bytecode).dispose();
+    try {
+      vm.evalBytecode(bytecode).dispose();
+    } finally {
+      piece?.dispose();
+    }
   } catch (error) {
     if (!interrupted || !started) throw error;
     const completed = vm.dump(results) as RawResult[];

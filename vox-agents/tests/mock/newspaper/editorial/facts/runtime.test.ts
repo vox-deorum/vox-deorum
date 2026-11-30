@@ -60,10 +60,10 @@ function evidence(cities: NewspaperSnapshot[], events: NewspaperEvent[] = []): N
 }
 
 /** Compile controlled rules in order, retaining the production QuickJS boundary. */
-function compile(sources: string[], shortcuts?: EditorialShortcutDefinitions) {
+function compile(sources: string[], shortcuts?: EditorialShortcutDefinitions, stakes?: EditorialShortcutDefinitions) {
   return compileEditorialExpressions(sources.map((source, index) => ({
     rule: 'fact-runtime', field: `when[${index}]`, source,
-  })), { shortcuts });
+  })), { shortcuts, stakes });
 }
 
 describe('newspaper fact runtime', () => {
@@ -240,6 +240,45 @@ describe('newspaper fact runtime', () => {
   });
 
   describe('shortcuts', () => {
+    it('should expose stable, immutable shortcut and stake views with optional reads', async () => {
+      const home = city(1, 20, 11, { Population: 9 });
+      const runner = await compile([
+        `(() => {
+          const view = city.is;
+          const { knows, get } = view;
+          return view === city.is && knows("healthy") && get("healthy") === true && city.get("is.healthy") === true;
+        })()`,
+        'city.is.get("unreadable") === undefined && city.is.get("unlisted") === undefined',
+        'city.stake === city.stake && city.stake.priority + city.stake.get("priority")',
+        'city.stake.invalid',
+        `(() => {
+          const view = city.is;
+          return Object.isFrozen(view) && Object.getPrototypeOf(view) === null &&
+            Object.keys(view).length === 0 && !Reflect.set(view, "private", true) &&
+            Reflect.ownKeys(view).join(",") === "healthy,unreadable,knows,get,toJSON" &&
+            "unreadable" in view && !("unlisted" in view) &&
+            typeof readFactPiece === "undefined" && typeof editorialBatch === "undefined";
+        })()`,
+        `(() => {
+          const { get } = Object.getOwnPropertyDescriptor(city.is, "healthy");
+          return Object.isFrozen(get) && get() === true;
+        })()`,
+      ], { city: { healthy: 'city.population', unreadable: 'city.currentProduction' } },
+      { city: { priority: 'city.population - 1', invalid: '"high"' } });
+      const [[results]] = await runner.evaluate({
+        facts: buildNewspaperFacts(evidence([home])),
+        groups: [{ expressions: [0, 1, 2, 3, 4, 5], subjects: [{ city: reference('city', 1) }] }],
+      });
+      expect(results).toEqual([
+        { value: true, sources: [home.source] },
+        { value: true },
+        { value: 16, sources: [home.source] },
+        { error: expect.objectContaining({ field: 'when[3]' }) },
+        { value: true },
+        { value: true, sources: [home.source] },
+      ]);
+    });
+
     it('should bind each shortcut to its city, owner or list entry and cite the facts read', async () => {
       const home = city(1, 20, 11, { IsCapital: true });
       const away = city(2, 20, 12, { OwnerID: 1, X: 8 });
@@ -323,11 +362,30 @@ describe('newspaper fact runtime', () => {
       expect(narrow).toEqual(Array.from({ length: 2 }, () => ({ value: false, sources: [current.source] })));
     });
 
+    it('should keep event fields and shortcut identities when a rule reflects on an event', async () => {
+      const dated = event(21, 19);
+      const runner = await compile([`
+        (() => {
+          const view = events[0];
+          const { get } = Object.getOwnPropertyDescriptor(view, "type");
+          return view === event && view.is === event.is && view.is.expended &&
+            Object.isFrozen(view) && Object.keys(view).includes("turn") &&
+            Object.isFrozen(get) && get() === event.type &&
+            !Reflect.set(view, "type", "CityFounded") && !view.knows("f") && view.get("f") === undefined;
+        })()
+      `], { event: { expended: 'event.type === "GreatPersonExpended"' } });
+      const [[[result]]] = await runner.evaluate({
+        facts: buildNewspaperFacts(evidence([], [dated])),
+        groups: [{ expressions: [0], subjects: [{ event: reference('event', dated.source.id) }] }],
+      });
+      expect(result).toEqual({ value: true, sources: [dated.source] });
+    });
+
     it('should reject recursive shortcuts without stopping other expressions', async () => {
       const current = city(1, 20, 11);
       const runner = await compile(['city.is.first', 'city.is.healthy'], {
-        city: { first: 'city.is.second', second: 'city.is.first', healthy: 'city.population > 1' },
-      });
+        city: { first: 'city.stake.second', healthy: 'city.population > 1' },
+      }, { city: { second: 'city.is.first' } });
       const [[[recursion, healthy]]] = await runner.evaluate({
         facts: buildNewspaperFacts(evidence([current])),
         groups: [{ expressions: [0, 1], subjects: [{ city: reference('city', 1) }] }],

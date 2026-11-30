@@ -29,7 +29,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
   for (const [group, kind, name, evaluate] of factDefinitions) {
     const definitions = definitionsByKind[group];
     if (!definitions.has(kind)) definitions.set(kind, new Map());
-    definitions.get(kind).set(name, evaluate);
+    if (!internalFields.has(name)) definitions.get(kind).set(name, evaluate);
   }
   let hidden;
   let sources = new Map();
@@ -96,11 +96,6 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       hidden = previousHidden;
       sources = previousSources;
     }
-  }
-
-  // Probe a shortcut without poisoning the enclosing expression if its inputs are hidden.
-  function canReadShortcut(read) {
-    return tolerantRead(read) !== unread;
   }
 
   // Find the latest observation or gap at the requested date.
@@ -233,6 +228,26 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       return expose(field.value, path, date);
     }
 
+    // A reference is readable only if its target is visible at the requested date.
+    function readableField(field, date) {
+      return !!field && !field.hidden && (field.value?.$kind !== 'reference' || visibleTarget(field.value, date));
+    }
+
+    // Read a dotted public path without hiding the expression if any step is unreadable.
+    function optionalPath(view, dotted) {
+      if (typeof dotted !== 'string') return undefined;
+      const value = tolerantRead(() => {
+        let current = view;
+        for (const key of dotted.split('.')) {
+          if (current === null || typeof current !== 'object') return unread;
+          if (typeof current.knows !== 'function' && !has(current, key)) return unread;
+          current = current[key];
+        }
+        return typeof current === 'function' ? unread : current;
+      });
+      return value === unread ? undefined : value;
+    }
+
     // Hide unavailable fields from introspection and still fail a direct property read.
     function record(fields, path, date, methods = {}) {
       const object = Object.create(null);
@@ -246,25 +261,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       for (const key of Object.keys(methods))
         if (knownField(key, false)) Object.defineProperty(object, key, { get: Object.freeze(methods[key].get) });
       Object.defineProperty(object, 'knows', { value: Object.freeze(field => knownField(field, true)) });
-      // Read a dotted path such as 'owner.name', giving undefined instead of hiding the expression.
-      Object.defineProperty(object, 'get', {
-        value: Object.freeze(dotted => {
-          if (typeof dotted !== 'string') return undefined;
-          const value = tolerantRead(() => {
-            let current = proxy;
-            // A hidden or unknown fact field marks the read hidden, which tolerantRead turns into unread.
-            // Lists and plain values are stepped into only through their own keys, such as 'wonders.length'.
-            for (const key of dotted.split('.')) {
-              if (current === null || typeof current !== 'object') return unread;
-              if (typeof current.knows !== 'function' && !has(current, key)) return unread;
-              current = current[key];
-            }
-            // Helpers such as knows and get are not facts, so a path that ends on one reads as unknown.
-            return typeof current === 'function' ? unread : current;
-          });
-          return value === unread ? undefined : value;
-        }),
-      });
+      Object.defineProperty(object, 'get', { value: Object.freeze(dotted => optionalPath(proxy, dotted)) });
       // This also lets standard JSON serialization inspect only available public fields.
       if (!has(object, 'toJSON')) Object.defineProperty(object, 'toJSON', { value: undefined });
       Object.freeze(object);
@@ -282,7 +279,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         if (typeof key !== 'string' || internalFields.has(key)) return false;
         if (has(methods, key)) return methods[key].known(track);
         const field = has(fields, key) ? fields[key] : undefined;
-        if (!field || field.hidden || field.value?.$kind === 'reference' && !visibleTarget(field.value, date)) return false;
+        if (!readableField(field, date)) return false;
         if (track) cite(field.sources);
         return true;
       }
@@ -305,9 +302,9 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       const subjectStakes = definitionsByKind.stakes.get(kind);
       let shortcutsView, stakesView;
       if (subjectShortcuts)
-        method('is', undefined, () => shortcutsView ??= shortcutView(kind, date, result, subjectShortcuts, 'is'));
+        method('is', undefined, () => shortcutsView ??= shortcutView(kind, result, subjectShortcuts, 'is'));
       if (subjectStakes)
-        method('stake', undefined, () => stakesView ??= shortcutView(kind, date, result, subjectStakes, 'stake'));
+        method('stake', undefined, () => stakesView ??= shortcutView(kind, result, subjectStakes, 'stake'));
       if (kind === 'player') {
         method('rank', Object.freeze(field => rank(id, date, fields, current, field)));
         method('relation', Object.freeze(other => relation(id, date, fields, other)));
@@ -446,28 +443,161 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       }
     }
 
-    // Evaluate each named calculation against the actual dated subject and the catalogue constants.
-    function shortcutView(kind, date, subject, definitions, namespace) {
-      const path = kind + '.' + namespace;
-      const bindings = Object.freeze(Object.assign(Object.create(globals), { [kind]: subject }));
-      const methods = Object.create(null);
-      const active = new Set();
-      for (const [name, test] of definitions) {
-        const get = () => {
-          if (active.has(name)) throw new Error('Circular fact expression: ' + path + '.' + name);
-          active.add(name);
-          try {
-            const value = test(bindings);
-            if (namespace === 'is') return !!value;
-            if (!Number.isFinite(value)) throw new Error('Expected a finite number from ' + path + '.' + name + '.');
-            return value;
-          } finally {
-            active.delete(name);
-          }
-        };
-        methods[name] = { get, known: track => !track || canReadShortcut(get) };
+    let activeShortcut;
+    // Track only calls on the stack so each subject can read the same definition independently.
+    function readShortcut(state, name, test) {
+      for (let frame = activeShortcut; frame; frame = frame.previous)
+        if (frame.state === state && frame.name === name)
+          throw new Error('Circular fact expression: ' + state.kind + '.' + state.namespace + '.' + name);
+      const previous = activeShortcut;
+      activeShortcut = { state, name, previous };
+      try {
+        state.bindings ??= Object.freeze(Object.assign(Object.create(globals), { [state.kind]: state.subject }));
+        const value = test(state.bindings);
+        if (state.namespace === 'is') return !!value;
+        if (!Number.isFinite(value))
+          throw new Error('Expected a finite number from ' + state.kind + '.' + state.namespace + '.' + name + '.');
+        return value;
+      } finally {
+        activeShortcut = previous;
       }
-      return record(Object.create(null), path, date, methods);
+    }
+
+    // Bind public helpers only when read, including when a rule saves one to call later.
+    function viewHelper(state, key) {
+      if (key === 'get') return state.getPath ??= Object.freeze(dotted => optionalPath(state.proxy, dotted));
+      return state.knowsField ??= Object.freeze(name => state.known(name));
+    }
+
+    // Finish the target before forwarding reflective operations to it. Let QuickJS return
+    // the native descriptor, since its descriptor trap loses accessors.
+    const lazyReflection = Object.create(null);
+    for (const operation of ['ownKeys', 'getOwnPropertyDescriptor', 'isExtensible', 'preventExtensions',
+      'defineProperty', 'deleteProperty', 'set', 'setPrototypeOf', 'has']) {
+      Object.defineProperty(lazyReflection, operation, {
+        // An undefined trap delegates the operation to the target.
+        get() {
+          if (Object.isExtensible(this.object)) {
+            this.populate();
+            for (const key of ['knows', 'get'])
+              Object.defineProperty(this.object, key, { value: viewHelper(this, key) });
+            if (!has(this.object, 'toJSON')) Object.defineProperty(this.object, 'toJSON', { value: undefined });
+            Object.freeze(this.object);
+          }
+        },
+      });
+    }
+
+    // Direct reads share the definition table. Only reflection needs own property descriptors.
+    const shortcutHandler = {
+      __proto__: lazyReflection,
+      // Resolve a shortcut without building getters for any of its neighbors.
+      get(object, key) {
+        const test = this.definitions.get(key);
+        if (test) return readShortcut(this, key, test);
+        if (key === 'knows' || key === 'get') return viewHelper(this, key);
+        if (key === 'toJSON' || typeof key === 'symbol') return undefined;
+        return missing(this.kind + '.' + this.namespace + '.' + key);
+      },
+      // Existence checks do not evaluate definitions or cite facts.
+      has(object, key) {
+        return this.definitions.has(key) || key === 'knows' || key === 'get' || key === 'toJSON';
+      },
+      // Probe a shortcut without poisoning the enclosing expression if its inputs are hidden.
+      known(name) {
+        const test = this.definitions.get(name);
+        return test !== undefined && tolerantRead(() => readShortcut(this, name, test)) !== unread;
+      },
+      // Keep reflected getters bound to the same subject even when called on their own.
+      populate() {
+        for (const [name, test] of this.definitions) {
+          // A failed earlier attempt, such as running out of memory, may have defined some keys.
+          if (has(this.object, name)) continue;
+          Object.defineProperty(this.object, name, { get: Object.freeze(() => readShortcut(this, name, test)) });
+        }
+      },
+    };
+
+    // Keep each namespace's identity while sharing the proxy traps across all subjects in this window.
+    function shortcutView(kind, subject, definitions, namespace) {
+      const state = { __proto__: shortcutHandler, kind, subject, definitions, namespace, object: Object.create(null) };
+      return state.proxy = new Proxy(state.object, state);
+    }
+
+    // Only dated subjects use this path. Scans can visit thousands of rows for a few fields.
+    const datedHandler = {
+      __proto__: lazyReflection,
+      // Read fields on demand without building a getter for every field of every scanned row.
+      get(object, key, receiver) {
+        if (typeof key === 'symbol' || has(object, key)) return Reflect.get(object, key, receiver);
+        if (key === 'knows' || key === 'get') return viewHelper(this, key);
+        const definitions = this.definitions(key);
+        if (definitions) return this.namespace(key, definitions);
+        const field = this.field(key);
+        if (readableField(field, model.turn)) return read(field, this.kind + '.' + key, model.turn);
+        if (key === 'toJSON') return undefined;
+        cite(field?.sources);
+        return missing(this.kind + '.' + key);
+      },
+      // Check the public field without reading its value and cite a positive result.
+      known(key) {
+        if (typeof key !== 'string') return false;
+        if (this.definitions(key)) return true;
+        const field = this.field(key);
+        if (!readableField(field, model.turn)) return false;
+        cite(field.sources);
+        return true;
+      },
+      // Keep transport fields and private metadata out of the public view.
+      field(key) {
+        if (internalFields.has(key)) return undefined;
+        const fields = this.rowFields();
+        return has(fields, key) ? fields[key] : undefined;
+      },
+      // Decode the row once per view, so a rescan within the expression does not decode it again.
+      rowFields() {
+        return this.fields ??= this.item.fields;
+      },
+      // Look up shared definitions without touching the row.
+      definitions(key) {
+        if (key === 'is') return definitionsByKind.shortcuts.get(this.kind);
+        if (key === 'stake') return definitionsByKind.stakes.get(this.kind);
+      },
+      // Reuse the namespace view on repeated reads.
+      namespace(key, definitions) {
+        return this[key] ??= shortcutView(this.kind, this.proxy, definitions, key);
+      },
+      // Expose the same keys and bound getters as a regular record when reflected on.
+      populate() {
+        const fields = this.rowFields();
+        for (const key of Object.keys(fields)) {
+          if (internalFields.has(key) || key === 'knows' || key === 'get' || this.definitions(key)) continue;
+          if (has(this.object, key)) continue;
+          const field = fields[key];
+          if (!readableField(field, model.turn)) continue;
+          Object.defineProperty(this.object, key, {
+            enumerable: true, get: Object.freeze(() => read(field, this.kind + '.' + key, model.turn)),
+          });
+        }
+        for (const key of ['is', 'stake']) {
+          const definitions = this.definitions(key);
+          if (definitions && !has(this.object, key)) Object.defineProperty(this.object, key, {
+            get: Object.freeze(() => this.namespace(key, definitions)),
+          });
+        }
+      },
+    };
+
+    // Reuse each dated subject within the expression. Its row is decoded once, on first read.
+    function datedSubject(kind, item) {
+      const key = kind + '/' + item.id + '/' + model.turn;
+      const cached = expressionSubjects.get(key);
+      if (cached) return cached;
+      const state = { __proto__: datedHandler, kind, item, object: Object.create(null) };
+      const proxy = state.proxy = new Proxy(state.object, state);
+      expressionSubjects.set(key, proxy);
+      subjectInfo.set(proxy, { kind, id: item.id, date: model.turn });
+      return proxy;
     }
 
     // A reference follows the queried snapshot's turn unless it specifies a date.
@@ -476,7 +606,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         const item = datedFacts[ref.kind].get(ref.id);
         if (!item) return missing(path);
         cite(item.sources);
-        return subjectView(ref.kind, ref.id, model.turn, item.fields, true, undefined);
+        return datedSubject(ref.kind, item);
       }
       const turn = ref.turn ?? date;
       const current = ref.turn === undefined && turn === model.turn;

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { QuickJS } from 'quickjs-wasi';
+import { describe, expect, it, vi } from 'vitest';
 import type { NewspaperSourceReference } from '../../../../../../mcp-server/dist/newspaper/evidence.js';
 import type { NewspaperFactModel } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { fact, reference, windowFacts, type FactObject } from '../../../../../src/newspaper/editorial/facts/model.js';
@@ -104,6 +105,33 @@ describe('newspaper fact transport', () => {
       const facts = { ...model(), game: { nested: fact({ extended }) } };
 
       expect(() => packNewspaperFacts(facts)).toThrow(TypeError);
+    });
+
+    it('should read batches whose fact pieces together exceed the guest memory limit', async () => {
+      const base = model();
+      // The wire escapes each character, so the encoded pieces outweigh the decoded values.
+      const payload = 'é'.repeat(4 * 1024);
+      // Each expression fetches one piece. Only the decoder's bounded cache needs to stay live.
+      const events = Array.from({ length: 1024 }, (_, id) => ({
+        id, turn: base.turn, fields: { payload: fact(id + payload) }, sources: [],
+      }));
+      const facts = { ...base, events, subjects: { ...base.subjects, event: events.map(({ id }) => id) } };
+      const runner = await compileEditorialExpressions([{
+        rule: 'wire', field: 'values.fact', source: 'event.payload === id + payload',
+      }]);
+      const create = QuickJS.create.bind(QuickJS);
+      // Leave room for the decoded cache but not a retained copy of every encoded piece.
+      const limited = vi.spyOn(QuickJS, 'create').mockImplementation(options =>
+        create({ ...options, memoryLimit: 12 * 1024 * 1024 }));
+      try {
+        const [results] = await runner.evaluate({
+          facts, globals: { payload },
+          groups: [{ subjects: events.map(({ id }) => ({ event: reference('event', id), id })), expressions: [0] }],
+        });
+        expect(results).toEqual(events.map(() => [{ value: true }]));
+      } finally {
+        limited.mockRestore();
+      }
     });
 
     it('should attribute a defensive pact to the recorded agreement that started it', async () => {
