@@ -380,6 +380,43 @@ function evidenceShares(evidence: EvidenceTable): Array<number | null> | undefin
   return observations >= 2 ? shares : undefined;
 }
 
+/** Plot each percentage independently in table order, leaving an open ring for missing values. */
+function renderEvidenceDots(shares: readonly (number | null)[]): SVGSVGElement {
+  const namespace = "http://www.w3.org/2000/svg";
+  const plot = document.createElementNS(namespace, "svg");
+  plot.classList.add("vd-evidence-plot");
+  plot.setAttribute("viewBox", "0 0 200 96");
+  plot.setAttribute("aria-hidden", "true");
+  plot.setAttribute("focusable", "false");
+  const top = 8;
+  const baseline = 84;
+  const midpoint = (top + baseline) / 2;
+
+  /** Add one ruled stroke to the plot. */
+  function stroke(role: string, pathData: string): void {
+    const path = document.createElementNS(namespace, "path");
+    path.classList.add(`vd-plot-${role}`);
+    path.setAttribute("d", pathData);
+    plot.append(path);
+  }
+
+  stroke("guide", `M6 ${midpoint}Q103 ${midpoint - 1.5} 194 ${midpoint}`);
+  stroke("axis", `M5 ${baseline}C60 ${baseline + 1.2} 130 ${baseline - 1} 195 ${baseline + .4}`);
+  for (const [index, share] of shares.entries()) {
+    const x = 16 + index * 168 / (shares.length - 1);
+    const y = share === null ? baseline : baseline - share * (baseline - top) / 100;
+    if (share === null) stroke("gap-stem", `M${x} ${baseline - 7}V${top + 4}`);
+    else if (share > 0) stroke("stem", `M${x} ${baseline}V${y}`);
+    const dot = document.createElementNS(namespace, "circle");
+    dot.classList.add(share === null ? "vd-plot-gap" : "vd-plot-dot");
+    dot.setAttribute("cx", String(x));
+    dot.setAttribute("cy", String(y));
+    dot.setAttribute("r", share === null ? "4.6" : "4.8");
+    plot.append(dot);
+  }
+  return plot;
+}
+
 /** Render an evidence table with optional marks when the values share a percentage scale. */
 export function renderEvidence(
   evidence: EvidenceTable, figure: HTMLElement | null = null, marks?: DesignRendering["evidenceMarks"],
@@ -425,7 +462,7 @@ export function renderEvidence(
         }
         reading.append(track, createElement("span", undefined, value));
         cell.append(reading);
-      } else if (share != null) {
+      } else if (marks === "crates" && share != null) {
         const reading = createElement("span", "vd-evidence-reading");
         const symbols = createElement("span", "vd-evidence-symbols");
         symbols.setAttribute("aria-hidden", "true");
@@ -450,6 +487,8 @@ export function renderEvidence(
     aside.append(createElement("p", "vd-evidence-key",
       "Each crate represents 10 percentage points. A partial crate shows the remainder."));
   }
+  // Keep the table alone when the gutter cannot show distinct dots for every row.
+  if (shares && marks === "dots" && shares.length <= 16) aside.append(renderEvidenceDots(shares));
   if (evidence.footnote) {
     aside.append(createElement("p", "vd-evidence-note", evidence.footnote));
   }

@@ -26,7 +26,7 @@
         }
       ]
     },
-    "rendering": { "mastheadDate": "register" },
+    "rendering": { "mastheadDate": "register", "evidenceMarks": "dots" },
     "presentation": {
       "schemaVersion": 1,
       "rendererFamily": "folio",

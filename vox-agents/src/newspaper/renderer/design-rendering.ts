@@ -30,8 +30,8 @@ export const designRenderingSchema = z
     briefHeadingCell: z.literal(true).optional(),
     /** Show an analysis lead's evidence before its account. */
     evidenceFirst: z.literal(true).optional(),
-    /** Print comparable percentages as repeated units or scaled bars. */
-    evidenceMarks: z.enum(["crates", "bars"]).optional(),
+    /** Print comparable percentages as repeated units, scaled bars, or a dot plot. */
+    evidenceMarks: z.enum(["crates", "bars", "dots"]).optional(),
     /** Give a lead story the cover image treatment. */
     leadCover: z.enum(["image-first", "side-panel"]).optional(),
     /** Print a cutoff or edition, optionally alongside a numbered contents box. */
