@@ -63,7 +63,7 @@ Return a JSON object with a `variants` array. Include every variant from the req
 - `headline`: the headline, using only listed placeholders.
 - `subheadline`: a subheadline if needed, otherwise `null`.
 - `byline`: a byline if needed, otherwise `null`.
-- `body`: one or more paragraphs, one entry per paragraph with no blank lines inside an entry, using only listed placeholders. A short single-focus brief can use one paragraph.
+- `body`: normally one entry holding the whole piece as a single paragraph, using only listed placeholders. Use separate entries only for ledger lines or a real change of scene, with no blank lines inside an entry.
 
 Example shape:
 

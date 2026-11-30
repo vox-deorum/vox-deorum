@@ -17,7 +17,7 @@
   },
   {
     "id": "gazette",
-    "guidance": "A printed broadsheet of the Renaissance and Industrial eras. Write with courtesy and a little ornament, in long balanced sentences, and report at second hand as the news reached the printer: 'we are informed', 'letters from the north relate'. 'We are credibly informed that a party of settlers has lately quitted Thebes for the northern country.'"
+    "guidance": "A printed broadsheet of the Renaissance and Industrial eras. Write with courtesy and a little ornament, in long balanced sentences. Use the second-hand opening, e.g., 'we are informed', when the news come from foreign or second-hand sources; a notice from our own town or its authorities states the news directly."
   },
   {
     "id": "pamphlet",
@@ -29,7 +29,7 @@
   },
   {
     "id": "tabloid",
-    "guidance": "The popular paper, from the Industrial era to the Information era. Find the person in the news and tell it through them, in short words and short sentences. Give it a headline that shouts and a last line that lands. 'Half of Baker Street packed its carts on Tuesday. Thebes will miss its bread.'"
+    "guidance": "The popular paper, from the Industrial era to the Information era. Find the person in the news and tell it through them, in short words and short sentences. Give it a headline the street would shout or ask, naming who is coming or what is lost, and a last line that lands. 'Half of Baker Street packed its carts on Tuesday. Thebes will miss its bread.'"
   },
   {
     "id": "broadcast",

@@ -8,40 +8,59 @@ Use only the [placeholders listed for your task](editorial.md#placeholders-and-f
 
 A placeholder prints its own unit, so write it alone: `on {{observedTurn}}`, not `on turn {{observedTurn}}`. `{{turn}}` is the current turn, `{{turnsLeft}}` prints `3 turns`, and `{{distance}}` prints `4 tiles`. Add a noun to a plain count with `{{count|regiment|regiments}}`.
 
-## Shape each body into paragraphs
+## Keep the body to one short paragraph
 
-Use one `body` entry per paragraph. Keep a short brief with one focus together. Start a new paragraph when a change of scene, time, speaker, or focus makes the story easier to follow.
+Write the piece as a single `body` entry. The genre sets the length, and most pieces run two to four sentences. Use separate entries only for the lines of a ledger, or for a longer piece that moves to a new scene or speaker.
 
-Cover these jobs in whatever paragraphs fit:
+Cover these jobs in order:
 
-1. **Report the news.** Say what happened and name who or what it happened to. Put the main facts first. A crier can call the city by name. A pamphlet can open with “At last!”
-2. **Add a useful detail.** Explain what changed or show how people react. A scene or a quote can carry this if it tells readers something they need to know.
-3. **Say what it means.** Follow with a consequence, judgment, request, or joke. Help readers see why happiness, defense, or a potential cultural victory matters, without prescribing a choice. Let the genre set the tone.
+1. **Report the news.** Open with who did what to whom, in the active voice: “{{terms.civilization}} has founded {{city}}.” A crier can call the city by name first. A pamphlet can open with “At last!” An anecdote can open on its person and give the news in the next sentence.
+2. **Add one useful detail.** Give a fact from the record, or one small scene of people responding: clerks filing the repeal, a boy touching the new wall.
+3. **End on something only this story could say.** Close with the next step, a named party's reaction, a request, or a dry joke that follows from the news: “Tomorrow, copies of the decision will go out to every capital.” Help readers see why happiness, defense, or a potential cultural victory matters, without prescribing a choice. If the only line left sums up the piece or draws a moral, stop one sentence earlier.
+
+## Write the headline
+
+Give the headline a subject and an active verb, and name the actor: “{{city}} falls to {{captor}}” tells more than “Change of control at {{city}}”. Choose a plain statement before a clever one. Add a subheadline only when it adds a fact.
+
+| Piece | Headline | Example |
+| --- | --- | --- |
+| Report, in any voice | States the event. | {{civilization}} prepares offensive actions |
+| Press analysis or editorial | Names the tension, and a subheadline carries the fact. | The Shame of Peacetime Hunger, over “{{city}} starves while the country is at peace” |
+| Tabloid | Prints in capitals what the street would shout or ask. | {{winner}} AT OUR DOORSTEP! or WHERE IS THE LIFE? |
+| Crier or pamphlet | Can open with the call. | Hear it! Our trade roads are open |
+| Notice | Names who it is for or what it concerns. | Notice to the residents of {{city}} |
 
 ## Use everyday words and simple grammar structures
 
 Put the subject and verb close together: “Merchants brought grain from Memphis to Thebes.” Read the piece aloud. If you have to stop to work out who did what, rewrite the sentence. State what the facts show in plain words.
 
+- Join two short sentences that carry one thought: “She says the new prayers feel right: the old gods are gone.” A crier keeps the short calls.
+- Make the point directly. Write “The capture gives us a vital strategic pivot” without first building up through “more than just territory”.
+- Prefer a measured claim. “We should not ignore it” reads truer than “we cannot afford to ignore it”.
+- Report what is known. Leave out what nobody said and what did not happen, unless the absence is the news, as with a gift sent “with no terms attached”.
+
 ## Use concrete names when available
 
 At first mention, name the city, civilization, leader, or religion if it is available. Write “peace with Rome” or “Roman scholars.” Keep official names such as World Congress.
 
-When available, use [civic terms](editorial.md#civic-vocabulary) for government, people, and titles. Use the people term as a plural and the form of address as a complete phrase.
+- When a placeholder names the actor, the origin, or the destination, use it: “{{proposer}} brought {{proposal}} before the Congress.”
+- When available, use [civic terms](editorial.md#civic-vocabulary) for government, people, and titles, in place of generic words such as “the central government”, “citizens”, or “royal”. Use the people term as a plural and the form of address as a complete phrase.
+- Say whose side a thing is on: “our ally city-state”, “{{terms.civilizationAdjective}} occupying forces”.
 
 ## Write from inside the world
 
 Write in the variant's [voice, stance, and genre](editorial.md#variant-styles). They set how the piece sounds, what position it takes, and what job it does.
 
 - Give the story a perspective. A military zone analysis can come from the general staff; a completed building can be announced by the local mayor.
-- Use the player's record for game facts. You may invent a scene or quote to show how people react: a crowd can wave flags when a country gains its freedom, a resident can curse the government when things go wrong. A quote is optional; add one only when it helps.
-- Protect the factual substance. Do not invent events, causes, or mechanics that the facts do not support. If no border toll is mentioned, do not add one.
+- Use the player's record for game facts. You may invent people reacting to the news: a crowd can wave flags when a country gains its freedom, a resident can curse the government when things go wrong. A quote is optional; add one only when it helps.
 
 ## Use relevant numbers in the game world
 
-Choose wording readers can picture, and turn a figure into words when a raw unit would break the scene.
+Choose wording readers can picture, and turn a figure or a game term into words when it would break the scene.
 
 - “We lead by 3 technologies” works because readers understand what the count measures.
 - Write “The city is badly damaged” in place of “The city has 100/300 HP.” Hit points have no place in the world.
+- A puppet city is “semi-autonomous”, and a front posture is printed through its placeholder.
 - Use `regiment` for military units and `team` for civilian units.
 
 ## Examples
@@ -86,9 +105,24 @@ High unrest:
 
 > We placed last out of {{count}} in the world's cultural standings. Everyone else has to look over their shoulder. Nobody can overtake us now!
 
+### What the editor changes
+
+Each row is a draft the editor corrected before settling it.
+
+| Draft | Settled | Why |
+| --- | --- | --- |
+| The founding of {{city}} has been officially recorded. | {{terms.civilization}} has founded {{city}}. | The actor comes first, in the active voice. |
+| Tactical shift by {{civilization}} | {{civilization}} prepares offensive actions | A headline needs a subject and a verb. |
+| ...and open the way for more efficient expansion. The sacrifice of one city ensures the resilience of the entire realm. | ...and open the way for more efficient expansion. | The last line drew a moral any story could carry. |
+| Copies of the decision will carry the outcome beyond the chamber. | Tomorrow, copies of the decision will go out to every capital. | A concrete next step closes the piece. |
+| The agreement was finalized after several rounds of diplomatic talks. | (removed) | The record does not say how the pact came about. |
+| Local officials are now reporting directly to the central government. | Local officials are now reporting to the {{owner.civic.government}}. | A civic term replaces the generic noun. |
+
 ## Before it goes to print
 
-- Does the first sentence tell readers what happened?
+- Does the headline have a subject and a verb?
+- Does the first sentence tell readers what happened and who did it?
+- Is the body one paragraph, unless it is a ledger?
 - Did you use concrete names and pick civic terms where they fit?
 - Do the facts and numbers support the claims?
-- Does the ending follow from the news and fit the genre?
+- Does the ending follow from the news and fit the genre, and would it be out of place in any other story?
