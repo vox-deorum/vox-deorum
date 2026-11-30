@@ -1,87 +1,48 @@
 # Newspaper designs
 
-A design supplies an issue's layout, type, colors, and ornaments. Its `label` describes the format in the browser menus, such as **Steam-Press Broadsheet**. Its `title` is the fallback printed masthead, such as *The Morning Ledger*. The design ID is the label in kebab case, such as `steam-press-broadsheet`. Labels name the format without real-world proper names; titles can carry real-world flavor, but never a modern brand or newspaper name. [Masthead rules](editorial.md#masthead-rules) can change the printed title. The [renderer](renderer.md) uses the saved presentation for browser reading and game export.
+A design supplies the layout, type, colors, and ornaments for the reader and game export. Its `label` names the format, such as **Steam-Press Broadsheet**, and its ID is the label in kebab case: `steam-press-broadsheet`. Its `title` is the fallback masthead, such as *The Morning Ledger*. Leave real-world proper names out of labels and modern brands and actual newspaper names out of mastheads. [Masthead rules](editorial.md#masthead-rules) can supply another title.
 
-## Add or change a design
+## Study a design
 
-1. Add or edit a JSON entry in `vox-agents/newspaper/designs/`. Give it a format `label`, a printable `title`, the renderer family, layouts, and page labels. Add a `rendering` block when the design needs markup that its family's plain layout does not produce; see [Rendering options](#rendering-options). Keep the design ID stable for overlays and archived issues. Set `when` and `weight` for the era and civilization where it fits. To target a civilization group from `constants.json`, use its shortcut, such as `self.is.westAsian`.
-2. Reuse a family where possible. Put shared layout CSS under `vox-agents/newspaper/src/reader/families/` and scope it by `data-design`. Scope CSS for one publication design by `data-publication-design` and import it after its family in `reader.css`. A new family also needs a presentation schema entry, layout defaults, and vote icons under `newspaper/public/assets/families/`.
-3. Register any [artwork](#design-assets) and capture the updated front page from source with the command below. Open the image and inspect the design. Use a [replay PNG](replay.md#generate-examples-from-the-command-line) if you need to see a recorded issue.
+1. **Find three useful references.** Give GPT-6-Luna the design ID and current front page. Ask it to find and download real examples beside the baseline and verify that each image opens. Pick examples that show different things: the whole object, a detail of its material or lettering, and a use of color, ornament, or controls. Record links, credits, reuse terms, and the cues to borrow.
+2. **Ask Claude Code Opus for the first study.** Give it the baseline, reference images, sample issue, and one output path. Opus draws the first SVGs and composes the page in a single offline HTML file with its fonts and art embedded. Keep the sample copy, evidence, links, and controls so each study can be compared with the baseline.
+3. **Review a fresh rendering and share the HTML.** Look at ordinary, breaking, and analysis editions at 1200 and 360 pixels. Use a text-only issue to see what the frame contributes. Look at a long page for seams and repeated motifs. Share the HTML with links to the historical references. After feedback, send only the requested SVG revisions to GPT-6.2 Astra; Opus revises the composition and integrates the art.
+4. **Port after approval.** Use GPT-6.2 Sol for independent production changes. Compare fresh reader screenshots with the approved HTML at both widths, checking the same artwork, framing, and text placement. Keep one writer for shared files. For a batch, give each design its own folder so the work can run in parallel.
+
+Keep [Design decisions](#design-decisions) to the current direction and its sources. Put lessons that apply across designs in the guidelines. Keep working files and iteration history out of the guide.
 
 ### Capture design screenshots
 
-During design, review a fresh rendering. Generate a screenshot from source for an edited template, or open the standalone HTML study in a browser. Save builds, automated tests, and programmatic fixes for later.
-
-```sh
-npm run newspaper:screenshots -w vox-agents
-```
-
-The command uses installed Edge or Chrome to capture each stock layout's sample front page from source. It shows vote icons in the game's control positions. The default width is 1000 pixels, and the command reports where it wrote the images.
-
-To capture the Steam-Press Broadsheet at phone width:
+Review a fresh screenshot during design. Save builds, automated tests, and programmatic fixes for implementation. Capture a stock layout from source with installed Edge or Chrome:
 
 ```sh
 npm run newspaper:screenshots -w vox-agents -- --design steam-press-broadsheet --layout broadsheet --width 360
 ```
 
-For a layout review, capture at 360, 1000, and 1200 pixels in separate folders. Check how the briefs pair and whether the titles and body text have enough room. For a textured design, also capture a tall page, because a short screenshot can hide a hard tile seam.
-
-### Redesign an existing template
-
-1. **Pair the baseline with real examples.** Give GPT-6-Luna the design ID, the ordinary edition screenshot, and the source under [Families and designs](#families-and-designs). Ask it to download authentic examples beside the screenshot and verify that each image opens. Find three references with distinct cues, such as a close view of the material, the way an intact example groups entries, and the way it uses color or controls. Record each source URL, credit, license, and what to look for.
-2. **Ask Claude Code Opus for each study and revision.** Give it the baseline, the reference images, and one output path. Ask it to compare the original lettering, page structure, and surface. Use GPT-6.2 Astra by default for new SVG ornaments, icons, and paper textures. Give Opus those assets to compose into one offline HTML file with the fonts and artwork embedded. Keep the ordinary edition's copy and controls for comparison. Pair whole stories in reading order on wide paper and stack them at 360 px. Include an icon swatch when the format uses a set of marks, such as headline symbols or account avatars. See the [example study brief](#example-study-brief).
-3. **Open the study at wide and narrow widths.** Check whether the format comes through, the first story starts near the top, and the text and controls read clearly. Check a text-only issue even if the study includes sample engravings or illustrations. Share the HTML for feedback before changing the template. Whenever you share a study or an updated design, include direct links to its references.
-4. **Port the approved study and compare the screenshots.** Use GPT-6.2 Sol for ports that can be implemented in parallel. Reuse the reader's structure and controls where possible. Capture ordinary, breaking, and analysis at 1200 px for game width and 360 px for narrow reading. If the shared sample stories pull the design out of period, also look at an issue with period copy and a civilization masthead.
-5. **Record the direction and why it works.** Add sources, decisions, and proposed changes to [Design decisions](#design-decisions). Put lessons that apply across templates in [Design guidelines](#design-guidelines). Leave local studies, screenshots, and generated files out of the guide.
-
-For a parallel batch, give each study its own template and screenshot folder. Run the Luna searches in parallel and start each Opus study when its references and SVG artwork are ready. Give each port its own design files, and keep one writer for the shared renderer.
-
-### Example study brief
-
-This brief, adapted from the one that produced the adopted Winged-Sun Papyrus study, asks Opus for a second study. Fill in the placeholders. For a first study, leave out the earlier study input. Give a smaller copy of any large reference image.
-
-```text
-Work in <repository> on one independent design sketch for Vox Deorum's Winged-Sun Papyrus newspaper. Read only these inputs:
-- <folder>/<first-study>.html (first HTML demo, including its four sample stories)
-- <folder>/<baseline>.png (current production baseline)
-- <folder>/<reference>.jpg (The Met's facsimile of Nakht's offering chapel)
-Write only <folder>/<new-study>.html. Use the painted horizontal registers, lotus bands, and limited pigment (teal, terracotta, ochre) as starting points. Choose your own composition and draw original SVG where it helps. Make the surface, marks, and lettering feel like the historical artifact. Keep the upper margin minimal, the masthead short, and body text conspicuous against quiet texture. Use the same four articles and the labels The Register and Trade. Arrange the four stories in two pairs over 760 px and stack them in order at 360 px. Keep one continuous text column per story, recognizable navigation, links, and sample votes. Output one self-contained offline HTML with no external dependencies. Give each function a brief purpose comment. Write plain language without em dashes. Codex will verify the result in a browser.
-Stay within the assigned paths and task. Preserve unrelated edits. Do not change Git state, delegate further, or access secrets. Report blocked actions and uncertainty instead of attempting workarounds. Return the affected paths and evidence for each acceptance criterion.
-```
+Without filters, the command captures the stock sample fronts. The default width is 1000 pixels and the command reports its output folder. It shows vote icons in the game's control positions. For a recorded issue, use a [replay PNG](replay.md#generate-examples-from-the-command-line).
 
 ## Design guidelines
 
-**Space and legibility.** Minimize the blank space above the masthead and keep the masthead short so the stories start sooner. Keep header text that helps identify or navigate the issue. Drop generic descriptions and repeated issue labels. Let ornament do double duty as a border or a divider. Give the copy strong contrast, including when the source sets pale lettering in a dark ink field. Soften any watermark or texture that competes with it. Check narrow widths before shrinking body text to save space.
+- **Start with the whole artifact.** Match how the source allocates space and color before borrowing motifs. Compare the silhouette, writing field, proportions, and placement of the strongest marks at reading size. Let the material shape the navigation and divisions. Simple rules, spacing, printed labels, or incisions often fit better than a row of boxed controls. Keep distinct traditions separate and identify restored or reconstructed color.
+- **Give the material visible structure.** Make wear follow the object: a fold interrupts dye, a change in pressure breaks a print, and the edges take more abrasion. Place a visible fold in a real gutter or beyond the writing field, and check its position after the columns stack. Use broad tonal changes as well as small detail. Carry the same quiet surface behind all the copy, including on long pages. For an old display, study the bezel, reflections, and light on the glass while the screen is on.
+- **Use a few distinctive ornaments.** Put them where they render even when stories have no art: in the title, section marks, a side, or the foot. Follow the source's subjects, silhouettes, and grouping. When the source builds ornament from painted figures, use figures. Vary their size, spacing, and placement as the source does, rather than mirroring one strip or repeating a frame around every report. Keep a defining ornament when trimming the header.
+- **Give the type the character of the artifact.** Compare a few licensed faces in the actual masthead, headlines, and body. Look for the source's stroke angle, weight, and letter shapes. If the source uses a different script, find Latin lettering that shares those qualities, such as brush-shaped strokes for a Japanese letter or rounded broad-pen forms for a manuscript. Put the most distinctive forms in short display text and keep body text easy to read. Embed the faces in the study and check wrapping and word spacing at reading size. Give genuine local lettering a job, such as naming a publisher or marking a supplement, with a gloss where useful.
+- **Keep the stories close to the top.** Use a short masthead and minimal top margin. On wide paper, arrange the ordinary front as two pairs of whole reports, read across the top pair first, then across the next. Stack them in the same order on narrow paper. Give a breaking or analysis lead the full row above paired briefs. Keep one continuous text column per story and scale title type before reducing body size. See the [families table](#families-and-designs) for formats that use a different reading order.
+- **Keep controls and evidence clear.** Make tabs and votes look like part of the artifact and leave room to use them. Underline links in body or border ink; reserve red for printed accents. Use headline symbols only if the source supports them. Draw a distinct SVG per category, label each mark for accessibility, and review mixed and untagged stories at reading size. Print the issue date once where it fits; distinguish a story's observation turn from an issue turn used in its place. Skip generic taglines, standalone Sources blocks, and repeated credits. Put attribution and caveats with the evidence. For pictorial counts, keep each unit the same size and give a key, exact values, and explicit labels for missing observations.
 
-**Article evidence.** Leave out standalone Sources blocks and repeated editor credits. Put attribution and caveats in the story where readers need them. Use a table or caption when it makes figures and missing observations easier to read. Keep source records in the editorial audit.
+## Add or change a design
 
-**Dates.** Give the issue date a clear place in the imprint when the original does. Use the date the issue actually carries, such as its cutoff turn. In a story dateline, distinguish the observation turn from the issue turn if the latter fills an empty field.
-
-**Story grid.** Keep ordinary newspaper fronts in two columns and two rows of whole reports on wide paper. Read across the top pair before the next pair. On narrow paper, stack the same reports in order. Borrow typography, rules, and ornament from multi-column originals while keeping that grid. A breaking or analysis lead can span both columns; pair its briefs underneath.
-
-**Type.** Compare a close view of the source with the same sample copy in each candidate font. Match the letter shapes, widths, case, and weights separately for the masthead, headlines, issue line, and running copy. Use a documented period face or a close revival when available, and embed the licensed study fonts so a fallback cannot change what the reviewer sees. Check word spacing and line breaks at wide and narrow widths. Set copy flush left when browser justification leaves large gaps. Where the source uses another script and the news is in English, pick a legible Latin face and keep invented marks separate from historical writing.
-
-**Local lettering.** When a source uses lettering as part of the design, use meaningful words in the language of that tradition. A Japanese publisher's slip can say 版元 and a Mexican street sheet can carry a Spanish imprint. Choose words that fit the job of the mark, such as naming the publisher, numbering the issue, or identifying a supplement. Keep the masthead, navigation, and stories legible in the reader's language. Decorative lettering can have a translation or an accessible label where readers need it.
-
-**Ornament.** Look at where the source uses decoration, as well as what it draws. A period border around two masthead boxes can identify a sheet while ordinary stories keep their plain rules. Give distinctive marks a place that every issue renders, such as the masthead, tabs, side margins, or foot. Trim blank space and repeated decoration before cutting a feature such as the broadsheet's waterfront engraving. Preview the issue without story illustrations. Then hide the English temporarily and check whether the composition still suggests the artifact at wide and narrow widths.
-
-**Material and layout.** Look for variation in the originals and give it a place in the design. Unequal margins, gaps in a rule, a shift between pigment and its outline, and changes in the paper tone come from materials and printing. Apply the cues the source shows, at the scale it uses them. On a handmade sheet, vary the width and starting point of whole pieces. A uniform row of tilted boxes still reads as a grid. Short labels can take more expressive lettering than long passages. Draw rules where they help the reader find a section or follow a table, and keep the reading order predictable.
-
-**Old screens.** Study a photograph of the display switched on. A dark panel and green type on their own still read as an ordinary web page. Show the depth of the bezel, light falling off near the edges of the glass, and the way phosphor lights the letters. Put the strongest reflections near the edges so the text stays sharp. The housing and display should read as parts of the same object even with a text-only issue.
-
-**Controls.** Make tabs and vote marks look like part of the artifact. On bronze, cut the plus and minus into the writing plate with a darker mark for a selected vote. On block printed paper, keep small shifts in the ink inside the outline so the edge stays clear. For a screen, distinguish its physical controls from the type and rules on the glass. Leave room to click around the marks. Underline links in the body or border ink. Keep red for printed marks and other accents, since a red underline can look like a correction.
-
-**News type icons.** Use headline marks when they fit the source's visual language. Leave them out of formats that distinguish reports through type and rules alone, such as the Steam-Press Broadsheet. If the design calls for marks, draw a separate SVG for each category, with silhouettes that stay distinct at reading size. Add `headlineTopicMark: true` to the design's `rendering` block. The reader chooses the first matching tag in this order: military, congress, science, religion, culture, trade, economy, cities, domestic, international, politics. The older `foreign` tag counts as international. Check mixed and untagged stories and give each mark an accessible label.
-
-**Pictorial evidence.** Give decorative silhouettes and data symbols separate places on the page. When repeating a symbol to show a quantity, keep the unit size fixed, provide a key and exact values, and label missing observations explicitly.
+1. Add or edit a JSON entry in `vox-agents/newspaper/designs/`. Set its format label, fallback masthead, family, layouts, and page labels. Keep the design ID stable for overlays and archived issues. Set `when` and `weight` for [era and civilization coverage](#which-design-runs), using shortcuts from `constants.json`, such as `self.is.westAsian`.
+2. Reuse a family and its markup where possible. Scope shared family CSS under `vox-agents/newspaper/src/reader/families/` by `data-design`. Scope individual publication CSS by `data-publication-design` and import it after its family in `reader.css`. A new family also needs a presentation schema entry, layout defaults, and vote icons under `newspaper/public/assets/families/`.
+3. Register any [artwork](#design-assets). Use a [rendering option](#rendering-options) if the design needs extra markup. Review the result with [fresh screenshots](#capture-design-screenshots).
 
 ## Rendering options
 
-Some designs change the markup the shared reader builds for stories and the masthead. Each built-in design entry in `vox-agents/newspaper/designs/` can declare an optional `rendering` block with one or more of the options below, such as `headlineTopicMark: true` and `storyTurn: "docket"`. The reader looks the block up by the issue's saved design ID through `getDesignRendering` in `vox-agents/src/newspaper/renderer/design-rendering.ts`, which also holds the option schema. Nothing is copied into saved issues. A design without the block gets its family's plain layout. A custom overlay design gets the same, because overlays cannot set `rendering`.
+Stock designs can add or rearrange reader markup with a `rendering` block. The reader resolves it from the saved design ID using `getDesignRendering` in `vox-agents/src/newspaper/renderer/design-rendering.ts`. Designs without a block, including custom overlay designs, use the family's default markup.
 
 | Option | What it does | Stock designs |
 | --- | --- | --- |
-| `headlineTopicMark: true` | Adds a category mark chosen from the story tags. The design can show an icon or print the category name. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account, Cut-and-Paste Zine |
+| `headlineTopicMark: true` | Adds a category icon or label from the first matching story tag. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account, Cut-and-Paste Zine |
 | `accountTimeline: true` | Gives each post a recurring category account, avatar, and turn. | Endless Scroll |
 | `reportPages: true` | Adds a numbered edition overview and individual report pages in the browser. Game pages keep the full reports and link to them from the overview. | E-Paper Edition |
 | `storyTurn` | Places a turn in a date box, margin docket, dateline, or beside the headline or entry. A dateline uses the issue turn if the observation turn is missing and labels it accordingly. | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Telegram Form, Teletext Screen |
@@ -89,10 +50,10 @@ Some designs change the markup the shared reader builds for stories and the mast
 | `briefHeadingCell: true` | Groups a brief's headline and observation turn with its printed address. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence before its text. | Pictogram Bulletin |
 | `evidenceMarks: "crates"` | Shows comparable lead percentages as equal units of ten, with partial units, exact values, and a key. | Pictogram Bulletin |
-| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars alongside their exact values. Missing observations have no filled bar. | Pink Market Sheet, Woodcut Tidings |
+| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars alongside their exact values. Missing observations have no filled bar. | Serpent Runestone, Pink Market Sheet, Woodcut Tidings |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
 | `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff unless the date is printed elsewhere; `returns` puts numbered section tabs and the cutoff in boxes beside the title. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly, Pink Market Sheet |
-| `mastheadDate` | Puts the cutoff date beside the tabs (`register`) or in the title (`title`). | Illuminated Town Book, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack |
+| `mastheadDate` | Puts the cutoff date beside the tabs (`register`) or in the title (`title`). | Illuminated Town Book, Serpent Runestone, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack |
 | `titleOrnamentBefore` | Sets the words a masthead ornament should appear before. If the words are absent, the ornament goes below the title. | Quayside Ledger |
 | `sectionCatchword: true` | Prints a control at the foot of the page that opens the next section. | Coffeehouse Half-Sheet |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
@@ -102,55 +63,56 @@ Some designs change the markup the shared reader builds for stories and the mast
 | `storyGrouping: "leaves"` | Puts the lead on its own leaf and pairs briefs on leaves with a stitch between. | Bound Palm Leaves |
 | `storyGrouping: "film-strips"` | Pairs briefs on numbered strips and puts lead evidence in its own frame. | Darkroom Contact Sheet |
 | `overlay: "cotton-cords"` | Draws hanging cotton cords over the publication. | Knotted Cord Account |
+| `overlay: "serpent-stone"` | Fits one painted stone face behind the masthead and active page. | Serpent Runestone |
 
 When a new template needs markup that no option produces, add an option to the schema in `design-rendering.ts` and to the reader. Name it for the behavior, not the design. Reuse an existing option when one fits instead of checking a design ID in `story.ts` or `mount.ts`.
 
-Every layout keeps the editor's story order except `storyOrder: "observed-turn"`. Endless Scroll shows the turn by the account name; Quayside Ledger prints it beside the topic. Both can fall back to the issue turn. Telegram Form and Teletext Screen put the observation turn near the headline. Courier Slips uses a margin docket and Stargazer’s Almanack uses a ruled turn field; both show **Undated** when no observation turn was recorded.
+For headline marks and feed accounts, tag priority is military, congress, science, religion, culture, trade, economy, cities, domestic, international, and politics. The older `foreign` tag counts as international.
 
 ## Families and designs
 
-A renderer family supplies the shared structure. A design can give it a distinct composition without changing the reader's article and interaction model. The references below identify techniques to borrow.
+A family supplies shared reader markup. The catalogue below identifies each stock design and points to its reference or design direction.
 
-| Stock design | Family | Layout and source |
-| --- | --- | --- |
-| Forum Bronze (`forum-bronze`) | `inscription` | Framed, centred notice board. Roman *Acta Diurna*, Pompeii election notices, Trajan’s Column capitals, and a [bronze *tabula ansata*](https://metmuseum.org/art/collection/search/251144) for the masthead panel. |
-| Cracked Oracle Shell (`cracked-oracle-shell`) | `folio` | A broken [turtle plastron](https://asia-archive.si.edu/object/F1985.35/) with incised seams and oracle bone signs, for East Asian civs. |
-| Cuneiform Tablet (`cuneiform-tablet`) | `folio` | Clay tablet with paired entries for West Asian civs. [Babylonian Chronicle tablets](https://artsandculture.google.com/asset/the-life-and-times-of-nebuchadnezzar-ii/6AFSiGg9EQkQ7Q?hl=en): an uneven rim, a pressed wedge stamp, and scored rules across each pair. |
-| Winged-Sun Papyrus (`winged-sun-papyrus`) | `folio` | Stacked painted registers for North African civs. [Nakht’s chapel](https://www.metmuseum.org/art/collection/search/548438): lotus friezes, painted columns, and a winged sun over a pale plaster wash. |
-| Scented Court Letters (`scented-court-letters`) | `folio` | Letters on dyed paper. [Gen’ei poetry manuscript](https://emuseum.nich.go.jp/detail?content_base_id=100171&content_part_id=000&langId=en): violet dye, washi fibers, and a folded slip at the foot. |
-| Bound Palm Leaves (`bound-palm-leaves`) | `folio` | Bound leaves for India, Siam, and Indonesia. [Bengal palm leaf folio](https://www.metmuseum.org/art/collection/search/74850): a painted cover, worn leaf edges, and central binding holes. |
-| Painted Screenfold (`painted-screenfold`) | `folio` | Accordion panels for The Maya and The Aztecs. [Dresden Maya Codex](https://www.slub-dresden.de/en/explore/manuscripts/the-dresden-maya-codex/content): red registers and brush signs in both margins. |
-| Knotted Cord Account (`knotted-cord-account`) | `folio` | Reports hanging from a shared cord, for South American civs. [Inka khipu](https://dma.org/art/collection/object/5328374): hanging strands divide wide reports and mark the start of narrow ones. |
-| Winter Count Hide (`winter-count-hide`) | `folio` | Painted hide for North American and steppe civs. [Lone Dog’s winter count](https://centerofthewest.org/2015/12/05/treasures-lone-dogs-winter-count/): a spiral of yearly pictographs, bordered with bead rows after [Haudenosaunee wampum](https://www.onondaganation.org/culture/wampum). |
-| Stamped Bark Cloth (`stamped-bark-cloth`) | `folio` | Stamped bands for Southeast Asian and Pacific civs. [Tongan ngatu](https://collections.tepapa.govt.nz/object/83325): beaten bark and stamped triangles, with a [Marshallese rebbelib stick chart](https://www.metmuseum.org/art/collection/search/311297) for the ornaments. |
-| Serpent Runestone (`serpent-runestone`) | `folio` | Carved stone over vellum for Northwestern European civs. [Jelling monuments](https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/the-monuments-at-jelling): red serpent bands and interlace. |
-| Imperial Purple Codex (`imperial-purple-codex`) | `folio` | Gold and silver letters on purple vellum for Southern, Central, and Eastern European civs. [Rossano Gospels](https://artsandculture.google.com/story/9wXBYc45V5WHdA): dyed parchment and gilt panels. |
-| Illuminated Town Book (`illuminated-town-book`) | `folio` | Ruled vellum with short notices. [Hours of Catherine of Cleves](https://www.themorgan.org/manuscript/76941): gilt initials and ruled notices. |
-| Embroidered Frieze (`embroidered-frieze`) | `folio` | Centered lead above a band of briefs. [Bayeux Tapestry](https://www.bayeuxmuseum.com/en/the-bayeux-tapestry/discover-the-bayeux-tapestry/what-is-the-tapestry-about/): stitched bands on pale linen. |
-| Caravan Manuscript (`caravan-manuscript`) | `folio` | Manuscript leaves for African civs, Arabia, Persia, and The Ottomans. [Timbuktu manuscripts](https://artsandculture.google.com/project/timbuktu-manuscripts): laid paper, red and green headpieces, margin glosses, and tooled leather wallets. |
-| Courier Slips (`courier-slips`) | `folio` | [Mughal court newsletters](https://royalasiaticcollections.org/akhbarat-archive/): one slip per story. |
-| Woodcut Tidings (`woodcut-tidings`) | `folio` | Single sheet with a large headline and optional woodcut. [Hans Glaser’s 1561 Nuremberg news sheet](https://www.e-manuscripta.ch/zuzneb/wick/content/titleinfo/2723858): one prominent woodcut beside the lead. |
-| Quayside Ledger (`quayside-ledger`) | `folio` | Ruled shipping list with paired briefs. [Lloyd’s List](https://assets.lloyds.com/media/fe594686-4cc1-4f4d-92ca-b013225d3cfb/Lloyd%27s_pocket_guide_v11Oct23.pdf): compact masthead and ruled entries. |
-| Coffeehouse Half-Sheet (`coffeehouse-half-sheet`) | `folio` | Numbered half-sheet with an essay and paired notices. [Addison and Steele’s *The Spectator*](https://collections.soane.org/b5321): a numbered imprint, fine rules, and modest serif headlines. |
-| Stargazer’s Almanack (`stargazers-almanack`) | `folio` | [Benjamin Banneker’s 1793 *Almanack and Ephemeris*](https://transcription.si.edu/pdf/8045/NMAAHC-2014_63_31_008): a turn gutter and celestial ornaments. |
-| Steam-Press Broadsheet (`steam-press-broadsheet`) | `broadsheet` | [*The Illustrated London News*](https://www.loc.gov/pictures/item/95514551/): an engraved waterfront under the masthead, a ruled issue line, and a broad lead beside the first brief. |
-| Brocade Picture News (`brocade-picture-news`) | `folio` | A title ribbon above unequal pairs of briefs, for East Asian civs. [Utagawa Yoshiiku’s *Showing the Flag*](https://pages.uoregon.edu/jsmacollections/home/artists/utagawa-yoshiiku-1833-1904/showing-the-flag.html) supplies the ribbon, the winged bearers, and the vermilion frame. |
-| Hawker’s Handbill (`hawkers-handbill`) | `folio` | Centered lead over pairs of distinctly framed notices. [*Gaceta Callejera*](https://www.metmuseum.org/art/collection/search/729891) supplies the slanted masthead and broken rules; [*La Paloma Azul*](https://www.metmuseum.org/art/collection/search/717634) supplies the pink stock. |
-| Evening Extra (`evening-extra`) | `folio` | Banner headlines over a blackletter nameplate, then ruled columns of briefs. [*Evening World*](https://www.loc.gov/item/sn83030193/1911-03-25/ed-1/): condensed type and edition stamps. |
-| Union Press Weekly (`union-press-weekly`) | `folio` | A heavy Roman nameplate and printer's cut above paired briefs. See [Union Press Weekly](#union-press-weekly). |
-| Pink Market Sheet (`pink-market-sheet`) | `folio` | Salmon newsprint, boxed masthead ears, and ruled pairs of briefs with compact returns tables. See [Pink Market Sheet](#pink-market-sheet). |
-| Tendril Monthly (`tendril-monthly`) | `folio` | Illustrated lead panel above the briefs. [Alfred Roller’s first cover for *Ver Sacrum*](https://artsandculture.google.com/asset/titelblatt-ver-sacrum-organ-der-vereinigung-bildenden-k%C3%BCnstler-%C3%96sterreichs-1898-jg-1-heft-1/NgGTFjIUaduJQQ): botanical art across the lead frame. |
-| Telegram Form (`telegram-form`) | `folio` | Telegram form with boxed tabs and pairs of ruled briefs. [Western Union telegram](https://www.archives.gov/files/historical-docs/doc-content/images/zimmermann-telegram.pdf): service and filing boxes flank the nameplate above a typed dispatch. |
-| Sunday Funnies (`sunday-funnies`) | `folio` | Split color nameplate, numbered panels of alternating widths, and a wordless margin strip. [*Little Nemo*’s Sunday comic pages](https://blogs.loc.gov/headlinesandheroes/2018/06/before-bang-pow-zap/): flat inks, lettered plates, and narrow gutters. |
-| Pictogram Bulletin (`pictogram-bulletin`) | `folio` | Open briefs below a geometric nameplate. [Vienna’s Isotype statistical plates](https://isotyperevisited.org/2012/08/society-and-economy.php) inspired the keyed red crates above the analysis lead. |
-| Glossy Photo Weekly (`glossy-photo-weekly`) | `folio` | Red nameplate and condensed headlines after the [first issue of *LIFE*](https://www.life.com/history/lifes-first-ever-cover-story-building-the-fort-peck-dam-1936/). A photograph can anchor four briefs. Text-only editions use the full grid. |
-| Asymmetric Grid (`asymmetric-grid`) | `folio` | [*Neue Grafik*](https://www.lars-mueller-publishers.com/neue-grafiknew-graphic-designgraphisme-actuel-1958-1965): numbered reports in uneven stacks, with a contents column on wide paper. |
-| Darkroom Contact Sheet (`darkroom-contact-sheet`) | `folio` | Silver prints on charcoal film strips with numbered edges and one grease pencil outline. Analysis evidence gets its own print. See [Darkroom Contact Sheet](#darkroom-contact-sheet). |
-| Cut-and-Paste Zine (`cut-and-paste-zine`) | `folio` | Briefs occupy uneven strips, with staggered starts and a few hand ruled dividers. See [Cut-and-Paste Zine](#cut-and-paste-zine). |
-| Teletext Screen (`teletext-screen`) | `folio` | Broadcast headline strip and index of briefs with colored tabs and fixed width type. See [Teletext Screen](#teletext-screen). |
-| Mission Console (`mission-console`) | `folio` | Mission Control readouts with an amber caution signal. See [Mission Console](#mission-console). |
-| Endless Scroll (`endless-scroll`) | `feed` | A contemporary news timeline. See [Endless Scroll](#endless-scroll). |
-| E-Paper Edition (`epaper-edition`) | `folio` | A matte screen with a numbered edition front and individual report pages. See [E-Paper Edition](#e-paper-edition). |
+| Stock design | Family |
+| --- | --- |
+| [Forum Bronze](#forum-bronze) (`forum-bronze`) | `inscription` |
+| [Cracked Oracle Shell](#cracked-oracle-shell) (`cracked-oracle-shell`) | `folio` |
+| [Cuneiform Tablet](#cuneiform-tablet) (`cuneiform-tablet`) | `folio` |
+| [Winged-Sun Papyrus](#winged-sun-papyrus) (`winged-sun-papyrus`) | `folio` |
+| [Scented Court Letters](#scented-court-letters) (`scented-court-letters`) | `folio` |
+| [Bound Palm Leaves](#bound-palm-leaves) (`bound-palm-leaves`) | `folio` |
+| [Painted Screenfold](#painted-screenfold) (`painted-screenfold`) | `folio` |
+| [Knotted Cord Account](#knotted-cord-account) (`knotted-cord-account`) | `folio` |
+| [Winter Count Hide](#winter-count-hide) (`winter-count-hide`) | `folio` |
+| [Stamped Bark Cloth](#stamped-bark-cloth) (`stamped-bark-cloth`) | `folio` |
+| [Serpent Runestone](#serpent-runestone) (`serpent-runestone`) | `folio` |
+| [Imperial Purple Codex](#imperial-purple-codex) (`imperial-purple-codex`) | `folio` |
+| [Illuminated Town Book](#illuminated-town-book) (`illuminated-town-book`) | `folio` |
+| [Embroidered Frieze](#embroidered-frieze) (`embroidered-frieze`) | `folio` |
+| [Caravan Manuscript](#caravan-manuscript) (`caravan-manuscript`) | `folio` |
+| [Courier Slips](#courier-slips) (`courier-slips`) | `folio` |
+| [Woodcut Tidings](#woodcut-tidings) (`woodcut-tidings`) | `folio` |
+| [Quayside Ledger](#quayside-ledger) (`quayside-ledger`) | `folio` |
+| [Coffeehouse Half-Sheet](#coffeehouse-half-sheet) (`coffeehouse-half-sheet`) | `folio` |
+| [Stargazer’s Almanack](#stargazers-almanack) (`stargazers-almanack`) | `folio` |
+| [Steam-Press Broadsheet](#steam-press-broadsheet) (`steam-press-broadsheet`) | `broadsheet` |
+| [Brocade Picture News](#brocade-picture-news) (`brocade-picture-news`) | `folio` |
+| [Hawker’s Handbill](#hawkers-handbill) (`hawkers-handbill`) | `folio` |
+| [Evening Extra](#evening-extra) (`evening-extra`) | `folio` |
+| [Union Press Weekly](#union-press-weekly) (`union-press-weekly`) | `folio` |
+| [Pink Market Sheet](#pink-market-sheet) (`pink-market-sheet`) | `folio` |
+| [Tendril Monthly](#tendril-monthly) (`tendril-monthly`) | `folio` |
+| [Telegram Form](#telegram-form) (`telegram-form`) | `folio` |
+| [Sunday Funnies](#sunday-funnies) (`sunday-funnies`) | `folio` |
+| [Pictogram Bulletin](#pictogram-bulletin) (`pictogram-bulletin`) | `folio` |
+| [Glossy Photo Weekly](#glossy-photo-weekly) (`glossy-photo-weekly`) | `folio` |
+| [Asymmetric Grid](#asymmetric-grid) (`asymmetric-grid`) | `folio` |
+| [Darkroom Contact Sheet](#darkroom-contact-sheet) (`darkroom-contact-sheet`) | `folio` |
+| [Cut-and-Paste Zine](#cut-and-paste-zine) (`cut-and-paste-zine`) | `folio` |
+| [Teletext Screen](#teletext-screen) (`teletext-screen`) | `folio` |
+| [Mission Console](#mission-console) (`mission-console`) | `folio` |
+| [Endless Scroll](#endless-scroll) (`endless-scroll`) | `feed` |
+| [E-Paper Edition](#e-paper-edition) (`epaper-edition`) | `folio` |
 
 ## Which design runs
 
@@ -182,7 +144,7 @@ Declare built-in images and ornaments in the design's `assetDefinitions`. The re
 
 ## Design decisions
 
-Each entry names the historical sources and explains the choices a template makes. Mark proposed directions as such until they are adopted. Credits and reuse terms cover the reference photos; templates draw their own artwork.
+These notes record the references and visual direction for each design. A proposed direction is still under study. Credits and reuse terms apply to the reference images.
 
 ### Cuneiform Tablet
 
@@ -254,6 +216,60 @@ The template takes the painted rosettes, red ruling, and worn edges of the [Met'
 - A snapped stub marks a missing record in the analysis ledger.
 - These conventions are invented for Vox Deorum rather than read from khipu. Because of the reuse terms, the cords and marks are drawn from scratch and the photos are not shipped.
 
+### Scented Court Letters
+
+| Source | Credit and reuse | What to look at |
+| --- | --- | --- |
+| [Gen’ei version of the *Kokin Wakashū*](https://www.tnm.jp/modules/r_exhibition/index.php?controller=item&id=8020&lang=en) | Tokyo National Museum, B-2814. [Museum image terms](https://www.tnm.jp/modules/r_free_page/index.php?id=1841&lang=en). | Dyed paper and mica pattern beneath calligraphy with changing brush weight. |
+| [*Wakan Rōeishū* on paper with a design of reeds](https://emuseum.nich.go.jp/detail?content_base_id=101065&content_part_id=0&content_pict_id=0&langId=en) | Kyoto National Museum, B甲598. [e-Museum image terms](https://emuseum.nich.go.jp/about?langId=en). | Reeds, water, and birds beneath the writing gather in uneven bands of pigment. |
+| [Netsuke in the shape of a folded letter](https://www.metmuseum.org/art/collection/search/45505) | The Met, 10.211.419, Gift of Mrs. Russell Sage, 1910. Public domain. | A later Japanese ivory carving shows the overlapping folds of a court letter. Borrow the fold shape. |
+
+Proposed: use one dyed writing field with reeds, water, and uneven mica wash. Keep any trace of the wrapper beyond the writing field. Use Japanese brush lettering as a guide to the Latin title and a small 御文 inscription for the letter.
+
+### Winter Count Hide
+
+These three objects are held by the National Museum of the American Indian. The [Smithsonian's image terms](https://www.si.edu/termsofuse) apply to the photographs.
+
+| Source | What to look at |
+| --- | --- |
+| [Lone Dog's winter count](https://americanindian.si.edu/collections-search/object/NMAI_11377), Yanktonai Dakota | Spaced painted marks wind inward on one irregular buffalo hide. |
+| [Winter count attributed to Long Soldier](https://americanindian.si.edu/collections-search/object/NMAI_125731), Hunkpapa Lakota | Rows of distinct small marks follow one another on a long cloth. |
+| [Lakota winter count on cotton canvas](https://americanindian.si.edu/collections-search/object/NMAI_131477) | The marks shift in scale and color. Wear affects the whole surface, with a quieter center. |
+
+Proposed: shape one tanned hide with stained flanks and scuffed edges. Leave room for the upper shoulder above the first line of writing. Space original painted figures in loose groups of different sizes and directions. Borrow their pacing without assigning the new figures historical meanings.
+
+### Stamped Bark Cloth
+
+These Tongan ngatu references are from the Museum of New Zealand Te Papa Tongarewa, which marks the images as all rights reserved.
+
+| Source | What to look at |
+| --- | --- |
+| [Mafi and ’Anau Latu's *Ngatu fuatanga*](https://collections.tepapa.govt.nz/object/329697), 1983 | Joined lengths of beaten *hiapo* bark, a rubbed pattern over a *kupesi* tablet, and overpainted plants. |
+| [*Ngatu*, maker unknown](https://collections.tepapa.govt.nz/object/83325), possibly 1932 | Panel boundaries, changes in print pressure, and different marks in adjacent sections. |
+| [*Ngatu ‘uli*](https://collections.tepapa.govt.nz/object/529405), 1990 | Soot-dark overpainting stops at a pale outer register. |
+
+Proposed: carry the fibers and stains of one piece of ngatu past the writing and through the uneven print. Use a dense rubbed shoulder and a different worn hem. Let changes in dye pressure and abrasion show how the marks meet the cloth.
+
+### Serpent Runestone
+
+| Source | Credit and reuse | What to look at |
+| --- | --- | --- |
+| [Original large Jelling stone](https://commons.wikimedia.org/wiki/File:Jelling,_viking_stone,_July_2015.jpg) | Szilas, CC0 1.0. | Weathering, irregular stone shoulders, and carved bands that change direction with the face. |
+| [Painted Jelling reconstruction](https://commons.wikimedia.org/wiki/File:The_Jelling_Stone_-_VIKING_exhibition_at_the_National_Museum_of_Denmark_-_Photo_The_National_Museum_of_Denmark_(9084035770).jpg), 2013 | National Museum of Denmark, CC BY-SA 2.0. | Strong blue, red, and ochre follow carved bands and fill broad areas. |
+| [U 11 at Hovgården, close view](https://commons.wikimedia.org/wiki/File:U_11,_Adels%C3%B6_(imposing).jpg) | Berig, CC BY 2.5. | The surrounding serpent band loops across a weathered face. Modern red paint makes its course visible. |
+
+The painted reconstruction supplies the blue field, red serpent band, and ochre knots. One SVG bends the serpent over the shoulder, around the writing, and into the knot above the bare foot. Almendra SC gives the title and headlines sharply cut Latin forms; Literata carries the reports. The artwork is original and avoids copying runic passages.
+
+### Imperial Purple Codex
+
+| Source | Credit | What to look at |
+| --- | --- | --- |
+| [Rossano Gospels, folio 8v](https://commons.wikimedia.org/wiki/File:RossanoGospelsFolio8vChristBeforePilate.jpg) | Rossano Gospels, sixth century; public domain. | Muted rose-purple parchment, compact writing bands, and groups of draped figures. |
+| [Sinope Gospels, folio 10v](https://commons.wikimedia.org/wiki/File:Sinopensis_f10v_detail.jpg) | Bibliothèque nationale de France; public domain. | Abraded dye, thin garment highlights, and small groups of figures sharing one ground. |
+| [Vienna Genesis, Deluge](https://commons.wikimedia.org/wiki/File:ViennaGenesisPict3Deluge.jpg) | Austrian National Library; public domain. | A clear division between the writing and the miniature, with aged silver lettering and quiet margins. |
+
+Proposed: use one purple parchment leaf with broad shifts in dye and wear outside the columns. Set rounded, broad-pen Latin headings above light copy. Group original draped figures in a low register of their own, as the miniatures have a distinct place on the leaf.
+
 ### Illuminated Town Book
 
 These civic manuscripts show how scribes used colored initials and ruled space to organize public records.
@@ -265,6 +281,18 @@ These civic manuscripts show how scribes used colored initials and ruled space t
 | [Endres Tucher’s town building office book, 1464–1475](https://www.uni-bamberg.de/presse/pm/artikel/ausstellung-im-germanischen-nationalmuseum/) | Germanisches Nationalmuseum, on loan from the Paul Wolfgang Merkel Family Foundation. | A large blue and red initial, broad writing margins, and red rubrics in a working administrative manuscript. |
 
 Use blackletter for the short title and Cardo for the running text. Frame the opening initial, then use simpler blue and red capitals and paragraph marks for later entries. A painted gilt vine on the left and a lighter red pen trail on the right carry the illumination down the sheet. Keep both visible on phones. Let the margins carry the stronger wear and keep the parchment quieter under the text. A small balance device identifies the register; ruled accounts align the figures on analysis pages.
+
+### Embroidered Frieze
+
+Centered lead above a band of briefs. [Bayeux Tapestry](https://www.bayeuxmuseum.com/en/the-bayeux-tapestry/discover-the-bayeux-tapestry/what-is-the-tapestry-about/): stitched bands on pale linen.
+
+### Caravan Manuscript
+
+Manuscript leaves for African civs, Arabia, Persia, and The Ottomans. [Timbuktu manuscripts](https://artsandculture.google.com/project/timbuktu-manuscripts): laid paper, red and green headpieces, margin glosses, and tooled leather wallets.
+
+### Courier Slips
+
+[Mughal court newsletters](https://royalasiaticcollections.org/akhbarat-archive/): one slip per story.
 
 ### Woodcut Tidings
 
@@ -558,10 +586,7 @@ This industrial financial sheet draws on the way trade papers put prices and mar
 
 ## Rendering constraints
 
-- Give every story one continuous column of text, including the lead. A lead can fill the row. Its body still reads straight down, even when art or evidence sits alongside it.
-- Above 760 CSS pixels of paper width, pair briefs side by side, one story per column. Give a lead its own row above the briefs when the editor selects one. At narrower widths, stack the stories in reading order. For exceptions, see the [families table](#families-and-designs).
-- Keep the issue's copy, links, votes, and evidence in reading order. At narrow widths, scale display type before shrinking body text. Use the margins in `vox-agents/src/newspaper/renderer/layout.ts` so the reader and export have the same geometry.
-- Keep selected-tab decoration in browser reader mode. The game draws selection itself. Use `--vd-vote-background` when vote icons need their own background in the export.
-- Draw dividers from the format’s materials, such as an incised clay rule or an etched line beside a palm leaf’s binding hole. Use paper, ink, and accent tokens for these marks. Keep textures light behind type and use local artwork for intricate motifs.
-- Style figures through `vd-number` and names through `vd-name`. By default, names are underlined.
-- Avoid CSS filters and give reader ornaments an export equivalent. For example, the inscription's fixed bottom frieze ends the exported page.
+- Pair briefs above 760 CSS pixels of paper width. Keep copy, links, votes, and evidence in reading order at every width. Use the margins in `vox-agents/src/newspaper/renderer/layout.ts` so the reader and export have the same geometry.
+- The browser styles the selected tab. The game draws its own selection. Use `--vd-vote-background` when the exported vote icons need a background.
+- Use paper, ink, and accent tokens for rules and controls, and bundle artwork for intricate motifs. Give browser ornaments an export equivalent and avoid CSS filters. For example, the inscription's fixed bottom frieze ends the exported page.
+- Style figures through `vd-number` and names through `vd-name`. Names are underlined by default.

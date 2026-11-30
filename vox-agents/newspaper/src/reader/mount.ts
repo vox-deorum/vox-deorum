@@ -34,6 +34,7 @@ import { bindReaderAction, getReaderAction } from "./actions.js";
 import { createElement, inlineNodesToText, resolveAssetUrl } from "./dom.js";
 import { waitForMedia } from "./measure.js";
 import { mountCottonCords } from "./cotton-cords.js";
+import { mountSerpentRunestone } from "./serpent-runestone.js";
 import { renderCableOffice } from "./telegram-form.js";
 import { arrangeWeeklySpread, renderIndexContents } from "./press-layouts.js";
 import { arrangeContactSheet } from "./darkroom-contact-sheet.js";
@@ -452,9 +453,11 @@ export function mountReader(
   root.dataset.issueId = issue.issueId;
   const presentation = applyPublicationPresentation(root, issue.publication, assetBaseUrl, instancePrefix);
   applyLayout();
-  const cottonCords = rendering.overlay === "cotton-cords"
+  const overlay = rendering.overlay === "cotton-cords"
     ? mountCottonCords(publication, instancePrefix)
-    : undefined;
+    : rendering.overlay === "serpent-stone"
+      ? mountSerpentRunestone(publication, instancePrefix, mode === "reader" || root.hasAttribute("data-preview-screenshot"))
+      : undefined;
 
   /** Apply the shared layout metrics without rebuilding reader state or stories. */
   function applyLayout(): void {
@@ -508,7 +511,7 @@ export function mountReader(
       const activeIndex = issue.pages.findIndex(page => page.id === state.activePageId);
       teletextStatus.textContent = `P${teletextPageNumber(activeIndex)}`;
     }
-    cottonCords?.redraw();
+    overlay?.redraw();
   }
 
   /** Toggle a vote and refresh every copy of the item on every page. */
@@ -577,7 +580,7 @@ export function mountReader(
   tabs.addEventListener("keydown", handleTabKeydown);
 
   const ready = presentation.ready.then(() => waitForMedia(publication)).then(() => {
-    if (!disposed) cottonCords?.redraw();
+    if (!disposed) overlay?.redraw();
     if (!disposed && viewport?.scrollTop === 0) {
       viewport.scrollTop = state.scrollByPage[state.activePageId] ?? 0;
     }
@@ -589,7 +592,7 @@ export function mountReader(
       if (disposed) return;
       disposed = true;
       observer?.disconnect();
-      cottonCords?.dispose();
+      overlay?.dispose();
       window.removeEventListener("resize", resizeReader);
       root.removeEventListener("click", handleClick);
       tabs.removeEventListener("keydown", handleTabKeydown);

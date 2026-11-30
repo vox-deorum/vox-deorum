@@ -226,6 +226,16 @@ const sharedNewspaperAssets = {
     licensePath: "assets/licenses/cinzel-OFL.txt",
     attribution: "Cinzel by Natanael Gama and the Cinzel Project Authors.",
   },
+  "font-almendra-sc-400": {
+    id: "font-almendra-sc-400",
+    kind: "font",
+    font: { family: "Almendra SC", weight: 400, style: "normal", fallback: "Georgia, serif" },
+    path: "assets/fonts/almendra-sc-regular.ttf",
+    mediaType: "font/ttf",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/almendra-sc-OFL.txt",
+    attribution: "Almendra SC by Ana Sanfelippo.",
+  },
   "font-cardo-400": {
     id: "font-cardo-400",
     kind: "font",

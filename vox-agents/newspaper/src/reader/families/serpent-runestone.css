@@ -1,192 +1,223 @@
-/* The Jelling and Uppland runestones' red serpent bands over vellum with Book of Kells and Urnes interlace. */
+/* One painted stone behind the live header and reports. The SVG follows the page as it reflows. */
 .vd-newspaper[data-publication-design="serpent-runestone"] {
-  --rune-granite: #57534d;
-  --rune-granite-dark: #3a3733;
-  --rune-stone: #dcd8cf;
-  --rune-red: oklch(from var(--vd-accent) min(l, .5) c h);
-  --rune-pale: #f3ecdc;
-  /* Two offset rows of rings read as a chain of interlace. */
-  --interlace:
-    radial-gradient(circle, transparent 0 3.6px, var(--rune-red) 4px 5.6px, transparent 6px) 0 50% / 16px 100% repeat-x,
-    radial-gradient(circle, transparent 0 3.6px, var(--vd-ink) 4px 5.2px, transparent 5.6px) 8px 50% / 16px 100% repeat-x;
-  --interlace-y:
-    radial-gradient(circle, transparent 0 3.6px, var(--rune-red) 4px 5.6px, transparent 6px) 50% 0 / 100% 16px repeat-y,
-    radial-gradient(circle, transparent 0 3.6px, var(--vd-ink) 4px 5.2px, transparent 5.6px) 50% 8px / 100% 16px repeat-y;
-  --granite:
-    radial-gradient(circle at 30% 40%, #f4efe41f 0 .8px, transparent 1.3px) 0 0 / 7px 9px,
-    radial-gradient(circle at 60% 70%, #1a181622 0 1px, transparent 1.6px) 2px 3px / 11px 6px,
-    radial-gradient(circle at 50% 50%, #ece6da14 0 1.2px, transparent 1.8px) 4px 1px / 13px 15px,
-    radial-gradient(ellipse at 20% 10%, #ffffff10, transparent 60%),
-    var(--rune-granite);
-  --stone-face:
-    radial-gradient(circle at 30% 40%, #ffffff40 0 .8px, transparent 1.3px) 0 0 / 7px 9px,
-    radial-gradient(circle at 60% 70%, #4a454014 0 1px, transparent 1.6px) 2px 3px / 11px 6px,
-    var(--rune-stone);
-  --vd-vote-background: var(--vd-paper);
+  --rune-ground: #171210;
+  --rune-bone: #efe6d4;
+  --rune-muted: #d3c8b4;
+  --rune-ochre: #e0ad45;
+  --rune-rule: #aba39866;
+  --vd-page-background: var(--rune-ground);
+  /* The export's stock dark vote icons are inverted over this backing. */
+  --vd-vote-background: #d6cdb6;
 
-  & .vd-publication { --vd-accent: var(--rune-red); }
-  & .vd-vote { background-color: var(--vd-vote-background); }
+  &[data-mode="export"] { background: var(--rune-ground); }
+  &[data-mode="export"] > img { filter: invert(1); }
+  & .vd-reader-viewport { background: var(--rune-ground); box-shadow: none; }
 
-  /* Vellum: faint mottling from the skin. */
-  & .vd-header, & .vd-page {
-    background-image:
-      radial-gradient(ellipse at 15% 20%, #c9b48a14, transparent 45%),
-      radial-gradient(ellipse at 85% 70%, #b39a6c12, transparent 50%);
-  }
-
-  /* Granite slab with a rounded top, like a raised runestone. */
-  & .vd-masthead {
-    padding: clamp(18px, 3cqi, 34px) clamp(12px, 3cqi, 40px) clamp(16px, 2.6cqi, 28px);
-    border-radius: 50% 50% 4px 4px / clamp(18px, 4cqi, 46px) clamp(18px, 4cqi, 46px) 4px 4px;
-    background: var(--granite);
-    box-shadow: inset 0 0 0 2px var(--rune-granite-dark), inset 0 0 0 5px #8a857c55;
-  }
-  /* The title runs inside a red-painted serpent ribbon, head on the left and tail on the right. */
-  & .vd-title {
+  & .vd-publication {
     position: relative;
-    width: fit-content;
-    max-width: calc(100% - 2 * clamp(18px, 3cqi, 34px));
-    margin-inline: auto;
-    padding: .14em .75em .1em;
-    border-radius: 999px;
-    background: var(--rune-red);
-    box-shadow: inset 0 0 0 2px var(--rune-granite-dark), inset 0 3px 0 2px #0000002a;
-    color: var(--rune-pale);
-    font-size: calc(clamp(23px, 5.4cqi, 62px) * var(--vd-text-scale));
-    letter-spacing: .06em;
-    text-shadow: 0 -1px 0 #00000055;
+    isolation: isolate;
+    --vd-ink: var(--rune-bone);
+    --vd-accent: var(--rune-ochre);
+    --vd-rule: var(--rune-rule);
+    --rune-edge: max(10px, (100cqi - 1120px) / 2);
+    --rune-left: max(var(--vd-paper-padding), var(--rune-edge) + clamp(44px, 8.8cqi, 104px));
+    --rune-right: max(var(--vd-paper-padding), var(--rune-edge) + clamp(40px, 7.4cqi, 88px));
+    color: var(--vd-ink);
+    background: radial-gradient(90% 60% at 56% 28%, #2b231e, #16120f 56%, #100d0b);
   }
-  & .vd-title::before, & .vd-title::after {
+  & .vd-runestone-face {
     position: absolute;
-    top: 50%;
-    content: "";
-    background: var(--rune-red);
+    z-index: 0;
+    overflow: visible;
+    pointer-events: none;
   }
-  /* Serpent head with an eye. */
-  & .vd-title::before {
-    left: calc(-1 * clamp(14px, 2.4cqi, 28px));
-    width: clamp(22px, 3.6cqi, 42px);
-    aspect-ratio: 1.4;
-    translate: 0 -50%;
-    border-radius: 60% 20% 20% 60% / 50%;
-    background:
-      radial-gradient(circle at 34% 42%, var(--rune-pale) 0 9%, var(--rune-granite-dark) 10% 15%, transparent 16%),
-      var(--rune-red);
-    box-shadow: inset 0 0 0 2px var(--rune-granite-dark);
+  & :is(.vd-header, .vd-pages) { position: relative; z-index: 1; }
+  & :is(.vd-header, .vd-page) { background: transparent; }
+  & .vd-header {
+    padding: 8px calc(var(--rune-right) + var(--vd-scrollbar-gutter)) 0 var(--rune-left);
   }
-  /* Tapering tail. */
-  & .vd-title::after {
-    right: calc(-1 * clamp(14px, 2.4cqi, 30px));
-    width: clamp(18px, 3cqi, 36px);
-    height: 40%;
-    translate: 0 -30%;
-    clip-path: polygon(0 0, 100% 75%, 0 100%);
+  & .vd-masthead {
+    padding: clamp(27px, 3cqi, 36px) 0 16px clamp(19px, 2.5cqi, 30px);
+    text-align: start;
   }
-
-  & .vd-tabs {
-    padding-bottom: 12px;
-    border-bottom: 0;
-    background: var(--interlace);
-    background-size: 16px 12px;
-    background-position: 0 100%, 8px 100%;
-    background-repeat: repeat-x;
+  & .vd-title {
+    width: fit-content;
+    margin: 0;
+    color: var(--rune-bone);
+    font-size: calc(clamp(31px, 3.75cqi, 45px) * var(--vd-text-scale));
+    line-height: 1;
+    letter-spacing: .045em;
   }
-  & .vd-tab { font-family: var(--vd-font-display); letter-spacing: .04em; }
-
-  & .vd-headline { color: var(--vd-ink); }
-  & .vd-storylist .vd-story--lead .vd-headline { text-wrap: balance; }
-  & .vd-storylist .vd-story--lead .vd-deck { padding-bottom: 0; border-bottom: 0; }
-  & .vd-storylist[data-layout="ordinary"] .vd-story--lead .vd-headline {
-    font-weight: 400;
-    letter-spacing: -.01em;
+  & .vd-issue-register {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 15px;
+    padding-top: 12px;
   }
-  /* Ordinary lead ends with an interlace band. */
-  & .vd-storylist[data-layout="ordinary"] .vd-story--lead::after {
-    display: block;
-    height: 12px;
-    margin-top: 20px;
-    background: var(--interlace);
-    content: "";
+  & .vd-tabs { justify-content: start; gap: 4px; border: 0; }
+  & .vd-tab {
+    min-height: 44px;
+    padding: 9px 16px;
+    color: var(--rune-muted);
+    font: 400 calc(14px * var(--vd-text-scale)) / 1.1 var(--vd-font-display);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  & .vd-tab:is(:hover, [aria-selected="true"]) { color: var(--rune-bone); }
+  &[data-mode="export"]:not([data-preview-screenshot]) .vd-tab { color: var(--rune-muted); }
+  & .vd-tab[aria-selected="true"]::after { display: none; }
+  & .vd-issue-date {
+    margin: 0 0 0 auto;
+    color: var(--rune-muted);
+    font: 400 calc(13px * var(--vd-text-scale)) / 1 var(--vd-font-display);
+    letter-spacing: .12em;
+    text-transform: uppercase;
   }
 
-  /* Briefs carry a knotwork strip down their inner margin. */
-  & .vd-storylist[data-layout] .vd-story--brief {
+  & .vd-page { padding-block: 16px 35px; }
+  & .vd-storylist[data-layout], & .vd-motto {
+    margin-inline: calc(var(--rune-left) - var(--vd-paper-padding)) calc(var(--rune-right) - var(--vd-paper-padding));
+  }
+  & .vd-storylist[data-layout] {
+    min-height: 86px;
+    gap: 31px clamp(24px, 4.67cqi, 56px);
+  }
+  & .vd-storylist[data-layout] > .vd-story {
+    max-width: none;
     min-width: 0;
-    border-top: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
-  & .vd-storylist[data-layout] .vd-story--brief .vd-story-content {
-    padding-inline-start: 22px;
-    background: var(--interlace-y);
-    background-size: 12px 16px;
-    background-position: 0 0, 0 8px;
-    background-repeat: repeat-y;
+  & .vd-story-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  & .vd-storylist[data-layout] .vd-headline {
+    margin: 0 0 .4em;
+    color: #f7efdf;
+    font: 400 calc(clamp(23px, 2.12cqi, 27px) * var(--vd-text-scale)) / 1.14 var(--vd-font-display);
+    letter-spacing: .014em;
+    text-align: start;
+    text-transform: none;
+    text-wrap: pretty;
+  }
+  & .vd-storylist[data-layout]:not([data-layout="ordinary"]) > .vd-story--lead {
+    padding-bottom: 25px;
+    border-bottom: 2px solid var(--rune-rule);
+  }
+  & .vd-storylist[data-layout]:not([data-layout="ordinary"]) .vd-story--lead .vd-headline {
+    font-size: calc(clamp(30px, 3.85cqi, 47px) * var(--vd-text-scale));
+    line-height: 1.06;
+  }
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline { color: var(--rune-ochre); }
+  & .vd-storylist[data-layout] .vd-story :is(.vd-deck, .vd-byline) {
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+    color: var(--rune-muted);
+    font: italic calc(clamp(17px, 1.8cqi, 20px) * var(--vd-text-scale)) / 1.35 var(--vd-font-body);
+    text-align: start;
+  }
+  & .vd-storylist[data-layout] .vd-story .vd-byline { font-size: calc(14px * var(--vd-text-scale)); }
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-prose { max-width: 73ch; }
+  & .vd-breaking-columns .vd-story-art img { height: auto; max-height: 290px; object-fit: contain; }
+  & .vd-prose {
+    font-size: calc(clamp(16.5px, 1.53cqi, 18px) * var(--vd-text-scale));
+    line-height: 1.62;
+  }
+  & .vd-prose p { margin-block: 0 .7em; }
+  & .vd-prose p:last-child { margin-block-end: 0; }
+  & :is(.vd-prose, .vd-headline, .vd-deck, .vd-byline) a, & .vd-text-link {
+    color: inherit;
+    text-decoration-color: #d7c9ad;
+    text-underline-offset: .16em;
+  }
+  & .vd-number { color: #fff4dc; }
+
+  & .vd-evidence { padding-block-start: 10px; border-top: 2px solid var(--rune-rule); }
+  & .vd-evidence caption { margin-bottom: 5px; }
+  & .vd-evidence caption strong {
+    color: #f7efdf;
+    font: 400 calc(21px * var(--vd-text-scale)) / 1.2 var(--vd-font-display);
+  }
+  & .vd-evidence :is(td, th) { color: var(--rune-bone); }
+  & .vd-evidence td { font: 400 calc(16px * var(--vd-text-scale)) / 1.4 var(--vd-font-body); }
+  & .vd-evidence-reading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  & .vd-feed-meter { height: 10px; background: #8273513a; }
+  & .vd-feed-meter span { display: block; height: 100%; background: #bb5941; }
+  & .vd-missing .vd-feed-meter {
+    background: repeating-linear-gradient(135deg, #e2d9c360 0 1px, transparent 1px 5px);
   }
 
-  /* Breaking: the lead is a carved stone face with a red serpent hugging its edge. */
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead {
-    --vd-vote-background: var(--rune-stone);
-    padding: clamp(28px, 5cqi, 60px) clamp(22px, 4cqi, 52px) clamp(20px, 3cqi, 36px);
-    border: clamp(4px, .7cqi, 8px) solid var(--rune-granite);
-    border-radius: 50% 50% 6px 6px / clamp(36px, 8cqi, 96px) clamp(36px, 8cqi, 96px) 6px 6px;
-    background: var(--stone-face);
-    box-shadow:
-      inset 0 0 0 clamp(5px, .8cqi, 10px) var(--rune-stone),
-      inset 0 0 0 clamp(10px, 1.6cqi, 18px) var(--rune-red),
-      inset 0 0 0 clamp(11px, 1.7cqi, 19px) var(--rune-granite-dark);
+  & .vd-story-content .vd-story-footer,
+  & .vd-column-main .vd-story-footer {
+    justify-content: flex-end;
+    margin-top: auto;
+    padding-top: 10px;
   }
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
-    font-size: calc(clamp(34px, 6.6cqi, 80px) * var(--vd-text-scale));
-    font-weight: 400;
-    letter-spacing: .01em;
-    text-shadow: 0 1px 0 #ffffffa0, 0 -1px 0 #00000030;
+  & .vd-story-links { margin-inline-end: auto; }
+  & .vd-vote {
+    width: 44px;
+    height: 38px;
+    padding: 8px 11px;
+    background: transparent;
   }
-  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-deck { text-align: center; }
-  & .vd-storylist[data-layout="breaking"] .vd-story--brief { margin-top: 28px; padding-top: 0; }
+  & .vd-vote-icon { filter: brightness(0) invert(.91) sepia(.16); }
+  & .vd-vote:hover { background: #efe6d41a; }
+  & .vd-vote[aria-pressed="true"] { background: #8e3426; border-color: transparent; }
 
-  /* Analysis: the evidence is cut into an incised stone tablet. */
-  & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-deck {
-    padding-bottom: 18px;
-    margin-bottom: 18px;
-    border-bottom: 0;
-    background: var(--interlace);
-    background-size: 16px 12px;
-    background-position: 0 100%, 8px 100%;
-    background-repeat: repeat-x;
-  }
-  & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-byline { margin-top: 0; }
-  & .vd-evidence {
-    --vd-vote-background: var(--rune-stone);
-    padding: clamp(18px, 2.6cqi, 30px) clamp(14px, 2.2cqi, 26px);
-    border: 3px solid var(--rune-granite);
-    border-radius: 18px 18px 4px 4px;
-    background: var(--stone-face);
-    box-shadow: inset 0 0 0 5px var(--rune-stone), inset 0 0 0 6px #4a4540a0, inset 0 0 0 7px #ffffff90;
-  }
-  & .vd-evidence caption strong { color: var(--rune-red); font-weight: 400; }
-  & .vd-evidence th, & .vd-evidence td { border-bottom-color: #4a454066; }
-  & .vd-number, & .vd-evidence td { color: var(--rune-red); }
-
-  /* The closing mark is three linked rings between two interlace bands. */
+  /* The stone ends at the foot's lower edge, even in a taller browser viewport. */
   & .vd-end-rule {
-    height: 22px;
-    gap: 56px;
-    background:
-      radial-gradient(circle at 30% 60%, transparent 0 5px, var(--rune-red) 5.5px 7.5px, transparent 8px),
-      radial-gradient(circle at 70% 60%, transparent 0 5px, var(--rune-red) 5.5px 7.5px, transparent 8px),
-      radial-gradient(circle at 50% 32%, transparent 0 5px, var(--vd-ink) 5.5px 7.5px, transparent 8px);
-    background-size: 36px 22px;
-    background-position: 50% 50%;
-    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    height: 140px;
+    margin: 30px calc(-1 * (var(--vd-paper-padding) + var(--vd-scrollbar-gutter))) 0 calc(-1 * var(--vd-paper-padding));
+    padding-inline: calc(var(--rune-edge) + 334px) calc(var(--rune-right) + var(--vd-scrollbar-gutter));
   }
-  & .vd-end-rule::before, & .vd-end-rule::after {
-    height: 12px;
-    background: var(--interlace);
+  & .vd-end-rule::before, & .vd-end-rule::after { display: none; }
+  & .vd-runestone-credit {
+    color: #cbbfac;
+    font: italic calc(14px * var(--vd-text-scale)) / 1.4 var(--vd-font-body);
   }
 }
 
 @container newspaper (width > 760px) {
-  .vd-newspaper[data-publication-design="serpent-runestone"] .vd-storylist[data-layout] .vd-story--brief {
-    margin-top: 28px;
-    padding-top: 0;
+  .vd-newspaper[data-publication-design="serpent-runestone"] {
+    & .vd-storylist[data-layout="ordinary"] > .vd-story--lead { grid-column: auto; }
+    & .vd-title { max-width: 90%; }
+    & .vd-analysis-columns { column-gap: clamp(20px, 4.35cqi, 52px); }
+  }
+}
+
+@container newspaper (width <= 600px) {
+  .vd-newspaper[data-publication-design="serpent-runestone"] {
+    & :is(.vd-header, .vd-storylist, .vd-motto, .vd-end-rule) {
+      --rune-left: max(var(--vd-paper-padding), 42px);
+      --rune-right: max(var(--vd-paper-padding), 38px);
+    }
+    & .vd-header { padding-top: 6px; }
+    & .vd-masthead { padding: 20px 0 10px 24px; }
+    & .vd-title { font-size: calc(clamp(22px, 6.3cqi, 29px) * var(--vd-text-scale)); line-height: 1.06; }
+    & .vd-issue-register { padding-top: 8px; gap: 0 9px; }
+    & .vd-tab { min-height: 38px; padding: 8px; font-size: calc(12px * var(--vd-text-scale)); }
+    & .vd-issue-date { font-size: calc(12px * var(--vd-text-scale)); letter-spacing: .07em; }
+    & .vd-page { padding-block: 14px 23px; }
+    & .vd-storylist[data-layout] { row-gap: 28px; }
+    & .vd-evidence-reading { gap: 6px; }
+    & .vd-end-rule {
+      align-items: end;
+      height: 118px;
+      margin-top: 22px;
+      padding: 0 var(--rune-right) 22px 32px;
+    }
+    & .vd-runestone-credit { font-size: calc(12px * var(--vd-text-scale)); }
   }
 }
