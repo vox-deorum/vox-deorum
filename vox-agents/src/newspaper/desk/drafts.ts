@@ -90,7 +90,7 @@ async function writeDrafts(): Promise<void> {
   }
   await mkdir(path.dirname(target), { recursive: true });
   const temporary = `${target}.tmp`;
-  await writeFile(temporary, JSON.stringify({ variants }), 'utf8');
+  await writeFile(temporary, `${JSON.stringify({ variants }, null, 2)}\n`, 'utf8');
   await rename(temporary, target);
 }
 
