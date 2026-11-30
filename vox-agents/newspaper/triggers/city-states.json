@@ -56,7 +56,7 @@
       "!event.get('oldAllyPlayer.self')"
     ],
     "values": { "cityState": "event.minorPlayer.name", "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null", "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null" },
-    "tier": "major",
+    "tier": "notable",
     "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]
   },
@@ -72,7 +72,7 @@
       "cityState": "event.minorPlayer.name",
       "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null"
     },
-    "tier": "major",
+    "tier": "notable",
     "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]
   },
@@ -90,7 +90,7 @@
       "friend": "event.newAllyPlayer.name",
       "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null"
     },
-    "tier": "major",
+    "tier": "notable",
     "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]
   },

@@ -433,7 +433,7 @@
         "id": "enemy-units-lost-in-combat-opponent-great-person",
         "headline": "{{count}} enemy units lost in action",
         "body": [
-          "Our forces destroyed or captured {{count}} units from {{opponent}} this issue. Among them: {{example.greatPerson}}."
+          "Our forces destroyed or captured {{count}} units from {{opponent}} recently, including {{example.greatPerson}}."
         ],
         "when": "count > 1 && typeof opponent === 'string' && !!example.greatPerson"
       },
@@ -441,7 +441,7 @@
         "id": "enemy-units-lost-in-combat-opponent-example",
         "headline": "{{count}} enemy units lost in action",
         "body": [
-          "Our forces destroyed or captured {{count}} units from {{opponent}} this issue. The rolls list {{example.reportedUnit}} among them."
+          "Our forces destroyed or captured {{count}} units from {{opponent}} recently, including {{example.reportedUnit}}."
         ],
         "when": "count > 1 && typeof opponent === 'string' && !example.greatPerson && !!example.reportedUnit"
       },
@@ -449,7 +449,7 @@
         "id": "enemy-units-lost-in-combat-opponent-count",
         "headline": "{{count}} enemy units lost in action",
         "body": [
-          "Our forces destroyed or captured {{count}} units from {{opponent}} this issue. The count has reached the war office."
+          "Our forces destroyed or captured {{count}} units from {{opponent}} recently. The count has reached the war office."
         ],
         "when": "count > 1 && typeof opponent === 'string' && !example.reportedUnit"
       },
@@ -457,7 +457,7 @@
         "id": "enemy-units-lost-in-combat-great-person",
         "headline": "{{count}} enemy units lost in action",
         "body": [
-          "Our forces destroyed or captured {{count}} enemy units this issue. Among them: {{example.greatPerson}}."
+          "Our forces destroyed or captured {{count}} enemy units recently. Among them: {{example.greatPerson}}."
         ],
         "when": "count > 1 && typeof opponent !== 'string' && !!example.greatPerson"
       },
@@ -465,7 +465,7 @@
         "id": "enemy-units-lost-in-combat-example",
         "headline": "{{count}} enemy units lost in action",
         "body": [
-          "Our forces destroyed or captured {{count}} enemy units this issue. The rolls list {{example.reportedUnit}} among them."
+          "Our forces destroyed or captured {{count}} enemy units recently. The rolls list {{example.reportedUnit}} among them."
         ],
         "when": "count > 1 && typeof opponent !== 'string' && !example.greatPerson && !!example.reportedUnit"
       },
@@ -473,7 +473,7 @@
         "id": "enemy-units-lost-in-combat-count",
         "headline": "{{count}} enemy units lost in action",
         "body": [
-          "Our forces destroyed or captured {{count}} enemy units this issue. The count has reached the war office."
+          "Our forces destroyed or captured {{count}} enemy units recently. The count has reached the war office."
         ],
         "when": "count > 1 && typeof opponent !== 'string' && !example.reportedUnit"
       },
@@ -495,7 +495,7 @@
         "genre": "ledger",
         "headline": "{{opponent}} loses {{count}} units against {{terms.civilization}}",
         "body": [
-          "Enemy losses this issue: {{count}}",
+          "Enemy losses recently: {{count}}",
           "Opposing power: {{opponent}}",
           "Among the losses: {{example.reportedUnit}}"
         ],
@@ -1033,7 +1033,7 @@
         "id": "units-lost-in-combat-opponent-great-person",
         "headline": "{{count}} of our units lost in action",
         "body": [
-          "The fighting with {{opponent}} cost us {{count}} units this issue. Among them: {{example.greatPerson}}."
+          "The fighting with {{opponent}} cost us {{count}} units recently. Among them: {{example.greatPerson}}."
         ],
         "when": "count > 1 && typeof opponent === 'string' && !!example.greatPerson"
       },
@@ -1041,7 +1041,7 @@
         "id": "units-lost-in-combat-opponent-example",
         "headline": "{{count}} of our units lost in action",
         "body": [
-          "The fighting with {{opponent}} cost us {{count}} units this issue. The rolls list {{example.reportedUnit}} among them."
+          "The fighting with {{opponent}} cost us {{count}} units recently. The rolls list {{example.reportedUnit}} among them."
         ],
         "when": "count > 1 && typeof opponent === 'string' && !example.greatPerson && !!example.reportedUnit"
       },
@@ -1049,7 +1049,7 @@
         "id": "units-lost-in-combat-opponent-count",
         "headline": "{{count}} of our units lost in action",
         "body": [
-          "The fighting with {{opponent}} cost us {{count}} units this issue. The clerks are still putting names to the tally."
+          "The fighting with {{opponent}} cost us {{count}} units recently. The clerks are still putting names to the tally."
         ],
         "when": "count > 1 && typeof opponent === 'string' && !example.reportedUnit"
       },
@@ -1057,7 +1057,7 @@
         "id": "units-lost-in-combat-great-person",
         "headline": "{{count}} of our units lost in action",
         "body": [
-          "The fighting cost us {{count}} units this issue. Among them: {{example.greatPerson}}."
+          "The fighting cost us {{count}} units recently. Among them: {{example.greatPerson}}."
         ],
         "when": "count > 1 && typeof opponent !== 'string' && !!example.greatPerson"
       },
@@ -1065,7 +1065,7 @@
         "id": "units-lost-in-combat-example",
         "headline": "{{count}} of our units lost in action",
         "body": [
-          "The fighting cost us {{count}} units this issue. The rolls list {{example.reportedUnit}} among them."
+          "The fighting cost us {{count}} units recently. The rolls list {{example.reportedUnit}} among them."
         ],
         "when": "count > 1 && typeof opponent !== 'string' && !example.greatPerson && !!example.reportedUnit"
       },
@@ -1073,7 +1073,7 @@
         "id": "units-lost-in-combat-count",
         "headline": "{{count}} of our units lost in action",
         "body": [
-          "The fighting cost us {{count}} units this issue. The clerks are still putting names to the tally."
+          "The fighting cost us {{count}} units recently. The clerks are still putting names to the tally."
         ],
         "when": "count > 1 && typeof opponent !== 'string' && !example.reportedUnit"
       },
@@ -1096,7 +1096,7 @@
         "headline": "{{opponent}} Inflicts {{count}} Losses",
         "subheadline": "Losses entered on the muster rolls",
         "body": [
-          "Losses this issue: {{count}}",
+          "Losses recently: {{count}}",
           "Opposing power: {{opponent}}",
           "Among the losses: {{example.reportedUnit}}",
           "The rolls count more blood than the {{terms.civic.government}} promised we would shed."
@@ -1153,7 +1153,7 @@
         "id": "units-built-shared-type",
         "headline": "Our cities train {{count}} units",
         "body": [
-          "Our cities trained {{count}} units this issue, all of the same type: {{unit}}."
+          "Our cities trained {{count}} units recently, all of the same type: {{unit}}."
         ],
         "when": "count > 1 && typeof unit === 'string'"
       },
@@ -1161,7 +1161,7 @@
         "id": "units-built-great-person",
         "headline": "Our cities train {{count}} units",
         "body": [
-          "Our cities trained {{count}} units this issue. One was a {{example.greatPerson}}."
+          "Our cities trained {{count}} units recently. One was a {{example.greatPerson}}."
         ],
         "when": "count > 1 && typeof unit !== 'string' && !!example.greatPerson"
       },
@@ -1169,7 +1169,7 @@
         "id": "units-built-example",
         "headline": "Our cities train {{count}} units",
         "body": [
-          "Our cities trained {{count}} units this issue. One unit type reported: {{example.unit}}."
+          "Our cities trained {{count}} units recently. One unit type reported: {{example.unit}}."
         ],
         "when": "count > 1 && typeof unit !== 'string' && !example.greatPerson && !!example.unit"
       },
@@ -1177,7 +1177,7 @@
         "id": "units-built-general",
         "headline": "Our cities train {{count}} units",
         "body": [
-          "Our cities trained {{count}} units this issue."
+          "Our cities trained {{count}} units recently."
         ],
         "when": "count > 1 && !example.unit"
       }
