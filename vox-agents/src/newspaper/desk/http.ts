@@ -5,6 +5,7 @@ import { errorMessage } from '../../utils/errors.js';
 import { sendError } from '../../web/http-utils.js';
 import { variantStyleSchema } from '../contracts/style.js';
 import { deskChoicesLimit } from './batch.js';
+import { flushDeskDrafts } from './drafts.js';
 import { DeskError, deskTriggers, readDeskCatalogue } from './catalogue.js';
 import { deskVariantStyle, findDeskVariant } from './brief.js';
 import { clearAllCandidates, clearCandidates, deskModelNames, getCandidates, getCurrentJob, startJob, stopJob, type DeskWriter } from './generate.js';
@@ -107,7 +108,11 @@ export function mountDeskRoutes(app: Express, writer?: DeskWriter): void {
   router.use(express.json({ limit: '256kb' }));
   router.get('/', reply(catalogueSummary));
   router.get(variantPath, reply(req => variantDetail(refFrom(req))));
-  router.delete('/candidates', reply(() => ({ cleared: clearAllCandidates() })));
+  router.delete('/candidates', reply(async () => {
+    const cleared = clearAllCandidates();
+    await flushDeskDrafts();
+    return { cleared };
+  }));
   router.post('/jobs', reply(req => startJob(batchSchema.parse(req.body), writer)));
   router.get('/jobs/current', reply(getCurrentJob));
   router.post('/jobs/current/stop', reply(stopJob));

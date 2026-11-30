@@ -59,7 +59,7 @@ export const designRenderingSchema = z
     /** Group briefs onto shared bound leaves or film strips. */
     storyGrouping: z.enum(["leaves", "film-strips"]).optional(),
     /** Draw a decorative overlay around the publication. */
-    overlay: z.enum(["cotton-cords", "serpent-stone"]).optional(),
+    overlay: z.enum(["cotton-cords", "serpent-stone", "tanned-hide", "bark-cloth"]).optional(),
   });
 
 /** Rendering choices authored on a built-in design. */

@@ -1,7 +1,7 @@
 [
   {
     "id": "stamped-bark-cloth",
-    "version": "1",
+    "version": "2",
     "label": "Stamped Bark Cloth",
     "title": "The Wayfinder’s Cloth",
     "civilizationTitles": {
@@ -22,14 +22,15 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#ecdcba",
-        "inkColor": "#2a1c12",
-        "accentColor": "#7b3418",
-        "bodyFontAssetId": "font-literata-400",
-        "headingFontAssetId": "font-marcellus-400",
-        "mastheadFontAssetId": "font-cinzel-700"
+        "paperColor": "#eadcbf",
+        "inkColor": "#24160d",
+        "accentColor": "#7a3a1a",
+        "bodyFontAssetId": "font-vollkorn-variable",
+        "headingFontAssetId": "font-alegreya-variable",
+        "mastheadFontAssetId": "font-alegreya-variable"
       }
     },
+    "rendering": { "mastheadDate": "register", "overlay": "bark-cloth", "evidenceMarks": "bars" },
     "layouts": [
       { "id": "cloth", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "stamped-panel", "variant": "breaking", "weight": { "base": 10 } },

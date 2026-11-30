@@ -94,11 +94,13 @@ Open **Debug → Writing Desk** from a writable source checkout. Use a configure
 2. **Generate.** Pick choices per model and one or more models. Requests group checked variants by voice, stance, and genre, up to eight per request, and include the [writing guide](../newspaper/writing.md) in the model prompt.
 3. **Review.** A variant lists its current copy and candidates by model. Generated and settled copy has misspelled placeholders repaired to the listed names first (see [Placeholders and facts](../newspaper/editorial.md#placeholders-and-facts)). Click an unsettled row to edit; those working drafts survive editor and variant switches.
 4. **Settle.** Settling saves the copy to the catalogue and marks it settled; **Unsettle** reopens it. **Settle multiple…** keeps one copy at the original ID and file and appends the rest as `-1`, `-2`, … in a companion such as `war-variants.json`. Each inherits the original's settings, including style, eligibility, weight, and links.
-5. **Reset.** Stop a running batch, then **Clear drafts** to remove generated candidates and edits while keeping current copies.
+5. **Reset.** Stop a running batch, then **Clear drafts** to remove generated candidates, their saved copies, and edits while keeping current copies.
+
+Generated candidates are saved to `telemetry/newspaper/newspaper-desk-drafts.json` and come back after a restart. Each variant keeps its newest 30. Settling or reopening a variant drops its candidates. Your edits to a row last only for the current visit.
 
 The model field lists configured chat models; **More models…** adds a model from a saved provider connection for this visit. Choices default to 3 and cap at 30. **Edit style** corrects voice, stance, and genre and clears that variant's drafts for the old style; the article and its settled state stay. The writer sees each drafted template's settled variants and up to six from others with shared tags or style. Merge variants and `mode: llmOnly` templates are outside the desk.
 
-In **Telemetry**, select an `agent.newspaper-writer` trace in the `newspaper-desk` database to read each call's prompt and reply. Search by variant or model; **Refresh** and **Load older traces** reach more. Replies in `newspaper/newspaper-desk-player-0.db` survive a restart; drafts do not. The desk shows provider token totals, and Telemetry splits visible output and reasoning.
+In **Telemetry**, select an `agent.newspaper-writer` trace in the `newspaper-desk` database to read each call's prompt and reply. Search by variant or model; **Refresh** and **Load older traces** reach more. Replies are kept in `newspaper/newspaper-desk-player-0.db`. The desk shows provider token totals, and Telemetry splits visible output and reasoning.
 
 The UI starts at `WritingDeskView.vue`. The catalogue and writer brief live in `vox-agents/src/newspaper/desk/`, and the prompt is `vox-agents/prompts/newspaper-writer.md`.
 

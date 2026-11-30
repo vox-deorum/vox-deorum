@@ -1,7 +1,7 @@
 [
   {
     "id": "imperial-purple-codex",
-    "version": "1",
+    "version": "2",
     "label": "Imperial Purple Codex",
     "title": "The Purple Chronicle",
     "civilizationTitles": {
@@ -26,14 +26,15 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#3a1533",
-        "inkColor": "#ecd79c",
-        "accentColor": "#d3d3dc",
-        "bodyFontAssetId": "font-cardo-400",
-        "headingFontAssetId": "font-marcellus-400",
-        "mastheadFontAssetId": "font-cinzel-700"
+        "paperColor": "#74525f",
+        "inkColor": "#ece4e8",
+        "accentColor": "#dfb868",
+        "bodyFontAssetId": "font-gentium-book-plus-400",
+        "headingFontAssetId": "font-uncial-antiqua-400",
+        "mastheadFontAssetId": "font-uncial-antiqua-400"
       }
     },
+    "rendering": { "mastheadDate": "register", "evidenceMarks": "bars" },
     "layouts": [
       { "id": "codex", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "icon", "variant": "breaking", "weight": { "base": 10 } },

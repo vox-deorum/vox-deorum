@@ -1,7 +1,7 @@
 [
   {
     "id": "winter-count-hide",
-    "version": "1",
+    "version": "2",
     "label": "Winter Count Hide",
     "title": "The Count of Winters",
     "civilizationTitles": {
@@ -22,14 +22,15 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#e7d4ae",
-        "inkColor": "#2e2118",
-        "accentColor": "#4b2a4e",
-        "bodyFontAssetId": "font-literata-400",
-        "headingFontAssetId": "font-literata-700",
-        "mastheadFontAssetId": "font-marcellus-400"
+        "paperColor": "#dccdab",
+        "inkColor": "#1c130b",
+        "accentColor": "#1d2c45",
+        "bodyFontAssetId": "font-vollkorn-variable",
+        "headingFontAssetId": "font-alegreya-variable",
+        "mastheadFontAssetId": "font-alegreya-variable"
       }
     },
+    "rendering": { "mastheadDate": "register", "overlay": "tanned-hide", "evidenceMarks": "bars" },
     "layouts": [
       { "id": "winter-marks", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "great-winter", "variant": "breaking", "weight": { "base": 10 } },

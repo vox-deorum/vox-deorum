@@ -4,8 +4,9 @@
  * Runs one in-memory writing batch for the Newspaper Writing Desk. Each request
  * covers chunks of variants that share a style and is sent to every selected
  * chat model, either a configured alias or a provider-qualified model ID.
- * The newest 30 candidates per variant stay in memory until cleared or the
- * variant is settled or reopened. Stopping a job drops only later replies.
+ * The newest 30 candidates per variant are saved by `drafts.ts` and survive a
+ * restart until cleared or the variant is settled, reopened, or restyled.
+ * Stopping a job drops only later replies.
  */
 import { config } from '../../agents/config/load.js';
 import { buildProviderOptions, getModel, getModelConfig } from '../../agents/models/models.js';
@@ -45,6 +46,7 @@ import { DeskError, readDeskCatalogue } from './catalogue.js';
 import type { DeskCatalogue } from './catalogue.js';
 import { normalizeParagraphs } from './paragraphs.js';
 import { repairCopy } from './repair.js';
+import { clearAllDrafts, flushDeskDrafts, readDrafts, writeVariantDrafts } from './drafts.js';
 import { deskMessages, deskTelemetryContextId, recordDeskReply, recordDeskUsage } from './telemetry.js';
 import type { DeskRequestOutcome } from './telemetry.js';
 import { candidateWarnings, templateVariables } from './variables.js';
@@ -118,8 +120,6 @@ const rawVariantSchema = z.object({
 const writerReplySchema = z.object({ variants: z.array(rawVariantSchema.extend({ choices: z.array(structuredChoiceSchema) })) });
 const rawReplySchema = z.object({ variants: z.array(z.unknown()) });
 
-/** Candidates for every variant, keyed by the stable template/variant tuple. */
-const candidates = new Map<string, DeskCandidate[]>();
 /** Mutation epoch per variant, so work started before a clear cannot land afterwards. */
 const generations = new Map<string, number>();
 /** The current or most recent job, including a stopped or failed one. */
@@ -168,29 +168,26 @@ function isChatModelReference(name: string): boolean {
 
 /** Return a copy of a variant's candidates, newest last. */
 export function getCandidates(ref: DeskRef): DeskCandidate[] {
-  return [...(candidates.get(deskRefKey(ref)) ?? [])];
+  return readDrafts(ref);
 }
 
 /** Drop a variant's candidates and invalidate any result already in flight for it. */
 export function clearCandidates(ref: DeskRef): void {
   const key = deskRefKey(ref);
   generations.set(key, (generations.get(key) ?? 0) + 1);
-  candidates.delete(key);
+  writeVariantDrafts(ref, []);
 }
 
 /**
- * Drop every candidate in memory, regardless of the current filters or
- * selection, and report how many rows were removed. Job history, telemetry and
- * stock files are untouched. A stopped job is safe to clear because later
+ * Drop every candidate, including the saved copies, regardless of the current
+ * filters or selection, and report how many rows were removed. Job history,
+ * telemetry and stock files are untouched. A stopped job is safe to clear because later
  * replies are ignored once its signal is aborted.
  */
 export function clearAllCandidates(): number {
   if (currentJob?.status === 'running')
     throw new DeskError(409, 'A writing desk job is running. Stop it before clearing candidates.');
-  let cleared = 0;
-  for (const rows of candidates.values()) cleared += rows.length;
-  candidates.clear();
-  return cleared;
+  return clearAllDrafts();
 }
 
 /** Read the mutation epoch captured for a reference. */
@@ -203,9 +200,10 @@ export function getCurrentJob(): DeskJob | null {
   return currentJob;
 }
 
-/** Wait for dispatched desk work to finish, including canceled requests. */
+/** Wait for dispatched desk work to finish, including canceled requests, and for its drafts to be saved. */
 export async function waitForJob(): Promise<void> {
   await Promise.all(pendingRuns);
+  await flushDeskDrafts();
 }
 
 /** Normalize one writer reply choice into editable desk text. */
@@ -228,16 +226,8 @@ function choiceKey(choice: DeskText): string {
   return JSON.stringify([choice.headline, choice.subheadline, choice.byline, choice.body]);
 }
 
-/** Keep at most the configured number of candidates for a variant. */
-function storeCandidate(ref: DeskRef, candidate: DeskCandidate): void {
-  const key = deskRefKey(ref);
-  const kept = candidates.get(key) ?? [];
-  kept.push(candidate);
-  if (kept.length > deskCandidateLimit) kept.splice(0, kept.length - deskCandidateLimit);
-  candidates.set(key, kept);
-}
 
-/** Add one writer reply's valid choices to memory and report partial answers. */
+/** Save one writer reply's valid choices and report partial answers. */
 function applyReply(
   job: DeskJob,
   task: DeskTask,
@@ -274,7 +264,8 @@ function applyReply(
       });
       continue;
     }
-    const seen = new Set(getCandidates(ref).map(choiceKey));
+    const kept = getCandidates(ref);
+    const seen = new Set(kept.map(choiceKey));
     let stored = 0;
     for (const [index, raw] of entry.entries()) {
       const cleaned = cleanText(raw);
@@ -284,7 +275,7 @@ function applyReply(
       seen.add(choiceKey(text));
       const warnings = candidateWarnings(text, found.variant, variables);
       if (duplicate) warnings.push('This choice duplicates another candidate.');
-      storeCandidate(ref, {
+      kept.push({
         id: `${job.id}:${task.model}:${key}:${index}`,
         model: task.model,
         ...text,
@@ -294,6 +285,7 @@ function applyReply(
       stored++;
       if (stored === task.choices) break;
     }
+    if (stored) writeVariantDrafts(ref, kept.slice(-deskCandidateLimit));
     if (stored < task.choices) {
       short++;
       job.errors.push({

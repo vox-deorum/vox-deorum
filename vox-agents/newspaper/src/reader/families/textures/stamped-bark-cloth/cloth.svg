@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+    <defs>
+    <filter id="inkedge" x="-2%" y="-10%" width="104%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="1" seed="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+      <!-- Ground: soft tan clouds where the bark was beaten thicker, pale thin patches, and a few stains with darker cores. -->
+      <filter id="m-ground" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.0032 0.0048" numOctaves="4" seed="11" result="n1"/>
+        <feColorMatrix in="n1" type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.38  0 0 0 0 0.2  0.95 0 0 0 -0.36" result="cloud"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.014" numOctaves="3" seed="77" result="n2"/>
+        <feColorMatrix in="n2" type="matrix" values="0 0 0 0 0.99  0 0 0 0 0.97  0 0 0 0 0.92  1.6 0 0 0 -0.86" result="thin"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.0055 0.008" numOctaves="3" seed="5" result="n3"/>
+        <feColorMatrix in="n3" type="matrix" values="0 0 0 0 0.52  0 0 0 0 0.3  0 0 0 0 0.14  2.2 0 0 0 -1.39" result="stain"/>
+        <feColorMatrix in="n3" type="matrix" values="0 0 0 0 0.34  0 0 0 0 0.19  0 0 0 0 0.09  3 0 0 0 -2.16" result="core"/>
+        <feMerge><feMergeNode in="cloud"/><feMergeNode in="thin"/><feMergeNode in="stain"/><feMergeNode in="core"/></feMerge>
+      </filter>
+
+      <!-- Fibres: broken, wavy bast strands in dark and pale, short tangled strands, and bark specks. Each family is gathered in uneven clumps so no even grain forms. -->
+      <filter id="m-fibres" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="23" result="c1"/>
+        <feColorMatrix in="c1" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.8 0 0 0 -0.9" result="m1"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.007 0.005" numOctaves="2" seed="58" result="c2"/>
+        <feColorMatrix in="c2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.8 0 0 0 -0.9" result="m2"/>
+
+        <feTurbulence type="turbulence" baseFrequency="0.014 0.042" numOctaves="2" seed="7" result="t1"/>
+        <feColorMatrix in="t1" type="matrix" values="0 0 0 0 0.3  0 0 0 0 0.18  0 0 0 0 0.09  -4 0 0 0 0.5" result="dk"/>
+        <feComposite in="dk" in2="m1" operator="in" result="dk2"/>
+        <feGaussianBlur in="dk2" stdDeviation="0.45" result="dk3"/>
+
+        <feTurbulence type="turbulence" baseFrequency="0.04 0.065" numOctaves="2" seed="15" result="t2"/>
+        <feColorMatrix in="t2" type="matrix" values="0 0 0 0 0.36  0 0 0 0 0.23  0 0 0 0 0.12  -4.5 0 0 0 0.38" result="tg"/>
+        <feComposite in="tg" in2="m2" operator="in" result="tg2"/>
+
+        <feTurbulence type="turbulence" baseFrequency="0.02 0.05" numOctaves="2" seed="41" result="t3"/>
+        <feColorMatrix in="t3" type="matrix" values="0 0 0 0 0.99  0 0 0 0 0.96  0 0 0 0 0.89  -5 0 0 0 0.62" result="pl"/>
+        <feComposite in="pl" in2="m2" operator="in" result="pl2"/>
+
+        <feTurbulence type="fractalNoise" baseFrequency="0.24" numOctaves="2" seed="61" result="t4"/>
+        <feColorMatrix in="t4" type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.12  0 0 0 0 0.06  16 0 0 0 -11.6" result="sp"/>
+        <feComposite in="sp" in2="m1" operator="in" result="sp2"/>
+
+        <feMerge><feMergeNode in="dk3"/><feMergeNode in="tg2"/><feMergeNode in="pl2"/><feMergeNode in="sp2"/></feMerge>
+      </filter>
+
+      <!-- Dye passes: ragged bleeding edge, uneven take-up. The rust pass goes down first; the dark pass leaves rust showing where it took poorly. -->
+      <filter id="d-rust" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="-6%" y="-70" width="112%" height="300" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.024 0.06" numOctaves="3" seed="19" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="24" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.01 0.028" numOctaves="4" seed="44" result="a"/>
+        <feColorMatrix in="a" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.8 0 0 0 0.05" result="am"/>
+        <feComposite in="d" in2="am" operator="in" result="dy"/>
+        <feGaussianBlur in="dy" stdDeviation="0.8"/>
+      </filter>
+      <filter id="d-rust-hem" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="-6%" y="__HEM_Y__" width="112%" height="170" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.024 0.06" numOctaves="3" seed="19" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="24" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.01 0.028" numOctaves="4" seed="44" result="a"/>
+        <feColorMatrix in="a" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.8 0 0 0 0.05" result="am"/>
+        <feComposite in="d" in2="am" operator="in" result="dy"/>
+        <feGaussianBlur in="dy" stdDeviation="0.8"/>
+      </filter>
+      <filter id="d-dark" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="-6%" y="-70" width="112%" height="300" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.02 0.05" numOctaves="3" seed="3" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="20" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="4" seed="27" result="a"/>
+        <feColorMatrix in="a" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.3 0 0 0 -0.4" result="am"/>
+        <feComposite in="d" in2="am" operator="in" result="dy"/>
+        <feGaussianBlur in="dy" stdDeviation="0.6"/>
+      </filter>
+      <filter id="d-dark-hem" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="-6%" y="__HEM_Y__" width="112%" height="170" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.02 0.05" numOctaves="3" seed="3" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="20" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="4" seed="27" result="a"/>
+        <feColorMatrix in="a" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.3 0 0 0 -0.4" result="am"/>
+        <feComposite in="d" in2="am" operator="in" result="dy"/>
+        <feGaussianBlur in="dy" stdDeviation="0.6"/>
+      </filter>
+
+      <!-- Edge marks: each one takes ink differently because the noise changes across the sheet. -->
+      <filter id="st-ink" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="-6%" y="-70" width="112%" height="300" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="2" seed="13" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.07 0.16" numOctaves="3" seed="71" result="a"/>
+        <feColorMatrix in="a" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.6 0 0 0 -0.5" result="am"/>
+        <feComposite in="d" in2="am" operator="in"/>
+      </filter>
+      <filter id="st-ink-hem" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="-6%" y="__HEM_Y__" width="112%" height="170" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="2" seed="13" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.07 0.16" numOctaves="3" seed="71" result="a"/>
+        <feColorMatrix in="a" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.6 0 0 0 -0.5" result="am"/>
+        <feComposite in="d" in2="am" operator="in"/>
+      </filter>
+
+      <!-- The dye fades out at its free end instead of stopping square. -->
+      <linearGradient id="g-dark" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#22140c"/>
+        <stop offset=".6" stop-color="#2b190f"/>
+        <stop offset=".84" stop-color="#3a2213" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#4a2a15" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="g-rust" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#6e3315" stop-opacity=".92"/>
+        <stop offset=".8" stop-color="#7c3c19" stop-opacity=".8"/>
+        <stop offset="1" stop-color="#7c3c19" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="g-dark-r" x1="1" x2="0" y1="0" y2="0">
+        <stop offset="0" stop-color="#22140c"/>
+        <stop offset=".6" stop-color="#2b190f"/>
+        <stop offset=".84" stop-color="#3a2213" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#4a2a15" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="g-rust-r" x1="1" x2="0" y1="0" y2="0">
+        <stop offset="0" stop-color="#6e3315" stop-opacity=".92"/>
+        <stop offset=".8" stop-color="#7c3c19" stop-opacity=".8"/>
+        <stop offset="1" stop-color="#7c3c19" stop-opacity="0"/>
+      </linearGradient>
+
+      <!-- Edge mark: a solid triangle whose base sits on the dyed field, with a short stem and two curls beyond its point. Drawn pointing down. -->
+      <g id="tooth">
+        <path d="M-8.6 -3L8.4 -3.2L1.2 11L-1 11.2Z"/>
+        <path fill="none" stroke-width="1.8" stroke-linecap="round" d="M0.1 10L0 14.5M0 14.5C-0.8 17.6 -4.6 18.8 -6.8 17C-8.2 15.7 -7.2 13.6 -5.4 14.3M0 14.5C0.9 17.6 4.7 18.6 6.9 16.8C8.2 15.5 7.1 13.5 5.4 14.3"/>
+      </g>
+      <g id="tooth-up" transform="scale(1 -1)"><use href="#tooth"/></g>
+      <!-- A pair of zigzag strokes, as painted on the plain borders of the dark cloth. -->
+      <g id="bolt">
+        <path d="M2 0L12 -0.5L6.5 8L14 7.6L1.5 22L5.5 11.6L-2 12Z"/>
+        <path transform="translate(11 3)" d="M2 0L12 -0.5L6.5 8L14 7.6L1.5 22L5.5 11.6L-2 12Z"/>
+      </g>
+    </defs>
+
+    <rect width="100%" height="100%" fill="#eadcbf"/>
+    <!-- Ground layers -->
+
+    <!-- Rust pass for the shoulder and hem. -->
+
+      <g class="vd-cloth-wide">
+        <g class="vd-cloth-shoulder" filter="url(#d-rust)">
+          <svg x="-1.5%" y="-16" width="68%" height="200" viewBox="0 0 1000 200" preserveAspectRatio="none" overflow="visible">
+            <path fill="url(#g-rust)" d="M-30 -30H1030C1040 30 1012 70 1020 110C1026 150 980 178 930 190C860 198 780 186 680 196C580 206 470 188 360 198C250 208 140 190 -30 200Z"/>
+          </svg>
+        </g>
+        <g filter="url(#d-rust-hem)">
+          <svg x="0" y="100%" width="100%" height="1" overflow="visible">
+            <svg x="-2%" y="-100" width="62%" height="110" viewBox="0 0 1000 110" preserveAspectRatio="none" overflow="visible">
+              <path fill="url(#g-rust)" d="M-30 30C70 22 150 34 250 27C350 20 440 34 550 26C650 19 740 32 820 44C880 54 940 72 990 86C1010 92 1030 96 1050 98L1050 160L-30 160Z"/>
+            </svg>
+          </svg>
+        </g>
+      </g>
+      <g class="vd-cloth-narrow">
+        <g class="vd-cloth-shoulder" filter="url(#d-rust)">
+          <svg x="-6%" y="-14" width="116%" height="165" viewBox="0 0 1000 190" preserveAspectRatio="none" overflow="visible">
+            <path fill="url(#g-rust)" d="M-30 -30H1040C1040 40 1040 90 1016 120C990 150 960 172 900 178C820 186 760 172 660 182C560 190 480 172 380 182C280 190 180 174 80 184C30 188 0 182 -30 186Z"/>
+          </svg>
+        </g>
+        <g filter="url(#d-rust-hem)">
+          <svg x="0" y="100%" width="100%" height="1" overflow="visible">
+            <svg x="34%" y="-92" width="72%" height="100" viewBox="0 0 1000 100" preserveAspectRatio="none" overflow="visible">
+              <path fill="url(#g-rust-r)" d="M1030 26C940 20 860 32 760 25C660 18 580 32 480 25C400 20 320 34 240 46C170 58 110 72 50 84C20 90 -10 94 -50 96L-50 150L1030 150Z"/>
+            </svg>
+          </svg>
+        </g>
+      </g>
+
+    <!-- Dark pass over the rust. -->
+
+      <g class="vd-cloth-wide">
+        <g class="vd-cloth-shoulder" filter="url(#d-dark)">
+          <svg x="-1.5%" y="-16" width="68%" height="200" viewBox="0 0 1000 200" preserveAspectRatio="none" overflow="visible">
+            <path fill="url(#g-dark)" d="M-30 -30H1010C1000 20 1024 52 990 84C964 110 990 138 944 156C910 172 880 184 820 186C740 190 690 180 600 185C500 190 430 181 330 186C240 191 150 182 60 188C20 190 -10 187 -30 189Z"/>
+          </svg>
+        </g>
+        <g filter="url(#d-dark-hem)">
+          <svg x="0" y="100%" width="100%" height="1" overflow="visible">
+            <svg x="-2%" y="-100" width="62%" height="110" viewBox="0 0 1000 110" preserveAspectRatio="none" overflow="visible">
+              <path fill="url(#g-dark)" d="M-30 40C60 34 140 44 240 38C340 32 430 44 540 37C640 31 720 42 790 52C850 62 900 78 950 92C980 100 1000 104 1030 106L1030 160L-30 160Z"/>
+            </svg>
+          </svg>
+        </g>
+      </g>
+      <g class="vd-cloth-narrow">
+        <g class="vd-cloth-shoulder" filter="url(#d-dark)">
+          <svg x="-6%" y="-14" width="116%" height="165" viewBox="0 0 1000 190" preserveAspectRatio="none" overflow="visible">
+            <path fill="url(#g-dark)" d="M-30 -30H1030C1010 30 1030 70 1000 104C982 128 964 150 906 164C830 176 760 166 660 170C560 174 480 164 380 170C280 176 180 165 80 171C30 174 0 169 -30 172Z"/>
+          </svg>
+        </g>
+        <g filter="url(#d-dark-hem)">
+          <svg x="0" y="100%" width="100%" height="1" overflow="visible">
+            <svg x="34%" y="-92" width="72%" height="100" viewBox="0 0 1000 100" preserveAspectRatio="none" overflow="visible">
+              <path fill="url(#g-dark-r)" d="M1030 36C940 30 860 40 760 34C660 28 580 40 480 34C400 30 320 42 250 54C180 66 120 80 60 90C30 95 0 98 -30 100L-30 150L1030 150Z"/>
+            </svg>
+          </svg>
+        </g>
+      </g>
+
+    <!-- Marks along the dyed edges and a few zigzags on the plain cloth near the hem. Later marks in each row are fainter, as the stamp ran dry. -->
+
+      <g class="vd-cloth-wide" fill="#26160d" stroke="#26160d" opacity=".84">
+        <g class="vd-cloth-shoulder" filter="url(#st-ink)">
+          <use href="#tooth" x="5%" y="168"/>
+          <use href="#tooth" x="13%" y="168"/>
+          <use href="#tooth" x="21%" y="168"/>
+          <use href="#tooth" x="29%" y="168" opacity=".9"/>
+          <use href="#tooth" x="37%" y="168" opacity=".85"/>
+          <use href="#tooth" x="45%" y="168" opacity=".7"/>
+          <use href="#tooth" x="53%" y="167" opacity=".5"/>
+        </g>
+        <g filter="url(#st-ink-hem)">
+          <svg x="0" y="100%" width="100%" height="1" overflow="visible">
+            <use href="#tooth-up" x="4%" y="-62"/>
+            <use href="#tooth-up" x="11.5%" y="-62"/>
+            <use href="#tooth-up" x="19%" y="-62"/>
+            <use href="#tooth-up" x="26.5%" y="-62" opacity=".88"/>
+            <use href="#tooth-up" x="34%" y="-62" opacity=".78"/>
+            <use href="#tooth-up" x="41.5%" y="-61" opacity=".6"/>
+            <svg x="71%" y="-96" overflow="visible"><use href="#bolt" transform="rotate(-6)" opacity=".62"/></svg>
+            <svg x="79.5%" y="-84" overflow="visible"><use href="#bolt" transform="rotate(4)" opacity=".55"/></svg>
+            <svg x="88%" y="-98" overflow="visible"><use href="#bolt" transform="rotate(-3)" opacity=".48"/></svg>
+          </svg>
+        </g>
+      </g>
+      <g class="vd-cloth-narrow" fill="#26160d" stroke="#26160d" opacity=".84">
+        <g class="vd-cloth-shoulder" filter="url(#st-ink)">
+          <use href="#tooth" x="7%" y="132"/>
+          <use href="#tooth" x="25%" y="134"/>
+          <use href="#tooth" x="43%" y="131" opacity=".9"/>
+          <use href="#tooth" x="61%" y="132" opacity=".78"/>
+          <use href="#tooth" x="79%" y="130" opacity=".6"/>
+        </g>
+        <g filter="url(#st-ink-hem)">
+          <svg x="0" y="100%" width="100%" height="1" overflow="visible">
+            <use href="#tooth-up" x="64%" y="-58" opacity=".7"/>
+            <use href="#tooth-up" x="78%" y="-58" opacity=".88"/>
+            <use href="#tooth-up" x="92%" y="-58"/>
+            <svg x="7%" y="-88" overflow="visible"><use href="#bolt" transform="rotate(-5)" opacity=".58"/></svg>
+            <svg x="21%" y="-78" overflow="visible"><use href="#bolt" transform="rotate(5)" opacity=".48"/></svg>
+          </svg>
+        </g>
+      </g>
+
+    <!-- Fibre layers -->
+</svg>

@@ -35,6 +35,8 @@ import { createElement, inlineNodesToText, resolveAssetUrl } from "./dom.js";
 import { waitForMedia } from "./measure.js";
 import { mountCottonCords } from "./cotton-cords.js";
 import { mountSerpentRunestone } from "./serpent-runestone.js";
+import { mountStampedBarkCloth } from "./stamped-bark-cloth.js";
+import { mountWinterCountHide } from "./winter-count-hide.js";
 import { renderCableOffice } from "./telegram-form.js";
 import { arrangeWeeklySpread, renderIndexContents } from "./press-layouts.js";
 import { arrangeContactSheet } from "./darkroom-contact-sheet.js";
@@ -453,11 +455,18 @@ export function mountReader(
   root.dataset.issueId = issue.issueId;
   const presentation = applyPublicationPresentation(root, issue.publication, assetBaseUrl, instancePrefix);
   applyLayout();
-  const overlay = rendering.overlay === "cotton-cords"
-    ? mountCottonCords(publication, instancePrefix)
-    : rendering.overlay === "serpent-stone"
-      ? mountSerpentRunestone(publication, instancePrefix, mode === "reader" || root.hasAttribute("data-preview-screenshot"))
-      : undefined;
+  const splitExport = mode === "export" && !root.hasAttribute("data-preview-screenshot");
+  const overlay = mountOverlay();
+
+  /** Mount the artwork that follows the visible page as it reflows. */
+  function mountOverlay() {
+    switch (rendering.overlay) {
+      case "cotton-cords": return mountCottonCords(publication, instancePrefix);
+      case "serpent-stone": return mountSerpentRunestone(publication, instancePrefix, !splitExport);
+      case "tanned-hide": return mountWinterCountHide(publication, instancePrefix, splitExport);
+      case "bark-cloth": return mountStampedBarkCloth(publication, instancePrefix);
+    }
+  }
 
   /** Apply the shared layout metrics without rebuilding reader state or stories. */
   function applyLayout(): void {

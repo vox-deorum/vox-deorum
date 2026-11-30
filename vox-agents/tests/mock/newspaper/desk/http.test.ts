@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { config } from '../../../../src/agents/config/load.js';
 import type { DeskCatalogueResponse, DeskRef, DeskVariantDetail } from '../../../../src/types/api.js';
 import { briefView } from '../../../../src/newspaper/desk/brief.js';
 import { readDeskCatalogue } from '../../../../src/newspaper/desk/catalogue.js';
 import { clearCandidates, stopJob, waitForJob, type DeskWriter } from '../../../../src/newspaper/desk/generate.js';
+import { useDeskDraftsFile } from '../../../../src/newspaper/desk/drafts.js';
 import { mountDeskRoutes } from '../../../../src/newspaper/desk/http.js';
 import { startNewspaperHost } from '../../../../src/newspaper/export/http.js';
 
@@ -13,6 +17,7 @@ describe('Writing Desk HTTP routes', () => {
   const model = 'desk-route-test';
   let gate: Promise<void> | undefined;
   let openGate: (() => void) | undefined;
+  let draftsDir: string;
   /** Answer model requests locally through the actual desk routes, optionally after a test releases them. */
   const writer: DeskWriter = async ({ refs }) => {
     if (gate) await gate;
@@ -21,6 +26,8 @@ describe('Writing Desk HTTP routes', () => {
     };
   };
   beforeEach(async () => {
+    draftsDir = mkdtempSync(path.join(tmpdir(), 'desk-drafts-'));
+    useDeskDraftsFile(path.join(draftsDir, 'drafts.json'));
     gate = undefined;
     openGate = undefined;
     config.llms[model] = { provider: 'openai', name: model };
@@ -31,6 +38,8 @@ describe('Writing Desk HTTP routes', () => {
     gate = undefined;
     openGate?.();
     await waitForJob();
+    useDeskDraftsFile();
+    rmSync(draftsDir, { recursive: true, force: true });
     delete config.llms[model];
     await host.close();
   });

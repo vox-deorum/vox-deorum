@@ -25,7 +25,7 @@ Without filters, the command captures the stock sample fronts. The default width
 
 - **Start with the whole artifact.** Match how the source allocates space and color before borrowing motifs. Compare the silhouette, writing field, proportions, and placement of the strongest marks at reading size. Let the material shape the navigation and divisions. Simple rules, spacing, printed labels, or incisions often fit better than a row of boxed controls. Keep distinct traditions separate and identify restored or reconstructed color.
 - **Give the material visible structure.** Make wear follow the object: a fold interrupts dye, a change in pressure breaks a print, and the edges take more abrasion. Place a visible fold in a real gutter or beyond the writing field, and check its position after the columns stack. Use broad tonal changes as well as small detail. Carry the same quiet surface behind all the copy, including on long pages. For an old display, study the bezel, reflections, and light on the glass while the screen is on.
-- **Use a few distinctive ornaments.** Put them where they render even when stories have no art: in the title, section marks, a side, or the foot. Follow the source's subjects, silhouettes, and grouping. When the source builds ornament from painted figures, use figures. Vary their size, spacing, and placement as the source does, rather than mirroring one strip or repeating a frame around every report. Keep a defining ornament when trimming the header.
+- **Use a few distinctive ornaments.** Put them where they render even when stories have no art: in the title, section marks, a side, or the foot. Match the form of the source first. For a letter, study the papers, inks, spacing, and marks on actual correspondence before borrowing decoration from a book or painting. When the source uses painted figures, follow their silhouettes and vary their size, spacing, and placement. A carved seal can inform the shape and pressure of a topic mark; invent the mark itself. Keep a defining ornament when trimming the header.
 - **Give the type the character of the artifact.** Compare a few licensed faces in the actual masthead, headlines, and body. Look for the source's stroke angle, weight, and letter shapes. If the source uses a different script, find Latin lettering that shares those qualities, such as brush-shaped strokes for a Japanese letter or rounded broad-pen forms for a manuscript. Put the most distinctive forms in short display text and keep body text easy to read. Embed the faces in the study and check wrapping and word spacing at reading size. Give genuine local lettering a job, such as naming a publisher or marking a supplement, with a gloss where useful.
 - **Keep the stories close to the top.** Use a short masthead and minimal top margin. On wide paper, arrange the ordinary front as two pairs of whole reports, read across the top pair first, then across the next. Stack them in the same order on narrow paper. Give a breaking or analysis lead the full row above paired briefs. Keep one continuous text column per story and scale title type before reducing body size. See the [families table](#families-and-designs) for formats that use a different reading order.
 - **Keep controls and evidence clear.** Make tabs and votes look like part of the artifact and leave room to use them. Underline links in body or border ink; reserve red for printed accents. Use headline symbols only if the source supports them. Draw a distinct SVG per category, label each mark for accessibility, and review mixed and untagged stories at reading size. Print the issue date once where it fits; distinguish a story's observation turn from an issue turn used in its place. Skip generic taglines, standalone Sources blocks, and repeated credits. Put attribution and caveats with the evidence. For pictorial counts, keep each unit the same size and give a key, exact values, and explicit labels for missing observations.
@@ -50,10 +50,10 @@ Stock designs can add or rearrange reader markup with a `rendering` block. The r
 | `briefHeadingCell: true` | Groups a brief's headline and observation turn with its printed address. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence before its text. | Pictogram Bulletin |
 | `evidenceMarks: "crates"` | Shows comparable lead percentages as equal units of ten, with partial units, exact values, and a key. | Pictogram Bulletin |
-| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars alongside their exact values. Missing observations have no filled bar. | Serpent Runestone, Pink Market Sheet, Woodcut Tidings |
+| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars alongside their exact values. Missing observations have no filled bar. | Imperial Purple Codex, Serpent Runestone, Winter Count Hide, Stamped Bark Cloth, Pink Market Sheet, Woodcut Tidings |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
 | `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff unless the date is printed elsewhere; `returns` puts numbered section tabs and the cutoff in boxes beside the title. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly, Pink Market Sheet |
-| `mastheadDate` | Puts the cutoff date beside the tabs (`register`) or in the title (`title`). | Illuminated Town Book, Serpent Runestone, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack |
+| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack |
 | `titleOrnamentBefore` | Sets the words a masthead ornament should appear before. If the words are absent, the ornament goes below the title. | Quayside Ledger |
 | `sectionCatchword: true` | Prints a control at the foot of the page that opens the next section. | Coffeehouse Half-Sheet |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
@@ -64,6 +64,8 @@ Stock designs can add or rearrange reader markup with a `rendering` block. The r
 | `storyGrouping: "film-strips"` | Pairs briefs on numbered strips and puts lead evidence in its own frame. | Darkroom Contact Sheet |
 | `overlay: "cotton-cords"` | Draws hanging cotton cords over the publication. | Knotted Cord Account |
 | `overlay: "serpent-stone"` | Fits one painted stone face behind the masthead and active page. | Serpent Runestone |
+| `overlay: "tanned-hide"` | Fits an irregular hide and its painted marks around the masthead and active page. | Winter Count Hide |
+| `overlay: "bark-cloth"` | Draws a continuous fibrous sheet with a printed shoulder and a worn hem. | Stamped Bark Cloth |
 
 When a new template needs markup that no option produces, add an option to the schema in `design-rendering.ts` and to the reader. Name it for the behavior, not the design. Reuse an existing option when one fits instead of checking a design ID in `story.ts` or `mount.ts`.
 
@@ -218,13 +220,16 @@ The template takes the painted rosettes, red ruling, and worn edges of the [Met'
 
 ### Scented Court Letters
 
-| Source | Credit and reuse | What to look at |
-| --- | --- | --- |
-| [Gen’ei version of the *Kokin Wakashū*](https://www.tnm.jp/modules/r_exhibition/index.php?controller=item&id=8020&lang=en) | Tokyo National Museum, B-2814. [Museum image terms](https://www.tnm.jp/modules/r_free_page/index.php?id=1841&lang=en). | Dyed paper and mica pattern beneath calligraphy with changing brush weight. |
-| [*Wakan Rōeishū* on paper with a design of reeds](https://emuseum.nich.go.jp/detail?content_base_id=101065&content_part_id=0&content_pict_id=0&langId=en) | Kyoto National Museum, B甲598. [e-Museum image terms](https://emuseum.nich.go.jp/about?langId=en). | Reeds, water, and birds beneath the writing gather in uneven bands of pigment. |
-| [Netsuke in the shape of a folded letter](https://www.metmuseum.org/art/collection/search/45505) | The Met, 10.211.419, Gift of Mrs. Russell Sage, 1910. Public domain. | A later Japanese ivory carving shows the overlapping folds of a court letter. Borrow the fold shape. |
+Study the paper and brushwork in these Tokyo National Museum letters, available under the [e-Museum image terms](https://emuseum.nich.go.jp/about?langId=en).
 
-Proposed: use one dyed writing field with reeds, water, and uneven mica wash. Keep any trace of the wrapper beyond the writing field. Use Japanese brush lettering as a guide to the Latin title and a small 御文 inscription for the letter.
+| Source | What to look at |
+| --- | --- |
+| [Fujiwara no Yukinari's letter, 1020](https://emuseum.nich.go.jp/detail?content_base_id=101325&content_part_id=001&content_pict_id=001&langId=en) | Changes in brush pressure and deliberate gaps in Heian court correspondence. |
+| [Minamoto no Yoritomo's letter, 1186](https://emuseum.nich.go.jp/detail?content_base_id=100416&content_part_id=0&content_pict_id=0&langId=en) | How strong ink and open paper share one sheet. |
+| [Emperor Fushimi's letter, 1312](https://emuseum.nich.go.jp/detail?content_base_id=100374&content_part_id=000&content_pict_id=0&langId=en) | The long letter's uneven rhythm of writing and quiet stretches of paper. |
+| [Fujiwara no Tameie's deed, thirteenth century](https://emuseum.nich.go.jp/detail?content_base_id=100390&content_part_id=000&content_pict_id=0&langId=en) | Placement of a personal mark alongside the writing. |
+
+Proposed: use an uncoated writing field, keep the outer margin quiet, and let the weight and spacing of the lettering recall the original brushwork. Use the [National Diet Library's account of Takeda Shingen's 1546 letter](https://dl.ndl.go.jp/view/prepareDownload?contentNo=1&itemId=info%3Andljp%2Fpid%2F11481262) to study how cinnabar and carved lines transfer to paper. Give each news category its own small seal impression. The topic seals are invented marks for the reader.
 
 ### Winter Count Hide
 
@@ -236,7 +241,7 @@ These three objects are held by the National Museum of the American Indian. The 
 | [Winter count attributed to Long Soldier](https://americanindian.si.edu/collections-search/object/NMAI_125731), Hunkpapa Lakota | Rows of distinct small marks follow one another on a long cloth. |
 | [Lakota winter count on cotton canvas](https://americanindian.si.edu/collections-search/object/NMAI_131477) | The marks shift in scale and color. Wear affects the whole surface, with a quieter center. |
 
-Proposed: shape one tanned hide with stained flanks and scuffed edges. Leave room for the upper shoulder above the first line of writing. Space original painted figures in loose groups of different sizes and directions. Borrow their pacing without assigning the new figures historical meanings.
+An irregular tanned hide carries stains along its flanks and scuffs around the rim. The upper shoulder shows above the first line of writing. Original painted figures gather in loose groups of different sizes and directions. Alegreya gives the headlines a handworked weight; Vollkorn keeps the reports readable. The new figures carry no assigned historical meanings.
 
 ### Stamped Bark Cloth
 
@@ -248,7 +253,7 @@ These Tongan ngatu references are from the Museum of New Zealand Te Papa Tongare
 | [*Ngatu*, maker unknown](https://collections.tepapa.govt.nz/object/83325), possibly 1932 | Panel boundaries, changes in print pressure, and different marks in adjacent sections. |
 | [*Ngatu ‘uli*](https://collections.tepapa.govt.nz/object/529405), 1990 | Soot-dark overpainting stops at a pale outer register. |
 
-Proposed: carry the fibers and stains of one piece of ngatu past the writing and through the uneven print. Use a dense rubbed shoulder and a different worn hem. Let changes in dye pressure and abrasion show how the marks meet the cloth.
+The fibers and stains of one piece of ngatu continue past the writing and through the uneven print. A dark rubbed shoulder holds the Alegreya masthead, and a lighter, worn hem closes the sheet. Changes in dye pressure and abrasion show how the marks meet the cloth. Vollkorn carries the reports between ruled pairs.
 
 ### Serpent Runestone
 
@@ -268,7 +273,7 @@ The painted reconstruction supplies the blue field, red serpent band, and ochre 
 | [Sinope Gospels, folio 10v](https://commons.wikimedia.org/wiki/File:Sinopensis_f10v_detail.jpg) | Bibliothèque nationale de France; public domain. | Abraded dye, thin garment highlights, and small groups of figures sharing one ground. |
 | [Vienna Genesis, Deluge](https://commons.wikimedia.org/wiki/File:ViennaGenesisPict3Deluge.jpg) | Austrian National Library; public domain. | A clear division between the writing and the miniature, with aged silver lettering and quiet margins. |
 
-Proposed: use one purple parchment leaf with broad shifts in dye and wear outside the columns. Set rounded, broad-pen Latin headings above light copy. Group original draped figures in a low register of their own, as the miniatures have a distinct place on the leaf.
+A single mauve parchment leaf keeps its binding fold and wear outside the columns. Uncial Antiqua gives the short headings rounded Latin forms, with gold initials above the silver Gentium Book Plus text. Original draped figures share a painted ground at the foot, below the writing. Two groups remain visible on a narrow page.
 
 ### Illuminated Town Book
 

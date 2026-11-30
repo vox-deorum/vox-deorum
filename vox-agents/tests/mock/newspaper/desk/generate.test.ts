@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SpanStatusCode } from '@opentelemetry/api';
 import express from 'express';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import supertest from 'supertest';
 import { config } from '../../../../src/agents/config/load.js';
 import { flushDeskTelemetry, sqliteExporter } from '../../../../src/instrumentation.js';
@@ -9,6 +12,7 @@ import type { Model } from '../../../../src/types/config.js';
 import { deskWritingRulesPath, type DeskCatalogue, type DeskTemplate, type DeskVariant } from '../../../../src/newspaper/desk/catalogue.js';
 import type { DeskWriteReply, DeskWriter } from '../../../../src/newspaper/desk/generate.js';
 import { deskTelemetryDatabase } from '../../../../src/newspaper/desk/telemetry.js';
+import { useDeskDraftsFile } from '../../../../src/newspaper/desk/drafts.js';
 import telemetryRoutes from '../../../../src/web/routes/telemetry.js';
 import {
   DeskJobRunningError,
@@ -137,7 +141,12 @@ async function readJobSpans(jobId: string) {
 }
 
 describe('newspaper desk generation', () => {
+  let draftsDir: string;
+  let draftsFile: string;
   beforeEach(() => {
+    draftsDir = mkdtempSync(path.join(tmpdir(), 'desk-drafts-'));
+    draftsFile = path.join(draftsDir, 'drafts.json');
+    useDeskDraftsFile(draftsFile);
     mocks.catalogue = catalogue();
     mocks.stream.mockReset();
     mocks.ensureModelsResolved.mockReset();
@@ -288,6 +297,9 @@ describe('newspaper desk generation', () => {
     stopJob();
     await waitForJob();
     clearAllCandidates();
+    await waitForJob();
+    useDeskDraftsFile();
+    rmSync(draftsDir, { recursive: true, force: true });
     delete config.llms[modelA];
     delete config.llms[modelB];
     vi.restoreAllMocks();
@@ -487,6 +499,31 @@ describe('newspaper desk generation', () => {
     expect(getCandidates(one)).toEqual([]);
     expect(getCandidates(two)).toEqual([]);
     expect(getCurrentJob()).toBe(stopped);
+  });
+
+  it('should reload saved drafts after a restart and remove the saved file when cleared', async () => {
+    const one = { templateId: 'press-news', variantId: 'one' };
+    const two = { templateId: 'press-news', variantId: 'two' };
+    await startJob(request([one, two], 2), async input => replyFor(input));
+    await waitForJob();
+    const saved = [getCandidates(one), getCandidates(two)];
+    expect(saved.every(rows => rows.length === 2)).toBe(true);
+
+    // Pointing the store at the same file drops the in-memory copy, as a restart would.
+    useDeskDraftsFile(draftsFile);
+    expect([getCandidates(one), getCandidates(two)]).toEqual(saved);
+
+    clearCandidates(one);
+    await waitForJob();
+    useDeskDraftsFile(draftsFile);
+    expect(getCandidates(one)).toEqual([]);
+    expect(getCandidates(two)).toEqual(saved[1]);
+
+    expect(clearAllCandidates()).toBe(2);
+    await waitForJob();
+    expect(existsSync(draftsFile)).toBe(false);
+    useDeskDraftsFile(draftsFile);
+    expect(getCandidates(two)).toEqual([]);
   });
 
   it('should refuse to clear candidates while a job is running', async () => {
