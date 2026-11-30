@@ -16,7 +16,7 @@ import {
 } from './projection.js';
 import { projectEspionageEvidence } from './espionage-operations.js';
 import { readReceiverTechnologies } from './technologies.js';
-import { readCongressEvidence } from './congress.js';
+import { congressDiplomaticVictories, readCongressEvidence, withCongressVictory } from './congress.js';
 import { projectCulturalInfluence, readCulturalInfluenceRows } from './cultural-influence.js';
 import { knowsPlayer } from './recorded-city.js';
 
@@ -44,7 +44,7 @@ export async function queryNewspaperEvidence(
     readSnapshotRange(db, 'PlayerSummaries', fromTurn, cutoffTurn),
     readSnapshotsAtCutoff(db, 'CityInformations', cutoffTurn),
     readEvents(db, { PlayerID: receiverPlayerID, FromTurn: eventFromTurn, ToTurn: cutoffTurn }),
-    db.selectFrom('GameEvents').selectAll().where('Type', 'in', [...newspaperWorldNewsTypes, 'GreatPersonExpended', 'UnitConverted'])
+    db.selectFrom('GameEvents').selectAll().where('Type', 'in', [...newspaperWorldNewsTypes, 'GreatPersonExpended', 'UnitConverted', 'PlayerVictory'])
       .where(eb => eb.or([eb('Type', '!=', 'UnitCreated'), sql<SqlBool>`json_type(Payload, '$.Unit.GreatPerson') = 'text'`]))
       .where('Turn', '>=', eventFromTurn).where('Turn', '<=', cutoffTurn).execute(),
     comparisonRange ? readSnapshotRange(db, 'CityInformations', comparisonRange.fromTurn, comparisonRange.toTurn) : [],
@@ -59,7 +59,7 @@ export async function queryNewspaperEvidence(
       .orderBy('Turn').orderBy('ID').execute(),
     readTacticalZones(db, Math.max(0, previousCheckTurn), cutoffTurn, receiverPlayerID, visibilityField),
     playersRead.then(rows => readReceiverTechnologies(db, rows.find(player => player.Key === receiverPlayerID)?.TeamID, cutoffTurn)),
-    readCongressEvidence(db, previousCheckTurn, cutoffTurn),
+    readCongressEvidence(db, previousCheckTurn, cutoffTurn, eventFromTurn),
     readCulturalInfluenceRows(db, previousCheckTurn, cutoffTurn)
   ]);
   const operationTurns = [...new Set(espionageRows.filter(row => row.Type === 'EspionageResult').map(row => row.Turn))]
@@ -106,6 +106,7 @@ export async function queryNewspaperEvidence(
 
   const seenEventIDs = new Set(events.map(row => row.ID));
   const unwitnessedEvents: Selectable<GameEvent>[] = [];
+  const observedVictories: Selectable<GameEvent>[] = [];
   const unitLifecycle = new Map<number, Selectable<GameEvent>[]>();
   for (const row of uncheckedEvents) {
     // These rows classify births and deaths, including when only the creation or removal was witnessed.
@@ -113,8 +114,10 @@ export async function queryNewspaperEvidence(
       const changes = unitLifecycle.get(row.Turn);
       if (changes) changes.push(row);
       else unitLifecycle.set(row.Turn, [row]);
-    } else if (!seenEventIDs.has(row.ID)) unwitnessedEvents.push(row);
+    } else if (row.Type === 'PlayerVictory') observedVictories.push(row);
+    else if (!seenEventIDs.has(row.ID)) unwitnessedEvents.push(row);
   }
+  const diplomaticVictories = congressDiplomaticVictories(events, observedVictories);
   const boundedEvents = [...events, ...unwitnessedEvents].sort((a, b) => a.ID - b.ID);
   const eventTurns = new Map<number, Selectable<GameEvent>[]>();
   for (const row of events) {
@@ -247,7 +250,8 @@ export async function queryNewspaperEvidence(
   });
   for (const row of boundedEvents) {
     const projected = projectNewspaperEvent(row, contexts.get(row.Turn)!);
-    if (projected) projectedEvents.push(projected);
+    const victory = diplomaticVictories.get(row.ID);
+    if (projected) projectedEvents.push(victory ? withCongressVictory(projected, victory) : projected);
   }
   projectedEvents.sort((a, b) => eventReportTurn(a) - eventReportTurn(b) || a.source.id - b.source.id);
   const windowEvents: NewspaperEvent[] = [];

@@ -31,6 +31,7 @@
     ],
     "values": {
       "resolution": "event.resolutionType",
+      "measure": "event.get('measure') ?? resolution",
       "isEnact": "event.isEnact",
       "proposer": "event.get('proposerName') ?? null",
       "ours": "!!event.get('player.self')"
@@ -44,18 +45,20 @@
     "event": "ResolutionResult",
     "when": [
       "event.passed",
-      "typeof event.resolutionType === 'string' && event.resolutionType.trim().length > 0",
+      "event.get('diplomaticVictory') || (typeof event.get('resolutionType') === 'string' && event.resolutionType.trim().length > 0)",
       "typeof event.isEnact === 'boolean'"
     ],
     "values": {
-      "resolution": "event.resolutionType",
+      "resolution": "event.get('resolutionType') ?? null",
+      "measure": "event.get('measure') ?? resolution",
       "isEnact": "event.isEnact",
       "proposer": "event.get('proposerName') ?? null",
-      "decision": "resolution === 'Sanction' ? null : event.get('decisionName') ?? null",
-      "target": "resolution === 'Sanction' ? event.get('decisionName') ?? null : null",
+      "diplomaticVictory": "event.get('diplomaticVictory') === true",
+      "decision": "diplomaticVictory || (isEnact && resolution === 'Choose Host') ? event.get('decisionName') ?? null : null",
+      "target": "!diplomaticVictory && resolution === 'Sanction' ? event.get('decisionName') ?? null : null",
       "ours": "!!event.get('player.self')"
     },
-    "tier": "resolution === 'Global Hegemony' ? 'crisis' : decision || ours ? 'major' : 'notable'",
+    "tier": "diplomaticVictory ? 'crisis' : decision || ours ? 'major' : 'notable'",
     "tags": ["international", "congress"]
   },
   {
@@ -65,10 +68,11 @@
       "game.knows('congress')",
       "game.congress.available",
       "game.congress.knows('activeResolutions')",
-      "game.congress.activeResolutions.some(r => r.name.startsWith('Sanction') && r.name.includes(self.get('name')))"
+      "typeof self.get('name') === 'string'",
+      "game.congress.activeResolutions.some(r => r.resolutionType === 'Sanction' && r.get('choice') === self.name)"
     ],
     "values": {
-      "resolution": "game.congress.activeResolutions.find(r => r.name.startsWith('Sanction') && r.name.includes(self.name)).name"
+      "resolution": "game.congress.activeResolutions.find(r => r.resolutionType === 'Sanction' && r.get('choice') === self.name).name"
     },
     "tier": "crisis",
     "urgent": "true",
@@ -149,11 +153,15 @@
     "id": "congress-world-ideology",
     "subject": "world",
     "when": [
-      "activeResolution('World Ideology')"
+      "game.knows('congress') && game.congress.available",
+      "game.congress.knows('activeResolutions')",
+      "game.congress.activeResolutions.some(r => r.resolutionType === 'World Ideology')"
     ],
     "values": {
-      "resolution": "activeResolution('World Ideology')?.name",
-      "ours": "self.knows('ideology') ? typeof self.ideology === 'string' && resolution.includes(self.ideology) : null"
+      "resolutionIndex": "game.congress.activeResolutions.findIndex(r => r.resolutionType === 'World Ideology')",
+      "resolution": "game.congress.activeResolutions[resolutionIndex].name",
+      "choice": "game.congress.activeResolutions[resolutionIndex].get('choice') ?? null",
+      "ours": "choice && self.knows('ideology') ? self.ideology === choice : null"
     },
     "tier": "major",
     "tags": ["international", "congress"]
@@ -164,11 +172,11 @@
     "when": [
       "game.knows('congress')",
       "game.congress.available",
-      "(game.congress.knows('activeResolutions') && game.congress.activeResolutions.some(r => worldProjects.includes(r.name))) || (game.congress.knows('proposals') && game.congress.proposals.some(p => p.isEnact && worldProjects.includes(p.name) && p.get('proposer')?.trim()))"
+      "(game.congress.knows('activeResolutions') && game.congress.activeResolutions.some(r => worldProjects.includes(r.resolutionType))) || (game.congress.knows('proposals') && game.congress.proposals.some(p => p.isEnact && worldProjects.includes(p.resolutionType) && p.get('proposer')?.trim()))"
     ],
     "values": {
-      "activeProject": "game.congress.knows('activeResolutions') ? game.congress.activeResolutions.find(r => worldProjects.includes(r.name))?.name ?? null : null",
-      "motionIndex": "activeProject === null ? game.congress.proposals.findIndex(p => p.isEnact && worldProjects.includes(p.name) && p.get('proposer')?.trim()) : null",
+      "activeProject": "game.congress.knows('activeResolutions') ? game.congress.activeResolutions.find(r => worldProjects.includes(r.resolutionType))?.name ?? null : null",
+      "motionIndex": "activeProject === null ? game.congress.proposals.findIndex(p => p.isEnact && worldProjects.includes(p.resolutionType) && p.get('proposer')?.trim()) : null",
       "project": "activeProject ?? game.congress.proposals[motionIndex].name",
       "proposer": "motionIndex === null ? null : game.congress.proposals[motionIndex].proposer"
     },
@@ -179,11 +187,15 @@
     "id": "congress-world-religion",
     "subject": "world",
     "when": [
-      "activeResolution('World Religion')"
+      "game.knows('congress') && game.congress.available",
+      "game.congress.knows('activeResolutions')",
+      "game.congress.activeResolutions.some(r => r.resolutionType === 'World Religion')"
     ],
     "values": {
-      "resolution": "activeResolution('World Religion')?.name",
-      "ours": "((self.knows('foundedReligion') && typeof self.foundedReligion === 'string' && resolution.includes(self.foundedReligion)) || (self.knows('majorityReligion') && typeof self.majorityReligion === 'string' && resolution.includes(self.majorityReligion))) ? true : self.knows('foundedReligion') && self.knows('majorityReligion') ? false : null"
+      "resolutionIndex": "game.congress.activeResolutions.findIndex(r => r.resolutionType === 'World Religion')",
+      "resolution": "game.congress.activeResolutions[resolutionIndex].name",
+      "choice": "game.congress.activeResolutions[resolutionIndex].get('choice') ?? null",
+      "ours": "choice ? (self.get('foundedReligion') === choice || self.get('majorityReligion') === choice) ? true : self.knows('foundedReligion') && self.knows('majorityReligion') ? false : null : null"
     },
     "tier": "notable",
     "tags": ["international", "congress"]
@@ -194,10 +206,10 @@
     "when": [
       "game.knows('congress') && game.congress.available",
       "game.congress.knows('newProposals')",
-      "game.congress.newProposals.some(p => p.isEnact && p.name.startsWith('Sanction') && p.get('proposer')?.trim())"
+      "game.congress.newProposals.some(p => p.isEnact && p.resolutionType === 'Sanction' && p.get('proposer')?.trim())"
     ],
     "values": {
-      "motionIndex": "game.congress.newProposals.findIndex(p => p.isEnact && p.name.startsWith('Sanction') && p.get('proposer')?.trim())",
+      "motionIndex": "game.congress.newProposals.findIndex(p => p.isEnact && p.resolutionType === 'Sanction' && p.get('proposer')?.trim())",
       "resolution": "game.congress.newProposals[motionIndex].name",
       "proposer": "game.congress.newProposals[motionIndex].proposer"
     },
@@ -210,10 +222,10 @@
     "when": [
       "game.knows('congress') && game.congress.available",
       "game.congress.knows('newProposals')",
-      "game.congress.newProposals.some(p => !p.isEnact && p.name.startsWith('Sanction') && p.get('proposer')?.trim())"
+      "game.congress.newProposals.some(p => !p.isEnact && p.resolutionType === 'Sanction' && p.get('proposer')?.trim())"
     ],
     "values": {
-      "motionIndex": "game.congress.newProposals.findIndex(p => !p.isEnact && p.name.startsWith('Sanction') && p.get('proposer')?.trim())",
+      "motionIndex": "game.congress.newProposals.findIndex(p => !p.isEnact && p.resolutionType === 'Sanction' && p.get('proposer')?.trim())",
       "resolution": "game.congress.newProposals[motionIndex].name",
       "proposer": "game.congress.newProposals[motionIndex].proposer"
     },
@@ -225,10 +237,10 @@
     "subject": "world",
     "when": [
       "game.knows('congress') && game.congress.available",
-      "game.congress.knows('newProposals') && game.congress.newProposals.some(p => p.isEnact && p.name.startsWith('Travel Ban') && p.get('proposer')?.trim())"
+      "game.congress.knows('newProposals') && game.congress.newProposals.some(p => p.isEnact && p.resolutionType === 'Travel Ban' && p.get('proposer')?.trim())"
     ],
     "values": {
-      "motionIndex": "game.congress.newProposals.findIndex(p => p.isEnact && p.name.startsWith('Travel Ban') && p.get('proposer')?.trim())",
+      "motionIndex": "game.congress.newProposals.findIndex(p => p.isEnact && p.resolutionType === 'Travel Ban' && p.get('proposer')?.trim())",
       "resolution": "game.congress.newProposals[motionIndex].name",
       "proposer": "game.congress.newProposals[motionIndex].proposer"
     },
@@ -240,10 +252,10 @@
     "subject": "world",
     "when": [
       "game.knows('congress') && game.congress.available",
-      "game.congress.knows('newProposals') && game.congress.newProposals.some(p => !p.isEnact && p.name.startsWith('Travel Ban') && p.get('proposer')?.trim())"
+      "game.congress.knows('newProposals') && game.congress.newProposals.some(p => !p.isEnact && p.resolutionType === 'Travel Ban' && p.get('proposer')?.trim())"
     ],
     "values": {
-      "motionIndex": "game.congress.newProposals.findIndex(p => !p.isEnact && p.name.startsWith('Travel Ban') && p.get('proposer')?.trim())",
+      "motionIndex": "game.congress.newProposals.findIndex(p => !p.isEnact && p.resolutionType === 'Travel Ban' && p.get('proposer')?.trim())",
       "resolution": "game.congress.newProposals[motionIndex].name",
       "proposer": "game.congress.newProposals[motionIndex].proposer"
     },

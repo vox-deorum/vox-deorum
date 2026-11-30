@@ -61,16 +61,22 @@ describe('newspaper event facts', () => {
     });
 
     it('should name a known public ballot choice without a proposer and leave other decision IDs unnamed', () => {
+      /** Build a passed vote with an explicit numeric decision. */
       const election = (id: number, ResolutionType: string, Decision: number) => event(id, 8, 'ResolutionResult', {
         ResolutionType, Decision, ProposerPlayerID: -1, IsEnact: true, Passed: true,
       });
+      const victory = election(100, 'International Concord', 1);
+      victory.values.DiplomaticVictory = true;
       const rows = facts([
-        election(100, 'Global Hegemony', 1), election(101, 'Choose Host', 2), election(102, 'World Religion', 1),
+        victory, election(101, 'Choose Host', 2), election(102, 'World Religion', 1),
+        election(103, 'Choose Host', 1), election(104, 'Global Hegemony', 1),
       ], [player(0), player(1), player(2, 9)], { 1: { name: 'Portugal' }, 2: { name: 'France' } }).events.map(row => row.fields);
       expect(rows[0].decisionName?.value).toBe('Portugal');
       expect(rows[0]).not.toHaveProperty('proposerPlayer');
       expect(rows[1]).not.toHaveProperty('decisionName');
       expect(rows[2]).not.toHaveProperty('decisionName');
+      expect(rows[3].decisionName?.value).toBe('Portugal');
+      expect(rows[4]).not.toHaveProperty('decisionName');
     });
 
     it('should expose technology, policy, branch, and religion names under camel-case keys', () => {

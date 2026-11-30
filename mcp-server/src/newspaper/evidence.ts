@@ -159,7 +159,9 @@ export const newspaperCongressEvidenceSchema = z.object({
   baseline: newspaperCongressObservationSchema.optional()
     .describe('Latest usable snapshot at or before the previous check'),
   observations: z.array(newspaperCongressObservationSchema)
-    .describe('Final snapshot per turn after the previous check through the cutoff, omitted when unreadable')
+    .describe('Final snapshot per turn after the previous check through the cutoff, omitted when unreadable'),
+  voteAgendas: z.array(newspaperCongressObservationSchema).optional()
+    .describe('Additional public snapshots from before each vote on its source turn or the preceding turn')
 });
 
 /** Incomplete diplomatic observations stay separate from city lifecycle limitations. */

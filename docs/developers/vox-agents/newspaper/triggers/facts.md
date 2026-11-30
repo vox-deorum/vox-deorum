@@ -235,11 +235,13 @@ Current facts use the cutoff roster, so expressions such as `event.player.ourDip
 | `votingNow` | True only when the newest observation is at the cutoff and records a vote in progress. An older record never claims current voting. |
 | `expectedSessionTurn` | Estimated next session turn from the newest recorded countdown. Omitted when that date has passed or the observation has no countdown. |
 | `diplomaticVictoryVotesNeeded` | Votes needed for diplomatic victory. |
-| `proposals` | Current proposals. Each has `name` and `isEnact`, plus `proposer` and `description` when recorded. |
-| `activeResolutions` | Current resolutions. Each has `name`, plus `description` and `enactedTurn` when recorded. |
+| `proposals` | Current proposals. Each has `name`, `resolutionType`, and `isEnact`, plus `choice`, `proposer`, and `description` when known. |
+| `activeResolutions` | Current resolutions. Each has `name` and `resolutionType`, plus `choice`, `description`, and `enactedTurn` when known. |
 | `newProposals` | Proposals first seen in this reporting period. Each has the proposal fields plus `observedTurn`. |
 
 `newProposals` compares proposal direction and name with the last known agenda, even across gaps. With no earlier agenda, every proposal in the first one is new. `observedTurn` approximates when it appeared and cites the `VictoryProgress` rows. For the outcome of a proposal that leaves the agenda, read a `ResolutionResult` event.
+
+`name` is the full agenda label, such as `Portuguese Sphere of Influence: Manila`. For recognized measures, `resolutionType` is the base name and `choice` is the exact target. Compare those fields when checking whom a resolution affects.
 
 `activeResolution(prefix)` returns the first active resolution whose name starts with the prefix, or `undefined` when there is no readable match. Use it as a condition or read its name with optional chaining.
 
@@ -279,7 +281,7 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. Unwitnessed births supply only the owner and name. |
 | `GreatPersonExpended` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'expended'`. |
 | `UnitPrekill` | `player` (the owner), `unit`, `plot`, `person`, `kind: 'died'` and `attackingPlayer` when the final removal records a known attacker |
-| `ResolutionResult` | Public vote outcome: `isEnact` (true for enactment, false for repeal), `passed`, `resolutionType` (recorded name or numeric type), and the raw `decision`. `decisionName` identifies a known host, hegemony candidate, or target of a sanction. `proposerName` and `proposerPlayerId` are available when recorded. `player` links to a proposer with the usual dated contact. |
+| `ResolutionResult` | Public vote outcome: `isEnact` (true for enactment, false for repeal), `passed`, `resolutionType` (recorded name or numeric type), and raw `decision`. `decisionName` names an elected host, a confirmed diplomatic victor, or an identified target. `measure` gives the full name of a targeted measure when known. `diplomaticVictory` is true when the recording confirms that the ballot awarded one. `proposerName` and `proposerPlayerId` are available when recorded. `player` links to a proposer with the usual dated contact. |
 
 A readable deal with a peace treaty has `deal.kind: 'peace-treaty'`. Other classifications require the receiver to be a party and each side to have a recorded label for every clause. Then `deal.kind`, `deal.weGive`, and `deal.weGet` support the story. Map, technology, and embassy deals can also supply `deal.direction`. See [deal patterns](examples.md#agreements-and-great-people).
 

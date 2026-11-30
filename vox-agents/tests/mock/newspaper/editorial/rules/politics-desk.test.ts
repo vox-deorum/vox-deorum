@@ -123,6 +123,19 @@ async function check(evidence: NewspaperEvidence, catalogue = config): Promise<T
   return (await runCheck(evidence, catalogue)).decision.triggerAudit;
 }
 
+/** Find the article published by the named stock rule. */
+async function publishedArticle(evidence: NewspaperEvidence, ruleId: string) {
+  const edition = withEditionBriefs(evidence, config);
+  const result = await runCheck(edition.evidence, edition.config);
+  const report = result.state.issues[0]?.items.find(item => item.ruleIds?.includes(ruleId));
+  return result.status === 'published' ? result.issue.items.find(entry => entry.id === report?.id) : undefined;
+}
+
+/** Read the visible headline and body together without requiring specific stock wording. */
+function articleText(article: Awaited<ReturnType<typeof publishedArticle>>) {
+  return article ? [...article.headline, ...article.body.flat()].map(part => part.text).join(' ') : '';
+}
+
 /** Select one rule's audit record. */
 function rule(audit: readonly TriggerRuleAudit[], id: string): TriggerRuleAudit {
   const entry = audit.find(candidate => candidate.rule === id);
@@ -533,11 +546,11 @@ describe('stock politics desk', () => {
 
     it('should report a public vote without a proposer and name a known choice', async () => {
       const ballot = eventRow('ResolutionResult', 910, 19, {
-        IsEnact: true, Passed: true, ResolutionType: 'Global Hegemony', Decision: 1,
+        IsEnact: true, Passed: true, ResolutionType: 'Choose Host', Decision: 1,
       });
       const withBallot = (players: NewspaperSnapshot[]) => check(fixture({ cutoff, previous, events: [ballot], players }));
       const receiver = playerRow(0, cutoff);
-      const known = await withBallot([receiver, playerRow(1, 19)]);
+      const known = await withBallot([receiver, playerRow(1, 18)]);
       const hidden = await withBallot([receiver]);
       expect(subjectValue(firedSubjects(rule(known, 'congress-resolution-passed'))[0], 'decision')).toBe('Brazil');
       expect(subjectValue(firedSubjects(rule(hidden, 'congress-resolution-passed'))[0], 'decision')).toBeNull();
@@ -545,27 +558,172 @@ describe('stock politics desk', () => {
     });
 
     it.each([
+      { passed: true, confirmed: true, publicWinner: 'Brazil' },
+      { passed: true, confirmed: true, publicWinner: undefined },
+      { passed: true, confirmed: false, publicWinner: undefined },
+      { passed: false, confirmed: false, publicWinner: undefined },
+    ])('should publish a diplomatic winner only with confirmation (passed=$passed, confirmed=$confirmed, publicWinner=$publicWinner)', async ({
+      passed, confirmed, publicWinner,
+    }) => {
+      const ruleId = passed ? 'congress-resolution-passed' : 'congress-resolution-defeated';
+      const resolution = 'International Concord';
+      const evidence = fixture({
+        cutoff, previous, players: [playerRow(0, cutoff), playerRow(1, cutoff)],
+        beforePlayers: publicWinner ? [] : [playerRow(1, 18)],
+        events: [eventRow('ResolutionResult', 919, 19, {
+          IsEnact: true, Passed: passed, ResolutionType: resolution, Decision: 1,
+          ...(confirmed ? { DiplomaticVictory: true } : {}),
+          ...(publicWinner ? { VictoryWinnerName: publicWinner } : {}),
+        })],
+      });
+      const article = await publishedArticle(evidence, ruleId);
+      const rendered = articleText(article);
+      if (confirmed) {
+        expect(rendered).toContain('Brazil');
+        expect(article?.headline.map(part => part.text).join(' ')).toMatch(/diplomatic victory/i);
+      } else {
+        expect(rendered).toContain(resolution);
+        expect(rendered).not.toContain('Brazil');
+        expect(rendered).not.toMatch(/diplomatic victory/i);
+      }
+    });
+
+    it.each([
+      { resolution: 'Open Door', isEnact: true, passed: true, holder: undefined },
+      { resolution: 'Open Door', isEnact: true, passed: false, holder: undefined },
+      { resolution: 'Sphere of Influence', isEnact: true, passed: true, holder: 'Brazilian' },
+      { resolution: 'Sphere of Influence', isEnact: false, passed: true, holder: 'Brazilian' },
+      { resolution: 'Sphere of Influence', isEnact: false, passed: true, holder: undefined },
+    ])('should publish $resolution on Geneva, enact=$isEnact, passed=$passed, holder=$holder', async ({
+      resolution, isEnact, passed, holder,
+    }) => {
+      const proposer = isEnact ? 'Brazil' : 'France';
+      const competing = resolution === 'Open Door' ? resolution : 'Indian Sphere of Influence';
+      const label = `${holder ? `${holder} ` : ''}${resolution}: Geneva`;
+      const evidence = fixture({
+        cutoff, previous, players: [playerRow(0, cutoff), playerRow(1, cutoff), playerRow(10, cutoff)],
+        beforePlayers: [playerRow(0, 18), playerRow(1, 18), playerRow(10, 18)],
+        events: [eventRow('ResolutionResult', 920, 19, {
+          IsEnact: isEnact, Passed: passed, ResolutionType: resolution,
+          ProposerPlayerID: isEnact ? 1 : 0, ProposerName: proposer, Decision: 10,
+        })],
+        congress: { observations: [congressObservation(18, 20, {
+          expectedSessionTurn: 19,
+          proposals: [
+            { name: `${competing}: Geneva Heights`, isEnact, proposer },
+            ...(isEnact || !holder ? [{ name: label, isEnact, proposer }] : []),
+          ],
+          activeResolutions: !isEnact && holder ? [{ name: label, enactedTurn: 14 }] : [],
+        })] },
+      });
+
+      const ruleId = passed ? 'congress-resolution-passed' : 'congress-resolution-defeated';
+      const [receipt] = firedSubjects(rule(await check(evidence), ruleId));
+      expect(subjectValue(receipt, 'resolution')).toBe(resolution);
+      expect(subjectValue(receipt, 'measure')).toBe(label);
+      expect(subjectValue(receipt, 'proposer')).toBe(proposer);
+      const article = articleText(await publishedArticle(evidence, ruleId));
+      expect(article).toContain('Geneva');
+      expect(article).not.toContain('Geneva Heights');
+      if (holder) expect(article).toContain(holder);
+    });
+
+    it.each([
+      {
+        resolution: 'Ban Luxury', label: 'Ban Luxury: [ICON_RES_WINE] [COLOR_POSITIVE_TEXT]Wine[ENDCOLOR]',
+        expected: 'Wine', sameTurn: false,
+      },
+      {
+        resolution: 'World Religion', label: 'World Religion (Church of Dawn: Reformed)',
+        expected: 'Church of Dawn: Reformed', sameTurn: true,
+      },
+    ])('should name the recorded choice for legacy $resolution votes', async ({ resolution, label, expected, sameTurn }) => {
+      const agenda = congressObservation(sameTurn ? 19 : 18, 21, {
+        ...(sameTurn ? { votingNow: true } : { expectedSessionTurn: 19 }),
+        proposals: [
+          { name: label, isEnact: true, proposer: 'Brazil' },
+          { name: `${resolution}: Rival Choice`, isEnact: true, proposer: 'France' },
+          { name: `${resolution}: Repeal Choice`, isEnact: false, proposer: 'Brazil' },
+        ],
+      });
+      const afterVote = congressObservation(19, 22, {
+        source: { table: 'VictoryProgress', id: 22, turn: 19, createdAt: 19_001 },
+      });
+      const evidence = fixture({
+        cutoff, previous, players: [playerRow(0, cutoff), playerRow(1, cutoff)], beforePlayers: [playerRow(1, 18)],
+        events: [eventRow('ResolutionResult', 921, 19, {
+          IsEnact: true, Passed: true, ResolutionType: resolution, ProposerPlayerID: 1, ProposerName: 'Brazil', Decision: 1,
+        })],
+        congress: sameTurn ? { observations: [afterVote], voteAgendas: [agenda] } : { observations: [agenda] },
+      });
+      const [receipt] = firedSubjects(rule(await check(evidence), 'congress-resolution-passed'));
+      expect(subjectValue(receipt, 'measure')).toContain(expected);
+      expect(subjectValue(receipt, 'measure')).not.toMatch(/\[(?:ICON|COLOR|ENDCOLOR)/);
+      expect(subjectValue(receipt, 'decision')).toBeNull();
+      const article = articleText(await publishedArticle(evidence, 'congress-resolution-passed'));
+      expect(article).toContain(expected);
+      expect(article).not.toContain('Rival Choice');
+      expect(article).not.toContain('Repeal Choice');
+    });
+
+    it.each(['ambiguous', 'competing vote', 'different session', 'later turn', 'later on the same turn'])(
+      'should leave the choice unnamed when the recorded agenda is %s', async (scenario) => {
+        const resolution = 'Ban Luxury';
+        const observation = congressObservation(scenario === 'later turn' ? 20 : 18, 22, {
+          expectedSessionTurn: scenario === 'different session' ? 21 : 19,
+          proposals: [
+            { name: 'Ban Luxury: Wine', isEnact: true, proposer: 'France' },
+            ...(scenario === 'ambiguous' ? [{ name: 'Ban Luxury: Silk', isEnact: true, proposer: 'France' }] : []),
+          ],
+        });
+        if (scenario === 'later on the same turn') {
+          observation.source = { ...observation.source, turn: 19, createdAt: 19_001 };
+          observation.votingNow = true;
+        }
+        const evidence = fixture({
+          cutoff, previous,
+          events: [
+            eventRow('ResolutionResult', 922, 19, {
+              IsEnact: true, Passed: true, ResolutionType: resolution, ProposerPlayerID: 0, ProposerName: 'France', Decision: 1,
+            }),
+            ...(scenario === 'competing vote' ? [eventRow('ResolutionResult', 923, 19, {
+              IsEnact: true, Passed: true, ResolutionType: resolution, ProposerPlayerID: 0, ProposerName: 'France', Decision: 2,
+            })] : []),
+          ],
+          congress: { observations: [observation] },
+        });
+        const receipts = firedSubjects(rule(await check(evidence), 'congress-resolution-passed'));
+        expect(receipts.map(receipt => subjectValue(receipt, 'measure')))
+          .toEqual(scenario === 'competing vote' ? [resolution, resolution] : [resolution]);
+      },
+    );
+
+    it.each([
       { isEnact: true, targetKnown: true, proposer: 'France' },
       { isEnact: true, targetKnown: true, proposer: undefined },
       { isEnact: false, targetKnown: true, proposer: undefined },
       { isEnact: true, targetKnown: false, proposer: undefined },
-    ])('should print the sanction result with target known=$targetKnown, enact=$isEnact, proposer=$proposer', async ({
-      isEnact, targetKnown, proposer,
+      { isEnact: true, targetKnown: false, proposer: 'France', publicAgenda: true },
+    ])('should report sanctions with contact=$targetKnown, agenda=$publicAgenda, enact=$isEnact, proposer=$proposer', async ({
+      isEnact, targetKnown, proposer, publicAgenda,
     }) => {
       const sanction = eventRow('ResolutionResult', 911, 19, {
         IsEnact: isEnact, Passed: true, ResolutionType: 'Sanction', Decision: 1,
         ...(proposer ? { ProposerPlayerID: 0, ProposerName: proposer } : {}),
       });
-      const edition = withEditionBriefs(fixture({
+      const evidence = fixture({
         cutoff, previous,
-        players: [playerRow(0, cutoff), playerRow(1, targetKnown ? 19 : cutoff)],
+        players: [playerRow(0, cutoff), playerRow(1, targetKnown ? 18 : cutoff)],
         events: [sanction],
-      }), config);
-      const result = await runCheck(edition.evidence, edition.config);
-      const report = result.state.issues[0]?.items.find(item => item.ruleIds?.includes('congress-resolution-passed'));
-      const item = result.status === 'published' ? result.issue.items.find(entry => entry.id === report?.id) : undefined;
-      expect(item?.headline).toContainEqual(expect.objectContaining({ text: targetKnown ? 'Brazil' : 'Sanction' }));
-      if (proposer) expect(item?.body.flat()).toContainEqual(expect.objectContaining({ text: proposer }));
+        ...(publicAgenda ? { congress: { observations: [congressObservation(18, 71, {
+          expectedSessionTurn: 19, proposals: [{ name: 'Sanction: Brazil', isEnact, proposer }]
+        })] } } : {}),
+      });
+      const article = articleText(await publishedArticle(evidence, 'congress-resolution-passed'));
+      expect(article).toMatch(/sanction/i);
+      if (targetKnown || publicAgenda) expect(article).toContain('Brazil');
+      else expect(article).not.toContain('Brazil');
+      if (proposer) expect(article).toContain(proposer);
     });
 
     it('should report sanctions and world resolutions against our identity', async () => {
@@ -618,6 +776,28 @@ describe('stock politics desk', () => {
 
       const unrelated = await check(withAgenda([{ name: 'Open Borders' }]));
       expect(firedSubjects(rule(unrelated, 'congress-world-project'))).toEqual([]);
+    });
+
+    it('should match active resolutions by type and complete choice', async () => {
+      const evidence = fixture({
+        cutoff, previous,
+        players: [playerRow(0, cutoff, {
+          PolicyBranches: { Order: [] }, FoundedReligion: 'Taoism', MajorityReligion: 'Buddhism',
+        })],
+        congress: { observations: [congressObservation(cutoff, 24, { activeResolutions: [
+          { name: 'Sanction: New France' },
+          { name: 'Sanction Relief: France' },
+          { name: 'World Ideology: New Order' },
+          { name: 'World Religion (Reformed Buddhism)' },
+        ] })] },
+      });
+      const audit = await check(evidence);
+      expect(firedSubjects(rule(audit, 'congress-sanctions-on-us'))).toEqual([]);
+      const [ideology] = firedSubjects(rule(audit, 'congress-world-ideology'));
+      expect(subjectValue(ideology, 'ours')).toBe(false);
+      const [religion] = firedSubjects(rule(audit, 'congress-world-religion'));
+      expect(subjectValue(religion, 'ours')).toBe(false);
+      expect(subjectValue(religion, 'resolution')).toBe('World Religion (Reformed Buddhism)');
     });
   });
 

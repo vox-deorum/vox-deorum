@@ -5,7 +5,7 @@ import { uniqueSources } from '../shared/sources.js';
 import { classifyDeal, coveringDeal } from './deal.js';
 import { hexDistance, mapWrap } from './distance.js';
 import { eventCityNames, eventCityTargets, eventConfig, eventPlot, recordedId, resolveEventCity } from './event-city.js';
-import { hasPlayerDecision } from './congress.js';
+import { resolutionResultFacts } from './congress.js';
 import { fact, recordedFact, reference, rowSources, type FactBuildContext, type FactField, type FactObject } from './model.js';
 
 const actingPlayerFields: Readonly<Record<string, string>> = {
@@ -207,12 +207,8 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
     fields[camelCase(field.slice(0, -2))] = player;
     if (field === actingField) fields.player = player;
   }
-  if (type === 'ResolutionResult' && hasPlayerDecision(values.ResolutionType)) {
-    const player = eventPlayerFact(values.Decision, event, context, sources);
-    const id = recordedId(values.Decision);
-    const label = id === undefined ? undefined : context.metadata.playerIdentities?.[id]?.name;
-    if (player && label) fields.decisionName = fact(label, player.sources);
-  }
+  if (type === 'ResolutionResult') Object.assign(fields,
+    resolutionResultFacts(event, context, fields.isEnact?.value, fields.passed?.value));
   // A single projected TeamID names the team that owns the event. Diplomatic events with
   // separately named team roles keep their own acting player above.
   const teamFields = config?.subjects.teamIdFields ?? [];

@@ -76,14 +76,14 @@
     "id": "congress-resolution-defeated-account",
     "triggers": ["congress-resolution-defeated"],
     "tags": ["international", "congress"],
-    "names": ["resolution", "proposer"],
+    "names": ["measure", "proposer"],
     "variants": [
       {
         "id": "congress-resolution-defeated-report",
         "when": "isEnact",
-        "headline": "The Congress votes down a motion on {{resolution}}",
+        "headline": "The Congress votes down a motion on {{measure}}",
         "body": [
-          "The Congress voted down a motion on {{resolution}}. Officials gathered the draft after the vote, while delegates compared the final count in the chamber. For now, the existing arrangement stays in place."
+          "The Congress voted down a motion on {{measure}}. Officials gathered the draft after the vote, while delegates compared the final count in the chamber. For now, the existing arrangement stays in place."
         ],
         "weight": {
           "base": 1
@@ -96,9 +96,9 @@
         "voice": "tabloid",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The Congress voted against the motion on {{resolution}}",
+        "headline": "The Congress voted against the motion on {{measure}}",
         "body": [
-          "Delegates have buried the motion from {{proposer}} on {{resolution}}. The statute book stays as it was, and the speech prepared for a victory went unread. Someone saw a clerk tear the notes into strips."
+          "Delegates have buried the motion from {{proposer}} on {{measure}}. The statute book stays as it was, and the speech prepared for a victory went unread. Someone saw a clerk tear the notes into strips."
         ],
         "weight": {
           "base": 1
@@ -111,9 +111,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "!isEnact",
-        "headline": "The Congress keeps {{resolution}} in force",
+        "headline": "The Congress keeps {{measure}} in force",
         "body": [
-          "The Congress voted to keep {{resolution}} in force. Its opponents spent weeks courting votes but came up short. Before another try, they will need a new session and better arithmetic."
+          "The Congress voted to keep {{measure}} in force. Its opponents spent weeks courting votes but came up short. Before another try, they will need a new session and better arithmetic."
         ],
         "weight": {
           "base": 1
@@ -126,9 +126,9 @@
         "stance": "national",
         "genre": "editorial",
         "when": "ours",
-        "headline": "The Congress rejects our motion on {{resolution}}",
+        "headline": "The Congress rejects our motion on {{measure}}",
         "body": [
-          "The Congress has turned down the motion our delegation from {{proposer}} brought forward on {{resolution}}. Our delegates leave without a victory, while rival voices carry more weight in the chamber. The {{terms.civic.government}} must build broader support before it asks the world again."
+          "The Congress has turned down the motion our delegation from {{proposer}} brought forward on {{measure}}. Our delegates leave without a victory, while rival voices carry more weight in the chamber. The {{terms.civic.government}} must build broader support before it asks the world again."
         ],
         "weight": {
           "base": 1
@@ -141,17 +141,23 @@
     "id": "congress-resolution-passed-account",
     "triggers": ["congress-resolution-passed"],
     "tags": ["international", "congress"],
-    "names": ["resolution", "proposer", "decision", "target"],
+    "names": ["measure", "proposer", "decision", "target"],
     "variants": [
       {
         "id": "congress-resolution-passed-hegemony",
-        "when": "isEnact && decision && resolution === 'Global Hegemony'",
-        "headline": "The Congress backs {{decision}} for Global Hegemony",
-        "body": ["The Congress chose {{decision}} in the Global Hegemony vote. The clerk read the tally in a hall so quiet that the scratch of his pen carried to the back row. Delegates left to carry the result home."]
+        "when": "diplomaticVictory && decision",
+        "headline": "{{decision}} wins a diplomatic victory",
+        "body": ["The World Congress has declared {{decision}} the diplomatic victor after its final vote."]
+      },
+      {
+        "id": "congress-resolution-passed-hegemony-brief",
+        "when": "diplomaticVictory && !decision",
+        "headline": "Congress vote ends in diplomatic victory",
+        "body": ["The World Congress has confirmed a diplomatic victory in its final vote."]
       },
       {
         "id": "congress-resolution-passed-host",
-        "when": "isEnact && decision && resolution === 'Choose Host'",
+        "when": "!diplomaticVictory && isEnact && decision && resolution === 'Choose Host'",
         "headline": "The Congress chooses {{decision}} as host",
         "body": ["The Congress chose {{decision}} to host its sessions. A clerk entered the name at the head of the roll, and the delegation's neighbors were quick to offer congratulations. Delegations can start making arrangements for the next meeting."]
       },
@@ -175,10 +181,10 @@
       },
       {
         "id": "congress-resolution-passed-report",
-        "when": "isEnact && !decision && !target",
-        "headline": "Congress approves the motion on {{resolution}}",
+        "when": "isEnact && !diplomaticVictory && !decision && !target",
+        "headline": "Congress approves the motion on {{measure}}",
         "body": [
-          "The Congress passed the motion on {{resolution}}. Delegates checked the final tally as the chair announced the result. Tomorrow, copies of the decision will go out to every capital."
+          "The Congress passed the motion on {{measure}}. Delegates checked the final tally as the chair announced the result. Tomorrow, copies of the decision will go out to every capital."
         ],
         "weight": {
           "base": 1
@@ -190,10 +196,10 @@
         "voice": "gazette",
         "stance": "national",
         "genre": "report",
-        "when": "isEnact && !decision && !target && proposer",
-        "headline": "The Congress enacts {{resolution}}",
+        "when": "isEnact && !diplomaticVictory && !decision && !target && proposer",
+        "headline": "The Congress enacts {{measure}}",
         "body": [
-          "The Congress has enacted {{resolution}} on a proposal from {{proposer}}, giving the measure force across its member realms. A clerk read the final wording to the chamber as delegates compared it with the copies before them. Its effects will now be felt well beyond the hall."
+          "The Congress has enacted {{measure}} on a proposal from {{proposer}}, giving the measure force across its member realms. A clerk read the final wording to the chamber as delegates compared it with the copies before them. Its effects will now be felt well beyond the hall."
         ],
         "weight": {
           "base": 1
@@ -206,9 +212,9 @@
         "stance": "traditional",
         "genre": "report",
         "when": "!isEnact && !target",
-        "headline": "The old order on {{resolution}} falls",
+        "headline": "The old order on {{measure}} falls",
         "body": [
-          "The Congress struck {{resolution}} from its books. In the record rooms, clerks pulled the measure from its place and filed the repeal beside it."
+          "The Congress struck {{measure}} from its books. In the record rooms, clerks pulled the measure from its place and filed the repeal beside it."
         ],
         "weight": {
           "base": 1
@@ -220,10 +226,10 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "when": "ours && !decision && !target",
-        "headline": "Hear it! Our motion on {{resolution}} has passed",
+        "when": "ours && !diplomaticVictory && !decision && !target",
+        "headline": "Hear it! Our motion on {{measure}} has passed",
         "body": [
-          "Hear it, {{terms.civic.people}} of {{proposer}}! Our motion on {{resolution}} has passed in the Congress. Our voices carried in that chamber, and they shall carry farther still!"
+          "Hear it, {{terms.civic.people}} of {{proposer}}! Our motion on {{measure}} has passed in the Congress. Our voices carried in that chamber, and they shall carry farther still!"
         ],
         "weight": {
           "base": 1
@@ -477,13 +483,13 @@
     "id": "congress-world-ideology-account",
     "triggers": ["congress-world-ideology"],
     "tags": ["international", "congress"],
-    "names": ["resolution"],
+    "names": ["resolution", "choice"],
     "variants": [
       {
         "id": "congress-world-ideology-report",
-        "headline": "Global shift toward {{resolution}}",
+        "headline": "World Congress adopts {{resolution}}",
         "body": [
-          "The resolution for {{resolution}} has been adopted by the World Congress. This represents a significant shift in the shared values of the international community."
+          "The World Congress has adopted {{resolution}}. This represents a significant shift in the shared values of the international community."
         ],
         "settled": true
       },
@@ -494,9 +500,9 @@
         "genre": "analysis",
         "when": "ours",
         "headline": "The World Aligns With {{terms.civilization}}",
-        "subheadline": "Resolution for {{resolution}} passes",
+        "subheadline": "The Congress endorses {{choice}}",
         "body": [
-          "For the first time, the international community has codified a vision that matches our own. The adoption of {{resolution}} means that the barriers between our system and the rest of the world are crumbling. While this creates a seamless path for our cultural and economic exports, it also puts us in the position of global leadership. The {{terms.civic.government}} must now guide the world in implementing these standards without triggering a reactionary backlash."
+          "For the first time, the international community has codified a vision that matches our own. The endorsement of {{choice}} means that the barriers between our system and the rest of the world are crumbling. While this creates a seamless path for our cultural and economic exports, it also puts us in the position of global leadership. The {{terms.civic.government}} must now guide the world in implementing these standards without triggering a reactionary backlash."
         ]
       },
       {
@@ -506,9 +512,9 @@
         "genre": "editorial",
         "when": "ours === false",
         "headline": "The Congress Chooses a Path of Error!",
-        "subheadline": "The world turns toward {{resolution}}",
+        "subheadline": "The world turns toward {{choice}}",
         "body": [
-          "{{resolution}} is now the law of the world, yet we know it to be a lie! Is this a trial of our resolve sent by the heavens? We must double our prayers and guard our shrines. {{terms.civic.leaderAddress}}, lead us in purity while the rest of the world wanders in darkness!"
+          "{{choice}} is now the law of the world, yet we know it to be a lie! Is this a trial of our resolve sent by the heavens? We must double our prayers and guard our shrines. {{terms.civic.leaderAddress}}, lead us in purity while the rest of the world wanders in darkness!"
         ]
       },
       {
@@ -576,13 +582,13 @@
     "id": "congress-world-religion-account",
     "triggers": ["congress-world-religion"],
     "tags": ["international", "congress"],
-    "names": ["resolution"],
+    "names": ["resolution", "choice"],
     "variants": [
       {
         "id": "congress-world-religion-report",
         "headline": "The Congress names a world religion",
         "body": [
-          "The Congress has named {{resolution}} the faith of the world. In a market town, the priest read the decree from the steps, then went back inside without finishing the blessing. By the well that evening, neighbors argued over whether the old prayers still counted."
+          "The Congress has adopted {{resolution}}. In a market town, the priest read the decree from the steps, then went back inside without finishing the blessing. By the well that evening, neighbors argued over whether the old prayers still counted."
         ]
       },
       {
@@ -593,7 +599,7 @@
         "when": "ours",
         "headline": "Our faith carries the world's blessing",
         "body": [
-          "{{resolution}} now stands as the faith of the world, and the name it carries is ours. Shrines that strangers passed without a glance will soon have visitors at the door. Our priests warn that a favor granted by a chamber is never settled in full."
+          "{{choice}} now stands as the faith of the world, and the name it carries is ours. Shrines that strangers passed without a glance will soon have visitors at the door. Our priests warn that a favor granted by a chamber is never settled in full."
         ]
       },
       {
@@ -602,9 +608,9 @@
         "stance": "traditional",
         "genre": "editorial",
         "when": "ours === false",
-        "headline": "The world turns to {{resolution}}",
+        "headline": "The world turns to {{choice}}",
         "body": [
-          "At last, the mask falls: the World Congress has succumbed to {{resolution}}. Why do we listen to these foreign voices when their ways lead only to ruin? Our {{terms.civic.government}} must formally denounce this madness. We will not be swayed by the currents of a faithless world!"
+          "At last, the mask falls: the World Congress has succumbed to {{choice}}. Why do we listen to these foreign voices when their ways lead only to ruin? Our {{terms.civic.government}} must formally denounce this madness. We will not be swayed by the currents of a faithless world!"
         ]
       },
       {

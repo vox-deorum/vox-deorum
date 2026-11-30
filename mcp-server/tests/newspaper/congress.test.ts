@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import { newspaperEvidenceSchema } from '../../src/newspaper/evidence.js';
 import { queryNewspaperEvidence } from '../../src/newspaper/queries.js';
-import { createEvidenceDatabase, seedEvidence } from './fixtures.js';
+import { createEvidenceDatabase, event, seedEvidence } from './fixtures.js';
 
 const request = { receiverPlayerID: 0, previousCheckTurn: 5, cutoffTurn: 10 };
 let db: Kysely<KnowledgeDatabase>;
@@ -142,5 +142,26 @@ describe('public Congress evidence', () => {
     });
     expect(result.congress?.baseline?.source.id).toBe(701);
     expect(result.congress?.observations.map(row => row.source.id)).toEqual([702]);
+  });
+
+  it('should keep the pre-vote agenda when the final snapshot of that turn has changed', async () => {
+    await event(db, 900, 7, 'ResolutionResult', {
+      ResolutionType: 'Open Door', IsEnact: true, Passed: true, Decision: 24
+    }, 0);
+    await progress(db, 801, 7, {
+      ...diplomatic('World Congress - Voting Now'),
+      Proposals: { 'Enact: Open Door: Prague': { Proposer: 'Civ1' } }
+    }, 2006);
+    await progress(db, 802, 7, diplomatic('World Congress - Voting in 10 turns'), 2008);
+    await progress(db, 803, 8, diplomatic('World Congress - Voting in 9 turns'), 2009);
+
+    const result = await queryNewspaperEvidence(db, { ...request, previousCheckTurn: 7, historyFromTurn: 6 });
+    expect(result.congress?.baseline?.source.id).toBe(802);
+    expect(result.congress?.observations.map(row => row.source.id)).toEqual([803]);
+    expect(result.congress?.voteAgendas).toMatchObject([{
+      source: { id: 801, turn: 7, createdAt: 2006 },
+      votingNow: true, proposals: [{ name: 'Open Door: Prague', isEnact: true, proposer: 'Civ1' }]
+    }]);
+    expect(newspaperEvidenceSchema.parse(result)).toEqual(result);
   });
 });

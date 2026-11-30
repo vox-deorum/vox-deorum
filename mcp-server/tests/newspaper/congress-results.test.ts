@@ -51,4 +51,33 @@ describe('public World Congress outcomes', () => {
     expect((await readEvents(db, { PlayerID: 0, FromTurn: 10, ToTurn: 10 })).map(row => row.ID)).not.toContain(302);
     expect((await queryNewspaperEvidence(db, request)).events.map(row => row.source.id)).not.toContain(302);
   });
+
+  it.each(['Diplomatic', 'Diplomatic Victory', 'VICTORY_DIPLOMATIC'])('should mark a recorded %s win', async victoryType => {
+    const ballot = { ResolutionType: 'World Leader', IsEnact: true, Passed: true, ProposerPlayerID: -1, Decision: 1 };
+    await event(db, 303, 10, 'ResolutionResult', { ...ballot, Passed: false }, 0);
+    await event(db, 304, 10, 'ResolutionResult', { ...ballot, ProposerPlayerID: 0 }, 0);
+    await event(db, 305, 10, 'ResolutionResult', ballot, 0);
+    await event(db, 306, 10, 'PlayerVictory', {
+      PlayerID: 1, VictoryType: victoryType, Player: { Civilization: 'Civ1' }
+    }, 0);
+    await event(db, 307, 10, 'ResolutionResult', ballot, 0);
+
+    const result = (await queryNewspaperEvidence(db, request)).events;
+    expect(result.filter(row => row.values.DiplomaticVictory).map(row => row.source.id)).toEqual([305]);
+    expect(result.find(row => row.source.id === 305)).toMatchObject({
+      values: { ResolutionType: 'World Leader', VictoryWinnerName: 'Civ1' },
+      relatedSources: [{ table: 'GameEvents', id: 306, turn: 10 }]
+    });
+    expect(result.some(row => row.source.id === 306)).toBe(false);
+  });
+
+  it.each(['Time', 3])('should leave a passed ballot ordinary when victory type %s does not establish diplomacy', async victoryType => {
+    await event(db, 308, 10, 'ResolutionResult', {
+      ResolutionType: 'Choose Host', IsEnact: true, Passed: true, ProposerPlayerID: -1, Decision: 1
+    }, 0);
+    await event(db, 309, 10, 'PlayerVictory', { PlayerID: 1, VictoryType: victoryType }, 0);
+
+    const result = (await queryNewspaperEvidence(db, request)).events;
+    expect(result.find(row => row.source.id === 308)?.values).not.toHaveProperty('DiplomaticVictory');
+  });
 });

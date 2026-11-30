@@ -82,7 +82,9 @@ See [event facts](facts.md#event) for the fields that supply this copy.
 
 ## Congress
 
-The [Congress rules](../../../../../vox-agents/newspaper/triggers/congress.json) and [templates](../../../../../vox-agents/newspaper/templates/congress.json) cover sessions, new motions, and vote results. Session previews use `game.congress`; reports on new motions use `game.congress.newProposals`. Vote reports use the public `ResolutionResult` event. When the receiver knew the targeted civilization at the time of a sanctions vote, the enactment or repeal headline names it. The report can still run when the target or proposer is unknown.
+The [Congress rules](../../../../../vox-agents/newspaper/triggers/congress.json) and [templates](../../../../../vox-agents/newspaper/templates/congress.json) cover sessions, new motions, and vote results. Session previews use `game.congress`; reports on new motions use `game.congress.newProposals`.
+
+Vote reports use the public `ResolutionResult` event. Print `measure` when naming a motion: it can add a choice such as `Open Door: Prague` and falls back to the base resolution when the record can't identify the choice. The newspaper uses player identities known at the vote or a matching proposal on the agenda recorded before the vote. On repeal, the proposer is the sponsor of the repeal. A sphere's original holder can appear in the recorded measure name. When a recorded victory confirms that a ballot ended the game, the victory copy takes the place of the ordinary vote report.
 
 ## Probe catalogue examples
 

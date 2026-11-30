@@ -1,7 +1,10 @@
-import { sql, type Kysely } from 'kysely';
+import { sql, type Kysely, type Selectable } from 'kysely';
+import { resolutionResultEventType } from '../knowledge/history.js';
 import type { KnowledgeDatabase } from '../knowledge/schema/base.js';
+import type { GameEvent } from '../knowledge/schema/timed.js';
 import type {
-  NewspaperCongressEvidence, NewspaperCongressObservation, NewspaperCongressProposal, NewspaperCongressResolution
+  NewspaperCongressEvidence, NewspaperCongressObservation, NewspaperCongressProposal, NewspaperCongressResolution,
+  NewspaperEvent
 } from './evidence.js';
 
 /** Recorded row fields needed to project one public Congress observation. */
@@ -17,6 +20,41 @@ const lockedStatuses = new Set([
   'Not yet unlocked',
   'Unlocked in Atomic or Information eras'
 ]);
+
+// The ID of this game-defined enum can vary across recordings.
+const diplomaticVictoryLabels = new Set(['diplomatic', 'diplomatic victory', 'victory_diplomatic']);
+
+/** Index diplomatic victories by the successful automatic ballot that awarded them. */
+export function congressDiplomaticVictories(
+  results: readonly Selectable<GameEvent>[], victories: readonly Selectable<GameEvent>[]
+): ReadonlyMap<number, Selectable<GameEvent>> {
+  const matches = new Map<number, Selectable<GameEvent>>();
+  for (const victory of victories) {
+    const { PlayerID, VictoryType } = victory.Payload;
+    if (typeof VictoryType !== 'string' || !diplomaticVictoryLabels.has(VictoryType.trim().toLowerCase()) ||
+        typeof PlayerID !== 'number' || PlayerID < 0) continue;
+    const ballots = results.filter(row => {
+      const { IsEnact, Passed, Decision, ProposerPlayerID } = row.Payload;
+      return row.Type === resolutionResultEventType && row.Turn === victory.Turn && row.ID < victory.ID &&
+        (IsEnact === true || IsEnact === 1) && (Passed === true || Passed === 1) &&
+        ProposerPlayerID === -1 && Decision === PlayerID;
+    });
+    if (ballots.length === 1) matches.set(ballots[0].ID, victory);
+  }
+  return matches;
+}
+
+/** Cite the recorded victory and keep its public label separate from the motion's proposer. */
+export function withCongressVictory(ballot: NewspaperEvent, victory: Selectable<GameEvent>): NewspaperEvent {
+  const player = victory.Payload.Player;
+  const name = isRecord(player) && typeof player.Civilization === 'string' ? player.Civilization.trim() : undefined;
+  return {
+    ...ballot,
+    values: { ...ballot.values, DiplomaticVictory: true, ...(name ? { VictoryWinnerName: name } : {}) },
+    relatedSources: [...ballot.relatedSources ?? [],
+      { table: 'GameEvents', id: victory.ID, turn: victory.Turn, createdAt: victory.CreatedAt }]
+  };
+}
 
 /** Keep plain objects separate from arrays and other JSON values. */
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -104,7 +142,7 @@ function projectCongressObservation(row: CongressRow): NewspaperCongressObservat
 
 /** Read the public Congress baseline and window without visibility flags or writes. */
 export async function readCongressEvidence(
-  db: Kysely<KnowledgeDatabase>, previousCheckTurn: number, cutoffTurn: number
+  db: Kysely<KnowledgeDatabase>, previousCheckTurn: number, cutoffTurn: number, eventFromTurn: number
 ): Promise<NewspaperCongressEvidence | undefined> {
   const columns = await sql<{ name: string }>`select name from pragma_table_info('VictoryProgress')`.execute(db);
   const required = ['ID', 'Key', 'Turn', 'CreatedAt', 'DiplomaticVictory'];
@@ -123,14 +161,25 @@ export async function readCongressEvidence(
 
   const finalRowPerTurn = sql<number>`(select max(ID) from VictoryProgress
     where "Key" = 0 and Turn > ${previousCheckTurn} and Turn <= ${cutoffTurn} group by Turn)`;
-  const rows = await db.selectFrom('VictoryProgress')
-    .select(['ID', 'Turn', 'CreatedAt', 'DiplomaticVictory'])
-    .where('ID', 'in', finalRowPerTurn).orderBy('Turn').orderBy('ID').execute();
-  const observations = rows.flatMap(row => {
-    const observation = projectCongressObservation(row);
-    return observation ? [observation] : [];
-  });
+  const progress = db.selectFrom('VictoryProgress')
+    .select(['ID', 'Turn', 'CreatedAt', 'DiplomaticVictory']).orderBy('Turn').orderBy('ID');
+  // A post-vote refresh can replace the agenda shown in the final snapshot of the turn.
+  // Votes may also be recorded on the turn after the league was observed voting.
+  const [rows, beforeVotes] = await Promise.all([
+    progress.where('ID', 'in', finalRowPerTurn).execute(),
+    progress.where('Key', '=', 0).where('Turn', '>=', eventFromTurn - 1).where('Turn', '<=', cutoffTurn)
+      .where(eb => eb.exists(eb.selectFrom('GameEvents as result').select('result.ID')
+        .where('result.Type', '=', resolutionResultEventType)
+        .where('result.Turn', '>=', eventFromTurn).where('result.Turn', '<=', cutoffTurn)
+        .where(sql<boolean>`result.Turn = VictoryProgress.Turn + 1
+          or (result.Turn = VictoryProgress.Turn and VictoryProgress.CreatedAt < result.CreatedAt)`)))
+      .execute()
+  ]);
+  const observations = rows.map(projectCongressObservation).filter(row => row !== undefined);
+  const included = new Set([baseline?.source.id, ...observations.map(row => row.source.id)]);
+  const voteAgendas = beforeVotes.filter(row => !included.has(row.ID))
+    .map(projectCongressObservation).filter(row => row !== undefined);
 
-  if (!baseline && !observations.length) return undefined;
-  return { ...(baseline ? { baseline } : {}), observations };
+  if (!baseline && !observations.length && !voteAgendas.length) return undefined;
+  return { ...(baseline ? { baseline } : {}), observations, ...(voteAgendas.length ? { voteAgendas } : {}) };
 }
