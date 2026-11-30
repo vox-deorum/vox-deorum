@@ -22,7 +22,7 @@
         "when": "threshold === 200",
         "headline": "Secrets of {{civilization}} Bought!",
         "body": [
-          "We finally have a foothold in {{civilization}}: the service counts {{points}} there. But why did it take so long to learn their secrets, when a policy argued in a closed room can now reach our foreign office? The {{terms.civic.government}} spends our gold on spies while the streets go unfixed. We demand a full accounting of the spy budget!"
+          "We finally have a foothold in {{civilization}} with {{points}} of influence. But why did it take so long to learn their secrets? The {{terms.civic.government}} spends our gold on spies while the streets go unfixed!"
         ]
       }
     ]
@@ -53,7 +53,7 @@
         "when": "threshold === 800",
         "headline": "Diplomatic ties with {{civilization}} reach new heights",
         "body": [
-          "Our representatives in {{civilization}} report a state of most profound friendship, with our standing now reaching {{points}}. That standing meets one of the two conditions for learning the terms of future deals between that court and another. Such a level of trust is rare, and we are confident it will pave the way for many fruitful agreements in the years to come."
+          "Our representatives in {{civilization}} report a state of most profound friendship, with our standing now reaching {{points}}. Such a level of mutual esteem is rare and speaks to the genuine affection between our peoples. We are confident that this goodwill will pave the way for many fruitful agreements in the years to come."
         ]
       }
     ]
@@ -97,9 +97,9 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "!success",
-        "headline": "Humiliated at {{cityState}}!",
+        "headline": "Disaster in {{cityState}}!",
         "body": [
-          "The world laughs as our meddling in {{cityState}} backfires! We tried to pull the strings, but the strings snapped. Why is the {{terms.civic.government}} so incompetent at the game of shadows?"
+          "Our attempt to rig the election in {{cityState}} has failed miserably! We have wasted our resources and only succeeded in looking like fools. Who is running this botched intelligence operation?"
         ]
       },
       {
@@ -108,9 +108,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "influence !== null",
-        "headline": "The Mechanics of Power in {{cityState}}",
+        "headline": "Influence Shift in {{cityState}}",
         "body": [
-          "A recent operation in {{cityState}} shifted our standing there by {{influence|point|points}}. The method remains clandestine, but the outcome is a measurable change in our diplomatic leverage. That puts us in a stronger position when the next council session opens. We must now determine whether the change is enough to hold the town's friendship."
+          "The {{terms.civic.government}} reports a change of {{influence}} in our influence over {{cityState}}."
         ]
       }
     ]
@@ -134,9 +134,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "envoy",
-        "headline": "{{civilization}} announces {{policy}}",
+        "headline": "{{civilization}} adopts new foreign policy",
         "body": [
-          "The court of {{civilization}} has formally embraced {{policy}}. Our envoy reports that the policy is being written into the diplomatic corps' instructions at once. It remains to be seen whether this brings a period of openness or of isolation."
+          "The {{civilization}} government has officially adopted the {{policy}} policy. Our envoy in the capital reports that the shift is already influencing diplomatic cables and trade negotiations. Local officials claim the move is necessary for their national security."
         ]
       },
       {
@@ -146,7 +146,7 @@
         "genre": "report",
         "headline": "New state policy announced in {{civilization}}",
         "body": [
-          "We are informed that {{civilization}} has officially adopted {{policy}}. Reports from our diplomatic circles suggest the change is meant to refine the state's internal administration. Our observers add that it may alter the way the state deals with its neighbors, though the official proclamation was brief."
+          "It is reported that the government of {{civilization}} has implemented {{policy}} as a matter of national law. Our observers note that this decision may alter the way the state interacts with its neighbors, though the official proclamation remains brief."
         ]
       },
       {
@@ -156,7 +156,7 @@
         "genre": "editorial",
         "headline": "{{civilization}} shifts its course!",
         "body": [
-          "News reaches us that {{civilization}} has adopted {{policy}}. Is this a gesture of peace or a hidden blade? We cannot afford to be naive while our rivals rearrange their house. The {{terms.civic.government}} must scrutinize this move and ensure our national interests remain protected."
+          "News reaches us that {{civilization}} has adopted a policy of {{policy}}. Is this a gesture of peace or a hidden blade? We cannot afford to be naive while our rivals rearrange their house. The {{terms.civic.government}} must scrutinize this move and ensure our national interests remain protected against any sudden changes!"
         ]
       }
     ]
@@ -182,9 +182,9 @@
         "when": "fromGives !== null && toGives !== null",
         "headline": "A Mutual Accord",
         "body": [
-          "We are informed that {{from}} and {{to}} have exchanged terms.",
-          "{{from}} grants: {{fromGives}}.",
-          "{{to}} grants: {{toGives}}.",
+          "We are informed that {{from}} and {{to}} have exchanged several concessions.",
+          "{{from}} grants: {{fromGives}}",
+          "{{to}} grants: {{toGives}}",
           "This mutual exchange suggests a growing kinship."
         ]
       },
@@ -196,9 +196,9 @@
         "when": "fromGives !== null && toGives === null",
         "headline": "A Grant from {{from}}",
         "body": [
-          "We are informed that {{from}} has granted concessions to {{to}}.",
-          "{{from}} provides: {{fromGives}}.",
-          "{{to}} provides: nothing.",
+          "We are informed that {{from}} has bestowed certain gifts upon {{to}}.",
+          "{{from}} provides: {{fromGives}}",
+          "{{to}} provides: nothing",
           "This act of generosity is most unusual."
         ]
       },
@@ -210,9 +210,9 @@
         "when": "fromGives === null && toGives !== null",
         "headline": "A Grant from {{to}}",
         "body": [
-          "We are informed that {{to}} has granted concessions to {{from}}.",
-          "{{to}} provides: {{toGives}}.",
-          "{{from}} provides: nothing.",
+          "We are informed that {{to}} has bestowed certain gifts upon {{from}}.",
+          "{{to}} provides: {{toGives}}",
+          "{{from}} provides: nothing",
           "This act of generosity is most unusual."
         ]
       },
@@ -222,9 +222,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "fromGives !== null && toGives !== null",
-        "headline": "A Strategic Trade Between {{from}} and {{to}}",
+        "headline": "Analyzing the {{from}}-{{to}} Exchange",
         "body": [
-          "{{from}} has provided {{fromGives}} to {{to}} in exchange for {{toGives}}. On paper, this is a trade of resources, but the strategic implication is a clear alignment between the two powers. Our analysts must now work out what the exchange does to the supply of these goods."
+          "{{from}} has provided {{fromGives}} to {{to}} in exchange for {{toGives}}. On paper, this is a balanced trade of resources, but the strategic implication is a clear alignment between the two powers. We must now calculate how this shift affects the global supply of these goods."
         ]
       },
       {
@@ -269,9 +269,9 @@
         "voice": "broadcast",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "Envoy reaches {{civilization}}",
+        "headline": "Envoy reaches {{capital}}",
         "body": [
-          "{{civilization}} now hosts our representative. We are measuring the strength of their walls and the mood of their people. Knowledge is the first step to victory."
+          "{{civilization}} now hosts our representative in {{capital}}. We are measuring the strength of their walls and the mood of their people. Our eyes are open."
         ]
       }
     ]
@@ -298,7 +298,7 @@
         "when": "war === true",
         "headline": "Diplomatic Ties Severed with {{civilization}}",
         "body": [
-          "The {{terms.civilizationAdjective}} mission has been evacuated following the declaration of war against {{civilization}}. Our diplomat left in haste, narrowly avoiding the first wave of closures. The {{terms.civic.government}} is now coordinating the movement of {{terms.civic.people}} away from the frontier."
+          "{{terms.civic.leaderTitle}} {{terms.leader}} has declared that diplomacy has failed and the time for action has come. Our diplomat left the city in haste, narrowly avoiding the first wave of closures. The {{terms.civic.government}} is now coordinating the movement of {{terms.civic.people}} away from the frontier."
         ]
       },
       {
@@ -309,7 +309,7 @@
         "when": "war === false",
         "headline": "Our envoy concludes mission in {{civilization}}",
         "body": [
-          "We are informed that our diplomatic representative has departed {{civilization}} after a season of productive residency. The parting was marked by the usual courtesies and a mutual expression of continued friendship. The gates remain open, and the lines of communication stay clear."
+          "Our esteemed envoy has concluded their diplomatic mission in {{civilization}} and has begun the journey home. They leave behind a legacy of courteous dialogue and a strengthened understanding between our two courts. We await their full report on the current affairs of their neighbors."
         ]
       },
       {
@@ -351,9 +351,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "Our watch foils a spy in {{city}}",
+        "headline": "A Foreign Spy Foiled",
         "body": [
-          "Hear me, {{terms.civic.people}}! A foreign spy was {{result}} in {{city}}! Our walls are secure and our secrets safe. The watch does not sleep!"
+          "Hear me, {{terms.civic.people}}! A spy from {{culprit}} was {{result}} in {{city}}! Our walls are secure and our secrets safe. {{culprit}} is defeated!"
         ]
       },
       {
@@ -386,9 +386,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "Traitors in our midst!",
+        "headline": "Traitors in {{city}}!",
         "body": [
-          "The agent of {{culprit}} walked among us and operated with impunity! The {{terms.civic.government}} tells us we are safe, yet the enemy is at our table. Who is actually guarding the gate?"
+          "A spy from {{culprit}} was {{result}} right here in {{city}}! How many more are hiding in our cellars while the {{terms.civic.government}} sleeps? Wake up and secure our borders!"
         ]
       },
       {
@@ -401,8 +401,9 @@
           "base": 3
         },
         "headline": "The Open Door Policy",
+        "subheadline": "Another {{culprit}} spy {{result}} in {{city}}",
         "body": [
-          "A spy from {{culprit}} has been caught again, and our service now counts {{earlier|earlier report|earlier reports}} naming the same court. This is no longer a matter of foreign cunning, but of domestic incompetence. The {{terms.civic.government}} continues to leave the back door open while claiming our security is absolute."
+          "This is no longer a matter of foreign cunning, but of domestic incompetence. The {{terms.civic.government}} continues to leave the back door open while claiming our security is absolute."
         ]
       }
     ]
@@ -426,9 +427,10 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "target !== null",
-        "headline": "What {{target}} may hold back",
+        "headline": "A Costly Exposure in {{city}}",
+        "subheadline": "Intelligence failure compromises {{terms.civilizationAdjective}} interests",
         "body": [
-          "In {{target}} the authorities are certain a spy was at work and cannot say for whom. That uncertainty spares our envoy a formal protest this month. The bill will be paid in small coin: documents opened twice, familiar faces asked for papers, and our visitors in {{target}} kept standing in hallways. Someone in the ministry should explain how a trained agent came to be spotted."
+          "One of our operatives has been detected by {{target}}. This exposes a glaring weakness in our clandestine operations. {{terms.civic.leaderAddress}}, how many more spies must be detected before our intelligence strategy is revised?"
         ]
       },
       {
@@ -437,9 +439,9 @@
         "stance": "ambitious",
         "genre": "report",
         "when": "possibleTechnology !== null",
-        "headline": "Our spy drew notice and may bring home {{possibleTechnology}}",
+        "headline": "A Diplomatic Setback in {{target}}",
         "body": [
-          "Word from our embassy says the agent was spotted in the course of his work, and the reports do not settle whether {{possibleTechnology}} came home with him. Officials there have spent the week asking after strangers who called at odd hours. Should the papers he carried prove sound, the alarm will look like a bargain."
+          "We are informed that one of our agents was detected in {{city}} while attempting to secure the secrets of {{possibleTechnology}}. Though the agent has been captured, the pursuit of such knowledge is essential for the continued progression of {{terms.civilization}}. We must refine our methods of espionage to ensure that no secret remains hidden from our reach."
         ]
       },
       {
@@ -481,9 +483,9 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "Notice to residents",
+        "headline": "To the Residents of {{city}}",
         "body": [
-          "Be informed that a foreign spy was recently detected at work inside our borders. The {{terms.civic.government}} thanks the citizenry for their alertness and continues to strengthen our defenses."
+          "Be informed that a foreign spy was recently {{result}} while attempting to undermine our security. The {{terms.civic.government}} thanks the citizenry for their alertness and continues to strengthen our defenses."
         ]
       },
       {
@@ -491,9 +493,10 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "report",
-        "headline": "WHO IS WATCHING US?",
+        "headline": "SNOOP OUTED IN {{city}}!",
+        "subheadline": "Foreign agent {{result}}",
         "body": [
-          "The guards found a foreign agent at work. It turns out some stranger was digging through our secrets while we slept. Now every new face in town is a suspect."
+          "A foreign spy tried to play us for fools in {{city}}, but they were {{result}}. The {{terms.civic.people}} are demanding to know how they got past the gates. One spy is a mistake, but a nest of them is a nightmare."
         ]
       }
     ]
@@ -511,9 +514,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "production !== null && turnsLeft === null",
-        "headline": "New {{production}} spotted in {{city}}",
+        "headline": "{{civilization}} completes {{production}} in {{city}}",
         "body": [
-          "Our spies operating within {{city}} report that the city has finished {{production}}. The news has not been officially acknowledged by the {{civilization}} government. We are currently assessing the impact on the regional balance."
+          "A covert report from {{city}} confirms that {{civilization}} has finished constructing a {{production}}. The building's completion was noted by our observers during the morning shift change. This development increases the strategic value of the city."
         ]
       },
       {
@@ -522,9 +525,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "production !== null && turnsLeft !== null",
-        "headline": "Secret correspondence details the work in {{city}}",
+        "headline": "Secret correspondence details the works in {{city}}",
         "body": [
-          "We are informed that {{civilization}} is currently dedicating the resources of {{city}} to the production of {{production}}. Our sources suggest the work will be finished in {{turnsLeft}}, potentially altering the strategic posture of the city."
+          "We are informed that {{civilization}} is currently dedicating the resources of {{city}} to the production of {{production}}. Our sources suggest the project will be finished in {{turnsLeft}}, potentially altering the strategic posture of the city."
         ]
       },
       {
@@ -560,25 +563,25 @@
       {
         "id": "spy-exposed-abroad-identified",
         "when": "result === 'Identified'",
-        "headline": "A foreign court names our agent",
+        "headline": "{{target}} identifies {{terms.civilization}} spy",
         "body": [
-          "A {{terms.civilizationAdjective}} agent has been uncovered. Local guards detained the individual during a routine security sweep. Officials there are currently interrogating the spy to determine the scope of the operation."
+          "An operative of {{terms.civilization}} has been identified abroad. No further details on the mission have been released."
         ]
       },
       {
         "id": "spy-exposed-abroad-killed",
         "when": "result === 'Killed'",
-        "headline": "Our operative is killed abroad",
+        "headline": "{{target}} forces kill {{terms.civilization}} operative",
         "body": [
-          "The operative died in the early hours of the morning during a raid by local security forces. Officials say the agent resisted arrest. No further details on the mission have been released, and the loss leaves our local network compromised."
+          "A spy from {{terms.civilization}} has been killed in {{city}}. The incident occurred in the early hours of the morning during a raid by {{target}} security forces. The loss of the agent leaves our local network compromised."
         ]
       },
       {
         "id": "spy-exposed-abroad-unnamed",
         "when": "result === 'KilledNotIdentified'",
-        "headline": "A suspected spy is killed abroad",
+        "headline": "{{target}} reports death of suspected spy",
         "body": [
-          "A suspected operative was killed. No formal identification has been made, though officials believe the individual was working for a foreign power. Security has been tightened across the city."
+          "A suspected operative was killed in {{city}}. Although {{target}} believes the individual was working for a foreign power, no formal identification has been made. Security has been tightened across the city."
         ]
       },
       {
@@ -600,7 +603,7 @@
         "when": "result === 'Killed' && target !== null",
         "headline": "The Cold Cost of Secrets",
         "body": [
-          "{{target}} has killed one of our agents, and the message is clear: their borders are closed to our curiosity. This killing is not just a loss of personnel, but a warning to every other operative in the field. For the {{terms.civic.people}}, this is a distant tragedy, but for the state, it is a strategic blind spot. We must now weigh the risk of escalation against the necessity of regaining our sight within {{target}}'s territory."
+          "{{target}} has killed one of our agents, and the message is clear: their borders are closed to our curiosity. For the {{terms.civic.people}}, this is a distant tragedy, but for the state, it is a strategic blind spot. We must now weigh the risk of escalation against the necessity of regaining our sight within {{target}}'s territory."
         ]
       },
       {
@@ -611,7 +614,7 @@
         "when": "result === 'Killed' || result === 'KilledNotIdentified'",
         "headline": "The Fall of a {{terms.civilizationAdjective}} Operative",
         "body": [
-          "A quiet servant of {{terms.civilization}} has perished. They spent many seasons mastering the arts of stealth to serve the {{terms.civic.government}}. Their final mission ended when they were killed abroad. The silence of the grave now guards their secrets."
+          "In this year, a secret agent of the {{terms.civic.government}} reached the end of their service. This operative once provided the {{terms.civic.leaderTitle}} with vital intelligence from across the borders. The silence of the grave now guards their secrets."
         ]
       }
     ]
@@ -626,7 +629,7 @@
         "id": "spy-may-gain-technology-report",
         "headline": "{{terms.civilization}} may have acquired {{possibleTechnology}}",
         "body": [
-          "A report indicates that our agent may have obtained knowledge of {{possibleTechnology}} abroad. The operation remained undetected throughout its duration. The data is being analyzed for practical application."
+          "A report indicates that {{terms.civilization}} may have successfully obtained knowledge of {{possibleTechnology}} from {{target}}. The operation remained undetected throughout its duration. The data is being analyzed for practical application."
         ]
       },
       {
@@ -634,11 +637,11 @@
         "voice": "chronicle",
         "stance": "industrialist",
         "genre": "ledger",
-        "headline": "The quiet account",
+        "headline": "{{terms.civilization}} may have obtained {{possibleTechnology}}",
         "body": [
-          "Entered in the ledger of the service:",
-          "Watchmen roused: none. Goods carried home, report unverified: {{possibleTechnology}}.",
-          "On the other side of the page: the long years of study we may have saved."
+          "Source: {{target}}",
+          "Intelligence: {{possibleTechnology}}",
+          "Entry: {{turn}}"
         ]
       },
       {
@@ -659,7 +662,7 @@
         "genre": "notice",
         "headline": "Notice to Research Divisions",
         "body": [
-          "Data regarding {{possibleTechnology}} is now available. Scholars, please verify the proofs and update our models. Efficiency is the only metric that matters."
+          "Data from {{target}} regarding {{possibleTechnology}} is now available. Scholars, please verify the proofs and update our models. Efficiency is the only metric that matters."
         ]
       }
     ]
@@ -784,7 +787,7 @@
     "variants": [
       {
         "id": "their-diplomat-leaves-report",
-        "headline": "Diplomat from {{civilization}} departs",
+        "headline": "Envoy of {{civilization}} leaves the capital",
         "body": [
           "After a period of diplomatic exchange, the representative is returning home. The mission concludes without any formally announced treaties. The envoy's departure was recorded at the city gates."
         ]

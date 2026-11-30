@@ -10,7 +10,7 @@
         "when": "direction === 'exchange'",
         "headline": "{{terms.civilization}} and {{partner}} exchange embassies",
         "body": [
-          "Each nation will open a permanent mission in the other's capital. {{dealTerms}} Diplomatic envoys are now preparing for the journey. The first letters between the two capitals will travel through the new missions."
+          "{{terms.civilization}} and {{partner}} have reached a mutual agreement to establish embassies in each other's capitals. {{dealTerms}} Diplomatic envoys are currently preparing for their journeys to facilitate better communication between the two nations."
         ]
       },
       {
@@ -30,7 +30,7 @@
         "when": "direction === 'grant'",
         "headline": "{{terms.civilization}} grants embassy to {{partner}}",
         "body": [
-          "The {{terms.civic.government}} has given {{partner}} permission to open a mission in our capital. {{dealTerms}} A site is being selected for the foreign mission to house the arriving diplomats."
+          "The {{terms.civic.government}} has officially permitted {{partner}} to open an embassy within our borders. {{dealTerms}} A site is being selected for the foreign mission to house the arriving diplomats."
         ]
       },
       {
@@ -38,7 +38,7 @@
         "when": "direction === 'receive'",
         "headline": "{{terms.civilization}} secures embassy in {{partner}}",
         "body": [
-          "{{partner}} has agreed to host a {{terms.civilizationAdjective}} embassy in its capital. {{dealTerms}} Staff are being appointed to lead the new mission and represent our interests abroad."
+          "{{partner}} has agreed to host a {{terms.civilizationAdjective}} embassy. {{dealTerms}} Staff are currently being appointed to lead the new mission and represent our interests abroad."
         ]
       }
     ]

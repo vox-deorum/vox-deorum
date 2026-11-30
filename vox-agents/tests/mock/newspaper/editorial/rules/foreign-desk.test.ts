@@ -186,6 +186,40 @@ describe('stock foreign desk', () => {
       expect(fired(result, 'third-party-war-deal')).toEqual(['event/1']);
       expect(fired(result, 'comprehensive-agreement')).toEqual(['event/2']);
     });
+
+    it.each([
+      ['third-party-peace-deal', 'ThirdPartyPeace', 110, 'Geneva', true],
+      ['third-party-war-deal', 'ThirdPartyWar', 102, 'India', false],
+    ] as const)('should name the signer, counterpart and target of a %s', async (rule, type, team, target, actorFirst) => {
+      const clause: Term = [type, 'Diplomatic commitment', team];
+      const report = actorFirst ? deal(1, 1, 0, [clause], [gold]) : deal(1, 0, 1, [gold], [clause]);
+      const result = await publish(evidence([report], [snapshot(0, 8, [relationship(1), relationship(2), relationship(10)])]));
+      expectStory(result, rule, ['France', 'Brazil', target]);
+      const match = result.decision.triggerAudit.find(entry => entry.rule === rule)?.subjects[0];
+      expect(match?.expressions).toEqual(expect.arrayContaining([
+        expect.objectContaining({ field: 'values.actor', value: 'Brazil' }),
+        expect.objectContaining({ field: 'values.partner', value: 'France' }),
+        expect.objectContaining({ field: 'values.target', value: target }),
+        expect.objectContaining({ field: 'values.partnerTarget', value: null }),
+      ]));
+    });
+
+    it('should keep each city-state with the signer that agreed to peace with it', async () => {
+      const treaty: Term = ['PeaceTreaty', 'Peace Treaty'];
+      const peace = (team: number): Term => ['ThirdPartyPeace', 'Peace', team];
+      const report = deal(1, 0, 1, [treaty, peace(110), peace(111)], [treaty, peace(112)]);
+      const result = await publish(evidence([report], [snapshot(0, 8, [1, 10, 11, 12].map(id => relationship(id)))]));
+      const story = expectStory(result, 'third-party-peace-deal', ['Geneva', 'Sidon', 'Riga']);
+      const lines = story.body.map(line => line.filter(node => 'text' in node).map(node => node.text).join(''));
+      expect(lines.some(line => ['France', 'Geneva', 'Sidon'].every(name => line.includes(name)) && !line.includes('Riga'))).toBe(true);
+      expect(lines.some(line => ['Brazil', 'Riga'].every(name => line.includes(name)) && !line.includes('Geneva'))).toBe(true);
+    });
+
+    it('should skip an unidentifiable target instead of treating its team ID as a player ID', async () => {
+      const result = await publish(evidence([deal(1, 0, 1, [], [['ThirdPartyWar', 'Declare War on Unknown', 2]])],
+        [snapshot(0, 8, [relationship(1), relationship(2)])]));
+      expect(fired(result, 'third-party-war-deal')).toEqual([]);
+    });
   });
 
   it('should report a nearby third-party capital taken by conquest and exclude other transfers', async () => {

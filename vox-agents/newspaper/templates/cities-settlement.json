@@ -153,10 +153,10 @@
         "voice": "gazette",
         "stance": "local",
         "genre": "letter",
-        "headline": "Who pays for the sign in {{city}}?",
-        "byline": "A Journeyman Painter",
+        "headline": "A New Market for the Brush",
+        "byline": "A Local Sign Painter",
         "body": [
-          "Madam, {{terms.civilization}} has founded {{city}}, and the new town will need the skilled hand of a sign painter. Does the {{terms.civic.government}} plan to subsidize the travel of artisans to the new settlement, or must we bear the cost of expanding the {{terms.civilizationAdjective}} reach alone? While the frontier may be far, a town without legible markers is a town without order. I pray my services are sought before the local guilds are bypassed."
+          "Sir, we are informed that {{terms.civilization}} has founded {{city}}, and I wonder if the {{terms.civic.government}} intends to commission proper signage for the new streets. While the frontier may be far, a town without legible markers is a town without order. I pray my services are sought before the local guilds are bypassed."
         ]
       }
     ]

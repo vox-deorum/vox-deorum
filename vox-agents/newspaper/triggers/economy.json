@@ -63,7 +63,7 @@
     "id": "treasury-returns-to-surplus",
     "subject": "world",
     "window": "recent",
-    "when": "crossed(self.goldPerTurn, self.before.goldPerTurn, 0)",
+    "when": "self.goldPerTurn > 0 && self.get('before.goldPerTurn') < 0",
     "values": {
       "goldPerTurn": "self.goldPerTurn"
     },

@@ -791,20 +791,23 @@ describe('stock politics desk', () => {
       const cutoff = 30;
       const surplus = await check(fixture({
         cutoff, previous: 25,
-        players: [playerRow(0, cutoff, { GoldPerTurn: 0 })],
+        players: [playerRow(0, cutoff, { GoldPerTurn: 1 })],
         beforePlayers: [playerRow(0, 20, { GoldPerTurn: -4 })],
       }));
       const surplusFired = firedSubjects(rule(surplus, 'treasury-returns-to-surplus'));
       expect(surplusFired).toHaveLength(1);
       expect(surplusFired[0]).toMatchObject({ subject: 'world' });
-      expect(subjectValue(surplusFired[0], 'goldPerTurn')).toBe(0);
+      expect(subjectValue(surplusFired[0], 'goldPerTurn')).toBe(1);
+    });
 
-      const deficit = await check(fixture({
+    it.each([0, -2])('should skip treasury recovery when the new rate is %i', async (goldPerTurn) => {
+      const cutoff = 30;
+      const recovery = await check(fixture({
         cutoff, previous: 25,
-        players: [playerRow(0, cutoff, { GoldPerTurn: -2 })],
+        players: [playerRow(0, cutoff, { GoldPerTurn: goldPerTurn })],
         beforePlayers: [playerRow(0, 20, { GoldPerTurn: -4 })],
       }));
-      expect(firedSubjects(rule(deficit, 'treasury-returns-to-surplus'))).toEqual([]);
+      expect(firedSubjects(rule(recovery, 'treasury-returns-to-surplus'))).toEqual([]);
     });
 
     it('should report the end of our Golden Age and not its start', async () => {

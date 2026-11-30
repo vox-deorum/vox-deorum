@@ -71,6 +71,20 @@ export function observedTeamId(row: NewspaperSnapshot, context: FactBuildContext
   return context.metadata.playerIdentities?.[row.subjectID]?.teamId ?? teamEvidence(context).bySummaryId.get(row.source.id);
 }
 
+/** Link the members of a team visible both on the event turn and at the cutoff. */
+function teamMembers(value: unknown, event: NewspaperEvent, context: FactBuildContext) {
+  const team = recordedId(value);
+  if (team === undefined) return;
+  const members = context.players.flatMap(({ subjectID }) => {
+    const observed = context.playerAt(subjectID, event.source.turn);
+    return observed && observedTeamId(observed, context) === team ? [observed] : [];
+  });
+  if (members.length) return {
+    value: members.map(member => reference('player', member.subjectID)),
+    sources: uniqueSources([...rowSources(event), ...members.flatMap(rowSources)]),
+  };
+}
+
 /** Recognize a team from a dated member, without inferring who else belonged to it. */
 function teamSources(value: unknown, turn: number, context: FactBuildContext): NewspaperSourceReference[] | undefined {
   const id = recordedId(value);
@@ -149,6 +163,17 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
   if (deal) {
     const projected = recordedFact(deal, sources);
     if (projected) fields.deal = projected;
+    // The foreign desk leads with a war clause when the same deal also settles another conflict.
+    const clause = deal.clauses.find(item => item.type === 'ThirdPartyWar') ??
+      deal.clauses.find(item => item.type === 'ThirdPartyPeace');
+    if (clause) {
+      const actor = eventPlayerFact(clause.giver, event, context);
+      const partner = eventPlayerFact(clause.giver === deal.from ? deal.to : deal.from, event, context);
+      const targets = teamMembers(clause.data1, event, context);
+      if (actor && partner && targets) fields.commitment = fact({
+        type: fact(clause.type), actor, partner, targets,
+      }, sources);
+    }
   }
   const coveredBy = coveringDeal(event, context);
   if (coveredBy) fields.coveredByDeal = fact(coveredBy.source.id, [...sources, ...rowSources(coveredBy)]);
@@ -163,18 +188,10 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
   // separately named team roles keep their own acting player above.
   const teamFields = config?.subjects.teamIdFields ?? [];
   if (teamFields.length === 1 && teamFields[0] === 'TeamID') {
-    const teamId = recordedId(values.TeamID);
-    if (teamId !== undefined) {
-      const members = context.players.flatMap(({ subjectID }) => {
-        const observed = context.playerAt(subjectID, event.source.turn);
-        return observed && observedTeamId(observed, context) === teamId ? [observed] : [];
-      });
-      if (members.length) {
-        const proof = uniqueSources([...sources, ...members.flatMap(rowSources)]);
-        const links = members.map(member => reference('player', member.subjectID));
-        fields.players = fact(links, proof);
-        if (links.length === 1 && !fields.player) fields.player = fact(links[0], proof);
-      }
+    const members = teamMembers(values.TeamID, event, context);
+    if (members) {
+      fields.players = members;
+      if (members.value.length === 1 && !fields.player) fields.player = fact(members.value[0], members.sources);
     }
   }
 

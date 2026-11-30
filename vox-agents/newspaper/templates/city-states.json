@@ -9,7 +9,7 @@
         "id": "ally-city-state-attacked-report",
         "headline": "{{aggressor}} attacks our ally {{ally}}",
         "body": [
-          "Forces from {{aggressor}} have launched an assault on {{ally}}, a city-state allied to {{terms.civilization}}. Reports indicate its defenses are holding. The {{terms.civic.government}} is monitoring the situation closely."
+          "Forces from {{aggressor}} have launched an assault on {{ally}}, an ally of {{terms.civilization}}. Reports indicate that the city-state's defenses are currently holding. The {{terms.civic.government}} is monitoring the situation closely."
         ]
       },
       {
@@ -117,7 +117,7 @@
         "id": "city-state-ally-defects-report",
         "headline": "{{cityState}} breaks ties with {{terms.civilization}}",
         "body": [
-          "The city-state of {{cityState}} has joined {{rival}}. This sudden shift in loyalty removes a key partner from our sphere of influence. The {{terms.civic.government}} has noted the change with concern."
+          "The city-state of {{cityState}} has ended its alliance with {{terms.civilization}} to join {{rival}}. This sudden shift in loyalty removes a key partner from our sphere of influence. The {{terms.civic.government}} has noted the change with concern."
         ]
       },
       {
@@ -128,7 +128,7 @@
         "headline": "The Betrayal of {{cityState}}",
         "subheadline": "The {{terms.civic.government}}'s failure abroad",
         "body": [
-          "{{cityState}} has cast aside its ties to {{terms.civilization}} to align with {{rival}}. The warning signs of {{cityState}}'s dissatisfaction were clear. Who in the diplomatic corps ignored these signals, and how many more allies are currently shopping for a better deal?"
+          "{{cityState}} has cast aside its ties to {{terms.civilization}} to align with {{rival}}. While the {{terms.civic.leaderTitle}} claims this was an unforeseen pivot, the warning signs of {{cityState}}'s dissatisfaction were clear. Who in the diplomatic corps ignored these signals, and how many more allies are currently shopping for a better deal?"
         ]
       },
       {
@@ -176,7 +176,7 @@
         "when": "distance !== null",
         "headline": "A Strategic Pivot at {{cityState}}",
         "body": [
-          "{{cityState}} is now allied with {{terms.civilization}}. The city-state lies {{distance}} from our nearest town and provides a critical forward presence in a region where our influence was previously thin. While the pact secures our flank, the real question is whether the {{terms.civic.government}} can maintain this grip. We must now expand our trade reach to ensure this loyalty is permanent."
+          "{{cityState}} is now allied with {{terms.civilization}}. At {{distance}}, the city-state provides a critical forward presence in a region where our influence was previously thin. While the pact secures our flank, the real question is whether {{terms.civic.government}} can maintain this grip. We must now expand our trade reach to ensure this loyalty is permanent."
         ]
       },
       {
@@ -197,7 +197,7 @@
         "genre": "notice",
         "headline": "{{cityState}} Joins Our Cause",
         "body": [
-          "Hear me, {{terms.civic.people}}! {{cityState}} is now our ally! Our reach extends to a new friend. A stronger bond for {{terms.civilization}}, a stronger bond!"
+          "Hear me, {{terms.civic.people}}! {{cityState}} is now our ally! A stronger bond for {{terms.civilization}}, a stronger bond!"
         ]
       }
     ]
@@ -212,7 +212,7 @@
         "id": "city-state-ally-lost-report",
         "headline": "{{cityState}} ends alliance with {{terms.civilization}}",
         "body": [
-          "The city-state has returned to neutral relations, and diplomats are reviewing the records to see where the relationship failed. No reason for the break has been made public."
+          "{{cityState}} is no longer an ally of {{terms.civilization}}. Local officials have not provided a reason for the sudden end to the diplomatic partnership."
         ]
       },
       {
@@ -243,7 +243,7 @@
         "genre": "ledger",
         "headline": "A Severed Bond with {{cityState}}",
         "body": [
-          "We are informed that the alliance between {{terms.civilization}} and the state of {{cityState}} has concluded.",
+          "We must report that the alliance with {{cityState}} has been dissolved.",
           "Former Status: Ally",
           "Current Status: Neutral"
         ]
@@ -257,9 +257,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "Our agent in {{cityState}}, where an alliance ended",
+        "headline": "{{terms.civilization}} loses alliance with {{cityState}}",
         "body": [
-          "{{cityState}} has left our alliance, and no other power was named in our place when it did. We now have an agent in the city-state. The council house is the same building it was last month, and the city keeps its own counsel on the reason."
+          "The alliance between {{terms.civilization}} and {{cityState}} has collapsed. The loss creates a dangerous security gap in a region where we once held sway. It is a staggering lapse in judgment by the {{terms.civic.government}}."
         ]
       }
     ]
@@ -272,7 +272,7 @@
     "variants": [
       {
         "id": "city-state-ally-switches-to-friend-report",
-        "headline": "{{cityState}} leaves our alliance for {{friend}}",
+        "headline": "{{cityState}} leaves {{terms.civilization}} for {{friend}}",
         "body": [
           "Our former ally, {{cityState}}, has entered into a new alliance with {{friend}}. It remains to be seen how this change will affect trade in the region."
         ]
@@ -282,9 +282,9 @@
         "voice": "press",
         "stance": "conciliatory",
         "genre": "analysis",
-        "headline": "{{cityState}} Shifts Allegiance to {{friend}}",
+        "headline": "{{friend}} Gains Influence in {{cityState}}",
         "body": [
-          "Does the loss of a formal alliance with {{cityState}} signal a decline in {{terms.civilizationAdjective}} influence? Our direct ties have severed, but the city-state now looks to {{friend}}, a nation with whom we share a deep and lasting friendship. This transition keeps the region within a circle of trust, and trade and diplomacy should continue to flourish despite the change in paperwork."
+          "The transition of {{cityState}}'s loyalty to {{friend}} raises questions about the shifting currents of power. Although {{terms.civic.people}} may miss the direct benefits of the alliance, the courtesy shown by {{friend}} suggests a shared vision for the future. If two friendly powers can manage the needs of {{cityState}} together, the entire region avoids the costly frictions of competition."
         ]
       },
       {
@@ -318,9 +318,9 @@
       {
         "id": "city-state-friendship-changes-report",
         "when": "began",
-        "headline": "Friendship begins between {{terms.civilization}} and {{cityState}}",
+        "headline": "{{terms.civilization}} establishes friendship with {{cityState}}",
         "body": [
-          "The two powers have agreed to peaceful cooperation. Official envoys have been dispatched to mark the occasion."
+          "{{terms.civilization}} has formed a formal friendship with {{cityState}}. Both parties expressed a desire for peaceful cooperation. The new relationship may provide future benefits to {{terms.civic.people}}."
         ]
       },
       {
@@ -328,7 +328,7 @@
         "when": "!began",
         "headline": "Friendship with {{cityState}} comes to an end",
         "body": [
-          "The city-state has returned to neutral relations, and the break happened without an official declaration of hostility. Local merchants are waiting to see if trade will be affected."
+          "{{terms.civilization}} is no longer on friendly terms with {{cityState}}. The diplomatic cooling happened without an official declaration of hostility. Local merchants are waiting to see if trade will be affected."
         ]
       },
       {
@@ -339,7 +339,7 @@
         "when": "began",
         "headline": "Notice Regarding {{cityState}}",
         "body": [
-          "In this year, the diplomatic bond between {{terms.civilization}} and {{cityState}} has been altered. The city is now recorded as a friend. Let all {{terms.civic.people}} be guided by this change in the records."
+          "In this year, the diplomatic bond between {{terms.civilization}} and {{cityState}} has been altered. Let all {{terms.civic.people}} be guided by this change in the records."
         ]
       },
       {
@@ -350,7 +350,7 @@
         "when": "!began",
         "headline": "{{cityState}} distances itself from {{terms.civilization}}",
         "body": [
-          "Our relationship with {{cityState}} has deteriorated. The {{terms.civic.people}} see the signs of a crumbling partnership. {{terms.civic.leaderAddress}}, how much longer will the {{terms.civic.government}} ignore these cooling ties?"
+          "The {{terms.civic.people}} see the signs of a crumbling partnership. {{terms.civic.leaderAddress}}, how much longer will the {{terms.civic.government}} ignore these cooling ties?"
         ]
       },
       {
@@ -375,9 +375,9 @@
     "variants": [
       {
         "id": "city-state-quest-countdown-disappeared-report",
-        "headline": "{{questTypePrefix}}{{cityState}} cancels outstanding offer",
+        "headline": "Request from {{cityState}} expires",
         "body": [
-          "The diplomatic cables from {{cityState}} no longer list the pending task.{{questTermsLine}} The listing named {{previousDeadline}} as its deadline, and the offer has been struck from the ledger."
+          "A request from {{cityState}} has been removed from the official records. {{questTermsLine}} The opportunity to fulfill these terms before {{previousDeadline}} is no longer available."
         ],
         "links": []
       },
@@ -396,9 +396,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "report",
-        "headline": "{{questTypePrefix}}{{cityState}} withdraws diplomatic request",
+        "headline": "{{cityState}} withdraws diplomatic request",
         "body": [
-          "The opportunity to fulfill the latest request from {{cityState}} has disappeared from the board.{{questTermsLine}} The deadline named in the listing was {{previousDeadline}}."
+          "The opportunity to fulfill the latest request from {{cityState}} has expired. {{questTermsLine}} The diplomatic window closed on {{previousDeadline}}, leaving the potential reward on the table."
         ]
       }
     ]
@@ -434,9 +434,9 @@
         "stance": "neutral",
         "genre": "notice",
         "when": "turnsLeft === 0",
-        "headline": "{{questTypePrefix}}Notice: {{cityState}} deadline",
+        "headline": "Notice: {{cityState}} Deadline",
         "body": [
-          "The deadline for {{cityState}} is here.{{questTermsLine}} The task must be completed today."
+          "The deadline for {{cityState}} is here. {{questTypePrefix}}{{questTermsLine}} must be completed soon. Check the diplomacy tab for details."
         ]
       },
       {
@@ -519,7 +519,7 @@
         "genre": "report",
         "headline": "{{civilization}} Seizes Control of {{cityState}}!",
         "body": [
-          "{{civilization}} has won the loyalty of {{cityState}}! The alliance is a strategic grip on a key ally. Now, {{terms.civilizationAdjective}} influence extends further into our sphere. Will {{terms.civic.leaderAddress}} let this intrusion go unanswered?"
+          "{{civilization}} has won the loyalty of {{cityState}}! Now, {{terms.civilizationAdjective}} influence extends further into our sphere. Will {{terms.civic.leaderAddress}} let this intrusion go unanswered?"
         ]
       },
       {
@@ -542,9 +542,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "Our agent in {{cityState}}, where {{civilization}} gains an ally",
+        "headline": "{{civilization}} wins over {{cityState}}",
         "body": [
-          "{{cityState}} took {{civilization}} as its ally. We now have an agent in the city-state. The council house is the same building it was last month. The agent will watch what {{civilization}} asks of the city-state and what it offers in return."
+          "{{civilization}} has established a formal alliance with {{cityState}}. Our regional influence has been eclipsed by a more aggressive neighbor. {{terms.civic.leaderAddress}}, will you admit that {{terms.civilization}} has been outmaneuvered?"
         ]
       }
     ]

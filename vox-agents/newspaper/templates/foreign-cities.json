@@ -110,9 +110,9 @@
       {
         "id": "foreign-city-takes-heavy-damage-report",
         "when": "knownWar",
-        "headline": "{{city}} is badly damaged",
+        "headline": "{{city}} suffers heavy damage",
         "body": [
-          "Fighting has severely damaged {{owner}}'s city of {{city}}. Much of the city's infrastructure is in ruins, and residents are reportedly seeking shelter in the countryside. Reconstruction will likely take months."
+          "During the ongoing conflict, the city of {{city}} under {{owner}}'s control was severely hit. Local reports indicate that much of the urban infrastructure is in ruins. Residents are reportedly seeking shelter in the countryside."
         ]
       },
       {
@@ -121,17 +121,18 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "knownWar",
-        "headline": "The cost of a battered {{city}}",
+        "headline": "Heavy damage reported in {{city}}",
         "body": [
-          "{{city}} is reeling from strikes that have left its defenses and residential quarters in shambles. The war has shattered much of the city's infrastructure. If {{owner}} cannot secure the perimeter and begin repairs, the city may become a strategic liability rather than a stronghold."
-        ]
+          "{{city}} is reeling from a series of strikes that have left its defenses and residential quarters in shambles. The current conflict has turned the city into a graveyard of stone and steel. If {{owner}} cannot secure the perimeter and begin repairs, the city may become a strategic liability rather than a stronghold."
+        ],
+        "subheadline": "War-torn infrastructure collapses in {{owner}}'s territory"
       },
       {
         "id": "foreign-city-takes-heavy-damage-repair-report",
         "when": "!knownWar",
-        "headline": "Heavy damage at {{city}}",
+        "headline": "Infrastructure collapses in {{city}}",
         "body": [
-          "{{city}} is reeling from significant damage that has left residents clearing debris from the streets. While the cause remains unclear, the extent of the destruction is evident. Families are waiting for word on when reconstruction will begin."
+          "Heavy damage has struck {{city}}, leaving the local population to clear debris from the streets. While the cause remains unclear, the extent of the destruction is evident."
         ]
       },
       {
@@ -157,9 +158,9 @@
     "variants": [
       {
         "id": "foreign-building-completed-report",
-        "headline": "{{owner}} completes the {{building}} in {{city}}",
+        "headline": "{{owner}} completes {{building}} in {{city}}",
         "body": [
-          "Workers in {{city}} have laid the final stones of the new {{building}}. The facility is expected to provide immediate benefits to the local economy. Local officials say the project was finished on schedule."
+          "{{owner}} has finished construction of a {{building}} in {{city}}. The facility is expected to provide immediate benefits to the local economy. Residents are now adjusting to the new presence in their neighborhood."
         ]
       },
       {
@@ -206,9 +207,9 @@
     "variants": [
       {
         "id": "foreign-building-purchased-report",
-        "headline": "{{owner}} buys the {{building}} in {{city}}",
+        "headline": "{{owner}} spends {{currency}} on new {{building}} in {{city}}",
         "body": [
-          "{{owner}} has established the {{building}} in {{city}} after a large expenditure of {{currency}}. The structure appeared almost overnight, bypassing the usual construction period. Local clerks are already updating the city records."
+          "A new {{building}} has been established in {{city}} following a large expenditure of {{currency}} by {{owner}}. This sudden investment ensures that the city does not have to wait for manual labor. The building is now open for business."
         ]
       },
       {
@@ -216,9 +217,9 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "{{owner}} buys the {{building}} in {{city}}",
+        "headline": "{{owner}} Buys {{building}} in {{city}}",
         "body": [
-          "Using a surge of {{currency}}, {{owner}} has bypassed the usual construction delays to raise the {{building}} in {{city}}. This rapid acquisition shows a desperate need to shore up its infrastructure. We must watch to see if the building supports a future offensive."
+          "Using a surge of {{currency}}, {{owner}} has bypassed the usual construction delays to plant a {{building}} in {{city}}. This rapid acquisition shows a desperate need to shore up their infrastructure. We must watch to see if this building supports a future offensive."
         ],
         "subheadline": "Gold used to bypass time"
       },
@@ -253,9 +254,9 @@
     "variants": [
       {
         "id": "foreign-building-investment-made-report",
-        "headline": "{{owner}} invests in the {{building}} at {{city}}",
+        "headline": "{{city}} prepares for a new {{building}}",
         "body": [
-          "{{owner}} has announced a new investment in the {{building}} within {{city}}. The money is expected to bolster the city's capabilities once the project is finished. Supplies are already moving to the construction zone."
+          "{{owner}} has broken ground on a new {{building}} in {{city}}. This investment is expected to bolster the city's capabilities once the project is finished. Local residents are watching as the first foundations are laid."
         ]
       },
       {
@@ -279,9 +280,9 @@
     "variants": [
       {
         "id": "foreign-city-defense-completed-report",
-        "headline": "{{owner}} completes the {{building}} in {{city}}",
+        "headline": "{{owner}} completes {{building}} in {{city}}",
         "body": [
-          "{{owner}} has strengthened the defenses of {{city}} with the new {{building}}, prioritizing the city's security against future incursions. Guards are now stationed at the new checkpoints."
+          "The construction of a {{building}} has been completed in {{city}}. This addition to the city's fortifications is designed to repel external threats. The garrison has already begun training within the new structure."
         ]
       },
       {
@@ -305,9 +306,9 @@
     "variants": [
       {
         "id": "foreign-city-flips-report",
-        "headline": "{{city}} turns from {{oldOwner}} to {{newOwner}}",
+        "headline": "{{city}} switches loyalty to {{newOwner}}",
         "body": [
-          "{{city}} has declared its allegiance to {{newOwner}}. The previous administration under {{oldOwner}} has departed the city, and the change came without a siege or battle. Citizens are now learning the laws of their new sovereign."
+          "In a sudden turn of events, {{city}} has declared its allegiance to {{newOwner}}. The previous administration under {{oldOwner}} has departed the city. Citizens are currently learning the laws of their new sovereign."
         ]
       },
       {
@@ -317,7 +318,7 @@
         "genre": "analysis",
         "headline": "A new flag flies over {{city}}",
         "body": [
-          "{{city}} has shifted its allegiance from {{oldOwner}} to {{newOwner}}. The change came without a formal siege, suggesting the local population had grown weary of {{oldOwner}}'s rule. {{newOwner}} gains a strategic foothold, and {{oldOwner}} is left to explain the loss."
+          "{{city}} has officially transitioned its allegiance to {{newOwner}}, ending its ties with {{oldOwner}}. Analysts believe the flip was driven by a combination of economic neglect and the rising prestige of {{newOwner}}'s administration. This movement signals a widening instability in {{oldOwner}}'s outer territories that may soon spread."
         ],
         "subheadline": "{{newOwner}} gains control as {{oldOwner}} loses grip"
       }
@@ -343,7 +344,7 @@
         "genre": "analysis",
         "headline": "The Debt of Liberation",
         "body": [
-          "{{owner}} has liberated a city for {{liberated}}, an act of diplomacy that creates a powerful new obligation. By removing the occupying forces, {{owner}} has weakened a rival and bought the gratitude of a sovereign state. For {{terms.civilization}}, this debt may soon restrict our own strategic movements."
+          "{{owner}} has liberated a city for {{liberated}}, an act of diplomacy that creates a powerful new obligation. This shift in the balance of power suggests that {{owner}} is positioning itself as the protector of the weak."
         ]
       }
     ]
@@ -357,9 +358,9 @@
     "variants": [
       {
         "id": "foreign-occupied-city-resists-report",
-        "headline": "{{city}} resists {{owner}}'s rule",
+        "headline": "{{owner}} faces resistance in {{city}}",
         "body": [
-          "The people of {{city}} are actively resisting the occupation. Sabotage and civil unrest have disrupted the occupying government's work. The resistance is expected to continue for {{turns}}."
+          "Occupation forces from {{owner}} are meeting strong resistance within {{city}}. Sabotage and civil unrest have disrupted the administrative functions of the city. It is estimated that the city will resist for at least {{turns}}."
         ]
       },
       {
@@ -367,9 +368,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "report",
-        "headline": "From abroad: {{city}} defies {{owner}}",
+        "headline": "Unrest grows in occupied {{city}}",
         "body": [
-          "We are informed that the inhabitants of {{city}} continue to resist the authority of {{owner}}. Local sources suggest the spirit of rebellion remains strong and is expected to last for at least {{turns}}, challenging the stability of the occupation."
+          "It is reported that the rule of {{owner}} is being met with stern resistance in {{city}}. Local sources suggest that the spirit of rebellion remains strong and is expected to last for at least {{turns}}, challenging the stability of the occupation."
         ]
       }
     ]
@@ -383,9 +384,9 @@
     "variants": [
       {
         "id": "foreign-city-founded-report",
-        "headline": "{{owner}} founds {{city}}",
+        "headline": "{{owner}} expands with {{city}}",
         "body": [
-          "{{owner}} has established the city of {{city}}. Scouts report a small camp of builders has already begun clearing the land. Local governors are now updating regional maps to reflect this new border."
+          "{{owner}} has founded {{city}} on {{turn}}. New settlers have claimed the territory and begun constructing basic defenses. Observers say the move secures a strategic foothold in the region."
         ]
       },
       {
@@ -393,9 +394,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "report",
-        "headline": "From abroad: {{owner}} founds {{city}}",
+        "headline": "{{owner}} extends its reach with the founding of {{city}}",
         "body": [
-          "We are informed that {{owner}} has established a new settlement named {{city}}. The founding marks an expansion of {{owner}}'s territorial claims, and the first buildings are already rising. Observers wonder whether the outpost is meant for trade or as a strategic pivot for future military movements."
+          "We are informed that the government of {{owner}} has officially sanctioned the founding of {{city}}. As the first buildings rise, observers wonder whether this new outpost is intended for trade or as a strategic pivot for future military movements."
         ]
       }
     ]
@@ -409,9 +410,9 @@
     "variants": [
       {
         "id": "foreign-city-raises-settlers-report",
-        "headline": "{{city}} raises a settler party",
+        "headline": "Settler team departs {{city}}",
         "body": [
-          "{{city}} has raised a team of settlers for {{owner}}. The departure has left some local markets quieter than usual, and the settlers now carry the tools needed to found a new settlement."
+          "{{owner}} has raised settlers from the population of {{city}}. The departure of {{lost}} residents has left some local markets quieter than usual. The settlers now carry the tools needed to found a new settlement."
         ]
       },
       {
@@ -435,7 +436,7 @@
     "variants": [
       {
         "id": "foreign-city-courthouse-completed-report",
-        "headline": "{{owner}} opens the {{building}} in {{city}}",
+        "headline": "{{owner}} completes {{building}} in {{city}}",
         "body": [
           "{{owner}} has finished construction of the {{building}} in {{city}}. Legal clerks are now moving into the new offices to begin organizing the city's records. The facility is expected to streamline local administration."
         ]
@@ -447,7 +448,7 @@
         "genre": "analysis",
         "headline": "Law Takes Root in {{city}}",
         "body": [
-          "{{owner}} has completed the {{building}} in {{city}}, signaling a move toward firmer administrative control. While the structure provides a venue for official rulings, reports suggest that local customs still clash with the new legal code. The court will decide whether {{city}} is a partner in the empire or merely a subject of its laws."
+          "{{owner}} has completed the {{building}} in {{city}}, signaling a move toward total administrative control. While the structure provides a venue for official decrees, reports suggest that local customs still clash with the new legal code. The completion of this court determines whether {{city}} will be a partner in the empire or merely a subject of its laws."
         ]
       }
     ]
@@ -461,9 +462,9 @@
     "variants": [
       {
         "id": "foreign-city-celebration-begins-report",
-        "headline": "{{city}} begins a citywide celebration",
+        "headline": "{{city}} begins celebrations for {{owner}}",
         "body": [
-          "{{city}} has entered a period of celebration for {{owner}}. Banners are hanging from the balconies and wine is flowing in the taverns. Neighbors are inviting guests from nearby towns to join the party."
+          "{{city}} is celebrating a major achievement for {{owner}}. Music and dancing have filled the streets as the people gather in the square. The festivities are expected to last for several days."
         ]
       },
       {

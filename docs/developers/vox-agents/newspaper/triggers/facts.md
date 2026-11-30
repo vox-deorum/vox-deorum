@@ -129,7 +129,7 @@ For the receiver's own training events, `port` gives a readable city name when b
 
 The stored `Cities` column becomes `cityCount`; `player.cities` lists visible cities. A visible foreign major exposes its policy names, ideology and military strength. A readable summary can still identify a player whose national values were not recorded.
 
-`self.happinessPercentage` measures national happiness on a 0 to 100 scale. At 50, happy and unhappy citizens are in balance.
+`self.goldPerTurn` is net income per turn. The treasury recovery rule compares an earlier deficit with a current rate above zero. `self.happinessPercentage` measures national happiness on a 0 to 100 scale. At 50, happy and unhappy citizens are in balance.
 
 ### Tactical observations
 
@@ -282,6 +282,8 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `ResolutionResult` | Public vote outcome: `isEnact` (true for enactment, false for repeal), `passed`, `resolutionType` (recorded name or numeric type), and the raw `decision`. The `proposerName` and `proposerPlayerId` are available when recorded. `player` links to a proposer with the usual dated contact. |
 
 A readable deal with a peace treaty has `deal.kind: 'peace-treaty'`. Other classifications require the receiver to be a party and each side to have a recorded label for every clause. Then `deal.kind`, `deal.weGive`, and `deal.weGet` support the story. Map, technology, and embassy deals can also supply `deal.direction`. See [deal patterns](examples.md#agreements-and-great-people).
+
+For a deal to declare war or make peace, `event.commitment.actor` is the signer who promises to act, `partner` is the other signer, and `targets` lists the visible members of the affected team. For example, if Brazil promises France peace with Geneva, Brazil is the actor and Geneva is the target. The foreign desk uses the first war clause, or the first peace clause if there is no war clause. It skips the story when it cannot identify the parties.
 
 The defender can report a detected operation from its next recorded turn if it still appears to hold the city. `Identified` and `Killed` can reveal the source. `Detected` and `KilledNotIdentified` keep it anonymous; `Undetected` gives no defender report. The recording leaves notification delivery unknown.
 

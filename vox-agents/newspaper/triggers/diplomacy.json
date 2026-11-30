@@ -242,17 +242,16 @@
     "subject": "event",
     "event": "DealMade",
     "when": [
-      "Array.isArray(event.tradedItems)",
-      "event.tradedItems.some(item => item.get('itemType') === 'ThirdPartyPeace')",
-      "event.get('deal.kind') !== 'comprehensive-agreement'",
-      "!event.tradedItems.some(item => item.get('itemType') === 'ThirdPartyWar')"
+      "event.get('commitment.type') === 'ThirdPartyPeace'",
+      "event.get('deal.kind') !== 'comprehensive-agreement'"
     ],
     "values": {
-      "from": "event.fromPlayer.name",
-      "to": "event.toPlayer.name",
-      "fromGives": "event.knows('fromGives') && Array.isArray(event.fromGives) ? event.fromGives.join(', ') : null",
-      "toGives": "event.knows('toGives') && Array.isArray(event.toGives) ? event.toGives.join(', ') : null",
-      "ours": "event.fromPlayer.self || event.toPlayer.self"
+      "actor": "event.commitment.actor.name",
+      "partner": "event.commitment.partner.name",
+      "target": "event.commitment.targets.map(p => p.name).join(' and ')",
+      "partnerTarget": "event.commitment.partnerTargets.map(p => p.name).join(' and ') || null",
+      "peaceTreaty": "event.get('deal.kind') === 'peace-treaty'",
+      "ours": "event.commitment.actor.self || event.commitment.partner.self"
     },
     "tier": "ours ? 'notable' : 'routine'",
     "tags": ["politics", "military", "international"]
@@ -263,16 +262,15 @@
     "subject": "event",
     "event": "DealMade",
     "when": [
-      "Array.isArray(event.tradedItems)",
-      "event.tradedItems.some(item => item.get('itemType') === 'ThirdPartyWar')",
+      "event.get('commitment.type') === 'ThirdPartyWar'",
       "event.get('deal.kind') !== 'comprehensive-agreement'"
     ],
     "values": {
-      "from": "event.fromPlayer.name",
-      "to": "event.toPlayer.name",
-      "fromGives": "event.knows('fromGives') && Array.isArray(event.fromGives) ? event.fromGives.join(', ') : null",
-      "toGives": "event.knows('toGives') && Array.isArray(event.toGives) ? event.toGives.join(', ') : null",
-      "ours": "event.fromPlayer.self || event.toPlayer.self"
+      "actor": "event.commitment.actor.name",
+      "partner": "event.commitment.partner.name",
+      "target": "event.commitment.targets.map(p => p.name).join(' and ')",
+      "partnerTarget": "event.commitment.partnerTargets.map(p => p.name).join(' and ') || null",
+      "ours": "event.commitment.actor.self || event.commitment.partner.self"
     },
     "tier": "ours ? 'major' : 'notable'",
     "tags": ["politics", "military", "international"]

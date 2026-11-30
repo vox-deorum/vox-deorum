@@ -240,10 +240,10 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "The price of pride",
+        "headline": "The Price of Pride",
         "subheadline": "{{resolution}} passed against {{terms.civilization}}",
         "body": [
-          "{{resolution}} has been decreed by the World Congress, isolating {{terms.civilization}} from key international benefits. The {{terms.civic.government}}'s refusal to compromise has finally cost us our standing. As trade slows and prestige fades, we must ask if the pride of our leaders is worth the poverty of the people."
+          "{{resolution}} has been decreed by the World Congress, isolating {{terms.civilization}} from key international benefits. The {{terms.civic.government}}’s refusal to compromise has finally cost us our standing. As trade slows and prestige fades, we must ask if the pride of our leaders is worth the poverty of the people."
         ]
       }
     ]
@@ -337,9 +337,9 @@
         "stance": "national",
         "genre": "report",
         "when": "count > 1",
-        "headline": "Delegates prepare for a full docket",
+        "headline": "World Congress Convenes",
         "body": [
-          "A busy session begins tomorrow. The Congress will decide on {{count}} proposals. The {{terms.civic.government}} is finalizing our voting strategy tonight."
+          "A busy session begins tomorrow. {{count}} proposals are on the agenda. The {{terms.civic.government}} is finalizing our voting strategy tonight."
         ]
       },
       {
@@ -373,9 +373,9 @@
         "stance": "national",
         "genre": "report",
         "when": "change > 0",
-        "headline": "{{terms.civilization}} adds votes at the Congress",
+        "headline": "{{terms.civilization}} Increases Influence at the Congress",
         "body": [
-          "{{terms.civilization}} has increased its voting power to {{votes|vote|votes}} at the World Congress, up from {{previous|vote|votes}}. That gain secures a stronger voice for our interests on the global stage. The {{terms.civic.government}} now holds a more potent hand in shaping international law."
+          "{{terms.civilization}} has increased its voting power to {{votes}} at the World Congress. Our diplomatic standing rose by {{change}} from a previous count of {{previous}}, securing a stronger voice for our interests on the global stage. The {{terms.civic.government}} now holds a more potent hand in shaping international law."
         ]
       },
       {
@@ -384,9 +384,9 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "change < 0",
-        "headline": "The Congress has cut our voice",
+        "headline": "Our Voice is Silenced!",
         "body": [
-          "We have fallen from {{previous|vote|votes}} to a mere {{votes|vote|votes}} in the World Congress. Who is selling out {{terms.civilizationAdjective}} interests for a handful of silver? {{terms.civic.leaderAddress}}, stop the bleeding and regain our honor!"
+          "We have fallen from {{previous}} votes to a mere {{votes}} in the World Congress. Who is selling out {{terms.civilizationAdjective}} interests for a handful of silver? {{terms.civic.leaderAddress}}, stop the bleeding and regain our honor!"
         ]
       }
     ]
@@ -413,7 +413,7 @@
         "when": "league !== null",
         "headline": "Notice to the delegations at the {{league}}",
         "body": [
-          "The voting period has officially commenced. We trust that our representatives will cast their ballots with a spirit of cooperation, considering the proposals currently before the assembly."
+          "The voting period has officially commenced. May the wisdom of the delegates lead us toward a consensus that benefits every civilization."
         ]
       },
       {
@@ -422,9 +422,9 @@
         "stance": "national",
         "genre": "report",
         "when": "count > 1",
-        "headline": "WHO WILL WIN AT THE WORLD CONGRESS?",
+        "headline": "THE WORLD DECIDES NOW!",
         "body": [
-          "The World Congress has called for ballots on {{count}} separate motions. Across the land, {{terms.civic.people}} are waiting for word from the delegates. One wrong move could cost us our pride."
+          "The voting period is open. Our representatives are fighting for our interests across {{count}} different proposals. Let the other nations tremble at {{terms.civilizationAdjective}} resolve."
         ]
       },
       {
@@ -433,9 +433,9 @@
         "stance": "populist",
         "genre": "notice",
         "when": "count > 1",
-        "headline": "{{count}} proposals at the Congress",
+        "headline": "Notice to {{terms.civic.people}}",
         "body": [
-          "Voting has started at the Congress. More decisions from the {{terms.civic.government}} could change our daily lives. Let's see if {{terms.civic.leaderTitle}} {{terms.leader}} actually remembers us this time."
+          "Voting has started. More decisions from the {{terms.civic.government}} that could change our daily lives. Let's see if {{terms.civic.leaderTitle}} {{terms.leader}} actually remembers us this time."
         ]
       }
     ]
@@ -460,10 +460,10 @@
         "stance": "national",
         "genre": "analysis",
         "when": "ours",
-        "headline": "The world aligns with {{terms.civilization}}",
-        "subheadline": "The resolution for {{resolution}} passes",
+        "headline": "The World Aligns With {{terms.civilization}}",
+        "subheadline": "Resolution for {{resolution}} passes",
         "body": [
-          "For the first time, the international community has codified a vision that matches our own. The adoption of {{resolution}} means the barriers between our system and the rest of the world are crumbling. While this opens a path for our cultural and economic exports, it also puts us in the position of global leadership. The {{terms.civic.government}} must now guide the world in implementing these standards without triggering a backlash."
+          "For the first time, the international community has codified a vision that matches our own. The adoption of {{resolution}} means that the barriers between our system and the rest of the world are crumbling. While this creates a seamless path for our cultural and economic exports, it also puts us in the position of global leadership. The {{terms.civic.government}} must now guide the world in implementing these standards without triggering a reactionary backlash."
         ]
       },
       {
@@ -472,9 +472,10 @@
         "stance": "devout",
         "genre": "editorial",
         "when": "ours === false",
-        "headline": "The Congress has chosen error",
+        "headline": "The Congress Chooses a Path of Error!",
+        "subheadline": "The world turns toward {{resolution}}",
         "body": [
-          "{{resolution}} is now the law of the world, yet we know it to be a lie. Is this a trial of our resolve sent by the heavens? We must double our prayers and guard our shrines. {{terms.civic.leaderAddress}}, lead us in purity while the rest of the world wanders in darkness!"
+          "{{resolution}} is now the law of the world, yet we know it to be a lie! Is this a trial of our resolve sent by the heavens? We must double our prayers and guard our shrines. {{terms.civic.leaderAddress}}, lead us in purity while the rest of the world wanders in darkness!"
         ]
       },
       {
@@ -509,7 +510,7 @@
         "stance": "ambitious",
         "genre": "analysis",
         "when": "activeProject !== null",
-        "headline": "A grand design takes shape",
+        "headline": "A Grand Design Takes Shape",
         "body": [
           "The world now turns its attention to the {{project}}, a venture of such daring that it threatens to eclipse all previous achievements of man. Some argue that local priorities should outweigh these international whims, yet a nation that ignores the horizon is a nation in decline. Let the world witness {{terms.civilizationAdjective}} ingenuity, for by shaping this project, we ensure that our legacy is carved into the very stone of history."
         ]
@@ -520,9 +521,9 @@
         "stance": "industrialist",
         "genre": "report",
         "when": "activeProject !== null",
-        "headline": "A mandate sets the world to work",
+        "headline": "World Congress begins {{project}}",
         "body": [
-          "From the World Congress tonight, a new mandate. The nations begin work on {{project}}, a colossal undertaking of steel and stone. Our mills will stay busy for years to come."
+          "From the World Congress tonight, a new mandate. The nations begin work on {{project}}. It is a colossal undertaking of steel and stone. Our mills will stay busy for years to come."
         ]
       },
       {
@@ -531,9 +532,9 @@
         "stance": "artistic",
         "genre": "anecdote",
         "when": "activeProject !== null",
-        "headline": "A music teacher writes a hymn for {{project}}",
+        "headline": "The world reaches for the {{project}}",
         "body": [
-          "A music teacher is already composing a hymn for the opening of the {{project}}. She says the design has a rhythm that demands a choir. Imagine the sound of every nation singing to a single spire."
+          "A music teacher is already composing a hymn for the opening of the {{project}}. Imagine the sound of every nation singing to a single spire."
         ]
       }
     ]
@@ -578,10 +579,9 @@
         "voice": "general",
         "stance": "pluralist",
         "genre": "letter",
-        "byline": "A Neighbor",
-        "headline": "The Congress has blessed one faith",
+        "headline": "A decree on faith threatens our peace",
         "body": [
-          "Dear Editor, the news of {{resolution}} worries me. We have lived peacefully alongside neighbors of all beliefs in {{terms.civilization}}. I ask {{terms.civic.leaderAddress}}, does the state truly believe that one faith is better than the freedom to choose?"
+          "Dear Editor, the news of the {{resolution}} resolution worries me. We have lived peacefully alongside neighbors of all beliefs in {{terms.civilization}}. I ask {{terms.civic.leaderAddress}}, does the state truly believe that one faith is better than the freedom to choose? — A Concerned Neighbor"
         ]
       }
     ]
@@ -614,7 +614,7 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "Moderation serves the Congress better than punishment",
+        "headline": "A Call for Moderation in the World Congress",
         "body": [
           "We are informed that {{proposer}} has introduced {{resolution}} before the World Congress. While we respect the concerns of the proposer, to punish a neighbor through such severe sanctions often breeds deeper resentment than it cures. We urge {{terms.civic.leaderAddress}} to vote against this measure, lest we dismantle the very bridges of commerce and friendship that sustain us all."
         ]
@@ -625,8 +625,9 @@
         "stance": "populist",
         "genre": "report",
         "headline": "{{proposer}} GOES AFTER THE TRADE!",
+        "subheadline": "A {{resolution}} in the works",
         "body": [
-          "The World Congress is debating {{resolution}}, proposed by {{proposer}}. The elites call it diplomacy, but the dockworkers call it a disaster. One vote in a far-off hall could wipe out a dozen local businesses."
+          "The World Congress is debating a {{resolution}} proposed by {{proposer}}. The elites call it diplomacy, but the dockworkers call it a disaster. One vote in a far-off hall could wipe out a dozen local businesses."
         ]
       }
     ]
@@ -659,9 +660,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "Stop the repeal of {{resolution}}!",
+        "headline": "{{proposer}} seeks to lift {{resolution}}!",
         "body": [
-          "At last, the sanctions are working, yet {{proposer}} asks for their repeal. Is this the way to secure peace, through surrender? {{terms.civic.people}}, wake up! Tell your leaders to reject this motion or prepare for a renewed threat!"
+          "Citizens! {{proposer}} wants to end {{resolution}} before the job is done! Why should we reward those who defied us with a sudden act of mercy? {{terms.civic.leaderAddress}}, vote no at the Congress and keep the pressure high until the enemy breaks!"
         ]
       },
       {
@@ -684,9 +685,9 @@
     "variants": [
       {
         "id": "travel-ban-proposed-report",
-        "headline": "{{proposer}} proposes travel limits",
+        "headline": "{{proposer}} proposes travel limits in {{resolution}}",
         "body": [
-          "{{proposer}} has submitted {{resolution}} to the World Congress. The motion would limit the movement of people between nations, including those entering {{terms.civilization}}. Travelers are asking if the gates at the frontier will close entirely."
+          "{{proposer}} has submitted {{resolution}} to the World Congress. The motion would limit the movement of people between nations, including those entering {{terms.civilization}}. Travelers are asking if existing visas will be honored or if borders will close entirely."
         ]
       },
       {
@@ -750,7 +751,7 @@
         "genre": "notice",
         "headline": "Notice to the travelers of {{terms.civilization}}",
         "body": [
-          "We are informed that {{proposer}} has proposed to repeal {{resolution}}. While the World Congress considers the matter, we advise our {{terms.civic.people}} to remain cautious: the stability of established borders is rarely improved by haste."
+          "We are informed that {{proposer}} has proposed to repeal {{resolution}}. While the World Congress considers the matter, we advise our {{terms.civic.people}} to remain cautious, for the stability of established borders is rarely improved by haste."
         ]
       },
       {
