@@ -1,0 +1,45 @@
+[
+  {
+    "id": "ottoman-official-gazette",
+    "version": "1",
+    "label": "Ottoman Official Gazette",
+    "title": "The Imperial Gazette",
+    "when": "self.name === 'The Ottomans' && ['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
+    "weight": { "base": 55 },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#f1e7cc",
+        "inkColor": "#211810",
+        "accentColor": "#35271c",
+        "bodyFontAssetId": "font-schola-400",
+        "headingFontAssetId": "font-amiri-700",
+        "mastheadFontAssetId": "font-amiri-700"
+      },
+      "assets": { "ornamentAssetId": "ottoman-official-gazette.title-device" }
+    },
+    "rendering": {
+      "mastheadDate": "register",
+      "mastheadLegend": { "label": "جریده", "language": "ota-Arab", "gloss": "Gazette", "placement": "masthead" }
+    },
+    "assetDefinitions": [
+      {
+        "id": "title-device",
+        "kind": "ornament",
+        "path": "assets/designs/ottoman-official-gazette/title-device.svg",
+        "mediaType": "image/svg+xml",
+        "width": 440,
+        "height": 170,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original title device drawn for Vox Deorum."
+      }
+    ],
+    "layouts": [
+      { "id": "gazette", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "urgent-dispatch", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "official-returns", "variant": "analysis", "weight": { "base": 3 } }
+    ],
+    "pageLabels": { "front": "Gazette", "home": "Provinces", "economy": "Accounts", "abroad": "Foreign Notices" }
+  }
+]

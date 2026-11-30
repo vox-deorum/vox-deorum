@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 36" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <style>
+      .ol { fill:none; stroke:#2a2c3a; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:3.6 .9; }
+      .ol.h { stroke-width:2.1; stroke-dasharray:4.4 1; }
+      .rule { fill:none; stroke:#2a2c3a; stroke-width:2.4; stroke-linecap:round; stroke-dasharray:5 1.4; }
+      .rule.o { stroke:#a07c3c; stroke-width:1.6; stroke-dasharray:4 2; }
+    </style>
+    <filter id="wool" x="-3%" y="-12%" width="106%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="laid" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+      <rect width="4" height="1.1" fill="#1e140a" fill-opacity=".22"/>
+      <rect y="2.3" width="4" height=".6" fill="#fff6dc" fill-opacity=".24"/>
+    </pattern>
+    <path id="p-bird" d="M10 25C11 15 22 9 34 11C39 6 45 5 49 9L57 11L50 14C48 19 44 23 38 25L30 27L13 28ZM10 25L3 31L13 28Z"/>
+    <path id="p-beast" d="M10 20C10 14 16 12 22 13L38 13C42 8 48 6 52 9C55 11 55 15 52 17L48 18C46 22 44 24 44 27L45 32L41 32L39 24L22 24L20 32L16 32L16 24C12 24 10 23 10 20Z"/>
+    <path id="p-leaf" d="M14 22C9 16 13 11 18 13C19 17 17 21 14 22ZM34 26C40 21 47 23 47 28C42 31 38 30 34 26ZM40 10C44 3 51 5 51 10C47 13 43 13 40 10ZM20 30C18 34 25 35 27 32C26 30 23 29 20 30Z"/>
+    <path id="p-hound" d="M46 33L45 22C44 16 39 13 33 13L26 9C22 6 16 6 14 10L7 12L13 15C16 17 20 18 23 19C25 25 24 30 21 33Z"/>
+    <path id="p-grif" d="M12 24C14 18 20 16 28 17L42 17C46 17 50 20 50 24L48 32L44 32L44 26L26 26L24 32L20 32L20 26C16 26 12 26 12 24ZM14 21C10 14 8 9 4 9L1 12L7 14C10 17 12 21 15 23ZM27 17C27 8 33 2 45 2C41 6 41 10 43 14C37 12 33 14 31 17Z"/>
+    <symbol id="bird" viewBox="0 0 60 34" overflow="visible">
+      <use href="#p-bird" fill="currentColor"/><use href="#p-bird" fill="url(#laid)"/><use href="#p-bird" class="ol"/>
+      <path class="ol" d="M28 27L27 33M35 26L36 33M19 17C26 13 33 15 38 21"/><circle cx="47" cy="10" r="1.3" fill="#2a2c3a"/>
+    </symbol>
+    <symbol id="beast" viewBox="0 0 60 34" overflow="visible">
+      <path d="M11 18C3 14 5 4 12 6C14 8 12 10 10 9" fill="none" stroke="#2a2c3a" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 1"/>
+      <use href="#p-beast" fill="currentColor"/><use href="#p-beast" fill="url(#laid)"/><use href="#p-beast" class="ol"/>
+      <path class="ol" d="M47 8L48 4L51 7M24 15C28 19 34 19 38 15"/><circle cx="50" cy="11" r="1.2" fill="#2a2c3a"/>
+    </symbol>
+    <symbol id="leaf" viewBox="0 0 60 34" overflow="visible">
+      <path d="M6 32C14 20 30 26 30 15C30 8 21 8 21 13C21 16 25 17 26 14M30 20C34 22 36 24 36 26M38 13C35 14 33 16 31 18" fill="none" stroke="#8a6a33" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3.2 1"/>
+      <use href="#p-leaf" fill="currentColor"/><use href="#p-leaf" fill="url(#laid)"/><use href="#p-leaf" class="ol"/>
+    </symbol>
+    <symbol id="hound" viewBox="0 0 60 34" overflow="visible">
+      <path d="M45 29C53 29 56 21 51 16" fill="none" stroke="#2a2c3a" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 1"/>
+      <use href="#p-hound" fill="currentColor"/><use href="#p-hound" fill="url(#laid)"/><use href="#p-hound" class="ol"/>
+      <path class="ol" d="M24 9L27 4L29 10M33 20C36 24 36 28 35 32"/><circle cx="17" cy="10" r="1.2" fill="#2a2c3a"/>
+    </symbol>
+    <symbol id="grif" viewBox="0 0 60 34" overflow="visible">
+      <path d="M50 22C56 20 58 14 55 10" fill="none" stroke="#2a2c3a" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 1"/>
+      <use href="#p-grif" fill="currentColor"/><use href="#p-grif" fill="url(#laid)"/><use href="#p-grif" class="ol"/>
+      <path class="ol" d="M31 9C35 7 39 7 42 8M30 13C34 11 37 11 40 12"/><circle cx="6" cy="11" r="1.1" fill="#2a2c3a"/>
+    </symbol>
+    <symbol id="bars" viewBox="0 0 30 34" overflow="visible">
+      <polygon points="1,34 8,34 20,0 13,0" fill="currentColor"/>
+      <polygon points="10,34 17,34 29,0 22,0" style="fill:var(--bar2,#c49b52)"/>
+      <polygon points="1,34 8,34 20,0 13,0" fill="url(#laid)"/><polygon points="10,34 17,34 29,0 22,0" fill="url(#laid)"/>
+      <path class="ol" d="M1 34L13 0M8 34L20 0M10 34L22 0M17 34L29 0"/>
+    </symbol>
+  </defs>
+      <g filter="url(#wool)">
+        <path class="rule" d="M0 3C300 1.5 600 4.2 900 2.6S1150 3.6 1200 2.6"/>
+        <path class="rule" d="M0 33.6C250 35 500 32.4 800 34S1100 33 1200 34"/>
+        <use href="#bars" x="14" y="1" width="26" height="34" color="#2d3146"/>
+        <use href="#bird" x="46" y="3" width="56" height="30" color="#c49b52"/>
+        <use href="#bars" x="134" y="1" width="26" height="34" color="#9a4e3a" style="--bar2:#69744f"/>
+        <use href="#beast" x="166" y="3" width="56" height="30" color="#9a4e3a"/>
+        <use href="#bars" x="254" y="1" width="26" height="34" color="#2d3146"/>
+        <use href="#leaf" x="286" y="3" width="56" height="30" color="#69744f"/>
+        <use href="#bars" x="374" y="1" width="26" height="34" color="#9a4e3a" style="--bar2:#69744f"/>
+        <use href="#grif" x="406" y="3" width="56" height="30" color="#2d3146"/>
+        <use href="#bars" x="494" y="1" width="26" height="34" color="#2d3146"/>
+        <use href="#bird" x="0" y="3" width="56" height="30" color="#69744f" transform="translate(582 0) scale(-1 1)"/>
+        <use href="#bars" x="614" y="1" width="26" height="34" color="#9a4e3a" style="--bar2:#69744f"/>
+        <use href="#hound" x="646" y="3" width="56" height="30" color="#9a4e3a"/>
+        <use href="#bars" x="734" y="1" width="26" height="34" color="#2d3146"/>
+        <use href="#leaf" x="766" y="3" width="56" height="30" color="#c49b52"/>
+        <use href="#bars" x="854" y="1" width="26" height="34" color="#9a4e3a" style="--bar2:#69744f"/>
+        <use href="#beast" x="0" y="3" width="56" height="30" color="#5d6a47" transform="translate(942 0) scale(-1 1)"/>
+        <use href="#bars" x="974" y="1" width="26" height="34" color="#2d3146"/>
+        <use href="#bird" x="1006" y="3" width="56" height="30" color="#9a4e3a"/>
+        <use href="#bars" x="1094" y="1" width="26" height="34" color="#9a4e3a" style="--bar2:#69744f"/>
+        <use href="#grif" x="1126" y="3" width="56" height="30" color="#c49b52"/>
+      </g>
+</svg>

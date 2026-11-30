@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="170" viewBox="0 0 440 170">
+  <defs>
+  <!-- Press impression: a slight squeeze and wander so the cut ornament prints like worn metal. -->
+  <filter id="press" x="-4%" y="-6%" width="108%" height="112%">
+    <feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="1" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <!-- Three leaf cuts so the sprays do not repeat one stamped shape: plain, narrow and curved, and broad with a cut midrib. -->
+  <path id="gz-leaf" d="M0 0C6-5 16-5 22 0C16 5 6 5 0 0Z"/>
+  <path id="gz-leaf-n" d="M0 0C7-3.6 15-4.2 23-1.2C15 3 7 2.6 0 0Z"/>
+  <g id="gz-leaf-w"><path d="M0 0C5-6 15-6.6 21 0C15 6 5 5.6 0 0Z"/><path d="M3 .2C9-.4 14-.3 18 0" fill="none" stroke="#ebe2ca" stroke-width=".8" stroke-linecap="round"/></g>
+  </defs>
+        <g filter="url(#press)" fill="#16110d">
+          <path d="M146 160.6C160 159.4 200 159.6 230 159.8C260 160 280 159.4 294 160.2C295.4 160.4 295.6 162.4 294 162.8C270 163.4 240 162.8 220 163C190 163.2 160 163.6 147 163C145.4 162.8 145 161 146 160.6Z"/>
+          <g id="gz-spray">
+            <path d="M214 156.4C160 160.4 92 148.6 51.2 110.8C35.4 95.2 25.4 79.6 18.4 65.8L17.6 66.2C22.6 80.4 32.6 96.8 48.8 113.2C88 151.4 160 163.6 214 159.8Z"/>
+            <path d="M129.2 150.6C119.6 135.6 111.4 123.4 98.4 113.6L97.6 114.4C108.6 124.6 116.4 136.4 126.8 151.4Z"/>
+            <use href="#gz-leaf-w" transform="translate(196 159) rotate(-162) scale(1.08)"/>
+            <use href="#gz-leaf" transform="translate(180 158) rotate(160)"/>
+            <use href="#gz-leaf-n" transform="translate(161 157) rotate(-150) scale(1.04)"/>
+            <use href="#gz-leaf-w" transform="translate(145 154) rotate(166) scale(.96)"/>
+            <use href="#gz-leaf-n" transform="translate(109 146) rotate(158)"/>
+            <use href="#gz-leaf" transform="translate(92 139) rotate(-140) scale(.94)"/>
+            <use href="#gz-leaf-w" transform="translate(77 132) rotate(150) scale(.92)"/>
+            <use href="#gz-leaf-n" transform="translate(62 122) rotate(-128) scale(.96)"/>
+            <use href="#gz-leaf" transform="translate(50 112) rotate(142) scale(.9)"/>
+            <use href="#gz-leaf-w" transform="translate(38 98) rotate(-118) scale(.84)"/>
+            <use href="#gz-leaf-n" transform="translate(30 88) rotate(136) scale(.86)"/>
+            <use href="#gz-leaf" transform="translate(23 75) rotate(-108) scale(.8)"/>
+            <use href="#gz-leaf-n" transform="translate(18 66) rotate(-96) scale(.74)"/>
+            <use href="#gz-leaf-n" transform="translate(120 140) rotate(-172) scale(.8)"/>
+            <use href="#gz-leaf" transform="translate(111 127) rotate(-78) scale(.76)"/>
+            <use href="#gz-leaf-w" transform="translate(98 114) rotate(-128) scale(.78)"/>
+            <circle cx="137" cy="146" r="2.6"/><circle cx="86" cy="128" r="2.1"/><circle cx="66" cy="123" r="2.2"/><circle cx="44" cy="97" r="1.9"/>
+          </g>
+          <use href="#gz-spray" transform="translate(440 0) scale(-1 1)"/>
+          <circle cx="220" cy="161" r="5.4"/><circle cx="220" cy="161" r="2" fill="#ebe2ca"/>
+          <path d="M220 6C232 16 250 18 262 12C280 22 304 20 326 14L330 18C326 60 330 96 316 118C298 140 250 150 220 166C190 150 142 140 124 118C110 96 114 60 110 18L114 14C136 20 160 22 178 12C190 18 208 16 220 6Z" transform="translate(220 86) scale(1.008) translate(-220 -86)"/>
+          <path d="M220 6C232 16 250 18 262 12C280 22 304 20 326 14L330 18C326 60 330 96 316 118C298 140 250 150 220 166C190 150 142 140 124 118C110 96 114 60 110 18L114 14C136 20 160 22 178 12C190 18 208 16 220 6Z" transform="translate(220 78) scale(.975 .955) translate(-220 -78)" fill="#ebe2ca"/>
+          <path d="M220 6C232 16 250 18 262 12C280 22 304 20 326 14L330 18C326 60 330 96 316 118C298 140 250 150 220 166C190 150 142 140 124 118C110 96 114 60 110 18L114 14C136 20 160 22 178 12C190 18 208 16 220 6Z" transform="translate(220 86) scale(.93 .92) translate(-220 -86)" fill="none" stroke="#16110d" stroke-width="1" stroke-dasharray="214 1.6 132 1.2 296 2 180 1.4"/>
+          <circle cx="220" cy="0" r="3.4"/><circle cx="212" cy="3" r="1.6"/><circle cx="228" cy="3" r="1.6"/>
+          <path d="M220 128L226 137L220 146L214 137Z"/><circle cx="220" cy="137" r="1.5" fill="#ebe2ca"/>
+        </g>
+</svg>

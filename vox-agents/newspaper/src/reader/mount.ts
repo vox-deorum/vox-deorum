@@ -193,14 +193,17 @@ export function mountReader(
   }
 
   let mastheadLegend: HTMLElement | undefined;
+  const legendInRegister = rendering.mastheadDate === "register" &&
+    rendering.mastheadLegend?.placement !== "masthead";
   if (rendering.mastheadLegend) {
     const { label, language, gloss } = rendering.mastheadLegend;
     mastheadLegend = createElement("div", "vd-masthead-legend");
     mastheadLegend.title = gloss;
     const lettering = createElement("span", undefined, label);
     lettering.lang = language;
+    lettering.dir = "auto";
     mastheadLegend.append(lettering, createElement("small", undefined, gloss));
-    if (rendering.mastheadDate !== "register") masthead.append(mastheadLegend);
+    if (!legendInRegister) masthead.append(mastheadLegend);
   }
 
   const ornament = createOrnamentImage(issue, assetBaseUrl);
@@ -287,7 +290,7 @@ export function mountReader(
   } else if (rendering.mastheadDate === "register") {
     const register = createElement("div", "vd-issue-register");
     const date = createElement("p", "vd-issue-date", issue.cutoff.label);
-    if (mastheadLegend) register.append(mastheadLegend);
+    if (legendInRegister && mastheadLegend) register.append(mastheadLegend);
     register.append(tabs, date);
     header.append(register);
   } else {

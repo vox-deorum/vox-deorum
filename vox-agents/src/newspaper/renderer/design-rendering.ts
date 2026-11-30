@@ -51,6 +51,8 @@ export const designRenderingSchema = z
       label: z.string().min(1),
       language: z.string().min(1),
       gloss: z.string().min(1),
+      /** Override placement in the register when it holds the issue date. */
+      placement: z.literal("masthead").optional(),
     }).optional(),
     /** Sort a page by the recorded observation turn. */
     storyOrder: z.literal("observed-turn").optional(),

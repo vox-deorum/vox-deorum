@@ -1,7 +1,7 @@
 [
   {
     "id": "embroidered-frieze",
-    "version": "1",
+    "version": "2",
     "label": "Embroidered Frieze",
     "title": "The Bayeux Hanging",
     "when": "self.era?.replace(' Era', '') === 'Medieval'",
@@ -12,12 +12,12 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#eee1c4",
-        "inkColor": "#342b22",
-        "accentColor": "#823d2a",
-        "bodyFontAssetId": "font-cardo-400",
-        "headingFontAssetId": "font-cardo-700",
-        "mastheadFontAssetId": "font-cardo-700"
+        "paperColor": "#e6dcc4",
+        "inkColor": "#281e16",
+        "accentColor": "#894432",
+        "bodyFontAssetId": "font-gentium-book-plus-400",
+        "headingFontAssetId": "font-almendra-sc-400",
+        "mastheadFontAssetId": "font-almendra-sc-400"
       }
     },
     "layouts": [
@@ -25,6 +25,7 @@
       { "id": "grand-frieze", "variant": "breaking", "weight": { "base": 10 } },
       { "id": "accounts", "variant": "analysis", "weight": { "base": 3 } }
     ],
-    "pageLabels": { "front": "Front", "home": "Cities", "economy": "Trade", "abroad": "Abroad" }
+    "pageLabels": { "front": "Front", "home": "Cities", "economy": "Trade", "abroad": "Abroad" },
+    "rendering": { "mastheadDate": "register", "evidenceMarks": "bars" }
   }
 ]

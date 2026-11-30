@@ -1,0 +1,216 @@
+/* Rag paper and worn type inspired by early Ottoman gazettes. */
+.vd-newspaper[data-publication-design="ottoman-official-gazette"] {
+  --gazette-heavy: url("./textures/ottoman-official-gazette/rule-heavy.svg");
+  --gazette-return: url("./textures/ottoman-official-gazette/rule-heavy-return.svg");
+  --gazette-faint: url("./textures/ottoman-official-gazette/rule-faint.svg");
+  --gazette-faint-return: url("./textures/ottoman-official-gazette/rule-faint-return.svg");
+  --gazette-upright: url("./textures/ottoman-official-gazette/rule-upright.svg");
+  --gazette-upright-faint: url("./textures/ottoman-official-gazette/rule-upright-faint.svg");
+  --gazette-sorts: url("./textures/ottoman-official-gazette/printer-sorts.svg");
+  --gazette-date-stroke: url("./textures/ottoman-official-gazette/date-stroke.svg");
+  --vd-page-background: #8b8172;
+
+  & .vd-publication {
+    background: var(--vd-paper) url("./textures/ottoman-official-gazette/rag-paper.svg") center / 100% 100% no-repeat;
+  }
+
+  & .vd-header, & .vd-page { background: transparent; }
+  & .vd-header { padding-top: 10px; }
+  & .vd-page { padding-block: 4px 26px; }
+
+  & .vd-masthead {
+    display: grid;
+    grid-template-areas: "device";
+    justify-items: center;
+    align-items: center;
+    width: min(100%, 396px);
+    margin: 0 auto 5px;
+    padding: 0;
+  }
+
+  & .vd-masthead > * { grid-area: device; }
+  & .vd-ornament {
+    z-index: 0;
+    width: 100%;
+    margin: 0;
+  }
+  & .vd-title {
+    z-index: 1;
+    max-width: 46%;
+    margin-top: 6%;
+    font-size: clamp(21px, 4.8cqi, 28px);
+    font-weight: 700;
+    line-height: .86;
+  }
+  & .vd-masthead-legend {
+    z-index: 1;
+    align-self: start;
+    margin-top: 4%;
+    font: 700 clamp(29px, 6cqi, 42px) / 1 var(--vd-font-masthead);
+  }
+  & .vd-masthead-legend small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  & .vd-masthead:not(:has(.vd-ornament)) {
+    grid-template-areas: "legend" "title";
+    & .vd-title { grid-area: title; max-width: 100%; margin-top: 0; }
+    & .vd-masthead-legend { grid-area: legend; margin-top: 0; }
+  }
+
+  & .vd-issue-register {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 21px 2px 5px;
+    background: var(--gazette-heavy) left top / 100% 5px no-repeat,
+      var(--gazette-sorts) left top 4px / 141px 12px repeat-x,
+      var(--gazette-return) left top 15px / 100% 5px no-repeat,
+      var(--gazette-return) left bottom / 100% 5px no-repeat;
+  }
+  & .vd-tabs {
+    justify-content: center;
+    gap: 0 clamp(3px, 2cqi, 22px);
+    border: 0;
+  }
+  & .vd-tab {
+    min-height: 38px;
+    padding: 2px 5px;
+    font: 400 calc(clamp(16px, 2.9cqi, 23px) * var(--vd-text-scale)) / 1 var(--vd-font-display);
+  }
+  & .vd-tab[aria-selected="true"]::after {
+    height: 6px;
+    background: var(--gazette-faint-return) center / contain no-repeat;
+  }
+  & .vd-issue-date {
+    margin: 0;
+    padding: 4px 3px 8px;
+    background: var(--gazette-date-stroke) right bottom / 100% 7px no-repeat;
+    font: 700 calc(clamp(16px, 2.9cqi, 22px) * var(--vd-text-scale)) / 1 var(--vd-font-display);
+    text-align: right;
+  }
+
+  & .vd-storylist[data-layout] { gap: 0; }
+  & .vd-storylist[data-layout] > .vd-story--brief {
+    margin: 0;
+    padding: 12px 0 9px;
+    border: 0;
+    background: var(--gazette-left-rule, none), var(--gazette-top-rule, none);
+  }
+  & .vd-storylist[data-layout] > .vd-story--brief + .vd-story--brief {
+    --gazette-top-rule: var(--gazette-faint) left top / 100% 6px no-repeat;
+  }
+  & .vd-storylist[data-layout] > .vd-story--lead {
+    padding: 12px 0 14px;
+    background: var(--gazette-return) left bottom 5px / 100% 6px no-repeat,
+      var(--gazette-faint) left bottom / 100% 6px no-repeat;
+  }
+  & .vd-storylist[data-layout="breaking"] > .vd-story--lead {
+    padding-top: 17px;
+    background: var(--gazette-heavy) left top / 100% 7px no-repeat,
+      var(--gazette-faint-return) left top 7px / 100% 6px no-repeat,
+      var(--gazette-return) left bottom 5px / 100% 6px no-repeat,
+      var(--gazette-faint) left bottom / 100% 6px no-repeat;
+  }
+  & .vd-headline {
+    margin-bottom: 4px;
+    letter-spacing: 0;
+    line-height: .99;
+    text-align: center;
+  }
+  & .vd-storylist[data-layout] .vd-story--brief .vd-headline {
+    font-size: calc(clamp(24px, 3cqi, 29px) * var(--vd-text-scale));
+  }
+  & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+    margin-inline: auto;
+    font-size: calc(clamp(30px, 4.6cqi, 46px) * var(--vd-text-scale));
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  & .vd-storylist[data-layout] .vd-story--lead .vd-deck {
+    margin: 4px 0 12px;
+    padding: 0;
+    border: 0;
+    font: italic calc(clamp(17px, 2cqi, 21px) * var(--vd-text-scale)) / 1.3 var(--vd-font-body);
+    text-align: center;
+  }
+  & .vd-story--lead > .vd-story-content > :is(.vd-prose, .vd-story-art, .vd-story-footer) {
+    max-width: 68ch;
+    margin-inline: auto;
+  }
+  & .vd-prose {
+    font-size: calc(clamp(16px, 1.55cqi, 18px) * var(--vd-text-scale));
+    line-height: 1.45;
+  }
+  & .vd-prose p { margin-bottom: .42em; }
+  & .vd-prose p + p { text-indent: 1.2em; }
+  & .vd-story-footer {
+    justify-content: flex-end;
+    margin-top: 6px;
+  }
+  & .vd-story-links { margin-right: auto; }
+  & .vd-vote {
+    width: 34px;
+    height: 30px;
+    padding: 4px 6px;
+    border-color: var(--vd-rule);
+    border-radius: 0;
+  }
+  & .vd-evidence {
+    padding-top: 10px;
+    background: var(--gazette-faint-return) left top / 100% 6px no-repeat;
+  }
+  & .vd-evidence caption {
+    margin-bottom: 3px;
+    text-align: center;
+  }
+  & .vd-evidence caption strong {
+    font-size: calc(24px * var(--vd-text-scale));
+    margin-bottom: 0;
+  }
+  & .vd-evidence tr {
+    background: var(--gazette-faint) left bottom / 100% 5px no-repeat;
+  }
+  & .vd-evidence tbody tr:nth-child(even) { background-image: var(--gazette-faint-return); }
+  & .vd-evidence :is(th, td) {
+    border: 0;
+    padding-block: 6px;
+  }
+  & .vd-evidence td { font-size: calc(18px * var(--vd-text-scale)); }
+  & .vd-end-rule {
+    height: 7px;
+    margin-top: 11px;
+    background: var(--gazette-heavy) center / 100% 7px no-repeat;
+    &::before, &::after, & .vd-end-ornament { display: none; }
+  }
+}
+
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="ottoman-official-gazette"] {
+    & .vd-issue-register { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr); }
+    & .vd-tabs { grid-column: 2; }
+    & .vd-issue-date { justify-self: end; }
+
+    & .vd-storylist[data-layout] > .vd-story--brief { padding-inline: 0 18px; }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(even of .vd-story--brief) {
+      padding-inline: 18px 0;
+      --gazette-left-rule: var(--gazette-upright) left top / 5px 100% no-repeat;
+    }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(2 of .vd-story--brief) { --gazette-top-rule: none; }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(even of .vd-story--brief):nth-child(n + 3 of .vd-story--brief) {
+      --gazette-top-rule: var(--gazette-faint-return) left top / 100% 6px no-repeat;
+    }
+    & .vd-prose { text-align: justify; hyphens: auto; }
+    & .vd-analysis-columns { gap: 20px; }
+    & .vd-evidence {
+      padding: 0 0 0 16px;
+      background: var(--gazette-upright-faint) left top / 5px 100% no-repeat;
+    }
+  }
+}

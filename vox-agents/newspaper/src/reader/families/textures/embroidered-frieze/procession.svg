@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 96" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <style>
+      .ol { fill:none; stroke:#2a2c3a; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:3.6 .9; }
+      .ol.h { stroke-width:2.1; stroke-dasharray:4.4 1; }
+      .rule { fill:none; stroke:#2a2c3a; stroke-width:2.4; stroke-linecap:round; stroke-dasharray:5 1.4; }
+      .rule.o { stroke:#a07c3c; stroke-width:1.6; stroke-dasharray:4 2; }
+    </style>
+    <filter id="wool" x="-3%" y="-12%" width="106%" height="124%">
+      <feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="laid" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+      <rect width="4" height="1.1" fill="#1e140a" fill-opacity=".22"/>
+      <rect y="2.3" width="4" height=".6" fill="#fff6dc" fill-opacity=".24"/>
+    </pattern>
+    <pattern id="couch" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(62)">
+      <rect width="1.1" height="11" fill="#1e140a" fill-opacity=".3"/>
+    </pattern>
+    <pattern id="scales" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#c49b52"/>
+      <path d="M0 4C0 0 8 0 8 4M-4 8C-4 4 4 4 4 8M4 8C4 4 12 4 12 8" fill="none" stroke="#2a2c3a" stroke-width="1.1"/>
+    </pattern>
+    <pattern id="scales-red" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#9a4e3a"/>
+      <path d="M0 4C0 0 8 0 8 4M-4 8C-4 4 4 4 4 8M4 8C4 4 12 4 12 8" fill="none" stroke="#e2cf9f" stroke-width="1"/>
+    </pattern>
+    <pattern id="checker" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="8" fill="#c49b52"/><rect width="4" height="4" fill="#2d3146"/><rect x="4" y="4" width="4" height="4" fill="#2d3146"/>
+    </pattern>
+    <pattern id="sail" width="14" height="10" patternUnits="userSpaceOnUse">
+      <rect width="7" height="10" fill="#a8573f"/><rect x="7" width="7" height="10" fill="#c49b52"/>
+    </pattern>
+    <linearGradient id="hull" x1="0" y1="62" x2="0" y2="87" gradientUnits="userSpaceOnUse">
+      <stop offset=".46" stop-color="#c49b52"/><stop offset=".46" stop-color="#9a4e3a"/><stop offset=".72" stop-color="#9a4e3a"/><stop offset=".72" stop-color="#5d6a47"/>
+    </linearGradient>
+    <path id="p-leaf" d="M14 22C9 16 13 11 18 13C19 17 17 21 14 22ZM34 26C40 21 47 23 47 28C42 31 38 30 34 26ZM40 10C44 3 51 5 51 10C47 13 43 13 40 10ZM20 30C18 34 25 35 27 32C26 30 23 29 20 30Z"/>
+    <path id="p-horse" d="M13 48C10 34 28 26 50 28L95 28C106 20 114 8 122 0C128-4 136-2 140 4L152 18C154 23 148 26 142 23L130 16C126 26 122 36 118 44C116 52 112 56 108 58L106 80L100 80L98 60L90 60L92 80L86 80L80 60L42 60L40 80L34 80L32 60L26 60L24 80L18 80L16 56C13 54 12 52 13 48Z"/>
+    <path id="p-tunic" d="M10 20C14 17 26 17 30 20L35 56L5 56Z"/>
+    <path id="p-leaves" d="M21 18C13 12 13 2 21-2C29 2 29 12 21 18ZM9 22C1 22-3 14 1 10C7 10 11 16 9 22ZM33 16C35 8 43 6 47 10C45 16 39 18 33 16Z"/>
+    <symbol id="leaf" viewBox="0 0 60 34" overflow="visible">
+      <path d="M6 32C14 20 30 26 30 15C30 8 21 8 21 13C21 16 25 17 26 14M30 20C34 22 36 24 36 26M38 13C35 14 33 16 31 18" fill="none" stroke="#8a6a33" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3.2 1"/>
+      <use href="#p-leaf" fill="currentColor"/><use href="#p-leaf" fill="url(#laid)"/><use href="#p-leaf" class="ol"/>
+    </symbol>
+    <symbol id="tree" viewBox="-6 -6 60 90" overflow="visible">
+      <path d="M21 80C19 64 25 56 21 44C17 34 25 28 21 18" fill="none" stroke="#4f5c3b" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 1.2"/>
+      <path d="M21 44C9 40 5 30 11 24C15 20 19 24 15 28M22 36C35 34 39 24 33 18C29 14 25 18 29 22" fill="none" stroke="#b48c46" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 1"/>
+      <path class="ol" d="M21 80C15 80 11 76 13 72M21 80C27 80 31 76 29 72"/>
+      <use href="#p-leaves" fill="#69744f"/><use href="#p-leaves" fill="url(#laid)"/><use href="#p-leaves" class="ol"/>
+      <path class="ol" d="M21 15L21 2M8 19L3 13M36 14L43 10"/>
+    </symbol>
+    <symbol id="figure" viewBox="-16 -2 52 84" overflow="visible">
+      <path d="M13 56L11 80M26 56L29 80" fill="none" stroke="#2d3146" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="4 1"/>
+      <path d="M13 26L-14 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      <use href="#p-tunic" fill="currentColor"/><use href="#p-tunic" fill="url(#laid)"/><use href="#p-tunic" class="ol"/>
+      <path class="ol" d="M13 26L-14 22M8 40L32 40"/>
+      <circle cx="20" cy="10" r="7" fill="#ece2cb" stroke="#2a2c3a" stroke-width="1.4" stroke-dasharray="3 .8"/>
+      <path d="M13 8C14 1 26 1 27 8C24 6 16 6 13 8Z" fill="#6d5236"/>
+    </symbol>
+    <symbol id="horse" viewBox="-2 -6 158 90" overflow="visible">
+      <path d="M14 44C2 48 0 60 4 70" fill="none" stroke="#2a2c3a" stroke-width="5" stroke-linecap="round" stroke-dasharray="5 1.2"/>
+      <use href="#p-horse" fill="currentColor"/><use href="#p-horse" fill="url(#laid)"/><use href="#p-horse" fill="url(#couch)"/><use href="#p-horse" class="ol h"/>
+      <path d="M48 30C60 26 74 26 84 30L84 40C72 38 60 38 48 40Z" fill="#2d3146"/>
+      <path d="M96 27C106 18 114 8 121 2" fill="none" stroke="#2a2c3a" stroke-width="4" stroke-linecap="round" stroke-dasharray="2.5 1.4"/>
+      <path class="ol" d="M140 10L126 15M44 30C38 42 44 52 50 58M110 34C114 40 114 48 110 54"/>
+      <circle cx="133" cy="5" r="1.7" fill="#2a2c3a"/>
+    </symbol>
+  </defs>
+      <g filter="url(#wool)">
+        <path class="rule o" d="M0 88C60 85 110 90 170 87S200 88 210 88M542 88C600 85 680 90 760 87S900 85 980 89S1120 86 1200 88"/>
+        <!-- left hall with checkered tower -->
+        <path d="M38 86L38 40L62 40L62 86Z" fill="url(#checker)"/><path class="ol h" d="M38 86L38 40L62 40L62 86Z"/>
+        <path d="M34 40L50 20L66 40Z" fill="#9a4e3a"/><path d="M34 40L50 20L66 40Z" fill="url(#laid)"/><path class="ol" d="M34 40L50 20L66 40Z"/>
+        <circle cx="50" cy="17" r="3" fill="#c49b52" stroke="#2a2c3a" stroke-width="1"/>
+        <path d="M62 86L62 54L124 54L124 86Z" fill="#69744f"/><path d="M62 86L62 54L124 54L124 86Z" fill="url(#laid)"/><path class="ol h" d="M62 86L62 54L124 54L124 86Z"/>
+        <path d="M58 54C70 36 112 36 128 54Z" fill="url(#scales)"/><path class="ol h" d="M58 54C70 36 112 36 128 54Z"/>
+        <path d="M84 86L84 70C84 62 98 62 98 70L98 86Z" fill="#ece2cb"/><path class="ol" d="M84 86L84 70C84 62 98 62 98 70L98 86"/>
+        <path d="M90 41L90 32L97 32L97 41M88 32C88 26 99 26 99 32" fill="#9a4e3a" stroke="#2a2c3a" stroke-width="1.2"/>
+        <use href="#tree" x="150" y="18" width="46" height="70"/>
+        <!-- ship with striped hull, sail and shields -->
+        <path d="M370 76L370 12" fill="none" stroke="#8a6a33" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 1"/>
+        <path class="ol" d="M370 12L236 66M370 12L500 64"/>
+        <path d="M372 16C410 18 440 24 446 30C446 46 440 60 432 70L376 70C380 52 380 34 372 16Z" fill="url(#sail)"/>
+        <path d="M372 16C410 18 440 24 446 30C446 46 440 60 432 70L376 70C380 52 380 34 372 16Z" fill="url(#laid)"/>
+        <path class="ol h" d="M372 16C410 18 440 24 446 30C446 46 440 60 432 70L376 70C380 52 380 34 372 16Z"/>
+        <path d="M222 62C230 64 236 70 250 76L480 76C494 70 504 62 512 54C516 50 522 48 526 50C530 52 528 56 524 56C518 58 512 64 506 72C500 80 490 86 476 86L258 86C244 86 232 78 226 70C222 66 218 64 222 62Z" fill="url(#hull)"/>
+        <path d="M222 62C230 64 236 70 250 76L480 76C494 70 504 62 512 54C516 50 522 48 526 50C530 52 528 56 524 56C518 58 512 64 506 72C500 80 490 86 476 86L258 86C244 86 232 78 226 70C222 66 218 64 222 62Z" fill="url(#laid)"/>
+        <path class="ol h" d="M222 62C230 64 236 70 250 76L480 76C494 70 504 62 512 54C516 50 522 48 526 50C530 52 528 56 524 56C518 58 512 64 506 72C500 80 490 86 476 86L258 86C244 86 232 78 226 70C222 66 218 64 222 62Z"/>
+        <circle cx="524" cy="52" r="1.2" fill="#2a2c3a"/>
+        <g stroke="#2a2c3a" stroke-width="1.2" stroke-dasharray="2.6 .7">
+          <circle cx="282" cy="75" r="6" fill="#2d3146"/><circle cx="312" cy="75" r="6" fill="#c49b52"/><circle cx="342" cy="75" r="6" fill="#9a4e3a"/>
+          <circle cx="400" cy="75" r="6" fill="#69744f"/><circle cx="430" cy="75" r="6" fill="#2d3146"/><circle cx="460" cy="75" r="6" fill="#c49b52"/>
+        </g>
+        <path class="ol" d="M206 90.5q12-5 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0M218 94q12-4 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0" style="stroke:#2d3146"/>
+        <use href="#tree" x="540" y="18" width="44" height="70"/>
+        <!-- two horses, the second led on foot -->
+        <use href="#horse" x="590" y="28" width="112" height="60" color="#9a4e3a"/>
+        <use href="#horse" x="612" y="22" width="122" height="66" color="#c49b52"/>
+        <use href="#figure" x="727" y="24" width="38" height="62" color="#69744f"/>
+        <use href="#tree" x="798" y="20" width="42" height="68"/>
+        <!-- arcaded hall with scale roof -->
+        <path d="M870 86L870 50L1000 50L1000 86Z" fill="#c49b52"/><path d="M870 86L870 50L1000 50L1000 86Z" fill="url(#laid)"/><path class="ol h" d="M870 86L870 50L1000 50L1000 86Z"/>
+        <path d="M876 86L876 64C884 56 900 56 907 64L907 86ZM919 86L919 64C927 56 943 56 951 64L951 86ZM963 86L963 64C971 56 987 56 994 64L994 86Z" fill="#ece2cb"/>
+        <path class="ol" d="M876 86L876 64C884 56 900 56 907 64L907 86M919 86L919 64C927 56 943 56 951 64L951 86M963 86L963 64C971 56 987 56 994 64L994 86"/>
+        <path d="M864 50L890 28L980 28L1006 50Z" fill="url(#scales-red)"/><path class="ol h" d="M864 50L890 28L980 28L1006 50Z"/>
+        <path d="M880 28C880 18 892 18 892 28ZM970 28C970 18 982 18 982 28Z" fill="#2d3146" stroke="#2a2c3a" stroke-width="1.2"/>
+        <path class="ol" d="M886 18L886 12M976 18L976 12"/>
+        <use href="#figure" x="1012" y="24" width="38" height="62" color="#9a4e3a"/>
+        <use href="#tree" x="1080" y="18" width="46" height="70"/>
+        <use href="#leaf" x="1136" y="56" width="56" height="30" color="#69744f"/>
+      </g>
+</svg>

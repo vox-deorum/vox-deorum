@@ -26,6 +26,26 @@ export interface NewspaperAsset {
 
 /** Assets shared by every design, including fonts and vote icons. */
 const sharedNewspaperAssets = {
+  "font-amiri-400": {
+    id: "font-amiri-400",
+    kind: "font",
+    font: { family: "Amiri", weight: 400, style: "normal", fallback: "Georgia, serif" },
+    path: "assets/fonts/amiri-regular.ttf",
+    mediaType: "font/ttf",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/amiri-OFL.txt",
+    attribution: "Amiri by Khaled Hosny and the Amiri Project Authors.",
+  },
+  "font-amiri-700": {
+    id: "font-amiri-700",
+    kind: "font",
+    font: { family: "Amiri", weight: 700, style: "normal", fallback: "Georgia, serif" },
+    path: "assets/fonts/amiri-bold.ttf",
+    mediaType: "font/ttf",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/amiri-OFL.txt",
+    attribution: "Amiri by Khaled Hosny and the Amiri Project Authors.",
+  },
   "font-yuji-mai-400": {
     id: "font-yuji-mai-400",
     kind: "font",
