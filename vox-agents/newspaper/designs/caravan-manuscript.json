@@ -1,7 +1,7 @@
 [
   {
     "id": "caravan-manuscript",
-    "version": "1",
+    "version": "2",
     "label": "Caravan Manuscript",
     "title": "The Timbuktu Leaves",
     "civilizationTitles": {
@@ -26,16 +26,17 @@
         }
       ]
     },
+    "rendering": { "mastheadDate": "register" },
     "presentation": {
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#efe1bf",
-        "inkColor": "#2a2017",
-        "accentColor": "#9a2e1e",
-        "bodyFontAssetId": "font-cardo-400",
-        "headingFontAssetId": "font-cardo-700",
-        "mastheadFontAssetId": "font-marcellus-400"
+        "paperColor": "#d8c193",
+        "inkColor": "#25170c",
+        "accentColor": "#8e2c19",
+        "bodyFontAssetId": "font-vollkorn-variable",
+        "headingFontAssetId": "font-fondamento-400",
+        "mastheadFontAssetId": "font-charm-700"
       }
     },
     "layouts": [

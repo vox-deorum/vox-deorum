@@ -24,6 +24,7 @@ import type {
   DeskJob,
   DeskRef,
   DeskText,
+  DeskVariable,
 } from '../../types/api.js';
 import { isKnownNonChatModel } from '../../types/constants.js';
 import { createLogger } from '../../utils/logger.js';
@@ -43,7 +44,7 @@ import {
 } from './brief.js';
 import { deskChoicesLimit, deskRefKey } from './batch.js';
 import { DeskError, readDeskCatalogue } from './catalogue.js';
-import type { DeskCatalogue } from './catalogue.js';
+import type { DeskCatalogue, DeskVariant } from './catalogue.js';
 import { normalizeParagraphs } from './paragraphs.js';
 import { repairCopy } from './repair.js';
 import { clearAllDrafts, flushDeskDrafts, readDrafts, writeVariantDrafts } from './drafts.js';
@@ -72,6 +73,13 @@ interface DeskTask {
   chunk: DeskRef[];
   choices: number;
   prompt: string;
+}
+
+/** A requested variant and its repaired choices. Choices are absent when the model returned none. */
+interface PreparedVariantReply {
+  variant: DeskVariant;
+  variables: DeskVariable[];
+  choices?: { index: number; text: DeskText }[];
 }
 
 /** Raw choices returned by a model for one request. */
@@ -227,14 +235,13 @@ function choiceKey(choice: DeskText): string {
 }
 
 
-/** Save one writer reply's valid choices and report partial answers. */
-function applyReply(
-  job: DeskJob,
+/** Clean and repair the generated choices before they reach the draft store. */
+function prepareReply(
   task: DeskTask,
   catalogue: DeskCatalogue,
   generationsAtStart: ReadonlyMap<string, number>,
   reply: DeskWriteReply,
-): DeskRequestOutcome {
+): Map<string, PreparedVariantReply> {
   const wanted = new Set(task.chunk.map(deskRefKey));
   const grouped = new Map<string, WriterChoice[]>();
   for (const variant of reply.variants) {
@@ -244,18 +251,46 @@ function applyReply(
     entry.push(...variant.choices);
     grouped.set(key, entry);
   }
+  const prepared = new Map<string, PreparedVariantReply>();
+  for (const ref of task.chunk) {
+    const key = deskRefKey(ref);
+    if (generationsAtStart.get(key) !== currentGeneration(ref)) continue;
+    const found = findDeskVariant(catalogue, ref);
+    if (!found || found.variant.settled) continue;
+    const variables = templateVariables(found.template, catalogue, found.variant);
+    const entry: PreparedVariantReply = { variant: found.variant, variables };
+    const rawChoices = grouped.get(key);
+    if (rawChoices?.length) {
+      entry.choices = [];
+      for (const [index, raw] of rawChoices.entries()) {
+        const cleaned = cleanText(raw);
+        if (!cleaned) continue;
+        entry.choices.push({ index, text: repairCopy(cleaned, variables) });
+        if (entry.choices.length === task.choices) break;
+      }
+    }
+    prepared.set(key, entry);
+  }
+  return prepared;
+}
+
+/** Save prepared choices and report partial answers. */
+function applyReply(
+  job: DeskJob,
+  task: DeskTask,
+  prepared: ReadonlyMap<string, PreparedVariantReply>,
+): DeskRequestOutcome {
   let discarded = 0;
   let short = 0;
   for (const ref of task.chunk) {
     const key = deskRefKey(ref);
-    const found = findDeskVariant(catalogue, ref);
-    if (generationsAtStart.get(key) !== currentGeneration(ref) || !found || found.variant.settled) {
+    const entry = prepared.get(key);
+    if (!entry) {
       discarded++;
       continue;
     }
-    const variables = templateVariables(found.template, catalogue, found.variant);
-    const entry = grouped.get(key);
-    if (!entry?.length) {
+    const { variant, variables, choices } = entry;
+    if (!choices) {
       short++;
       job.errors.push({
         model: task.model,
@@ -266,14 +301,10 @@ function applyReply(
     }
     const kept = getCandidates(ref);
     const seen = new Set(kept.map(choiceKey));
-    let stored = 0;
-    for (const [index, raw] of entry.entries()) {
-      const cleaned = cleanText(raw);
-      if (!cleaned) continue;
-      const text = repairCopy(cleaned, variables);
+    for (const { index, text } of choices) {
       const duplicate = seen.has(choiceKey(text));
       seen.add(choiceKey(text));
-      const warnings = candidateWarnings(text, found.variant, variables);
+      const warnings = candidateWarnings(text, variant, variables);
       if (duplicate) warnings.push('This choice duplicates another candidate.');
       kept.push({
         id: `${job.id}:${task.model}:${key}:${index}`,
@@ -282,16 +313,14 @@ function applyReply(
         warnings,
         createdAt: new Date().toISOString(),
       });
-      stored++;
-      if (stored === task.choices) break;
     }
-    if (stored) writeVariantDrafts(ref, kept.slice(-deskCandidateLimit));
-    if (stored < task.choices) {
+    if (choices.length) writeVariantDrafts(ref, kept.slice(-deskCandidateLimit));
+    if (choices.length < task.choices) {
       short++;
       job.errors.push({
         model: task.model,
         refs: [ref],
-        message: `The model returned ${stored} usable choices instead of ${task.choices}.`,
+        message: `The model returned ${choices.length} usable choices instead of ${task.choices}.`,
       });
     }
   }
@@ -346,11 +375,12 @@ async function runTask(
     }));
     usage ??= { inputTokens: reply.tokens?.input, outputTokens: reply.tokens?.output };
     if (!signal.aborted) {
+      const prepared = prepareReply(task, catalogue, generationsAtStart, reply);
       if (reply.tokens) {
         job.tokens.input += reply.tokens.input ?? 0;
         job.tokens.output += reply.tokens.output ?? 0;
       }
-      outcome = applyReply(job, task, catalogue, generationsAtStart, reply);
+      outcome = applyReply(job, task, prepared);
       step.setAttribute('step.should_stop', true);
       for (const span of spans) span.setStatus({ code: SpanStatusCode.OK });
     }

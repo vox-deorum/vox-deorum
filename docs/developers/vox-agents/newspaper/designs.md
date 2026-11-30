@@ -292,11 +292,11 @@ Proposed: set the writing on one linen field. Draw the narrative band in small r
 
 ### Caravan Manuscript
 
-Proposed: use Timbuktu manuscript leaves as the visual anchor. An uneven writing block, iron-dark ink, red rubrics, and narrow notes in the open margin give the paper its hierarchy. Draw charts only where they explain the issue. The Mamma Haidara Library folios in the Library of Congress collection show [writing and edge wear](https://www.loc.gov/resource/gdcwdl.wdl_00030/?sp=5), [marginal glosses](https://www.loc.gov/exhibits/mali/mali-exhibit.html), and an [astronomy diagram](https://www.loc.gov/exhibits/mali/mali-exhibit.html#obj1). Use the layout as a reference for English text and original editorial art.
+Proposed: use Timbuktu manuscript leaves as the visual anchor. The torn edges vary in depth, with darker wear near the larger losses. Red rubrics and narrow notes in the open margin give the writing its hierarchy. Use [Charm](https://github.com/google/fonts/tree/main/ofl/charm) for the title and margin notes, [Fondamento](https://github.com/google/fonts/tree/main/ofl/fondamento) for headlines, and Vollkorn for the reports. The Mamma Haidara Library folios in the Library of Congress collection show [writing and edge wear](https://www.loc.gov/resource/gdcwdl.wdl_00030/?sp=5), [marginal glosses](https://www.loc.gov/exhibits/mali/mali-exhibit.html), and an [astronomy diagram](https://www.loc.gov/exhibits/mali/mali-exhibit.html#obj1). Draw charts only where they explain the issue.
 
 ### Courier Slips
 
-Proposed: give each report a separate thin paper slip with its own edge, ink density, and filing marks. Keep joins outside the writing and reserve the wider slip for the lead. The Royal Asiatic Society's [Mughal Akhbarat volume](https://royalasiaticcollections.org/aurangzib_3-4_8-15_17_20-22/), PDF pages 7, 8, and 10, shows how Shikastah lettering and short rules group news on separate papers later bound together. Take movement from the original writing and leave later archive stamps out.
+Proposed: give each report a separate thin paper slip with its own edge, ink density, and observation turn. Show the binding guard in the gutter and keep folds outside the writing. Reserve the wider slip for the lead. The Royal Asiatic Society's [Mughal Akhbarat volume](https://royalasiaticcollections.org/aurangzib_3-4_8-15_17_20-22/), PDF pages 7, 8, and 10, shows how Shikastah lettering and short rules group news on separate papers later bound together. Take movement from the original writing and leave later archive stamps out.
 
 ### Woodcut Tidings
 

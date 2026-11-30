@@ -38,6 +38,11 @@ const fileSchema = z.object({
   })),
 });
 
+/** Validate serialized drafts for the store and offline tools. */
+export function parseDeskDrafts(raw: string) {
+  return fileSchema.parse(JSON.parse(raw));
+}
+
 let file = defaultDeskDraftsFile;
 /** Candidates keyed by `deskRefKey`, loaded on first use. */
 let store: Map<string, { ref: DeskRef; candidates: DeskCandidate[] }> | undefined;
@@ -64,7 +69,7 @@ function drafts() {
     return store;
   }
   try {
-    const saved = fileSchema.parse(JSON.parse(raw));
+    const saved = parseDeskDrafts(raw);
     for (const { templateId, variantId, candidates } of saved.variants) {
       const ref = { templateId, variantId };
       if (candidates.length) store.set(deskRefKey(ref), { ref, candidates });

@@ -1,197 +1,315 @@
-/* Timbuktu manuscripts (Mamma Haidara and Ahmed Baba collections): laid paper, red and green headpieces, red rubrics, margin glosses, and tooled leather wallets. */
+/* Timbuktu manuscripts: an irregular paper leaf, rubric dots, and pen glosses. */
 .vd-newspaper[data-publication-design="caravan-manuscript"] {
-  --sahel-green: #3b6743;
-  --sahel-leather: #5a3420;
-  --sahel-tooling: #c99c5c;
-  --sahel-gloss: clamp(22px, 4.2cqi, 52px);
-  --vd-rule: color-mix(in srgb, var(--vd-accent) 45%, var(--vd-paper));
-  --vd-page-background: var(--sahel-leather);
-  --vd-vote-background: color-mix(in srgb, var(--vd-paper) 70%, #fff);
-  /* Chain lines of imported laid paper, kept faint behind the text. */
-  --sahel-laid: repeating-linear-gradient(90deg, #0000 0 37px, #5a34200b 37px 38px);
-  /* A row of lozenges, alternating red and green, as in an unwan headpiece. */
-  --sahel-lozenges:
-    linear-gradient(to bottom right, var(--vd-paper) 27%, #0000 0),
-    linear-gradient(to bottom left, var(--vd-paper) 27%, #0000 0),
-    linear-gradient(to top right, var(--vd-paper) 27%, #0000 0),
-    linear-gradient(to top left, var(--vd-paper) 27%, #0000 0),
-    linear-gradient(90deg, var(--vd-accent) 50%, var(--sahel-green) 0);
-  /* Short diagonal lines of a gloss written at an angle in the margin. */
-  --sahel-gloss-lines: repeating-linear-gradient(-32deg, #0000 0 6px, color-mix(in srgb, var(--vd-ink) 34%, #0000) 6px 7px);
-  /* Gaps along each gloss line, so the strokes read as words. */
-  --sahel-gloss-words: repeating-linear-gradient(58deg, #000 0 9px, #0000 9px 12px, #000 12px 17px, #0000 17px 20px);
+  --caravan-rubric: #8e2c19;
+  --caravan-brown: #4b3019;
+  --caravan-margin: 0px;
+  --caravan-gutter: clamp(24px, 3.7cqi, 44px);
+  --caravan-triad:
+    radial-gradient(circle at 50% 22%, var(--caravan-rubric) 0 2.1px, transparent 2.6px),
+    radial-gradient(circle at 22% 76%, var(--caravan-rubric) 0 2.1px, transparent 2.6px),
+    radial-gradient(circle at 78% 76%, var(--caravan-rubric) 0 2.1px, transparent 2.6px);
+  --vd-page-background: #18120e;
+  --vd-rule: rgb(37 23 12 / 30%);
+  --vd-vote-background: transparent;
 
-  & .vd-header, & .vd-page { background-color: var(--vd-paper); background-image: var(--sahel-laid); }
+  & .vd-reader-viewport, & .vd-publication, & .vd-header, & .vd-page { background: transparent; }
 
-  /* The wallet flap: a tooled leather band with a pointed tongue. */
-  & .vd-header {
+  & .vd-publication {
     position: relative;
-    padding-top: clamp(38px, 4.8cqi, 50px);
-    background-image:
-      radial-gradient(circle, var(--sahel-tooling) 1.1px, #0000 1.7px) center 5px / 9px 9px repeat-x,
-      linear-gradient(var(--sahel-leather), var(--sahel-leather)) top / 100% 18px no-repeat,
-      var(--sahel-laid);
+    isolation: isolate;
     &::before {
       content: "";
       position: absolute;
-      top: 17px;
-      left: 50%;
-      width: 34px;
-      height: 13px;
-      translate: -50% 0;
-      background: var(--sahel-leather);
-      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      z-index: -1;
+      inset: 0 0 0 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 11% 7% at 75% 0,#c2915c76,transparent 85%),
+        radial-gradient(ellipse 7% 16% at 100% 43%,#a1764155,transparent 75%),
+        radial-gradient(ellipse 10% 8% at 68% 100%,#8e632d52,transparent 80%),
+        radial-gradient(circle at calc(100% - 22px) 412px,#1a120c 0 2.6px,rgba(80,50,22,.45) 3.6px,transparent 6px),
+        radial-gradient(circle at calc(100% - 30px) 431px,#1a120c 0 1.8px,rgba(80,50,22,.4) 2.8px,transparent 5px),
+        radial-gradient(circle at 26px 62%,#1a120c 0 2.2px,rgba(80,50,22,.4) 3.2px,transparent 5.5px),
+        radial-gradient(circle at calc(100% - 26px) 78%,#1a120c 0 1.6px,rgba(80,50,22,.4) 2.6px,transparent 5px),
+        radial-gradient(ellipse 200px 140px at calc(100% - 150px) 150px,transparent 58%,rgba(118,74,28,.18) 64%,rgba(118,74,28,.06) 70%,transparent 75%),
+        url("./textures/caravan-manuscript/fiber.svg?inline") left bottom/560px 380px no-repeat,
+        url("./textures/caravan-manuscript/mottle.svg?inline") right top 46%/300px 460px no-repeat,
+        url("./textures/caravan-manuscript/title-line.svg?inline"),
+        url("./textures/caravan-manuscript/tab-line.svg?inline"),
+        linear-gradient(176deg,#dcc89c,#d6bd8b 40%,#d9c294 70%,#cfb27e);
+      box-shadow:inset 0 0 0 2px rgb(104 64 26 / 40%),inset 0 0 34px rgb(104 64 26 / 40%),inset 0 0 120px rgb(146 98 44 / 20%);
+      clip-path:polygon(
+        1px 43px,4px 32px,4px 22px,9px 16px,12px 9px,20px 8px,23px 3px,34px 1px,
+        10% 3px,13% 6px,16% 6px,19% 4px,23% 7px,27% 5px,29% 1px,34% 2px,
+        39% 3px,42% 1px,53% 4px,57% 1px,62% 0,68% 2px,72% 7px,74% 6px,
+        77% 12px,78% 9px,82% 4px,86% 6px,90% 2px,calc(100% - 25px) 4px,
+        calc(100% - 16px) 8px,calc(100% - 11px) 7px,calc(100% - 9px) 15px,calc(100% - 2px) 21px,100% 35px,
+        calc(100% - 2px) 8%,calc(100% - 5px) 10%,calc(100% - 4px) 12%,100% 14%,
+        calc(100% - 2px) 21%,calc(100% - 3px) 24%,100% 29%,calc(100% - 4px) 35%,
+        calc(100% - 6px) 41%,calc(100% - 10px) 42%,calc(100% - 15px) 43%,calc(100% - 8px) 45%,
+        calc(100% - 7px) 47%,calc(100% - 4px) 49%,calc(100% - 5px) 57%,100% 61%,
+        calc(100% - 2px) 69%,calc(100% - 5px) 74%,calc(100% - 4px) 79%,calc(100% - 8px) 83%,
+        calc(100% - 5px) 88%,100% 93%,calc(100% - 3px) calc(100% - 24px),calc(100% - 10px) calc(100% - 11px),
+        calc(100% - 21px) calc(100% - 5px),91% calc(100% - 5px),87% calc(100% - 2px),83% 100%,
+        80% calc(100% - 4px),75% calc(100% - 2px),72% calc(100% - 8px),71% calc(100% - 15px),
+        69% calc(100% - 17px),68% calc(100% - 10px),65% calc(100% - 7px),63% calc(100% - 4px),
+        55% calc(100% - 6px),51% calc(100% - 3px),49% calc(100% - 5px),43% calc(100% - 3px),
+        39% 100%,29% calc(100% - 4px),24% calc(100% - 1px),20% calc(100% - 4px),19% calc(100% - 9px),
+        16% calc(100% - 9px),13% calc(100% - 15px),9% calc(100% - 10px),7% calc(100% - 6px),
+        22px calc(100% - 10px),16px calc(100% - 12px),13px calc(100% - 17px),8px calc(100% - 18px),
+        7px calc(100% - 25px),3px calc(100% - 30px),1px 92%,4px 87%,3px 84%,0 77%,2px 71%,
+        6px 68%,5px 64%,9px 63%,12px 61%,5px 59%,4px 55%,0 51%,3px 46%,4px 42%,
+        1px 37%,0 32%,3px 28%,2px 19%,5px 17%,3px 14%,0 10%,2px 7%);
     }
+  }
+  & .vd-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--caravan-margin);
+    column-gap: var(--caravan-gutter);
+    align-items: start;
+    padding-top: 34px;
   }
   & .vd-masthead {
-    padding: 0 8px clamp(14px, 2cqi, 22px);
-    &::before {
-      content: "";
-      display: block;
-      width: min(520px, 86%);
-      height: clamp(18px, 2.4cqi, 24px);
-      margin: 0 auto clamp(12px, 1.8cqi, 20px);
-      padding-block: 3px;
-      border-block: 3px double var(--vd-accent);
-      background: var(--sahel-lozenges);
-      background-size: 16px 100%, 16px 100%, 16px 100%, 16px 100%, 32px 100%;
-      background-position: center;
-      background-repeat: repeat-x;
-      background-clip: content-box;
-      background-origin: content-box;
-    }
+    padding: 6px 0 0;
+    text-align: left;
   }
   & .vd-title {
-    font-size: calc(clamp(30px, 5.6cqi, 64px) * var(--vd-text-scale));
-    letter-spacing: .03em;
+    font-size: calc(clamp(29px, 5.4cqi, 62px) * var(--vd-text-scale));
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: .005em;
+    text-wrap: pretty;
+    text-shadow: 0 0 .8px rgb(37 23 12 / 55%);
+    &::after {
+      content: "";
+      display: block;
+      width: min(300px, 70%);
+      height: 14px;
+      margin-top: 8px;
+      background: url("./textures/caravan-manuscript/title-line.svg?inline") left center / 100% 100% no-repeat;
+    }
   }
-  & .vd-motto { color: var(--sahel-green); }
-  & .vd-tabs { border-top: 1px solid var(--vd-rule); border-bottom: 3px double var(--vd-accent); }
+  & .vd-issue-register {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-top: 2px;
+    color: var(--caravan-brown);
+  }
+  & .vd-issue-date {
+    order: -1;
+    max-width: 100%;
+    margin: 0;
+    padding-left: 22px;
+    color: var(--caravan-rubric);
+    background-image: var(--caravan-triad);
+    /* Each dot is a separate background layer. */
+    background-size: 14px 14px;
+    background-position: left 4px;
+    background-repeat: no-repeat;
+    font: 400 calc(25px * var(--vd-text-scale)) / 1.1 var(--vd-font-masthead);
+    overflow-wrap: anywhere;
+    rotate: -4deg;
+    transform-origin: left bottom;
+  }
+  & .vd-tabs {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0;
+    padding-left: 6px;
+    border: 0;
+    border-left: 1px solid rgb(75 48 25 / 38%);
+  }
+  & .vd-tab {
+    min-height: 32px;
+    padding: 3px 10px 5px;
+    font: 400 calc(21px * var(--vd-text-scale)) / 1.15 var(--vd-font-masthead);
+    text-align: left;
+  }
+  & .vd-tab[aria-selected="true"] { color: var(--vd-ink); }
+  & .vd-tab[aria-selected="true"]::after {
+    inset: auto 5px 0;
+    height: 7px;
+    background: url("./textures/caravan-manuscript/tab-line.svg?inline") center / 100% 100% no-repeat;
+  }
 
-  /* Red rubrics for headings, green for the scribe's credit. */
-  & .vd-headline { color: var(--vd-accent); }
-  & .vd-storylist .vd-story--lead .vd-headline { font-weight: 700; }
-  & .vd-byline { color: var(--sahel-green); opacity: 1; }
-  & .vd-name { text-decoration-color: var(--sahel-green); }
-  & .vd-number { font-weight: 700; }
-
-  /* Each brief opens with a red rule over a green one and a green lozenge mark. */
-  & .vd-storylist[data-layout] > .vd-story--brief {
-    border-top: 0;
-    background:
-      linear-gradient(var(--vd-accent), var(--vd-accent)) top / 100% 1px no-repeat,
-      linear-gradient(var(--sahel-green), var(--sahel-green)) 0 4px / 100% 1px no-repeat;
+  & .vd-page { padding-block: 24px 44px; }
+  & .vd-storylist[data-layout] {
+    position: relative;
+    gap: 34px var(--caravan-gutter);
+  }
+  & .vd-storylist[data-layout] > .vd-story {
+    margin: 0;
+    max-width: none;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  & .vd-storylist[data-layout] .vd-headline {
+    margin: 0 0 8px;
+    max-width: none;
+    color: var(--vd-ink);
+    font-size: calc(clamp(23px, 2.35cqi, 30px) * var(--vd-text-scale));
+    font-weight: 400;
+    line-height: 1.14;
+    letter-spacing: normal;
+    text-align: left;
+    text-wrap: pretty;
+    text-shadow: 0 0 .6px rgb(37 23 12 / 50%);
+    text-transform: none;
+  }
+  & .vd-storylist[data-layout] > .vd-story--lead .vd-headline {
+    font-size: calc(clamp(31px, 4.1cqi, 47px) * var(--vd-text-scale));
   }
   & .vd-story--brief .vd-headline::before {
     content: "";
     display: inline-block;
-    width: .34em;
-    height: .34em;
-    margin-inline-end: .4em;
-    vertical-align: .16em;
-    rotate: 45deg;
-    background: var(--sahel-green);
+    width: 12px;
+    height: 12px;
+    margin-right: 8px;
+    vertical-align: .08em;
+    background: var(--caravan-triad);
+  }
+  & .vd-storylist[data-layout] .vd-deck {
+    margin: 0 0 10px;
+    padding: 0;
+    border: 0;
+    color: var(--caravan-rubric);
+    font: 400 calc(21px * var(--vd-text-scale)) / 1.3 var(--vd-font-masthead);
+    text-align: left;
+  }
+  & .vd-storylist[data-layout] .vd-byline {
+    margin: 0 0 10px;
+    color: var(--caravan-brown);
+    font: 400 calc(17px * var(--vd-text-scale)) / 1.3 var(--vd-font-masthead);
+    text-align: left;
+    opacity: 1;
+  }
+  & .vd-prose { font-weight: 450; line-height: 1.64; }
+  & .vd-prose p { margin-bottom: .55em; }
+  & .vd-prose p:last-child { margin-bottom: 0; }
+  & .vd-number { color: inherit; font-weight: 700; }
+  & :is(.vd-headline, .vd-deck, .vd-byline, .vd-prose) a,
+  & .vd-text-link {
+    color: inherit;
+    text-decoration-color: rgb(37 23 12 / 55%);
+    text-underline-offset: 3px;
+  }
+  & .vd-text-link {
+    color: var(--caravan-brown);
+    font: 400 calc(17px * var(--vd-text-scale)) / 1.2 var(--vd-font-masthead);
   }
 
-  /* The margin gloss: a ruled outer margin with slanted note lines beside the text block. */
-  & .vd-storylist:is([data-layout="ordinary"], [data-layout="breaking"]) > .vd-story:not([data-layout="breaking"] > .vd-story--lead) {
-    position: relative;
-    padding-inline-end: var(--sahel-gloss);
-    &::after {
-      content: "";
-      position: absolute;
-      inset-inline-end: 0;
-      top: calc(20px + 4.2em);
-      width: calc(var(--sahel-gloss) - 10px);
-      height: min(7.5em, 45%);
-      border-inline-start: 1px solid var(--vd-rule);
-      background: var(--sahel-gloss-lines);
-      background-clip: content-box;
-      padding: 2px 0 2px 5px;
-      mask: linear-gradient(#000, #000) left / 1px 100% no-repeat, var(--sahel-gloss-words);
-    }
+  & .vd-story-footer {
+    gap: 4px 10px;
+    min-height: 42px;
+    margin-top: .4em;
   }
-  & .vd-storylist[data-layout="ordinary"] > .vd-story--lead::after {
-    top: auto;
-    bottom: 1.5em;
-    height: min(9em, 40%);
+  & .vd-votes { margin-inline-start: auto; gap: 6px; }
+  & .vd-vote {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgb(75 48 25 / 50%);
+    border-radius: 47% 53% 50% 46% / 52% 46% 54% 48%;
   }
+  & .vd-vote-icon { width: 17px; height: 17px; }
+  & .vd-vote:hover { border-color: var(--vd-ink); }
+  & .vd-vote[aria-pressed="true"] {
+    border-color: var(--caravan-rubric);
+    background: rgb(142 44 25 / 16%);
+  }
+  & .vd-end-rule { display: none; }
 
-  /* Breaking: the lead sits under a large headpiece of teeth and lozenges. */
   & .vd-storylist[data-layout="breaking"] > .vd-story--lead {
-    &::before {
-      content: "";
-      display: block;
-      height: clamp(46px, 6.4cqi, 72px);
-      margin-bottom: clamp(16px, 2.4cqi, 28px);
-      padding: 4px;
-      border: 3px double var(--vd-accent);
-      background:
-        conic-gradient(from -45deg at 50% 100%, var(--vd-accent) 90deg, #0000 0),
-        conic-gradient(from 135deg at 50% 0, var(--sahel-green) 90deg, #0000 0),
-        var(--sahel-lozenges);
-      background-size: 20px 10px, 20px 10px, 20px calc(100% - 26px), 20px calc(100% - 26px), 20px calc(100% - 26px), 20px calc(100% - 26px), 40px calc(100% - 26px);
-      background-position: center top, center bottom, center, center, center, center, center;
-      background-repeat: repeat-x;
-      background-clip: content-box;
-      background-origin: content-box;
-    }
-    & .vd-headline {
-      text-transform: none;
-      letter-spacing: -.02em;
-      line-height: 1.02;
-    }
-    & .vd-deck { border-bottom: 1px solid var(--vd-accent); }
-    & .vd-story-content > :is(.vd-prose, .vd-story-footer) { max-width: 70ch; margin-inline: auto; }
-  }
-
-  /* Analysis: the evidence is an inset bound in tooled leather. */
-  & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-deck { border-bottom: 3px double var(--vd-accent); }
-  & .vd-evidence {
-    padding: clamp(14px, 2cqi, 22px);
-    border: 7px solid var(--sahel-leather);
-    border-radius: 3px;
-    outline: 1px dashed var(--sahel-tooling);
-    outline-offset: -4px;
-    background: color-mix(in srgb, var(--vd-paper) 82%, #fff);
-  }
-  & .vd-evidence caption strong { color: var(--vd-accent); }
-  & .vd-evidence :is(th, td) { border-bottom-color: color-mix(in srgb, var(--sahel-green) 40%, var(--vd-paper)); }
-  & .vd-evidence td { color: var(--vd-accent); }
-
-  & .vd-vote { background: var(--vd-vote-background); }
-
-  /* The tailpiece: three lozenges between red rules. */
-  & .vd-end-rule {
     position: relative;
-    justify-content: center;
-    &::before {
-      flex: 0 0 54px;
-      height: 14px;
-      position: relative;
-      z-index: 1;
-      background: linear-gradient(90deg, var(--vd-accent) 33.4%, var(--sahel-green) 0 66.6%, var(--vd-accent) 0);
-      clip-path: polygon(0 50%, 16.7% 0, 33.3% 50%, 50% 0, 66.7% 50%, 83.3% 0, 100% 50%, 83.3% 100%, 66.7% 50%, 50% 100%, 33.3% 50%, 16.7% 100%);
-    }
+    & .vd-headline { color: var(--caravan-rubric); }
     &::after {
+      content: "";
+      pointer-events: none;
       position: absolute;
-      inset-inline: 0;
-      top: 50%;
-      height: 1px;
-      background: linear-gradient(90deg, var(--vd-accent) calc(50% - 40px), #0000 0 calc(50% + 40px), var(--vd-accent) 0);
+      top: 6px;
+      bottom: 10px;
+      left: calc(100% + 26px);
+      width: 18px;
+      background: url("./textures/caravan-manuscript/rubric-stroke.svg?inline") center / 100% 100% no-repeat;
     }
   }
+  & .vd-analysis-columns { align-items: start; }
+  & .vd-evidence {
+    min-width: 0;
+    padding-left: 12px;
+    border-left: 1px solid rgb(142 44 25 / 55%);
+  }
+  & .vd-evidence table { table-layout: auto; }
+  & .vd-evidence caption { margin-bottom: 4px; line-height: 1.4; }
+  & .vd-evidence caption strong {
+    margin-bottom: 2px;
+    color: var(--caravan-rubric);
+    font: 400 calc(21px * var(--vd-text-scale)) / 1.15 var(--vd-font-masthead);
+  }
+  & .vd-evidence :is(th, td) { padding: 4px 2px; }
+  & .vd-evidence thead th {
+    color: var(--caravan-brown);
+    font: 400 calc(16px * var(--vd-text-scale)) / 1.2 var(--vd-font-masthead);
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  & .vd-evidence td { font: 620 calc(16px * var(--vd-text-scale)) / 1.4 var(--vd-font-body); }
+  & .vd-evidence .vd-missing td, & .vd-evidence-note {
+    color: var(--caravan-brown);
+    font: 400 calc(16px * var(--vd-text-scale)) / 1.3 var(--vd-font-masthead);
+  }
+  & .vd-evidence-note { margin-top: 6px; }
 }
 
 @container newspaper (width > 760px) {
-  .vd-newspaper[data-publication-design="caravan-manuscript"] .vd-storylist[data-layout="ordinary"] .vd-prose {
-    max-width: 66ch;
+  .vd-newspaper[data-publication-design="caravan-manuscript"] {
+    & :is(.vd-header, .vd-storylist) { --caravan-margin: clamp(145px, 18cqi, 212px); }
+    & .vd-masthead { padding-left: 24px; }
+    & .vd-storylist[data-layout] {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) var(--caravan-margin);
+      margin-left: 24px;
+    }
+    & .vd-storylist[data-layout] > .vd-story--lead { grid-column: 1 / 3; }
+    & .vd-storylist[data-layout="analysis"] > .vd-story--lead:has(.vd-evidence) {
+      grid-column: 1 / -1;
+    }
+    & .vd-analysis-columns {
+      grid-template-columns: minmax(0, 1fr) var(--caravan-margin);
+      gap: var(--caravan-gutter);
+    }
+    & .vd-storylist[data-layout="analysis"] > .vd-story--lead .vd-story-content > :is(.vd-headline, .vd-deck, .vd-byline) {
+      max-width: calc(100% - var(--caravan-margin) - var(--caravan-gutter));
+    }
+    & .vd-storylist[data-layout]:not([data-layout="analysis"]) > .vd-story--lead .vd-prose { max-width: 69ch; }
   }
 }
 
-@container newspaper (width <= 480px) {
+@container newspaper (width <= 760px) {
   .vd-newspaper[data-publication-design="caravan-manuscript"] {
-    & .vd-storylist > .vd-story { --sahel-gloss: 0px; }
-    & .vd-storylist > .vd-story::after { display: none; }
+    & .vd-header { display: block; padding-top: 24px; }
+    & .vd-masthead { padding-inline: 8px; }
+    & .vd-title { font-size: calc(clamp(29px, 9.9cqi, 44px) * var(--vd-text-scale)); }
+    & .vd-issue-register {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      margin: 12px 8px 0;
+    }
+    & .vd-issue-date { font-size: calc(22px * var(--vd-text-scale)); }
+    & .vd-tabs { flex-direction: row; }
+    & .vd-tab { min-height: 38px; }
+    & .vd-page-content { padding-inline: 8px 5px; }
+    & .vd-prose { font-size: calc(17px * var(--vd-text-scale)); }
+    & .vd-storylist[data-layout="breaking"] > .vd-story--lead {
+      padding-left: 16px;
+      &::after { left: -5px; width: 14px; }
+    }
   }
 }
