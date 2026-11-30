@@ -229,7 +229,7 @@ Study the paper and brushwork in these Tokyo National Museum letters, available 
 | [Emperor Fushimi's letter, 1312](https://emuseum.nich.go.jp/detail?content_base_id=100374&content_part_id=000&content_pict_id=0&langId=en) | The long letter's uneven rhythm of writing and quiet stretches of paper. |
 | [Fujiwara no Tameie's deed, thirteenth century](https://emuseum.nich.go.jp/detail?content_base_id=100390&content_part_id=000&content_pict_id=0&langId=en) | Placement of a personal mark alongside the writing. |
 
-Proposed: use an uncoated writing field, keep the outer margin quiet, and let the weight and spacing of the lettering recall the original brushwork. Use the [National Diet Library's account of Takeda Shingen's 1546 letter](https://dl.ndl.go.jp/view/prepareDownload?contentNo=1&itemId=info%3Andljp%2Fpid%2F11481262) to study how cinnabar and carved lines transfer to paper. Give each news category its own small seal impression. The topic seals are invented marks for the reader.
+Proposed: keep one uncoated writing field with fine fibers and a quiet outer margin. Set the English masthead in [Yuji Mai](https://github.com/Kinutafontfactory/Yuji), whose Latin letters follow the strokes of its kana. Use [New Tegomin](https://github.com/nagamaki008/NewTegomin) for the section and category labels and Kaisei Tokumin for the reports. Let the paired headlines start at slightly different heights. Draw each topic seal around one real kanji that names the subject, such as 商 for trade. Use [Takeda Shingen's 1546 letter](https://dl.ndl.go.jp/view/prepareDownload?contentNo=1&itemId=info%3Andljp%2Fpid%2F11481262) as the reference for how the cinnabar takes to the paper.
 
 ### Winter Count Hide
 

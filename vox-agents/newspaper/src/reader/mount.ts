@@ -466,6 +466,7 @@ export function mountReader(
       case "tanned-hide": return mountWinterCountHide(publication, instancePrefix, splitExport);
       case "bark-cloth": return mountStampedBarkCloth(publication, instancePrefix);
     }
+    return undefined;
   }
 
   /** Apply the shared layout metrics without rebuilding reader state or stories. */
