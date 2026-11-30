@@ -38,6 +38,15 @@ export const designRenderingSchema = z
     mastheadImprint: z.enum(["issue", "edition", "returns"]).optional(),
     /** Print the issue date alongside the section tabs or as part of the title. */
     mastheadDate: z.enum(["register", "title"]).optional(),
+    /** Use the ornament as lettering for a specific title, with an imprint in the date register. */
+    mastheadNameplate: z.strictObject({
+      title: z.string().min(1),
+      /** Localized text depicted by the ornament when it differs from the catalogue title. */
+      lettering: z.string().min(1).optional(),
+      language: z.string().min(1),
+      runningTitle: z.string().min(1),
+      gloss: z.string().min(1).optional(),
+    }).optional(),
     /** Place the masthead ornament inside the title before the given words. */
     titleOrnamentBefore: z.string().min(1).optional(),
     /** Use the next section's label as the catchword at the foot of the page. */

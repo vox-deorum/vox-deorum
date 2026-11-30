@@ -134,8 +134,8 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     if (!dealsByPair) {
       dealsByPair = new Map();
       for (const event of model.events) {
-        const deal = event.fields.deal?.value;
-        if (!deal) continue;
+        if (!event.hasDeal) continue;
+        const deal = event.fields.deal.value;
         const key = keyFor(deal.from.value, deal.to.value);
         if (!dealsByPair.has(key)) dealsByPair.set(key, []);
         dealsByPair.get(key).push(event);
@@ -334,7 +334,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         method('hasBranch', Object.freeze(name => {
           const branches = fields.policyBranches;
           const map = branches?.value;
-          if (typeof name !== 'string' || branches?.hidden || !map || typeof map !== 'object' || Array.isArray(map))
+          if (typeof name !== 'string' || !map || typeof map !== 'object' || Array.isArray(map))
             return undefined;
           if (!Object.keys(expose(map, 'player.policyBranches', date)).includes(name)) return undefined;
           cite(branches.sources);

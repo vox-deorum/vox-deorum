@@ -26,6 +26,26 @@ export interface NewspaperAsset {
 
 /** Assets shared by every design, including fonts and vote icons. */
 const sharedNewspaperAssets = {
+  "font-city-sung-400": {
+    id: "font-city-sung-400",
+    kind: "font",
+    font: { family: "City Sung Latin", weight: 400, style: "normal", fallback: "FangSong, Georgia, serif" },
+    path: "assets/designs/central-daily-press/city-sung-latin.woff",
+    mediaType: "font/woff",
+    license: "OFL-1.1",
+    licensePath: "assets/designs/central-daily-press/city-sung-OFL.txt",
+    attribution: "Fangsong Latin subset from Zhejiang JadeFoci Technology Co. Ltd.",
+  },
+  "font-city-kai-700": {
+    id: "font-city-kai-700",
+    kind: "font",
+    font: { family: "City Kai Latin", weight: 700, style: "normal", fallback: "KaiTi, Georgia, serif" },
+    path: "assets/designs/central-daily-press/city-kai-latin.woff",
+    mediaType: "font/woff",
+    license: "OFL-1.1",
+    licensePath: "assets/designs/central-daily-press/wencai-OFL.txt",
+    attribution: "Latin subset of LXGW WenKai TC by the LXGW WenKai Project Authors.",
+  },
   "font-amiri-400": {
     id: "font-amiri-400",
     kind: "font",

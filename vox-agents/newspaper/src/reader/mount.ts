@@ -144,6 +144,8 @@ export function mountReader(
 
   const masthead = createElement("div", "vd-masthead");
   const title = createElement("h1", "vd-title", issue.publication.title);
+  const nameplate = rendering.mastheadNameplate;
+  const printedNameplate = nameplate?.title === issue.publication.title ? nameplate : undefined;
   if (teletext && issue.publication.title === "Teletext Bulletin") {
     title.classList.add("vd-teletext-nameplate");
     title.setAttribute("aria-label", issue.publication.title);
@@ -207,7 +209,14 @@ export function mountReader(
   }
 
   const ornament = createOrnamentImage(issue, assetBaseUrl);
-  if (ornament) {
+  if (ornament && nameplate) {
+    if (printedNameplate) {
+      title.lang = printedNameplate.language;
+      ornament.setAttribute("alt", printedNameplate.lettering ?? issue.publication.title);
+      ornament.removeAttribute("aria-hidden");
+      title.replaceChildren(ornament);
+    }
+  } else if (ornament) {
     const position = rendering.titleOrnamentBefore === undefined
       ? -1 : issue.publication.title.indexOf(rendering.titleOrnamentBefore);
     if (position > 0) {
@@ -292,6 +301,11 @@ export function mountReader(
     const date = createElement("p", "vd-issue-date", issue.cutoff.label);
     if (legendInRegister && mastheadLegend) register.append(mastheadLegend);
     register.append(tabs, date);
+    if (printedNameplate) {
+      register.append(createElement("span", "vd-nameplate-running-title", printedNameplate.runningTitle));
+      if (printedNameplate.gloss)
+        register.append(createElement("span", "vd-nameplate-gloss", printedNameplate.gloss));
+    }
     header.append(register);
   } else {
     header.append(tabs);

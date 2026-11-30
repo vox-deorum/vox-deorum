@@ -1,0 +1,49 @@
+[
+  {
+    "id": "central-daily-press",
+    "version": "1",
+    "label": "Central Daily Press",
+    "title": "The State Affairs Daily",
+    "when": "self.name === 'China' && ['Modern', 'Atomic'].includes(self.era?.replace(' Era', ''))",
+    "weight": { "base": 55 },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#ece8dc",
+        "inkColor": "#1b1815",
+        "accentColor": "#1b1815",
+        "bodyFontAssetId": "font-city-sung-400",
+        "headingFontAssetId": "font-city-kai-700",
+        "mastheadFontAssetId": "font-unifrakturmaguntia-400"
+      },
+      "assets": { "ornamentAssetId": "central-daily-press.nameplate" }
+    },
+    "rendering": {
+      "mastheadDate": "register",
+      "mastheadNameplate": {
+        "title": "The State Affairs Daily",
+        "lettering": "國政日報",
+        "language": "zh-Hant",
+        "runningTitle": "The State Affairs Daily"
+      }
+    },
+    "assetDefinitions": [
+      {
+        "id": "nameplate",
+        "kind": "ornament",
+        "path": "assets/designs/central-daily-press/guozheng-masthead.png",
+        "mediaType": "image/png",
+        "width": 324,
+        "height": 1074,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original brush lettering for Vox Deorum, inspired by the mastheads of Central Daily News."
+      }
+    ],
+    "layouts": [
+      { "id": "daily-sheet", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "extra-edition", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "special-report", "variant": "analysis", "weight": { "base": 3 } }
+    ]
+  }
+]

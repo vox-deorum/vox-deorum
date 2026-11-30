@@ -1,0 +1,30 @@
+﻿<svg viewBox="0 0 752 108" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" fill="#151311">
+  <defs>
+    <filter id="press" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="5" result="fine"/>
+      <feDisplacementMap in="SourceGraphic" in2="fine" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".02 .05" numOctaves="2" seed="9" result="broad"/>
+      <feColorMatrix in="broad" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.3 0 0 0 1.55" result="pressure"/>
+      <feColorMatrix in="fine" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 9 0 0 -2.9" result="pits"/>
+      <feComposite in="pressure" in2="pits" operator="arithmetic" k1="1" result="mask"/>
+      <feComposite in="rough" in2="mask" operator="in"/>
+    </filter>
+    <path id="g-q" d="M16 4C9 6 4 12 4 19c0 5 3 8 7 8 3.5 0 6-2.5 6-6s-2.5-6-6-6h-.6C11 11 13 8 17 6z"/>
+    <path id="g-i" d="M0 4h27v5h-6v90h6v5H0v-5h6V9H0z"/>
+    <path id="g-z" d="M4 4h42v6H4zM4 4h4.5v18H4zM29 10h17L21 98H4zM4 98h43v6H4zM42.5 82H47v22h-4.5z"/>
+    <path id="g-n" d="M5 4h5v100H5zM46 4h5v100h-5zM5 4h16l30 100H35zM0 4h18v5H0zM0 99h16v5H0zM40 4h16v5H40z"/>
+    <path id="g-d" d="M0 4h24C42 4 52 24 52 54s-10 50-28 50H0v-5h6V9H0zM21 9v90h3c9 0 13-19 13-45S33 9 24 9z"/>
+    <path id="g-a" d="M23 4h10l19 95H36zM23 4h4.5L11 99H6zM13 66h21v5H13zM0 99h18v5H0zM30 99h28v5H30z"/>
+    <path id="g-b" d="M0 4h26c14 0 20 10 20 23 0 13-8 21-16 24 12 2 20 12 20 26 0 17-10 27-24 27H0v-5h6V9H0zM21 9v40h4c6 0 8-9 8-21S31 9 25 9zM21 54v45h5c7 0 10-9 10-22S33 54 26 54z"/>
+    <path id="g-e" d="M0 4h46.5v5H0zM42 4h4.5v24H42zM0 99h48v5H0zM43.5 76H48v28h-4.5zM6 4h15v100H6zM21 50h17.5v5H21zM34 44h4.5v17H34z"/>
+    <path id="g-t" d="M0 4h54v5H0zM0 4h4.5v22H0zM49.5 4H54v22h-4.5zM19.5 4h15v100h-15zM13 99h28v5H13z"/>
+    <path id="g-h" d="M6 4h15v100H6zM37 4h15v100H37zM21 50h16v5H21zM0 4h27v5H0zM31 4h27v5H31zM0 99h27v5H0zM31 99h27v5H31z"/>
+    <path id="g-u" d="M0 4h27v5h-6v66c0 17 5 24 11 24 8 0 14-7 14-19V9h-5V4h15v5h-5.5v71c0 16-7.5 24-19.5 24-15 0-25-8-25-26V9H0z"/>
+  </defs>
+  <g filter="url(#press)">
+    <use href="#g-q" x="0"/>
+    <use href="#g-i" x="20"/><use href="#g-z" x="50"/><use href="#g-i" x="103"/><use href="#g-n" x="133"/><use href="#g-d" x="192"/><use href="#g-a" x="249"/><use href="#g-b" x="310"/><use href="#g-a" x="367"/>
+    <use href="#g-z" x="452"/><use href="#g-e" x="505"/><use href="#g-t" x="558"/><use href="#g-h" x="615"/><use href="#g-u" x="676"/>
+    <use href="#g-q" transform="translate(735 0) rotate(180 10.5 15.5)"/>
+  </g>
+</svg>

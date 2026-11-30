@@ -7,7 +7,7 @@ import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/ne
 import type { ChoiceExpressionError } from '../../contracts/publication.js';
 import { factGuestSource } from '../facts/guest.js';
 import { factModelWrap, type NewspaperFactModel } from '../facts/index.js';
-import { packNewspaperFacts, unpackFactSource } from '../facts/transport.js';
+import { packNewspaperFacts, stringifySandboxInput, unpackFactSource, type PackedNewspaperFacts } from '../facts/transport.js';
 
 type FactValue = null | boolean | number | string | readonly FactValue[] | ExpressionBindings;
 /** Only JSON data crosses from the fact builders into the sandbox. */
@@ -78,6 +78,7 @@ const memoryLimit = 128 * 1024 * 1024;
 const stackLimit = 256 * 1024;
 const interruptLimit = 2_000;
 const interruptionRecoveryLimit = 8;
+const collectionInterval = 4_000;
 type ResumedBinding = { name: string; value?: ExpressionValue };
 
 type RawResult = { value?: ExpressionValue; error?: string; interrupted?: true; skipped?: true; budgetExhausted?: true; unreached?: true; hidden?: string; sources?: NewspaperSourceReference[] };
@@ -85,6 +86,7 @@ type SandboxWasm = NonNullable<QuickJSOptions['wasm']>;
 // Node provides WebAssembly, but this package's TypeScript config excludes browser types.
 declare const WebAssembly: { compile(bytes: Uint8Array): Promise<SandboxWasm> };
 let wasmModule: Promise<SandboxWasm> | undefined;
+const packedChecks = new WeakMap<ExpressionCheckBudget, { model: NewspaperFactModel; packed: PackedNewspaperFacts }>();
 
 /** Load and compile the engine once per process; guest code has no filesystem bindings. */
 function loadEngine(): Promise<SandboxWasm> {
@@ -96,6 +98,15 @@ function loadEngine(): Promise<SandboxWasm> {
 /** Send no clock, randomness, or output through the WASI shim. */
 function unavailable(): number {
   return 52; // WASI ENOSYS
+}
+
+/** Reuse serialized facts across batches that share a model and check budget. */
+function packedFacts(model: NewspaperFactModel, budget: ExpressionCheckBudget): PackedNewspaperFacts {
+  const cached = packedChecks.get(budget);
+  if (cached?.model === model) return cached.packed;
+  const packed = packNewspaperFacts(model);
+  packedChecks.set(budget, { model, packed });
+  return packed;
 }
 
 /** Compile or run without host APIs, dynamic code, asynchronous jobs or nondeterministic intrinsics. */
@@ -157,6 +168,8 @@ const startBatch = `
   delete Math.random;
   const input = JSON.parse(batch.input);
   delete batch.input;
+  const factIndex = batch.factIndex === undefined ? undefined : JSON.parse(batch.factIndex);
+  delete batch.factIndex;
   const disabled = new Set(JSON.parse(batch.disabled));
   const { begin, results } = batch;
   const resumedBindings = JSON.parse(batch.resumedBindings);
@@ -201,8 +214,8 @@ const startBatch = `
 
 ${unpackFactSource}
 ${factGuestSource}
-  const facts = input.facts && factRuntime(
-    unpackFacts(input.facts), input.wrap ?? { x: 0, y: 0 }, input.constants, factDefinitions
+  const facts = factIndex && factRuntime(
+    unpackFacts(factIndex, batch.readFact), input.wrap ?? { x: 0, y: 0 }, input.constants, factDefinitions
   );
 
   // Authored expressions return scalars so results can be retrieved safely if the VM interrupts.
@@ -229,7 +242,7 @@ ${factGuestSource}
       skip -= size;
       continue;
     }
-    const view = facts?.view(windowFromTurn ?? input.facts.previous);
+    const view = facts?.view(windowFromTurn ?? factIndex.previous);
     for (let index = Math.floor(skip / slots.length); index < subjects.length; index++) {
       const base = view
         ? view.bindings(input.globals, subjects[index])
@@ -245,6 +258,7 @@ ${factGuestSource}
       function bind(name, value) {
         bindings = Object.freeze(Object.defineProperty(Object.create(bindings), name, { value }));
       }
+      // Stop at a failed required step and bind successful results for later steps.
       function step(offset, result) {
         if (!ordered) return;
         if (result.error !== undefined) {
@@ -333,6 +347,7 @@ function compileBatch(
 /** Run the remaining batch, retaining completed values if an expression exhausts its allowance. */
 async function evaluateRemaining(
   input: string,
+  facts: PackedNewspaperFacts | undefined,
   bytecode: Uint8Array,
   skip: number,
   disabled: ReadonlySet<number>,
@@ -344,6 +359,7 @@ async function evaluateRemaining(
   using vm = await createSandbox('run', () => (interrupted = --remaining < 0));
   // The trusted dispatcher captures the control data and removes its global before running rules.
   using begin = vm.newFunction('beginExpression', () => {
+    if (started > 0 && started % collectionInterval === 0) vm.runGC();
     started++;
     remaining = interruptLimit;
     return vm.undefined;
@@ -355,9 +371,16 @@ async function evaluateRemaining(
     using payload = vm.newString(input);
     vm.setProp(batch, 'input', payload);
   }
+  if (facts) {
+    // Only the dispatcher can read these indexed pieces. Authored rules see the fact views.
+    using readFact = vm.newFunction('readFactPiece', address => vm.newString(facts.pieces[address.toNumber()]));
+    using index = vm.newString(facts.index);
+    vm.setProp(batch, 'factIndex', index);
+    vm.setProp(batch, 'readFact', readFact);
+  }
   using skipCount = vm.newNumber(skip);
   using disabledSlots = vm.newString(JSON.stringify([...disabled]));
-  using resumed = vm.newString(JSON.stringify(resumedBindings));
+  using resumed = vm.newString(stringifySandboxInput(resumedBindings));
   vm.setProp(batch, 'skip', skipCount);
   vm.setProp(batch, 'disabled', disabledSlots);
   vm.setProp(batch, 'resumedBindings', resumed);
@@ -419,20 +442,16 @@ async function evaluateBatch(
       if (!Number.isInteger(index) || index < 0 || index >= expressions.length)
         throw new RangeError(`Unknown editorial expression index ${index}.`);
   }
-  const input = JSON.stringify({
-    ...batch,
-    facts: batch.facts && packNewspaperFacts(batch.facts),
+  const input = stringifySandboxInput({
+    globals: batch.globals, constants: batch.constants, groups: batch.groups,
     wrap: batch.facts && factModelWrap(batch.facts),
-  }, (key, value) => {
-    if (typeof value === 'number' && !Number.isFinite(value))
-      throw new TypeError(`Nonfinite number in editorial expression input at "${key}".`);
-    return value;
   });
+  const facts = batch.facts && packedFacts(batch.facts, budget);
   const output: RawResult[] = [];
   const disabled = budget.interruptedSlots;
   let resumedBindings: ResumedBinding[] | null = null;
   while (output.length < size && disabled.size < interruptionRecoveryLimit) {
-    const chunk = await evaluateRemaining(input, bytecode, output.length, disabled, resumedBindings);
+    const chunk = await evaluateRemaining(input, facts, bytecode, output.length, disabled, resumedBindings);
     for (const result of chunk.results) output.push(result);
     if (!chunk.interrupted) break;
     const interruption = interruptionAt(batch, output);

@@ -1,0 +1,49 @@
+[
+  {
+    "id": "zulu-letterpress-weekly",
+    "version": "1",
+    "label": "Zulu Letterpress Weekly",
+    "title": "Izindaba Zethu",
+    "when": "self.name === 'The Zulus' && ['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
+    "weight": { "base": 55 },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#ece7da",
+        "inkColor": "#151311",
+        "accentColor": "#151311",
+        "bodyFontAssetId": "font-schola-400",
+        "headingFontAssetId": "font-heros-700",
+        "mastheadFontAssetId": "font-league-gothic-400"
+      },
+      "assets": { "ornamentAssetId": "zulu-letterpress-weekly.nameplate" }
+    },
+    "rendering": {
+      "mastheadDate": "register",
+      "mastheadNameplate": {
+        "title": "Izindaba Zethu",
+        "language": "zu",
+        "runningTitle": "The People’s Weekly",
+        "gloss": "“Our News”"
+      }
+    },
+    "assetDefinitions": [
+      {
+        "id": "nameplate",
+        "kind": "ornament",
+        "path": "assets/designs/zulu-letterpress-weekly/nameplate.svg",
+        "mediaType": "image/svg+xml",
+        "width": 752,
+        "height": 108,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original lettering drawn for Vox Deorum, inspired by the first issue of Ilanga lase Natal."
+      }
+    ],
+    "layouts": [
+      { "id": "weekly", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "extra", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "weekly-returns", "variant": "analysis", "weight": { "base": 3 } }
+    ]
+  }
+]

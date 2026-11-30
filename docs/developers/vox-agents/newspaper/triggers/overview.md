@@ -74,6 +74,8 @@ See [authoring choices](../editorial.md#authoring-choices) for how these express
 
 The QuickJS runner validates expressions, including shortcuts and stakes, when the catalogue loads. It has no filesystem, network, clock, or random source. It skips an expression that exceeds its budget for the rest of the check. After eight distinct expressions overrun, it skips remaining evaluations.
 
+Each batch has a 128 MiB memory limit. Facts cross into QuickJS as ASCII JSON. The runner sends an index first, then fetches rows and shared values as expressions read them. The guest keeps a bounded cache of each. Dates, gaps, and citations stay intact, including for explicit reads outside the reporting window.
+
 ## Tiers, adjustments, and stakes
 
 Choose a tier for what happened. Use shared stakes to account for why it matters to the reader. Add a custom adjustment only when a separate fact should change the ranking.

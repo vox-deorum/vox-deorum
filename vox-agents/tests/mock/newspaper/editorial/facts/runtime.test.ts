@@ -129,14 +129,9 @@ describe('newspaper fact runtime', () => {
       expect(unknown).toMatchObject({ value: undefined });
     });
 
-    it('should match readable branch keys and leave hidden or missing branches unknown', async () => {
+    it('should match readable branch keys and leave unrecorded branches unknown', async () => {
       const row = { ...own, values: { ...own.values, PolicyBranches: { Fealty: 3 } } };
       const facts = buildNewspaperFacts({ ...evidence([]), players: [row, foreign] }, identity);
-      const current = facts.players[0].current!;
-      const hiddenBranches = { ...current.policyBranches, hidden: true };
-      const hidden = { ...facts, players: {
-        ...facts.players, 0: { ...facts.players[0], current: { ...current, policyBranches: hiddenBranches } },
-      } };
       const runner = await compile([
         "player.knows('policyBranches') && Object.keys(player.policyBranches ?? {}).includes('Fealty')",
         "!!player.hasBranch('Fealty')",
@@ -145,12 +140,10 @@ describe('newspaper fact runtime', () => {
       ]);
       const groups = [{ expressions: [0, 1, 2, 3], subjects: [{ player: reference('player', 0) }, { player: reference('player', 1) }] }];
       const [[present, absent]] = await runner.evaluate({ facts, groups });
-      const [[[hiddenGuard, hiddenCondition, hiddenBranch]]] = await runner.evaluate({ facts: hidden, groups });
 
       const match = { value: true, sources: [row.source] };
       expect(present).toEqual([match, match, match, { value: undefined }]);
       expect(absent).toEqual([{ value: false }, { value: false }, { value: undefined }, { value: undefined }]);
-      expect([hiddenGuard, hiddenCondition, hiddenBranch]).toEqual(absent.slice(0, 3));
     });
 
     it('should preserve Congress decisions and citations when the league or resolution is missing', async () => {
