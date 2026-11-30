@@ -71,18 +71,38 @@ export function observedTeamId(row: NewspaperSnapshot, context: FactBuildContext
   return context.metadata.playerIdentities?.[row.subjectID]?.teamId ?? teamEvidence(context).bySummaryId.get(row.source.id);
 }
 
-/** Link the members of a team visible both on the event turn and at the cutoff. */
-function teamMembers(value: unknown, event: NewspaperEvent, context: FactBuildContext) {
-  const team = recordedId(value);
-  if (team === undefined) return;
+/** Link visible members of each requested team, requiring dated evidence for every team. */
+function teamMembers(ids: readonly unknown[], event: NewspaperEvent, context: FactBuildContext) {
+  const teams = new Set(ids.map(recordedId));
+  if (teams.has(undefined)) return;
+  const unseen = new Set(teams);
   const members = context.players.flatMap(({ subjectID }) => {
     const observed = context.playerAt(subjectID, event.source.turn);
-    return observed && observedTeamId(observed, context) === team ? [observed] : [];
+    if (!observed) return [];
+    const team = observedTeamId(observed, context);
+    if (!teams.has(team)) return [];
+    unseen.delete(team);
+    return [observed];
   });
-  if (members.length) return {
+  if (unseen.size) return;
+  return {
     value: members.map(member => reference('player', member.subjectID)),
     sources: uniqueSources([...rowSources(event), ...members.flatMap(rowSources)]),
   };
+}
+
+/** Group the affected teams by the signer who promised war or peace. War leads a mixed deal. */
+function dealCommitment(deal: NonNullable<ReturnType<typeof classifyDeal>>, event: NewspaperEvent, context: FactBuildContext) {
+  const first = deal.clauses.find(item => item.type === 'ThirdPartyWar') ??
+    deal.clauses.find(item => item.type === 'ThirdPartyPeace');
+  if (!first) return;
+  const clauses = deal.clauses.filter(item => item.type === first.type);
+  const actor = eventPlayerFact(first.giver, event, context);
+  const partner = eventPlayerFact(first.giver === deal.from ? deal.to : deal.from, event, context);
+  const targets = teamMembers(clauses.filter(item => item.giver === first.giver).map(item => item.data1), event, context);
+  const partnerTargets = teamMembers(clauses.filter(item => item.giver !== first.giver).map(item => item.data1), event, context);
+  if (!actor || !partner || !targets || !partnerTargets) return;
+  return fact({ type: fact(first.type), actor, partner, targets, partnerTargets }, rowSources(event));
 }
 
 /** Recognize a team from a dated member, without inferring who else belonged to it. */
@@ -163,17 +183,8 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
   if (deal) {
     const projected = recordedFact(deal, sources);
     if (projected) fields.deal = projected;
-    // The foreign desk leads with a war clause when the same deal also settles another conflict.
-    const clause = deal.clauses.find(item => item.type === 'ThirdPartyWar') ??
-      deal.clauses.find(item => item.type === 'ThirdPartyPeace');
-    if (clause) {
-      const actor = eventPlayerFact(clause.giver, event, context);
-      const partner = eventPlayerFact(clause.giver === deal.from ? deal.to : deal.from, event, context);
-      const targets = teamMembers(clause.data1, event, context);
-      if (actor && partner && targets) fields.commitment = fact({
-        type: fact(clause.type), actor, partner, targets,
-      }, sources);
-    }
+    const commitment = dealCommitment(deal, event, context);
+    if (commitment) fields.commitment = commitment;
   }
   const coveredBy = coveringDeal(event, context);
   if (coveredBy) fields.coveredByDeal = fact(coveredBy.source.id, [...sources, ...rowSources(coveredBy)]);
@@ -188,7 +199,7 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
   // separately named team roles keep their own acting player above.
   const teamFields = config?.subjects.teamIdFields ?? [];
   if (teamFields.length === 1 && teamFields[0] === 'TeamID') {
-    const members = teamMembers(values.TeamID, event, context);
+    const members = teamMembers([values.TeamID], event, context);
     if (members) {
       fields.players = members;
       if (members.value.length === 1 && !fields.player) fields.player = fact(members.value[0], members.sources);

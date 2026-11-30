@@ -142,7 +142,7 @@
     ],
     "values": {
       "result": "event.spyResult",
-      "culprit": "event.get('sourcePlayer.name') ?? null",
+      "culprit": "event.get('sourcePlayer.name') ?? 'an unknown country'",
       "earlier": "event.get('sourcePlayer.id') === undefined ? 0 : events.filter(e => e.turn < event.turn && e.is.foreignOperation && e.get('sourcePlayer.id') === event.get('sourcePlayer.id')).length"
     },
     "tier": "event.spyResult === 'Killed' || earlier > 0 ? 'major' : 'notable'",

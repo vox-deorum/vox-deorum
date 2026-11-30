@@ -353,7 +353,7 @@
         "genre": "notice",
         "headline": "A Foreign Spy Foiled",
         "body": [
-          "Hear me, {{terms.civic.people}}! A spy from {{culprit}} was {{result}} in {{city}}! Our walls are secure and our secrets safe. {{culprit}} is defeated!"
+          "Hear me, {{terms.civic.people}}! A spy from {{culprit}} was {{result}} in {{city}}! Our walls are secure and our secrets safe. The plot has failed!"
         ]
       },
       {
@@ -368,7 +368,7 @@
       },
       {
         "id": "spy-caught-at-home-culprit",
-        "when": "culprit !== null",
+        "when": "culprit !== 'an unknown country'",
         "weight": {
           "base": 3
         },
@@ -382,7 +382,6 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "when": "culprit !== null",
         "weight": {
           "base": 3
         },
@@ -396,12 +395,12 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "when": "culprit !== null && earlier > 0",
+        "when": "earlier > 0",
         "weight": {
           "base": 3
         },
         "headline": "The Open Door Policy",
-        "subheadline": "Another {{culprit}} spy {{result}} in {{city}}",
+        "subheadline": "Another spy from {{culprit}} was {{result}} in {{city}}",
         "body": [
           "This is no longer a matter of foreign cunning, but of domestic incompetence. The {{terms.civic.government}} continues to leave the back door open while claiming our security is absolute."
         ]
