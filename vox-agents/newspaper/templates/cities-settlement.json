@@ -154,9 +154,9 @@
         "stance": "local",
         "genre": "letter",
         "headline": "Who pays for the sign in {{city}}?",
-        "byline": "A sign painter",
+        "byline": "A Journeyman Painter",
         "body": [
-          "Madam, my son has gone out to {{city}} and wants a sign for its first shop. The town, he writes, already speaks of itself as the equal of any in the country. Before I paint, tell me who settles its accounts, so the bill goes to a desk that will pay it."
+          "Madam, {{terms.civilization}} has founded {{city}}, and the new town will need the skilled hand of a sign painter. Does the {{terms.civic.government}} plan to subsidize the travel of artisans to the new settlement, or must we bear the cost of expanding the {{terms.civilizationAdjective}} reach alone? While the frontier may be far, a town without legible markers is a town without order. I pray my services are sought before the local guilds are bypassed."
         ]
       }
     ]

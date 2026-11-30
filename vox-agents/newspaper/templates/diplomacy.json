@@ -10,9 +10,9 @@
     "variants": [
       {
         "id": "becomes-vassal-report",
-        "headline": "Our new vassalage under {{master}}",
+        "headline": "Our court accepts {{master}}'s authority",
         "body": [
-          "The treaty that makes us a vassal of {{master}} is signed, and our flag now flies beside theirs. In the chancery, a clerk copied the terms twice and sealed both copies before the wax cooled. From today, their court speaks for us in matters we once settled alone."
+          "{{terms.civilization}} has entered a vassalage agreement with {{master}}. Under the terms of the pact, our {{terms.civic.government}} will acknowledge the authority of {{master}}. The agreement was signed this morning in the capital."
         ]
       },
       {
@@ -20,9 +20,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "An era of our own counsel, concluded",
+        "headline": "The age of self-rule is over",
         "body": [
-          "The years in which our {{terms.civic.government}} answered to no other court are ended. This season we became a vassal of {{master}}, and the treaty lies in the archive under a fresh seal. A scribe has closed the old roll with a black ribbon, and the new one begins with their name at the top."
+          "In this year, the sovereign freedom of {{terms.civilization}} ceased, for we have become vassals to {{master}}. For ages, the {{terms.civic.people}} answered to no other. Now the {{terms.civic.government}} bows to a foreign throne, and our pride is surrendered."
         ]
       },
       {
@@ -30,9 +30,9 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Tell us what protection we bought",
+        "headline": "Was our freedom worth this bargain?",
         "body": [
-          "Word came at dawn that we are now vassals of {{master}}, and the {{terms.civic.government}} has still not read the terms aloud. Ask the first clerk you meet what we promised and what we received. If our young men can be called to their wars, the square deserves to hear the bargain before the drums do."
+          "We are now vassals to {{master}}! Has {{terms.civic.leaderAddress}} simply given up the keys to our kingdom? We demand a return to sovereignty or a leader who knows how to fight!"
         ]
       },
       {
@@ -40,9 +40,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "Our neighbors have a new court to bargain with",
+        "headline": "{{master}} now speaks for us abroad",
         "body": [
-          "A dispute with us now runs through two courts instead of one. Our vassalage to {{master}} means their ministers can be asked to settle what our own envoys once decided. The open question is whether the {{player.civic.government}} of {{master}} treats that duty as a shield or as a leash."
+          "The {{terms.civic.government}} has entered a vassalage agreement with {{master}}, trading a portion of its sovereignty for security. Foreign policy now runs largely through {{master}}, while the {{terms.civic.leaderTitle}} keeps internal control. The arrangement brings immediate protection, and it leaves the {{terms.civic.people}} wondering when, or if, independence will be reclaimed."
         ]
       }
     ]
@@ -76,10 +76,10 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "letter",
-        "byline": "A merchant of the capital",
-        "headline": "Will you still send the next load?",
+        "byline": "A Merchant of the Coast",
+        "headline": "The ports stay open, though the pact with {{ally}} does not",
         "body": [
-          "Sir, I heard at the exchange that the pact with {{ally}} is finished, and a factor across that border asked me whether our trade would follow it down. I told him no. His people have weighed my goods honestly for years, and I will not stop trusting a whole nation because two courts have stopped promising to fight for each other."
+          "Madam, we are informed that our defensive pact with {{ally}} has concluded. While peace remains between us, I pray that our {{terms.civic.leaderAddress}} maintains the cordiality of our ports to protect the modest trade of my house."
         ]
       }
     ]
@@ -125,9 +125,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "Letters from the {{terms.civic.government}}: a pact with {{ally}}",
+        "headline": "{{ally}} and we pledge our armies to each other",
         "body": [
-          "We are credibly informed that a defensive pact has been concluded between our {{terms.civic.government}} and {{ally}}. In a quiet season such a paper asks almost nothing of either people. Let a third power grow bold, and it asks for everything."
+          "We are gratified to announce a pact of mutual defense signed this day with {{ally}}. In an uncertain world, the friendship of a reliable neighbor is the greatest treasure a nation may possess. Together, our combined strength ensures a tranquil horizon for the {{terms.civic.people}} and the people of {{ally}}."
         ]
       }
     ]
@@ -162,9 +162,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "Let the denunciation be answered",
+        "headline": "{{civilization}} has chosen insult over friendship",
         "body": [
-          "{{civilization}} has called us out by name, and every court in the world has heard it. Fine words will not unsay the insult; a stronger guard on the frontier might. Let the ministers answer with a muster that every neighboring court can count."
+          "{{civilization}} has formally denounced {{terms.civilization}}! Do they think we tremble at their words? {{terms.civic.leaderAddress}}, answer this insult not with ink, but with the march of regiments!"
         ]
       },
       {
@@ -213,9 +213,9 @@
         "voice": "spoken",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "They say strangers came over the hill",
+        "headline": "Two men show their blades by the river",
         "body": [
-          "They say two hunters followed a line of cut branches to the river and found a camp of {{stranger}} drying fish. Nobody could speak a word the others knew, so they traded a knife for a handful of salt and sat down together. The tale has been told at every hearth since, and the knife is still on the shelf."
+          "They say a scout met a man of {{stranger}}. The two men stood by the river for a long time, showing each other their blades. At last, they traded a piece of dried meat for a handful of salt."
         ]
       },
       {
@@ -223,9 +223,9 @@
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "report",
-        "headline": "A new people, and new roads to walk",
+        "headline": "{{terms.civilization}} establishes contact with {{stranger}}",
         "body": [
-          "Letters from the frontier relate that our envoys and the envoys of {{stranger}} have met and exchanged greetings. The first words were cautious, as first words are, but a written account now exists, copied for each court. Both courts may address each other by name, and honest maps may follow."
+          "We are informed that a meeting has taken place between our scouts and the people of {{stranger}}. Though they were unknown to us until this day, the peace of the encounter suggests a civilization of some refinement. We must now seek to learn the secrets of their state and ensure our standing is respected among these new neighbors."
         ]
       },
       {
@@ -244,10 +244,10 @@
         "voice": "gazette",
         "stance": "rationalist",
         "genre": "letter",
-        "headline": "The mapmaker has a question about {{stranger}}",
-        "byline": "A Mapmaker",
+        "headline": "Our charts are now obsolete",
+        "byline": "A Royal Cartographer",
         "body": [
-          "Sir, since the news of {{stranger}} reached my shop, three customers have asked for a chart of country I have never crossed. I will not draw a coast on hearsay. Lend me the survey notes from the meeting, and my next map will be thin on ornament and sound on every line."
+          "Sir, we are informed that agents of {{terms.civilization}} have established contact with {{stranger}}. Such a discovery renders our current charts obsolete and demands a rigorous survey of the distances between our capitals. I ask {{terms.civic.leaderAddress}} to fund a proper expedition, for we cannot claim the world until we have accurately mapped it."
         ]
       }
     ]
@@ -281,9 +281,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "report",
-        "headline": "From abroad: {{first}} and {{second}} stand together",
+        "headline": "An attack on {{first}} now summons {{second}}",
         "body": [
-          "Letters from abroad relate that {{first}} and {{second}} have agreed to stand together in war. In our own market, a draper who buys cloth from both countries has split his next order between them. Should one frontier close, he means to have goods coming through the other."
+          "We are informed that {{first}} and {{second}} have entered into a formal defensive pact. This agreement mandates that any attack upon one signatory shall be regarded as an affront to the other, thus ensuring a shared security between the two powers."
         ]
       }
     ]
@@ -307,9 +307,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "The quiet between {{first}} and {{second}}",
+        "headline": "{{first}} and {{second}} face the frontier alone",
         "body": [
-          "For a while, an envoy weighing a quarrel with {{first}} also had to weigh {{second}}. That second calculation has just been struck out. Each court must now be read on its own temper, with no paper tying one answer to the other. The change will show first in smaller demands and slower promises."
+          "Security ties between {{first}} and {{second}} have been severed following the expiration of their defensive pact. While neither side has declared open hostility, the absence of a mutual guarantee changes the calculus of power for every neighboring state. The question now is which of the two will be the first to seek a new alliance."
         ]
       },
       {
@@ -354,10 +354,10 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "letter",
-        "byline": "A well-wisher across the border",
-        "headline": "Sir, a good word travels slowly",
+        "byline": "A Master Draper",
+        "headline": "A draper counts on friendship with {{friend}}",
         "body": [
-          "Sir, I haul freight between your country and {{friend}}, and I learned of the new friendship at the last inn before the border. The drivers there were quicker to pass the cup and slower to argue about the road. I hope the courts keep it that way, since my children eat from what that road pays."
+          "Madam, it is with great joy that we are informed of the new friendship with {{friend}}. I believe this bond will greatly benefit the drapers of our city, and I pray {{terms.civic.leaderAddress}} ensures the roads remain open for the mutual prosperity of both realms."
         ]
       },
       {
@@ -365,9 +365,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "The tavern drank to {{friend}} last night",
+        "headline": "The expensive stuff comes out for {{friend}}",
         "body": [
-          "The crier had barely finished when the tavern keeper put a jug on the counter and poured the first cup to {{friend}}. Nobody had asked him to, and he did not wait for applause. A friendly road means carts, he said, and carts mean drivers with a thirst."
+          "The mayor bought a bottle of the expensive stuff to celebrate our friendship with {{friend}}. Most of us just hope it means lower taxes on imports. The cork popped at noon."
         ]
       }
     ]
@@ -380,9 +380,9 @@
     "variants": [
       {
         "id": "friendship-ends-report",
-        "headline": "Our friendship with {{friend}} is over",
+        "headline": "A bond with {{friend}} dissolves",
         "body": [
-          "The friendship with {{friend}} has been withdrawn, and the notice went up without a speech. At the wool exchange, a broker has stopped pairing their houses with ours in the same quotation. The warmth that once made a bargain easy has gone out of the relationship."
+          "The formal friendship between {{terms.civilization}} and {{friend}} has come to an end. Diplomatic channels remain open, but the special bond is no longer in effect. Trade continues under standard terms."
         ]
       },
       {
@@ -400,9 +400,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "The end of the {{friend}} friendship, weighed",
+        "headline": "Our diplomatic map loses {{friend}}",
         "body": [
-          "The friendship with {{friend}} is over, and the record is thinner for it. No troops were promised under that declaration, but confidence was, and confidence is what a merchant adds to the price of a road. Watch the correspondence from that capital grow shorter before anyone raises a voice."
+          "The friendship with {{friend}} has dissolved, leaving a void in {{terms.civilization}}'s diplomatic network. This rupture suggests that common goals have been replaced by competing ambitions. As the two nations drift apart, the {{terms.civic.people}} are left to wonder if this is a temporary disagreement or the prelude to a permanent rivalry."
         ]
       },
       {
@@ -414,9 +414,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "Our envoy in {{friend}}, where the friendship has ended",
+        "headline": "Our post in {{friend}} stays open",
         "body": [
-          "The friendship with {{friend}} has ended. Our envoy is at that court now, and the halls are as busy as ever; no one there seems to miss us. The ordinary business of two courts goes on, which is its own kind of answer."
+          "Our formal friendship with {{friend}} has collapsed. The news reached the capital this morning, sparking quiet concern among the {{terms.civic.people}} regarding future treaties. Our diplomats remain in place, though they describe the current atmosphere as frosty."
         ]
       }
     ]
@@ -432,9 +432,9 @@
     "variants": [
       {
         "id": "gains-vassal-report",
-        "headline": "Our court takes {{vassal}} as a vassal",
+        "headline": "{{vassal}} accepts our protection",
         "body": [
-          "{{vassal}} now answers to our {{terms.civic.government}} as a vassal. A clerk at the palace has entered their name on the roll of dependent courts, in fresh ink. The tribute will be counted when it arrives; the duty to protect them begins at once."
+          "{{terms.civilization}} has secured a vassalage agreement with {{vassal}}. This pact ensures that {{vassal}} will support our interests in foreign affairs. The agreement was finalized today."
         ]
       },
       {
@@ -442,9 +442,9 @@
         "voice": "chronicle",
         "stance": "national",
         "genre": "report",
-        "headline": "{{vassal}} entered in the roll of vassals",
+        "headline": "{{vassal}} enters the roll of vassals",
         "body": [
-          "In this season the envoys of {{vassal}} came before our court and placed their nation under our protection. Their {{player.civic.government}} keeps its hall, its officers and its seal. A new column has been ruled in the tribute book, and the first entry awaits the year's end."
+          "In this year, a pact of submission was signed, bringing {{vassal}} under the authority of the {{terms.civic.government}}. The people of {{vassal}} have sworn to follow the guidance of {{terms.civic.leaderAddress}}."
         ]
       },
       {
@@ -452,9 +452,9 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "A new source of tribute, a new frontier to defend",
+        "headline": "Our hegemony begins with {{vassal}}",
         "body": [
-          "Tribute from {{vassal}} will soon reach our treasury, and the sum will be welcome. The obligation that comes with it is harder to price: a vassal expects help, and help must travel by road. The value of this arrangement depends on how quickly our soldiers can reach their frontier."
+          "{{vassal}} now bows to {{terms.civilization}}, marking the beginning of a new era of {{terms.civilizationAdjective}} hegemony. The world watches with apprehension as we consolidate power. To solidify this victory, we must demonstrate that being a vassal of {{terms.civilization}} is the most profitable position a nation can hold."
         ]
       },
       {
@@ -477,9 +477,9 @@
     "variants": [
       {
         "id": "loses-vassal-report",
-        "headline": "{{vassal}} is no longer our vassal",
+        "headline": "{{vassal}} no longer answers our court",
         "body": [
-          "{{vassal}} no longer owes tribute or obedience to our court. The tribute office struck their name from the roll this morning and closed the old account. The two governments now meet as equals, which may prove easier or harder than the old arrangement."
+          "The vassalage agreement with {{vassal}} has ended. Local governors in {{vassal}} have stopped reporting to our {{terms.civic.government}}."
         ]
       },
       {
@@ -497,9 +497,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "obituary",
-        "headline": "The vassalage of {{vassal}} comes to an end",
+        "headline": "{{vassal}} takes back its own seal",
         "body": [
-          "The vassalage of {{vassal}} has ended, and neither court has asked for a farewell ceremony. Clerks who once copied their accounts into our ledgers have been given other desks. A sealed treaty sits in a drawer, and the couriers who once rode north now ride elsewhere."
+          "We are informed that the long period of protectorate over {{vassal}} has concluded. At its height, this arrangement provided great stability and mutual benefit for {{terms.civilizationAdjective}} interests and the people of {{vassal}}. Now that the ties of fealty have been severed, {{vassal}} returns to the status of a fully sovereign state."
         ]
       }
     ]
@@ -513,9 +513,9 @@
     "variants": [
       {
         "id": "mutual-denunciation-report",
-        "headline": "We and {{civilization}} denounce each other",
+        "headline": "Our quarrel with {{civilization}} is now on the record",
         "body": [
-          "{{civilization}} and our {{terms.civic.government}} have denounced each other, both in the same season. The two declarations are public, and neither court has left itself an easy way back. At the exchange, a broker read both notices and added a surcharge to every crate bound that way."
+          "The {{terms.civic.government}} and the government of {{civilization}} have denounced each other. Each side claims the other has violated international norms. Envoys have been recalled from both capitals."
         ]
       },
       {
@@ -523,9 +523,9 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "Both courts put their quarrel on record",
+        "headline": "The road to war with {{civilization}} is open",
         "body": [
-          "Each court has now put its quarrel with the other in writing, ours and {{civilization}}'s alike. Envoys may still meet behind closed doors, but both sides have said in public what is hard to unsay. Every small dispute from here will be measured against that record."
+          "{{terms.civilization}} and {{civilization}} are now in a state of mutual hostility. This formal break in relations removes the last barrier to a necessary conflict. We urge the {{terms.civic.government}} to reinforce the borders before the next insult arrives."
         ]
       },
       {
@@ -543,9 +543,9 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Who pays for the shouting?",
+        "headline": "Who will pay for this quarrel?",
         "body": [
-          "Words have passed between our {{terms.civic.government}} and {{civilization}}, and the cost will land in some ordinary street. A printer near the market has already set the same quarrel twice, once for each side, and been paid for both. Let the government name the trade it is willing to lose before it names another grievance."
+          "We have traded diplomacy for mutual denunciation with {{civilization}}. Why is the {{terms.civic.government}} leading us toward a slaughterhouse? Tell us now: is there a plan, or just a prayer?"
         ]
       }
     ]
@@ -568,9 +568,9 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "Notice to merchants: our roads are open to {{civilization}}",
+        "headline": "Notice to merchants: {{civilization}} may now cross our land",
         "body": [
-          "Notice to merchants: from this morning, the frontier stands open to {{civilization}}. Their caravans may cross without a new permit and trade wherever they find a buyer. Gate clerks have been warned to expect a long line and to keep it moving."
+          "The {{terms.civic.government}} has granted {{civilization}} permission to traverse our territories. We anticipate that this openness will invite new investment into our mines and mills, bringing further prosperity to {{terms.civic.people}}."
         ]
       },
       {
@@ -578,9 +578,9 @@
         "voice": "press",
         "stance": "conciliatory",
         "genre": "analysis",
-        "headline": "Open borders with {{civilization}}, and the goodwill they carry",
+        "headline": "We have invited {{civilization}} inside",
         "body": [
-          "The border now stands open to {{civilization}}, which puts their wagons on our roads and their coin in our markets. It also gives their court a stake in keeping the frontier calm, since a closed road costs them as much as us. A crossing that carries goods both ways is cheaper to keep than a line of soldiers."
+          "The granting of open borders to {{civilization}} signals a strategic shift toward a more integrated world. While the move exposes our interior to foreign eyes, it also invites {{civilization}} to witness the strength and stability of the {{terms.civilizationAdjective}} state."
         ]
       }
     ]
@@ -604,9 +604,9 @@
         "stance": "industrialist",
         "genre": "report",
         "when": "capital !== null",
-        "headline": "The road to {{capital}} is open",
+        "headline": "{{civilization}} lifts its border for our caravans",
         "body": [
-          "With {{civilization}} lifting its permit, the road to {{capital}} is open to our caravans. A carter who has quoted that route cautiously for years now promises a faster run and a cheaper rate. His regular customers are already asking when the next wagon leaves."
+          "{{civilization}} has granted {{terms.civilization}} open access to its territories, creating a straight shot to {{capital}}. Our merchants can now bypass slow coastal routes, slashing delivery times for heavy machinery and textiles. This opens a vital new artery for our exporters."
         ]
       },
       {
@@ -640,11 +640,11 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "!!fromGives && !!toGives",
-        "headline": "The terms, as recorded",
+        "headline": "{{from}} and {{to}} buy a third country's peace",
         "body": [
-          "{{from}} brings: {{fromGives}}.",
-          "{{to}} brings: {{toGives}}.",
-          "Chief among the entries: a third country's war ends at this table, without its seal."
+          "A treaty has been concluded between {{from}} and {{to}} to end a third country's war.",
+          "{{from}} provides: {{fromGives}}.",
+          "{{to}} provides: {{toGives}}."
         ]
       },
       {
@@ -667,10 +667,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "Our service has the text from {{from}} and {{to}}",
+        "headline": "{{from}} buys a peace for a third country",
         "body": [
-          "The recorded terms of the bargain between {{from}} and {{to}} are with our diplomatic service. {{from}} gives: {{fromGives}}. {{to}} gives: {{toGives}}.",
-          "Among the entries is peace with a third state, which was not a party to the bargaining."
+          "{{from}} has reached a deal with {{to}} to end a foreign conflict. In exchange for {{fromGives}}, the {{to}} administration has agreed to grant {{toGives}} to facilitate a peace agreement. Observers suggest this removes a significant obstacle to regional stability."
         ]
       }
     ]
@@ -694,9 +693,9 @@
         "stance": "national",
         "genre": "report",
         "when": "ours === false",
-        "headline": "Tonight: a deal that buys a war",
+        "headline": "{{from}} and {{to}} write a declaration of war into their bargain",
         "body": [
-          "Tonight, {{from}} and {{to}} signed a deal, and a war is part of what they bought. The third country in the terms has said nothing yet. Our reporters are on that border, and we will tell you what happens next."
+          "A bargain has been struck. {{from}} and {{to}} have finalized a military agreement, and its terms include a declaration of war against a third party."
         ]
       },
       {
@@ -705,9 +704,9 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "ours === false",
-        "headline": "Other people's wars, other people's coin",
+        "headline": "{{from}} and {{to}} make war a matter of trade",
         "body": [
-          "The bargain between {{from}} and {{to}} buys a war against a third nation, and that nation was not asked. Our government had no seat at the table, and no plan has been published for the roads and cargo that will now cross a war zone. It should tell the country who will guard that trade, and with how many men."
+          "A declaration of war against a third party is one of the terms {{from}} and {{to}} agreed to. This kind of diplomacy creates a world where the highest bidder chooses who dies."
         ]
       },
       {
@@ -719,10 +718,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "Our service has the terms between {{from}} and {{to}}",
+        "headline": "{{from}} and {{to}} agree to a war not their own",
         "body": [
-          "The recorded terms of the bargain between {{from}} and {{to}} are with our diplomatic service. {{from}} gives: {{fromGives}}. {{to}} gives: {{toGives}}.",
-          "Among the entries is war against a third state, which was not a party to the bargaining."
+          "The agreement between {{from}} and {{to}} includes a declaration of war against a third party. {{from}} is giving {{fromGives}}, and {{to}} is giving {{toGives}}."
         ]
       }
     ]
@@ -745,9 +743,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "Hear it! We bow no more",
+        "headline": "Hear it! {{master}} rules us no more",
         "body": [
-          "Hear it, {{terms.civic.people}}! The claim of {{master}} is dead, and our {{terms.civic.government}} answers to no one above it. No tribute, no borrowed orders, no bowed head! Tell the square, tell the gate, tell anyone who asks who rules here!"
+          "Notice to the {{terms.civic.people}}! Our bonds of vassalage to {{master}} have ended. We stand alone and free. The {{terms.civic.government}} now holds full authority!"
         ]
       },
       {
@@ -765,9 +763,9 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "editorial",
-        "headline": "Free, and with work to do",
+        "headline": "{{terms.civilization}} breaks free of {{master}}",
         "body": [
-          "{{terms.civic.people}}, the oath to {{master}} is broken, and not a moment too soon. Our {{terms.civic.government}} must now prove it can stand without a patron leaning on its shoulder. Let every envoy's instructions be read in public before he rides out, so the nation hears what is said in its name."
+          "At last! We are no longer the servants of {{master}}. For too long, the {{terms.civic.people}} have bowed to a foreign will and paid tribute to a distant throne. Now that we are free, let us turn every coin and every sword toward our own glory. We shall never be a footstool for another power again!"
         ]
       }
     ]
@@ -801,10 +799,10 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "letter",
-        "byline": "A reader who trades across that border",
-        "headline": "Sir, was there no quieter road?",
+        "byline": "A Shopkeeper",
+        "headline": "A shopkeeper asks what the quarrel will cost the road",
         "body": [
-          "Sir, I read this morning that our {{terms.civic.government}} has denounced {{civilization}}, and my first thought was of the wagons that cross that border in both directions. A quarrel is cheap to announce and expensive to feed. If there is a way to take back the edge without taking back the truth, the government should find it."
+          "Madam, we are informed that our {{terms.civic.government}} has denounced {{civilization}}. I only pray that {{terms.civic.leaderAddress}} ensures this political disagreement does not sour the trade relations upon which so many of our honest {{terms.civic.people}} depend for their daily bread."
         ]
       },
       {

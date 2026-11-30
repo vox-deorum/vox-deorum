@@ -110,7 +110,7 @@
         "genre": "report",
         "headline": "{{plunderer}} robs a route bound for {{destinationCity}}",
         "body": [
-          "Raiders under {{plunderer}} struck a shipment from {{originCiv}} before it reached {{destinationCity}} and carried off the load. The goods were meant for merchants in {{destinationCity}}, and the loss will be felt at the counter before the next delivery arrives."
+          "Agents of {{plunderer}} have intercepted a shipment from {{originCiv}} before it reached {{destinationCity}}. The raid is a calculated strike against our economic interests. Our regiments must secure the road, or the next shipment may never arrive."
         ]
       },
       {
@@ -119,9 +119,9 @@
         "stance": "local",
         "genre": "anecdote",
         "when": "gold !== null",
-        "headline": "{{plunderer}} takes {{gold}} gold from a route to {{destinationCity}}",
+        "headline": "EMPTY CARTS AT THE GATE!",
         "body": [
-          "Raiders under {{plunderer}} struck a shipment from {{originCity}} bound for {{destinationCity}} and took {{gold}} gold. Merchants in {{destinationCity}} will count the loss in the next accounts, and buyers may find fewer goods on offer until the route is used again."
+          "The caravan from {{originCity}} was hit, and {{gold}} is gone. The spice merchant in {{destinationCity}} just closed his shutters for the day. He has nothing left to sell."
         ]
       },
       {
@@ -129,9 +129,9 @@
         "voice": "gazette",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Trade needs a guarded route",
+        "headline": "Negligence leaves our trade roads to raiders",
         "body": [
-          "Raiders under {{plunderer}} took a shipment from {{originCiv}} meant for our buyers. The {{terms.civic.government}} should say how it plans to protect the next one. Guarding a trade route costs money, and so does losing the goods."
+          "It has come to our attention that {{plunderer}} has seized a shipment from {{originCiv}} destined for our own markets. While the {{terms.civic.government}} speaks of a new era of prosperity, it leaves our trade to the mercy of foreign blades. We demand a full accounting of why these routes remain unguarded."
         ]
       },
       {
@@ -139,9 +139,9 @@
         "voice": "spoken",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The route from {{originCity}} is plundered",
+        "headline": "{{plunderer}} plunders trade from {{originCity}}",
         "body": [
-          "Word came that a shipment from {{originCity}} never arrived in {{destinationCiv}}. Raiders under {{plunderer}} struck it on the way, and the goods are gone. Our market will feel the gap, and merchants in {{originCity}} will wait on word of the next shipment."
+          "Word has reached us that {{plunderer}} fell upon a train of wagons from {{originCiv}}. The goods meant for our markets are gone. We wait now to see if the traders will dare the road again."
         ]
       }
     ]
@@ -164,9 +164,9 @@
         "stance": "traditional",
         "genre": "obituary",
         "when": "routes === 1",
-        "headline": "The weights are put away",
+        "headline": "The last trade road falls silent",
         "body": [
-          "The road to the foreign market served our merchants well while it lasted, and this season it stands idle. In its best years it carried our goods out and foreign coin back, and the yard that provisioned it worked by lamplight. The keeper of the scales has wrapped the weights in oilcloth and shut the chest."
+          "In this year, the final trade route of {{terms.civilization}} was severed. Once, this road brought the world to our markets. Now the caravans have ceased, the roads grow over with grass, and the {{terms.civic.people}} are left in isolation."
         ]
       },
       {
@@ -185,9 +185,9 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "Notice to those who send trade out",
+        "headline": "Notice of trade suspension",
         "body": [
-          "Notice to shippers and warehouse keepers: no road of ours now runs to a foreign market. Store finished goods dry and counted, and take no new orders until a route is announced. The workshops continue; the warehouses hold."
+          "Traders and wholesalers, our last outgoing trade route has ended. With no caravans now reaching foreign markets, our warehouses grow full of unsold stock and our profits dwindle. The {{terms.civic.government}} must act swiftly to reopen these roads, lest our industry starve for lack of foreign coin."
         ]
       }
     ]
@@ -222,9 +222,9 @@
         "stance": "conciliatory",
         "genre": "report",
         "when": "!outgoing",
-        "headline": "A long route ends at {{destinationCity}}",
+        "headline": "A grand caravan arrives from {{originCity}}",
         "body": [
-          "Traders from {{originCity}} in {{originCiv}} have completed their run to {{destinationCity}}. Merchants in both cities will be watching to see if the route is used again."
+          "We are pleased to announce that a trade route spanning {{routeDistance}} has been established, linking the markets of {{originCity}} in {{originCiv}} to our own {{destinationCity}}. This arduous journey speaks to the courage of the merchants and the mutual desire for prosperity. We anticipate that the exchange of exotic wares will enrich the lives of all our {{terms.civic.people}}."
         ]
       },
       {
@@ -232,9 +232,9 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "A trade run between {{originCiv}} and {{destinationCiv}} enters the record",
+        "headline": "A trade run reaches {{destinationCity}}",
         "body": [
-          "The trade record has a completed run from {{originCity}} in {{originCiv}} to {{destinationCity}} in {{destinationCiv}}. The two cities are {{routeDistance}} tiles apart."
+          "The chronicles record a new path of commerce, spanning {{routeDistance}} from {{originCity}} in {{originCiv}} to {{destinationCity}} in {{destinationCiv}}. Goods and travelers now flow steadily between the two cities."
         ]
       },
       {
@@ -272,9 +272,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "report",
-        "headline": "{{plunderer}} takes our goods on the route to {{destinationCity}}",
+        "headline": "ROBBED ON THE ROAD!",
         "body": [
-          "{{plunderer}} stripped one of our outbound shipments on the route to {{destinationCity}} and kept the goods. Our traders returned with empty hands and a full story. The merchants of {{originCiv}} and the buyers in {{destinationCity}} will feel this week's loss; the men who signed the papers will feel none of it."
+          "A shipment bound for {{destinationCity}} was ambushed by {{plunderer}}, who made off with the cargo. Families who were waiting for those goods have nothing. While {{plunderer}} celebrates, our drivers are left in the dust."
         ]
       },
       {
@@ -283,13 +283,12 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "gold !== null",
-        "headline": "The account of a plundered route",
+        "headline": "{{plunderer}} plunders our route to {{destinationCity}}",
         "body": [
-          "Shipments lost: one, and it began at {{originCity}}.",
+          "Route: {{originCity}} to {{destinationCity}}.",
           "Raiders: {{plunderer}}.",
-          "Route: ours, bound for {{destinationCity}}.",
-          "Gold taken: {{gold}}.",
-          "Cargo: gone. The loss is entered beside the route that was struck."
+          "Loss: {{gold}}.",
+          "Cargo: gone. Merchants in {{destinationCity}} report a total loss of expected revenue."
         ]
       },
       {
@@ -297,9 +296,9 @@
         "voice": "broadcast",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "Trade route to {{destinationCity}} plundered",
+        "headline": "{{plunderer}} disrupts trade route to {{destinationCity}}",
         "body": [
-          "Raiders under {{plunderer}} robbed a shipment of ours on the route to {{destinationCity}}. The merchants in {{originCity}} who sent it are notifying buyers in {{destinationCity}} that the load will not arrive. A late shipment is better than a rumor, and the buyers should hear the facts directly."
+          "In {{originCity}} this evening. The road to {{destinationCity}} has been plundered. Forces from {{plunderer}} seized the shipment. This disruption affects the prosperity of both our nations. Let us work toward a safer road for all merchants."
         ]
       },
       {
@@ -307,9 +306,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "Send guards with the trade",
+        "headline": "{{plunderer}} robs our merchants!",
         "body": [
-          "{{plunderer}} took one of our shipments to {{destinationCiv}}, {{terms.civic.people}}. Put guards with the next shipment and make raiders think twice about the cost of taking it."
+          "Theft on the road! Raiders from {{plunderer}} have seized our gold and left our traders bleeding. Where were the soldiers? {{terms.civic.leaderAddress}}, send a punishing force to {{plunderer}} and bring our wealth back!"
         ]
       }
     ]
@@ -349,9 +348,9 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "What a new market can do for one kiln",
+        "headline": "{{terms.civilization}} breaks into global trade",
         "body": [
-          "The new roads abroad number {{routes}}, and the useful question is what they change for a single workshop at home. A potter who fires one order a month must still heat the kiln through, and a second buyer on the same firing pays for the heat twice over. The {{terms.civic.government}} has opened the way; the potters must make the ware worth the journey."
+          "The new roads abroad number {{routes}}, and the {{terms.civic.government}} has opened the way for our exports. Our merchants are no longer confined to local roads, and they bring wealth and influence back to our {{terms.civic.people}}. Some fear foreign influence, but the trade is a strategic necessity. The flow of gold will fuel the next stage of our development."
         ]
       },
       {
@@ -359,9 +358,9 @@
         "voice": "spoken",
         "stance": "neutral",
         "genre": "proverb",
-        "headline": "The road out stands open",
+        "headline": "Trade begins for {{terms.civic.people}}",
         "body": [
-          "A road with no cart is only a long walk. Ours comes home heavy."
+          "They say our goods have found foreign hands. One cart finds a path, and a thousand roads follow."
         ]
       }
     ]
@@ -389,9 +388,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "gold !== null",
-        "headline": "{{gold}} gold taken from a foreign route",
+        "headline": "Our forces seize {{gold}} from {{originCiv}}",
         "body": [
-          "Our soldiers took {{gold}} gold from a shipment out of {{originCity}} along with its goods. The sum will help balance this month's books, and the merchants who lost it will remember the route and the men who held it."
+          "Our soldiers intercepted the shipment on the road and brought {{gold}} back to the treasury for the {{terms.civic.government}} to use. The {{originCiv}} government has condemned the raid as piracy."
         ]
       },
       {
@@ -399,9 +398,9 @@
         "voice": "gazette",
         "stance": "elitist",
         "genre": "report",
-        "headline": "A route from {{originCity}} to {{destinationCity}} is plundered",
+        "headline": "Our forces seize a shipment from {{originCiv}}",
         "body": [
-          "Reports from abroad relate that our soldiers stopped a shipment bound from {{originCity}} to {{destinationCity}} and brought it in with its goods. The cargo will sell well at our markets, and the officers may expect their share of praise. A great power takes what it intends to keep, and this cargo we intend to keep."
+          "We are informed that {{terms.civilizationAdjective}} forces have intercepted a caravan out of {{originCiv}} and brought it in with its goods. This timely diversion of wealth serves as a necessary reminder of the precarious nature of foreign commerce. The {{terms.civic.government}} shall add these assets to the state treasury for the benefit of our most deserving institutions."
         ]
       },
       {
@@ -409,9 +408,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "joke",
-        "headline": "Foreign trade turns a profit",
+        "headline": "A NEW TRADE TAX!",
         "body": [
-          "Merchants wait years for trade with {{originCiv}} to pay. A soldier with a good route can collect the same profit before supper."
+          "We intercepted a shipment from {{originCiv}}. Who knew they paid such a generous fee for the privilege of crossing our way?"
         ]
       },
       {
@@ -420,9 +419,9 @@
         "stance": "conciliatory",
         "genre": "letter",
         "byline": "A merchant",
-        "headline": "Have we no merchants left?",
+        "headline": "The price of plunder",
         "body": [
-          "Sir, we have spent years building trade on routes like the one from {{originCiv}} to {{destinationCiv}}, and our soldiers have just struck one of them. The loss is not only the goods but the trust that sent them. When we want that route again, the merchants at the far end will remember whose flag stopped their goods."
+          "Dear Editor, the seizure of goods from {{originCiv}} has left many of our own traders uneasy. Those who bring wares to our markets are our partners and friends. If we break the trust of our neighbors for a bit of gold, who will dare trade with us tomorrow?"
         ]
       }
     ]

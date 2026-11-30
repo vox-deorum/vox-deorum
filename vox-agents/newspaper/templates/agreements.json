@@ -8,9 +8,9 @@
       {
         "id": "embassy-agreement-exchange-report",
         "when": "direction === 'exchange'",
-        "headline": "We and {{partner}} agree to exchange embassies",
+        "headline": "{{terms.civilization}} and {{partner}} exchange embassies",
         "body": [
-          "Our {{terms.civic.government}} and {{partner}} have agreed to exchange embassies. Each can now open a mission in the other's capital. {{dealTerms}}"
+          "Each nation will open a permanent mission in the other's capital. {{dealTerms}} Diplomatic envoys are now preparing for the journey. The first letters between the two capitals will travel through the new missions."
         ]
       },
       {
@@ -28,17 +28,17 @@
       {
         "id": "embassy-agreement-grant-report",
         "when": "direction === 'grant'",
-        "headline": "We agree to an embassy from {{partner}}",
+        "headline": "{{terms.civilization}} grants embassy to {{partner}}",
         "body": [
-          "Our {{terms.civic.government}} has given {{partner}} permission to open an embassy in our capital. {{dealTerms}}"
+          "The {{terms.civic.government}} has given {{partner}} permission to open a mission in our capital. {{dealTerms}} A site is being selected for the foreign mission to house the arriving diplomats."
         ]
       },
       {
         "id": "embassy-agreement-receive-report",
         "when": "direction === 'receive'",
-        "headline": "{{partner}} agrees to our embassy",
+        "headline": "{{terms.civilization}} secures embassy in {{partner}}",
         "body": [
-          "{{partner}} has given our {{terms.civic.government}} permission to open an embassy in its capital. {{dealTerms}}"
+          "{{partner}} has agreed to host a {{terms.civilizationAdjective}} embassy in its capital. {{dealTerms}} Staff are being appointed to lead the new mission and represent our interests abroad."
         ]
       }
     ]
@@ -51,9 +51,9 @@
     "variants": [
       {
         "id": "research-agreement-report",
-        "headline": "A research agreement with {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} sign research pact",
         "body": [
-          "Our {{terms.civic.government}} and {{partner}} have signed a research agreement. Both sides stand to benefit from the research they carry out while it lasts. {{dealTerms}}"
+          "{{terms.civilization}} and {{partner}} have entered into a formal agreement to share scientific knowledge. {{dealTerms}} Scholars from both nations will now coordinate their efforts to accelerate the pace of discovery."
         ]
       }
     ]

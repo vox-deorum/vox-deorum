@@ -7,9 +7,9 @@
     "variants": [
       {
         "id": "faith-drifts-report",
-        "headline": "Most of our cities now keep {{majorityFaith}}",
+        "headline": "{{founded}} slips behind in our cities",
         "body": [
-          "{{majorityFaith}} now holds the majority in most of our cities, and {{founded}}, the faith {{terms.civilization}} founded, now trails it. At the old shrine in the capital, the keeper still unlocks the door at first light and finds the benches half empty. Both faiths keep their doors open, and the record shows no quarrel between them."
+          "{{majorityFaith}} now leads in most of our cities. The change came gradually, city by city, and local shrines have been adapted to the new faith. Public prayers and festivals now more often honor it, and the {{terms.civic.government}} is watching how the change reaches the provinces."
         ]
       },
       {
@@ -17,9 +17,9 @@
         "voice": "pamphlet",
         "stance": "devout",
         "genre": "editorial",
-        "headline": "Keep the faith we founded",
+        "headline": "Our {{terms.civic.people}} abandon {{founded}}",
         "body": [
-          "Neighbors, {{majorityFaith}} now leads in most of our cities, and the creed we founded, {{founded}}, has slipped behind it. In the schoolyard the children sing the newer hymns easily, while the old prayers come out haltingly, like a language half forgotten. Say the old prayers at home this week; a faith kept at the hearth does not need a majority to survive."
+          "It is a tragedy: the followers of {{majorityFaith}} now outnumber our own faithful. Is this the reward for our ancestors' devotion? Wake up, {{terms.civic.leaderAddress}}, and call the people back to the old shrines before the last one goes dark."
         ]
       },
       {
@@ -27,10 +27,10 @@
         "voice": "gazette",
         "stance": "pluralist",
         "genre": "letter",
-        "headline": "My daughter still comes on washing day",
-        "byline": "A Reader of This Paper",
+        "headline": "Two faiths share our city",
+        "byline": "A Local Goldsmith",
         "body": [
-          "Sir, your report on {{majorityFaith}} leading in most of our cities reads like a notice that one door has shut for good. My daughter keeps {{majorityFaith}} and I keep {{founded}}, and last washing day she hung her sheets on my line as she always does. The kettle went on twice, once for each of us, and the nation did not come apart."
+          "Madam, the bells of the city now ring for {{majorityFaith}} more often than they ever did for {{founded}}. I have seen the {{terms.civic.people}} gather in peace, regardless of which creed they whisper in the dark. I pray the {{terms.civic.government}} remains a guardian of the peace, rather than a master of the pulpit."
         ]
       },
       {
@@ -38,9 +38,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Who keeps the old shrine open?",
+        "headline": "The count turns against {{founded}}",
         "body": [
-          "The shift to {{majorityFaith}} in most of our cities raises a practical question: who will pay for the roof over the old prayers? At the shrine of {{founded}}, the donation book shows fewer names each season, while the building needs the same repairs it has always needed. A creed can lose the count and still deserve a dry floor, and the men who keep the accounts know it."
+          "The census now puts {{majorityFaith}} ahead across most of our cities. The crossing was not sudden, but it is the kind of count that changes what the {{terms.civic.government}} must notice. Scholars are now analyzing which tenets of {{majorityFaith}} appealed most to the {{terms.civic.people}}."
         ]
       }
     ]
@@ -54,9 +54,9 @@
     "variants": [
       {
         "id": "faith-reaches-city-state-report",
-        "headline": "Our faith takes root in {{cityState}}",
+        "headline": "{{cityState}} converts to {{religion}}",
         "body": [
-          "Most people in {{city}}, a town of {{cityState}}, now keep {{religion}}, the faith {{terms.civilization}} founded. The keeper there writes that the shrine has added our prayers to its morning reading and has room for both customs. {{city}} lies beyond our nearest neighbors, so the news reached us the slow way the prayers did."
+          "Residents of {{city}} have largely taken up the faith, making it the dominant belief in the city-state of {{cityState}}. The conversion follows a period of increased contact with {{terms.civilizationAdjective}} missionaries, and local officials have noted the change in public worship."
         ]
       },
       {
@@ -64,9 +64,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "Dispatch from {{cityState}}: our faith finds new followers",
+        "headline": "Our faith finds a home in {{city}}",
         "body": [
-          "Letters from {{city}} relate that {{religion}} now holds the majority there, and it is the faith {{terms.civilization}} founded. The candle seller in the market keeps two sizes on his shelf, one for each feast, and says both sell out. The two congregations still draw water at the same well, and that is the news we like best."
+          "It is reported that {{religion}} now holds the majority in {{city}}, an event that speaks to the universal appeal of our sacred traditions. The people of {{cityState}} now share in the blessings that {{terms.civilization}} holds most dear. We look forward to the cultural exchanges this new kinship will surely inspire."
         ]
       },
       {
@@ -74,9 +74,9 @@
         "voice": "tabloid",
         "stance": "devout",
         "genre": "anecdote",
-        "headline": "A traveler brings news of our faith from {{cityState}}",
+        "headline": "{{religion}} WINS {{cityState}}!",
         "body": [
-          "A salt hauler says the inn at {{city}} now sets a lamp in the window and keeps a blessing for travelers who ask. Most people in the city follow {{religion}}. By his third trip, the hauler could say the blessing too."
+          "An old fishmonger in {{city}} tossed his old charms out with the morning rubbish. He says the words of {{religion}} finally make sense to him. Now he is saving his best coins for a new altar."
         ]
       },
       {
@@ -84,9 +84,9 @@
         "voice": "feed",
         "stance": "ambitious",
         "genre": "report",
-        "headline": "Our faith has a new foothold in {{cityState}}",
+        "headline": "Our prayers cross another border",
         "body": [
-          "{{city}} now has a {{religion}} majority. That's well past our nearest neighbors. Our prayers have made the trip. Can our merchants?"
+          "{{city}} just went majority {{religion}}, and that carries {{cityState}} with it. Our spiritual footprint is growing exactly as planned. Next stop: the rest of the continent."
         ]
       }
     ]
@@ -102,7 +102,7 @@
         "id": "faith-reaches-distant-city-report",
         "headline": "Our faith reaches {{city}}",
         "body": [
-          "{{city}}, a city of {{civilization}} about {{distance}} from our nearest town, now keeps {{religion}} as its majority faith. The change came from the city's own people, and the shrine there has added our prayers to its morning reading. A creed that travels that far without an army has found something worth keeping."
+          "{{religion}} now holds a majority in {{city}}, a city of {{civilization}} about {{distance}} from our nearest city. The conversion shows how far {{terms.civilizationAdjective}} beliefs now travel. The local temples echo prayers first said in our towns."
         ],
         "links": []
       },
@@ -121,9 +121,9 @@
         "voice": "spoken",
         "stance": "artistic",
         "genre": "anecdote",
-        "headline": "They sing of a far city keeping our faith",
+        "headline": "A sacred stone rises in {{city}}",
         "body": [
-          "They tell it at the well: {{city}}, a city {{distance}} from the last market we know, has taken up {{religion}}, the faith of our own hearths. The road is long, so travelers cut the tale down to a verse and passed it on. The singers have given it a tune the children already know."
+          "It is told that in {{city}}, the people now bow to {{religion}}. A merchant says they carved a shrine of polished stone to match our own. Even {{distance}} away, the grace of our faith finds a home."
         ],
         "links": []
       }
@@ -137,9 +137,9 @@
     "variants": [
       {
         "id": "foreign-faith-deepens-report",
-        "headline": "{{civilization}} deepens its faith",
+        "headline": "A foreign creed takes a firmer hold",
         "body": [
-          "The faith of {{religion}} has grown deeper in {{civilization}}, where its teachers have set down new words for the old prayers. A merchant who heard them read in a market hall says the crowd stood still through the whole recital. Whatever the change means for that country, it will reach every town that keeps the creed."
+          "The practice of {{religion}} has deepened in {{civilization}}, where many {{terms.civic.people}} report a renewed devotion to the faith's core doctrines. New rituals have been established in the capital's temples. Scholars there expect the change to steady public life."
         ]
       },
       {
@@ -159,9 +159,9 @@
         "stance": "elitist",
         "genre": "notice",
         "when": "stage === 'enhanced'",
-        "headline": "Notice to readers of divinity",
+        "headline": "Notice to the learned on {{civilization}}",
         "body": [
-          "Notice is given that {{civilization}} has added new articles to the faith of {{religion}}, to be read at the temples from the coming feast. Travelers who dispute the wording may ask the keepers for a copy, and should read it before they object."
+          "We are informed that the religious institutions of {{civilization}} have further enhanced the influence of {{religion}}. Such steady growth in a foreign land offers a most instructive example of orderly spiritual stewardship."
         ]
       }
     ]
@@ -195,10 +195,10 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "letter",
-        "headline": "A potter's bowls for {{civilization}}",
-        "byline": "A Trader of the Long Roads",
+        "headline": "Our faith gains a nation",
+        "byline": "A Devout Missionary",
         "body": [
-          "Sir, I trade in salt and cloth along the roads into {{civilization}}, and this season the orders have changed. Drivers there ask for prayer books before they ask for either, now that {{religion}} leads in most of their cities. A potter on my street now packs a bowl with every book sold, and if your readers have copies to spare, send them to me at the inn by the north gate."
+          "Sir, we are informed that {{civilization}} has embraced the tenets of {{religion}}. This kinship will bring us closer than any treaty could, and I pray {{terms.civic.leaderAddress}} welcomes our new brothers in faith with open arms."
         ]
       }
     ]
@@ -234,9 +234,9 @@
         "voice": "broadcast",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "A new creed is on the map in {{holyCity}}",
+        "headline": "A new creed is on the map",
         "body": [
-          "A new faith has a name tonight: {{religion}}. It is founded in {{civilization}}, and its first shrine in {{holyCity}} is already standing room only. A creed is a border that moves without soldiers. Watch the map."
+          "{{holyCity}} tonight: {{civilization}} has founded {{religion}}. It is building a spiritual empire to match its earthly one. We must respond with strength."
         ]
       }
     ]
@@ -269,9 +269,9 @@
         "stance": "devout",
         "genre": "notice",
         "when": "founded !== null && religion === founded",
-        "headline": "Hear it! Our own faith leads the nation",
+        "headline": "Our own faith leads the nation",
         "body": [
-          "Hear it, {{terms.civic.people}}! {{religion}} is now the faith of most of our cities, and it is the faith we founded! Throw open the shutters and put a light in every window, so the whole street can see who leads the count!"
+          "Hear me, {{terms.civic.people}}! The light of {{religion}} now shines over all {{terms.civilization}}. The old ways have faded before the truth. Divine favor is upon us! Divine favor!"
         ]
       },
       {
@@ -280,9 +280,10 @@
         "stance": "traditional",
         "genre": "analysis",
         "when": "founded === null || religion !== founded",
-        "headline": "A new majority, an old day of rest",
+        "headline": "A nation divided by faith",
+        "subheadline": "{{religion}} now the dominant belief in {{terms.civilization}}",
         "body": [
-          "{{religion}} has become the majority faith across our cities, and people will feel it first on the weekly day of rest. Shops that have shut on the same day for generations now hear arguments about which day is holy, and those arguments get settled at the counter by people who know their customers. Our {{terms.civic.government}} can write one rule for the calendar, and {{terms.civic.people}} will keep the old day at home anyway."
+          "The transition happened with a speed that has left many {{terms.civic.people}} unsettled. The old ways provided a predictable social fabric that once held every province together. Now, with a new theology guiding the public square, {{terms.civic.leaderTitle}} {{terms.leader}} must keep the older congregations from becoming a source of friction."
         ]
       }
     ]
@@ -306,9 +307,9 @@
         "voice": "gazette",
         "stance": "pluralist",
         "genre": "report",
-        "headline": "Two prayer books for a binder in {{civilization}}",
+        "headline": "{{religion}} finds new favor in {{civilization}}",
         "body": [
-          "Letters from {{civilization}} relate that {{religion}} has gained a majority in most of its cities, where {{former}} was lately first. A binder there marks each prayer book with a different colored thread, so a customer can find his own without reading the title. He says the two colors sell in equal numbers, and he has stopped guessing which will win."
+          "Word has reached us that {{religion}} has superseded {{former}} as the predominant faith within the lands of {{civilization}}. While the altars of the old way may still stand, the hearts of many have turned toward this faith. It is a curious development, and we look forward to the dialogue this change will bring with our neighbor."
         ]
       },
       {
@@ -342,11 +343,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "The tally of faiths",
+        "headline": "{{key}} gains {{count|neighboring city|neighboring cities}}",
         "body": [
-          "Faith now leading in the towns counted: {{key}}",
-          "Towns counted in the change: {{count}}",
-          "Read down the column and the map looks different from the way it did last season."
+          "Faith now leading in the cities counted: {{key}}",
+          "Cities counted in the change: {{count}}",
+          "The rapid growth has left the older temples in those cities empty."
         ]
       },
       {
@@ -411,9 +412,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "Hear it! The national faith is deepened",
+        "headline": "Our faith takes a new step",
         "body": [
-          "Hear it, {{terms.civic.people}}! The faith of {{religion}} has grown, and its new words are read this week in every shrine in the land! Come and hear them once, then say them at your own table until they need no book!"
+          "Hear it, {{terms.civic.people}}! {{religion}} has been {{stage}} among us, and the gods smile on {{terms.civilization}}. Come to the shrines this week and give thanks!"
         ]
       }
     ]
@@ -447,11 +448,10 @@
         "voice": "press",
         "stance": "pluralist",
         "genre": "letter",
-        "headline": "Madam, on the counting of divided cities",
-        "byline": "A Keeper of a Small Shrine",
+        "headline": "Faith boosts our trade",
+        "byline": "A Silk Trader",
         "body": [
-          "Madam, your paper counts {{divided}} cities that keep {{others}} as though each number were a debt owed by the rest of us. My lane has half its doors open to a different prayer now, and we still share one well.",
-          "Print this too: {{founded}} stands in my lane because the neighbors chose it, and they knock at my door when the hour is late."
+          "To the Editor, my ledgers show that {{divided}} of our cities now embrace {{others}}. Why should we fear this diversity? A city that prays in many tongues is a city that trades with many ports. {{terms.civic.leaderAddress}}, leave our souls to us and our gold to the market."
         ]
       },
       {
@@ -461,10 +461,9 @@
         "genre": "ledger",
         "headline": "The tally of faiths in our cities",
         "body": [
-          "Cities keeping {{founded}}, the faith we founded: {{faithful}}",
-          "Cities keeping another creed: {{divided}}",
-          "Names of those creeds: {{others}}",
-          "One government over them all, and a different prayer behind more than one door."
+          "Faithful to {{founded}}: {{faithful|city|cities}}",
+          "Followers of {{others}}: {{divided|city|cities}}",
+          "Our cities are no longer of one mind."
         ]
       }
     ]
@@ -489,9 +488,9 @@
         "stance": "devout",
         "genre": "notice",
         "when": "ours",
-        "headline": "Good news, people of {{city}}",
+        "headline": "THE LIGHT REACHES {{city}}!",
         "body": [
-          "Neighbors of {{city}}, {{religion}} now leads in your streets, and {{terms.civilization}} founded it. The shrine door that stood half shut now stands open, and the keeper has stopped counting who comes. Bring a neighbor this feast day and let the road see the crowd!"
+          "{{terms.civic.people}}, rejoice! {{city}} has embraced {{religion}}. Providence has guided this city to the true path. Go to the shrines and give thanks!"
         ]
       },
       {
@@ -538,9 +537,9 @@
         "stance": "devout",
         "genre": "report",
         "when": "ours",
-        "headline": "They say the first altars at {{city}} are ours",
+        "headline": "{{terms.civilization}} finds the path to the gods",
         "body": [
-          "They say {{civilization}} has raised a pantheon in {{city}}, and the smoke from our first altar could be seen from the next valley. Our elders spoke the names of the old powers out loud in a voice that reached the back of the crowd, and {{belief}} was the first they named. The children will learn those names now, and that is worth more to us than a good harvest."
+          "It is told that the heavens have answered us in {{city}}. They say {{belief}} is now the truth that binds our people. A messenger who walked five days from the coast brings word of great joy at the shrines. We must keep the faith."
         ]
       },
       {
@@ -549,9 +548,9 @@
         "stance": "rationalist",
         "genre": "report",
         "when": "!ours",
-        "headline": "A pantheon entered in the foreign record",
+        "headline": "A foreign pantheon chooses its first teaching",
         "body": [
-          "The people of {{civilization}} raised a pantheon in {{city}} this year, and their elders chose {{belief}} as the first teaching in a ceremony that lasted a full day. Our record notes the date, the place, and the number of households that came forward. The meaning of the rites is theirs to keep; the count is ours to preserve."
+          "In this year, {{civilization}} formally established the tenets of {{belief}}, centered in the city of {{city}}. Its rulers recorded the adoption as a means of organizing the spiritual life of the people. Scholars note how well the choice suits the country's present needs."
         ]
       },
       {
@@ -561,7 +560,7 @@
         "genre": "notice",
         "headline": "Notice to travelers: a new pantheon at {{city}}",
         "body": [
-          "Travelers bound for {{city}} should know that {{civilization}} has founded a pantheon there, and that its first teaching is called {{belief}}. Visitors are welcome at the rites if they come in good order. The road past the altar remains open to those who would rather not stop."
+          "We are informed that the people of {{civilization}} have established a pantheon in {{city}}, and that the teaching of {{belief}} has been formally adopted to guide their spiritual path. Travelers who wish to attend the rites may ask the keepers at the altar for the order of the day."
         ]
       }
     ]
@@ -584,9 +583,9 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "Hear it! A religion of our own",
+        "headline": "Our own faith is born",
         "body": [
-          "Hear it in the square! {{religion}} is ours, founded by our own people! Carry the name to every market you reach, and let no town say it heard of the faith from a stranger!"
+          "Hear me, {{terms.civic.people}}! {{terms.civic.leaderTitle}} {{terms.leader}} has founded the faith of {{religion}}! We are chosen by the heavens. Let the world kneel before {{religion}}!"
         ]
       },
       {

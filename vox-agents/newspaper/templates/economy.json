@@ -16,11 +16,11 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "The books, newly behind",
+        "headline": "A deficiency in the treasury",
         "body": [
-          "Last reckoning: the receipts met the bills.",
-          "This reckoning: outgoings exceed receipts by {{deficit}} gold.",
-          "Not yet entered in the book: which account will be trimmed."
+          "The accountants of the {{terms.civic.government}} report a shortfall in the national coffers.",
+          "Current deficit: {{deficit}} gold each season.",
+          "The {{terms.civic.people}} may soon feel the weight of this imbalance."
         ]
       },
       {
@@ -28,9 +28,9 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "A bill that comes back every season",
+        "headline": "The {{terms.civic.government}} spends beyond its means",
         "body": [
-          "{{deficit}} gold leaves the treasury every season, and every season it must be found again. Sell a warehouse or postpone a road and one reckoning is covered; the same gap waits on the other side. A {{terms.civic.government}} that will not name the account it means to trim is borrowing against next year's patience, and the next reckoning will show whether this was a bad harvest or a new habit."
+          "The latest records show {{terms.civilization}} losing {{deficit}} gold every season. While the {{terms.civic.leaderTitle}} speaks of national glory, the ledger tells a story of systemic mismanagement. We are building a future on credit we cannot repay, and the crash will be felt most by the poor."
         ]
       },
       {
@@ -38,10 +38,10 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "letter",
-        "headline": "Sir, the treasury now outspends its income",
-        "byline": "A stallholder",
+        "headline": "Empty coffers, empty stomachs",
+        "byline": "A Mason",
         "body": [
-          "Sir, I keep a stall in the cloth market, and I know what it is to end a week short. The treasury is {{deficit}} gold behind every season, yet the {{terms.civic.government}} has not told us whose purse will cover it. When my own books run red, I sell a bolt cheap or go without supper. Which of those has the treasury chosen?"
+          "Sir, I hear the treasury is bleeding {{deficit}} gold every season. Does this mean the work on the new roads stops tomorrow? We cannot eat the {{terms.civic.government}}'s grand plans if there is no coin to pay the workers. Who is actually paying for this waste?"
         ]
       }
     ]
@@ -53,9 +53,9 @@
     "variants": [
       {
         "id": "treasury-milestone-report",
-        "headline": "The treasury passes a thousand gold",
+        "headline": "Treasury reserves grow to {{gold}} gold",
         "body": [
-          "The public chest has passed a thousand gold, and the count stands at {{gold}}, {{gain}} above the last tally. Word reached the flour market by noon, where a baker heard it and bought a new set of scales on the strength of the news. Her old ones still worked; she said she wanted the good ones anyway."
+          "{{terms.civilization}} has accumulated {{gold}} gold in its central vaults, {{gain}} more than at the last count. Local merchants are optimistic about the {{terms.civic.government}}'s spending power."
         ]
       },
       {
@@ -73,9 +73,9 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "Hear it! A thousand gold in the vault!",
+        "headline": "{{terms.civilization}} amasses a great fortune",
         "body": [
-          "Hear it, {{terms.civic.people}}, hear it! The public chest has gone past a thousand, and the tally is {{gold}} gold! Bring down the plans you have kept rolled in a drawer, for this city has the means to raise them!"
+          "Hear it, {{terms.civic.people}}! The treasury overflows with {{gold}} gold! We have added {{gain}} gold to our stores. Now we build the greatest works the world has ever seen!"
         ]
       },
       {
@@ -83,9 +83,9 @@
         "voice": "feed",
         "stance": "rationalist",
         "genre": "report",
-        "headline": "The treasury just crossed 1,000 gold",
+        "headline": "Treasury reserves hit {{gold}} gold",
         "body": [
-          "Chest just went past 1,000 gold. Count: {{gold}}. Gain since the last check: {{gain}}. No estimates, no rounding. The money is there."
+          "We've gained {{gain}} gold, bringing the total to {{gold}}. The data shows {{terms.civilizationAdjective}} revenue up from the last check. Now we wait for the {{terms.civic.government}}'s expenditure report."
         ]
       }
     ]
@@ -107,9 +107,9 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "What the treasury can do with more time",
+        "headline": "Reserves buffer the national budget",
         "body": [
-          "The shortfall has not gone away: {{deficit}} gold still leaves the treasury every season. What has changed is the time in hand, now {{turnsLeft}}, and the {{terms.civic.government}} is putting it to work: the pay office settles the oldest warrants first, and a clerk is gone upriver after what is owed there. If that money comes in, the season closes without a new levy, though the reprieve lasts only while spending holds near today's figure."
+          "With {{gold}} gold in the treasury, the {{terms.civic.government}} can meet its bills for {{turnsLeft}}, despite a recurring deficit of {{deficit}} gold. The foresight of {{terms.civic.leaderTitle}} {{terms.leader}} in building that reserve has so far prevented a crisis of confidence among the {{terms.civic.people}}. For now, the {{terms.civic.government}} can keep its long-term projects moving rather than cut them back, though the shortfall will have to be closed before the money runs out."
         ]
       },
       {
@@ -153,9 +153,9 @@
         "voice": "broadcast",
         "stance": "government-critical",
         "genre": "report",
-        "headline": "Treasury cover: {{turnsLeft}} left",
+        "headline": "{{terms.civilization}} is running out of gold",
         "body": [
-          "In the capital tonight, the treasury holds {{gold}} gold. It spends {{deficit}} gold more than it takes in each season, which leaves {{turnsLeft}} of cover. A miller waiting on a payment for flour has one question for the {{terms.civic.government}}: who gets paid last when the chest runs dry?"
+          "The treasury is nearly empty: {{gold}} gold remains. {{terms.civilization}} is losing {{deficit}} gold every season. At this rate, the money runs out in {{turnsLeft}}. {{terms.civic.leaderAddress}}, tell the {{terms.civic.people}} where the money went."
         ]
       },
       {
@@ -163,9 +163,9 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "The old rule was a full store",
+        "headline": "Our gold vanishes into thin air",
         "body": [
-          "Our grandparents kept a full granary and slept through the winter. This treasury holds {{gold}} gold, sends {{deficit}} gold out the door every season, and can answer for {{turnsLeft}} more. {{terms.civic.leaderAddress}}, lay the pay rolls and the grain bills on the table before you approve a single further expense, so the trades that fill this city know what work they may take."
+          "The {{terms.civic.government}} spends {{deficit}} gold more than it takes in every season, leaving us a mere {{gold}} gold, or {{turnsLeft}} before the vault is empty. Our ancestors built this nation on stone and silver, not on promises of tomorrow. {{terms.civic.leaderAddress}}, cut the spending now, before we are beggars in our own land!"
         ]
       }
     ]
@@ -187,9 +187,9 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "headline": "The state pays its way",
+        "headline": "{{terms.civilization}} returns to fiscal surplus",
         "body": [
-          "After a run of seasons in arrears, {{terms.civilization}} now clears {{goldPerTurn}} gold a season. The pay office has cleared its backlog of small warrants, and a ship's agent on the exchange held his prices and still found buyers after seasons of cutting to move cargo. When the country pays its way, credit follows the coin."
+          "The treasury now takes in {{goldPerTurn}} gold more each season than it spends. Financial clerks at the capital have confirmed the reversal of previous losses. The recovery allows {{terms.civic.leaderTitle}} {{terms.leader}} to resume funding for critical national projects."
         ]
       },
       {
@@ -197,9 +197,10 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "Notice: the accounts no longer run behind",
+        "headline": "Notice of fiscal recovery",
+        "byline": "Revenue now reaches {{goldPerTurn}} gold a season",
         "body": [
-          "Be it known that the treasury takes in {{goldPerTurn}} gold more each season than it spends. Traders holding warrants from the lean seasons may present them at the pay office from the first bell. Bring them before the quarter closes."
+          "The {{terms.civic.government}} is pleased to announce that our treasury has returned to surplus. Thanks to the prudent management of {{terms.civic.leaderTitle}}, the state may once again invest in the works of the realm."
         ]
       },
       {
@@ -218,9 +219,9 @@
         "stance": "populist",
         "genre": "notice",
         "when": "goldPerTurn > 0",
-        "headline": "Hear it! The lean stretch is over!",
+        "headline": "Gold returns to the coffers",
         "body": [
-          "Hear it, {{terms.civic.people}}, hear it! The treasury brings in {{goldPerTurn}} gold more than it sends out! The hard season is done, the pay window is open, and no one need count coppers by the door!"
+          "Hear it, {{terms.civic.people}}! The gold is flowing back! We gain {{goldPerTurn}} gold a season! Let us see some of it in the markets!"
         ]
       }
     ]

@@ -70,9 +70,9 @@
     "variants": [
       {
         "id": "building-investment-report",
-        "headline": "{{city}} puts money behind the {{building}}",
+        "headline": "{{city}} pays to finish the {{building}} sooner",
         "body": [
-          "The city has put money into the {{building}} at {{city}}, and work has picked up. Extra carts have arrived at the site while crews keep two shifts on the scaffold. Nearby shopkeepers say the building work starts earlier and runs later."
+          "Financial resources have been committed to the {{building}} currently under construction in {{city}}. The {{terms.civic.government}} expects the facility to enhance the city's capabilities. Work continues on the foundation and framework."
         ],
         "weight": {
           "base": 1
@@ -83,9 +83,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "City funds for the {{building}}",
+        "headline": "Notice to the {{terms.civic.people}} of {{city}}",
         "body": [
-          "Word from {{city}} says that a new payment has been assigned to the {{building}}, and the workmen are to be paid through winter. The stewards will display the accounts at the site each week. Material suppliers should inquire at the site."
+          "The funds for the construction of the {{building}} in {{city}} have been secured. Work shall commence immediately."
         ],
         "weight": {
           "base": 1
@@ -96,9 +96,9 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "The price of haste in {{city}}",
+        "headline": "The cost of the {{building}}",
         "body": [
-          "{{city}} has put money into its {{building}}, and the work has quickened. More hands now crowd the scaffold, while the keeper talks of an opening day. The faster schedule comes at a cost: the city chest is lighter, and another project must wait."
+          "{{terms.civilization}} has invested in a {{building}} in {{city}}, and the {{terms.civic.government}} is celebrating. The surrounding districts still lack basic infrastructure. {{terms.civic.leaderAddress}}, why does a luxury of stone and mortar take precedence over the daily needs of your constituents?"
         ],
         "weight": {
           "base": 1
@@ -137,9 +137,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "report",
-        "headline": "No wait in {{city}}: the {{building}} is bought",
+        "headline": "INSTANT {{building}} FOR {{city}}!",
         "body": [
-          "Other cities wait seasons for a {{building}} and watch every course go up. {{city}} did it in an afternoon: counted out {{currency}}, took the keys, opened the door. The masons who expected the work are still standing in the yard."
+          "A {{building}} has appeared in {{city}}, bought and paid for with {{currency}}. The {{terms.civic.government}} says it's for the good of the {{terms.civic.people}}, but the cost is already counted. We just hope the walls are as solid as the payment was fast."
         ]
       },
       {
@@ -158,9 +158,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{city}} pays for speed",
+        "headline": "The price of speed in {{city}}",
         "body": [
-          "{{city}} bought its {{building}} outright for {{currency}}, and the work was finished before anyone could watch it rise. Speed was the purchase, and the price is entered in the city books. What the same sum might have done elsewhere is not written down, which is how most bargains escape judgment."
+          "A {{building}} now stands in {{city}}, purchased outright with {{currency}} rather than built by hand. The rapid purchase suggests an urgent need the {{terms.civic.government}} could not ignore, though it bypassed the usual labor market. Local guilds are left to wonder if efficiency has come at the cost of employment."
         ]
       }
     ]
@@ -235,9 +235,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{city}} takes its place in the realm",
+        "headline": "{{city}} takes its place under the law",
         "body": [
-          "We have governed {{city}} as a conquered city. With the {{building}} in service, it can now be administered on the same footing as our other cities."
+          "With the {{building}} now complete, {{city}} moves a step closer to full integration into the {{terms.civilizationAdjective}} legal system. The new courts replace military oversight, and some {{terms.civic.people}} are watching to see whether the law will favor the {{terms.civic.government}} over local custom."
         ]
       }
     ]

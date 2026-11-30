@@ -204,9 +204,9 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "{{owner}} tightens its hold on {{city}}",
+        "headline": "{{owner}} turns {{city}} into a province",
         "body": [
-          "A puppet bargains; a province obeys. {{city}} has just changed from one to the other, and {{owner}} now rules it from the capital. It answers to the capital directly now, so a decision that once took a season of bargaining will now take a week."
+          "{{owner}} has officially integrated {{city}} into its central administration. The transition from a puppet state to a direct province signals a more aggressive stance toward territorial control. With {{city}} no longer operating as a separate entity, the diplomatic gray zone in the region has vanished. The national interest now demands we evaluate how this newfound efficiency in {{owner}}'s ranks affects the regional balance of power."
         ]
       },
       {
@@ -225,9 +225,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "A change of rule in {{city}}",
+        "headline": "Notice to merchants",
         "body": [
-          "Word is given that {{city}}, lately a puppet, now answers to {{owner}} directly. The garrison has not changed and the ceremonies were brief. What has changed is who may give orders, and how quickly they arrive."
+          "We are informed that {{owner}} has fully annexed {{city}}, located {{distance}} from our borders. The period of puppet governance has ended."
         ]
       }
     ]

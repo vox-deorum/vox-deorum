@@ -11,9 +11,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Both sides in sight near {{city}}",
+        "headline": "Two armies hold the line at {{city}}",
         "body": [
-          "Our observers counted {{ourUnits}} of our regiments and {{theirUnits}} from {{opponent}} in the {{domain}} zone near {{city}}. If both sides stay in the area, either could contest the approaches. Whoever holds the ground and brings up support first will decide them."
+          "{{opponent}} has committed {{theirUnits}} regiments to the {{domain}} of {{city}}, facing {{ourUnits}} of our own. Neither side has found the leverage to break through. That concentration of force suggests {{city}} is now the pivot of the campaign."
         ]
       },
       {
@@ -22,9 +22,9 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "posture !== null",
-        "headline": "The {{domain}} zone at {{city}}, entered",
+        "headline": "{{terms.civilization}} and {{opponent}} meet at {{city}}",
         "body": [
-          "The observer's book lists {{ourUnits}} of our regiments and {{theirUnits}} from {{opponent}} in the {{domain}} zone at {{city}}. Our assessment was {{posture}}, and it weighs positions and support as much as the count. Who holds the approaches remains a question for the next entry."
+          "During the reign of {{terms.leader}}, {{ourUnits}} regiments of {{terms.civilization}} encountered {{theirUnits}} regiments of {{opponent}} within the {{domain}} of {{city}}. The scribe notes a {{posture}} posture and enters the count without a forecast. With both armies in the same domain, the next entry will have to say which line held."
         ]
       },
       {
@@ -32,9 +32,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "analysis",
-        "headline": "What the count near {{city}} leaves out",
+        "headline": "Our sons bleed in the {{domain}}!",
         "body": [
-          "The latest sighting places {{ourUnits}} of our regiments and {{theirUnits}} from {{opponent}} in the {{domain}} zone near {{city}}. Anyone reading the tally should ask who has the ground and who can bring up support. Neither answer is in the ledger, and until one is, the approaches belong to whoever moves first."
+          "{{ourUnits}} regiments of our boys are locked in a death grip with {{theirUnits}} of {{opponent}}'s men in the {{domain}} of {{city}}. The {{terms.civic.government}} calls this a strategic necessity. If the {{domain}} stays contested, who will harvest the fields or mind the shops?"
         ]
       }
     ]
@@ -58,9 +58,9 @@
         "voice": "crier",
         "stance": "populist",
         "genre": "notice",
-        "headline": "Hear it, {{city}}! Raiders at the walls",
+        "headline": "Barbarians threaten {{city}}",
         "body": [
-          "Raiders on the ridge! {{barbarians}} of them, and the watch has seen their fires! Drive the herds inside and bar every shutter! Let no child stray past the gate! We hold the wall! We hold the wall!"
+          "Hear it, {{terms.civic.people}} of {{city}}! Barbarians are at the walls! {{barbarians}} of them! Lock your doors!"
         ]
       },
       {
@@ -79,9 +79,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Counting raiders at {{city}}",
+        "headline": "Raiders camp outside {{city}}",
         "body": [
-          "The watch has fixed a figure on the raiders around {{city}}: {{barbarians}}. A band of that size must scatter to feed itself, which means the farms outside the wall will suffer before the town does. Driving them off is a bill the harvest can barely cover, and the town will pay it in grain either way."
+          "The presence of {{barbarians}} raiders at the gates of {{city}} is a fact the {{terms.civic.government}} cannot ignore. They lack the siege equipment to break the walls. The real danger is the disruption of trade, which will bleed the city dry long before the gates ever fall."
         ]
       },
       {
@@ -90,9 +90,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "posture !== null && posture !== 'NONE'",
-        "headline": "At {{city}}, the garrison answers: {{posture}}",
+        "headline": "{{city}} answers the raiders",
         "body": [
-          "{{city}}'s town book lists raiders in the fields, {{barbarians}} by the watch's count. The captain's answer is written in the margin: {{posture}}. That evening the outer farms were emptied and the gate was barred before the stars appeared."
+          "Barbarians numbering {{barbarians}} were sighted at the walls of {{city}}. The garrison was ordered to maintain a {{posture}} posture. By nightfall the outer farms stood empty."
         ]
       }
     ]
@@ -116,9 +116,9 @@
         "voice": "press",
         "stance": "populist",
         "genre": "analysis",
-        "headline": "Who can still buy supper in {{city}}?",
+        "headline": "Hunger does what the siege cannot",
         "body": [
-          "Hunger in {{city}} falls harder on some tables than others. The families who buy flour daily will feel the siege first, while a merchant with a full cellar can wait a month. The stalls still stand, but coin gives out before grain, and when the last purse is empty the stalls will go with it."
+          "{{city}} is starving while the walls hold. The {{terms.civic.people}} are eating leather and vermin to survive the siege, and the {{terms.civic.government}} has not secured the supply lines. If the blockade is not broken, the city will fall to hunger before it falls to the enemy."
         ]
       },
       {
@@ -126,9 +126,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "In {{city}}, the queue starts before dawn",
+        "headline": "{{city}} has no grain left to sell",
         "body": [
-          "{{terms.civic.people}} of {{city}}, the baker has begun cutting loaves smaller and saying nothing about it. The queue forms before dawn, and every customer watches the scale. Ask him how long the flour will last, and he answers by tapping the empty barrel behind the counter."
+          "A mother in {{city}} tried to trade her wedding ring for a handful of oats this morning, but the bins were empty. The city is besieged and starving, and while the {{terms.civic.government}} debates in the palace, the {{terms.civic.people}} are eating leather to survive."
         ]
       },
       {
@@ -184,9 +184,9 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "The walls of a rival come down",
+        "headline": "{{city}} crumbles under fire",
         "body": [
-          "{{city}} belongs to {{civilization}}, and half of its wall is down. Stone in that condition turns a battle into a question of nerve, because the defenders must now choose where to make their fight. If {{civilization}} has a reserve, this is the week to show it."
+          "The walls of {{city}} are failing. The city has taken heavy damage, and the remaining defenses are a liability for {{civilization}}. A breached wall is a formal invitation, and the question now is whether {{city}} can hold for another week. Our commanders should not give the defenders that week."
         ]
       }
     ]
@@ -212,9 +212,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "previousPosture !== 'NONE'",
-        "headline": "From {{previousPosture}} to {{posture}} at {{city}}",
+        "headline": "{{civilization}} signals a harder fight at {{city}}",
         "body": [
-          "The front assessment for {{city}}, held by {{civilization}}, moved from {{previousPosture}} to {{posture}} on {{observedTurn}}. The reading covers the {{domain}} zone, and it turned offensive before any formation was seen to move. If the balance our observers measured holds, the next days should show the assault itself."
+          "{{civilization}} has transitioned to a {{posture}} posture in the {{domain}}, as recorded on {{observedTurn}}. The move from {{previousPosture}} suggests a willingness to accept higher casualties for a decisive result. The question for {{terms.leader}} is whether our response can match the speed of the enemy's advance."
         ]
       },
       {
@@ -222,9 +222,9 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{observedTurn}}: the entry for {{city}}",
+        "headline": "{{civilization}} shifts its line at {{city}}",
         "body": [
-          "In the campaign record, {{observedTurn}} marks a change from {{previousPosture}} to {{posture}} in our assessment of the {{domain}} zone at {{city}}, held by {{civilization}}. The cause is unrecorded."
+          "On {{observedTurn}}, the forces of {{civilization}} changed their disposition in the {{domain}} of {{city}}. The previous {{previousPosture}} posture was replaced by a {{posture}} posture. No march was recorded with it."
         ]
       },
       {
@@ -248,9 +248,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "The posture reading from {{city}}",
+        "headline": "{{civilization}} turns to the attack near {{city}}",
         "body": [
-          "The front assessment for {{city}}, held by {{civilization}}, moved to {{posture}} in the {{domain}} area on {{observedTurn}}. That is a dated reading of posture, not an order being carried out in the city. Our agent is there now, and the war office has entered the change. A posture is a warning in itself; whether it becomes a march is not yet known."
+          "Our agent in {{city}} reports that {{civilization}} adopted a {{posture}} posture on {{observedTurn}}. The shift points to a breach in the making. Our commanders must plug the gap before the posture becomes a march."
         ]
       }
     ]
@@ -424,11 +424,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "ledger",
-        "headline": "The enemy's losses, counted",
+        "headline": "{{victim}} suffers heavy attrition",
         "body": [
           "{{victim}} regiments destroyed: {{count}}.",
-          "Standards taken: one design, repeated.",
-          "Balance of the season: entered in our favor."
+          "Sector: {{terms.civilizationAdjective}} borders.",
+          "This tally marks a turning point in the current campaign."
         ]
       },
       {
@@ -447,9 +447,9 @@
         "stance": "national",
         "genre": "notice",
         "when": "count >= 5",
-        "headline": "Hear it! {{count|enemy unit|enemy units}} destroyed",
+        "headline": "{{victim}} loses an army",
         "body": [
-          "Gather and hear the count! {{count}} regiments of {{victim}} are broken on the field! Their banners fill a cart, and their families will learn the number soon enough! Tell it in the square and sing it in every tavern!"
+          "Hear it, {{terms.civic.people}}! We have crushed {{count}} regiments of {{victim}}! The field is ours! Victory for {{terms.civilization}}!"
         ]
       }
     ]
@@ -472,9 +472,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "After {{city}} falls, who holds authority?",
+        "headline": "{{loser}} must rule without its capital",
         "body": [
-          "{{city}}, the seat of {{loser}}, now answers to {{winner}}. A government can lose its capital and keep its authority, or keep the buildings and lose the habit of command. Watch which officials still report to which office, and the answer will show itself."
+          "{{winner}} has captured {{city}}, the seat of power for {{loser}}. {{loser}} still holds territory, but the loss of the capital disrupts its central command. {{winner}} now holds leverage in any peace talks, if it can hold what it took."
         ]
       },
       {
@@ -517,9 +517,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "What {{winner}}'s capture means here",
+        "headline": "{{winner}} becomes our new neighbor",
         "body": [
-          "When {{winner}} took {{capitalDescription}}, it gained more than buildings. It gained the offices, the archives and the habit of obedience that gather in a capital. The question now is whether the displaced government can rule from another city."
+          "{{winner}} has taken {{capitalDescription}}, a capital near our border. The army that took it now sits within reach of our trade roads. Whether {{winner}} settles in or looks further will decide what kind of neighbor we have."
         ]
       },
       {
@@ -537,9 +537,9 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
-        "headline": "A capital just fell near us",
+        "headline": "A capital falls near us",
         "body": [
-          "Capital down: {{winner}} has taken {{capitalDescription}}. It is close to us. Watch the roads."
+          "Major shift in the neighborhood. {{winner}} has taken control of {{capitalDescription}}. The regional map is changing fast."
         ]
       }
     ]
@@ -617,11 +617,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "ledger",
-        "headline": "The tally of arms",
+        "headline": "Military balance shifts to {{neighbor}}",
         "body": [
           "Our strength: {{ourStrength}}.",
-          "Their strength: {{theirStrength}}.",
-          "The balance: theirs, for the first time this season."
+          "{{neighbor}}'s strength: {{theirStrength}}.",
+          "The balance of power has shifted in favor of {{neighbor}}."
         ]
       },
       {
@@ -629,9 +629,9 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Ask why {{neighbor}}'s army passed ours",
+        "headline": "Where has our defense gone?",
         "body": [
-          "{{neighbor}} has passed us in the count of arms, and the {{terms.civic.government}} has not explained how. The {{terms.civic.people}} pay for every regiment we raise, and they are entitled to know what our money bought. Either the count is wrong or the policy is."
+          "The strength of {{neighbor}} is now {{theirStrength}}, while we linger at {{ourStrength}}. The {{terms.civic.government}} says nothing while the {{terms.civic.people}} are asked to fight with prayers alone. We demand more soldiers on the walls and more iron in the forge today!"
         ]
       },
       {
@@ -653,9 +653,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "The strength rating from {{neighbor}}",
+        "headline": "Our agent reports a stronger {{neighbor}}",
         "body": [
-          "Military strength is an assessed figure, not a count of soldiers, and the assessment now puts {{neighbor}} above us. Our agent is in that country, where the drill yards and the roads give a reader something to weigh. The war office holds a rating it can defend, and the rating is not in our favor."
+          "Our intelligence confirms that {{neighbor}}'s military strength has climbed to {{theirStrength}}, above our {{ourStrength}}. The figure is an assessment from our agent in that country. The buildup may be a shield or a sword, and a shield does not need to be this large."
         ]
       }
     ]
@@ -689,9 +689,9 @@
         "voice": "feed",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "Our army just passed {{neighbor}}'s",
+        "headline": "We just passed {{neighbor}} in the count",
         "body": [
-          "Count changed: our army is bigger than {{neighbor}}'s now. The board at the war office says so. Somebody should tell the enemy."
+          "The numbers are in: {{ourStrength}} for us, {{theirStrength}} for {{neighbor}}. We have finally broken their military parity. The {{terms.civilizationAdjective}} army is ready."
         ]
       },
       {
@@ -699,11 +699,11 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "The account of strength",
+        "headline": "Military comparison of {{terms.civilization}} and {{neighbor}}",
         "body": [
-          "Our strength: {{ourStrength}}.",
-          "Their strength: {{theirStrength}}.",
-          "The balance: ours, by the difference."
+          "{{terms.civilization}} strength: {{ourStrength}}.",
+          "{{neighbor}} strength: {{theirStrength}}.",
+          "The forces of {{terms.civilization}} now outnumber those of {{neighbor}}."
         ]
       }
     ]
@@ -873,11 +873,11 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "Our losses, counted",
+        "headline": "The war office enters the count",
         "body": [
           "Regiments lost to {{killer}}: {{count}}.",
-          "Names entered: still being copied.",
-          "The account: not yet closed."
+          "Engagement date: {{turn}}.",
+          "The cost: more blood than the {{terms.civic.government}} promised."
         ]
       },
       {
@@ -885,9 +885,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "The empty bunks",
+        "headline": "TOO MANY EMPTY CHAIRS!",
         "body": [
-          "At the barracks, the sergeant walked down the row of bunks and did not stop at {{count|regiment|regiments}} of them, every one lost to {{killer}}. The blankets are folded and the kits are gone, and he has not yet asked for replacements. He says the room is quieter than it used to be."
+          "The local pub is quiet tonight. We lost {{count|boy|boys}} to {{killer}}'s blades. The barkeep is pouring drinks for ghosts."
         ]
       },
       {
@@ -895,9 +895,9 @@
         "voice": "spoken",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The count from the fighting",
+        "headline": "{{killer}} strikes and the count follows",
         "body": [
-          "They say {{killer}} took {{count}} of our regiments. I heard it from a man who was there, and he would not say more than the number. The families will hear the rest soon enough."
+          "It is told that {{count}} of our regiments did not return from the field. They say {{killer}} struck hard and fast. Families across {{terms.civilization}} are waiting for word from soldiers who will not write again."
         ]
       }
     ]

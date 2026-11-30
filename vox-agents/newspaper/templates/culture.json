@@ -8,9 +8,9 @@
     "variants": [
       {
         "id": "cultural-influence-becomes-influential-incoming-report",
-        "headline": "Foreign scrollwork sets the fashion in our streets",
+        "headline": "{{rival}}'s arts find a strong foothold",
         "body": [
-          "The pull of {{rival}} on our people has reached Influential, at {{percentage}}. A cabinetmaker on the river road has begun copying a foreign chair leg though no customer asked for one, and his apprentices now sand the curve without being told. The old square leg sits in the corner like a visitor."
+          "The influence of {{rival}} has increased to {{level}}. From the city squares to rural markets, the style and ideas of {{rival}} are increasingly visible, a significant change from when the influence was merely {{previousLevel}}. Local scholars are monitoring how the shift affects our traditional ways."
         ],
         "links": []
       },
@@ -29,9 +29,9 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "What the children are singing",
+        "headline": "We Are a Nation of Copycats!",
         "body": [
-          "{{rival}} now holds Influential rank in our own market square, and no council vote was ever taken on it. Walk past the fountain any evening and count the tunes: the foreign airs outnumber ours. Councilors, pay a local ballad seller to stand there for a season and see whether the crowd comes back."
+          "The influence of {{rival}} has reached {{level}}. Our children now prefer the songs of {{rival}} over the anthems of {{terms.civilization}}. Why has the {{terms.civic.government}} failed to protect our cultural borders?"
         ]
       },
       {
@@ -39,9 +39,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "The handle sells the jug now",
+        "headline": "Our own arts lose ground to {{rival}}",
         "body": [
-          "The clerks put the share of our habits held by {{rival}} at {{percentage}}, the point they now call Influential. A potter's wife on the east lane has sold her mother's jug shape for a foreign handle because buyers reached for it first. It is only a count of taste, and taste can be counted again next season."
+          "Cultural imports from {{rival}} have surged, pushing their influence to {{level}}. While we previously maintained a stable {{previousLevel}} rating, this sudden jump to {{percentage}} indicates a failure in our own cultural production. We must now determine if this is a temporary trend or a permanent loss of domestic prestige."
         ],
         "links": []
       }
@@ -79,9 +79,9 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "Our books could go farther through {{rival}}",
+        "headline": "Our poets win a war no soldier can fight",
         "body": [
-          "Traders back from {{rival}} report our influence there at Influential, with the count at {{percentage}}. A theatre manager in that country has asked what our playwrights would charge for a season of new work. Send the plays, and let the next border find our name already on the bill."
+          "{{terms.civilizationAdjective}} culture has reached an influential level in {{rival}}, now commanding {{percentage}} of their interest. Yet, influence is not ownership. To convert this admiration into a total victory, we must accelerate the construction of new tourist attractions."
         ]
       },
       {
@@ -89,9 +89,9 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "anecdote",
-        "headline": "Full houses, and the applause is sincere",
+        "headline": "Our poetry finds a devoted reader in {{rival}}",
         "body": [
-          "Our choir sang to a hall in {{rival}} last month and left latecomers standing in the aisle. The clerks there call our influence Influential. 'They asked for the old hymn twice,' our correspondent writes."
+          "We are informed that {{terms.civilization}} has become culturally influential within {{rival}}. In a library of {{rival}}, a young scholar was seen underlining a passage of our poetry with a look of sudden, breathless revelation. The spirit of {{rival}} yields to the beauty of our word."
         ],
         "links": []
       }
@@ -118,9 +118,9 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "{{rival}} loses its grip on our tastes",
+        "headline": "Our people turn back to their own heritage",
         "body": [
-          "The playhouse will open its season with a local comedy in the slot that {{rival}} held for years. The grip of {{rival}} on our taste has loosened from {{previousLevel}} to {{level}}. If the first night sells out, other houses will follow, and the nation will have its own bill to print."
+          "The cultural grip of {{rival}} over {{terms.civilization}} has slipped from {{previousLevel}} to {{level}}, a decline that marks a turning point in our national identity. For too long, the fashions and philosophies of {{rival}} dominated our salons and universities. If this trend continues, the soft power of {{rival}} will be reduced to a mere curiosity rather than a governing force in our daily lives."
         ]
       },
       {
@@ -168,9 +168,9 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "Where our influence slipped in {{rival}}",
+        "headline": "The statues are not enough in {{rival}}",
         "body": [
-          "Our porcelain no longer sells in {{rival}} as it did, and our influence there has slipped from {{previousLevel}} to {{level}}. A dealer who shipped there for years now stacks unsold crates in his back room. The {{terms.civic.government}} should send someone to ask whether the buyers changed or the prices did."
+          "{{terms.civilization}} has seen its influence in {{rival}} slide to {{level}}. We once held a {{previousLevel}} position, but that prestige has evaporated. Does the {{terms.civic.leaderTitle}} believe that statues and museums are enough, or is it time to admit that {{rival}} simply finds us boring?"
         ]
       },
       {
@@ -178,9 +178,9 @@
         "voice": "gazette",
         "stance": "traditional",
         "genre": "report",
-        "headline": "Our fashions carry less weight in {{rival}}",
+        "headline": "Our standing in {{rival}} fades",
         "body": [
-          "Our furniture has lost its place in the best houses of {{rival}}, according to letters from that country, and the clerks record our influence falling from {{previousLevel}} to {{level}}. A cabinetmaker in the capital there, long faithful to our drawer and leg, has taken up a heavier style of his own. Old customers are not replaced in a season, and the workshops at home will feel the loss before the courts hear the reason."
+          "Word has reached us that our standing in {{rival}} is now regarded as merely {{level}} after years of being {{previousLevel}}. Such a decline suggests a cooling of affection for our ways, perhaps brought about by an undue focus on novelty over substance. We must consider what has been lost in this shift of sentiment."
         ]
       },
       {
@@ -218,9 +218,9 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "turnsToInfluential !== null",
-        "headline": "Foreign influence has {{turnsToInfluential}} to Influential, a printer bets",
+        "headline": "The trend of {{rival}}'s influence turns {{trend}}",
         "body": [
-          "The trend of influence from {{rival}} over us has turned {{trend}}, and the clerks give it {{turnsToInfluential}} to reach Influential. A printer has set a new foreign songbook in type and will not say how many copies he has run. If the forecast is wrong, the sheets will wrap fish by winter."
+          "Observers put the current penetration at {{percentage}}. The {{terms.civic.government}} is monitoring the shift closely, as the transition from {{previousTrend}} indicates a new wave of foreign appeal. If the trend holds, the influence of {{rival}} will become a dominant force in {{turnsToInfluential}}."
         ],
         "links": []
       },
@@ -229,9 +229,9 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "The net menders knew before the scribes did",
+        "headline": "The smith's hammer goes quiet",
         "body": [
-          "They say the net menders and the ferrymen have been wagering on the foreign fashion since the ice broke. The scribes have now sent their count, and the pull of {{rival}} on us has turned {{trend}}. The ferrymen are collecting, and the net menders say the wager was never fair."
+          "They say the merchants are bringing more trinkets from {{rival}} every moon. Since the trend turned {{trend}}, the people crave these odd things. The village smith sighs, for no one asks for the sturdy tools of our fathers anymore."
         ]
       },
       {
@@ -239,11 +239,14 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "ledger",
-        "headline": "The influence ledger",
+        "headline": "The ledger records a shift from {{rival}}",
         "body": [
-          "Reach of {{rival}} on our taste: {{level}}",
-          "Share at the latest reckoning: {{percentage}}",
-          "Movement: {{trend}}, where it ran {{previousTrend}} before"
+          "Source: {{rival}}",
+          "Current Level: {{level}}",
+          "Market Share: {{percentage}}",
+          "Trend: {{trend}}",
+          "Previous Trend: {{previousTrend}}",
+          "The rate of penetration has shifted, altering our cultural projections."
         ],
         "links": []
       }
@@ -271,9 +274,9 @@
         "stance": "ambitious",
         "genre": "report",
         "when": "turnsToInfluential !== null",
-        "headline": "Forecast: {{turnsToInfluential}} to Influential",
+        "headline": "{{terms.civilization}} gains ground in {{rival}}",
         "body": [
-          "The trend in {{rival}} has turned {{trend}} tonight. Forecasters count {{turnsToInfluential}} before we reach Influential. At the playhouse, the box office has opened a second window."
+          "In {{rival}}, the trend is moving. It is now {{trend}}, compared to {{previousTrend}}. Our influence is at {{percentage}}. We hit the influential mark in {{turnsToInfluential}}. Let's make our voice the only one they hear."
         ],
         "links": []
       },
@@ -283,9 +286,9 @@
         "stance": "ambitious",
         "genre": "report",
         "when": "trend === 'Rising'",
-        "headline": "Our fashions rise again in {{rival}}",
+        "headline": "Our culture rises again in {{rival}}",
         "body": [
-          "Our plays have found their way back into the theatres of {{rival}}, and the court there has sent for more scripts. Our influence stands Rising, at the {{level}} grade. A countess is reported to have wept at the last act, which is a conquest no treasury pays for."
+          "News has reached us that the people of {{rival}} are increasingly drawn to the splendors of {{terms.civilization}}, with our current influence marked as {{level}}. The trend has shifted from {{previousTrend}} to {{trend}}, signaling a most promising awakening of the local mind. We must now strive to build wonders that will render our cultural superiority absolute."
         ]
       },
       {
@@ -321,9 +324,9 @@
     "variants": [
       {
         "id": "enemy-wonder-nearby-report",
-        "headline": "{{city}} completes the {{wonder}} under an enemy flag",
+        "headline": "The {{wonder}} rises in enemy {{city}}",
         "body": [
-          "Smoke from the charcoal pit went up thin and straight, and its keeper saw the last rope come down from the {{wonder}} inside {{city}}. The work went up while the war went on below. From the ridge the new roof catches the light like a shield turned toward us."
+          "The {{wonder}} has been completed in {{city}}. Its massive silhouette can now be seen from our own borders. For the {{terms.civic.people}}, the site is both a curiosity and a reminder of our rival's ambition."
         ]
       },
       {
@@ -341,9 +344,9 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "report",
-        "headline": "A fine hall under a hostile flag",
+        "headline": "An enemy raises a thing of beauty",
         "body": [
-          "We are informed that the {{wonder}} in enemy {{city}} is finished, and a painter who went to see it has stayed a week longer than he planned. He sent word that the carving above the door is worth the journey and the war. The masons, whoever they were, have left their mark where a flag now flies."
+          "We have received reports that the {{wonder}} in {{city}} is finished. It is a bitter draught to swallow, knowing that so exquisite a monument stands within our reach yet remains forbidden to us. Let this be a call to our own architects to create something that will make the {{wonder}} seem a mere trifle."
         ]
       },
       {
@@ -351,9 +354,9 @@
         "voice": "spoken",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "The herd boys came back talking of towers",
+        "headline": "They dance in the streets of {{city}}",
         "body": [
-          "They say the herd boys came back from the ridge talking of {{city}}, where the {{wonder}} now stands crowned above the towers. They could not agree how high it stood, and the miller says he will go and look for himself. A neighbor's roof that tall changes the view from his field, and from ours as well."
+          "A trader says the {{wonder}} is finally complete. He saw the people dancing in the streets of {{city}}. We are but a few days' walk from their gates. I hope the army stays to guard us instead of marching to admire the stone."
         ]
       },
       {
@@ -365,9 +368,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "The {{wonder}} finished in enemy {{city}}",
+        "headline": "New Target Identified in {{city}}",
         "body": [
-          "The {{wonder}} was finished at {{city}}. The city flies an enemy flag and stands close to our frontier. An agent of ours is posted there now, and there is no longer any doubt about what was built."
+          "The {{wonder}} has been finished in {{city}}, creating a focal point of immense value. The structure stands as a testament to the enemy's resources, yet it also represents a singular, high-value target. Our military analysts are already noting how the structure's placement affects the local terrain."
         ]
       }
     ]
@@ -395,9 +398,9 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "A stonecutter asks what our yards could raise",
+        "headline": "A rival's monument raises the stakes",
         "body": [
-          "The {{wonder}} now stands finished in {{civilization}}, and a stonecutter here read the account twice before he went back to his bench. He asked his foreman what our own yards might raise with the same will and better stone. The foreman had no answer, and the yard went quiet. The next commission will go to the yard that can answer him."
+          "The completion of the {{wonder}} in {{city}} elevates {{civilization}} in the global rankings. They have claimed a piece of history, yet they lack the breadth of our own cultural reach. This is a challenge we welcome. The {{terms.civic.government}} must respond by initiating a project that renders the {{wonder}} obsolete."
         ],
         "links": []
       },
@@ -406,9 +409,9 @@
         "voice": "spoken",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "They will walk you through every stone",
+        "headline": "A boy keeps the dust of the {{wonder}}",
         "body": [
-          "The boards came down at {{city}}, and a carter who walked through the {{wonder}} says the crowd did it in silence. He has been describing the roof to anyone who will listen since he got back. Crowds do not usually go quiet."
+          "It is told that the {{wonder}} is finally done. A child in {{city}} reached out to touch the cold marble and laughed when a guard shouted. The boy still has a piece of the dust on his sandals."
         ]
       },
       {
@@ -416,9 +419,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "The {{wonder}} at {{city}} is complete",
+        "headline": "Their triumph deserves our applause",
         "body": [
-          "Letters from {{city}} relate that the {{wonder}} now stands finished there, and that the masons' guild rang its bell when the last stone went up. Whatever divides the courts, a work like this is a pleasure shared. May it long draw a crowd."
+          "Word reaches us that {{civilization}} has finally unveiled the {{wonder}} within the walls of {{city}}. This magnificent work stands as a testament to the ingenuity of the age and the vision of their leadership. We trust that the completion of such a marvel will inspire a spirit of cultural exchange between our two nations."
         ]
       },
       {
@@ -446,9 +449,9 @@
     "variants": [
       {
         "id": "great-person-born-report",
-        "headline": "A name for the histories is born in {{civilization}}",
+        "headline": "A great figure emerges: {{person}}",
         "body": [
-          "A crowd gathered in {{civilization}} for the birth of {{person}}, and the lane was full of small gifts wrapped in cloth. A bellringer who came late could not reach the door, so he rang a short peal from the corner. By morning the name was on every tongue in the market."
+          "{{person}} has been born, marking a proud moment for {{civilization}}. The arrival of such a distinguished person promises to accelerate its progress in the arts and sciences. Its people are already calling them a national treasure."
         ]
       },
       {
@@ -468,9 +471,9 @@
         "stance": "ambitious",
         "genre": "analysis",
         "when": "ours",
-        "headline": "A room is cleared before the work is chosen",
+        "headline": "The state must choose where a new genius works",
         "body": [
-          "The birth of {{person}} gives {{civilization}} a name it did not have last season, and the {{terms.civic.government}} has already cleared a workshop for the child. A joiner has been told to build benches and a wide table, and no one will say whether the work will be maps, music, or cannon. The first decision will shape a generation; the furniture can wait a week."
+          "A new {{person}} has emerged within {{terms.civilization}}, bringing an intellect that will reshape our future. This birth is not merely a stroke of luck, but a testament to our societal growth. To maximize the impact, {{terms.civic.leaderAddress}} must place them where they can spark a revolution in productivity."
         ]
       },
       {
@@ -479,9 +482,9 @@
         "stance": "hawkish",
         "genre": "report",
         "when": "!ours",
-        "headline": "Word for the {{terms.civic.people}}: a rival has a name we lack",
+        "headline": "{{civilization}} Gains the Upper Hand!",
         "body": [
-          "Mark this, {{terms.civic.people}}: {{civilization}} can point to {{person}} and say, this one is ours. Our own square has no such name to shout, and the masons have stopped asking when we will raise one of our own. A people that cannot raise its own great ones will borrow them from elsewhere."
+          "News arrives that {{person}} has emerged in {{civilization}}. This new talent will undoubtedly be used to bolster their military and economic might. Can we afford to let our rivals lead the way in innovation? {{terms.civic.leaderAddress}}, give us the means to compete!"
         ]
       }
     ]
@@ -505,9 +508,9 @@
         "voice": "press",
         "stance": "devout",
         "genre": "obituary",
-        "headline": "The world is one name poorer",
+        "headline": "A great light goes out in {{civilization}}",
         "body": [
-          "{{civilization}} has lost {{person}}, and the shrine wardens have hung a black cloth above the door. What they made outlives them in places no flame can reach. The faithful are asked to bring a candle at dusk and say the old words once."
+          "{{person}} has returned to the Creator, and {{civilization}} now mourns a loss that can only be filled by the grace of the divine. While the flesh has perished, the spirit of their work remains as an eternal flame."
         ]
       },
       {
@@ -518,7 +521,7 @@
         "when": "killer !== null",
         "headline": "{{killer}} kills {{person}}",
         "body": [
-          "{{killer}} has killed {{person}} of {{civilization}}. A rider brought the word at dusk, and the sergeant called the yard together before the bell could ring. He read the name once and then stood at attention, and the recruits did the same."
+          "{{person}} was cut down by forces from {{killer}}. {{civilization}} has lost a brilliant mind. Let the record show that {{killer}} fears the mind as much as the sword."
         ]
       },
       {
@@ -527,9 +530,9 @@
         "stance": "traditional",
         "genre": "anecdote",
         "when": "ours",
-        "headline": "They sat late at the fires tonight",
+        "headline": "The night feels colder than it did yesterday",
         "body": [
-          "The hearth in the square burned down to coals and still no one rose to go home. {{person}} is gone, and the talk around the embers ran long past midnight. By morning every family will have its own account, and every account will be gentler than the last."
+          "They say the crowds are silent tonight. {{person}} has passed from this world. The elders say the light of our people has dimmed."
         ]
       },
       {
@@ -554,9 +557,9 @@
     "variants": [
       {
         "id": "great-person-expended-report",
-        "headline": "{{person}}'s study is cleared and the door locked",
+        "headline": "The work of {{person}} is complete",
         "body": [
-          "The books from {{person}}'s workroom now sit in the guild, and {{civilization}} has no more use for the room. The tools are boxed, the door is locked, and the key has gone to the steward. The guild has not yet decided where the books will stand."
+          "{{person}} has expended their talents for the benefit of {{civilization}}. In a final act of brilliance, they have secured a breakthrough that will aid the nation's growth. {{civilization}} has officially recorded their achievements."
         ]
       },
       {
@@ -565,9 +568,9 @@
         "stance": "pro-government",
         "genre": "notice",
         "when": "ours",
-        "headline": "Notice: {{person}} spent in the nation's service",
+        "headline": "Notice of a Great Contribution to the State",
         "body": [
-          "To the {{terms.civic.people}} of {{terms.civilization}}: the {{terms.civic.government}} has called in the gift of {{person}} and asks for your trust. What that gift bought stands written in the books of state, where the clerks keep it until the proper hour. Thanks are owed, and patience is asked."
+          "The {{terms.civic.government}} acknowledges the invaluable service of {{person}}, who has now expended their genius for the public good. Through this sacrifice, {{terms.civilization}} gains a lasting advantage that shall benefit generations."
         ]
       },
       {
@@ -575,9 +578,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "A talent spent is a bet on the present",
+        "headline": "What {{person}} bought with a lifetime",
         "body": [
-          "One act has consumed the years {{person}} might have spent, and {{civilization}} counts that a fair trade. The account books will show soon enough what the act bought. No one thought to ask the person whose future was spent."
+          "{{civilization}} has seen the deployment of {{person}} to enhance its national infrastructure. While some lament the loss of such a mind, the data indicates that the immediate benefit outweighs the value of the person's presence. They have traded a scholar for a system."
         ]
       },
       {
@@ -602,9 +605,9 @@
     "variants": [
       {
         "id": "great-works-added-report",
-        "headline": "New works on the walls of {{city}}",
+        "headline": "New masterpieces arrive in {{city}}",
         "body": [
-          "The gallery in {{city}} has taken on {{added|new work|new works}}, and its collection now holds {{total|piece|pieces}} in all. A carter unloaded the crates before the curator had finished his breakfast, and the curator spent the morning measuring walls and sighing at the plaster. Some of the new pieces will have to lean against the old ones until the walls are made to match."
+          "{{terms.civilization}} has brought {{added|great work|great works}} to {{city}}. A small crowd gathered at the docks to catch a glimpse of the crates. With {{total|work|works}} now on site, the city's galleries are nearly full."
         ]
       },
       {
@@ -612,9 +615,9 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "notice",
-        "headline": "Notice to lovers of the arts",
+        "headline": "Notice to the patrons of {{city}}",
         "body": [
-          "Notice to lovers of the arts: {{city}} has added {{added|great work|great works}}, and its rooms now hold {{total}}. The doors open at the usual hour, and no one will hurry a visitor out. Bring a friend who has never been."
+          "We are pleased to announce the arrival of {{added|new treasure|new treasures}}, bringing the city's collection to {{total|masterpiece|masterpieces}}; let every soul seek inspiration within these hallowed walls."
         ]
       },
       {
@@ -622,9 +625,9 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "A neighboring gallery asks {{city}} for a winter loan",
+        "headline": "The provinces watch as {{city}} fills its vaults",
         "body": [
-          "{{city}} has added {{added|work|works}} to its collection, which now numbers {{total}}. A schoolmaster in the next town has written to ask whether a few pieces might travel for a winter term. A loan like that would carry the city's name farther than any speech."
+          "With the addition of {{added|new masterpiece|new masterpieces}}, {{city}} now houses {{total|great work|great works}}, cementing its status as the cultural heart of the nation. While this concentration of art brings immense prestige, it creates a stark divide between the enlightened center and the provincial outskirts. The {{terms.civic.government}} must decide if these treasures should remain in one vault or if the nation's spirit is better served by dispersing this brilliance across all provinces."
         ]
       },
       {
@@ -649,9 +652,9 @@
     "variants": [
       {
         "id": "great-works-lost-report",
-        "headline": "Great works lost from the galleries of {{city}}",
+        "headline": "The walls of {{city}} show bare patches",
         "body": [
-          "The gallery at {{city}} keeps {{total|work|works}} now, {{lost}} fewer than the last reckoning. A curator has moved the remaining pieces along the wall to hide the bare patches, and the gaps still show. Visitors have begun asking which ones are missing."
+          "The collection in {{city}} has decreased by {{lost|great work|great works}}. This leaves the city with {{total|work|works}}. The {{terms.civic.people}} have expressed concern over the gaps in the gallery walls."
         ]
       },
       {
@@ -659,9 +662,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "The walls of {{city}} are barer",
+        "headline": "The treasures of {{city}} diminish",
         "body": [
-          "The walls of {{city}} have known better days, and they are barer now. The collection has lost {{lost|great work|great works}} and holds {{total}} still. A visitor who remembers the old arrangement stops in the same place every time, then walks on."
+          "In this year, {{lost|great work|great works}} vanished from {{city}}, which now holds {{total|work|works}}. For generations, the {{terms.civic.people}} found wisdom in these halls. Now, only empty plinths remain to mark the loss of our ancestors' legacy."
         ]
       },
       {
@@ -669,9 +672,9 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Print the names of the missing works",
+        "headline": "The Great Erasure!",
         "body": [
-          "{{city}} has lost {{lost|great work|great works}}, and the {{terms.civic.government}} has not published a list. Visitors stop at the empty hooks and ask what stood there, but the attendants have nothing to tell them. Name the pieces, name the place they went, and let the public judge the loss."
+          "{{city}} has lost {{lost|great work|great works}}! How can the {{terms.civic.leaderTitle}} claim to protect us when they cannot even protect our history? We demand to know where they have gone!"
         ]
       },
       {
@@ -679,9 +682,9 @@
         "voice": "spoken",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "A frame waiting for a picture",
+        "headline": "The gallery at {{city}} is thinner",
         "body": [
-          "The frame maker in {{city}} still cuts moulding in the old pattern, though no one has ordered it since the collection shrank. The city has lost {{lost|great work|great works}}, and the rest of the nation will hardly notice. He keeps one finished frame leaning against the wall, waiting for a picture that will not come back."
+          "They say {{city}} has lost {{lost|work|works}} of art. A painter stood before the empty plinth and wept. He says the beauty is gone, and only {{total|piece|pieces}} remain. We are left with a hollow square and a heavy heart."
         ]
       }
     ]
@@ -695,9 +698,9 @@
     "variants": [
       {
         "id": "our-wonder-completed-report",
-        "headline": "The {{wonder}} stands at {{city}}",
+        "headline": "The {{wonder}} opens at {{city}}",
         "body": [
-          "The last stone went into the {{wonder}} at {{city}} before noon, and a roofer's daughter climbed the last scaffold before the ropes came down. A crowd gathered at the gate by evening and stayed until the light failed. The masons have stacked their boards and are pretending not to be proud."
+          "{{terms.civilization}} has finished construction of the {{wonder}} in {{city}}. Workers removed the remaining scaffolding this morning to reveal the completed structure. The {{terms.civic.leaderTitle}} is expected to lead a tour of the site tomorrow."
         ]
       },
       {
@@ -705,9 +708,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "Hear it, {{terms.civic.people}} of {{city}}! The {{wonder}} is done",
+        "headline": "{{city}} raises a wonder for the nation",
         "body": [
-          "Stand clear of the gate, {{city}}! The {{wonder}} is finished, and every stone of it is ours! Run and tell the next street, then the next town, that our hands raised this. Let them come and doubt it with their own eyes!"
+          "Notice to the {{terms.civic.people}} of {{city}}! The {{wonder}} is finished. Its glory brings honor to the whole of {{terms.civilization}}. Come and behold the marvel!"
         ]
       },
       {
@@ -715,9 +718,9 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "The carter at {{city}}'s {{wonder}} charges by the seat",
+        "headline": "Our next project must top the {{wonder}}",
         "body": [
-          "The {{wonder}} at {{city}} is open, and the road to it is busy: a carter now charges by the seat and still fills his bench before the gate. Travelers are arriving from towns that had no business with us a year ago, and the inns have raised their prices. The next step is to give those visitors a second reason to stay the night."
+          "{{city}} has been transformed by the completion of the {{wonder}}, making it the focal point of {{terms.civilizationAdjective}} pride. It is a victory of will and wealth. While other capitals look on in envy, we must use this momentum to fuel our next great project."
         ]
       },
       {
@@ -754,9 +757,9 @@
         "stance": "national",
         "genre": "report",
         "when": "!tied",
-        "headline": "The tourism lead goes to {{civilization}}",
+        "headline": "The world turns its eyes to {{civilization}}",
         "body": [
-          "We are credibly informed that {{civilization}} stands alone at the head of the visitors' table, with {{tourism}} visitors counted to its name. An almanac editor here has already reserved his first page for the country and sent a boy to find a picture of the harbor. He expects the edition to sell out."
+          "We are pleased to report that {{civilization}} has ascended to the foremost position in global tourism, currently attracting {{tourism}} visitors per turn. Our monuments and arts now cast a shadow that reaches every corner of the known world, ensuring that the gaze of all nations is fixed upon our shores."
         ]
       },
       {
@@ -776,9 +779,9 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Tourism: No. 1 for {{civilization}}",
+        "headline": "Tourism: {{civilization}} takes number one",
         "body": [
-          "{{tourism}} visitors counted, and {{civilization}} sits first on the visitors' table. Every guide in town already knows."
+          "We've overtaken the competition. {{civilization}} is now the world's primary destination with {{tourism}} tourism per turn. Let's see how long we can hold the lead."
         ]
       }
     ]

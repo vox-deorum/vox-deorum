@@ -7,9 +7,9 @@
     "variants": [
       {
         "id": "ally-city-state-attacked-report",
-        "headline": "{{aggressor}} marches on {{ally}}",
+        "headline": "{{aggressor}} attacks our ally {{ally}}",
         "body": [
-          "War has come to {{ally}}, a small power that stands with us, and {{aggressor}} is the power that opened it. By the time the news reached the market square, the shutters were already going up and the carts were turning for home. Our own soldiers remain out of the fighting, and the promise we made to {{ally}} now rests on nothing but our word."
+          "Forces from {{aggressor}} have launched an assault on {{ally}}, a city-state allied to {{terms.civilization}}. Reports indicate its defenses are holding. The {{terms.civic.government}} is monitoring the situation closely."
         ]
       },
       {
@@ -27,9 +27,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "{{aggressor}} opens war on {{ally}}",
+        "headline": "Notice to the diplomatic corps",
         "body": [
-          "Notice to carriers and merchants: {{aggressor}} has opened war on {{ally}}, a small power allied to {{terms.civilization}}. Carts bound for that market should turn aside until the roads are clear. Our {{terms.civic.government}} keeps its soldiers out of the fighting."
+          "We are informed that {{aggressor}} has launched an attack upon our ally, {{ally}}. We await further word on the situation."
         ]
       },
       {
@@ -37,9 +37,9 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "editorial",
-        "headline": "An ally is at war. What is our answer?",
+        "headline": "{{ally}} screams for help!",
         "body": [
-          "Mark it, {{terms.civic.people}}: {{aggressor}} is at war with {{ally}}, and its people are watching the road for the help we promised them. Our {{terms.civic.government}} should name the wagons, the men and the day they leave, because a promise that arrives after the gates close is only an apology. An ally left to fight alone learns to choose a different friend."
+          "Violence has reached {{ally}}, and the aggressor is none other than {{aggressor}}! A blow to our ally is a blow to the prestige of the {{terms.civilizationAdjective}} people. Why should we wait for the enemy to reach our own borders? We must march to {{ally}} immediately to prove that no one strikes our friends with impunity!"
         ]
       }
     ]
@@ -63,9 +63,10 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "What we lost with {{cityState}}",
+        "headline": "The Silence of {{cityState}}",
+        "subheadline": "Strategic void left by {{captor}}'s conquest",
         "body": [
-          "The flag over {{cityState}} belongs to {{captor}} now, and with it goes the road that made the town worth visiting. Drivers who once rested their horses in its yard now stop a day's ride short and pay for fodder on this side of the border. The loss will be counted in ledgers long after the soldiers have marched home."
+          "The fall of {{cityState}} to {{captor}} is a strategic amputation for {{terms.civilization}}. This ally provided a vital anchor in a volatile region, and its loss leaves our flank exposed. We must now ask if {{terms.civic.leaderAddress}} will seek a new ally to fill the void or prepare for the inevitable advance of {{captor}}."
         ]
       },
       {
@@ -114,9 +115,9 @@
     "variants": [
       {
         "id": "city-state-ally-defects-report",
-        "headline": "{{cityState}} defects to {{rival}}",
+        "headline": "{{cityState}} breaks ties with {{terms.civilization}}",
         "body": [
-          "{{cityState}} has ended its alliance with us and taken up with {{rival}} instead. Our envoy at that court is folding his letters and asking the price of a seat on the next cart home. Our traders will learn soon enough what the new friendship costs them at the gate."
+          "The city-state of {{cityState}} has joined {{rival}}. This sudden shift in loyalty removes a key partner from our sphere of influence. The {{terms.civic.government}} has noted the change with concern."
         ]
       },
       {
@@ -124,9 +125,10 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "Would more gold have kept {{cityState}}?",
+        "headline": "The Betrayal of {{cityState}}",
+        "subheadline": "The {{terms.civic.government}}'s failure abroad",
         "body": [
-          "Losing {{cityState}} to {{rival}} will be called an auction in the capital, and perhaps it was. A small power also counts who answers its letters and who remembers its quarrels, and gold settles neither. A heavier purse would not mend what our envoys stopped noticing."
+          "{{cityState}} has cast aside its ties to {{terms.civilization}} to align with {{rival}}. The warning signs of {{cityState}}'s dissatisfaction were clear. Who in the diplomatic corps ignored these signals, and how many more allies are currently shopping for a better deal?"
         ]
       },
       {
@@ -161,9 +163,9 @@
     "variants": [
       {
         "id": "city-state-ally-gained-report",
-        "headline": "{{cityState}} names us its ally",
+        "headline": "{{terms.civilization}} gains ally in {{cityState}}",
         "body": [
-          "{{cityState}} has chosen {{terms.civilization}} as its ally, and its envoy came to the foreign office before the ink was dry. His first question was what we mean to send, and when it will arrive. Friendship is a fine word, and the envoy is waiting to see what follows it."
+          "The city-state of {{cityState}} has formally entered into an alliance with {{terms.civilization}}. This partnership strengthens our diplomatic reach and provides new strategic advantages. Envoys have already begun coordinating on shared interests."
         ]
       },
       {
@@ -172,9 +174,9 @@
         "stance": "ambitious",
         "genre": "analysis",
         "when": "distance !== null",
-        "headline": "What {{cityState}} opens to us",
+        "headline": "A Strategic Pivot at {{cityState}}",
         "body": [
-          "{{cityState}} is our ally, and the city lies {{distance}} from the nearest of our towns. Our merchants are already sorting their wares for a first venture into that market, and our envoys should be close behind them. The ceremony is still fresh, and a rival with a heavier purse will not wait for the ink to cool."
+          "{{cityState}} is now allied with {{terms.civilization}}. The city-state lies {{distance}} from our nearest town and provides a critical forward presence in a region where our influence was previously thin. While the pact secures our flank, the real question is whether the {{terms.civic.government}} can maintain this grip. We must now expand our trade reach to ensure this loyalty is permanent."
         ]
       },
       {
@@ -183,9 +185,9 @@
         "stance": "pro-government",
         "genre": "notice",
         "when": "replaced !== null",
-        "headline": "Notice: our envoys succeed in {{cityState}}",
+        "headline": "Notice to the Diplomats and Merchants of {{terms.civilization}}",
         "body": [
-          "Notice is given that {{cityState}} has left the alliance of {{replaced}} and chosen {{terms.civilization}} instead. The {{terms.civic.government}}'s envoys won it with patience and coin, and the credit belongs to them. Traders bound for that market may collect a letter of introduction at the foreign office."
+          "We are informed that {{cityState}} has entered into a formal alliance with us, replacing the former ties held with {{replaced}}. Such a pivot, orchestrated by the foresight of {{terms.civic.leaderTitle}}, ensures our influence extends further."
         ]
       },
       {
@@ -193,9 +195,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "Hear it! {{cityState}} stands with us",
+        "headline": "{{cityState}} Joins Our Cause",
         "body": [
-          "Hear it, {{terms.civic.people}}, and pass it down the street! {{cityState}} has bound itself to {{terms.civilization}}! Its council has chosen our friendship, and chosen it freely! {{cityState}} stands with us!"
+          "Hear me, {{terms.civic.people}}! {{cityState}} is now our ally! Our reach extends to a new friend. A stronger bond for {{terms.civilization}}, a stronger bond!"
         ]
       }
     ]
@@ -208,9 +210,9 @@
     "variants": [
       {
         "id": "city-state-ally-lost-report",
-        "headline": "{{cityState}} walks away from our alliance",
+        "headline": "{{cityState}} ends alliance with {{terms.civilization}}",
         "body": [
-          "{{cityState}} has left our alliance, and the clerk who keeps the roll of friends has drawn a line through its name. No other power has been named in the space beside it. The book of friendships has a way of showing its gaps at the worst time."
+          "The city-state has returned to neutral relations, and diplomats are reviewing the records to see where the relationship failed. No reason for the break has been made public."
         ]
       },
       {
@@ -218,9 +220,10 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "Who lost {{cityState}}?",
+        "headline": "A Drift into Isolation",
+        "subheadline": "{{cityState}} severs ties",
         "body": [
-          "{{cityState}} has walked away from our alliance, and it walked away to no one. The capital should sit with that fact, since no rival's purse explains it. A friendship that thins in quiet seasons seldom names the day it breaks."
+          "{{terms.civilization}} has lost the alliance of {{cityState}}. In the wake of this departure, the {{terms.civic.government}} remains silent, offering no explanation for the collapse of the relationship. As we lose our grip on {{cityState}}, we must wonder if our isolation is becoming a permanent feature of our foreign policy."
         ]
       },
       {
@@ -238,11 +241,11 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "The {{cityState}} account, closed",
+        "headline": "A Severed Bond with {{cityState}}",
         "body": [
-          "Alliance of {{terms.civilization}} with {{cityState}}: dissolved.",
-          "Power named to take our place: none.",
-          "Balance: a free small power, owing us nothing."
+          "We are informed that the alliance between {{terms.civilization}} and the state of {{cityState}} has concluded.",
+          "Former Status: Ally",
+          "Current Status: Neutral"
         ]
       },
       {
@@ -269,9 +272,9 @@
     "variants": [
       {
         "id": "city-state-ally-switches-to-friend-report",
-        "headline": "{{cityState}} switches its alliance to {{friend}}",
+        "headline": "{{cityState}} leaves our alliance for {{friend}}",
         "body": [
-          "{{cityState}} has given its alliance to {{friend}}, and our own bond with the city is closed. Our envoy in the square handed his letters to {{friend}}'s man, who took them with a bow and a word of welcome. The friendship leaves our keeping, though it stays inside a circle we trust."
+          "Our former ally, {{cityState}}, has entered into a new alliance with {{friend}}. It remains to be seen how this change will affect trade in the region."
         ]
       },
       {
@@ -279,9 +282,9 @@
         "voice": "press",
         "stance": "conciliatory",
         "genre": "analysis",
-        "headline": "A go-between for {{cityState}}",
+        "headline": "{{cityState}} Shifts Allegiance to {{friend}}",
         "body": [
-          "{{cityState}} now looks to {{friend}} rather than to us, and the change may yet serve both towns. If a quarrel over a road or a field arises, {{friend}} can carry messages before either side hardens its position. A common friend at the table is worth more than a claim on a gate we no longer keep."
+          "Does the loss of a formal alliance with {{cityState}} signal a decline in {{terms.civilizationAdjective}} influence? Our direct ties have severed, but the city-state now looks to {{friend}}, a nation with whom we share a deep and lasting friendship. This transition keeps the region within a circle of trust, and trade and diplomacy should continue to flourish despite the change in paperwork."
         ]
       },
       {
@@ -289,9 +292,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "notice",
-        "headline": "Notice of a new ally in {{cityState}}",
+        "headline": "Notice to the diplomatic corps",
         "body": [
-          "For the record: {{cityState}} now counts {{friend}} its ally. Our own alliance there lapses with the season, and it lapses without a quarrel."
+          "We are informed that {{cityState}} has shifted its allegiance to {{friend}}. Given the existing harmony between our {{terms.civic.government}} and that of {{friend}}, this change serves only to strengthen our shared circle."
         ]
       },
       {
@@ -315,17 +318,17 @@
       {
         "id": "city-state-friendship-changes-report",
         "when": "began",
-        "headline": "{{cityState}} counts us a friend",
+        "headline": "Friendship begins between {{terms.civilization}} and {{cityState}}",
         "body": [
-          "{{cityState}} now counts {{terms.civilization}} a friend, though the bond has not grown into an alliance. Its market admits our traders on friend's terms, and our letters sit near the top of its council's pile. Friendship is a smaller thing than alliance, and it is also easier to lose."
+          "The two powers have agreed to peaceful cooperation. Official envoys have been dispatched to mark the occasion."
         ]
       },
       {
         "id": "city-state-friendship-changes-ends",
         "when": "!began",
-        "headline": "{{cityState}} is friendly no longer",
+        "headline": "Friendship with {{cityState}} comes to an end",
         "body": [
-          "Friendship with {{cityState}} has lapsed, and the city no longer counts us among its friends. The welcome at its gate has cooled, and our envoy waits longer each season for an answer. A cool welcome is cheaper than a closed gate, and harder to argue with."
+          "The city-state has returned to neutral relations, and the break happened without an official declaration of hostility. Local merchants are waiting to see if trade will be affected."
         ]
       },
       {
@@ -334,9 +337,9 @@
         "stance": "neutral",
         "genre": "notice",
         "when": "began",
-        "headline": "Friendship recorded with {{cityState}}",
+        "headline": "Notice Regarding {{cityState}}",
         "body": [
-          "Be it entered in the record that {{terms.civilization}} and {{cityState}} are friends from this season forward. The city's scribes have written the bond into their book, and our archive holds the matching page."
+          "In this year, the diplomatic bond between {{terms.civilization}} and {{cityState}} has been altered. The city is now recorded as a friend. Let all {{terms.civic.people}} be guided by this change in the records."
         ]
       },
       {
@@ -345,9 +348,9 @@
         "stance": "government-critical",
         "genre": "report",
         "when": "!began",
-        "headline": "We let a friendship lapse",
+        "headline": "{{cityState}} distances itself from {{terms.civilization}}",
         "body": [
-          "Our friendship with {{cityState}} has ended. A friendship is kept by small courtesies repeated season after season, and ours were allowed to lapse. The capital should explain to the city why the visits stopped, and to the rest of us why we are hearing of it only now."
+          "Our relationship with {{cityState}} has deteriorated. The {{terms.civic.people}} see the signs of a crumbling partnership. {{terms.civic.leaderAddress}}, how much longer will the {{terms.civic.government}} ignore these cooling ties?"
         ]
       },
       {
@@ -372,9 +375,9 @@
     "variants": [
       {
         "id": "city-state-quest-countdown-disappeared-report",
-        "headline": "{{questTypePrefix}}A listing comes off {{cityState}}'s board",
+        "headline": "{{questTypePrefix}}{{cityState}} cancels outstanding offer",
         "body": [
-          "A quest due on turn {{previousDeadline}} is no longer listed by {{cityState}}.{{questTermsLine}}"
+          "The diplomatic cables from {{cityState}} no longer list the pending task.{{questTermsLine}} The listing named {{previousDeadline}} as its deadline, and the offer has been struck from the ledger."
         ],
         "links": []
       },
@@ -383,9 +386,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "{{questTypePrefix}}Quest notice absent in {{cityState}}",
+        "headline": "{{questTypePrefix}}Notice to the scholars",
         "body": [
-          "Notice to readers: the quest listed by {{cityState}} with a deadline of turn {{previousDeadline}} no longer appears.{{questTermsLine}}"
+          "We are informed that a request from {{cityState}} is no longer active.{{questTermsLine}}"
         ]
       },
       {
@@ -393,9 +396,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "report",
-        "headline": "{{questTypePrefix}}The missing listing in {{cityState}}",
+        "headline": "{{questTypePrefix}}{{cityState}} withdraws diplomatic request",
         "body": [
-          "The listing in {{cityState}} gave turn {{previousDeadline}} as its deadline. That date is still ahead, but the listing is gone.{{questTermsLine}}"
+          "The opportunity to fulfill the latest request from {{cityState}} has disappeared from the board.{{questTermsLine}} The deadline named in the listing was {{previousDeadline}}."
         ]
       }
     ]
@@ -410,18 +413,18 @@
       {
         "id": "city-state-quest-deadline-approaching-report",
         "when": "turnsLeft > 0",
-        "headline": "{{questTypePrefix}}{{cityState}} deadline in {{turnsLeft}}",
+        "headline": "{{questTypePrefix}}Deadline nears for {{cityState}} request",
         "body": [
-          "A quest on {{cityState}}'s board comes due in {{turnsLeft}}.{{questTermsLine}}"
+          "{{cityState}} has requested assistance, and the deadline is in {{turnsLeft}}.{{questTermsLine}} The {{terms.civic.government}} must decide if it will act before the offer expires."
         ],
         "links": []
       },
       {
         "id": "city-state-quest-deadline-approaching-today",
         "when": "turnsLeft === 0",
-        "headline": "{{questTypePrefix}}{{cityState}} quest due this turn",
+        "headline": "{{questTypePrefix}}Final day for {{cityState}} request",
         "body": [
-          "The deadline for the quest on {{cityState}}'s board is this turn.{{questTermsLine}}"
+          "Today is the final day to fulfill the request from {{cityState}}.{{questTermsLine}} If the terms are not met by tonight, the opportunity will be lost."
         ],
         "links": []
       },
@@ -431,9 +434,9 @@
         "stance": "neutral",
         "genre": "notice",
         "when": "turnsLeft === 0",
-        "headline": "{{questTypePrefix}}Last turn on the {{cityState}} listing",
+        "headline": "{{questTypePrefix}}Notice: {{cityState}} deadline",
         "body": [
-          "Last turn for the quest listed by {{cityState}}.{{questTermsLine}}"
+          "The deadline for {{cityState}} is here.{{questTermsLine}} The task must be completed today."
         ]
       },
       {
@@ -442,9 +445,9 @@
         "stance": "populist",
         "genre": "notice",
         "when": "turnsLeft > 0",
-        "headline": "{{questTypePrefix}}Hear it! {{turnsLeft}} left in {{cityState}}",
+        "headline": "{{questTypePrefix}}{{cityState}} waits for help",
         "body": [
-          "Hear it! The quest on {{cityState}}'s board is due in {{turnsLeft}}.{{questTermsLine}}"
+          "Hear it, {{terms.civic.people}}! We have only {{turnsLeft}} to help {{cityState}}!{{questTermsLine}} Help now, or we lose the chance!"
         ]
       }
     ]
@@ -458,9 +461,9 @@
     "variants": [
       {
         "id": "city-state-timed-quest-observed-report",
-        "headline": "{{questTypePrefix}}New quest listing in {{cityState}}",
+        "headline": "{{questTypePrefix}}{{cityState}} issues new timed request",
         "body": [
-          "A new listing in {{cityState}} gives a quest deadline of {{turnsLeft}} from now.{{questTermsLine}}"
+          "{{cityState}} has issued a new request with a deadline in {{turnsLeft}}.{{questTermsLine}} Diplomats are currently evaluating the cost of the task against the potential reward."
         ],
         "links": []
       },
@@ -469,9 +472,9 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "{{questTypePrefix}}Quest news from {{cityState}}",
+        "headline": "{{questTypePrefix}}Notice to diplomatic missions in {{cityState}}",
         "body": [
-          "News from {{cityState}}: its board lists another quest, due in {{turnsLeft}}.{{questTermsLine}}"
+          "A bulletin from {{cityState}}.{{questTermsLine}} This diplomatic window closes in {{turnsLeft}}."
         ]
       },
       {
@@ -479,9 +482,9 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "{{questTypePrefix}}A new deadline to weigh in {{cityState}}",
+        "headline": "{{questTypePrefix}}A Test of Will for {{cityState}}",
         "body": [
-          "Those weighing the new quest in {{cityState}} have {{turnsLeft}} before the listed deadline.{{questTermsLine}}"
+          "{{cityState}} has issued a challenge to the world.{{questTermsLine}} We have {{turnsLeft}} to meet these terms and secure the reward. While the task is demanding, the potential gain is too great to ignore. If {{terms.civilization}} succeeds where others fail, we will solidify a bond that no rival can break."
         ]
       }
     ]
@@ -514,9 +517,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "Hear it, {{terms.civic.people}}: {{civilization}} wins an ally",
+        "headline": "{{civilization}} Seizes Control of {{cityState}}!",
         "body": [
-          "Look to {{cityState}}, {{terms.civic.people}}: it has gone over to {{civilization}}. Carters at this end of the road are asking whose men will meet them at the next bridge. Our {{terms.civic.government}} should answer that before the drivers answer for themselves."
+          "{{civilization}} has won the loyalty of {{cityState}}! The alliance is a strategic grip on a key ally. Now, {{terms.civilizationAdjective}} influence extends further into our sphere. Will {{terms.civic.leaderAddress}} let this intrusion go unanswered?"
         ]
       },
       {
@@ -525,9 +528,9 @@
         "stance": "neutral",
         "genre": "joke",
         "when": "replaced !== null",
-        "headline": "The seat is still warm",
+        "headline": "{{cityState}} SWAPS SIDES!",
         "body": [
-          "{{cityState}} has a new ally in {{civilization}}. The wine {{replaced}} used to send is now poured for a different guest, and the city swears it tastes the same."
+          "{{cityState}} has ditched {{replaced}} for {{civilization}}. A local says he doesn't mind. The new gold spends just as well."
         ]
       },
       {
@@ -574,9 +577,9 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "report",
-        "headline": "It is told that war came to {{cityState}}",
+        "headline": "{{aggressor}} attacks {{cityState}}",
         "body": [
-          "They tell it by the hearth, and the telling is always the same: {{aggressor}} has taken up arms against {{cityState}}, the little market town that calls us friend. No son of ours marches in that column, and every family sets a full table tonight. The fire is warm, and the road is not."
+          "They say {{aggressor}} has brought fire to the gates of {{cityState}}. It is told the roads are now choked with families fleeing their homes. Our fathers always said that a neighbor's war eventually reaches every hearth."
         ]
       },
       {
@@ -609,9 +612,9 @@
         "voice": "chronicle",
         "stance": "devout",
         "genre": "obituary",
-        "headline": "The passing of {{cityState}}",
+        "headline": "The Covenant with {{cityState}} ends",
         "body": [
-          "{{cityState}} kept faith with {{terms.civilization}} until the swords of {{captor}} reached its streets. Its altars stood open to every traveler, and its people gave what they had to the poor. Its holy fires are in other hands now, and the faithful can only hope they are still burning."
+          "In this season, {{captor}} extinguished the light of {{cityState}}. For generations, the city stood as a beacon of shared faith and prosperous trade, a testament to the grace of the gods. It remains now as a trophy of war, its people forced to bow to a foreign creed and a foreign crown."
         ]
       },
       {
@@ -620,9 +623,10 @@
         "stance": "hawkish",
         "genre": "report",
         "when": "distance !== null",
-        "headline": "{{cityState}} falls to {{captor}}",
+        "headline": "{{captor}} seizes {{cityState}}",
+        "subheadline": "Enemy forces are {{distance}} from our border",
         "body": [
-          "News at this hour: {{cityState}} has fallen to {{captor}}. A new banner hangs over its gate tonight. The city stands {{distance}} from our nearest town. That is near enough for worry, and this border needs watching."
+          "{{cityState}} has fallen. {{captor}} forces are now in control of the city. They are only {{distance}} from our borders. We must reinforce the frontier immediately."
         ]
       },
       {
@@ -630,9 +634,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Letters from the frontier: {{cityState}} is taken",
+        "headline": "{{cityState}} falls to {{captor}}",
         "body": [
-          "Letters from the frontier relate that {{captor}} has taken {{cityState}} by conquest. A small power that counted {{terms.civilization}} a friend is gone from the roll of independents, and this paper can print nothing but regret. We are informed that the city's gates are watched by strangers, and its old courtesies are now a matter of memory."
+          "It is reported that {{captor}} has captured {{cityState}}. The news has caused significant concern among those who previously held ties to the city-state, as the new administration establishes its authority."
         ]
       }
     ]
