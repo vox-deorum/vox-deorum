@@ -123,7 +123,7 @@ March uses Gather to find a plan:
 
 1. Admit the checked selection. The native default keeps it; an empty provider subset refuses the command.
 2. Move a spotter, excluding held garrisons.
-3. Run the `Gather` search around the waypoint with the operation's enemy as counterpart and aggression capped at Low. Native movement rules govern legal destinations.
+3. Run the `Gather` search around the waypoint with the operation's enemy as counterpart and aggression capped at Low. Native movement rules govern legal destinations. Two units swap plots only when the plots are neighbors (`STacticalStopScope::AllowsSwap`), because the swap mission routes both units without the March's route limits and execution refuses a longer swap.
 4. For members the search leaves far away, find an approach and check danger at the first-turn stop.
 5. Record the moved units and the yield plot.
 

@@ -26,6 +26,36 @@ export interface NewspaperAsset {
 
 /** Assets shared by every design, including fonts and vote icons. */
 const sharedNewspaperAssets = {
+  "font-yuji-mai-400": {
+    id: "font-yuji-mai-400",
+    kind: "font",
+    font: { family: "Yuji Mai", weight: 400, style: "normal", fallback: '"Noto Serif", Georgia, serif' },
+    path: "assets/fonts/yuji-mai-normal-400.woff",
+    mediaType: "font/woff",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/yujimai-OFL.txt",
+    attribution: "Yuji Mai by Kinuta Font Factory, subset to Latin lettering.",
+  },
+  "font-kaisei-tokumin-400": {
+    id: "font-kaisei-tokumin-400",
+    kind: "font",
+    font: { family: "Kaisei Tokumin", weight: 400, style: "normal", fallback: '"Noto Serif", Georgia, serif' },
+    path: "assets/fonts/kaisei-tokumin-normal-400.woff",
+    mediaType: "font/woff",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/kaiseitokumin-OFL.txt",
+    attribution: "Kaisei Tokumin by the Kaisei Project Authors, subset to Latin lettering.",
+  },
+  "font-kaisei-tokumin-700": {
+    id: "font-kaisei-tokumin-700",
+    kind: "font",
+    font: { family: "Kaisei Tokumin", weight: 700, style: "normal", fallback: '"Noto Serif", Georgia, serif' },
+    path: "assets/fonts/kaisei-tokumin-normal-700.woff",
+    mediaType: "font/woff",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/kaiseitokumin-OFL.txt",
+    attribution: "Kaisei Tokumin by the Kaisei Project Authors, subset to Latin lettering.",
+  },
   "font-unifrakturmaguntia-400": {
     id: "font-unifrakturmaguntia-400",
     kind: "font",

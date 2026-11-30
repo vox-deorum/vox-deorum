@@ -23,7 +23,7 @@ Without filters, the command captures the stock sample fronts. The default width
 
 ## Design guidelines
 
-- **Start with the whole artifact.** Match how the source allocates space and color before borrowing motifs. Compare the silhouette, writing field, proportions, and placement of the strongest marks at reading size. Let the material shape the navigation and divisions. Simple rules, spacing, printed labels, or incisions often fit better than a row of boxed controls. Keep distinct traditions separate and identify restored or reconstructed color.
+- **Start with the whole artifact.** Match how the source allocates space and color before borrowing motifs. Compare the silhouette, writing field, proportions, and placement of the strongest marks at reading size. Let the material shape the navigation and divisions. Simple rules, spacing, printed labels, or incisions often fit better than a row of boxed controls. For a shared design, find an artifact from each tradition and build on traits they have in common. Identify restored or reconstructed color.
 - **Give the material visible structure.** Make wear follow the object: a fold interrupts dye, a change in pressure breaks a print, and the edges take more abrasion. Place a visible fold in a real gutter or beyond the writing field, and check its position after the columns stack. Use broad tonal changes as well as small detail. Carry the same quiet surface behind all the copy, including on long pages. For an old display, study the bezel, reflections, and light on the glass while the screen is on.
 - **Use a few distinctive ornaments.** Put them where they render even when stories have no art: in the title, section marks, a side, or the foot. Match the form of the source first. For a letter, study the papers, inks, spacing, and marks on actual correspondence before borrowing decoration from a book or painting. When the source uses painted figures, follow their silhouettes and vary their size, spacing, and placement. A carved seal can inform the shape and pressure of a topic mark; invent the mark itself. Keep a defining ornament when trimming the header.
 - **Give the type the character of the artifact.** Compare a few licensed faces in the actual masthead, headlines, and body. Look for the source's stroke angle, weight, and letter shapes. If the source uses a different script, find Latin lettering that shares those qualities, such as brush-shaped strokes for a Japanese letter or rounded broad-pen forms for a manuscript. Put the most distinctive forms in short display text and keep body text easy to read. Embed the faces in the study and check wrapping and word spacing at reading size. Give genuine local lettering a job, such as naming a publisher or marking a supplement, with a gloss where useful.
@@ -42,7 +42,7 @@ Stock designs can add or rearrange reader markup with a `rendering` block. The r
 
 | Option | What it does | Stock designs |
 | --- | --- | --- |
-| `headlineTopicMark: true` | Adds a category icon or label from the first matching story tag. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account, Cut-and-Paste Zine |
+| `headlineTopicMark: true` | Adds a category icon or label from the first matching story tag. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Scented Court Letters, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account, Cut-and-Paste Zine |
 | `accountTimeline: true` | Gives each post a recurring category account, avatar, and turn. | Endless Scroll |
 | `reportPages: true` | Adds a numbered edition overview and individual report pages in the browser. Game pages keep the full reports and link to them from the overview. | E-Paper Edition |
 | `storyTurn` | Places a turn in a date box, margin docket, dateline, or beside the headline or entry. A dateline uses the issue turn if the observation turn is missing and labels it accordingly. | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Telegram Form, Teletext Screen |
@@ -50,10 +50,10 @@ Stock designs can add or rearrange reader markup with a `rendering` block. The r
 | `briefHeadingCell: true` | Groups a brief's headline and observation turn with its printed address. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence before its text. | Pictogram Bulletin |
 | `evidenceMarks: "crates"` | Shows comparable lead percentages as equal units of ten, with partial units, exact values, and a key. | Pictogram Bulletin |
-| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars alongside their exact values. Missing observations have no filled bar. | Imperial Purple Codex, Serpent Runestone, Winter Count Hide, Stamped Bark Cloth, Pink Market Sheet, Woodcut Tidings |
+| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars alongside their exact values. Missing observations have no filled bar. | Scented Court Letters, Imperial Purple Codex, Serpent Runestone, Winter Count Hide, Stamped Bark Cloth, Pink Market Sheet, Woodcut Tidings |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
 | `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff unless the date is printed elsewhere; `returns` puts numbered section tabs and the cutoff in boxes beside the title. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly, Pink Market Sheet |
-| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack |
+| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Scented Court Letters, Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack |
 | `titleOrnamentBefore` | Sets the words a masthead ornament should appear before. If the words are absent, the ornament goes below the title. | Quayside Ledger |
 | `sectionCatchword: true` | Prints a control at the foot of the page that opens the next section. | Coffeehouse Half-Sheet |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
@@ -220,16 +220,15 @@ The template takes the painted rosettes, red ruling, and worn edges of the [Met'
 
 ### Scented Court Letters
 
-Study the paper and brushwork in these Tokyo National Museum letters, available under the [e-Museum image terms](https://emuseum.nich.go.jp/about?langId=en).
+The design draws on features shared by Chinese, Japanese, and Korean court papers: uncoated sheets, open margins, dark brush ink, and vermilion seals. China, Japan, and Korea get the same selection weight and fallback title.
 
 | Source | What to look at |
 | --- | --- |
-| [Fujiwara no Yukinari's letter, 1020](https://emuseum.nich.go.jp/detail?content_base_id=101325&content_part_id=001&content_pict_id=001&langId=en) | Changes in brush pressure and deliberate gaps in Heian court correspondence. |
-| [Minamoto no Yoritomo's letter, 1186](https://emuseum.nich.go.jp/detail?content_base_id=100416&content_part_id=0&content_pict_id=0&langId=en) | How strong ink and open paper share one sheet. |
-| [Emperor Fushimi's letter, 1312](https://emuseum.nich.go.jp/detail?content_base_id=100374&content_part_id=000&content_pict_id=0&langId=en) | The long letter's uneven rhythm of writing and quiet stretches of paper. |
-| [Fujiwara no Tameie's deed, thirteenth century](https://emuseum.nich.go.jp/detail?content_base_id=100390&content_part_id=000&content_pict_id=0&langId=en) | Placement of a personal mark alongside the writing. |
+| [Qing Grand Secretariat records](https://museum.sinica.edu.tw/en/exhibitions/32/), Academia Sinica | Dark writing and a square vermilion impression on a warm sheet with open margins. |
+| [Fujiwara no Yukinari's letter, 1020](https://emuseum.nich.go.jp/detail?content_base_id=101325&content_part_id=001&content_pict_id=001&langId=en), Tokyo National Museum | Brush pressure and deliberate gaps in the writing. |
+| [Kim Su-yeon's royal certificate, 1434](https://archives.go.kr/next/newmanager/archivesRestoreSupport04.do?detail_no=1), National Archives of Korea | Loose fibers, broad gaps around the writing, and a square red impression on the worn paper. |
 
-Proposed: keep one uncoated writing field with fine fibers and a quiet outer margin. Set the English masthead in [Yuji Mai](https://github.com/Kinutafontfactory/Yuji), whose Latin letters follow the strokes of its kana. Use [New Tegomin](https://github.com/nagamaki008/NewTegomin) for the section and category labels and Kaisei Tokumin for the reports. Let the paired headlines start at slightly different heights. Draw each topic seal around one real kanji that names the subject, such as 商 for trade. Use [Takeda Shingen's 1546 letter](https://dl.ndl.go.jp/view/prepareDownload?contentNo=1&itemId=info%3Andljp%2Fpid%2F11481262) as the reference for how the cinnabar takes to the paper.
+One quiet writing field keeps the fibers visible around the ink. [Yuji Mai](https://github.com/Kinutafontfactory/Yuji) gives the English masthead its brush shapes, [New Tegomin](https://github.com/nagamaki008/NewTegomin) sets the section names, and Kaisei Tokumin carries the reports. The paired headlines start at slightly different heights. Each topic seal holds one shared traditional character, such as 商 for trade or 內 for domestic news. These are original category marks with a slight break in the color where a stamp would meet the fibers, as in [Takeda Shingen's 1546 letter](https://dl.ndl.go.jp/view/prepareDownload?contentNo=1&itemId=info%3Andljp%2Fpid%2F11481262).
 
 ### Winter Count Hide
 
@@ -289,15 +288,15 @@ Use blackletter for the short title and Cardo for the running text. Frame the op
 
 ### Embroidered Frieze
 
-Centered lead above a band of briefs. [Bayeux Tapestry](https://www.bayeuxmuseum.com/en/the-bayeux-tapestry/discover-the-bayeux-tapestry/what-is-the-tapestry-about/): stitched bands on pale linen.
+Proposed: set the writing on one linen field. Draw the narrative band in small runs of ochre, faded red, and dark wool so the stitches follow the figures. Keep title letters short and open like the embroidered Latin captions. The [Bayeux panorama](https://commons.wikimedia.org/wiki/File:Tapisserie_de_Bayeux_31109.jpg) shows the proportions, the [stitch detail](https://commons.wikimedia.org/wiki/File:Tapestry_by_unknown_weaver_-_The_Bayeux_Tapestry_(detail)_-_WGA24163.jpg) shows how thread fills a shape, and the [coronation panel](https://commons.wikimedia.org/wiki/File:Bayeux_Tapestry_scene29-30-31_Harold_coronation.jpg) shows how captions share the field with the sewn borders.
 
 ### Caravan Manuscript
 
-Manuscript leaves for African civs, Arabia, Persia, and The Ottomans. [Timbuktu manuscripts](https://artsandculture.google.com/project/timbuktu-manuscripts): laid paper, red and green headpieces, margin glosses, and tooled leather wallets.
+Proposed: use Timbuktu manuscript leaves as the visual anchor. An uneven writing block, iron-dark ink, red rubrics, and narrow notes in the open margin give the paper its hierarchy. Draw charts only where they explain the issue. The Mamma Haidara Library folios in the Library of Congress collection show [writing and edge wear](https://www.loc.gov/resource/gdcwdl.wdl_00030/?sp=5), [marginal glosses](https://www.loc.gov/exhibits/mali/mali-exhibit.html), and an [astronomy diagram](https://www.loc.gov/exhibits/mali/mali-exhibit.html#obj1). Use the layout as a reference for English text and original editorial art.
 
 ### Courier Slips
 
-[Mughal court newsletters](https://royalasiaticcollections.org/akhbarat-archive/): one slip per story.
+Proposed: give each report a separate thin paper slip with its own edge, ink density, and filing marks. Keep joins outside the writing and reserve the wider slip for the lead. The Royal Asiatic Society's [Mughal Akhbarat volume](https://royalasiaticcollections.org/aurangzib_3-4_8-15_17_20-22/), PDF pages 7, 8, and 10, shows how Shikastah lettering and short rules group news on separate papers later bound together. Take movement from the original writing and leave later archive stamps out.
 
 ### Woodcut Tidings
 
@@ -588,6 +587,14 @@ This industrial financial sheet draws on the way trade papers put prices and mar
 
 - Set the nameplate in UnifrakturMaguntia over an original drawn swash, with two ruled ears. The left one holds the numbered contents; the right one prints the reporting cutoff and flags a special edition. Let the pale salmon stock supply the color and use dark rules and links.
 - Arrange ordinary reports in two pairs, using TeX Gyre Schola, centered capital headings, and fine rules. Run the breaking headline across the page between heavy rules. Set actual observations beside the analysis lead as a compact returns table with aligned figures, a shared percentage scale, and missing observations called out. Leave out ads, prices, and category marks.
+
+### Wax Dispatch Tablet
+
+Proposed: give the two columns separate wax recesses in one open wooden diptych. Keep the hinge and binding holes in the gutter. A full-width lead gets its own wax field. On narrow paper, stack the leaves in reading order. Use scarce stylus traces and weathering along the worn wooden frame. The [British Museum's diptych](https://www.britishmuseum.org/collection/object/Y_EA29527) shows how the leaves join. London Museum's [fragment with wax](https://www.londonmuseum.org.uk/collections/v/object-754949/writing-tablet/) and [single leaf](https://www.londonmuseum.org.uk/collections/v/object-26583/writing-tablet/) show the depth of the recess and the placement of scratches and binding holes.
+
+### Ottoman Official Gazette
+
+Proposed: print a small ceremonial masthead over tight inked columns on lightly translucent paper. Draw an original title device that sits on the header rule. Keep a visible central division, compact date, and restrained shifts in ink pressure. The early *Takvim-i Vekayi* issues [1](https://commons.wikimedia.org/wiki/File:Takvim-i_Vekayi_-_0001.pdf), [3](https://commons.wikimedia.org/wiki/File:Takvim-i_Vekayi_-_0003.pdf), and [67](https://commons.wikimedia.org/wiki/File:Takvim-i_Vekayi_-_0067.pdf), digitized by Ankara University, show the masthead scale, printed rules, and the ink showing through the paper. These early pages used movable type.
 
 ## Rendering constraints
 

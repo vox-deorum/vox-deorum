@@ -4,22 +4,13 @@
     "version": "1",
     "label": "Scented Court Letters",
     "title": "Letters from the Capital",
-    "civilizationTitles": {
-      "Japan": "Letters from the Heian Court",
-      "Korea": "Letters from the Korean Court",
-      "China": "Letters from the Chinese Court"
-    },
     "when": "self.is.eastAsian && ['Classical', 'Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))",
     "weight": {
-      "base": 40,
+      "base": 44,
       "adjustments": [
         {
-          "when": "self.name === 'Japan'",
-          "add": 25
-        },
-        {
-          "when": "self.name === 'Japan' && self.era?.replace(' Era', '') === 'Medieval'",
-          "add": 15
+          "when": "['China', 'Japan', 'Korea'].includes(self.name)",
+          "add": 12
         }
       ]
     },
@@ -27,17 +18,15 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f5eff5",
-        "inkColor": "#322937",
-        "accentColor": "#754263",
-        "bodyFontAssetId": "font-cardo-400",
-        "headingFontAssetId": "font-cardo-700",
-        "mastheadFontAssetId": "font-cormorant-garamond-italic-600"
-      },
-      "assets": {
-        "ornamentAssetId": "scented-court-letters.ornament"
+        "paperColor": "#e8dfcf",
+        "inkColor": "#1c1916",
+        "accentColor": "#a0463a",
+        "bodyFontAssetId": "font-kaisei-tokumin-400",
+        "headingFontAssetId": "font-kaisei-tokumin-700",
+        "mastheadFontAssetId": "font-yuji-mai-400"
       }
     },
+    "rendering": { "headlineTopicMark": true, "mastheadDate": "register", "evidenceMarks": "bars" },
     "assetDefinitions": [
       {
         "id": "ornament",
@@ -77,7 +66,7 @@
       "front": "Letters",
       "home": "Provinces",
       "economy": "Markets",
-      "abroad": "Letters Abroad"
+      "abroad": "Abroad"
     }
   }
 ]
