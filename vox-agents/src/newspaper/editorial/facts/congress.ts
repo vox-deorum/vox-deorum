@@ -8,9 +8,9 @@ import type {
 import { uniqueSources } from '../shared/sources.js';
 import { fact, type FactField, type FactObject } from './model.js';
 
-/** These ballots encode a player ID rather than a yes/no or another choice. */
+/** These results record an elected player or the player targeted by a sanction. */
 export function hasPlayerDecision(resolution: unknown): boolean {
-  return resolution === 'Choose Host' || resolution === 'Global Hegemony';
+  return resolution === 'Choose Host' || resolution === 'Global Hegemony' || resolution === 'Sanction';
 }
 
 /** Compare proposals by the direction they would move the resolution and their recorded name. */

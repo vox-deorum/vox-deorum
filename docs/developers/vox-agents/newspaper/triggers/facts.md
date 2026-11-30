@@ -279,7 +279,7 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. Unwitnessed births supply only the owner and name. |
 | `GreatPersonExpended` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'expended'`. |
 | `UnitPrekill` | `player` (the owner), `unit`, `plot`, `person`, `kind: 'died'` and `attackingPlayer` when the final removal records a known attacker |
-| `ResolutionResult` | Public vote outcome: `isEnact` (true for enactment, false for repeal), `passed`, `resolutionType` (recorded name or numeric type), and the raw `decision`. The `proposerName` and `proposerPlayerId` are available when recorded. `player` links to a proposer with the usual dated contact. |
+| `ResolutionResult` | Public vote outcome: `isEnact` (true for enactment, false for repeal), `passed`, `resolutionType` (recorded name or numeric type), and the raw `decision`. `decisionName` identifies a known host, hegemony candidate, or target of a sanction. `proposerName` and `proposerPlayerId` are available when recorded. `player` links to a proposer with the usual dated contact. |
 
 A readable deal with a peace treaty has `deal.kind: 'peace-treaty'`. Other classifications require the receiver to be a party and each side to have a recorded label for every clause. Then `deal.kind`, `deal.weGive`, and `deal.weGet` support the story. Map, technology, and embassy deals can also supply `deal.direction`. See [deal patterns](examples.md#agreements-and-great-people).
 

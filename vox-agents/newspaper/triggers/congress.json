@@ -51,7 +51,8 @@
       "resolution": "event.resolutionType",
       "isEnact": "event.isEnact",
       "proposer": "event.get('proposerName') ?? null",
-      "decision": "event.get('decisionName') ?? null",
+      "decision": "resolution === 'Sanction' ? null : event.get('decisionName') ?? null",
+      "target": "resolution === 'Sanction' ? event.get('decisionName') ?? null : null",
       "ours": "!!event.get('player.self')"
     },
     "tier": "resolution === 'Global Hegemony' ? 'crisis' : decision || ours ? 'major' : 'notable'",

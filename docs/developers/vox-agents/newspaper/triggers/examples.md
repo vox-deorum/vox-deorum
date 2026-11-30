@@ -82,7 +82,7 @@ See [event facts](facts.md#event) for the fields that supply this copy.
 
 ## Congress
 
-The [Congress rules](../../../../../vox-agents/newspaper/triggers/congress.json) and [templates](../../../../../vox-agents/newspaper/templates/congress.json) cover upcoming sessions, new motions, and vote results. For an imminent session, check that `game.congress` is available before comparing the expected session with next turn. For a new motion, select from `game.congress.newProposals` entries with a recorded proposer. For a result, require both the resolution and proposer names on the public `ResolutionResult` event. The trigger checks the proposer so every variant can name them.
+The [Congress rules](../../../../../vox-agents/newspaper/triggers/congress.json) and [templates](../../../../../vox-agents/newspaper/templates/congress.json) cover sessions, new motions, and vote results. Session previews use `game.congress`; reports on new motions use `game.congress.newProposals`. Vote reports use the public `ResolutionResult` event. When the receiver knew the targeted civilization at the time of a sanctions vote, the enactment or repeal headline names it. The report can still run when the target or proposer is unknown.
 
 ## Probe catalogue examples
 

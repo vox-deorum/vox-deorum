@@ -141,7 +141,7 @@
     "id": "congress-resolution-passed-account",
     "triggers": ["congress-resolution-passed"],
     "tags": ["international", "congress"],
-    "names": ["resolution", "proposer", "decision"],
+    "names": ["resolution", "proposer", "decision", "target"],
     "variants": [
       {
         "id": "congress-resolution-passed-hegemony",
@@ -156,8 +156,26 @@
         "body": ["The Congress chose {{decision}} to host its sessions. A clerk entered the name at the head of the roll, and the delegation's neighbors were quick to offer congratulations. Delegations can start making arrangements for the next meeting."]
       },
       {
+        "id": "congress-resolution-passed-sanction",
+        "when": "isEnact && target && proposer",
+        "headline": "Congress sanctions {{target}}",
+        "body": ["The World Congress voted to impose sanctions on {{target}}. The delegation from {{proposer}} brought the motion before the chamber."]
+      },
+      {
+        "id": "congress-resolution-passed-sanction-brief",
+        "when": "isEnact && target && !proposer",
+        "headline": "Congress sanctions {{target}}",
+        "body": ["The World Congress voted to impose sanctions on {{target}}. The restrictions now apply to its members' dealings with {{target}}."]
+      },
+      {
+        "id": "congress-resolution-passed-sanction-repealed",
+        "when": "!isEnact && target",
+        "headline": "Congress lifts sanctions on {{target}}",
+        "body": ["The World Congress voted to lift its sanctions on {{target}}. The restrictions imposed by that resolution are no longer in force."]
+      },
+      {
         "id": "congress-resolution-passed-report",
-        "when": "isEnact && !decision",
+        "when": "isEnact && !decision && !target",
         "headline": "Congress approves the motion on {{resolution}}",
         "body": [
           "The Congress passed the motion on {{resolution}}. Delegates checked the final tally as the chair announced the result. Tomorrow, copies of the decision will go out to every capital."
@@ -172,7 +190,7 @@
         "voice": "gazette",
         "stance": "national",
         "genre": "report",
-        "when": "isEnact && !decision && proposer",
+        "when": "isEnact && !decision && !target && proposer",
         "headline": "The Congress enacts {{resolution}}",
         "body": [
           "The Congress has enacted {{resolution}} on a proposal from {{proposer}}, giving the measure force across its member realms. A clerk read the final wording to the chamber as delegates compared it with the copies before them. Its effects will now be felt well beyond the hall."
@@ -187,7 +205,7 @@
         "voice": "press",
         "stance": "traditional",
         "genre": "report",
-        "when": "!isEnact",
+        "when": "!isEnact && !target",
         "headline": "The old order on {{resolution}} falls",
         "body": [
           "The Congress struck {{resolution}} from its books. In the record rooms, clerks pulled the measure from its place and filed the repeal beside it."
@@ -202,7 +220,7 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "when": "ours && !decision",
+        "when": "ours && !decision && !target",
         "headline": "Hear it! Our motion on {{resolution}} has passed",
         "body": [
           "Hear it, {{terms.civic.people}} of {{proposer}}! Our motion on {{resolution}} has passed in the Congress. Our voices carried in that chamber, and they shall carry farther still!"

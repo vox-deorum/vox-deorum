@@ -8,6 +8,7 @@ import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.
 import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
+import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { context, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
 
 const ruleIds = [
@@ -107,15 +108,19 @@ function warEvidence(
   });
 }
 
-/** Run the stock definitions for the new rules and return the trigger audit. */
-async function check(evidence: NewspaperEvidence, catalogue = config): Promise<TriggerRuleAudit[]> {
+/** Evaluate a fixture with the selected stock rules. */
+async function runCheck(evidence: NewspaperEvidence, catalogue: EditorialConfig) {
   const facts = buildNewspaperFacts(evidence, { playerIdentities },
     { ideologies: catalogue.constants.types.ideologies });
-  const result = await runEditorialCheck({
+  return runEditorialCheck({
     campaignId: 'fixture', timelineId: 'politics-desk', receiver: { playerId: 0, label: 'France' },
     evidence, facts, config: catalogue, speedMultiplier: 1, state: createInitialPublicationState(), context,
   });
-  return result.decision.triggerAudit;
+}
+
+/** Read how the selected stock rules evaluated the fixture. */
+async function check(evidence: NewspaperEvidence, catalogue = config): Promise<TriggerRuleAudit[]> {
+  return (await runCheck(evidence, catalogue)).decision.triggerAudit;
 }
 
 /** Select one rule's audit record. */
@@ -537,6 +542,30 @@ describe('stock politics desk', () => {
       expect(subjectValue(firedSubjects(rule(known, 'congress-resolution-passed'))[0], 'decision')).toBe('Brazil');
       expect(subjectValue(firedSubjects(rule(hidden, 'congress-resolution-passed'))[0], 'decision')).toBeNull();
       expect(subjectValue(firedSubjects(rule(known, 'congress-resolution-passed'))[0], 'proposer')).toBeNull();
+    });
+
+    it.each([
+      { isEnact: true, targetKnown: true, proposer: 'France' },
+      { isEnact: true, targetKnown: true, proposer: undefined },
+      { isEnact: false, targetKnown: true, proposer: undefined },
+      { isEnact: true, targetKnown: false, proposer: undefined },
+    ])('should print the sanction result with target known=$targetKnown, enact=$isEnact, proposer=$proposer', async ({
+      isEnact, targetKnown, proposer,
+    }) => {
+      const sanction = eventRow('ResolutionResult', 911, 19, {
+        IsEnact: isEnact, Passed: true, ResolutionType: 'Sanction', Decision: 1,
+        ...(proposer ? { ProposerPlayerID: 0, ProposerName: proposer } : {}),
+      });
+      const edition = withEditionBriefs(fixture({
+        cutoff, previous,
+        players: [playerRow(0, cutoff), playerRow(1, targetKnown ? 19 : cutoff)],
+        events: [sanction],
+      }), config);
+      const result = await runCheck(edition.evidence, edition.config);
+      const report = result.state.issues[0]?.items.find(item => item.ruleIds?.includes('congress-resolution-passed'));
+      const item = result.status === 'published' ? result.issue.items.find(entry => entry.id === report?.id) : undefined;
+      expect(item?.headline).toContainEqual(expect.objectContaining({ text: targetKnown ? 'Brazil' : 'Sanction' }));
+      if (proposer) expect(item?.body.flat()).toContainEqual(expect.objectContaining({ text: proposer }));
     });
 
     it('should report sanctions and world resolutions against our identity', async () => {
