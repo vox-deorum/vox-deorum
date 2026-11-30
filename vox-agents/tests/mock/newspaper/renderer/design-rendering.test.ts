@@ -20,7 +20,7 @@ const builtInRenderings: Array<[string, DesignRendering]> = [
   ["bound-palm-leaves", { headlineTopicMark: true, storyGrouping: "leaves" }],
   ["knotted-cord-account", { headlineTopicMark: true, overlay: "cotton-cords" }],
   ["stargazers-almanack", { mastheadDate: "title", storyTurn: "date-box", storyOrder: "observed-turn" }],
-  ["courier-slips", { storyTurn: "docket" }],
+  ["courier-slips", { storyTurn: "docket", mastheadDate: "register" }],
   ["quayside-ledger", { mastheadDate: "register", titleOrnamentBefore: "Shipping List", storyTurn: "dateline" }],
   ["telegram-form", {
     storyTurn: "before-entry",

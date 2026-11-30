@@ -306,6 +306,16 @@ const sharedNewspaperAssets = {
     licensePath: "assets/licenses/charm-OFL.txt",
     attribution: "Charm by The Charm Project Authors.",
   },
+  "font-estonia-400": {
+    id: "font-estonia-400",
+    kind: "font",
+    font: { family: "Estonia", weight: 400, style: "normal", fallback: "Georgia, serif" },
+    path: "assets/fonts/estonia-regular.woff2",
+    mediaType: "font/woff2",
+    license: "OFL-1.1",
+    licensePath: "assets/licenses/estonia-OFL.txt",
+    attribution: "Estonia by the Estonia Project Authors.",
+  },
   "font-fondamento-400": {
     id: "font-fondamento-400",
     kind: "font",

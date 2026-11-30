@@ -1,0 +1,29 @@
+[
+  {
+    "id": "wax-dispatch-tablet",
+    "version": "1",
+    "label": "Wax Dispatch Tablet",
+    "title": "The Dispatch Tablets",
+    "when": "self.name === 'Rome' && ['Ancient', 'Classical'].includes(self.era?.replace(' Era', ''))",
+    "weight": { "base": 55 },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#412d20",
+        "inkColor": "#efe0bd",
+        "accentColor": "#f5e7c7",
+        "bodyFontAssetId": "font-alegreya-variable",
+        "headingFontAssetId": "font-cinzel-700",
+        "mastheadFontAssetId": "font-cinzel-700"
+      }
+    },
+    "rendering": { "mastheadDate": "register" },
+    "layouts": [
+      { "id": "public-notices", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "urgent-dispatch", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "tallies", "variant": "analysis", "weight": { "base": 3 } }
+    ],
+    "pageLabels": { "front": "Dispatches", "home": "Settlements", "economy": "Accounts", "abroad": "Abroad" }
+  }
+]

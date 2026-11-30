@@ -98,7 +98,7 @@ Open **Debug → Writing Desk** from a writable source checkout. Use a configure
 
 Generated candidates are saved to `telemetry/newspaper/newspaper-desk-drafts.json` and come back after a restart. Each variant keeps its newest 30. Settling or reopening a variant drops its candidates. Your edits to a row last only for the current visit.
 
-From the repository root, run `npm run newspaper:export-drafts` to review saved candidates as Markdown in `.tmp/newspaper-drafts/`. Each report matches a template source file, such as `espionage.md` for `espionage.json`, and lists templates in ID order. Pass a different output folder after `--`. The export reads the saved copy as is and leaves the JSON unchanged.
+From the repository root, run `npm run newspaper:export-drafts` to review saved candidates in `.tmp/newspaper-drafts/`. Each Markdown report matches a template source, such as `espionage.md` for `espionage.json`. Under each variant, a candidate starts with its headline and shows any subheadline as `Byline:`, any author credit as `Credit:`, and any warnings after the body. Pass a different output folder after `--`. The export leaves the saved JSON unchanged.
 
 The model field lists configured chat models; **More models…** adds a model from a saved provider connection for this visit. Choices default to 3 and cap at 30. **Edit style** corrects voice, stance, and genre and clears that variant's drafts for the old style; the article and its settled state stay. The writer sees each drafted template's settled variants and up to six from others with shared tags or style. Merge variants and `mode: llmOnly` templates are outside the desk.
 

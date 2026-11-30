@@ -1,7 +1,7 @@
 [
   {
     "id": "courier-slips",
-    "version": "1",
+    "version": "2",
     "label": "Courier Slips",
     "title": "The Palace Post",
     "civilizationTitles": {
@@ -29,15 +29,15 @@
       "schemaVersion": 1,
       "rendererFamily": "folio",
       "tokens": {
-        "paperColor": "#f7ecd3",
-        "inkColor": "#39291f",
-        "accentColor": "#814626",
-        "bodyFontAssetId": "font-cardo-400",
-        "headingFontAssetId": "font-cardo-700",
-        "mastheadFontAssetId": "font-cormorant-garamond-italic-600"
+        "paperColor": "#eee6d2",
+        "inkColor": "#1f160e",
+        "accentColor": "#4a3a29",
+        "bodyFontAssetId": "font-literata-400",
+        "headingFontAssetId": "font-charm-700",
+        "mastheadFontAssetId": "font-estonia-400"
       }
     },
-    "rendering": { "storyTurn": "docket" },
+    "rendering": { "storyTurn": "docket", "mastheadDate": "register" },
     "layouts": [
       { "id": "dispatches", "variant": "ordinary", "weight": { "base": 10 } },
       { "id": "urgent-letter", "variant": "breaking", "weight": { "base": 10 } },

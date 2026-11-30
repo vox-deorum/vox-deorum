@@ -54,7 +54,7 @@ Stock designs can add or rearrange reader markup with a `rendering` block. The r
 | `evidenceMarks: "dots"` | Plots comparable percentages on a shared scale in table order. An open ring marks a missing observation. The table carries the actual values and labels. | Caravan Manuscript |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
 | `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff unless the date is printed elsewhere; `returns` puts numbered section tabs and the cutoff in boxes beside the title. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly, Pink Market Sheet |
-| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Scented Court Letters, Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Embroidered Frieze, Caravan Manuscript, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack, Ottoman Official Gazette |
+| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Wax Dispatch Tablet, Scented Court Letters, Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Embroidered Frieze, Caravan Manuscript, Courier Slips, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack, Ottoman Official Gazette |
 | `titleOrnamentBefore` | Sets the words a masthead ornament should appear before. If the words are absent, the ornament goes below the title. | Quayside Ledger |
 | `sectionCatchword: true` | Prints a control at the foot of the page that opens the next section. | Coffeehouse Half-Sheet |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
@@ -79,6 +79,7 @@ A family supplies shared reader markup. The catalogue below identifies each stoc
 | Stock design | Family |
 | --- | --- |
 | [Forum Bronze](#forum-bronze) (`forum-bronze`) | `inscription` |
+| [Wax Dispatch Tablet](#wax-dispatch-tablet) (`wax-dispatch-tablet`) | `folio` |
 | [Cracked Oracle Shell](#cracked-oracle-shell) (`cracked-oracle-shell`) | `folio` |
 | [Cuneiform Tablet](#cuneiform-tablet) (`cuneiform-tablet`) | `folio` |
 | [Winged-Sun Papyrus](#winged-sun-papyrus) (`winged-sun-papyrus`) | `folio` |
@@ -180,6 +181,12 @@ Source: [the Met's Roman votive tablet](https://www.metmuseum.org/art/collection
 - A pale tinned writing plate with punched rules and a cord between rows.
 - Votes are flat plus and minus marks incised into the plate, with a darker mark for a selected vote, so the controls belong to the bronze.
 - Each news category has its own inlaid sign.
+
+### Wax Dispatch Tablet
+
+For Ancient and Classical Rome, give paired reports two recessed writing fields in an open wooden diptych. Fine, uneven growth lines run along each leaf and continue into the darker recess. The binding holes sit at the inner edges. A lead gets its own wide leaf; on a narrow screen the leaves stack in reading order. Set the incised masthead in [Cinzel](https://github.com/NDISCOVER/Cinzel), whose square capitals draw on Roman monumental inscriptions, and keep the reports in Alegreya.
+
+The [British Museum diptych](https://www.britishmuseum.org/collection/object/Y_EA29527) shows how the leaves join. London Museum's [fragment with wax](https://www.londonmuseum.org.uk/collections/v/object-754949/writing-tablet/) and [single leaf](https://www.londonmuseum.org.uk/collections/v/object-26583/writing-tablet/) show the depth of a recess and the placement of scratches and binding holes. The grain and wear are original artwork.
 
 ### Bound Palm Leaves
 
@@ -300,7 +307,9 @@ Vary the depth of losses around one continuous sheet, with darker wear around th
 
 ### Courier Slips
 
-Proposed: mount each report on a thin paper slip with its own edge, ink density, and observation turn. Tuck the left slips under the guard and let the right slips overlap it. Give the two leaves of the guard different tones, softly curved edges, and staggered ends so the seam follows the paper. Keep folds outside the writing and give the lead a wider slip. The Royal Asiatic Society's [Mughal Akhbarat volume](https://royalasiaticcollections.org/aurangzib_3-4_8-15_17_20-22/), PDF pages 7, 8, and 10, shows the joins and how sloped Shikastah hands and uneven strokes group the reports. Use Estonia for the rising masthead and Charm for headings and dockets. Vary the length, pressure, and ends of penned divisions, and leave some slip edges to do the work on their own. Keep later archive stamps out.
+Mount each report on a thin paper slip with its own cut edge and observation turn. The left slips tuck under the central guard, while the right slips overlap it. Different paper tones, curved edges, and staggered ends make the join visible. Keep the seam outside the writing, drop it when the reports stack, and give the lead a wide slip.
+
+The Royal Asiatic Society's [Mughal Akhbarat volume](https://royalasiaticcollections.org/aurangzib_3-4_8-15_17_20-22/), PDF pages 7, 8, and 10, shows the joins and how sloped Shikastah hands and uneven strokes group the reports. Use Estonia for the rising masthead, Charm for headings and dockets, and Literata for the reports. Vary the length, pressure, and ends of penned divisions. Leave some slip edges to do the work on their own, and leave out later archive stamps.
 
 ### Woodcut Tidings
 
@@ -591,10 +600,6 @@ This industrial financial sheet draws on the way trade papers put prices and mar
 
 - Set the nameplate in UnifrakturMaguntia over an original drawn swash, with two ruled ears. The left one holds the numbered contents; the right one prints the reporting cutoff and flags a special edition. Let the pale salmon stock supply the color and use dark rules and links.
 - Arrange ordinary reports in two pairs, using TeX Gyre Schola, centered capital headings, and fine rules. Run the breaking headline across the page between heavy rules. Set actual observations beside the analysis lead as a compact returns table with aligned figures, a shared percentage scale, and missing observations called out. Leave out ads, prices, and category marks.
-
-### Wax Dispatch Tablet
-
-Proposed: give the two columns separate recesses in one open wooden diptych. Let fine, uneven growth lines follow each leaf from the worn rim into the darker writing field. Use Marcellus capitals for the incised lettering and Alegreya for the copy. Keep the hinge and binding holes in the gutter. Give the lead its own wide leaf and stack the leaves in reading order on narrow screens. The [British Museum's diptych](https://www.britishmuseum.org/collection/object/Y_EA29527) shows how the leaves join. London Museum's [fragment with wax](https://www.londonmuseum.org.uk/collections/v/object-754949/writing-tablet/) and [single leaf](https://www.londonmuseum.org.uk/collections/v/object-26583/writing-tablet/) show the depth of the recess and the placement of scratches and binding holes.
 
 ### Ottoman Official Gazette
 

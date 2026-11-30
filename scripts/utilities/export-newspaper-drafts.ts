@@ -52,11 +52,11 @@ function groupByFile(variants: DraftVariant[], templateFiles: ReadonlyMap<string
   return groupsByFile;
 }
 
-/** Render one candidate with its headline, optional lines, paragraphs, model, and warnings. */
-function renderCandidate(candidate: DraftCandidate, position: number): string[] {
-  const lines = [`#### Candidate ${position}`, '', `Model: ${candidate.model}`, '', `**${candidate.headline}**`, ''];
-  if (candidate.subheadline) lines.push(`*${candidate.subheadline}*`, '');
-  if (candidate.byline) lines.push(`Byline: ${candidate.byline}`, '');
+/** Render one candidate as an article, followed by any draft warnings. */
+function renderCandidate(candidate: DraftCandidate): string[] {
+  const lines = [`#### ${candidate.headline}`, ''];
+  if (candidate.subheadline) lines.push(`Byline: *${candidate.subheadline}*`, '');
+  if (candidate.byline) lines.push(`Credit: ${candidate.byline}`, '');
   for (const paragraph of candidate.body) lines.push(paragraph, '');
   if (candidate.warnings.length) lines.push('Warnings:', ...candidate.warnings.map(warning => `- ${warning}`), '');
   return lines;
@@ -72,7 +72,7 @@ function renderFile(file: string, groups: DraftVariant[]): string {
       lines.push(`## ${group.templateId}`, '');
     }
     lines.push(`### ${group.variantId}`, '');
-    for (const [index, candidate] of group.candidates.entries()) lines.push(...renderCandidate(candidate, index + 1));
+    for (const candidate of group.candidates) lines.push(...renderCandidate(candidate));
   }
   return lines.join('\n');
 }
