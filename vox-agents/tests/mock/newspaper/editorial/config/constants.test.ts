@@ -122,17 +122,19 @@ describe('editorial constants and shortcuts', () => {
   });
 
   it('should scale named and literal spans in recorded turns while saving their Standard values', async () => {
-    await writeConstants({ spans: { recent: 7, short: 0.5 } });
+    await writeConstants({ spans: { recent: 7, short: 0.5 }, weights: { testWeight: -2.5 } });
     const config = await loadEditorialConfig(directory);
     const scaled = scaleEditorialConstants(config.constants, 0.67);
     expect(scaled).toMatchObject({ recent: 5, short: 1, long: 27, neighboring: config.constants.distances.neighboring });
     expect(scaled.settlers).toEqual(config.constants.types.settlers);
+    expect(scaled.testWeight).toBe(-2.5);
     expect(resolveEditorialSpan(7, config.constants, 0.67)).toBe(scaled.recent);
     expect(resolveEditorialSpan('recent', config.constants, 3)).toBe(21);
     expect(() => resolveEditorialSpan('neighboring', config.constants, 1)).toThrow(RangeError);
     const restored = await parseEditorialConfig(JSON.parse(JSON.stringify(config)));
     expect(restored).toEqual(config);
     expect(restored.constants.spans.recent).toBe(7);
+    expect(restored.constants.weights.testWeight).toBe(-2.5);
   });
 
   it('should reject invalid or ambiguous names and values after merging an overlay', async () => {
@@ -143,6 +145,7 @@ describe('editorial constants and shortcuts', () => {
       { sizes: { neighboring: 10 } },
       { tiers: { neighboring: 10 } },
       { tiers: { turn: 75 } },
+      { weights: { filler: 10 } },
       { spans: { recent: 0 } },
       { shares: { dominant: 1.1 } },
       { types: { workers: ['Worker', 2] } },

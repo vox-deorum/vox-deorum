@@ -161,6 +161,7 @@
     "variants": [
       {
         "id": "peace-capitulation-report",
+        "when": "count === 0",
         "headline": "Capitulation ends the war between {{initiator}} and {{target}}",
         "body": [
           "The war between {{initiator}} and {{target}} ended in capitulation on {{observedTurn}}. The envoys have finished their work; the soldiers can start for home."
@@ -171,6 +172,7 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "obituary",
+        "when": "count === 0",
         "headline": "Hostilities Between Nations Come to a Close",
         "body": [
           "The era of enmity between {{initiator}} and {{target}} has come to its close. Peace was established through capitulation on {{observedTurn}}, and the swords are returned to the forge."
@@ -181,6 +183,7 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
+        "when": "count === 0",
         "headline": "What Capitulation Will Cost",
         "body": [
           "The war between {{initiator}} and {{target}} ended in capitulation on {{observedTurn}}. One government had to give way. Its people will spend the coming years finding out how much of their old freedom the peace has left them."
@@ -191,10 +194,18 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "when": "role === 'initiator' || role === 'target'",
+        "when": "count === 0 && (role === 'initiator' || role === 'target')",
         "headline": "Peace at Last",
         "body": [
           "The war has ended in capitulation. It is our hope that the peace will let the {{terms.civic.people}} and their neighbors rebuild their lives in harmony."
+        ]
+      },
+      {
+        "id": "peace-capitulation-terms-report",
+        "when": "count > 0",
+        "headline": "Capitulation ends the war between {{initiator}} and {{target}}",
+        "body": [
+          "The war between {{initiator}} and {{target}} ended in capitulation on {{observedTurn}}. {{termsSentence}}"
         ]
       }
     ]
@@ -203,7 +214,7 @@
     "id": "peace-concessions-account",
     "triggers": ["peace-concessions"],
     "tags": ["politics", "military", "international"],
-    "names": ["initiator", "target"],
+    "names": ["initiator", "target", "conceder", "recipient"],
     "variants": [
       {
         "id": "peace-concessions-report",
@@ -243,6 +254,38 @@
         "headline": "{{initiator}} and {{target}} sign peace treaty",
         "body": [
           "The capital tonight. Peace returns between {{initiator}} and {{target}}. The agreement includes {{count|concession|concessions}}: {{concessions}}. Both sides call the treaty a step toward stability. Negotiations are now concluded."
+        ]
+      },
+      {
+        "id": "peace-concessions-they-paid-report",
+        "when": "angle === 'they-paid'",
+        "headline": "{{conceder}} pays for peace with {{terms.civilization}}",
+        "body": [
+          "{{conceder}} has agreed to give {{concessions}} to end the war with {{terms.civilization}}. Clerks in the capital have begun the accounts, and the first items are expected to change hands before the season is out. Envoys from both sides will stay on to see the terms carried out."
+        ]
+      },
+      {
+        "id": "peace-concessions-we-paid-report",
+        "when": "angle === 'we-paid'",
+        "headline": "{{terms.civilization}} pays for peace with {{recipient}}",
+        "body": [
+          "{{terms.civilization}} gives {{concessions}} to {{recipient}} to end the war. The {{terms.civic.government}} has accepted the terms, and the treasury has begun setting aside the first payments. The {{terms.civic.people}} will learn the full cost as the accounts are settled."
+        ]
+      },
+      {
+        "id": "peace-concessions-traded-report",
+        "when": "angle === 'traded'",
+        "headline": "Both sides pay for peace between {{initiator}} and {{target}}",
+        "body": [
+          "{{initiator}} gives {{initiatorGives}}. {{target}} gives {{targetGives}}. The exchange was set down in the peace, and envoys on both sides call the terms even. Clerks in two capitals now have the same list to settle."
+        ]
+      },
+      {
+        "id": "peace-concessions-conceded-report",
+        "when": "angle === 'conceded'",
+        "headline": "{{conceder}} cedes terms to {{recipient}} for peace",
+        "body": [
+          "{{conceder}} has agreed to give {{concessions}} to {{recipient}} under the treaty that ends their war. Every chancellery that trades with either power will read the terms closely. Other capitals may soon be asked to match that price for peace."
         ]
       }
     ]

@@ -74,8 +74,12 @@ In [`enemy-front-posture-offensive`](../../../../../vox-agents/newspaper/trigger
 
 | Pattern | What to borrow |
 | --- | --- |
-| [Completed agreements](../../../../../vox-agents/newspaper/triggers/agreements.json) | Use the receiver's recorded contributions and receipts. Commerce in both directions is a trade; in one direction it is a gift. Maps, technologies, embassies, and research agreements have their own angles. |
-| `comprehensive-agreement` | Combine distinct commitments such as a map and a technology. A payment for a map can stay part of the purchase. Use a single report when linked observations describe the same clause. A separate deal with the same partner can still qualify. |
+| [Agreement rules](../../../../../vox-agents/newspaper/triggers/agreements.json) | Deal rules share `partner`, `weGive`, `weGet`, `dealTerms`, `direction`, `angle`, `headlineTerms`, `extrasWeGive`, `extrasWeGet`, `bundled`, and `extraTerms`. The headline clauses set the kind and tier; the extras print as added terms. |
+| `defensive-pact-deal` | The angle follows the extras: `they-paid`, `we-paid`, `traded` or `even`. When the pact was already active on the prior turn, `renewed` selects a renewal report that still prints `extraTerms`. Friendship and open borders use the same value. |
+| `defensive-pact-signed`, `open-borders-granted`, `open-borders-received` | State rules for a pact or a border grant created outside a deal. Each defers to a deal story that covers the change, and the shared templates use `triggerMatch: "any"`. |
+| `accord-deal` | Several headline clause types of equal rank. `headlineTerms` names them, and `dealTerms` prints both sides' full terms. |
+| `resource-deal` | The trade templates choose copy based on `resourceKind`: `luxury`, `strategic` or `null` when a headline resource is unclassified. |
+| `gold-deal` | A deal with only money clauses has no extras. Its `angle` is `even`, `gave` or `received`. |
 | [Named great people](../../../../../vox-agents/newspaper/triggers/culture.json) | Unwitnessed news can name Hypatia and Persia. A story about her use or death needs a witnessed event. The death is based on a final removal without a same-turn use. A same-turn conversion, including a gift, supplies neither birth nor death. |
 
 See [event facts](facts.md#event) for the fields that supply this copy.

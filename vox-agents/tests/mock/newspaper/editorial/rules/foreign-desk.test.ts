@@ -4,6 +4,7 @@ import { createInitialPublicationState } from '../../../../../src/newspaper/cont
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
 import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
+import { classifyDeal } from '../../../../../src/newspaper/editorial/facts/deal.js';
 import { context, event, evidence, relationship, scores, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 
@@ -21,7 +22,8 @@ const playerIdentities = Object.fromEntries(Object.entries(context.playerNames!)
 ]));
 
 /** Run an ordinary publication check with the stock catalogue and dated contact evidence. */
-async function publish(input: NewspaperEvidence, cities: NewspaperSnapshot[] = [], earlierCities: NewspaperSnapshot[] = []) {
+async function publish(input: NewspaperEvidence, cities: NewspaperSnapshot[] = [], earlierCities: NewspaperSnapshot[] = [],
+  earlierPlayers: NewspaperSnapshot[] = [], teamOverrides: Record<number, number> = {}) {
   const current = new Map(input.diplomacy?.history.filter(row => row.source.turn === input.request.cutoffTurn)
     .map(row => [row.subjectID, row.source]));
   const projected: NewspaperEvidence = {
@@ -34,16 +36,20 @@ async function publish(input: NewspaperEvidence, cities: NewspaperSnapshot[] = [
           ...input.players.map(row => ({ ...row, source: { ...row.source, turn: 0, createdAt: 0 } })),
           ...(input.diplomacy?.history.filter(row => row.source.turn < input.request.cutoffTurn)
             .map(row => ({ subjectID: row.subjectID, source: row.source, values: {} })) ?? []),
+          ...earlierPlayers,
         ],
       },
       events: input.events, gaps: [],
     },
   };
   const { evidence, config } = withEditionBriefs(projected, await loadEditorialConfig());
+  const playerTeamIds = { ...context.playerTeamIds, ...teamOverrides };
+  const identities = Object.fromEntries(Object.entries(playerIdentities).map(([id, identity]) =>
+    [id, { ...identity, teamId: playerTeamIds[id] }]));
   return runEditorialCheck({
     campaignId: 'fixture', timelineId: 'foreign-desk', receiver: { playerId: 0, label: 'France' },
-    evidence, facts: buildNewspaperFacts(evidence, { playerIdentities }),
-    config, context, speedMultiplier: 1, state: createInitialPublicationState(),
+    evidence, facts: buildNewspaperFacts(evidence, { playerIdentities: identities }),
+    config, context: { ...context, playerTeamIds }, speedMultiplier: 1, state: createInitialPublicationState(),
   });
 }
 
@@ -65,6 +71,35 @@ function fired(result: Awaited<ReturnType<typeof publish>>, rule: string) {
     .filter(subject => subject.outcome === 'fired').map(subject => subject.subject);
 }
 
+/** Read the rating and template values for a subject that qualified for coverage. */
+function ruleStory(result: Awaited<ReturnType<typeof publish>>, rule: string, subject: string) {
+  const match = result.decision.triggerAudit.find(entry => entry.rule === rule)?.subjects
+    .find(entry => entry.subject === subject);
+  expect(match?.outcome).toBe('fired');
+  const values = Object.fromEntries(match!.expressions.filter(({ field }) => field.startsWith('values.'))
+    .map(({ field, value }) => [field.slice('values.'.length), value]));
+  return { ...match!, values };
+}
+
+/** Read the rule result for a completed deal. */
+function dealStory(result: Awaited<ReturnType<typeof publish>>, rule: string, id = 1) {
+  return ruleStory(result, rule, `event/${id}`);
+}
+
+/** Check which rules covered the same deal event. */
+function dealRules(result: Awaited<ReturnType<typeof publish>>, id = 1) {
+  return result.decision.triggerAudit.filter(entry => entry.subjects.some(subject =>
+    subject.subject === `event/${id}` && subject.outcome === 'fired'))
+    .map(entry => entry.rule);
+}
+
+/** Check a published story and which stock variant rendered it. */
+function expectVariant(result: Awaited<ReturnType<typeof publish>>, rule: string, variants: string | readonly string[], names: string[]) {
+  const story = expectStory(result, rule, names);
+  const allowed = typeof variants === 'string' ? [variants] : variants;
+  expect(allowed).toContain(result.decision.selectedVariants[story.id]);
+}
+
 type Term = readonly [type: string, label: string, data1?: number, data2?: number];
 
 /** Record the same directional terms and printable labels supplied by DealMade. */
@@ -84,6 +119,16 @@ const embassy: Term = ['AllowEmbassy', 'Embassy'];
 const borders: Term = ['OpenBorders', 'Open Borders'];
 const map: Term = ['Maps', 'World Map'];
 const technology: Term = ['Techs', 'Technology: Printing Press'];
+const pact: Term = ['DefensivePact', 'Defensive Pact'];
+const friendship: Term = ['DeclarationOfFriendship', 'Declaration of Friendship'];
+const gpt: Term = ['GoldPerTurn', '5 Gold per Turn'];
+const lumpSum: Term = ['Gold', '100 Gold'];
+const vassalage: Term = ['Vassalage', 'Vassalage'];
+const cityTransfer: Term = ['Cities', 'City of Salvador', 6, 0];
+const treaty: Term = ['PeaceTreaty', 'Peace Treaty'];
+const evenPactVariants = ['report', 'notice', 'editorial', 'gazette'].map(style => `defensive-pact-signed-${style}`);
+const borderGiveVariants = ['report', 'notice', 'analysis'].map(style => `open-borders-granted-${style}`);
+const borderGetVariants = ['report', 'anecdote'].map(style => `open-borders-received-${style}`);
 
 describe('stock foreign desk', () => {
   it('should give tribute more weight for proximity, our involvement, and ties to the city-state', async () => {
@@ -115,23 +160,74 @@ describe('stock foreign desk', () => {
   });
 
   describe('completed deals', () => {
-    it.each([
-      ['technology-deal', 'buy', [gold], [technology]],
-      ['technology-deal', 'sell', [technology], [gold]],
-      ['technology-deal', 'exchange', [technology], [['Techs', 'Technology: Banking']]],
-      ['map-deal', 'buy', [gold], [map]],
-      ['map-deal', 'sell', [map], [gold]],
-      ['map-deal', 'exchange', [map], [map]],
-    ] satisfies [string, string, Term[], Term[]][])('should publish the %s %s variant from our perspective', async (rule, direction, ours, theirs) => {
-      const result = await publish(evidence([deal(1, 1, 0, theirs, ours)], [snapshot(0, 8, [relationship(1)])]));
-      expect(fired(result, 'trade-deal')).toEqual([]);
-      expect(fired(result, 'comprehensive-agreement')).toEqual([]);
-      const story = expectStory(result, rule, ['Brazil']);
-      expect(result.decision.selectedVariants[story.id]).toBe(`${rule}-${direction}-report`);
+    it('should expose the partner relation from the turn before the deal', () => {
+      const before = snapshot(0, 8, [relationship(1, 'peace', { defensivePact: false })]);
+      const after = snapshot(0, 9, [relationship(1, 'peace', { defensivePact: true })]);
+      const input = evidence([deal(1, 0, 1, [pact], [pact])], [before, after]);
+      input.history = {
+        fromTurn: 5, baseline: { players: [], cities: [] },
+        snapshots: { players: [before, after].map(({ subjectID, source }) => ({ subjectID, source, values: {} })), cities: [] },
+        events: input.events, gaps: [],
+      };
+      const [record] = buildNewspaperFacts(input, { playerIdentities }).events;
+      expect(record.fields.dealRelationBefore).toMatchObject({
+        value: { pact: { value: false } }, sources: [before.source],
+      });
     });
 
-    it('should separate real trade, gifts, embassies with gold, and research agreements', async () => {
-      const pact: Term = ['ResearchAgreement', 'Research Agreement'];
+    it.each([false, true])('should match the pact variant to the prior pact state (%s)', async renewed => {
+      const result = await publish(evidence([deal(1, 0, 1, [pact], [pact, gpt])], [
+        snapshot(0, 8, [relationship(1, 'peace', { defensivePact: renewed })]),
+        snapshot(0, 9, [relationship(1, 'peace', { defensivePact: true })]),
+      ]));
+      expect(dealStory(result, 'defensive-pact-deal').values.renewed).toBe(renewed);
+      expectVariant(result, 'defensive-pact-deal', renewed ? 'defensive-pact-renewal-report' :
+        ['defensive-pact-signed-report', 'defensive-pact-deal-they-paid-report'], ['Brazil', gpt[1]]);
+    });
+
+    it.each([
+      ['give', [borders], [], true, false, 'open-borders-give-renewal-report'],
+      ['get', [], [borders], false, true, 'open-borders-get-renewal-report'],
+      ['exchange', [borders], [borders], true, true, 'open-borders-exchange-renewal-report'],
+      ['exchange', [borders], [borders], true, false, undefined],
+    ] satisfies [string, Term[], Term[], boolean, boolean, string | undefined][])(
+      'should check each granted direction when reporting open borders (%s, %j, %j, %s, %s)',
+      async (direction, ours, theirs, priorGrant, priorAccess, variant) => {
+        const result = await publish(evidence([deal(1, 0, 1, ours, theirs)], [
+          snapshot(0, 8, [relationship(1, 'peace', { openBordersTo: priorGrant })]),
+          snapshot(1, 8, [relationship(0, 'peace', { openBordersTo: priorAccess })]),
+        ]));
+        expect(dealStory(result, 'open-borders-deal').values).toMatchObject({ direction, renewed: !!variant });
+        expectVariant(result, 'open-borders-deal', variant ?? ['open-borders-exchange-report', 'open-borders-deal-even-report'], ['Brazil']);
+      });
+
+    it.each([
+      ['technology-deal', 'bought', [gold], [technology]],
+      ['technology-deal', 'sold', [technology], [gold]],
+      ['technology-deal', 'even', [technology], [['Techs', 'Technology: Banking']]],
+      ['map-deal', 'bought', [gold], [map]],
+      ['map-deal', 'sold', [map], [gold]],
+      ['map-deal', 'even', [map], [map]],
+    ] satisfies [string, string, Term[], Term[]][])('should publish the %s with the %s angle from our perspective', async (rule, angle, ours, theirs) => {
+      const result = await publish(evidence([deal(1, 1, 0, theirs, ours)], [snapshot(0, 8, [relationship(1)])]));
+      expect(dealRules(result)).toEqual([rule]);
+      expect(dealStory(result, rule).values).toMatchObject({ angle, weGive: ours[0][1], weGet: theirs[0][1] });
+      expectStory(result, rule, ['Brazil']);
+    });
+
+    // Either side can add money to a map deal, including the side providing the map.
+    it.each([
+      ['map-deal-gift-in-report', [], [map], []],
+      ['map-deal-gift-in-report', [], [map, gpt], [gpt[1]]],
+      ['map-deal-gift-out-report', [map, gpt], [], [gpt[1]]],
+      ['map-deal-buy-report', [gold], [map, gpt], [gold[1], gpt[1]]],
+    ] satisfies [string, Term[], Term[], string[]][])('should print %s with all applicable extras (%j for %j)', async (variant, ours, theirs, terms) => {
+      const result = await publish(evidence([deal(1, 0, 1, ours, theirs)], [snapshot(0, 8, [relationship(1)])]));
+      expectVariant(result, 'map-deal', variant, ['Brazil', ...terms]);
+    });
+
+    it('should separate resource trades, gifts of gold, embassies and research agreements', async () => {
+      const research: Term = ['ResearchAgreement', 'Research Agreement'];
       const incomplete = deal(7, 0, 1, [silk], [gold]);
       delete incomplete.values.TradedItems;
       const malformed = deal(8, 0, 1, [silk], [gold]);
@@ -139,31 +235,28 @@ describe('stock foreign desk', () => {
       const result = await publish(evidence([
         deal(1, 0, 1, [silk], [gold]), deal(2, 0, 1, [], [gold]),
         deal(3, 0, 1, [embassy], [embassy, gold]), deal(4, 0, 1, [embassy], []),
-        deal(5, 0, 1, [pact], [pact]), deal(6, 0, 1, [['PeaceTreaty', 'Peace Treaty']], [gold]),
+        deal(5, 0, 1, [research], [research]), deal(6, 0, 1, [['PeaceTreaty', 'Peace Treaty']], [gold]),
         incomplete, malformed,
       ], [snapshot(0, 8, [relationship(1), relationship(2)])]));
-      expect(fired(result, 'trade-deal')).toEqual(['event/1']);
-      expect(fired(result, 'trade-gift')).toEqual(['event/2']);
+      expect(fired(result, 'resource-deal')).toEqual(['event/1']);
+      expect(fired(result, 'gold-deal')).toEqual(['event/2']);
       expect(fired(result, 'embassy-agreement')).toEqual(['event/3', 'event/4']);
       expect(fired(result, 'research-agreement')).toEqual(['event/5']);
-      expect(fired(result, 'comprehensive-agreement')).toEqual([]);
+      for (const id of [6, 7, 8]) expect(dealRules(result, id)).toEqual([]);
       expectStory(result, 'embassy-agreement', ['Brazil']);
     });
 
-    it('should cover the package and its matching border grant while retaining an independent deal and reverse grant', async () => {
+    it('should cover the accord and its matching border grant while retaining an independent reverse grant', async () => {
       const combined = deal(1, 0, 1, [embassy, borders], [silk], 10);
-      const reverseGrant = deal(3, 1, 0, [borders], []);
       const observedRelation = [0, 1].flatMap(player => [
         snapshot(player, 5, [relationship(1 - player, 'peace', { openBordersTo: false })]),
         snapshot(player, 10, [relationship(1 - player, 'peace', { openBordersTo: true })]),
       ]);
-      const result = await publish(evidence([combined, deal(2, 0, 1, [silk], [gold]), reverseGrant], observedRelation));
-      expect(fired(result, 'comprehensive-agreement')).toEqual(['event/1']);
-      expect(fired(result, 'trade-deal')).toEqual(['event/2']);
-      expect(fired(result, 'embassy-agreement')).toEqual([]);
+      const result = await publish(evidence([combined], observedRelation));
+      expect(dealRules(result)).toEqual(['accord-deal']);
       expect(fired(result, 'open-borders-granted')).toEqual([]);
       expect(fired(result, 'open-borders-received')).toEqual(['player/1']);
-      expectStory(result, 'comprehensive-agreement', ['Brazil', 'Embassy', 'Open Borders', 'Silk']);
+      expectStory(result, 'accord-deal', ['Brazil', 'Embassy', 'Open Borders', 'Silk']);
     });
 
     it('should replace the gain of a traded technology but keep independent research on the same turn', async () => {
@@ -172,47 +265,220 @@ describe('stock foreign desk', () => {
         event('TeamTechResearched', 2, 9, 0, 0, { TeamID: 100, Tech: 'Banking', ChangeAmount: 1 }),
         deal(3, 0, 1, [map], [technology]),
       ], [snapshot(0, 8, [relationship(1)])]));
-      expect(fired(result, 'comprehensive-agreement')).toEqual(['event/3']);
-      expect(fired(result, 'map-deal')).toEqual([]);
-      expect(fired(result, 'technology-deal')).toEqual([]);
+      expect(dealRules(result, 3)).toEqual(['accord-deal']);
       expect(fired(result, 'our-team-gains-technology')).toEqual(['event/2']);
-      expectStory(result, 'comprehensive-agreement', ['Brazil', 'World Map', 'Printing Press']);
+      expectStory(result, 'accord-deal', ['Brazil', 'World Map', 'Printing Press']);
     });
 
-    it('should distinguish a city transferred in a package from a separate conquest', async () => {
+    it('should distinguish a city transferred in a bundled deal from a separate conquest', async () => {
       const transferred = city(20, 10, 0, 'Salvador', 6);
       const captured = city(21, 10, 0, 'Delhi', 8);
       const result = await publish(evidence([
         event('CityCaptureComplete', 1, 9, 1, 0, { OldOwnerID: 1, NewOwnerID: 0, IsConquest: false, CityX: 6, CityY: 0 }),
         event('CityCaptureComplete', 2, 9, 2, 0, { OldOwnerID: 2, NewOwnerID: 0, IsConquest: true, CityX: 8, CityY: 0 }),
-        deal(3, 0, 1, [embassy], [['Cities', 'City of Salvador', 6, 0]]),
+        deal(3, 0, 1, [embassy], [cityTransfer]),
       ], [snapshot(0, 8, [relationship(1), relationship(2)])]), [transferred, captured]);
-      expect(fired(result, 'comprehensive-agreement')).toEqual(['event/3']);
+      expect(dealRules(result, 3)).toEqual(['city-deal']);
       expect(fired(result, 'city-capture-involving-us')).toEqual(['event/2']);
-      expectStory(result, 'comprehensive-agreement', ['Brazil', 'Salvador']);
+      expect(dealStory(result, 'city-deal', 3).values).toMatchObject({ bundled: true, headlineTerms: cityTransfer[1] });
+      expectStory(result, 'city-deal', ['Brazil', 'Salvador']);
     });
 
-    it('should let a package cover its pact while reporting a standalone friendship', async () => {
-      const pact: Term = ['DefensivePact', 'Defensive Pact'];
-      const friendship: Term = ['DeclarationOfFriendship', 'Declaration of Friendship'];
-      const result = await publish(evidence([
-        deal(1, 0, 1, [embassy, pact], [pact]), deal(2, 0, 1, [friendship], [friendship]),
-      ], [
+    it.each([
+      ['they-paid', [], [gpt], 'them'],
+      ['we-paid', [lumpSum], [], 'us'],
+      ['traded', [lumpSum], [gpt], 'both'],
+      ['even', [], [], 'none'],
+    ] satisfies [string, Term[], Term[], string][])('should headline a defensive pact with the %s angle', async (angle, ours, theirs, paidBy) => {
+      const report = deal(1, 1, 0, [pact, ...theirs], [pact, ...ours]);
+      const result = await publish(evidence([report], [
+        snapshot(0, 5, [relationship(1, 'peace', { defensivePact: false })]),
+        snapshot(0, 10, [relationship(1, 'peace', { defensivePact: true })]),
+      ]));
+      expect(dealRules(result)).toEqual(['defensive-pact-deal']);
+      expect(fired(result, 'defensive-pact-signed')).toEqual([]);
+      expect(dealStory(result, 'defensive-pact-deal')).toMatchObject({ tier: 'notable', values: { angle } });
+      expect(classifyDeal(report, 0)).toMatchObject({
+        headline: ['DefensivePact'], headlineTerms: 'Defensive Pact', direction: 'exchange', paidBy,
+        extrasWeGive: ours[0]?.[1] ?? null, extrasWeGet: theirs[0]?.[1] ?? null, bundled: false,
+      });
+      expectStory(result, 'defensive-pact-deal', ['Brazil', ...ours.map(([, label]) => label), ...theirs.map(([, label]) => label)]);
+    });
+
+    it('should keep open borders and an embassy in the extras of a defensive pact', async () => {
+      const result = await publish(evidence([deal(1, 0, 1, [pact, borders], [pact, embassy])],
+        [snapshot(0, 8, [relationship(1)])]));
+      expect(dealRules(result)).toEqual(['defensive-pact-deal']);
+      const { values } = dealStory(result, 'defensive-pact-deal');
+      expect(values).toMatchObject({
+        headlineTerms: 'Defensive Pact', angle: 'traded', bundled: true, extrasWeGive: 'Open Borders', extrasWeGet: 'Embassy',
+      });
+      for (const term of ['Brazil', 'Open Borders', 'Embassy']) expect(values.extraTerms).toContain(term);
+      expectStory(result, 'defensive-pact-deal', ['Brazil']);
+    });
+
+    it('should headline equally important pact and friendship clauses together', async () => {
+      const result = await publish(evidence([deal(1, 0, 1, [pact, friendship], [pact, friendship])],
+        [snapshot(0, 8, [relationship(1)])]));
+      expect(dealRules(result)).toEqual(['accord-deal']);
+      expect(dealStory(result, 'accord-deal')).toMatchObject({ tier: 'notable', values: {
+        headlineTerms: 'Defensive Pact and Declaration of Friendship', bundled: false,
+      } });
+      expectStory(result, 'accord-deal', ['Brazil']);
+    });
+
+    it('should headline a defensive pact and keep strategic resources in its extras', () => {
+      const report = deal(1, 0, 1, [pact], [pact, ['Resources', '3 Iron']]);
+      expect(classifyDeal(report, 0, { Iron: '2 / 4' })).toMatchObject({
+        kind: 'defensive-pact-deal', importance: 'notable', headline: ['DefensivePact'],
+        extrasWeGive: null, extrasWeGet: '3 Iron', bundled: true,
+      });
+    });
+
+    it.each([
+      ['sold', 'give', [borders], [gold]],
+      ['bought', 'get', [gold], [borders]],
+      ['gave', 'give', [borders], []],
+      ['received', 'get', [], [borders]],
+      ['even', 'exchange', [borders], [borders]],
+      ['they-paid', 'exchange', [borders], [borders, gold]],
+      ['we-paid', 'exchange', [borders, gold], [borders]],
+      ['traded', 'exchange', [borders, gold], [borders, gpt]],
+    ] satisfies [string, string, Term[], Term[]][])('should report a routine open borders deal as %s', async (angle, direction, ours, theirs) => {
+      const result = await publish(evidence([deal(1, 0, 1, ours, theirs)], [snapshot(0, 8, [relationship(1)])]));
+      expect(dealRules(result)).toEqual(['open-borders-deal']);
+      expect(dealStory(result, 'open-borders-deal')).toMatchObject({ tier: 'routine', values: {
+        angle, direction, headlineTerms: 'Open Borders', capital: null,
+      } });
+      if (angle === 'sold' || angle === 'bought') {
+        expectVariant(result, 'open-borders-deal', `open-borders-deal-${angle}-report`, ['Brazil', gold[1]]);
+      } else {
+        const payments = [...ours, ...theirs].filter(([type]) => type === 'Gold' || type === 'GoldPerTurn').map(([, label]) => label);
+        expectStory(result, 'open-borders-deal', ['Brazil', ...payments]);
+      }
+    });
+
+    it.each([
+      ['bought', 'get', [lumpSum], [cityTransfer]],
+      ['gave', 'give', [cityTransfer], []],
+    ] satisfies [string, string, Term[], Term[]][])('should report a major city transfer as %s', async (angle, direction, ours, theirs) => {
+      const result = await publish(evidence([deal(1, 0, 1, ours, theirs)], [snapshot(0, 8, [relationship(1)])]));
+      expect(dealRules(result)).toEqual(['city-deal']);
+      expect(dealStory(result, 'city-deal')).toMatchObject({ tier: 'major', values: {
+        angle, direction, headlineTerms: cityTransfer[1],
+      } });
+      expectStory(result, 'city-deal', ['Brazil', 'Salvador']);
+    });
+
+    it.each([true, false])('should report vassalage with urgency when we become the vassal (%s)', async weBecomeVassal => {
+      const report = weBecomeVassal ? deal(1, 0, 1, [vassalage], []) : deal(1, 0, 1, [], [vassalage]);
+      const result = await publish(evidence([report], [
+        snapshot(0, 5, [relationship(1, 'peace', { openBordersTo: false })]),
+        snapshot(1, 5, [relationship(0, 'peace', { openBordersTo: false })]),
+        snapshot(0, 10, [relationship(1, 'peace', weBecomeVassal
+          ? { master: 'voluntary', openBordersTo: true } : { vassal: 'voluntary', openBordersTo: false })]),
+        snapshot(1, 10, [relationship(0, 'peace', { openBordersTo: !weBecomeVassal })]),
+      ]));
+      expect(dealRules(result)).toEqual(['vassalage-deal']);
+      for (const rule of ['becomes-vassal', 'gains-vassal', 'open-borders-granted', 'open-borders-received'])
+        expect(fired(result, rule)).toEqual([]);
+      expect(dealStory(result, 'vassalage-deal')).toMatchObject({
+        tier: weBecomeVassal ? 'crisis' : 'major', urgent: weBecomeVassal,
+        values: { direction: weBecomeVassal ? 'give' : 'get', headlineTerms: 'Vassalage' },
+      });
+      expectStory(result, 'vassalage-deal', ['Brazil']);
+    });
+
+    it.each([
+      ['give', 0, 1, 'vassal-release-deal-give-report'],
+      ['get', 1, 0, 'vassal-release-deal-get-notice'],
+    ] as const)('should select the vassal release variant for direction %s', async (direction, master, requester, variant) => {
+      const release: Term = ['VassalageRevoke', 'Release Vassals'];
+      const result = await publish(evidence([deal(1, requester, master, [gold], [release])], [
+        snapshot(requester, 8, [relationship(master), relationship(2)]),
+        snapshot(master, 8, [relationship(requester), relationship(2, 'peace', { vassal: 'voluntary' })]),
+        snapshot(2, 8, [relationship(master, 'peace', { master: 'voluntary' })]),
+        snapshot(master, 10, [relationship(requester), relationship(2)]),
+        snapshot(2, 10, [relationship(master)]),
+      ]));
+      expect(dealRules(result)).toEqual(['vassal-release-deal']);
+      expect(dealStory(result, 'vassal-release-deal').values).toMatchObject({ direction });
+      expectVariant(result, 'vassal-release-deal', variant, []);
+    });
+
+    it('should publish a lump sum in exchange for gold per turn as a gold deal', async () => {
+      const report = deal(1, 0, 1, [lumpSum], [gpt]);
+      const result = await publish(evidence([report], [snapshot(0, 8, [relationship(1)])]));
+      expect(dealRules(result)).toEqual(['gold-deal']);
+      expect(dealStory(result, 'gold-deal')).toMatchObject({ tier: 'notable', values: {
+        direction: 'exchange', angle: 'even', headlineTerms: '100 Gold and 5 Gold per Turn', bundled: false, resourceKind: null,
+      } });
+      expectStory(result, 'gold-deal', ['Brazil', lumpSum[1], gpt[1]]);
+    });
+
+    it.each([
+      ['3 Iron', 'strategic', 'notable'],
+      ['2 Silk', 'luxury', 'routine'],
+      ['1 Jade', null, 'routine'],
+    ] as const)('should classify %s from the receiver summary at the deal turn', async (label, resourceKind, tier) => {
+      const input = evidence([deal(1, 1, 0, [['Resources', label]], [gold])], [snapshot(0, 7, [relationship(1)])]);
+      input.players.find(row => row.subjectID === 0)!.values.Resources = { Iron: 2, Silk: '1 / 2', Jade: 1 };
+      const source = snapshot(0, 9, []).source;
+      const result = await publish(input, [], [], [{ subjectID: 0, source, values: { Resources: { Iron: '2 / 4', Silk: 3 } } }]);
+      expect(dealRules(result)).toEqual(['resource-deal']);
+      const match = dealStory(result, 'resource-deal');
+      expect(match).toMatchObject({ tier, values: { resourceKind, angle: 'bought', headlineTerms: label } });
+      expect(match.expressions.find(expression => expression.field === 'values.resourceKind')?.sources).toContainEqual(source);
+      expectStory(result, 'resource-deal', ['Brazil', label, gold[1]]);
+    });
+
+    it.each([true, false])('should cover new friendship in its deal when there is one (%s)', async hasDeal => {
+      const result = await publish(evidence(hasDeal ? [deal(1, 0, 1, [friendship], [friendship])] : [], [
+        snapshot(0, 5, [relationship(1, 'peace', { friendship: false })]),
+        snapshot(0, 10, [relationship(1, 'peace', { friendship: true })]),
+      ]));
+      expect(fired(result, 'friendship-begins')).toEqual(hasDeal ? [] : ['pair/0/1']);
+      if (hasDeal) {
+        expect(dealRules(result)).toEqual(['friendship-deal']);
+        expect(dealStory(result, 'friendship-deal').values).toMatchObject({ headlineTerms: friendship[1], direction: 'exchange' });
+        expectStory(result, 'friendship-deal', ['Brazil']);
+      } else expectStory(result, 'friendship-begins', ['Brazil']);
+    });
+
+    it('should keep reporting a pact created without a recorded deal', async () => {
+      const result = await publish(evidence([], [
         snapshot(0, 5, [relationship(1, 'peace', { friendship: false, defensivePact: false })]),
         snapshot(0, 10, [relationship(1, 'peace', { friendship: true, defensivePact: true })]),
       ]));
-      expect(fired(result, 'comprehensive-agreement')).toEqual(['event/1']);
-      expect(fired(result, 'defensive-pact-signed')).toEqual([]);
-      expect(fired(result, 'friendship-begins')).toEqual(['pair/0/1']);
+      expect(fired(result, 'defensive-pact-signed')).toEqual(['pair/0/1']);
+      expect(fired(result, 'friendship-begins')).toEqual([]);
+      expectVariant(result, 'defensive-pact-signed', evenPactVariants, ['Brazil']);
     });
 
-    it('should leave standalone third-party coverage intact when another deal includes a war clause', async () => {
-      const war: Term = ['ThirdPartyWar', 'Declare War on India', 102];
+    it('should report a foreign war deal and handle our war clause in the vassalage story', async () => {
+      const war: Term = ['ThirdPartyWar', 'Declare War on Iroquois', 103];
       const result = await publish(evidence([
-        deal(1, 0, 1, [gold], [war]), deal(2, 0, 1, [borders], [war]),
-      ], [snapshot(0, 8, [relationship(1), relationship(2)])]));
-      expect(fired(result, 'third-party-war-deal')).toEqual(['event/1']);
-      expect(fired(result, 'comprehensive-agreement')).toEqual(['event/2']);
+        deal(1, 1, 2, [gold], [war]), deal(2, 0, 1, [vassalage], [war]),
+      ], [snapshot(0, 8, [relationship(1), relationship(2), relationship(3)])]));
+      expect(dealRules(result)).toEqual(['third-party-war-deal']);
+      expect(dealRules(result, 2)).toEqual(['vassalage-deal']);
+      expectStory(result, 'third-party-war-deal', ['India', 'Brazil', 'Iroquois']);
+      expect(dealStory(result, 'vassalage-deal', 2).values).toMatchObject({ headlineTerms: vassalage[1], extrasWeGet: war[1] });
+      expectStory(result, 'vassalage-deal', ['Brazil']);
+    });
+
+    it.each([
+      ['third-party-war-deal', 'ThirdPartyWar', 'Declare War on India'],
+      ['third-party-peace-deal', 'ThirdPartyPeace', 'Make Peace with India'],
+    ] as const)('should print open borders as part of our %s', async (rule, type, label) => {
+      const report = deal(1, 0, 1, [borders], [[type, label, 102]]);
+      const result = await publish(evidence([report], [
+        snapshot(0, 8, [relationship(1, 'peace', { openBordersTo: false }), relationship(2)]),
+        snapshot(0, 10, [relationship(1, 'peace', { openBordersTo: true }), relationship(2)]),
+      ]));
+      expect(dealRules(result)).toEqual([rule]);
+      expect(fired(result, 'open-borders-granted')).toEqual([]);
+      expectVariant(result, rule, `${rule}-report`, ['Brazil', 'India', borders[1]]);
     });
 
     it.each([
@@ -233,9 +499,9 @@ describe('stock foreign desk', () => {
     });
 
     it('should keep each city-state with the signer that agreed to peace with it', async () => {
-      const treaty: Term = ['PeaceTreaty', 'Peace Treaty'];
+      /** Record a standalone peace pledge to a city-state. */
       const peace = (team: number): Term => ['ThirdPartyPeace', 'Peace', team];
-      const report = deal(1, 0, 1, [treaty, peace(110), peace(111)], [treaty, peace(112)]);
+      const report = deal(1, 0, 1, [peace(110), peace(111)], [peace(112)]);
       const result = await publish(evidence([report], [snapshot(0, 8, [1, 10, 11, 12].map(id => relationship(id)))]));
       const story = expectStory(result, 'third-party-peace-deal', ['Geneva', 'Sidon', 'Riga']);
       const lines = story.body.map(line => line.filter(node => 'text' in node).map(node => node.text).join(''));
@@ -247,6 +513,127 @@ describe('stock foreign desk', () => {
       const result = await publish(evidence([deal(1, 0, 1, [], [['ThirdPartyWar', 'Declare War on Unknown', 2]])],
         [snapshot(0, 8, [relationship(1), relationship(2)])]));
       expect(fired(result, 'third-party-war-deal')).toEqual([]);
+    });
+  });
+
+  describe('peace concessions', () => {
+    const ownWar = snapshot(0, 8, [relationship(1, 'war')]);
+    const subject = 'incident/peace/9/1';
+
+    // Peace and conquest can transfer different cities between the same players on one turn.
+    it('should report a ceded city in the settlement and a separate conquest as a capture', async () => {
+      const terms = [cityTransfer[1], '200 Gold'];
+      const report = deal(4, 1, 0, [treaty, cityTransfer, ['Gold', terms[1]]], [treaty]);
+      const capture = { OldOwnerID: 1, NewOwnerID: 0, IsConquest: true, IsCapital: false, CityY: 0 };
+      const result = await publish(evidence([
+        event('CityCaptureComplete', 1, 9, 1, 0, { ...capture, CityX: 8 }),
+        event('MakePeace', 2, 9, 0, 1),
+        event('CityCaptureComplete', 3, 9, 1, 0, { ...capture, CityX: 6 }),
+        report,
+      ], [ownWar]), [city(20, 10, 0, 'Salvador', 6), city(21, 10, 0, 'Recife', 8)]);
+      expect(fired(result, 'city-capture-involving-us')).toEqual(['event/1']);
+      expectStory(result, 'city-capture-involving-us', ['Recife']);
+      expect(ruleStory(result, 'peace-concessions', 'incident/peace/9/2').values).toMatchObject({
+        role: 'initiator', angle: 'they-paid',
+        concessions: terms.join(', '), count: 2, initiatorGives: null, targetGives: terms.join(', '),
+        conceder: 'Brazil', recipient: 'France',
+      });
+      expectStory(result, 'peace-concessions', terms);
+    });
+
+    // The fixture represents a foreign settlement whose terms the receiver can see.
+    it('should leave a visible foreign city concession to the peace story', async () => {
+      const contacts = [snapshot(0, 8, [relationship(1), relationship(2)]), snapshot(1, 8, [relationship(2, 'war')])];
+      const report = deal(3, 1, 2, [treaty, cityTransfer], [treaty]);
+      const capture = event('CityCaptureComplete', 2, 9, 1, 2, {
+        OldOwnerID: 1, NewOwnerID: 2, IsCapital: false, IsConquest: true, CityX: 6, CityY: 0,
+      });
+      const result = await publish(evidence([event('MakePeace', 1, 9, 1, 2), capture, report], contacts),
+        [home, city(20, 10, 2, 'Salvador', 6)]);
+      expect(fired(result, 'nearby-city-captured')).toEqual([]);
+      expectStory(result, 'peace-concessions', [cityTransfer[1]]);
+    });
+
+    it('should report a city ceded to a team with two members', async () => {
+      const contacts = [
+        snapshot(0, 8, [relationship(1), relationship(2), relationship(3, 'peace', { targetTeamID: 102 })]),
+        snapshot(1, 8, [relationship(2, 'war')]),
+      ];
+      const report = deal(3, 1, 2, [treaty, cityTransfer], [treaty]);
+      const capture = event('CityCaptureComplete', 2, 9, 1, 2, {
+        OldOwnerID: 1, NewOwnerID: 2, IsCapital: false, IsConquest: true, CityX: 6, CityY: 0,
+      });
+      const result = await publish(evidence([event('MakePeace', 1, 9, 1, 2), capture, report], contacts),
+        [home, city(20, 10, 2, 'Salvador', 6)], [], [], { 3: 102 });
+      expect(fired(result, 'peace-concessions')).toEqual([]);
+      expect(fired(result, 'nearby-city-captured')).toEqual(['event/2']);
+      expectStory(result, 'nearby-city-captured', ['Salvador']);
+    });
+
+    it('should report that we paid when we accepted peace and gave gold', async () => {
+      const report = deal(2, 0, 1, [treaty, gold], [treaty]);
+      const result = await publish(evidence([event('MakePeace', 1, 9, 1, 0), report], [ownWar]));
+      expect(ruleStory(result, 'peace-concessions', subject).values).toMatchObject({
+        role: 'target', angle: 'we-paid', concessions: gold[1], initiatorGives: null, targetGives: gold[1],
+        conceder: 'France', recipient: 'Brazil',
+      });
+    });
+
+    it('should report terms from both sides as traded', async () => {
+      const report = deal(2, 1, 0, [treaty, technology], [treaty, borders]);
+      const result = await publish(evidence([event('MakePeace', 1, 9, 0, 1), report], [ownWar]));
+      expect(ruleStory(result, 'peace-concessions', subject).values).toMatchObject({
+        angle: 'traded', concessions: `${technology[1]}, ${borders[1]}`,
+        initiatorGives: borders[1], targetGives: technology[1], conceder: null, recipient: null,
+      });
+    });
+
+    it('should attribute a foreign concession only when the deal terms are visible', async () => {
+      const peace = event('MakePeace', 1, 9, 1, 2);
+      const report = deal(2, 2, 1, [treaty, map], [treaty]);
+      const contacts = [snapshot(0, 8, [relationship(1), relationship(2)]), snapshot(1, 8, [relationship(2, 'war')])];
+      const result = await publish(evidence([peace, report], contacts));
+      expect(ruleStory(result, 'peace-concessions', subject).values).toMatchObject({
+        role: 'none', angle: 'conceded', concessions: map[1], initiatorGives: null, targetGives: map[1],
+        conceder: 'India', recipient: 'Brazil',
+      });
+      const hidden = await publish(evidence([peace], contacts));
+      expect(fired(hidden, 'peace-concessions')).toEqual([]);
+    });
+
+    it('should report no concessions when white peace includes an allied city-state', async () => {
+      const report = deal(2, 0, 1, [treaty, ['ThirdPartyPeace', 'Make Peace with Geneva', 110]], [treaty]);
+      const result = await publish(evidence([event('MakePeace', 1, 9, 0, 1), report], [
+        snapshot(0, 8, [relationship(1, 'war'), relationship(10, 'war')]),
+        snapshot(10, 8, [relationship(0, 'war')], { majorAllyPlayerID: 1 }),
+      ]));
+      const settlement = result.decision.diplomacyInference?.find(entry => entry.incidentId === 'peace/9/1');
+      expect(settlement?.sources).toContainEqual(report.source);
+      expect(settlement?.concessions).toBeUndefined();
+      expect(fired(result, 'peace-concessions')).toEqual([]);
+      expect(fired(result, 'third-party-peace-deal')).toEqual([]);
+    });
+
+    it('should report vassalage as capitulation without counting it as a concession', async () => {
+      const report = deal(2, 0, 1, [treaty], [treaty, vassalage]);
+      const result = await publish(evidence([event('MakePeace', 1, 9, 0, 1), report], [
+        ownWar, snapshot(0, 9, [relationship(1, 'peace', { vassal: 'capitulated' })]),
+      ]));
+      expect(fired(result, 'peace-capitulation')).toEqual([subject]);
+      expect(fired(result, 'peace-concessions')).toEqual([]);
+    });
+
+    it.each([false, true])('should print the city in a capitulation with return payment (%s)', async wePayGold => {
+      const ours = wePayGold ? [gold] : [];
+      const report = deal(2, 0, 1, [treaty, ...ours], [treaty, vassalage, cityTransfer]);
+      const result = await publish(evidence([event('MakePeace', 1, 9, 0, 1), report], [
+        ownWar, snapshot(0, 9, [relationship(1, 'peace', { vassal: 'capitulated' })]),
+      ]));
+      expect(ruleStory(result, 'peace-capitulation', subject).values).toMatchObject({
+        initiatorGives: ours[0]?.[1] ?? null, targetGives: cityTransfer[1],
+      });
+      expectVariant(result, 'peace-capitulation', 'peace-capitulation-terms-report',
+        ['Brazil', 'France', cityTransfer[1], ...ours.map(([, label]) => label)]);
     });
   });
 
@@ -478,6 +865,8 @@ describe('stock foreign desk', () => {
     ]));
     expect(fired(result, 'open-borders-granted')).toEqual(['player/2']);
     expect(fired(result, 'open-borders-received')).toEqual(['player/1']);
+    expectVariant(result, 'open-borders-granted', borderGiveVariants, ['India']);
+    expectVariant(result, 'open-borders-received', borderGetVariants, ['Brazil']);
   });
 
   it('should give a declaration and its vassal response one account, separate from an unrelated war', async () => {

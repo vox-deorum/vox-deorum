@@ -324,7 +324,7 @@ function funnelFor(funnel: Map<string, TemplateFunnel>, id: string): TemplateFun
 }
 
 /**
- * Match every named trigger on the same subject and evaluate each choice with its evidence bindings.
+ * Match trigger alternatives separately, or require all named triggers on the same subject.
  * When `funnel` is given, count how far each template's matches got for coverage diagnostics.
  */
 export async function matchTemplates(
@@ -347,17 +347,20 @@ export async function matchTemplates(
   for (const template of config.templates) {
     if (template.mode === 'llmOnly') continue;
     const prepared = compiled.templates.get(template.id)!;
+    const triggerLists = template.triggerMatch === 'any' ? template.triggers.map(id => [id]) : [template.triggers];
     for (const rules of bySubject.values()) {
-      const match = supportingMatch(template.triggers, rules);
-      if (!match) {
-        if (funnel && template.triggers.some((id) => rules.has(id))) funnelFor(funnel, template.id).partial++;
-        continue;
+      for (const ids of triggerLists) {
+        const match = supportingMatch(ids, rules);
+        if (!match) {
+          if (funnel && ids.some((id) => rules.has(id))) funnelFor(funnel, template.id).partial++;
+          continue;
+        }
+        if (funnel) funnelFor(funnel, template.id).matched++;
+        const choice = templateFacts(match.parts, match.period, batch.facts, terms, config.civicTerms);
+        const variants = template.variants.filter((variant) => printable(variant, choice.placeholders));
+        if (variants.length || template.merge) plans.push({ template, prepared, ...match, choice, variants });
+        else if (funnel) funnelFor(funnel, template.id).unprintable++;
       }
-      if (funnel) funnelFor(funnel, template.id).matched++;
-      const choice = templateFacts(match.parts, match.period, batch.facts, terms, config.civicTerms);
-      const variants = template.variants.filter((variant) => printable(variant, choice.placeholders));
-      if (variants.length || template.merge) plans.push({ template, prepared, ...match, choice, variants });
-      else if (funnel) funnelFor(funnel, template.id).unprintable++;
     }
   }
   const templateWeights = await evaluateChoices(compiled.runner, batch, plans.map((plan) => ({

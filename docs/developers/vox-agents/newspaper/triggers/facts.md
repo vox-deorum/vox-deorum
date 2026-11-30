@@ -18,7 +18,7 @@ Visibility decides the subject, not the story. Once a city is visible, a rule re
 
 A story can therefore reflect something the reader could not strictly know in the game. This is an accepted approximation: the newspaper aims for reasonable gameplay, not perfect information.
 
-Event visibility, contact and the [event-level insight gates](#evidence-the-facts-rely-on) still decide whether a reader can receive a story at all. A policy adoption needs full recorded access to the player or 200 diplomat points, and private deal terms need 800 diplomat points with each foreign party. The presence and network facts add score and do not unlock city or player detail, though diplomat points also gate those two event types. See [covert presence and roster points](#covert-presence-and-roster-points) and [stakes](constants.md#stakes).
+Event visibility, contact and the [event-level insight gates](#evidence-the-facts-rely-on) decide which stories reach the reader. A policy adoption needs full recorded access to the player or 200 diplomat points. For a deal between two other civilizations, 800 diplomat points at either party's capital can reveal the terms. Presence and network points also affect [story scores](constants.md#stakes); see [covert presence and roster points](#covert-presence-and-roster-points) for how the newspaper reads them.
 
 ## Naming
 
@@ -215,11 +215,11 @@ The presence facts `ourSpyPresent`, `ourDiplomatThere` and `theirDiplomatHere` d
 | Our spy in a foreign city | `city.stake.spy`: 3 points on arrival and 1 more per 200 network points rounded, up to the cap of 10 from 1300 points. Added into `city.stake.intel`, and into `player.stake.spy` when it is the highest among that player's cities. |
 | Our diplomat at a foreign major's capital | `player.stake.intel`: 3 points when posted, 6 from 200 network points and 10 from 800, plus `player.stake.spy`, capped at 15. Also adds 5 points to `city.stake.intel` for every foreign city of the owner whose capital hosts our diplomat. |
 | 200 diplomat points | Lets that major's policy adoption reports reach the receiver. |
-| 800 diplomat points | Lets private deal terms with each foreign party reach the receiver, when we are not a party. |
+| 800 diplomat points | Reveals the terms of a foreign deal when either party hosts a diplomat with that many points. |
 
 Two stock rules report standing rather than a crossing: `diplomat-network-policy-standing` when our network in that court stands at 200 or more but below 800, and `diplomat-network-treaty-standing` when it stands at 800 or more. Each standing rule can print at most once per court, though it still competes for space like any other rule.
 
-The policy gate accepts full recorded access to the adopting player or 200 diplomat points before the event turn. Full recorded access bypasses that gate only. Deal terms have their own gate and never accept it: the receiver must be a party, or hold 800 points with every foreign party. The intel weights only score stories. A spy brings more city and military stories about that civilization, and a diplomat brings more city and diplomatic stories.
+The policy gate accepts full recorded access to the adopting player or 200 diplomat points before the event turn. The deal gate requires the receiver to be a party or to have 800 diplomat points at either party's capital. The intel weights score stories: a spy brings more city and military stories about that civilization, and a diplomat brings more city and diplomatic stories.
 
 Current facts use the cutoff roster, so expressions such as `event.player.ourDiplomatThere` read presence at the cutoff. The event access gates read the roster before the event, using the latest roster from an earlier turn. Spending points can reduce the recorded balance while the game still grants its bonus.
 
@@ -262,7 +262,7 @@ Current facts use the cutoff roster, so expressions such as `event.player.ourDip
 | `city` | The cutoff city that matches the event's city ID or plot and ownership evidence |
 | `plot` | `x` and `y`, when the event has a location |
 | `distance.own` | Hex distance from `plot` to the receiver's nearest city at the cutoff |
-| `coveredByDeal` | Row ID of the unique later deal on the same turn that accounts for this technology gain or peaceful city transfer. It lets the rule leave the event to the deal story. |
+| `coveredByDeal` | Row ID of the unique later deal on the same turn that accounts for this technology gain or city transfer. A peace treaty can cover a city transfer marked as a conquest when the giver, recipient and plot match and both players are the sole members of their teams. When either team has more than one member, the capture rules can still report the transfer. |
 
 A player ID of -1 means "nobody" and provides no player link. [Event policy](#evidence-the-facts-rely-on) controls which IDs and names can reach rules.
 
@@ -277,13 +277,43 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `ElectionResultSuccess`, `ElectionResultFailure` | `player`, signed `influenceChange`, and `cityState` when the capital's label resolves. Failure applies only to a player with a recorded spy in the election. |
 | `PlayerAdoptPolicyBranch` | `player`, `branch` |
 | `CityConstructed` | `player`, `city`, `building`, `isGoldPurchase`, `isFaithPurchase`. Use `event.is.notableBuilding` to test the city's `importantBuildings` list, which also accepts any building in the Ancient Era. A building that the list no longer shows because a successor replaced it may be missed. |
-| `DealMade` | `fromPlayer` and `toPlayer` when readable. Valid structured terms supply `deal.from`, `deal.to`, and `deal.clauses`. |
+| `DealMade` | `fromPlayer` and `toPlayer` when readable. Valid structured terms supply `deal.from`, `deal.to`, `deal.clauses`, and, for a readable deal, the classification described below. |
 | `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. Unwitnessed births supply only the owner and name. |
 | `GreatPersonExpended` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'expended'`. |
 | `UnitPrekill` | `player` (the owner), `unit`, `plot`, `person`, `kind: 'died'` and `attackingPlayer` when the final removal records a known attacker |
 | `ResolutionResult` | Public vote outcome: `isEnact` (true for enactment, false for repeal), `passed`, `resolutionType` (recorded name or numeric type), and raw `decision`. `decisionName` names an elected host, a confirmed diplomatic victor, or an identified target. `measure` gives the full name of a targeted measure when known. `diplomaticVictory` is true when the recording confirms that the ballot awarded one. `proposerName` and `proposerPlayerId` are available when recorded. `player` links to a proposer with the usual dated contact. |
 
-A readable deal with a peace treaty has `deal.kind: 'peace-treaty'`. Other classifications require the receiver to be a party and each side to have a recorded label for every clause. Then `deal.kind`, `deal.weGive`, and `deal.weGet` support the story. Map, technology, and embassy deals can also supply `deal.direction`. See [deal patterns](examples.md#agreements-and-great-people).
+A readable deal with a peace treaty has `deal.kind: 'peace-treaty'`. Other classifications require the receiver to be a party and each side to have a recorded label for every clause. Otherwise, a deal between two other civilizations keeps only `deal.from`, `deal.to`, and `deal.clauses`.
+
+`classifyDeal` in `editorial/facts/deal.ts` gives each clause a rank:
+
+| Rank | Clauses (kind) |
+| --- | --- |
+| `crisis` | We become a vassal (`vassalage-deal`) |
+| `major` | They become our vassal (`vassalage-deal`), a vassal release (`vassal-release-deal`), a third-party war pledge (`third-party-war-deal`), cities (`city-deal`) |
+| `agreement` | Defensive pact (`defensive-pact-deal`), friendship (`friendship-deal`), research agreement (`research-agreement`), peace pledge (`third-party-peace-deal`), vote commitment (`vote-deal`) |
+| `transfer` | Technologies (`technology-deal`), maps (`map-deal`), strategic resources (`resource-deal`) |
+| `routine` | Open borders (`open-borders-deal`), embassy (`embassy-agreement`), luxury or unclassified resources (`resource-deal`) |
+| `money` | Gold and gold per turn (`gold-deal`) |
+
+The clauses of the highest rank present are the **headline clauses**; the rest are **extras**. `deal.importance` is the story tier: `crisis`, `major` or `routine` for those ranks, and `notable` for agreement, transfer and money. `deal.kind` names the one headline clause type, `accord-deal` when the headline clauses have several types, `gold-deal` when the highest rank is money, and `peace-treaty` for any deal with a peace treaty.
+
+`deal.headline` lists the distinct headline clause types and `deal.headlineTerms` joins their distinct labels. `deal.weGive` and `deal.weGet` join every clause each side gives, or read `null` when that side gives nothing. `deal.direction` is `exchange`, `give` or `get` from the headline clauses. `deal.paidBy` records `none`, `them`, `us` or `both` for the extras, and `deal.bundled` is true when the extras include a clause other than money. `deal.extrasWeGive` and `deal.extrasWeGet` join the extra labels for each side or read `null`.
+
+| Direction | Extras given by | `deal.angle` |
+| --- | --- | --- |
+| `exchange` | Neither side | `even` |
+| `exchange` | Them | `they-paid` |
+| `exchange` | Us | `we-paid` |
+| `exchange` | Both | `traded` |
+| `give` | They paid extras | `sold` |
+| `give` | They paid no extras | `gave` |
+| `get` | We paid extras | `bought` |
+| `get` | We paid no extras | `received` |
+
+A defensive pact with Ethiopia plus 5 Gold per Turn from Ethiopia is a `defensive-pact-deal` at the `notable` tier with the `they-paid` angle. For a resource deal, the receiver's `Resources` summary identifies strategic resources by an `available / total` entry and luxuries by a number. Strategic resources outrank luxuries, so a deal with both headlines only the strategic resources. `deal.resourceKind` is `null` if any headline resource has no classification. See [deal patterns](examples.md#agreements-and-great-people).
+
+A classified deal also carries `dealRelationBefore` (or `dealRelation` when the earlier reading is missing) and `dealPairBefore` for the partner just before the deal. `event.stake.partner` reads them to ignore ties the deal itself creates. The defensive pact, friendship and open borders rules set the template value `renewed` when the turn before the deal shows the agreement already in effect. Open borders checks the direction of each grant: an exchange is a renewal only if both sides had access. Missing prior evidence leaves `renewed` false.
 
 For third-party deals, `event.commitment` groups the affected teams by signer. In the Spain–Poland treaty, `actor` is Spain and `targets` contains Kabul; `partner` is Poland and `partnerTargets` contains Ormus. Each list contains the visible members of the teams that signer agreed to fight or make peace with. The foreign desk leads with war commitments in a mixed deal and skips the story if it cannot identify the parties.
 
@@ -332,7 +362,10 @@ The spy's owner can infer a technology name when exactly one named gain by its t
 | `resumed` | For war: the two had fought before and were known to be at peace |
 | `observed` | For war: the opening or a city-state joining was seen in relationship snapshots without a matching declaration. The direction and roles may be hidden. |
 | `partial` | For peace: one of the two settling players still has another recent war open |
-| `concessions` | For peace: the kinds of visible concessions, empty when none are visible |
+| `concessions` | For peace: each visible concession as its recorded term, empty when none are visible. The peace treaty itself, third-party peace for allied city-states and vassalage are excluded. An older clause without a recorded term falls back to a plain word for its type. |
+| `initiatorGives`, `targetGives` | For peace: the concessions each player gives, joined for printing, or `null` |
+| `conceder`, `recipient` | For peace: the `player` who gives the concessions and the one who receives them, both `null` when each side gives terms |
+| `angle` | For peace: `they-paid`, `we-paid`, `traded` or `conceded`, read from the giver and the receiver's role |
 | `capitulation` | For peace: a new capitulated vassal relationship followed |
 
 ## Reading the past
@@ -405,7 +438,7 @@ MCP's `newspaper/queries.ts` returns cutoff snapshots, optional comparison snaps
 | World news | Technology gains and named great person births can appear without a witness if the receiving player knows the owner or the whole team. Only the owner or team ID and recorded name are supplied. |
 | Private and public reports | Espionage reports go to the spy's owner and can reach the defender; elections report only to the affected player. Congress vote outcomes are public. |
 | Policy adoption | Requires full recorded access to the player or 200 diplomat points from a roster before the event turn. |
-| Deal terms | Text and structured terms share one access gate: contact with parties and named players or teams, plus participation in the deal or 800 diplomat points with each foreign party. |
+| Deal terms | Text and structured terms require contact with the parties and any named players or teams. The receiver must be a party or have at least 800 diplomat points at either party's capital in a roster from before the event turn. |
 | Embedded labels | Recorded player and city labels require dated contact with the corresponding player or city owner. Liberation keeps the city ID; its owner and city label are unavailable. |
 
 | Join | Required evidence |

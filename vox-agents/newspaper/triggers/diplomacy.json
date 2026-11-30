@@ -40,7 +40,11 @@
       "!pair.coveredByAgreement('pact', pair.before)"
     ],
     "values": {
-      "ally": "pair.other.name"
+      "partner": "pair.other.name",
+      "renewed": "false",
+      "angle": "'even'",
+      "extraTerms": "''",
+      "bundled": "false"
     },
     "tier": "notable",
     "adjust": "pair.stake.relation",
@@ -122,7 +126,7 @@
       "pair.friends",
       "pair.get('before.friends') === false",
       "!pair.coveredByAgreement('friends', pair.before)",
-      "!(pair.get('pact') && pair.get('before.pact') === false && !pair.coveredByAgreement('pact', pair.before))"
+      "!(pair.get('pact') && pair.get('before.pact') === false)"
     ],
     "values": {
       "friend": "pair.other.name"
@@ -208,7 +212,12 @@
       "!self.relation(player).coveredByAgreement('openBordersTo', self.before.relation(player))"
     ],
     "values": {
-      "civilization": "player.name",
+      "partner": "player.name",
+      "renewed": "false",
+      "direction": "'give'",
+      "angle": "'gave'",
+      "extraTerms": "''",
+      "bundled": "false",
       "capital": "player.knows('capital') && player.capital.knows('name') ? player.capital.name : null"
     },
     "tier": "routine",
@@ -229,7 +238,12 @@
       "!(self.relation(player).get('openBordersTo') && self.before.relation(player).get('openBordersTo') === false && !self.relation(player).coveredByAgreement('openBordersTo', self.before.relation(player)))"
     ],
     "values": {
-      "civilization": "player.name",
+      "partner": "player.name",
+      "renewed": "false",
+      "direction": "'get'",
+      "angle": "'received'",
+      "extraTerms": "''",
+      "bundled": "false",
       "capital": "player.knows('capital') && player.capital.knows('name') ? player.capital.name : null"
     },
     "tier": "routine",
@@ -243,15 +257,15 @@
     "event": "DealMade",
     "when": [
       "event.get('commitment.type') === 'ThirdPartyPeace'",
-      "event.get('deal.kind') !== 'comprehensive-agreement'"
+      "!event.get('deal.kind') || event.get('deal.kind') === 'third-party-peace-deal'"
     ],
     "values": {
       "actor": "event.commitment.actor.name",
       "partner": "event.commitment.partner.name",
       "target": "event.commitment.targets.map(p => p.name).join(' and ')",
       "partnerTarget": "event.commitment.partnerTargets.map(p => p.name).join(' and ') || null",
-      "peaceTreaty": "event.get('deal.kind') === 'peace-treaty'",
-      "ours": "event.commitment.actor.self || event.commitment.partner.self"
+      "ours": "event.commitment.actor.self || event.commitment.partner.self",
+      "extraTerms": "(() => { if (!ours) return ''; const give = event.get('deal.extrasWeGive'); const get = event.get('deal.extrasWeGet'); const other = event.commitment.actor.self ? partner : actor; return (give ? 'We also provide ' + give + '.' : '') + (get ? (give ? ' ' : '') + other + ' also provides ' + get + '.' : ''); })()"
     },
     "tier": "ours ? 'notable' : 'routine'",
     "tags": ["politics", "military", "international"]
@@ -263,14 +277,15 @@
     "event": "DealMade",
     "when": [
       "event.get('commitment.type') === 'ThirdPartyWar'",
-      "event.get('deal.kind') !== 'comprehensive-agreement'"
+      "!event.get('deal.kind') || event.get('deal.kind') === 'third-party-war-deal'"
     ],
     "values": {
       "actor": "event.commitment.actor.name",
       "partner": "event.commitment.partner.name",
       "target": "event.commitment.targets.map(p => p.name).join(' and ')",
       "partnerTarget": "event.commitment.partnerTargets.map(p => p.name).join(' and ') || null",
-      "ours": "event.commitment.actor.self || event.commitment.partner.self"
+      "ours": "event.commitment.actor.self || event.commitment.partner.self",
+      "extraTerms": "(() => { if (!ours) return ''; const give = event.get('deal.extrasWeGive'); const get = event.get('deal.extrasWeGet'); const other = event.commitment.actor.self ? partner : actor; return (give ? 'We also provide ' + give + '.' : '') + (get ? (give ? ' ' : '') + other + ' also provides ' + get + '.' : ''); })()"
     },
     "tier": "ours ? 'major' : 'notable'",
     "tags": ["politics", "military", "international"]

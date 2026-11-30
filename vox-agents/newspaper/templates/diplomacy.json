@@ -85,54 +85,6 @@
     ]
   },
   {
-    "id": "defensive-pact-signed-account",
-    "triggers": ["defensive-pact-signed"],
-    "tags": ["politics", "international"],
-    "names": ["ally"],
-    "variants": [
-      {
-        "id": "defensive-pact-signed-report",
-        "headline": "Mutual defense agreement reached with {{ally}}",
-        "body": [
-          "A new defensive pact between {{terms.civilization}} and {{ally}} was signed today. The two nations will now provide military support to each other in the event of an external invasion. Observers suggest the move will create a stronger deterrent against potential enemies."
-        ],
-        "settled": true
-      },
-      {
-        "id": "defensive-pact-signed-notice",
-        "voice": "crier",
-        "stance": "national",
-        "genre": "notice",
-        "headline": "A Shield for the Nation",
-        "body": [
-          "Hear me, {{terms.civic.people}}! We have signed a pact with {{ally}}! Any who attack us attack them! {{ally}} is our shield!"
-        ],
-        "settled": true
-      },
-      {
-        "id": "defensive-pact-signed-editorial",
-        "voice": "pamphlet",
-        "stance": "populist",
-        "genre": "editorial",
-        "headline": "Blood Brothers with {{ally}}!",
-        "body": [
-          "At last, we are not alone! A defensive pact with {{ally}} means any who strike us will face two armies. Does this finally mean the {{terms.civic.people}} can sleep without fear? Let us hope the {{terms.civic.government}} uses this alliance for peace, and not as an excuse to drag us into someone else's quarrel!"
-        ],
-        "settled": true
-      },
-      {
-        "id": "defensive-pact-signed-gazette",
-        "voice": "gazette",
-        "stance": "conciliatory",
-        "genre": "report",
-        "headline": "A new shield forged with {{ally}}",
-        "body": [
-          "We are gratified to announce a pact of mutual defense signed this day with {{ally}}. In an uncertain world, the friendship of a reliable neighbor is the greatest treasure a nation may possess. Together, our combined strength ensures a tranquil horizon for the {{terms.civic.people}} and their counterparts."
-        ]
-      }
-    ]
-  },
-  {
     "id": "denounced-by-major-account",
     "triggers": ["denounced-by-major"],
     "tags": ["politics", "international"],
@@ -552,77 +504,6 @@
     ]
   },
   {
-    "id": "open-borders-granted-account",
-    "triggers": ["open-borders-granted"],
-    "tags": ["politics", "international"],
-    "names": ["civilization"],
-    "variants": [
-      {
-        "id": "open-borders-granted-report",
-        "headline": "We open our borders to {{civilization}}",
-        "body": [
-          "The frontier is open to travelers from {{civilization}} as of this morning, and the first carts rolled through before the midday bell. No permit is required at the posts, and the gate clerks have been told to keep their ledgers ready. Our land is theirs to cross, and our garrisons will see many new faces."
-        ]
-      },
-      {
-        "id": "open-borders-granted-notice",
-        "voice": "gazette",
-        "stance": "industrialist",
-        "genre": "notice",
-        "headline": "Notice regarding entry for {{civilization}}",
-        "body": [
-          "The {{terms.civic.government}} has granted {{civilization}} permission to traverse our territories. We anticipate that this openness will invite new investment into our mines and mills, bringing further prosperity to {{terms.civic.people}}."
-        ]
-      },
-      {
-        "id": "open-borders-granted-analysis",
-        "voice": "press",
-        "stance": "conciliatory",
-        "genre": "analysis",
-        "headline": "{{terms.civic.leaderTitle}} Grants Entry to {{civilization}}",
-        "body": [
-          "The granting of open borders to {{civilization}} signals a strategic shift toward a more integrated world. While the move exposes our interior to foreign eyes, it also invites {{civilization}} to witness the strength and stability of the {{terms.civilizationAdjective}} state. This gesture of goodwill likely transforms a mere neighbor into a true partner, setting a precedent for peace across all our frontiers."
-        ]
-      }
-    ]
-  },
-  {
-    "id": "open-borders-received-account",
-    "triggers": ["open-borders-received"],
-    "tags": ["politics", "international"],
-    "names": ["capital", "civilization"],
-    "variants": [
-      {
-        "id": "open-borders-received-report",
-        "headline": "{{civilization}} opens its borders to us",
-        "body": [
-          "The posts of {{civilization}} have been told to let our people pass, and a courier tried the order yesterday without showing a paper. Their roads are open to our caravans and our letters alike. The welcome is new, and it is worth using before the mood changes."
-        ]
-      },
-      {
-        "id": "open-borders-received-capital",
-        "voice": "press",
-        "stance": "industrialist",
-        "genre": "report",
-        "when": "capital !== null",
-        "headline": "{{civilization}} opens borders to {{terms.civilization}}",
-        "body": [
-          "{{civilization}} has granted {{terms.civilization}} open access to its territories, creating a straight shot to {{capital}}. Our merchants can now bypass slow coastal routes, slashing delivery times for heavy machinery and textiles. This opens a vital new artery for our exporters."
-        ]
-      },
-      {
-        "id": "open-borders-received-anecdote",
-        "voice": "tabloid",
-        "stance": "populist",
-        "genre": "anecdote",
-        "headline": "One wagon, loaded by noon",
-        "body": [
-          "The carter at the north gate loaded his wagon by noon, and not with goods for market. Word had reached him that {{civilization}} had opened its border, so he packed a blanket and a loaf and pointed the horse at the gap. \"A man should see a country before he sells to it,\" he said."
-        ]
-      }
-    ]
-  },
-  {
     "id": "third-party-peace-deal-account",
     "triggers": ["third-party-peace-deal"],
     "tags": ["politics", "military", "international"],
@@ -630,10 +511,10 @@
     "variants": [
       {
         "id": "third-party-peace-deal-report",
-        "when": "!partnerTarget && !peaceTreaty",
+        "when": "!partnerTarget",
         "headline": "{{actor}} agrees to peace with {{target}}",
         "body": [
-          "{{partner}} has secured a pledge from {{actor}} to stop fighting {{target}}."
+          "{{partner}} has secured a pledge from {{actor}} to stop fighting {{target}}. {{extraTerms}}"
         ]
       },
       {
@@ -645,7 +526,7 @@
         "headline": "{{actor}} and {{partner}} name their terms for peace",
         "body": [
           "{{actor}} agrees to make peace with {{target}}.",
-          "{{partner}} agrees to make peace with {{partnerTarget}}."
+          "{{partner}} agrees to make peace with {{partnerTarget}}. {{extraTerms}}"
         ]
       },
       {
@@ -653,24 +534,10 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "when": "!partnerTarget && !peaceTreaty && ours === false",
+        "when": "!partnerTarget && ours === false",
         "headline": "{{partner}} wins a peace pledge from {{actor}}",
         "body": [
           "{{actor}} has agreed to end its war with {{target}}. For {{target}}, the telling detail is who holds that promise: {{actor}} gave it to {{partner}}."
-        ]
-      },
-      {
-        "id": "third-party-peace-deal-envoy",
-        "voice": "press",
-        "stance": "neutral",
-        "genre": "report",
-        "when": "!partnerTarget && peaceTreaty",
-        "weight": {
-          "base": 3
-        },
-        "headline": "{{actor}} makes peace with {{partner}} and {{target}}",
-        "body": [
-          "{{actor}} and {{partner}} have signed a peace treaty. Under its terms, {{actor}} also agrees to stop fighting {{target}}."
         ]
       }
     ]
@@ -686,7 +553,7 @@
         "when": "!partnerTarget",
         "headline": "{{actor}} agrees to declare war on {{target}}",
         "body": [
-          "Under an agreement with {{partner}}, {{actor}} has pledged to go to war against {{target}}."
+          "Under an agreement with {{partner}}, {{actor}} has pledged to go to war against {{target}}. {{extraTerms}}"
         ]
       },
       {
@@ -722,7 +589,7 @@
         },
         "headline": "{{actor}} and {{partner}} sign a war pact",
         "body": [
-          "{{actor}} has agreed to declare war on {{target}}. For its part, {{partner}} has undertaken to declare war on {{partnerTarget}}."
+          "{{actor}} has agreed to declare war on {{target}}. For its part, {{partner}} has undertaken to declare war on {{partnerTarget}}. {{extraTerms}}"
         ]
       }
     ]

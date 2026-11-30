@@ -1,26 +1,86 @@
 [
   {
-    "id": "comprehensive-agreement",
-    "summary": "We signed a deal with several distinct commitments, such as open borders and a resource transfer.",
+    "id": "accord-deal",
+    "summary": "We signed a deal with several equally important kinds of terms.",
     "subject": "event",
     "event": "DealMade",
     "when": [
-      "event.get('deal.kind') === 'comprehensive-agreement'",
+      "event.get('deal.kind') === 'accord-deal'",
       "event.is.dealPartnerNamed"
     ],
     "values": {
       "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
       "weGive": "event.deal.weGive",
       "weGet": "event.deal.weGet",
-      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')"
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
     },
-    "tier": "major",
+    "tier": "event.deal.importance",
     "adjust": "event.stake.partner",
     "tags": ["politics", "economy", "international"]
   },
   {
+    "id": "city-deal",
+    "summary": "One or more cities changed hands as part of a deal.",
+    "subject": "event",
+    "event": "DealMade",
+    "when": [
+      "event.get('deal.kind') === 'city-deal'",
+      "event.is.dealPartnerNamed"
+    ],
+    "values": {
+      "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
+      "weGive": "event.deal.weGive",
+      "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
+    },
+    "tier": "event.deal.importance",
+    "adjust": "event.stake.partner",
+    "tags": ["politics", "cities", "international"]
+  },
+  {
+    "id": "defensive-pact-deal",
+    "summary": "We signed a defensive pact with another civilization.",
+    "subject": "event",
+    "event": "DealMade",
+    "when": [
+      "event.get('deal.kind') === 'defensive-pact-deal'",
+      "event.is.dealPartnerNamed"
+    ],
+    "values": {
+      "renewed": "event.get('dealRelationBefore.pact') === true",
+      "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
+      "weGive": "event.deal.weGive",
+      "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
+    },
+    "tier": "event.deal.importance",
+    "adjust": "event.stake.partner",
+    "tags": ["politics", "international"]
+  },
+  {
     "id": "embassy-agreement",
-    "summary": "We granted, received, or exchanged embassy permissions. A one-time gold payment can be part of the deal.",
+    "summary": "We granted, received, or exchanged embassy permissions.",
     "subject": "event",
     "event": "DealMade",
     "when": [
@@ -31,12 +91,72 @@
       "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
       "weGive": "event.deal.weGive",
       "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
       "direction": "event.deal.direction",
-      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')"
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
     },
-    "tier": "routine",
+    "tier": "event.deal.importance",
     "adjust": "event.stake.partner",
     "tags": ["politics", "international"]
+  },
+  {
+    "id": "friendship-deal",
+    "summary": "We declared friendship with another civilization as part of a deal.",
+    "subject": "event",
+    "event": "DealMade",
+    "when": [
+      "event.get('deal.kind') === 'friendship-deal'",
+      "event.is.dealPartnerNamed"
+    ],
+    "values": {
+      "renewed": "event.get('dealRelationBefore.friend') === true",
+      "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
+      "weGive": "event.deal.weGive",
+      "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
+    },
+    "tier": "event.deal.importance",
+    "adjust": "event.stake.partner",
+    "tags": ["politics", "international"]
+  },
+  {
+    "id": "gold-deal",
+    "summary": "We completed a deal whose terms were limited to gold or gold per turn.",
+    "subject": "event",
+    "event": "DealMade",
+    "when": [
+      "event.get('deal.kind') === 'gold-deal'",
+      "event.is.dealPartnerNamed"
+    ],
+    "values": {
+      "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
+      "weGive": "event.deal.weGive",
+      "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "resourceKind": "null",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
+    },
+    "tier": "event.deal.importance",
+    "adjust": "event.stake.partner",
+    "tags": ["economy", "trade", "international"]
   },
   {
     "id": "map-deal",
@@ -51,29 +171,44 @@
       "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
       "weGive": "event.deal.weGive",
       "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
       "direction": "event.deal.direction",
-      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')"
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
     },
-    "tier": "notable",
+    "tier": "event.deal.importance",
     "adjust": "event.stake.partner",
     "tags": ["economy", "trade", "international"]
   },
   {
-    "id": "other-diplomatic-deal",
-    "summary": "We signed a standalone deal for another term, such as votes or a city.",
+    "id": "open-borders-deal",
+    "summary": "We granted, received, or exchanged permission to cross a border.",
     "subject": "event",
     "event": "DealMade",
     "when": [
-      "event.get('deal.kind') === 'other-diplomatic-deal'",
+      "event.get('deal.kind') === 'open-borders-deal'",
       "event.is.dealPartnerNamed"
     ],
     "values": {
       "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
       "weGive": "event.deal.weGive",
       "weGet": "event.deal.weGet",
-      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')"
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "renewed": "(direction === 'get' || event.get('dealRelationBefore.openBordersTo') === true) && (direction === 'give' || event.get('dealRelationBefore.openBordersFrom') === true)",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')",
+      "capital": "(event.fromPlayer.self ? event.toPlayer.get('capital.name') : event.fromPlayer.get('capital.name')) ?? null"
     },
-    "tier": "notable",
+    "tier": "event.deal.importance",
     "adjust": "event.stake.partner",
     "tags": ["politics", "international"]
   },
@@ -90,11 +225,45 @@
       "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
       "weGive": "event.deal.weGive",
       "weGet": "event.deal.weGet",
-      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')"
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
     },
-    "tier": "notable",
+    "tier": "event.deal.importance",
     "adjust": "event.stake.partner",
     "tags": ["science", "politics", "international"]
+  },
+  {
+    "id": "resource-deal",
+    "summary": "We transferred or received resources as part of a deal.",
+    "subject": "event",
+    "event": "DealMade",
+    "when": [
+      "event.get('deal.kind') === 'resource-deal'",
+      "event.is.dealPartnerNamed"
+    ],
+    "values": {
+      "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
+      "weGive": "event.deal.weGive",
+      "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')",
+      "resourceKind": "event.deal.resourceKind"
+    },
+    "tier": "event.deal.importance",
+    "adjust": "event.stake.partner",
+    "tags": ["economy", "trade", "international"]
   },
   {
     "id": "technology-deal",
@@ -109,11 +278,96 @@
       "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
       "weGive": "event.deal.weGive",
       "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
       "direction": "event.deal.direction",
-      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')"
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
     },
-    "tier": "notable",
+    "tier": "event.deal.importance",
     "adjust": "event.stake.partner",
     "tags": ["science", "economy", "trade", "international"]
+  },
+  {
+    "id": "vassal-release-deal",
+    "summary": "A deal requires one signer to release its vassals.",
+    "subject": "event",
+    "event": "DealMade",
+    "when": [
+      "event.get('deal.kind') === 'vassal-release-deal'",
+      "event.is.dealPartnerNamed"
+    ],
+    "values": {
+      "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
+      "weGive": "event.deal.weGive",
+      "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
+    },
+    "tier": "event.deal.importance",
+    "adjust": "event.stake.partner",
+    "tags": ["politics", "international"]
+  },
+  {
+    "id": "vassalage-deal",
+    "summary": "One signer became a vassal of the other as part of a deal.",
+    "subject": "event",
+    "event": "DealMade",
+    "when": [
+      "event.get('deal.kind') === 'vassalage-deal'",
+      "event.is.dealPartnerNamed"
+    ],
+    "values": {
+      "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
+      "weGive": "event.deal.weGive",
+      "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
+    },
+    "tier": "event.deal.importance",
+    "adjust": "event.stake.partner",
+    "urgent": "event.deal.importance === 'crisis'",
+    "tags": ["politics", "international"]
+  },
+  {
+    "id": "vote-deal",
+    "summary": "A deal includes a commitment to cast votes in the World Congress.",
+    "subject": "event",
+    "event": "DealMade",
+    "when": [
+      "event.get('deal.kind') === 'vote-deal'",
+      "event.is.dealPartnerNamed"
+    ],
+    "values": {
+      "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
+      "weGive": "event.deal.weGive",
+      "weGet": "event.deal.weGet",
+      "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
+      "direction": "event.deal.direction",
+      "angle": "event.deal.angle",
+      "headlineTerms": "event.deal.headlineTerms",
+      "extrasWeGive": "event.deal.extrasWeGive",
+      "extrasWeGet": "event.deal.extrasWeGet",
+      "bundled": "event.deal.bundled",
+      "extraTerms": "(extrasWeGive === null ? '' : 'We also provide ' + extrasWeGive + '.') + (extrasWeGet === null ? '' : (extrasWeGive === null ? '' : ' ') + partner + ' also provides ' + extrasWeGet + '.')"
+    },
+    "tier": "event.deal.importance",
+    "adjust": "event.stake.partner",
+    "tags": ["politics", "international"]
   }
 ]

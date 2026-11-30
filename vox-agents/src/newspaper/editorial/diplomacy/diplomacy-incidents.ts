@@ -9,7 +9,10 @@ import {
   isMasterOf,
   isVassalOf,
 } from '../../../../../mcp-server/dist/diplomacy/relationships.js';
+import { isRecord } from '../../../utils/guards.js';
 import type { DiplomacyInference } from '../../contracts/diplomacy.js';
+import { dealTerms, labeledClauses } from '../facts/deal.js';
+import { rowSources } from '../facts/model.js';
 import { uniqueSources } from '../shared/sources.js';
 import { nativeDiplomacySource, type DiplomacyFacts } from './diplomacy-facts.js';
 
@@ -30,7 +33,9 @@ export interface DiplomaticIncident {
   sources: NewspaperSourceReference[];
   pairs: { players: [number, number]; confidence: 'likely' | 'corroborated' }[];
   stage: string;
-  concessionTypes: string;
+  concessions: string[];
+  initiatorGives: string | null;
+  targetGives: string | null;
   capitulation?: boolean;
   audit: DiplomacyInference;
 }
@@ -266,7 +271,31 @@ function peaceDeal(
         })
     );
 }
-/** Read visible settlement terms without assigning a proposer, victor, or unknown concessions. */
+const legacyConcessionLabels = new Map([
+  ['GoldPerTurn', 'payments'], ['City', 'cities'], ['Resource', 'resources'],
+  ['Techs', 'technologies'], ['AllowEmbassy', 'embassies'], ['VassalageRevoke', 'vassal release'],
+]);
+
+/** Match visible terms to each giver in a direct settlement, falling back to clause names. */
+function peaceConcessions(deal: NewspaperEvent, a: number, b: number) {
+  const { FromPlayerID: from, ToPlayerID: to, TradedItems: raw, FromGives, ToGives } = deal.values;
+  if (!((from === a && to === b) || (from === b && to === a)) || !Array.isArray(raw)) return [];
+
+  const items = raw.flatMap(item => isRecord(item) && typeof item.ItemType === 'string' &&
+    (item.FromPlayerID === from || item.FromPlayerID === to)
+    ? [{ type: item.ItemType, giver: item.FromPlayerID }] : []);
+  const fromCount = items.filter(item => item.giver === from).length;
+  const left = dealTerms(FromGives, fromCount) ?? [];
+  const right = dealTerms(ToGives, items.length - fromCount) ?? [];
+  return labeledClauses(items, from, left, right)
+    .filter(({ type }) => type !== 'PeaceTreaty' && type !== 'ThirdPartyPeace' && type !== 'Vassalage')
+    .map(({ giver, type, label }) => ({
+      giver,
+      term: label ?? legacyConcessionLabels.get(type) ?? type.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(),
+    }));
+}
+
+/** Read visible settlement terms and identify any observed change in vassal status. */
 function settlement(
   incident: DiplomaticIncident,
   evidence: NewspaperEvidence,
@@ -275,36 +304,13 @@ function settlement(
   if (!incident.root) return;
   const [a, b] = incident.root;
   const deal = peaceDeal(incident, evidence.history?.events ?? evidence.events, facts);
-  const items =
-    deal && Array.isArray(deal.values.TradedItems)
-      ? (deal.values.TradedItems.filter((item) => item && typeof item === 'object') as Record<
-          string,
-          unknown
-        >[])
-      : [];
-  if (deal) incident.sources.push(deal.source);
-  const direct =
-    deal &&
-    ((deal.values.FromPlayerID === a && deal.values.ToPlayerID === b) ||
-      (deal.values.FromPlayerID === b && deal.values.ToPlayerID === a));
-  const concessions = direct
-    ? items.filter((item) =>
-        ['Gold', 'GoldPerTurn', 'Cities', 'City', 'Resources', 'Resource'].includes(
-          String(item.ItemType)
-        )
-      )
-    : [];
-  const concessionLabels: Record<string, string> = {
-    Gold: 'gold',
-    GoldPerTurn: 'payments',
-    Cities: 'cities',
-    City: 'cities',
-    Resources: 'resources',
-    Resource: 'resources',
-  };
-  incident.concessionTypes = [
-    ...new Set(concessions.map((item) => concessionLabels[String(item.ItemType)])),
-  ].join(', ');
+  if (deal) {
+    incident.sources.push(...rowSources(deal));
+    const concessions = peaceConcessions(deal, a, b);
+    incident.concessions = concessions.map(({ term }) => term);
+    incident.initiatorGives = concessions.filter(({ giver }) => giver === a).map(({ term }) => term).join(', ') || null;
+    incident.targetGives = concessions.filter(({ giver }) => giver === b).map(({ term }) => term).join(', ') || null;
+  }
   const prior = [a, b].flatMap((player, index) => {
     const row = facts.snapshots.filter(entry => entry.subjectID === player && entry.source.turn < incident.turn).at(-1);
     const relationship = row?.relationships.find(entry => entry.targetPlayerID === [b, a][index]);
@@ -325,7 +331,7 @@ function settlement(
   ) : undefined;
   incident.capitulation = !!capitulation;
   if (capitulation) incident.stage = 'capitulation';
-  else if (concessions.length) incident.stage = 'concessions';
+  else if (incident.concessions.length) incident.stage = 'concessions';
   else if (incident.participants.some((entry) => entry.cause === 'followingMaster'))
     incident.stage = 'vassalsIncluded';
   else if (facts.major(a) === false || facts.major(b) === false)
@@ -391,7 +397,9 @@ export function reconstructDiplomaticIncidents(
       participants: [],
       pairs: root ? [{ players: root, confidence: 'likely' }] : [],
       stage: kind === 'war' ? 'declaration' : 'agreement',
-      concessionTypes: '',
+      concessions: [],
+      initiatorGives: null,
+      targetGives: null,
       audit: {
         incidentId,
         kind,

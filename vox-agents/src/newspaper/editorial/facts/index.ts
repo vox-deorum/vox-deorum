@@ -8,7 +8,7 @@ import { buildCityFacts, buildCitySnapshotFacts } from './city.js';
 import { buildCongressFact } from './congress.js';
 import { buildDiplomacyFacts } from './diplomacy.js';
 import { buildEventFacts } from './event.js';
-import { buildPlayerFacts, buildPlayerSnapshotFacts } from './player.js';
+import { buildObservedRelation, buildPlayerFacts, buildPlayerSnapshotFacts } from './player.js';
 import { distanceContext, mapWrap, type MapWrap } from './distance.js';
 import { fact, rowSources, type FactBuildContext, type FactMetadata, type FactObject } from './model.js';
 import { buildTimeline, observedAt, rowsAt, type Observation } from './timeline.js';
@@ -191,6 +191,11 @@ export function buildNewspaperFacts(
   }
 
   const cutoff = contextAt(cutoffTurn);
+  /** Read a deal partner's dated diplomatic relationship with the receiver. */
+  function relationAt(partner: number, turn: number) {
+    return buildObservedRelation(cutoff, receiverPlayerID, partner, turn);
+  }
+
   /** Build one stored fact object per changed snapshot, plus cutoff-only inferred facts. */
   function subjects(
     timeline: ReadonlyMap<number, readonly Observation[]>,
@@ -233,7 +238,7 @@ export function buildNewspaperFacts(
     cities: subjects(cities, cutoff.cities, buildCityFacts, buildCitySnapshotFacts),
     players: subjects(players, cutoff.players, buildPlayerFacts, buildPlayerSnapshotFacts),
     events: events.map(event => ({
-      id: event.source.id, turn: eventReportTurn(event), fields: buildEventFacts(event, cutoff), sources: rowSources(event),
+      id: event.source.id, turn: eventReportTurn(event), fields: buildEventFacts(event, cutoff, relationAt), sources: rowSources(event),
     })),
     pairs: {},
     incidents: [],

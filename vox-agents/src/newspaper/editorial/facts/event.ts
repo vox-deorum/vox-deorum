@@ -1,6 +1,7 @@
 import { eventReportTurn, type NewspaperEvent, type NewspaperSnapshot,
   type NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
 import { isRecord } from '../../../utils/guards.js';
+import { diplomacyPairKey } from '../diplomacy/diplomacy-facts.js';
 import { uniqueSources } from '../shared/sources.js';
 import { classifyDeal, coveringDeal } from './deal.js';
 import { hexDistance, mapWrap } from './distance.js';
@@ -166,7 +167,8 @@ export function eventPlayerFact(value: unknown, event: NewspaperEvent, context: 
 }
 
 /** Build permitted fields, semantic subject references, and cutoff distance for one event. */
-export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext): FactObject {
+export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext,
+  relationAt: (partner: number, turn: number) => FactField | undefined): FactObject {
   const { type, values } = event;
   const config = eventConfig(type);
   const sources = rowSources(event);
@@ -191,10 +193,25 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
     const word = spyResultWords.get(fields.spyResult.value);
     if (word) fields.spyResultWord = fact(word, sources);
   }
-  const deal = classifyDeal(event, context.receiverId);
+  const receiver = type === 'DealMade' ? context.playerAt(context.receiverId, event.source.turn) : undefined;
+  const resources = receiver?.values.Resources;
+  const deal = classifyDeal(event, context.receiverId, resources);
   if (deal) {
-    const projected = recordedFact(deal, sources);
+    const dealSources = receiver && 'kind' in deal && deal.kind !== 'peace-treaty' &&
+      deal.clauses.some(clause => clause.type === 'Resources') ? [...sources, ...rowSources(receiver)] : sources;
+    const projected = recordedFact(deal, dealSources);
     if (projected) fields.deal = projected;
+    if ('importance' in deal) {
+      const partner = deal.from === context.receiverId ? deal.to : deal.from;
+      const priorTurn = event.source.turn - 1;
+      const before = relationAt(partner, priorTurn);
+      if (before) fields.dealRelationBefore = before;
+      else {
+        const current = relationAt(partner, event.source.turn);
+        if (current) fields.dealRelation = current;
+      }
+      fields.dealPairBefore = fact(reference('pair', diplomacyPairKey(context.receiverId, partner), priorTurn), sources);
+    }
     const commitment = dealCommitment(deal, event, context);
     if (commitment) fields.commitment = commitment;
   }

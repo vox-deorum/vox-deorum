@@ -139,7 +139,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     return dealsByPair.get(keyFor(first, second)) ?? [];
   }
 
-  // Attribute a change only when one recorded clause fits between both observed states.
+  // Attribute a change when a reportable clause fits between both observed states.
   function coveredByAgreement(first, second, field, current, before, type, giver, starts = true) {
     if (first !== model.receiverId && second !== model.receiverId) return false;
     const older = agreementFields.get(before)?.[field];
@@ -149,16 +149,18 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     if (!currentRows?.length || !olderRows?.length) return false;
     const firstAfter = currentRows.reduce((a, b) => compareSource(a, b) < 0 ? a : b);
     const lastBefore = olderRows.reduce((a, b) => compareSource(a, b) > 0 ? a : b);
-    const matches = pairDeals(first, second).filter(event => {
+    const match = pairDeals(first, second).find(event => {
       const row = event.sources[0];
-      return compareSource(lastBefore, row) <= 0 && compareSource(row, firstAfter) <= 0 &&
-        event.fields.deal.value.clauses.value.some(clause => clause.type.value === type &&
+      const deal = event.fields.deal.value;
+      return deal.kind && deal.kind.value !== 'peace-treaty' &&
+        compareSource(lastBefore, row) < 0 && compareSource(row, firstAfter) <= 0 &&
+        // Becoming a vassal also opens that team's borders to its master.
+        deal.clauses.value.some(clause => (clause.type.value === type ||
+          (type === 'OpenBorders' && clause.type.value === 'Vassalage')) &&
           (giver === undefined || clause.giver.value === giver));
     });
-    if (matches.length !== 1 || matches[0].fields.deal.value.kind?.value !== 'comprehensive-agreement') return false;
-    const row = matches[0].sources[0];
-    if (compareSource(lastBefore, row) >= 0) return false;
-    cite([...olderRows, ...matches[0].sources, ...currentRows]);
+    if (!match) return false;
+    cite([...olderRows, ...match.sources, ...currentRows]);
     return true;
   }
 

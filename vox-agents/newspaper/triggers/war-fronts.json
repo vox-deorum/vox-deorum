@@ -226,7 +226,11 @@
     "id": "nearby-city-captured",
     "subject": "event",
     "event": "CityCaptureComplete",
-    "when": ["event.isCapital === false && event.isConquest", "event.get('oldOwnerId') !== self.id && event.get('newOwnerId') !== self.id"],
+    "when": [
+      "event.get('coveredByDeal') === undefined",
+      "event.isCapital === false && event.isConquest",
+      "event.get('oldOwnerId') !== self.id && event.get('newOwnerId') !== self.id"
+    ],
     "values": {
       "loser": "event.get('oldOwner.name') ?? null",
       "winner": "event.get('newOwner.name') ?? null",

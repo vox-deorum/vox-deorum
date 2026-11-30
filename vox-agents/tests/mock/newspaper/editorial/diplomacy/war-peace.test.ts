@@ -167,17 +167,38 @@ describe('war and peace editorial inference', () => {
       const resumed = detect(evidence([], [snapshot(10, 11, [relationship(0)]), snapshot(10, 12, [relationship(0, 'war')])], 12, 10), result.memory);
       expect(resumed.incidents.find(entry => entry.resumed)).toMatchObject({ turn: 12, observed: true });
     });
-    it('should match visible concessions only to the following deal between the settling parties', () => {
-      const calls = [event('MakePeace', 2, 10, 0, 1),
-        { type: 'DealMade', values: { FromPlayerID: 0, ToPlayerID: 1, TradedItems: [{ ItemType: 'PeaceTreaty' }, { ItemType: 'Gold', Data1: 100 }] }, source: { table: 'GameEvents' as const, id: 3, turn: 10, createdAt: 10000 } }];
+    it('should match a following peace deal and fall back for a giver with unaligned terms', () => {
+      const calls = [event('MakePeace', 2, 10, 0, 1), event('DealMade', 3, 10, 0, 1, {
+        FromPlayerID: 0, ToPlayerID: 1, FromGives: ['Peace Treaty', '100 Gold'], ToGives: ['World Map'],
+        TradedItems: [
+          { ItemType: 'PeaceTreaty', FromPlayerID: 0 }, { ItemType: 'Gold', FromPlayerID: 0, Data1: 100 },
+          { ItemType: 'Maps', FromPlayerID: 1 }, { ItemType: 'Techs', FromPlayerID: 0 },
+          { ItemType: 'OpenBorders', FromPlayerID: 0 },
+        ],
+      })];
+      const deal = calls[1];
+      deal.relatedSources = [
+        { table: 'PlayerSummaries', id: 901, turn: 9, createdAt: 9000 },
+        { table: 'CityInformations', id: 2010, turn: 10, createdAt: 10000 },
+      ];
       const observations = [snapshot(0, 9, [relationship(1, 'war')])];
-      expect(detect(evidence(calls, observations)).audit[0].stage).toBe('concessions');
-      expect(detect(evidence(calls, observations)).audit[0].concessionTypes).toBe('gold');
-      calls[1].source.id = 1;
-      expect(detect(evidence(calls, observations)).audit[0].stage).toBe('quietFronts');
+      const terms = { concessions: ['gold', 'World Map', 'technologies', 'open borders'],
+        initiatorGives: 'gold, technologies, open borders', targetGives: 'World Map' };
+      const result = detect(evidence(calls, observations));
+      expect(result.audit[0]).toMatchObject({ stage: 'concessions', ...terms });
+      expect(result.incidents.find(entry => entry.kind === 'peace')).toMatchObject(terms);
+      expect(result.incidents.find(entry => entry.kind === 'peace')?.sources)
+        .toEqual(expect.arrayContaining([deal.source, ...deal.relatedSources]));
+      const earlyDeal = { ...calls[1], source: { ...calls[1].source, id: 1 } };
+      expect(detect(evidence([earlyDeal, calls[0]], observations)).audit[0].stage).toBe('quietFronts');
+      delete calls[1].values.FromGives;
+      expect(detect(evidence(calls, observations)).incidents.find(entry => entry.kind === 'peace')).toMatchObject(terms);
       delete calls[1].values.TradedItems;
       const hidden = detect(evidence(calls, observations));
-      expect(hidden.audit[0].concessionTypes).toBeUndefined();
+      expect(hidden.audit[0].concessions).toBeUndefined();
+      expect(hidden.incidents.find(entry => entry.kind === 'peace')).toMatchObject({
+        concessions: [], initiatorGives: null, targetGives: null,
+      });
     });
 
     it('should include peace cascades, distinguish capitulation, and keep a remaining known front active', () => {
@@ -356,13 +377,15 @@ describe('war and peace editorial inference', () => {
 
     it('should keep the fronts and score of each settlement as of its reporting date', () => {
       const calls = [event('MakePeace', 1, 8, 0, 1), event('MakePeace', 3, 11, 0, 2)];
-      const deal: NewspaperEvent = { type: 'DealMade', values: { FromPlayerID: 0, ToPlayerID: 1,
-        TradedItems: [{ ItemType: 'PeaceTreaty' }, { ItemType: 'Gold' }] }, source: { ...calls[0].source, id: 2 } };
+      const deal = event('DealMade', 2, 8, 0, 1, {
+        FromPlayerID: 0, ToPlayerID: 1, FromGives: ['Peace Treaty', '100 Gold'],
+        TradedItems: [{ ItemType: 'PeaceTreaty', FromPlayerID: 0 }, { ItemType: 'Gold', FromPlayerID: 0 }],
+      });
       const input = evidence([...calls, deal], [snapshot(0, 7, [relationship(1, 'war', { warScore: 5 }), relationship(2, 'war')]),
         snapshot(0, 8, [relationship(1), relationship(2, 'war')]), snapshot(0, 11, [relationship(1), relationship(2)])], 11, 7);
       const result = detect(input);
       expect(result.incidents).toMatchObject([
-        { turn: 8, partial: true, concessions: ['gold'], pair: { lastWarScore: { score: 5 } } },
+        { turn: 8, partial: true, concessions: ['100 Gold'], pair: { lastWarScore: { score: 5 } } },
         { turn: 11, partial: false, concessions: [] },
       ]);
     });

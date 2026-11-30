@@ -31,7 +31,8 @@ export const diplomacyMemorySchema = z.object({ pairs: z.record(z.string(), dipl
 export type DiplomacyMemory = z.infer<typeof diplomacyMemorySchema>;
 export const diplomacyInferenceSchema = z.object({
   incidentId: z.string(), kind: z.enum(['war', 'peace', 'continuity']),
-  stage: z.string().optional(), concessionTypes: z.string().optional(),
+  stage: z.string().optional(), concessions: z.array(z.string()).optional(),
+  initiatorGives: z.string().nullable().optional(), targetGives: z.string().nullable().optional(),
   rootInitiator: z.number().optional(), participants: z.array(z.number()),
   participationCause: z.string(), confidence: z.enum(['likely', 'corroborated', 'ambiguous']),
   alternatives: z.array(z.string()), sources: z.array(newspaperSourceReferenceSchema),
@@ -57,6 +58,8 @@ export interface DiplomacyIncidentFact {
   partial: boolean;
   capitulation: boolean;
   concessions: string[];
+  initiatorGives: string | null;
+  targetGives: string | null;
   sources: z.infer<typeof newspaperSourceReferenceSchema>[];
   pair?: DiplomacyPairObservation;
 }

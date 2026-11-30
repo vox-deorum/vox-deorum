@@ -184,6 +184,7 @@ export function inferWarAndPeace(
     const participantReason = (entry: (typeof incident.participants)[number]): DiplomacyReason => {
       return reasonFor(inherited && entry.id === inherited.player ? 'inheritedWars' : entry.cause);
     };
+    const { concessions, initiatorGives, targetGives } = incident;
     incidentFacts.push({
       id: incident.id, kind: incident.kind, turn: incident.turn, root: incident.root,
       participants: incident.participants.filter(entry => facts.major(entry.id) === true).map(entry => ({
@@ -197,13 +198,13 @@ export function inferWarAndPeace(
       role: receiver === a ? 'initiator' : receiver === b ? 'target' : domestic ? 'joined' : 'none',
       reason: ownParticipation ? participantReason(ownParticipation) : undefined,
       resumed: !!pairContext?.resumed, observed: false, partial: !!pairContext?.partialSources.length,
-      capitulation: !!incident.capitulation, concessions: incident.concessionTypes ? incident.concessionTypes.split(', ') : [],
+      capitulation: !!incident.capitulation, concessions, initiatorGives, targetGives,
       sources: incident.sources, pair: pairContext?.observation,
     });
     audit.push({
       ...incident.audit,
       stage,
-      ...(incident.concessionTypes ? { concessionTypes: incident.concessionTypes } : {}),
+      ...(concessions.length ? { concessions, initiatorGives, targetGives } : {}),
     });
   }
 
@@ -276,6 +277,7 @@ export function inferWarAndPeace(
       id: key, kind: 'war', turn, root: [a, b], rootRolesUnknown: true,
       participants: [], cityStates: [a, b].filter(player => facts.major(player) === false),
       role: pair.players.includes(receiver) ? undefined : 'none', resumed, observed: true, partial: false, capitulation: false, concessions: [],
+      initiatorGives: null, targetGives: null,
       sources: openingSources, pair: observation,
     });
     audit.push({
@@ -310,6 +312,7 @@ export function inferWarAndPeace(
       resumed: openings.some(opening => opening.observation.turn === row.source.turn && opening.resumed &&
         diplomacyPairKey(...opening.pair.players) === diplomacyPairKey(...pair)),
       observed: true, partial: false, capitulation: false, concessions: [], sources,
+      initiatorGives: null, targetGives: null,
       pair: memory.pairs[diplomacyPairKey(...pair)]?.observations.find(observation => observation.turn === row.source.turn),
     });
     audit.push({

@@ -51,7 +51,7 @@ Use the parser and relationship checks in `mcp-server/src/diplomacy/relationship
 | --- | --- |
 | A call records an origin and target team, but can omit the actual acting pair and the cause. The aggressor flag cannot prove who chose war. An attack redirected from a vassal records the master as the target. | Treat the root and obligations as inferred. The original vassal target may be unknown. |
 | Snapshots can reveal a war opening without a declaration. | `incident.observed` can support a report that fighting was seen. Check availability before naming the attacker or assigning a role. |
-| A visible deal on the same turn and after the peace calls can support concessions if it contains a matching peace term. A prior relationship and fresh evidence of a new capitulated tie can establish capitulation. | Name the visible kinds of concessions. The call establishes no proposer or winner; a readable `incident.pair.lastWarScore` describes the last recorded balance. |
+| A visible deal on the same turn and after the peace calls can supply concessions. The peace treaty itself, third-party peace for allied city-states and vassalage are excluded. Foreign terms need the [800 diplomat point rule](facts.md#evidence-the-facts-rely-on). A prior relationship and fresh evidence of a new capitulated tie can establish capitulation. | Name each concession as recorded and attribute it to the side that gave it. The call establishes no proposer or winner; a readable `incident.pair.lastWarScore` describes the last recorded balance. |
 | One party to a settlement has another recent known war open. City-state war lists can be incomplete. | `incident.partial` supports saying that another front is open. The war may be unrelated. |
 
 ## Where to work

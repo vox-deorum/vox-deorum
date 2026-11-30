@@ -9,7 +9,7 @@ import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/fact
 import { evaluateTriggerRules, ruleHistoryTurns } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
 
 const constants: EditorialConstants = {
-  distances: { neighboring: 7 }, tiers: { filler: 30, notable: 60 }, stakes: {},
+  distances: { neighboring: 7 }, tiers: { filler: 30, notable: 60 }, weights: {}, stakes: {},
   spans: { recent: 5, long: 40 }, sizes: {}, shares: {}, types: { settlers: ['Settler', 'Pioneer'] },
   shortcuts: { city: { neighbor: 'city.foreign && city.distance.own <= neighboring' } },
 };

@@ -29,7 +29,7 @@ function createConfig(): EditorialConfig {
       seriesWeight: 1, noveltyBonus: 1, varietyBonus: 1,
       feedback: { window: 50, series: 3, tag: 1, bound: 10 },
     },
-    constants: { distances: {}, spans: { long: 40 }, sizes: {}, shares: {}, types: {}, shortcuts: {}, stakes: {}, tiers: { filler: 30 } },
+    constants: { distances: {}, spans: { long: 40 }, sizes: {}, shares: {}, types: {}, shortcuts: {}, stakes: {}, tiers: { filler: 30 }, weights: {} },
     triggers: [{ id: 'coverage', subject: 'world', tier: 'filler', when: 'true', tags: ['economy'] }],
     templates: [{
       id: 'coverage', triggers: ['coverage'], tags: ['economy'], weight: { base: 1 },

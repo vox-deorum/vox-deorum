@@ -5,7 +5,7 @@ import { linkTargetSchema } from '../../contracts/issue.js';
 import { variantStyleKinds, variantStyleSchema } from '../../contracts/style.js';
 import { getNewspaperAsset } from '../../renderer/assets.js';
 import { editorialCivicTermsSchema } from './civic-terms.js';
-import { editorialConstantsSchema, editorialValueNameSchema } from './constants.js';
+import { editorialConstantGroups, editorialConstantsSchema, editorialValueNameSchema } from './constants.js';
 import { editorialLayoutSchema, editorialPageSchema, eligibleSchema, expressionSchema } from './layouts.js';
 import { defaultVariantStyle, styleCatalogueSchema, styleMatchTags } from './styles.js';
 
@@ -102,6 +102,7 @@ export const templateSchema = eligibleSchema.extend({
   id: z.string().min(1),
   triggerSummary: z.string().trim().min(1).optional(),
   triggers: z.array(z.string().min(1)).min(1),
+  triggerMatch: z.enum(['all', 'any']).optional(),
   tags: z.array(z.string().min(1)),
   names: z.array(z.string().min(1)).optional(),
   mode: z.enum(['authored', 'llmOnly']).default('authored'),
@@ -261,7 +262,7 @@ export const editorialConfigSchema = z
           });
       }
       for (const name of Object.keys(rule.values ?? {}))
-        if ((['distances', 'spans', 'sizes', 'shares', 'types', 'tiers'] as const).some(
+        if (editorialConstantGroups.some(
           (group) => Object.hasOwn(config.constants[group], name)
         ))
           ctx.addIssue({
@@ -330,7 +331,7 @@ export const editorialConfigSchema = z
         else
           scopes.add(`${rule.subject}/${rule.group ? 'grouped' : 'ungrouped'}`);
       }
-      if (scopes.size > 1)
+      if (template.triggerMatch !== 'any' && scopes.size > 1)
         ctx.addIssue({
           code: 'custom',
           path: ['templates', index, 'triggers'],

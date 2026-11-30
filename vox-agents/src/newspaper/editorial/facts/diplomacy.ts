@@ -150,6 +150,8 @@ export function buildDiplomacyFacts(model: NewspaperFactModel, diplomacy: Diplom
       observed: fact(incident.observed, sources),
       partial: fact(incident.partial, sources),
       concessions: fact(incident.concessions, sources),
+      initiatorGives: fact(incident.initiatorGives, sources),
+      targetGives: fact(incident.targetGives, sources),
       capitulation: fact(incident.capitulation, sources),
     };
     if (!incident.rootRolesUnknown) {
@@ -157,6 +159,16 @@ export function buildDiplomacyFacts(model: NewspaperFactModel, diplomacy: Diplom
       fields.target = playerLink(root[1], sources);
     }
     if (incident.role !== undefined) fields.role = fact(incident.role, sources);
+    if (incident.concessions.length) {
+      const traded = incident.initiatorGives !== null && incident.targetGives !== null;
+      const giver = incident.initiatorGives !== null ? 'initiator' : 'target';
+      const giverIndex = giver === 'initiator' ? 0 : 1;
+      fields.conceder = traded ? fact(null, sources) : playerLink(root[giverIndex], sources);
+      fields.recipient = traded ? fact(null, sources) : playerLink(root[1 - giverIndex], sources);
+      const party = incident.role === 'initiator' || incident.role === 'target';
+      const angle = traded ? 'traded' : !party ? 'conceded' : incident.role === giver ? 'we-paid' : 'they-paid';
+      fields.angle = fact(angle, sources);
+    }
     if (incident.reason !== undefined) fields.reason = fact(incident.reason, sources);
     if (incident.pair) {
       const players: [number, number] = root[0] < root[1] ? [root[0], root[1]] : [root[1], root[0]];

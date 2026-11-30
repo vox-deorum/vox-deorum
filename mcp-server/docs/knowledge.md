@@ -75,9 +75,11 @@ Schema: ID (auto), Turn, Payload (JSON), CreatedAt, PlayerVisibility (Player0-Pl
 
 Versioned data with change tracking. Used for:
 
-- **PlayerSummaries**: Score, economy, military, diplomacy (~30 fields). `Spies` holds each agent's role, location, localized state and current network points. The newspaper matches those rosters to known players and cities and uses current points as access proxies: 500 for another major's city-screen detail, 200 for policy text and 800 for deal terms. Spending can hide a bonus the game still grants, and missing or ambiguous matches stay unknown.
+- **PlayerSummaries**: Score, economy, military and diplomacy. For players with basic visibility, the `get-players` filter requires 200 diplomat points for policy names, 500 for military units and 800 for deal lists. The filter currently receives zero points because `get-player-summary.lua` reads `spy.CityOwner`, a field `CvLuaPlayer::lGetEspionageSpies` does not return.
+
+  The newspaper matches the recorded `Spies` roster to known players and cities. It checks for 800 diplomat points at either party's capital before the turn of a foreign deal. A policy adoption event requires full player access or 200 diplomat points. Spending can drop the recorded balance below a threshold even when the game still grants the bonus. Missing or ambiguous roster matches stay unknown.
 - **PlayerOpinions**: Diplomatic opinions to/from each player
-- **CityInformations**: Population, production, buildings, wonders, and local happiness. `UnhappinessSources` records nonzero city cause readings as JSON for detailed newspaper evidence. An empty object records zero for every cause; `NULL` means it was not recorded. `get-cities` keeps the existing `HappinessDelta` field.
+- **CityInformations**: Population, production, buildings, wonders, and local happiness. The newspaper reads full detail for any visible city regardless of points. `UnhappinessSources` records nonzero city cause readings as JSON for detailed newspaper evidence. An empty object records zero for every cause; `NULL` means it was not recorded. `get-cities` keeps the existing `HappinessDelta` field.
 - **StrategyChanges**: Grand/economic/military strategy selections
 - **PolicyChanges**: Policy branch and policy selections
 - **ResearchChanges**: Technology research decisions

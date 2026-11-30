@@ -153,6 +153,7 @@ describe('newspaper diplomacy facts', () => {
       ],
       cityStates: [4],
       resumed: true, observed: false, partial: false, capitulation: false, concessions: [],
+      initiatorGives: null, targetGives: null,
       sources: [diplomaticCall], pair: war(18, -35),
     };
     const model = facts([war(18, -35), war(20, 15)], [{ ...incident, id: 'old', turn: 17 }, incident]);

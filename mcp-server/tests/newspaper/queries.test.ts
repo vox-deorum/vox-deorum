@@ -246,14 +246,11 @@ describe('historical evidence queries', () => {
     expect(await queryNewspaperEvidence(db, request)).toEqual(before);
   });
 
-  it('should use dated diplomat points for private event terms and avoid later strength granting older facts', async () => {
+  it('should show foreign deal terms only after a diplomat at one party reaches the threshold', async () => {
     await summary(db, 8, 2, 5, 1);
     await summary(db, 9, 0, 10, 2, { Spies: {
-      Envoy1: { Role: 'Diplomat', State: 'Schmoozing', Location: 'Port (Civ1)', Network: 800 },
-      Envoy2: { Role: 'Diplomat', State: 'Schmoozing', Location: 'Capital (Civ2)', Network: 800 }
+      Envoy1: { Role: 'Diplomat', State: 'Schmoozing', Location: 'Port (Civ1)', Network: 800 }
     } });
-    const city = await db.selectFrom('CityInformations').selectAll().executeTakeFirstOrThrow();
-    await db.insertInto('CityInformations').values({ ...city, ID: 22, Key: 43, Owner: 'Civ2', Name: 'Capital', X: 1 } as any).execute();
     const payload = { FromPlayerID: 1, ToPlayerID: 2, StartTurn: 10, PeaceTreatyType: 0,
       FromPlayer: { Name: 'Leader1', Civilization: 'Civ1' }, ToPlayer: { Name: 'Leader2', Civilization: 'Civ2' },
       FromGives: ['40 Gold'], ToGives: {},

@@ -1,7 +1,8 @@
 [
   {
     "id": "trade-deal-account",
-    "triggers": ["trade-deal"],
+    "triggers": ["resource-deal", "gold-deal"],
+    "triggerMatch": "any",
     "tags": ["economy", "trade", "international"],
     "names": ["partner"],
     "when": "weGive !== null && weGet !== null",
@@ -60,12 +61,35 @@
           "base": 1
         },
         "settled": true
+      },
+      {
+        "id": "trade-deal-account-luxury-report",
+        "when": "resourceKind === 'luxury'",
+        "headline": "{{terms.civilization}} and {{partner}} agree a luxury trade in {{headlineTerms}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have completed a luxury trade, and merchants are loading the first shipments under the new terms. {{dealTerms}}"
+        ],
+        "weight": {
+          "base": 1
+        }
+      },
+      {
+        "id": "trade-deal-account-strategic-report",
+        "when": "resourceKind === 'strategic'",
+        "headline": "{{terms.civilization}} and {{partner}} agree a strategic trade in {{headlineTerms}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have completed a trade in strategic materials, and officers are watching the shipments and their routes. {{dealTerms}}"
+        ],
+        "weight": {
+          "base": 1
+        }
       }
     ]
   },
   {
     "id": "trade-gift-account",
-    "triggers": ["trade-gift"],
+    "triggers": ["resource-deal", "gold-deal"],
+    "triggerMatch": "any",
     "tags": ["economy", "trade", "international"],
     "names": ["partner"],
     "when": "weGive === null || weGet === null",
@@ -87,6 +111,28 @@
           "Our {{terms.civic.government}} has sent {{weGive}} to {{partner}} with no terms attached. {{partner}} has issued an appreciation letter."
         ],
         "settled": true
+      },
+      {
+        "id": "trade-gift-account-luxury-report",
+        "when": "resourceKind === 'luxury'",
+        "headline": "A gift of {{headlineTerms}} between {{terms.civilization}} and {{partner}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have settled a gift of luxury goods, and no payment was asked on either side. {{dealTerms}}"
+        ],
+        "weight": {
+          "base": 1
+        }
+      },
+      {
+        "id": "trade-gift-account-strategic-report",
+        "when": "resourceKind === 'strategic'",
+        "headline": "A gift of {{headlineTerms}} between {{terms.civilization}} and {{partner}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have settled a gift of strategic materials, and no payment was asked on either side. {{dealTerms}}"
+        ],
+        "weight": {
+          "base": 1
+        }
       }
     ]
   },

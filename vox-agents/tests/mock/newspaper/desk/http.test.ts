@@ -69,8 +69,9 @@ describe('Writing Desk HTTP routes', () => {
   it('should send the same authored trigger summary to the tooltip and writer', async () => {
     const response = await request(host.app).get('/api/newspaper/desk').expect(200);
     const catalogue = await readDeskCatalogue();
-    const summary = catalogue.triggers.find(trigger => trigger.id === 'trade-deal')?.summary;
-    expect(summary).toBeTruthy();
+    const summaries = ['resource-deal', 'gold-deal'].map(id => catalogue.triggers.find(trigger => trigger.id === id)?.summary);
+    for (const summary of summaries) expect(summary).toBeTruthy();
+    const summary = summaries.join(' ');
     const api: DeskCatalogueResponse = response.body;
     const template = api.templates.find(template => template.id === 'trade-deal-account')!;
     const ref = { templateId: template.id, variantId: template.variants[0].id };

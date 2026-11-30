@@ -6,9 +6,10 @@ import { matchesEventSubject } from '../../src/knowledge/helpers/event-subjects.
 import { pickFields, omitFields } from '../../src/utils/fields.js';
 
 /** Supply historical contact and two dated diplomat assignments for a controlled receiver. */
-function context(points = 0): NewspaperProjectionContext {
+function context(firstPartyPoints = 0, secondPartyPoints = firstPartyPoints): NewspaperProjectionContext {
   const earlierRoster = { ID: 1, Key: 0, Turn: 9, CreatedAt: 1009, Spies: Object.fromEntries([1, 2].map(id => [
-    `Agent${id}`, { Role: 'Diplomat', State: 'Schmoozing', Location: `Capital${id} (Civ${id})`, Network: points, NetworkPerTurn: 0 }
+    `Agent${id}`, { Role: 'Diplomat', State: 'Schmoozing', Location: `Capital${id} (Civ${id})`,
+      Network: id === 1 ? firstPartyPoints : secondPartyPoints, NetworkPerTurn: 0 }
   ])) };
   return {
     receiverPlayerID: 0,
@@ -151,6 +152,7 @@ describe('newspaper field projection', () => {
   it('should omit all private deal terms below the gate and retain their raw values when permitted', () => {
     const row = deal();
     const denied = projectNewspaperEvent(row as any, context(799))!;
+    expect(denied.values).toMatchObject({ FromPlayerID: 1, ToPlayerID: 2, StartTurn: 10 });
     for (const key of ['FromGives', 'ToGives', 'TradedItems', 'TurnsRemaining', 'PeaceTreatyType']) expect(denied.values).not.toHaveProperty(key);
     const allowed = projectNewspaperEvent(row as any, context(800))!;
     expect(allowed.values).toMatchObject({ FromGives: ['40 Gold'], ToGives: ['Open Borders'], TurnsRemaining: 30, PeaceTreatyType: 0,
@@ -161,14 +163,12 @@ describe('newspaper field projection', () => {
     expect(projectNewspaperEvent(deal(0, 1) as any, context(0))?.values).toHaveProperty('TradedItems');
   });
 
-  it('should require adequate earlier diplomat strength for both foreign parties', () => {
-    const ctx = context(800);
-    ctx.espionage!.earlierRoster!.Spies!.Agent2.Network = 799;
-    expect(projectNewspaperEvent(deal() as any, ctx)?.values).not.toHaveProperty('FromGives');
-    ctx.espionage!.earlierRoster!.Spies!.Agent2.Network = 800;
-    expect(projectNewspaperEvent(deal() as any, ctx)?.values).toHaveProperty('FromGives');
-    ctx.espionage!.earlierRoster = undefined;
-    expect(projectNewspaperEvent(deal() as any, ctx)?.values).not.toHaveProperty('FromGives');
+  // Exercise each party as the only qualifying host.
+  it.each([[800, 799], [799, 800]])('should show foreign deal terms with %i and %i earlier diplomat points', (first, second) => {
+    const row = deal();
+    expect(projectNewspaperEvent(row as any, context(first, second))?.values).toMatchObject({
+      FromGives: row.Payload.FromGives, ToGives: row.Payload.ToGives, TradedItems: row.Payload.TradedItems
+    });
   });
 
   it.each(['ThirdPartyWar', 'ThirdPartyPeace'])('should withhold all terms for an unknown %s team, even for a participant', itemType => {

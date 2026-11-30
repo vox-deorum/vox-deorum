@@ -1,5 +1,8 @@
 import { omitFields, pickFields } from '../../utils/fields.js';
 
+/** Diplomat network points needed to see the host civilization's deal terms. */
+export const dealTermsDiplomatPoints = 800;
+
 /** Basic city fields exposed by the existing city tool, including wonders. */
 export const cityBasicFields = [
   'Key', 'Owner', 'Name', 'X', 'Y', 'Population', 'MajorityReligion', 'DefenseStrength',
@@ -34,7 +37,7 @@ export function projectPlayerReportFields<T extends Record<string, any>>(
     'BestSettlementLocation', 'CurrentResearch', 'NextPolicyTurns', 'FaithPerTurn', 'SciencePerTurn',
     'OutgoingTradeRoutes', 'IncomingTradeRoutes', 'Spies', 'DiplomatPoints', 'MilitarySupply'
   ];
-  if (diplomatPoints < 800) hidden.push('DiplomaticDeals');
+  if (diplomatPoints < dealTermsDiplomatPoints) hidden.push('DiplomaticDeals');
   if (diplomatPoints < 500) hidden.push('MilitaryUnits');
   if (summary.GoldenAge && !summary.GoldenAge.endsWith('turns remaining')) hidden.push('GoldenAge');
   if (!isMajor) hidden.push(

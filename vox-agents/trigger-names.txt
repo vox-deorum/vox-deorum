@@ -65,6 +65,7 @@ peace-returns
 national-majority-faith-changed
 friendship-begins
 defensive-pact-signed
+defensive-pact-deal
 spy-caught-at-home
 election-operation
 major-reduced-to-single-city

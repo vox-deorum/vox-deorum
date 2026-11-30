@@ -21,13 +21,13 @@
         "when": "direction === 'exchange'",
         "headline": "Diplomatic Reciprocity Established",
         "body": [
-          "We are credibly informed that a mutual agreement has been reached between {{terms.civilization}} and {{partner}} regarding the establishment of embassies. Both nations have granted one another the privilege of permanent diplomatic representation."
+          "We are credibly informed that a mutual agreement has been reached between {{terms.civilization}} and {{partner}} regarding the establishment of embassies. Both nations have granted one another the privilege of permanent diplomatic representation. {{extraTerms}}"
         ],
         "settled": true
       },
       {
         "id": "embassy-agreement-grant-report",
-        "when": "direction === 'grant'",
+        "when": "direction === 'give'",
         "headline": "{{terms.civilization}} grants embassy to {{partner}}",
         "body": [
           "The {{terms.civic.government}} has officially permitted {{partner}} to open an embassy within our borders. {{dealTerms}} A site is being selected for the foreign mission to house the arriving diplomats."
@@ -35,7 +35,7 @@
       },
       {
         "id": "embassy-agreement-receive-report",
-        "when": "direction === 'receive'",
+        "when": "direction === 'get'",
         "headline": "{{terms.civilization}} secures embassy in {{partner}}",
         "body": [
           "{{partner}} has agreed to host a {{terms.civilizationAdjective}} embassy. {{dealTerms}} Staff are currently being appointed to lead the new mission and represent our interests abroad."
@@ -55,6 +55,22 @@
         "body": [
           "{{terms.civilization}} and {{partner}} have entered into a formal agreement to share scientific knowledge. {{dealTerms}} Scholars from both nations will now coordinate their efforts to accelerate the pace of discovery."
         ]
+      },
+      {
+        "id": "research-agreement-they-paid-report",
+        "when": "angle === 'they-paid'",
+        "headline": "{{partner}} pays to share research with {{terms.civilization}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have signed a research agreement. {{extraTerms}} Scholars from both nations will now share their findings."
+        ]
+      },
+      {
+        "id": "research-agreement-we-paid-report",
+        "when": "angle === 'we-paid'",
+        "headline": "{{terms.civilization}} pays for a research agreement with {{partner}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have signed a research agreement. {{extraTerms}} Our scholars will begin sharing their findings with {{partner}}."
+        ]
       }
     ]
   },
@@ -66,16 +82,16 @@
     "variants": [
       {
         "id": "technology-deal-buy-report",
-        "when": "direction === 'buy'",
+        "when": "angle === 'bought'",
         "headline": "A purchase of {{weGet}} closes with {{partner}}",
         "body": [
-          "The {{player.civic.government}} has acquired a technology from {{partner}}. We provide {{weGive}}, and {{partner}} provides {{weGet}}."
+          "The {{terms.civic.government}} has acquired a technology from {{partner}}. We provide {{weGive}}, and {{partner}} provides {{weGet}}."
         ],
         "settled": true
       },
       {
         "id": "technology-deal-sell-report",
-        "when": "direction === 'sell'",
+        "when": "angle === 'sold'",
         "headline": "Technology sold to {{partner}}",
         "body": [
           "{{terms.civilization}} has sold {{weGive}} to {{partner}} for {{weGet}}. The deal is complete and envoys have confirmed the terms."
@@ -93,7 +109,7 @@
       },
       {
         "id": "technology-deal-gift-in-report",
-        "when": "direction === 'gift-in'",
+        "when": "angle === 'received'",
         "headline": "A technology gift from {{partner}}",
         "body": [
           "{{partner}} has made our {{terms.civic.government}} a gift of knowledge. The terms read: {{dealTerms}} Our educational scholars are busy preparing a new school curriculum."
@@ -102,7 +118,7 @@
       },
       {
         "id": "technology-deal-gift-out-report",
-        "when": "direction === 'gift-out'",
+        "when": "angle === 'gave'",
         "headline": "A technology gift for {{partner}}",
         "body": [
           "Our {{terms.civic.government}} has made {{partner}} a gift of knowledge. The terms read: {{dealTerms}} Our scholars and translators are busy preparing materials to finalize this arrangement."
@@ -119,16 +135,16 @@
     "variants": [
       {
         "id": "map-deal-buy-report",
-        "when": "direction === 'buy'",
+        "when": "angle === 'bought'",
         "headline": "A new map purchased from {{partner}}",
         "body": [
-          "The {{player.civic.government}} has bought a map from {{partner}} for {{weGive}}. Cartographers and harbor masters in {{terms.civilization}} are examining it with their own charts. In a few days, {{terms.civilizationAdjective}} bookstores will start selling the new map."
+          "The {{terms.civic.government}} has bought a map from {{partner}}. {{dealTerms}} Cartographers and harbor masters in {{terms.civilization}} are examining it with their own charts. In a few days, {{terms.civilizationAdjective}} bookstores will start selling the new map."
         ],
         "settled": true
       },
       {
         "id": "map-deal-sell-report",
-        "when": "direction === 'sell'",
+        "when": "angle === 'sold'",
         "headline": "Cartographic sale agreed with {{partner}}",
         "body": [
           "A map deal with {{partner}} is complete. The terms read: {{dealTerms}} In {{terms.civilization}}, merchants are checking the new charts before the next voyage."
@@ -146,27 +162,27 @@
       },
       {
         "id": "map-deal-gift-in-report",
-        "when": "direction === 'gift-in'",
+        "when": "angle === 'received'",
         "headline": "A gift of charts from {{partner}}",
         "body": [
-          "We have received a world map from {{partner}}, given freely and without terms. {{terms.civilizationAdjective}} cartographers and harbor masters are comparing it with their charts. Scholars are still debating the existence of these places."
+          "We have received a world map from {{partner}}. {{extraTerms}} {{terms.civilizationAdjective}} cartographers and harbor masters are comparing it with their charts. Scholars are still debating the existence of these places."
         ],
         "settled": true
       },
       {
         "id": "map-deal-gift-out-report",
-        "when": "direction === 'gift-out'",
+        "when": "angle === 'gave'",
         "headline": "We gifted a world map to {{partner}}",
         "body": [
-          "Our {{terms.civic.government}} has made {{partner}} a gift of maps. Merchants and scholars in {{partner}} will now gain our knowledge of distant coasts and roads."
+          "Our {{terms.civic.government}} has made {{partner}} a gift of maps. Merchants and scholars in {{partner}} will now gain our knowledge of distant coasts and roads. {{extraTerms}}"
         ],
         "settled": true
       }
     ]
   },
   {
-    "id": "comprehensive-agreement-account",
-    "triggers": ["comprehensive-agreement"],
+    "id": "accord-deal-account",
+    "triggers": ["accord-deal"],
     "tags": ["politics", "economy", "international"],
     "names": ["partner"],
     "triggerSummary": "We signed a deal with several distinct commitments. The package can contain terms from one or both sides.",
@@ -199,12 +215,29 @@
           "Official delegates have concluded negotiations with {{partner}}, signing a comprehensive accord. {{dealTerms}}"
         ],
         "settled": true
+      },
+      {
+        "id": "accord-deal-headline-report",
+        "headline": "{{terms.civilization}} and {{partner}} sign {{headlineTerms}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have concluded an accord covering {{headlineTerms}}. {{dealTerms}}"
+        ]
+      },
+      {
+        "id": "accord-deal-headline-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{partner}} signs {{headlineTerms}} in a broad accord",
+        "body": [
+          "The accord between {{terms.civilization}} and {{partner}} covers {{headlineTerms}}, and each government will now explain why the terms were worth signing. {{dealTerms}}"
+        ]
       }
     ]
   },
   {
-    "id": "other-diplomatic-deal-account",
-    "triggers": ["other-diplomatic-deal"],
+    "id": "vote-deal-account",
+    "triggers": ["vote-deal"],
     "tags": ["politics", "international"],
     "names": ["partner"],
     "variants": [
@@ -215,6 +248,432 @@
           "{{terms.civilization}} and {{partner}} have signed a specific diplomatic contract: {{dealTerms}}"
         ],
         "settled": true
+      },
+      {
+        "id": "vote-deal-sold-report",
+        "when": "angle === 'sold'",
+        "headline": "{{terms.civilization}} sells its World Congress votes to {{partner}}",
+        "body": [
+          "{{terms.civilization}} has promised to cast its votes as {{partner}} directs. {{extraTerms}} The {{terms.civic.government}} will be held to that promise when the Congress next meets."
+        ]
+      },
+      {
+        "id": "vote-deal-bought-report",
+        "when": "angle === 'bought'",
+        "headline": "{{terms.civilization}} buys World Congress votes from {{partner}}",
+        "body": [
+          "{{partner}} has promised to cast its votes as {{terms.civilization}} directs. {{extraTerms}} The votes will be counted when the Congress next meets."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "defensive-pact-deal-account",
+    "triggers": ["defensive-pact-deal", "defensive-pact-signed"],
+    "triggerMatch": "any",
+    "tags": ["politics", "international"],
+    "names": ["partner"],
+    "variants": [
+      {
+        "id": "defensive-pact-renewal-report",
+        "when": "renewed",
+        "headline": "{{terms.civilization}} and {{partner}} renew their defensive pact",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have renewed their defensive pact. Each side will continue to answer an attack on the other. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "defensive-pact-signed-report",
+        "when": "!renewed",
+        "headline": "Mutual defense agreement reached with {{partner}}",
+        "body": [
+          "A new defensive pact between {{terms.civilization}} and {{partner}} was signed today. The two nations will now provide military support to each other in the event of an external invasion. Observers suggest the move will create a stronger deterrent against potential enemies. {{extraTerms}}"
+        ],
+        "settled": true
+      },
+      {
+        "id": "defensive-pact-signed-notice",
+        "when": "!renewed && angle === 'even'",
+        "voice": "crier",
+        "stance": "national",
+        "genre": "notice",
+        "headline": "A Shield for the Nation",
+        "body": [
+          "Hear me, {{terms.civic.people}}! We have signed a pact with {{partner}}! Any who attack us attack them! {{partner}} is our shield!"
+        ],
+        "settled": true
+      },
+      {
+        "id": "defensive-pact-signed-editorial",
+        "when": "!renewed && angle === 'even'",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "Blood Brothers with {{partner}}!",
+        "body": [
+          "At last, we are not alone! A defensive pact with {{partner}} means any who strike us will face two armies. Does this finally mean the {{terms.civic.people}} can sleep without fear? Let us hope the {{terms.civic.government}} uses this alliance for peace, and not as an excuse to drag us into someone else's quarrel!"
+        ],
+        "settled": true
+      },
+      {
+        "id": "defensive-pact-signed-gazette",
+        "when": "!renewed && angle === 'even'",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "report",
+        "headline": "A new shield forged with {{partner}}",
+        "body": [
+          "We are gratified to announce a pact of mutual defense signed this day with {{partner}}. In an uncertain world, the friendship of a reliable neighbor is the greatest treasure a nation may possess. Together, our combined strength ensures a tranquil horizon for the {{terms.civic.people}} and their counterparts."
+        ]
+      },
+      {
+        "id": "defensive-pact-deal-they-paid-report",
+        "when": "!renewed && angle === 'they-paid'",
+        "headline": "{{partner}} pays for our protection",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have signed a defensive pact. {{extraTerms}} Each side is now bound to defend the other against outside attack."
+        ]
+      },
+      {
+        "id": "defensive-pact-deal-we-paid-report",
+        "when": "!renewed && angle === 'we-paid'",
+        "headline": "{{terms.civilization}} pays {{partner}} for a defensive pact",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have signed a defensive pact. {{extraTerms}} The {{terms.civic.government}} will answer an attack on {{partner}} as an attack on our own soil."
+        ]
+      },
+      {
+        "id": "defensive-pact-deal-bundled-report",
+        "when": "!renewed && bundled && angle !== 'they-paid' && angle !== 'we-paid'",
+        "headline": "Defensive pact heads a wider accord with {{partner}}",
+        "body": [
+          "The defensive pact with {{partner}} heads a wider accord. {{dealTerms}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "open-borders-give-account",
+    "triggers": ["open-borders-deal", "open-borders-granted"],
+    "triggerMatch": "any",
+    "when": "direction === 'give'",
+    "tags": ["politics", "international"],
+    "names": ["partner"],
+    "variants": [
+      {
+        "id": "open-borders-give-renewal-report",
+        "when": "renewed",
+        "headline": "{{terms.civilization}} keeps its borders open to {{partner}}",
+        "body": [
+          "{{terms.civilization}} has renewed border access for {{partner}}. Travelers from {{partner}} can keep using our roads. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "open-borders-granted-report",
+        "when": "!renewed && angle === 'gave'",
+        "headline": "We open our borders to {{partner}}",
+        "body": [
+          "The frontier is open to travelers from {{partner}} as of this morning, and the first carts rolled through before the midday bell. No permit is required at the posts, and the gate clerks have been told to keep their ledgers ready. Our land is theirs to cross, and our garrisons will see many new faces. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "open-borders-granted-notice",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "notice",
+        "when": "!renewed && angle === 'gave'",
+        "headline": "Notice regarding entry for {{partner}}",
+        "body": [
+          "The {{terms.civic.government}} has granted {{partner}} permission to traverse our territories. We anticipate that this openness will invite new investment into our mines and mills, bringing further prosperity to {{terms.civic.people}}. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "open-borders-granted-analysis",
+        "voice": "press",
+        "stance": "conciliatory",
+        "genre": "analysis",
+        "when": "!renewed && angle === 'gave'",
+        "headline": "{{terms.civic.leaderTitle}} Grants Entry to {{partner}}",
+        "body": [
+          "The granting of open borders to {{partner}} signals a strategic shift toward a more integrated world. While the move exposes our interior to foreign eyes, it also invites {{partner}} to witness the strength and stability of the {{terms.civilizationAdjective}} state. This gesture of goodwill likely transforms a mere neighbor into a true partner, setting a precedent for peace across all our frontiers. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "open-borders-deal-sold-report",
+        "when": "!renewed && angle === 'sold'",
+        "headline": "Border passage sold to {{partner}}",
+        "body": [
+          "{{partner}} may now move through our territory, and the permission did not come free. {{extraTerms}} The frontier posts have been told to expect {{partner}} travelers."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "open-borders-get-account",
+    "triggers": ["open-borders-deal", "open-borders-received"],
+    "triggerMatch": "any",
+    "when": "direction === 'get'",
+    "tags": ["politics", "international"],
+    "names": ["capital", "partner"],
+    "variants": [
+      {
+        "id": "open-borders-get-renewal-report",
+        "when": "renewed",
+        "headline": "{{partner}} keeps its borders open to {{terms.civilization}}",
+        "body": [
+          "{{partner}} has renewed our permission to cross its border. Our travelers can keep using the same crossings. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "open-borders-received-report",
+        "when": "!renewed && angle === 'received'",
+        "headline": "{{partner}} opens its borders to us",
+        "body": [
+          "The posts of {{partner}} have been told to let our people pass, and a courier tried the order yesterday without showing a paper. Their roads are open to our caravans and our letters alike. The welcome is new, and it is worth using before the mood changes. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "open-borders-received-capital",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "report",
+        "when": "!renewed && angle === 'received' && capital !== null",
+        "headline": "{{partner}} opens borders to {{terms.civilization}}",
+        "body": [
+          "{{partner}} has granted {{terms.civilization}} open access to its territories, creating a straight shot to {{capital}}. Our merchants can now bypass slow coastal routes, slashing delivery times for heavy machinery and textiles. This opens a vital new artery for our exporters. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "open-borders-received-anecdote",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "anecdote",
+        "when": "!renewed && angle === 'received'",
+        "headline": "One wagon, loaded by noon",
+        "body": [
+          "The carter at the north gate loaded his wagon by noon, and not with goods for market. Word had reached him that {{partner}} had opened its border, so he packed a blanket and a loaf and pointed the horse at the gap. \"A man should see a country before he sells to it,\" he said. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "open-borders-deal-bought-report",
+        "when": "!renewed && angle === 'bought'",
+        "headline": "{{terms.civilization}} buys passage through {{partner}}",
+        "body": [
+          "Our people may now cross {{partner}} without further papers. {{extraTerms}} The first caravans have already tested the new route."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "vassalage-deal-account",
+    "triggers": ["vassalage-deal"],
+    "tags": ["politics", "international"],
+    "names": ["partner"],
+    "variants": [
+      {
+        "id": "vassalage-deal-report",
+        "headline": "{{headlineTerms}} agreed with {{partner}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have agreed to these terms. {{dealTerms}}"
+        ]
+      },
+      {
+        "id": "vassalage-deal-give-report",
+        "when": "direction === 'give'",
+        "headline": "{{terms.civilization}} accepts vassalage under {{partner}}",
+        "body": [
+          "{{terms.civilization}} has agreed to serve as a vassal of {{partner}}, whose lead it will follow in foreign affairs. {{dealTerms}}"
+        ]
+      },
+      {
+        "id": "vassalage-deal-get-report",
+        "when": "direction === 'get'",
+        "headline": "{{partner}} accepts vassalage under {{terms.civilization}}",
+        "body": [
+          "{{partner}} has accepted vassalage under {{terms.civilization}}, which now speaks for {{partner}} abroad. {{dealTerms}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "vassal-release-deal-account",
+    "triggers": ["vassal-release-deal"],
+    "tags": ["politics", "international"],
+    "names": ["partner"],
+    "variants": [
+      {
+        "id": "vassal-release-deal-report",
+        "when": "direction === 'exchange'",
+        "headline": "Both sides agree to release their vassals",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have each agreed to release all their own vassals. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "vassal-release-deal-give-report",
+        "when": "direction === 'give'",
+        "headline": "{{terms.civilization}} agrees to release its vassals",
+        "body": [
+          "At the request of {{partner}}, we have agreed to release all our vassals. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "vassal-release-deal-get-notice",
+        "voice": "crier",
+        "stance": "national",
+        "genre": "notice",
+        "when": "direction === 'get'",
+        "headline": "{{partner}} agrees to release its vassals",
+        "body": [
+          "At our request, {{partner}} has agreed to release all its vassals. {{extraTerms}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "city-deal-account",
+    "triggers": ["city-deal"],
+    "tags": ["politics", "international"],
+    "names": ["partner"],
+    "variants": [
+      {
+        "id": "city-deal-report",
+        "headline": "City transfer agreed with {{partner}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have agreed to these terms. {{dealTerms}}"
+        ]
+      },
+      {
+        "id": "city-deal-bought-report",
+        "when": "angle === 'bought'",
+        "headline": "{{terms.civilization}} buys {{headlineTerms}} from {{partner}}",
+        "body": [
+          "The deal with {{partner}} puts {{headlineTerms}} under the control of {{terms.civilization}}, and local officials will answer to the {{terms.civic.government}}. {{dealTerms}}"
+        ]
+      },
+      {
+        "id": "city-deal-sold-report",
+        "when": "angle === 'sold'",
+        "headline": "{{terms.civilization}} sells {{headlineTerms}} to {{partner}}",
+        "body": [
+          "The deal with {{partner}} puts {{headlineTerms}} under the control of {{partner}}, and residents now look to {{partner}} for orders. {{dealTerms}}"
+        ]
+      },
+      {
+        "id": "city-deal-gave-editorial",
+        "voice": "pamphlet",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "when": "angle === 'gave'",
+        "headline": "{{headlineTerms}} ceded to {{partner}}!",
+        "body": [
+          "{{terms.civilization}} has ceded {{headlineTerms}} to {{partner}} and received nothing in return. The {{terms.civic.government}} has not said what the {{terms.civic.people}} gained by it. Was there no other way? {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "city-deal-received-report",
+        "when": "angle === 'received'",
+        "headline": "{{partner}} hands {{headlineTerms}} to {{terms.civilization}}",
+        "body": [
+          "{{partner}} has handed {{headlineTerms}} to {{terms.civilization}} without asking for anything in return. Officials of {{terms.civilization}} are taking charge of the city. The {{terms.civic.government}} has said little about the gift. {{extraTerms}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "friendship-deal-account",
+    "triggers": ["friendship-deal"],
+    "tags": ["politics", "international"],
+    "names": ["partner"],
+    "variants": [
+      {
+        "id": "friendship-renewal-report",
+        "when": "renewed",
+        "headline": "{{terms.civilization}} and {{partner}} renew their declaration of friendship",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have renewed their declaration of friendship. Diplomats in both capitals will carry that pledge into their next talks. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "friendship-deal-report",
+        "when": "!renewed",
+        "headline": "{{headlineTerms}} agreed with {{partner}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have agreed to these terms. {{dealTerms}}"
+        ]
+      },
+      {
+        "id": "friendship-deal-even-report",
+        "when": "!renewed && angle === 'even'",
+        "headline": "{{terms.civilization}} and {{partner}} declare friendship",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have signed a declaration of friendship. Neither side asked for payment beyond the other's word. Diplomats in both capitals say the warmer ties should show in the next round of talks."
+        ]
+      },
+      {
+        "id": "friendship-deal-they-paid-report",
+        "when": "!renewed && angle === 'they-paid'",
+        "headline": "{{partner}} pays to declare friendship with {{terms.civilization}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have signed a declaration of friendship. {{extraTerms}} The declaration promises friendlier terms in the talks to come."
+        ]
+      },
+      {
+        "id": "friendship-deal-we-paid-report",
+        "when": "!renewed && angle === 'we-paid'",
+        "headline": "{{terms.civilization}} pays for friendship with {{partner}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have signed a declaration of friendship. {{extraTerms}} The {{terms.civic.government}} expects the warmer ties to smooth the next round of talks."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "open-borders-exchange-account",
+    "triggers": ["open-borders-deal"],
+    "tags": ["politics", "international"],
+    "names": ["partner"],
+    "when": "direction === 'exchange'",
+    "variants": [
+      {
+        "id": "open-borders-exchange-renewal-report",
+        "when": "renewed",
+        "headline": "{{terms.civilization}} and {{partner}} renew mutual border access",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have renewed permission for each other's travelers to cross. Caravans on both sides can keep to their usual roads. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "open-borders-exchange-report",
+        "when": "!renewed",
+        "headline": "Borders opened on both sides with {{partner}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have agreed to these terms. {{dealTerms}}"
+        ]
+      },
+      {
+        "id": "open-borders-deal-even-report",
+        "when": "!renewed && angle === 'even'",
+        "headline": "{{terms.civilization}} and {{partner}} open their borders to each other",
+        "body": [
+          "Travelers from {{terms.civilization}} and {{partner}} may now cross each other's borders. Neither side asked for payment beyond the same courtesy. The first caravans are expected within days."
+        ]
+      },
+      {
+        "id": "open-borders-deal-they-paid-report",
+        "when": "!renewed && angle === 'they-paid'",
+        "headline": "{{partner}} pays to swap border access with {{terms.civilization}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have opened their borders to each other. {{extraTerms}} Our roads are now open to {{partner}} travelers, and theirs to ours."
+        ]
+      },
+      {
+        "id": "open-borders-deal-we-paid-report",
+        "when": "!renewed && angle === 'we-paid'",
+        "headline": "{{terms.civilization}} pays to swap border access with {{partner}}",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have opened their borders to each other. Our people may now travel the roads of {{partner}} without further papers. {{extraTerms}}"
+        ]
       }
     ]
   }

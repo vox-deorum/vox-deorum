@@ -109,6 +109,21 @@ function triggerVariables(triggers: readonly DeskTriggerDefinition[], repeated: 
   return variables;
 }
 
+/** Find bare values available regardless of which trigger supplies the story. */
+function sharedTriggerVariables(triggers: readonly DeskTriggerDefinition[]): DeskVariableSpec[] {
+  const alternatives = triggers.map(trigger => triggerVariables([trigger], new Set()));
+  return (alternatives[0] ?? []).flatMap(variable => {
+    const matches = alternatives.map(values => values.find(value => value.name === variable.name));
+    if (!matches.every(match => match !== undefined)) return [];
+    return [{
+      ...variable,
+      aliases: [],
+      source: [...new Set(matches.map(match => match.source))].join(' or '),
+      mayBeEmpty: matches.some(match => match.mayBeEmpty),
+    }];
+  });
+}
+
 /** Build the canonical subject name and player vocabulary for the template's first trigger kind. */
 function subjectVariables(
   triggers: readonly DeskTriggerDefinition[],
@@ -277,8 +292,10 @@ export function templateVariables(
   catalogue: DeskCatalogue,
   variant?: DeskVariant,
 ): DeskVariable[] {
-  const triggers = deskTriggers(template, catalogue);
-  const repeated = repeatedTriggerNames(triggers);
+  const any = template.triggerMatch === 'any';
+  const resolved = deskTriggers(template, catalogue);
+  const triggers = any && resolved.length !== template.triggers.length ? [] : resolved;
+  const repeated = any ? new Set<string>() : repeatedTriggerNames(triggers);
   const byName = new Map<string, DeskVariable>();
   /** Merge one variable, keeping the strongest link and empty flags and deriving its printed form. */
   const add = (variable: DeskVariableSpec): void => {
@@ -291,13 +308,15 @@ export function templateVariables(
     const aliases = (variable.aliases ?? []).filter(alias => alias !== variable.name);
     byName.set(variable.name, { ...variable, aliases, prints: variablePrints(variable.name) });
   };
-  triggerVariables(triggers, repeated).forEach(add);
-  subjectVariables(triggers, catalogue, repeated).forEach(add);
+  (any ? sharedTriggerVariables(triggers) : triggerVariables(triggers, repeated)).forEach(add);
   const first = triggers[0];
-  if (first && !first.group) referenceVariables(first, catalogue).forEach(add);
+  if (first && !first.group && (!any || triggers.every(trigger => trigger.subject === first.subject && !trigger.group))) {
+    subjectVariables(triggers, catalogue, repeated).forEach(add);
+    referenceVariables(first, catalogue).forEach(add);
+  }
   readerVariables(catalogue).forEach(add);
   linkVariables(template, variant).forEach(add);
-  siblingVariables(template, variant).forEach(add);
+  if (!any) siblingVariables(template, variant).forEach(add);
   const variables = [...byName.values()];
   // A listed row reserves its bare name even if several triggers use it.
   for (const variable of variables)
@@ -317,10 +336,12 @@ export function variantWarnings(
   const proposed = deskTextPlaceholders(text);
   const warnings: DeskWarning[] = [];
   for (const name of proposed) {
+    // Saved copy can use a value available only on the trigger it was written for.
+    if (current.has(name)) continue;
     const variable = table.get(name);
     if (!variable) {
       warnings.push({ code: 'unknown-variable', message: 'Unknown placeholder {{' + name + '}}.' });
-    } else if (variable.mayBeEmpty && !current.has(name)) {
+    } else if (variable.mayBeEmpty) {
       warnings.push({ code: 'may-be-empty', message: 'The placeholder {{' + name + '}} may be empty.' });
     }
   }

@@ -25,11 +25,12 @@ To override stock entries, mirror the catalogue structure in an overlay and keep
 
 An optional `when` tests [permitted facts](triggers/overview.md#expressions-and-authored-choices). A false result, expression error, or hidden fact leaves the choice out. Weighted choices use `weight.base` (default 1) plus each true adjustment. False conditions and unavailable facts add nothing. If the check cannot finish an adjustment within its execution budget, it drops the choice. The final weight must be positive. Template weight adds to rank; other weights affect draws. Pages use their conditions and topic tags.
 
-When a template names several rules, they must match the same subject with overlapping evidence periods. Groups must share a subject kind and group key. The candidate keeps the overlap, combined tags, strongest development's tier and score, and urgency from any match.
+When a template names several rules under the default `triggerMatch: "all"`, they must match the same subject with overlapping evidence periods. Groups must share a subject kind and group key. The candidate keeps the overlap, combined tags, strongest development's tier and score, and urgency from any match.
 
 | Template field | Meaning |
 | --- | --- |
 | `id`, `triggers`, `tags`, `variants` | Required: stable template ID, matching rule IDs, topic and scope tags, and ordinary prose choices |
+| `triggerMatch` | `all` (default) or `any`. `all` requires every named rule to match the same subject with overlapping evidence periods; `any` accepts a match from any one rule, as a template shared by a deal rule and a state rule does. |
 | `triggerSummary` | Eligibility summary for the Writing Desk, which falls back to rule summaries or readable IDs |
 | `mode` | `authored` (default) or `llmOnly`, which the current editor skips |
 | `when`, `weight` | Template eligibility, base weight, and conditional adjustments |
@@ -84,7 +85,9 @@ In event stories, `{{city}}` prints the linked city's name when it is known and 
 
 Pantheon stories use the belief's in-game name. Older recordings that only stored the belief's effects can still print a founding brief.
 
-The Writing Desk lists bare trigger values and short reference names such as `owner`. It omits IDs, `subject.*` names, and `period.*` names. Before checking copy, the desk repairs a spelling that matches just one listed name, either through a runtime alias or by ignoring case, punctuation, and a trailing `name`. For example, `{{city.name}}` and `{{cityName}}` become `{{city}}` when `city` is the only match. The same step drops stray braces and removes redundant units in phrases such as `{{turnsLeft}} turns` or `turn {{observedTurn}}`. The runtime still accepts longer aliases and IDs for links and overlays.
+The Writing Desk lists trigger values and short reference names such as `owner`. With `triggerMatch: "any"`, it suggests only the trigger values shared by every alternative, using their bare names. You can keep a placeholder from the saved copy even if it is absent from the list. The list omits IDs, `subject.*` names and `period.*` names.
+
+Before checking copy, the desk repairs a spelling that matches just one listed name, either through a runtime alias or by ignoring case, punctuation and a trailing `name`. For example, `{{city.name}}` and `{{cityName}}` become `{{city}}` when `city` is the only match. The same step drops stray braces and removes redundant units in phrases such as `{{turnsLeft}} turns` or `turn {{observedTurn}}`. The runtime still accepts longer aliases and IDs for links and overlays.
 
 Identity placeholders follow one reference from a subject. For example, an event can use `{{event.city.name}}`. To print its city's owner, define a trigger value for that fact. World and group subjects have no automatic name or ID. If a reference such as `city.formerOwner` is missing from the Writing Desk's variable list, expose the name as a trigger value to use it there.
 

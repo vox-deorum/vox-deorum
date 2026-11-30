@@ -8,6 +8,7 @@ Use a name from [`constants.json`](../../../../../vox-agents/newspaper/constants
 | `types` | Named lists of recorded names, such as `settlers` |
 | `tiers` | [Named base importance scores](overview.md#tiers-adjustments-and-stakes) |
 | `stakes` | [Reusable point calculations](#stakes), such as `event.stake.building` |
+| `weights` | Unscaled numbers for [expressions](#weights), such as the deal stake weights |
 | `shortcuts` | [Reusable fact tests](#shortcuts), such as `city.is.neighbor` |
 | `terms` | Printable values, such as `{{terms.civilization}}` |
 
@@ -48,6 +49,10 @@ Numeric `window` and `repeat` fields also use Standard turns. Inside an expressi
 | --- | --- |
 | Population | `town` 5, `mediumCity` 10, `largeCity` 15, `metropolis` 20 |
 | Fractions | `minority` 0.25, `majority` 0.5, `dominant` 0.75 |
+
+## Weights
+
+`weights` holds plain numbers for expressions, and the newspaper does not scale them by game speed. The current entries are the deal stake weights read by `event.stake.partner`: `dealNeighboring`, `dealNearby`, `dealDistant`, `dealDenounced`, `dealRecentWar`, `dealExistingTie`, `dealVassalTie`, `dealStakeMin`, `dealStakeMax`, `dealNoPoints` and `dealPeaceTurnOffset`. Their values are tunable in `constants.json`.
 
 ## Type lists
 
@@ -106,7 +111,7 @@ To include a modded civilization, replace the whole membership list in an overla
 
 A stake is a named expression that returns finite points from readable facts. A rule opts in by reading it in an [adjustment](overview.md#tiers-adjustments-and-stakes), for example `event.stake.building`. A subject has a `stake` view when the catalogue defines stakes for that subject type. Like shortcuts, stakes use the snapshot of the subject they are read from; globals still describe the current check.
 
-Spies and diplomats add points through the intel stakes. They do not unlock facts. When visibility alone is not enough, two diplomat thresholds also decide which foreign events reach the editor: 200 points lets a policy adoption report through, and 800 points lets private deal terms through. Both thresholds are set in `newspaperEventConfigs`, separate from the stakes below.
+Spies and diplomats add to the intel stakes. Separately, `newspaperEventConfigs` sets two access thresholds: 200 diplomat points with the adopting civilization can reveal a policy adoption, and 800 points at either party's capital can reveal the terms of a foreign deal. The newspaper checks these thresholds against a roster from before the event turn. Player reports share the 800-point threshold.
 
 | Stock stake | What changes the score |
 | --- | --- |
@@ -123,7 +128,7 @@ Spies and diplomats add points through the intel stakes. They do not unlock fact
 | `event.stake.place` | Adds 8, 5 or 2 points at `adjacent`, `neighboring` or `nearby` distance from the receiver's nearest city. Beyond `regional`, subtracts 8; between `nearby` and `regional`, adds 0. Adds the event city's intel through `event.stake.intel`. Needs a readable distance. |
 | `event.stake.intel` | Uses the event city's `city.stake.intel`; 0 without a linked city. |
 | `event.stake.espionage` | The relation stake of the other party in an espionage report: the target for our operation, the source when a foreign operation names it. 0 when that party is unnamed or the event is not an espionage report. |
-| `event.stake.partner` | The relation stake of the deal's foreign party: the recipient when we sent the deal, otherwise the sender. |
+| `event.stake.partner` | The deal's foreign party: the recipient when we sent the deal, otherwise the sender. Adds the party's proximity and ties from before the deal, including a denouncement, a recent war, an existing friendship or pact, and a vassal tie, ignoring ties the deal itself creates. Clamps the base, then adds `player.stake.intel`. |
 | `event.stake.building` | Adds 15 for a listed defense while at war, plus 5 if the city is on the frontier. Subtracts 15 for listed early buildings in the Industrial Era or later. |
 
 A spy brings more city and military stories about that civilization, and a diplomat brings more city and diplomatic stories. A stake can handle missing inputs itself. For example, the relationship stake assigns 0 proximity points when distance is unavailable. If a stake directly reads a hidden fact, that read is hidden; `event.stake.knows('place')` checks whether the place calculation can read what it needs.

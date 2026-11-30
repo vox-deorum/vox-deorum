@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DeskText, DeskVariable } from '../../../../src/types/api.js';
+import { readDeskCatalogue } from '../../../../src/newspaper/desk/catalogue.js';
 import type {
   DeskCatalogue,
   DeskTriggerDefinition,
@@ -104,6 +105,30 @@ describe('newspaper desk variables', () => {
     expect(names(variables)).not.toContain('civilization');
     for (const id of ['first', 'second'])
       expect(variable(variables, `triggerValues.${id}.civilization`)?.aliases).toEqual(['civilization']);
+  });
+
+  it('should offer only shared bare trigger values for a stock template with alternative triggers', async () => {
+    const stock = await readDeskCatalogue();
+    const borders = stock.templates.find(({ id }) => id === 'open-borders-give-account')!;
+    const variables = templateVariables(borders, stock);
+    const offered = variables.flatMap(({ name, aliases }) => [name, ...aliases]);
+    expect(variable(variables, 'partner')).toMatchObject({ group: 'trigger', aliases: [] });
+    expect(variable(variables, 'extraTerms')).toMatchObject({ group: 'trigger', aliases: [] });
+    expect(offered).not.toContain('weGive');
+    expect(offered).not.toContain('observedTurn');
+    expect(offered.some(name => name.startsWith('triggerValues.'))).toBe(false);
+  });
+
+  // The bundled pact report only runs on the completed deal trigger.
+  it('should accept a saved deal placeholder without suggesting it for both triggers', async () => {
+    const stock = await readDeskCatalogue();
+    const pact = stock.templates.find(({ id }) => id === 'defensive-pact-deal-account')!;
+    const bundled = pact.variants.find(({ id }) => id === 'defensive-pact-deal-bundled-report')!;
+    const variables = templateVariables(pact, stock, bundled);
+    expect(names(variables)).not.toContain('dealTerms');
+    expect(variantWarnings({ ...bundled.text, headline: 'Pact signed with {{partner}}' }, bundled, variables)).toEqual([]);
+    expect(variantWarnings({ ...bundled.text, body: [...bundled.text.body, '{{weGive}}'] }, bundled, variables))
+      .toEqual([expect.objectContaining({ code: 'unknown-variable' })]);
   });
 
   it('should reserve a bare name for the listed row when grouped and ungrouped values repeat it', () => {

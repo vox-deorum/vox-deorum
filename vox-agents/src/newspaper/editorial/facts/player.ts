@@ -11,7 +11,7 @@ import { buildCulturalInfluenceChanges } from './cultural-influence.js';
 import { eventConfig } from './event-city.js';
 import { involvedSubjectSources, observedTeamId, recordedBoolean } from './event.js';
 import {
-  fact, recordedFact, reference, rowSources, windowFacts, type FactBuildContext, type FactObject
+  fact, recordedFact, reference, rowSources, windowFacts, type FactBuildContext, type FactField, type FactObject
 } from './model.js';
 
 type Relationship = NewspaperDiplomacySnapshot['relationships'][number];
@@ -100,6 +100,27 @@ function relationFacts(observations: Observation[]): FactObject {
   if (score && score.entry.warScore !== undefined)
     result.warScore = fact((score.reverse ? -1 : 1) * score.entry.warScore, [score.row.source]);
   return result;
+}
+
+/** Read the newest visible relationship at a date, allowing either party to supply it. */
+export function buildObservedRelation(context: FactBuildContext, player: number, other: number, turn: number): FactField | undefined {
+  if (turn < 0) return undefined;
+  const index = diplomacyIndex(context.evidence);
+  const direct = context.playerAt(player, turn);
+  const reverse = context.playerAt(other, turn);
+  const observations = pairObservations(player, other, direct && diplomacyFor(direct, index), reverse && diplomacyFor(reverse, index));
+  if (!observations.length) return undefined;
+  const sources = observations.map(({ row }) => row.source);
+  const borders: PlayerFields = {};
+  for (const { entry, row, reverse } of observations) {
+    if (entry.openBordersTo !== undefined)
+      borders[reverse ? 'openBordersFrom' : 'openBordersTo'] = fact(entry.openBordersTo, [row.source]);
+  }
+  return fact({
+    ...relationFacts(observations),
+    ...borders,
+    denounced: fact(observations.some(({ entry }) => entry.denouncedThem || entry.denouncedByThem), sources),
+  }, sources);
 }
 
 /** Count recorded route entries from a route map; unsupported top-level values stay unknown. */

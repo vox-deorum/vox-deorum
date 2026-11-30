@@ -81,7 +81,12 @@
     "values": {
       "initiator": "incident.get('initiator.name') ?? null",
       "target": "incident.get('target.name') ?? null",
-      "role": "incident.get('role') ?? null"
+      "role": "incident.get('role') ?? null",
+      "concessions": "incident.concessions.join(', ')",
+      "count": "incident.concessions.length",
+      "initiatorGives": "incident.initiatorGives",
+      "targetGives": "incident.targetGives",
+      "termsSentence": "(initiatorGives === null ? '' : initiator + ' agreed to give ' + initiatorGives + '.') + (targetGives === null ? '' : (initiatorGives === null ? '' : ' ') + target + ' agreed to give ' + targetGives + '.')"
     },
     "tier": "role !== null && role !== 'none' ? 'major' : 'notable'",
     "tags": ["politics", "military", "international"]
@@ -98,7 +103,12 @@
       "count": "incident.concessions.length",
       "role": "incident.get('role') ?? null",
       "initiator": "incident.get('initiator.name') ?? null",
-      "target": "incident.get('target.name') ?? null"
+      "target": "incident.get('target.name') ?? null",
+      "initiatorGives": "incident.initiatorGives",
+      "targetGives": "incident.targetGives",
+      "conceder": "incident.get('conceder.name') ?? null",
+      "recipient": "incident.get('recipient.name') ?? null",
+      "angle": "incident.angle"
     },
     "tier": "role !== null && role !== 'none' ? 'major' : 'routine'",
     "tags": ["politics", "military", "international"]

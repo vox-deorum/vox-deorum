@@ -17,6 +17,7 @@ MCP defines the evidence query and visibility rules in `mcp-server/src/newspaper
 
 | To work on | Start here |
 | --- | --- |
+| Check what the editor can see | [News visibility](visibility.md) |
 | Decide what makes news | [Trigger rules](triggers/overview.md), [facts](triggers/facts.md), [constants and shortcuts](triggers/constants.md), and [worked examples](triggers/examples.md) |
 | Cover wars and settlements | [Diplomatic incidents and pair history](triggers/war-and-peace.md) |
 | Choose what prints | [Templates, selection, presentation, and votes](editorial.md) |

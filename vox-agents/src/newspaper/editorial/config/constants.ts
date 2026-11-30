@@ -44,6 +44,8 @@ const termGroupSchema = z.record(
   constantNameSchema, z.string().refine(source => source.trim().length > 0, 'Expected an expression.')
 );
 
+export const editorialConstantGroups = ['distances', 'spans', 'sizes', 'shares', 'types', 'tiers', 'weights'] as const;
+
 /** Authoring format and serialized replay format. Spans are always stored in Standard turns. */
 export const editorialConstantsSchema = z.strictObject({
   distances: z.record(constantNameSchema, z.number().int().nonnegative()),
@@ -52,12 +54,13 @@ export const editorialConstantsSchema = z.strictObject({
   shares: z.record(constantNameSchema, z.number().min(0).max(1)),
   types: z.record(constantNameSchema, z.array(z.string().min(1))),
   tiers: z.record(constantNameSchema, z.number().finite()),
+  weights: z.record(constantNameSchema, z.number().finite()).default({}),
   stakes: z.partialRecord(z.enum(editorialShortcutSubjects), shortcutGroupSchema),
   shortcuts: z.partialRecord(z.enum(editorialShortcutSubjects), shortcutGroupSchema),
   terms: termGroupSchema.optional(),
 }).superRefine((constants, ctx) => {
   const seen = new Set<string>();
-  for (const group of ['distances', 'spans', 'sizes', 'shares', 'types', 'tiers'] as const) {
+  for (const group of editorialConstantGroups) {
     for (const name of Object.keys(constants[group])) {
       if (seen.has(name)) ctx.addIssue({
         code: 'custom', path: [group, name], message: `Duplicate expression constant "${name}".`,
@@ -89,7 +92,7 @@ export function resolveEditorialSpan(
 /** Flatten constants for expressions without changing the saved Standard turn spans. */
 export function scaleEditorialConstants(constants: EditorialConstants, speedMultiplier: number): ScaledEditorialConstants {
   return {
-    ...constants.distances, ...constants.sizes, ...constants.shares, ...constants.types,
+    ...constants.distances, ...constants.sizes, ...constants.shares, ...constants.types, ...constants.weights,
     ...Object.fromEntries(Object.keys(constants.tiers).map(name => [name, name])),
     ...Object.fromEntries(Object.keys(constants.spans).map(name => [
       name, resolveEditorialSpan(name, constants, speedMultiplier),

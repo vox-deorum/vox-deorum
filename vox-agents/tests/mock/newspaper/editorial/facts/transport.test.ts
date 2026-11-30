@@ -153,7 +153,7 @@ describe('newspaper fact transport', () => {
             deal: fact({
               from: fact(7),
               to: fact(8),
-              kind: fact('comprehensive-agreement'),
+              kind: fact('defensive-pact-deal'),
               clauses: fact([{ type: fact('DefensivePact'), giver: fact(7) }]),
             }, [agreement]),
           },

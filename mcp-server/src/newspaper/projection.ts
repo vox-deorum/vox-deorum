@@ -1,7 +1,7 @@
 import type { Selectable } from 'kysely';
 import type { PlayerInformation } from '../knowledge/schema/public.js';
 import type { CityInformation, GameEvent, PlayerSummary, TacticalZones } from '../knowledge/schema/timed.js';
-import { projectCityReportFields, projectPlayerReportFields } from '../knowledge/helpers/report-projection.js';
+import { dealTermsDiplomatPoints, projectCityReportFields, projectPlayerReportFields } from '../knowledge/helpers/report-projection.js';
 import { diplomaticEventSubjects, matchesSubjects, type EventSubjects } from '../knowledge/helpers/event-subjects.js';
 import { resolutionResultEventType } from '../knowledge/history.js';
 import { pickFields } from '../utils/fields.js';
@@ -218,7 +218,7 @@ export function projectTacticalZones(
 export interface DealTermsConfig {
   /** Party ID fields. Terms need every party known, and the receiver among them or above the diplomat threshold. */
   partyFields: string[];
-  /** Diplomat points the receiver needs with every party to read terms of a deal it is not in. */
+  /** Diplomat points the receiver needs at either party's capital to read a foreign deal's terms. */
   diplomatPoints: number;
   /** Readable term lists, copied only when every entry is text. */
   textFields: string[];
@@ -288,7 +288,7 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     subjects: diplomaticEventSubjects.DealMade,
     dealTerms: {
       partyFields: ['FromPlayerID', 'ToPlayerID'],
-      diplomatPoints: 800,
+      diplomatPoints: dealTermsDiplomatPoints,
       textFields: ['FromGives', 'ToGives'],
       scalarFields: ['TurnsRemaining', 'Duration', 'EndTurn', 'PeaceTreatyType'],
       items: {
@@ -529,9 +529,13 @@ function copyDealTerms(terms: DealTermsConfig, payload: Record<string, unknown>,
   const parties = terms.partyFields.map(field => payload[field]);
   if (!knownItemSubjects(terms.items, payload, context) || !parties.every((id): id is number => typeof id === 'number' && knowsPlayer(id, context))) return;
   if (!parties.includes(context.receiverPlayerID)) {
-    const proofs = parties.map(id => diplomatAtCapital(context.receiverPlayerID, id, context, true));
-    if (!proofs.every(proof => proof && proof.points >= terms.diplomatPoints)) return;
-    related.push(...proofs.flatMap(proof => proof?.sources ?? []));
+    // Either party's capital can supply proof from before the deal turn.
+    const proofs = parties.flatMap(id => {
+      const proof = diplomatAtCapital(context.receiverPlayerID, id, context, true);
+      return proof && proof.points >= terms.diplomatPoints ? [proof] : [];
+    });
+    if (proofs.length === 0) return;
+    related.push(...proofs.flatMap(proof => proof.sources));
   }
   for (const key of terms.textFields) {
     const list = payload[key];

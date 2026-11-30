@@ -29,6 +29,19 @@
     "routine": 45,
     "filler": 30
   },
+  "weights": {
+    "dealNeighboring": 8,
+    "dealNearby": 4,
+    "dealDistant": -8,
+    "dealDenounced": 12,
+    "dealRecentWar": 15,
+    "dealExistingTie": 2,
+    "dealVassalTie": 6,
+    "dealStakeMin": -15,
+    "dealStakeMax": 25,
+    "dealNoPoints": 0,
+    "dealPeaceTurnOffset": 1
+  },
   "terms": {
     "civilization": "self.get('name')?.trim() || undefined",
     "leader": "self.get('leader')?.trim() || undefined",
@@ -85,7 +98,7 @@
       "place": "(event.distance.own <= adjacent ? 8 : event.distance.own <= neighboring ? 5 : event.distance.own <= nearby ? 2 : event.distance.own > regional ? -8 : 0) + event.stake.intel",
       "intel": "event.get('city') ? event.city.stake.intel : 0",
       "espionage": "event.type !== 'EspionageResult' ? 0 : event.get('perspective') === 'source' ? (event.get('targetPlayer') ? event.targetPlayer.stake.relation : 0) : (event.get('sourcePlayer') ? event.sourcePlayer.stake.relation : 0)",
-      "partner": "event.fromPlayer.self ? event.toPlayer.stake.relation : event.fromPlayer.stake.relation",
+      "partner": "(() => { const partner = event.fromPlayer.self ? event.toPlayer : event.fromPlayer; const proximity = partner.knows('distance') ? (partner.distance <= neighboring ? dealNeighboring : partner.distance <= nearby ? dealNearby : partner.distance > regional ? dealDistant : dealNoPoints) : dealNoPoints; const before = event.get('dealRelationBefore'); const relation = before ?? event.get('dealRelation'); const clauses = before || !relation ? [] : event.deal.clauses.map(clause => clause.type); const peace = event.get('dealPairBefore.peaceTurns'); const war = (peace !== undefined && peace + dealPeaceTurnOffset <= medium) || (event.get('dealPairBefore.atWar') ?? relation?.get('war')); const friendly = (relation?.get('friend') && !clauses.includes('DeclarationOfFriendship')) || (relation?.get('pact') && !clauses.includes('DefensivePact')); const vassal = (relation?.get('vassalOf') || relation?.get('masterOf')) && !clauses.includes('Vassalage'); const ties = (relation?.get('denounced') ? dealDenounced : dealNoPoints) + (war ? dealRecentWar : dealNoPoints) + (friendly ? dealExistingTie : dealNoPoints) + (vassal ? dealVassalTie : dealNoPoints); return Math.max(dealStakeMin, Math.min(dealStakeMax, proximity + ties)) + partner.stake.intel; })()",
       "building": "(() => { if (event.get('building') === undefined) return 0; const defense = defenses.includes(event.building) && self.get('atWar'); const frontier = defense && event.get('city') && event.city.is.get('frontier'); const industrial = eras.indexOf('Industrial'); const late = industrial >= 0 && eras.indexOf((self.get('era') ?? '').replace(/ Era$/, '')) >= industrial; return (defense ? 15 : 0) + (frontier ? 5 : 0) - (late && earlyBuildings.includes(event.building) ? 15 : 0); })()"
     }
   },
