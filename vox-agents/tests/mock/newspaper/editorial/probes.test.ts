@@ -765,13 +765,16 @@ describe('probe overlay', () => {
     });
 
     describe('defender reports', () => {
-      it.each(['Detected', 'KilledNotIdentified'])('should report %s without needing a source or city', async (outcome) => {
+      it.each([
+        ['Detected', 'spotted'],
+        ['KilledNotIdentified', 'killed'],
+      ])('should report %s as %s without needing a source or city', async (outcome, word) => {
         const report = probeEvent('EspionageResult', { Perspective: 'target', SpyResult: outcome, TargetPlayerID: 0 });
         const projected = probeEvidence({ turn: 8, events: [report] });
         const config = probeCatalogue(['spy-detected-at-home'], ['spy-detected-at-home-account']);
         const result = await inspect(projected, config);
         const story = candidateArticle(result, 'spy-detected-at-home-account');
-        expect(story?.values).toMatchObject({ result: outcome });
+        expect(story?.values).toMatchObject({ result: word });
         expect(story?.sources).toContainEqual(report.source);
         expect(story?.values).not.toHaveProperty('culprit');
       });

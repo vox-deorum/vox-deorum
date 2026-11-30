@@ -141,7 +141,7 @@
       "event.spyResult === 'Identified' || event.spyResult === 'Killed'"
     ],
     "values": {
-      "result": "event.spyResult",
+      "result": "event.spyResultWord",
       "culprit": "event.get('sourcePlayer.name') ?? 'an unknown country'",
       "earlier": "event.get('sourcePlayer.id') === undefined ? 0 : events.filter(e => e.turn < event.turn && e.is.foreignOperation && e.get('sourcePlayer.id') === event.get('sourcePlayer.id')).length"
     },
@@ -159,7 +159,7 @@
       "event.spyResult === 'Detected'"
     ],
     "values": {
-      "result": "event.spyResult",
+      "result": "event.spyResultWord",
       "target": "event.get('targetPlayer.name') ?? null",
       "possibleTechnology": "event.get('tech') ?? null"
     },
@@ -177,9 +177,9 @@
       "['Detected', 'KilledNotIdentified'].includes(event.spyResult)"
     ],
     "values": {
-      "result": "event.spyResult"
+      "result": "event.spyResultWord"
     },
-    "tier": "result === 'KilledNotIdentified' ? 'notable' : 'routine'",
+    "tier": "event.spyResult === 'KilledNotIdentified' ? 'notable' : 'routine'",
     "adjust": "event.stake.espionage",
     "tags": ["politics", "international"]
   },
@@ -215,11 +215,11 @@
       "['Identified', 'Killed', 'KilledNotIdentified'].includes(event.spyResult)"
     ],
     "values": {
-      "result": "event.spyResult",
+      "result": "event.spyResultWord",
       "target": "event.get('targetPlayer.name') ?? null",
       "possibleTechnology": "event.get('tech') ?? null"
     },
-    "tier": "result === 'Identified' ? 'notable' : 'major'",
+    "tier": "event.spyResult === 'Identified' ? 'notable' : 'major'",
     "adjust": "event.stake.espionage",
     "tags": ["politics", "international"]
   },

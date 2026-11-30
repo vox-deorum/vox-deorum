@@ -332,7 +332,7 @@
     "variants": [
       {
         "id": "spy-caught-at-home-identified",
-        "when": "result === 'Identified'",
+        "when": "event.spyResult === 'Identified'",
         "headline": "A foreign spy, caught and named",
         "body": [
           "Our officers identified a foreign agent inside our borders, and the papers he carried bore the mark of the service that sent him. The magistrate studied the seal a second time before he reached for wax. A formal protest is on its way to that court, where it will be denied in equally formal language."
@@ -340,7 +340,7 @@
       },
       {
         "id": "spy-caught-at-home-killed",
-        "when": "result === 'Killed'",
+        "when": "event.spyResult === 'Killed'",
         "headline": "A foreign spy is killed in our streets",
         "body": [
           "Our watch killed a foreign spy inside our borders this week, and he was buried before the sun rose. Our {{terms.civic.government}} has traced him to the service that employed him, though his people at home will hear only of a death abroad. The watch keeps the rest of the matter sealed."
@@ -353,7 +353,7 @@
         "genre": "notice",
         "headline": "A Foreign Spy Foiled",
         "body": [
-          "Hear me, {{terms.civic.people}}! A spy from {{culprit}} was stopped in {{city}}! Our walls are secure and our secrets safe. The plot has failed!"
+          "Hear me, {{terms.civic.people}}! A spy from {{culprit}} was {{result}} in {{city}}! Our walls are secure and our secrets safe. The plot has failed!"
         ]
       },
       {
@@ -387,7 +387,7 @@
         },
         "headline": "Traitors in {{city}}!",
         "body": [
-          "A spy from {{culprit}} was stopped right here in {{city}}! How many more are hiding in our cellars while the {{terms.civic.government}} sleeps? Wake up and secure our borders!"
+          "A spy from {{culprit}} was {{result}} right here in {{city}}! How many more are hiding in our cellars while the {{terms.civic.government}} sleeps? Wake up and secure our borders!"
         ]
       },
       {
@@ -400,7 +400,7 @@
           "base": 3
         },
         "headline": "The Open Door Policy",
-        "subheadline": "Another spy from {{culprit}} was stopped in {{city}}",
+        "subheadline": "Another spy from {{culprit}} was {{result}} in {{city}}",
         "body": [
           "This is no longer a matter of foreign cunning, but of domestic incompetence. The {{terms.civic.government}} continues to leave the back door open while claiming our security is absolute."
         ]
@@ -463,7 +463,7 @@
     "variants": [
       {
         "id": "spy-detected-at-home-report",
-        "when": "result === 'Detected'",
+        "when": "event.spyResult === 'Detected'",
         "headline": "A foreign spy, seen and unnamed",
         "body": [
           "Our watchers have spotted a foreign agent plying his trade within our borders. Nobody has yet named his employer, and the streets around the embassies have turned strangely quiet. Extra patrols will walk the watch house rounds until the question is settled."
@@ -471,7 +471,7 @@
       },
       {
         "id": "spy-detected-at-home-killed",
-        "when": "result === 'KilledNotIdentified'",
+        "when": "event.spyResult === 'KilledNotIdentified'",
         "headline": "The spy who died unnamed",
         "body": [
           "A foreign spy died at the hands of our watchers, and he carried no name for the man who paid him. His body was removed before the stalls opened. Somewhere a handler now waits for a message that cannot be sent, and to ask after it would expose him."
@@ -484,7 +484,7 @@
         "genre": "notice",
         "headline": "To the Residents of {{city}}",
         "body": [
-          "Be informed that a foreign spy was recently stopped while attempting to undermine our security. The {{terms.civic.government}} thanks the citizenry for their alertness and continues to strengthen our defenses."
+          "Be informed that a foreign spy was recently {{result}} while attempting to undermine our security. The {{terms.civic.government}} thanks the citizenry for their alertness and continues to strengthen our defenses."
         ]
       },
       {
@@ -493,9 +493,9 @@
         "stance": "populist",
         "genre": "report",
         "headline": "SNOOP OUTED IN {{city}}!",
-        "subheadline": "Foreign agent stopped",
+        "subheadline": "Foreign agent {{result}}",
         "body": [
-          "A foreign spy tried to play us for fools in {{city}}, but they were stopped. The {{terms.civic.people}} are demanding to know how they got past the gates. One spy is a mistake, but a nest of them is a nightmare."
+          "A foreign spy tried to play us for fools in {{city}}, but they were {{result}}. The {{terms.civic.people}} are demanding to know how they got past the gates. One spy is a mistake, but a nest of them is a nightmare."
         ]
       }
     ]
@@ -561,7 +561,7 @@
     "variants": [
       {
         "id": "spy-exposed-abroad-identified",
-        "when": "result === 'Identified'",
+        "when": "event.spyResult === 'Identified'",
         "headline": "{{target}} identifies an agent of {{terms.civilization}}",
         "body": [
           "An operative of {{terms.civilization}} has been identified abroad. No further details on the mission have been released."
@@ -569,7 +569,7 @@
       },
       {
         "id": "spy-exposed-abroad-killed",
-        "when": "result === 'Killed'",
+        "when": "event.spyResult === 'Killed'",
         "headline": "{{target}} kills an operative from {{terms.civilization}}",
         "body": [
           "A spy from {{terms.civilization}} has been killed in {{city}}. The loss of the agent leaves our local network compromised."
@@ -577,7 +577,7 @@
       },
       {
         "id": "spy-exposed-abroad-unnamed",
-        "when": "result === 'KilledNotIdentified'",
+        "when": "event.spyResult === 'KilledNotIdentified'",
         "headline": "{{target}} reports death of suspected spy",
         "body": [
           "A suspected operative was killed in {{city}}. Although {{target}} believes the individual was working for a foreign power, no formal identification has been made. Security has been tightened across the city."
@@ -588,7 +588,7 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "editorial",
-        "when": "result === 'Identified' && target !== null",
+        "when": "event.spyResult === 'Identified' && target !== null",
         "headline": "The ministry owes us its account",
         "body": [
           "{{target}} has named one of our agents in public, and our ministry has not offered a word in reply. That silence asks the country to trust a foreign account, and a country that pays for a secret service deserves better. Let the minister say what good the operation did. The agent's name can stay out of the answer."
@@ -599,7 +599,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "when": "result === 'Killed' && target !== null",
+        "when": "event.spyResult === 'Killed' && target !== null",
         "headline": "The Cold Cost of Secrets",
         "body": [
           "{{target}} has killed one of our agents, and the message is clear: their borders are closed to our curiosity. For the {{terms.civic.people}}, this is a distant tragedy, but for the state, it is a strategic blind spot. We must now weigh the risk of escalation against the necessity of regaining our sight within {{target}}'s territory."
@@ -610,7 +610,7 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "obituary",
-        "when": "result === 'Killed' || result === 'KilledNotIdentified'",
+        "when": "event.spyResult === 'Killed' || event.spyResult === 'KilledNotIdentified'",
         "headline": "The Fall of a {{terms.civilizationAdjective}} Operative",
         "body": [
           "In this year, a secret agent of the {{terms.civic.government}} reached the end of their service. This operative once provided the {{terms.civic.leaderTitle}} with vital intelligence from across the borders. The silence of the grave now guards their secrets."

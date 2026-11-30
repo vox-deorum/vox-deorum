@@ -23,6 +23,11 @@ const namedPersonKinds: Readonly<Record<string, string>> = {
   UnitCreated: 'born', GreatPersonExpended: 'expended', UnitPrekill: 'died',
 };
 
+/** Printable verbs for the outcomes reported by the espionage desk. */
+const spyResultWords = new Map([
+  ['Detected', 'spotted'], ['Identified', 'identified'], ['Killed', 'killed'], ['KilledNotIdentified', 'killed'],
+]);
+
 type SubjectSources = Map<string, readonly NewspaperSourceReference[]>;
 type TeamEvidence = { players: Set<number>; bySummaryId: Map<number, number> };
 const involvedSubjectsByContext = new WeakMap<FactBuildContext, WeakMap<NewspaperEvent, SubjectSources>>();
@@ -182,6 +187,10 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
   }
   const namedKind = namedPersonKinds[type];
   if (fields.person && namedKind) fields.kind = fact(namedKind, sources);
+  if (type === 'EspionageResult' && typeof fields.spyResult?.value === 'string') {
+    const word = spyResultWords.get(fields.spyResult.value);
+    if (word) fields.spyResultWord = fact(word, sources);
+  }
   const deal = classifyDeal(event, context.receiverId);
   if (deal) {
     const projected = recordedFact(deal, sources);
