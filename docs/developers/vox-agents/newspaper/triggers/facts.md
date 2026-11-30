@@ -283,7 +283,7 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 
 A readable deal with a peace treaty has `deal.kind: 'peace-treaty'`. Other classifications require the receiver to be a party and each side to have a recorded label for every clause. Then `deal.kind`, `deal.weGive`, and `deal.weGet` support the story. Map, technology, and embassy deals can also supply `deal.direction`. See [deal patterns](examples.md#agreements-and-great-people).
 
-For a deal to declare war or make peace, `event.commitment.actor` is the signer who promises to act, `partner` is the other signer, and `targets` lists the visible members of the affected team. For example, if Brazil promises France peace with Geneva, Brazil is the actor and Geneva is the target. The foreign desk uses the first war clause, or the first peace clause if there is no war clause. It skips the story when it cannot identify the parties.
+For third-party deals, `event.commitment` groups the affected teams by signer. If Poland promises peace with Ormus and Spain promises peace with Kabul, `actor` and `targets` describe Poland and Ormus; `partner` and `partnerTargets` describe Spain and Kabul. Each target list contains the visible members of the named teams. The foreign desk reports war commitments first when a deal also includes peace terms. It skips the story if it cannot identify the parties.
 
 The defender can report a detected operation from its next recorded turn if it still appears to hold the city. `Identified` and `Killed` can reveal the source. `Detected` and `KilledNotIdentified` keep it anonymous; `Undetected` gives no defender report. The recording leaves notification delivery unknown.
 
