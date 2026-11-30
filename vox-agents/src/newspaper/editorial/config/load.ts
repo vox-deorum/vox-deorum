@@ -9,6 +9,7 @@ import { prepareEditorialExpressions, type CompiledEditorialExpressions } from '
 import { editorialConfigSchema, editorialConfigVersion, type EditorialConfig } from './schema.js';
 import { readRootTemplates, resolveTemplateLinks } from './template-links.js';
 import { readTemplateSources } from './template-sources.js';
+import { resolveTriggerFile } from './trigger-sources.js';
 
 /** Resolve built-in files from both source and installed dist directory layouts. */
 export function builtInCatalogueDirectory(): string {
@@ -48,9 +49,10 @@ async function readCatalogueSection(
       .filter((file) => file.isFile() && file.name.endsWith('.json'))
       .map((file) => file.name)
       .sort()
-      .map(async (filename) =>
-        z.array(z.unknown()).parse(await readCatalogueFile(sectionDirectory, filename.slice(0, -5)))
-      )
+      .map(async (filename) => {
+        const value = await readCatalogueFile(sectionDirectory, filename.slice(0, -5));
+        return name === 'triggers' ? resolveTriggerFile(value, filename) : z.array(z.unknown()).parse(value);
+      })
   );
   return sections.flat();
 }

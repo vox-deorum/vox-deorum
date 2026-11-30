@@ -263,6 +263,30 @@ describe('editorial catalogue files', () => {
     expect(loaded.designs).toEqual(base.designs);
   });
 
+  it('should expand shared trigger values before layering rule overrides and saving a replay', async () => {
+    await writeDocument('triggers.json', [{ id: 'shared-test', values: { quantity: '2' } }]);
+    await writeDocument('triggers/shared.json', {
+      valueGroups: { sample: { quantity: '3', doubled: 'quantity * 2' } },
+      rules: [
+        { id: 'shared-test', subject: 'world', tier: 'routine', when: 'true', useValues: 'sample' },
+        { id: 'local-test', subject: 'world', tier: 'routine', when: 'true', useValues: 'sample',
+          values: { quantity: '4', total: 'doubled + 1' } },
+      ],
+    });
+    const loaded = await loadEditorialConfig(directory);
+    const shared = loaded.triggers.find(rule => rule.id === 'shared-test')!;
+    const local = loaded.triggers.find(rule => rule.id === 'local-test')!;
+    expect(shared.values).toEqual({ quantity: '3', doubled: 'quantity * 2' });
+    expect(local.values).toEqual({ quantity: '4', doubled: 'quantity * 2', total: 'doubled + 1' });
+    expect(Object.keys(local.values!)).toEqual(['quantity', 'doubled', 'total']);
+    expect(await parseEditorialConfig(JSON.parse(JSON.stringify(loaded)))).toEqual(loaded);
+  });
+
+  it('should reject a trigger that names a value group missing from its file', async () => {
+    await writeDocument('triggers/shared.json', { valueGroups: {}, rules: [{ id: 'shared-test', useValues: 'missing' }] });
+    await expect(loadEditorialConfig(directory)).rejects.toThrow(/missing.*shared\.json.*shared-test/);
+  });
+
   it('should discover section files in filename order and apply them after flat overrides', async () => {
     const base = await loadEditorialConfig();
     const design = base.designs[0];

@@ -8,7 +8,8 @@ const directory = new URL('../../vox-agents/newspaper/triggers/', import.meta.ur
 async function sortFile(file) {
   const path = new URL(file, directory);
   const source = await readFile(path, 'utf8');
-  const rules = JSON.parse(source);
+  const document = JSON.parse(source);
+  const rules = Array.isArray(document) ? document : document.rules;
   if (!Array.isArray(rules) || rules.some(rule => typeof rule?.id !== 'string'))
     throw new Error(`${file} must contain an array of rules with string IDs.`);
 
@@ -16,7 +17,9 @@ async function sortFile(file) {
     .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   if (order.every(({ index }, position) => index === position)) return;
 
-  const { elements } = parseExpressionAt(source, 0, { ecmaVersion: 'latest' });
+  const root = parseExpressionAt(source, 0, { ecmaVersion: 'latest' });
+  const { elements } = root.type === 'ArrayExpression' ? root :
+    root.properties.findLast(property => property.key.value === 'rules').value;
   let end = 0;
   let sorted = '';
   for (const [position, entry] of elements.entries()) {

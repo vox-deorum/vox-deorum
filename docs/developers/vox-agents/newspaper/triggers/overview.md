@@ -16,6 +16,8 @@ The stock `settler-departure` rule checks our cities for a population drop after
 
 ## Trigger entries
 
+Each file under `triggers/` holds a list of rules. To share values between rules in one file, put the list under `rules` and name the shared expressions under `valueGroups`. For example, `agreements.json` defines the `deal` group once, and each deal rule selects it with `useValues`. The loader expands the group before applying overlays, so overlays can replace individual values by rule ID. Saved replays and the Writing Desk use the expanded values.
+
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `id` | Yes | Stable name the template references. Keep it when moving or tuning the rule. |
@@ -24,7 +26,8 @@ The stock `settler-departure` rule checks our cities for a population drop after
 | `event` | For event rules | One event type or a list of types. |
 | `window` | No | Lookback for `before`, `history`, `events`, and facts such as `city.trained`. A named span or number of Standard turns. Defaults to the open reporting period, which advances when an issue publishes. |
 | `when` | Yes | One JavaScript expression or a list whose entries must all pass. |
-| `values` | No | Named expressions. Non-null scalar results can become placeholders in an ungrouped story. |
+| `useValues` | No | One group from `valueGroups` in the same file. |
+| `values` | No | Expressions specific to this rule. They can add to or replace names from the shared group. Non-null scalar results can become placeholders in an ungrouped story. |
 | `tier` | Yes | A [tier name](#tiers-adjustments-and-stakes) or an expression that returns one. |
 | `adjust` | No | One expression or a list of expressions that add or subtract points from the tier base. |
 | `urgent` | No | Expression that can qualify the development for breaking front page coverage. |
@@ -53,7 +56,7 @@ Visibility decides the subject, not the story. Once a city is visible, the rule 
 
 Each enabled rule tests its subjects against the same fact model. A `when` list runs in order and stops at the first false result, [hidden or missing fact](facts.md#hidden-and-missing-facts), or error. Conditions use JavaScript truthiness: for example, a readable nonempty `city.majorityReligion` passes.
 
-After `when` and repeat eligibility pass, the rule takes one of two paths. An ungrouped match tests `chance` before evaluating `values` and scoring. A grouped match evaluates `values` and forms groups before testing `chance` and scoring. A skipped publication still has an audit of results, errors, and evidence.
+After `when` and repeat eligibility pass, an ungrouped match tests `chance` before evaluating values and scoring. A grouped match evaluates values and forms groups before testing `chance` and scoring. Values run in order, starting with the shared group. A rule can replace a shared expression in place; new names come after the group. A skipped publication still has an audit of results, errors, and evidence.
 
 ## Expressions and authored choices
 

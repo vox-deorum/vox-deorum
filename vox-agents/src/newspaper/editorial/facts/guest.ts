@@ -122,7 +122,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     return left.turn - right.turn || left.createdAt - right.createdAt;
   }
 
-  // Index completed deals by both parties. A competing deal with the same clause makes attribution ambiguous.
+  // Index completed deals by both parties for agreements between them.
   let dealsByPair;
   function pairDeals(first, second) {
     const keyFor = (a, b) => a < b ? a + '/' + b : b + '/' + a;
@@ -149,11 +149,15 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     if (!currentRows?.length || !olderRows?.length) return false;
     const firstAfter = currentRows.reduce((a, b) => compareSource(a, b) < 0 ? a : b);
     const lastBefore = olderRows.reduce((a, b) => compareSource(a, b) > 0 ? a : b);
-    const match = pairDeals(first, second).find(event => {
+    // A master can release its vassals in a deal with a third party.
+    const candidates = type === 'VassalageRevoke' ? model.events : pairDeals(first, second);
+    const match = candidates.find(event => {
+      if (!event.hasDeal) return false;
       const row = event.sources[0];
+      if (compareSource(lastBefore, row) >= 0 || compareSource(row, firstAfter) > 0) return false;
       const deal = event.fields.deal.value;
+      // Foreign-only deals have no classified agreement story to replace the state report.
       return deal.kind && deal.kind.value !== 'peace-treaty' &&
-        compareSource(lastBefore, row) < 0 && compareSource(row, firstAfter) <= 0 &&
         // Becoming a vassal also opens that team's borders to its master.
         deal.clauses.value.some(clause => (clause.type.value === type ||
           (type === 'OpenBorders' && clause.type.value === 'Vassalage')) &&

@@ -395,26 +395,52 @@ describe('stock foreign desk', () => {
     ] as const)('should select the vassal release variant for direction %s', async (direction, master, requester, variant) => {
       const release: Term = ['VassalageRevoke', 'Release Vassals'];
       const result = await publish(evidence([deal(1, requester, master, [gold], [release])], [
-        snapshot(requester, 8, [relationship(master), relationship(2)]),
-        snapshot(master, 8, [relationship(requester), relationship(2, 'peace', { vassal: 'voluntary' })]),
-        snapshot(2, 8, [relationship(master, 'peace', { master: 'voluntary' })]),
+        snapshot(requester, 5, [relationship(master), relationship(2)]),
+        snapshot(master, 5, [relationship(requester), relationship(2, 'peace', { vassal: 'voluntary' })]),
+        snapshot(2, 5, [relationship(master, 'peace', { master: 'voluntary' })]),
         snapshot(master, 10, [relationship(requester), relationship(2)]),
         snapshot(2, 10, [relationship(master)]),
       ]));
       expect(dealRules(result)).toEqual(['vassal-release-deal']);
       expect(dealStory(result, 'vassal-release-deal').values).toMatchObject({ direction });
       expectVariant(result, 'vassal-release-deal', variant, []);
+      if (master === 0) expect(fired(result, 'loses-vassal')).toEqual([]);
     });
 
-    it('should publish a lump sum in exchange for gold per turn as a gold deal', async () => {
-      const report = deal(1, 0, 1, [lumpSum], [gpt]);
-      const result = await publish(evidence([report], [snapshot(0, 8, [relationship(1)])]));
-      expect(dealRules(result)).toEqual(['gold-deal']);
-      expect(dealStory(result, 'gold-deal')).toMatchObject({ tier: 'notable', values: {
-        direction: 'exchange', angle: 'even', headlineTerms: '100 Gold and 5 Gold per Turn', bundled: false, resourceKind: null,
-      } });
-      expectStory(result, 'gold-deal', ['Brazil', lumpSum[1], gpt[1]]);
+    it('should report the loss of a vassal when there is no release deal', async () => {
+      const result = await publish(evidence([], [
+        snapshot(0, 5, [relationship(2, 'peace', { vassal: 'voluntary' })]),
+        snapshot(2, 5, [relationship(0, 'peace', { master: 'voluntary' })]),
+        snapshot(0, 10, [relationship(2)]),
+        snapshot(2, 10, [relationship(0)]),
+      ]));
+      expect(fired(result, 'loses-vassal')).toEqual(['player/2']);
+      expectStory(result, 'loses-vassal', ['India']);
     });
+
+    it('should report our freedom when other players sign the release deal', async () => {
+      const release: Term = ['VassalageRevoke', 'Release Vassals'];
+      const result = await publish(evidence([deal(1, 2, 1, [gold], [release])], [
+        snapshot(0, 5, [relationship(1, 'peace', { master: 'voluntary' }), relationship(2)]),
+        snapshot(1, 5, [relationship(0, 'peace', { vassal: 'voluntary' }), relationship(2)]),
+        snapshot(0, 10, [relationship(1), relationship(2)]),
+        snapshot(1, 10, [relationship(0), relationship(2)]),
+      ]));
+      expect(fired(result, 'vassal-release-deal')).toEqual([]);
+      expect(fired(result, 'vassalage-ends')).toEqual(['player/1']);
+      expectStory(result, 'vassalage-ends', ['Brazil']);
+    });
+
+    it.each([{ payment: lumpSum }, { payment: gpt }])('should publish a one-way gold gift as a gold deal ($payment)',
+      async ({ payment }) => {
+        const report = deal(1, 0, 1, [payment], []);
+        const result = await publish(evidence([report], [snapshot(0, 8, [relationship(1)])]));
+        expect(dealRules(result)).toEqual(['gold-deal']);
+        expect(dealStory(result, 'gold-deal')).toMatchObject({ tier: 'notable', values: {
+          direction: 'give', angle: 'gave', headlineTerms: payment[1], bundled: false, resourceKind: null,
+        } });
+        expectStory(result, 'gold-deal', ['Brazil', payment[1]]);
+      });
 
     it.each([
       ['3 Iron', 'strategic', 'notable'],
@@ -580,11 +606,12 @@ describe('stock foreign desk', () => {
     });
 
     it('should report terms from both sides as traded', async () => {
-      const report = deal(2, 1, 0, [treaty, technology], [treaty, borders]);
+      // Under human trade rules, a settlement can swap a non-capital city for gold.
+      const report = deal(2, 1, 0, [treaty, cityTransfer], [treaty, gold]);
       const result = await publish(evidence([event('MakePeace', 1, 9, 0, 1), report], [ownWar]));
       expect(ruleStory(result, 'peace-concessions', subject).values).toMatchObject({
-        angle: 'traded', concessions: `${technology[1]}, ${borders[1]}`,
-        initiatorGives: borders[1], targetGives: technology[1], conceder: null, recipient: null,
+        angle: 'traded', concessions: `${cityTransfer[1]}, ${gold[1]}`,
+        initiatorGives: gold[1], targetGives: cityTransfer[1], conceder: null, recipient: null,
       });
     });
 

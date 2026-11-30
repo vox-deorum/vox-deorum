@@ -15,6 +15,7 @@ import { editorialTriggerRuleSchema, type AuthoredVariant, type EditorialTemplat
 import { resolveVariantStyle, styleCatalogueSchema } from '../editorial/config/styles.js';
 import { readRootTemplates, resolveTemplateLinks } from '../editorial/config/template-links.js';
 import { readTemplateSources } from '../editorial/config/template-sources.js';
+import { resolveTriggerFile } from '../editorial/config/trigger-sources.js';
 
 export type DeskLink = AuthoredVariant['links'][number];
 export type DeskTriggerDefinition = Pick<EditorialTriggerRule, 'id' | 'summary' | 'subject' | 'when' | 'values' | 'group'>;
@@ -149,7 +150,8 @@ export async function readDeskCatalogue(options: DeskCatalogueOptions = {}): Pro
     await requireWritable(writingPath, 'The writing guide');
     const byId = new Map<string, DeskTriggerDefinition>();
     for (const file of await readSection(triggersDirectory)) {
-      const triggers = z.array(editorialTriggerRuleSchema).parse(await readJson(path.join(triggersDirectory, file)));
+      const raw = resolveTriggerFile(await readJson(path.join(triggersDirectory, file)), file);
+      const triggers = z.array(editorialTriggerRuleSchema).parse(raw);
       for (const trigger of triggers) {
         if (byId.has(trigger.id)) throw new Error('Duplicate trigger ID: ' + trigger.id);
         byId.set(trigger.id, trigger);
