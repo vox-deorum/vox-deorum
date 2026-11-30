@@ -1,0 +1,42 @@
+[
+  {
+    "id": "brazilian-lithographic-weekly",
+    "version": "1",
+    "label": "Brazilian Lithographic Weekly",
+    "title": "The Street Mirror",
+    "when": "self.name === 'Brazil' && ['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
+    "weight": { "base": 55 },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#eeeadf",
+        "inkColor": "#171512",
+        "accentColor": "#171512",
+        "bodyFontAssetId": "font-libre-baskerville",
+        "headingFontAssetId": "font-bodoni-moda-700",
+        "mastheadFontAssetId": "font-league-gothic-400"
+      },
+      "assets": { "ornamentAssetId": "brazilian-lithographic-weekly.title-stone" }
+    },
+    "rendering": { "mastheadImprint": "edition" },
+    "assetDefinitions": [
+      {
+        "id": "title-stone",
+        "kind": "ornament",
+        "path": "assets/designs/brazilian-lithographic-weekly/title-stone.svg",
+        "mediaType": "image/svg+xml",
+        "width": 1100,
+        "height": 112,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original pen and crayon ornament drawn for Vox Deorum, inspired by the lithographic lettering of Revista Illustrada."
+      }
+    ],
+    "layouts": [
+      { "id": "chronicle", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "special-edition", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "weekly-returns", "variant": "analysis", "weight": { "base": 3 } }
+    ],
+    "pageLabels": { "front": "Front", "home": "Chronicle", "economy": "Commerce", "abroad": "Abroad" }
+  }
+]

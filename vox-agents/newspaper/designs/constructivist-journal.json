@@ -1,0 +1,32 @@
+[
+  {
+    "id": "constructivist-journal",
+    "version": "1",
+    "label": "Constructivist Journal",
+    "title": "The District Bulletin",
+    "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
+    "weight": {
+      "base": 24,
+      "adjustments": [{ "when": "self.name === 'Russia'", "add": 44 }]
+    },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#ddcfb1",
+        "inkColor": "#191714",
+        "accentColor": "#487853",
+        "bodyFontAssetId": "font-literata-400",
+        "headingFontAssetId": "font-league-gothic-400",
+        "mastheadFontAssetId": "font-league-gothic-400"
+      }
+    },
+    "rendering": { "mastheadDate": "register", "evidenceMarks": "bars" },
+    "layouts": [
+      { "id": "district-reports", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "urgent-bulletin", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "district-returns", "variant": "analysis", "weight": { "base": 3 } }
+    ],
+    "pageLabels": { "front": "Front", "economy": "Commerce", "abroad": "Abroad" }
+  }
+]

@@ -50,11 +50,11 @@ Stock designs can add or rearrange reader markup with a `rendering` block. The r
 | `briefHeadingCell: true` | Groups a brief's headline and observation turn with its printed address. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence before its text. | Pictogram Bulletin |
 | `evidenceMarks: "crates"` | Shows comparable lead percentages as equal units of ten, with partial units, exact values, and a key. | Pictogram Bulletin |
-| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars alongside their exact values. Missing observations have no filled bar. | Scented Court Letters, Imperial Purple Codex, Serpent Runestone, Winter Count Hide, Stamped Bark Cloth, Embroidered Frieze, Pink Market Sheet, Woodcut Tidings |
+| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars alongside their exact values. Missing observations have no filled bar. | Scented Court Letters, Imperial Purple Codex, Serpent Runestone, Winter Count Hide, Stamped Bark Cloth, Embroidered Frieze, Pink Market Sheet, Woodcut Tidings, Constructivist Journal |
 | `evidenceMarks: "dots"` | Plots comparable percentages on a shared scale in table order. An open ring marks a missing observation. The table carries the actual values and labels. | Caravan Manuscript |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
-| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff unless the date is printed elsewhere; `returns` puts numbered section tabs and the cutoff in boxes beside the title. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly, Pink Market Sheet |
-| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Wax Dispatch Tablet, Scented Court Letters, Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Embroidered Frieze, Caravan Manuscript, Courier Slips, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack, Ottoman Official Gazette |
+| `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff unless the date is printed elsewhere; `returns` puts numbered section tabs and the cutoff in boxes beside the title. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly, Pink Market Sheet, Brazilian Lithographic Weekly |
+| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Wax Dispatch Tablet, Scented Court Letters, Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Embroidered Frieze, Caravan Manuscript, Courier Slips, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack, Ottoman Official Gazette, Constructivist Journal |
 | `titleOrnamentBefore` | Sets the words a masthead ornament should appear before. If the words are absent, the ornament goes below the title. | Quayside Ledger |
 | `sectionCatchword: true` | Prints a control at the foot of the page that opens the next section. | Coffeehouse Half-Sheet |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
@@ -103,6 +103,7 @@ A family supplies shared reader markup. The catalogue below identifies each stoc
 | [Ottoman Official Gazette](#ottoman-official-gazette) (`ottoman-official-gazette`) | `folio` |
 | [Brocade Picture News](#brocade-picture-news) (`brocade-picture-news`) | `folio` |
 | [Hawker’s Handbill](#hawkers-handbill) (`hawkers-handbill`) | `folio` |
+| [Brazilian Lithographic Weekly](#brazilian-lithographic-weekly) (`brazilian-lithographic-weekly`) | `folio` |
 | [Evening Extra](#evening-extra) (`evening-extra`) | `folio` |
 | [Union Press Weekly](#union-press-weekly) (`union-press-weekly`) | `folio` |
 | [Pink Market Sheet](#pink-market-sheet) (`pink-market-sheet`) | `folio` |
@@ -110,6 +111,7 @@ A family supplies shared reader markup. The catalogue below identifies each stoc
 | [Telegram Form](#telegram-form) (`telegram-form`) | `folio` |
 | [Sunday Funnies](#sunday-funnies) (`sunday-funnies`) | `folio` |
 | [Pictogram Bulletin](#pictogram-bulletin) (`pictogram-bulletin`) | `folio` |
+| [Constructivist Journal](#constructivist-journal) (`constructivist-journal`) | `folio` |
 | [Glossy Photo Weekly](#glossy-photo-weekly) (`glossy-photo-weekly`) | `folio` |
 | [Asymmetric Grid](#asymmetric-grid) (`asymmetric-grid`) | `folio` |
 | [Darkroom Contact Sheet](#darkroom-contact-sheet) (`darkroom-contact-sheet`) | `folio` |
@@ -607,17 +609,23 @@ The early *Takvim-i Vekayi* issues [1](https://commons.wikimedia.org/wiki/File:T
 
 Print the Ottoman Turkish label **جریده** (*cerîde*, gazette) in an original cartouche with the English masthead. Use [Amiri](https://aliftype.com/amiri/) for the label and display type. Its Naskh forms draw on the later Bulaq Press, and its Latin letters echo the stroke contrast while keeping English headings legible. Use TeX Gyre Schola for the reports. Put the real issue turn beside the section tabs, draw divisions with uneven ink pressure, and carry the rag paper and faint reverse impression behind the entire issue.
 
+### Brazilian Lithographic Weekly
+
+Use an outlined nameplate, hatched penwork, and faint stone impression like the title work in Angelo Agostini's [*Revista Illustrada* no. 207](https://dami.museuimperial.museus.gov.br/dami/handle/acervo/4148) at Museu Imperial and [no. 231](https://commons.wikimedia.org/wiki/File:Revista_Illustrada_n231.pdf) from Brazil's National Library. Draw the frame and penwork for the newspaper. Follow the inside pages for close setting, upright and italic report heads, and thin divisions. Place the section menu and real issue details in the strip under the title.
+
+### Constructivist Journal
+
+Take the condensed display type and strong blocks of flat ink from [*LEF* no. 2 (1923)](https://www.moma.org/collection/works/15160) and [no. 2 (1924)](https://www.moma.org/collection/works/15163) at MoMA. Use dark ink and green in the nameplate and large report numbers. Keep the reports in compact serif type, as on the [inside pages of no. 1 (1923)](https://ruslitrev1917.imli.ru/source/periodicals/LEF/LEF-1923-01/). In analysis, match the bars to a shared percentage scale and leave missing observations unfilled with a text label.
+
 ### Proposed periodical formats
 
 These directions are under study. The scans guide original artwork and page composition.
 
 | Format | Visual direction and references |
 | --- | --- |
-| Korean Vernacular Press | Draw the broad, ruled nameplate and densely set reports from early Hangul letterpress. Use the short Korean imprint as a publication label if it fits the title. Compare the [1896 inaugural spread](https://www.museum.go.kr/MUSEUM/contents/M0502000000.do?relicId=4482&schM=view&searchId=search) and [1899 issue](https://www.museum.go.kr/MUSEUM/contents/M0502000000.do?relicId=2946&schM=view) at the National Museum of Korea, and the [inaugural front](https://learn.i815.or.kr/0201/learning/exhibit/vz9awSbYQ1eI9aevFe5/view) at the Independence Hall of Korea. |
-| Brazilian Lithographic Weekly | Combine an ornate drawn title with hatching and a faint stone impression. Keep the reports closely set like the [inside of *Revista Illustrada* no. 231](https://commons.wikimedia.org/wiki/File:Revista_Illustrada_n231.pdf), digitized by Brazil's National Library. Compare its cover with the [Museu Imperial copy of no. 207](https://dami.museuimperial.museus.gov.br/dami/handle/acervo/4148) for Angelo Agostini's title treatment. |
+| Korean Vernacular Press | Follow the [1896 inaugural front](https://learn.i815.or.kr/0201/learning/exhibit/vz9awSbYQ1eI9aevFe5/view) at the Independence Hall of Korea for the broad brush lettered title, narrow issue labels at its sides, and continuous ruled frame around closely set bands of reports. Use the brush shaped Latin type of Scented Court Letters for the title. Set the section categories in the issue register, where they serve as navigation. Compare the [1896 spread](https://www.museum.go.kr/MUSEUM/contents/M0502000000.do?relicId=4482&schM=view&searchId=search) and [1899 issue](https://www.museum.go.kr/MUSEUM/contents/M0502000000.do?relicId=2946&schM=view) at the National Museum of Korea for spacing and rule weight. |
 | Hawaiian Letterpress News | Use bold Roman display type, a small original relief cut, and narrow issue rules. Let the running text follow the close print of [*Ka Nupepa Kuokoa*](https://blog.bishopmuseum.org/wp-content/uploads/2022/01/Kuokoa_11_10_1905_3-1024x258.png). The [*Ka Lama Hawaiʻi* front](https://blog.bishopmuseum.org/nupepa/bicentennial-of-printing-in-hawai%CA%BBi/) at Bishop Museum and [*Ke Kumu Hawaiʻi*](https://www.americanantiquarian.org/hawaiian-language-printing/early-printing-hawaiian) at the American Antiquarian Society show how the early presses placed type and woodcuts together. |
 | Indian Vernacular Weekly | Use the curved masthead and thin issue rules of [*Sulabh Samachar*](https://commons.wikimedia.org/wiki/File:4990010223093_-_Sulabh_Samachar_(1873)_vol._3,_N._A.,_116p,_GENERALITIES,_bengali_(1873).pdf). Draw the density and restrained headline hierarchy from its inside page and the Serampore press's [*Samachar Darpan*](https://commons.wikimedia.org/wiki/Category:Samachar_Darpan,_1836). |
-| Constructivist Journal | Concentrate the angled layout and block type in the masthead. Use strong flat ink from the MoMA covers of [*LEF* no. 2 (1923)](https://www.moma.org/collection/works/15160) and [no. 2 (1924)](https://www.moma.org/collection/works/15163). Use [no. 1 (1923)](https://ruslitrev1917.imli.ru/source/periodicals/LEF/LEF-1923-01/) at the Institute of World Literature to guide the compact serif report text. |
 
 ## Rendering constraints
 

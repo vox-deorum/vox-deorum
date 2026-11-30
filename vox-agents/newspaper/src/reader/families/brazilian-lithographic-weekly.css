@@ -1,0 +1,246 @@
+@font-face {
+  font-family: "Lithographic captions";
+  src: url("/assets/fonts/charm-regular.ttf") format("truetype");
+  font-weight: 400;
+}
+
+/* A crayon ruled nameplate over close chronicle columns, with script for the register and decks. */
+.vd-newspaper[data-publication-design="brazilian-lithographic-weekly"] {
+  --vd-page-background: #b9b5aa;
+  --vd-vote-background: var(--vd-paper);
+  --stone-line: color-mix(in srgb, var(--vd-ink) 82%, var(--vd-paper));
+  --stone-hairline: color-mix(in srgb, var(--vd-ink) 49%, var(--vd-paper));
+  --stone-fret: url("/assets/designs/brazilian-lithographic-weekly/fret.svg");
+  --stone-divider: url("/assets/designs/brazilian-lithographic-weekly/divider.svg");
+  --stone-hand: "Lithographic captions", Georgia, serif;
+
+  & .vd-publication {
+    position: relative;
+    background:
+      radial-gradient(ellipse 4% 3% at 6% 84%, rgb(130 110 70 / 14%), transparent 70%),
+      radial-gradient(ellipse 3% 2% at 95% 12%, rgb(130 110 70 / 12%), transparent 70%),
+      url("/assets/designs/brazilian-lithographic-weekly/grain.svg"),
+      url("/assets/designs/brazilian-lithographic-weekly/cloud.svg"),
+      linear-gradient(180deg, #f1ede3, #ebe6d9);
+    box-shadow: inset 0 0 0 1px rgb(90 80 60 / 20%), inset 0 0 34px rgb(100 88 60 / 20%);
+  }
+  & .vd-publication::before {
+    content: "";
+    position: absolute;
+    inset: 60px auto 34px clamp(2px, .95cqi, 11px);
+    width: 10px;
+    background: radial-gradient(circle at 5px 5px, rgb(40 32 22 / 70%) 0 2px, rgb(120 100 70 / 25%) 3px, transparent 4px) 0 0 / 10px 212px repeat-y;
+    pointer-events: none;
+  }
+  & :is(.vd-header, .vd-page) { background: transparent; }
+  & .vd-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "nameplate" "imprint" "tabs";
+    padding-top: clamp(9px, 1.35cqi, 16px);
+  }
+  & .vd-masthead { display: contents; }
+  & .vd-title {
+    position: relative;
+    z-index: 1;
+    grid-area: nameplate;
+    align-self: center;
+    padding: 9px 7%;
+    color: #f6f3ea;
+    font-size: calc(clamp(35px, 8cqi, 98px) * var(--vd-text-scale));
+    line-height: .99;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+    -webkit-text-stroke: .018em var(--vd-ink);
+    text-shadow: .039em .038em var(--vd-ink);
+  }
+  & .vd-masthead .vd-ornament {
+    grid-area: nameplate;
+    align-self: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+  }
+  & .vd-coffeehouse-imprint {
+    grid-area: imprint;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin-top: 5px;
+    padding: 3px 7px;
+    border: 1px solid var(--stone-line);
+    font: 400 calc(clamp(17px, 2.05cqi, 25px) * var(--vd-text-scale)) / 1.17 var(--stone-hand);
+    text-align: center;
+  }
+  & .vd-tabs {
+    grid-area: tabs;
+    gap: 0 5px;
+    align-items: center;
+    padding: 0 5px;
+    border: 1px solid var(--stone-line);
+    border-top: 0;
+  }
+  & .vd-tab {
+    min-height: 32px;
+    padding: 3px 6px 5px;
+    font: 400 calc(clamp(13px, 1.4cqi, 16px) * var(--vd-text-scale)) / 1.2 var(--vd-font-body);
+  }
+  &[data-mode="reader"] .vd-tab[aria-selected="true"] {
+    background: url("/assets/designs/brazilian-lithographic-weekly/swash.svg") center bottom 2px / 92% 7px no-repeat;
+  }
+  & .vd-tab[aria-selected="true"]::after { display: none; }
+
+  & .vd-page { padding-block: 12px 22px; }
+  & .vd-storylist[data-layout] { gap: 0; }
+  & .vd-storylist[data-layout] > .vd-story--brief {
+    margin: 0;
+    padding: 10px 0 14px;
+    border: 0;
+  }
+  & .vd-storylist[data-layout] .vd-story--brief .vd-headline {
+    max-width: 31ch;
+    margin: 0 auto 9px;
+    font: 700 calc(clamp(16px, 1.72cqi, 21px) * var(--vd-text-scale)) / 1.2 var(--vd-font-display);
+    letter-spacing: .09em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  & .vd-storylist[data-layout] .vd-story--brief:nth-child(even of .vd-story--brief) .vd-headline {
+    font: italic 400 calc(clamp(21px, 2.35cqi, 28px) * var(--vd-text-scale)) / 1.16 var(--vd-font-display);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  & .vd-story--brief .vd-headline:not(:empty)::after {
+    content: "";
+    display: block;
+    width: 46px;
+    margin: 7px auto 0;
+    border-top: 1px solid var(--stone-line);
+  }
+  & .vd-prose { font-size: calc(clamp(15px, 1.48cqi, 17px) * var(--vd-text-scale)); line-height: 1.57; }
+  & .vd-prose p { margin: 0 0 .5em; }
+  & .vd-prose > p:first-child::before {
+    content: "";
+    display: inline-block;
+    width: 1.5em;
+    height: .6em;
+    margin-inline-end: .35em;
+    background: url("/assets/designs/brazilian-lithographic-weekly/opening-dash.svg") center / contain no-repeat;
+  }
+  & .vd-story .vd-deck {
+    margin: 0 0 9px;
+    font: 400 calc(clamp(19px, 2.25cqi, 26px) * var(--vd-text-scale)) / 1.23 var(--stone-hand);
+    text-align: center;
+  }
+  & .vd-byline { text-align: center; }
+
+  & .vd-storylist[data-layout] > .vd-story--lead {
+    position: relative;
+    margin: 4px 0 12px;
+    padding: clamp(11px, 1.5cqi, 18px) clamp(13px, 2.65cqi, 30px);
+    border: 1px solid var(--stone-line);
+    background: var(--stone-divider) center bottom 3px / 110px 10px no-repeat;
+    padding-bottom: 17px;
+  }
+  & .vd-storylist[data-layout] > .vd-story--lead::before,
+  & .vd-storylist[data-layout] > .vd-story--lead::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    width: clamp(14px, 1.7cqi, 20px);
+    aspect-ratio: 1;
+    background: var(--stone-fret) center / contain no-repeat;
+    pointer-events: none;
+  }
+  & .vd-storylist[data-layout] > .vd-story--lead::before { left: -6px; }
+  & .vd-storylist[data-layout] > .vd-story--lead::after { right: -6px; transform: scaleX(-1); }
+  & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+    max-width: 26ch;
+    margin: 0 auto 8px;
+    font: 900 calc(clamp(29px, 4.2cqi, 50px) * var(--vd-text-scale)) / 1.08 var(--vd-font-display);
+    text-align: center;
+  }
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
+    text-transform: uppercase;
+    letter-spacing: .025em;
+  }
+  & .vd-storylist[data-layout] .vd-story--lead .vd-deck {
+    max-width: 56ch;
+    margin: 0 auto 10px;
+    padding: 0;
+    border: 0;
+    font: 400 calc(clamp(20px, 2.3cqi, 27px) * var(--vd-text-scale)) / 1.25 var(--stone-hand);
+  }
+  & .vd-story--lead .vd-story-content > :is(.vd-prose, .vd-story-footer) { max-width: 66ch; margin-inline: auto; }
+  & .vd-story--lead .vd-story-content > .vd-story-footer { margin-block: 5px 0; }
+  & .vd-story-content .vd-story-footer { justify-content: flex-end; flex-wrap: wrap; }
+  & .vd-story-links { margin-inline-end: auto; }
+  & .vd-votes { gap: 5px; }
+  & .vd-vote {
+    height: 32px;
+    padding: 5px 9px;
+    border: 1px solid var(--stone-line);
+    border-radius: 50%;
+  }
+  &[data-mode="reader"] .vd-vote[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 1px var(--stone-line);
+    background: color-mix(in srgb, var(--vd-ink) 12%, var(--vd-paper));
+  }
+
+  & .vd-analysis-columns { align-items: start; gap: clamp(13px, 2.8cqi, 34px); }
+  & .vd-evidence {
+    padding: 7px clamp(7px, 1.15cqi, 14px);
+    border: 1px solid var(--stone-line);
+  }
+  & .vd-evidence caption { margin: 0 0 5px; text-align: center; }
+  & .vd-evidence caption strong {
+    margin: 0 0 3px;
+    font: 700 calc(14px * var(--vd-text-scale)) / 1.3 var(--vd-font-display);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  & .vd-evidence-description { font-style: italic; }
+  & .vd-evidence :is(th, td) { padding: 5px 4px; border-bottom: 1px dotted var(--stone-hairline); }
+  & .vd-evidence thead { border-top: 1px solid var(--stone-line); }
+  & .vd-evidence tbody tr:last-child > * { border-bottom: 0; }
+  & .vd-evidence td {
+    font: 400 calc(16px * var(--vd-text-scale)) / 1.4 var(--vd-font-body);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  & .vd-evidence .vd-missing td { font-size: calc(13px * var(--vd-text-scale)); }
+  & .vd-evidence-note { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--stone-hairline); }
+  & .vd-number { color: inherit; }
+  & .vd-end-rule { margin-top: 15px; }
+  & .vd-end-rule:has(.vd-end-ornament) { height: 14px; background: var(--stone-divider) center / 160px 14px no-repeat; }
+  & .vd-end-rule:has(.vd-end-ornament)::before, & .vd-end-ornament { display: none; }
+}
+
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="brazilian-lithographic-weekly"] {
+    & .vd-header {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      grid-template-areas: "nameplate nameplate" "tabs imprint";
+    }
+    & .vd-tabs { margin-top: 5px; border-top: 1px solid var(--stone-line); border-right: 0; }
+    & .vd-storylist[data-layout] > .vd-story--brief { padding-inline-start: clamp(15px, 2.45cqi, 28px); }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(odd of .vd-story--brief) {
+      padding-inline: 0 clamp(15px, 2.45cqi, 28px);
+      border-inline-end: 1px solid var(--stone-hairline);
+    }
+  }
+}
+
+@container newspaper (width <= 760px) {
+  .vd-newspaper[data-publication-design="brazilian-lithographic-weekly"] {
+    & .vd-story--brief + .vd-story--brief::before {
+      content: "";
+      display: block;
+      width: 46px;
+      margin: 0 auto 13px;
+      border-top: 1px solid var(--stone-hairline);
+    }
+  }
+}
