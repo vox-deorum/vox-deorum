@@ -3,6 +3,7 @@ import {
   eventReportTurn, type NewspaperEvent, type NewspaperEvidence, type NewspaperSnapshot, type NewspaperSourceReference,
 } from '../../../../../mcp-server/dist/newspaper/evidence.js';
 import { resolveGameSpeedMultiplier } from '../../../knowledge/game-speed.js';
+import type { EditorialAccessScores } from '../config/constants.js';
 import type { DiplomacyCheck } from '../diplomacy/war-peace.js';
 import { buildCityFacts, buildCitySnapshotFacts } from './city.js';
 import { buildCongressFact } from './congress.js';
@@ -125,7 +126,7 @@ function gameFacts(
 export function buildNewspaperFacts(
   evidence: NewspaperEvidence,
   metadata: FactMetadata = {},
-  options: { longTurns?: number; ideologies?: readonly string[] } = {}
+  options: { longTurns?: number; ideologies?: readonly string[]; accessScores?: EditorialAccessScores } = {}
 ): NewspaperFactModel {
   const { cutoffTurn, previousCheckTurn, receiverPlayerID } = evidence.request;
   const speed = resolveGameSpeedMultiplier({ GameSpeed: metadata.gameSpeed, GameSpeedMultiplier: metadata.speedMultiplier });
@@ -162,6 +163,7 @@ export function buildNewspaperFacts(
     }
     const context: FactBuildContext = {
       evidence, metadata, receiverId: receiverPlayerID, turn, ideologies: options.ideologies,
+      accessScores: options.accessScores,
       get players() { return playerRows ??= rowsAt(players, turn); },
       get cities() { return cityRows ??= rowsAt(cities, turn); },
       get events() { return eventRows ??= events.filter(event => eventReportTurn(event) <= turn); },

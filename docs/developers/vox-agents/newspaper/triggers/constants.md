@@ -8,7 +8,9 @@ Use a name from [`constants.json`](../../../../../vox-agents/newspaper/constants
 | `types` | Named lists of recorded names, such as `settlers` |
 | `tiers` | [Named base importance scores](overview.md#tiers-adjustments-and-stakes) |
 | `stakes` | [Reusable point calculations](#stakes), such as `event.stake.building` |
-| `weights` | Unscaled numbers for [expressions](#weights), such as the deal stake weights |
+| `weights` | Unscaled numbers for [expressions](#weights), such as the distance scale |
+| `access` | [Score adjustments](#access-scores) for each access source, read by the editor |
+| `coarse` | [Words that replace numbers](#coarse-words) in coarse and rumor stories, read by the editor |
 | `shortcuts` | [Reusable fact tests](#shortcuts), such as `city.is.neighbor` |
 | `terms` | Printable values, such as `{{terms.civilization}}` |
 
@@ -29,6 +31,16 @@ Distance counts hex steps. With valid recorded map dimensions and wrap flags, it
 | `neighboring` | 7 |
 | `nearby` | 15 |
 | `regional` | 25 |
+
+Every distance stake uses one scale, set by five [weights](#weights):
+
+| Distance | Weight | Points |
+| --- | --- | --- |
+| Up to `adjacent` (4 tiles) | `distanceAdjacent` | 8 |
+| Up to `neighboring` (7 tiles) | `distanceNeighboring` | 5 |
+| Up to `nearby` (15 tiles) | `distanceNearby` | 2 |
+| Up to `regional` (25 tiles) | `distanceRegional` | 0 |
+| Beyond `regional` | `distanceFar` | -8 |
 
 ## Spans
 
@@ -52,7 +64,45 @@ Numeric `window` and `repeat` fields also use Standard turns. Inside an expressi
 
 ## Weights
 
-`weights` holds plain numbers for expressions, and the newspaper does not scale them by game speed. The current entries are the deal stake weights read by `event.stake.partner`: `dealNeighboring`, `dealNearby`, `dealDistant`, `dealDenounced`, `dealRecentWar`, `dealExistingTie`, `dealVassalTie`, `dealStakeMin`, `dealStakeMax`, `dealNoPoints` and `dealPeaceTurnOffset`. Their values are tunable in `constants.json`.
+`weights` holds plain numbers for expressions, and the newspaper does not scale them by game speed. Their values are tunable in `constants.json`.
+
+| Weights | Read by |
+| --- | --- |
+| `distanceAdjacent`, `distanceNeighboring`, `distanceNearby`, `distanceRegional`, `distanceFar` | The [distance scale](#distance) behind `player.stake.distance`, `city.stake.distance` and `event.stake.distance` |
+| `dealDenounced`, `dealRecentWar`, `dealExistingTie`, `dealVassalTie`, `dealStakeMin`, `dealStakeMax`, `dealNoPoints`, `dealPeaceTurnOffset` | `event.stake.partner` |
+
+## Access scores
+
+The `access` group scores how the receiver knows a subject. `accessScore` in `editorial/facts/access.ts` turns a subject's [access grade](../visibility.md#access-grade) into the `access.score` [fact](facts.md#access-grade-facts). The group is read by the editor and is unavailable as a name in expressions.
+
+| Source | Score | Keys |
+| --- | --- | --- |
+| `party`, `public`, `friendship`, `researchAgreement`, `tradeRoute`, `unmet` | 0 | One key per source |
+| `defensivePact` | 5 | `defensivePact` |
+| `sight` | 3 | `sight` |
+| `revealed` | -3 | `revealed` |
+| `embassy` | -5 | `embassy` |
+| `met`, `unrevealed` | -10 | `met`, `unrevealed` |
+| `diplomat` | `min(10 (diplomatMax), round(points / 80 (diplomatPoints)))` | `diplomatPoints`, `diplomatMax` |
+| `spy` | `3 (spy) + min(7 (spyMax), round(points / 200 (spyPoints)))`, or 3 without recorded points | `spy`, `spyPoints`, `spyMax` |
+
+| Case | Calculation | Score |
+| --- | --- | --- |
+| Diplomat just arrived | `min(10, round(0 / 80))` | 0 |
+| Diplomat at 200 points | `min(10, round(2.5))` | 3 |
+| Diplomat at 900 points | `min(10, round(11.25))` | 10 |
+| Spy at 600 points | `3 + min(7, 3)` | 6 |
+| Spy at 1300 points or more | `3 + min(7, round(6.5))` | 10 |
+
+## Coarse words
+
+The `coarse` group replaces numbers with words when a story is told at the `coarse` or `rumor` level, or when a deal's terms are known at one of those levels. Each list is ordered by its `upTo` bound, and the last entry has no bound. See [access levels in print](../editorial.md#access-levels-in-print) for which placeholders change.
+
+| List | Replaces | Stock examples |
+| --- | --- | --- |
+| `numbers` | Plain counts and amounts, and figures inside deal terms | 3 prints "a few", 8 "several", 50 "dozens of" |
+| `population` | City populations, after the census conversion | Up to 9,999 residents print "a few thousand" |
+| `percentages` | Percent placeholders | 30 prints "about a quarter", 95 "nearly all" |
 
 ## Type lists
 
@@ -69,7 +119,6 @@ Several rules can share an event shortcut. The stock building rules read `event.
 | Shortcut | Test |
 | --- | --- |
 | `city.is.neighbor`, `city.is.nearby` | A foreign city within the corresponding distance |
-| `city.is.watched` | A foreign city with our spy in it; an unreadable roster reads as false |
 | `city.is.frontier` | An own city within `neighboring` distance of a foreign city |
 | `city.is.starving` | Losing food, with fewer than `recent` turns of reserves at the current rate |
 | `city.is.besieged` | Damaged while its owner is at war |
@@ -77,7 +126,6 @@ Several rules can share an event shortcut. The stock building rules read `event.
 | `city.is.convertedToMajority` | A recorded conversion to the city's current majority religion |
 | `city.is.followsAnotherReligion` | An own city whose named majority religion differs from our founded religion |
 | `player.is.neighbor`, `player.is.nearby` | Another player within the corresponding distance |
-| `player.is.watched` | Another player with our spy in one of its visible cities; an unreadable roster reads as false |
 | `player.is.foreignMajor` | Another major civilization |
 | `player.is.recentQuest` | A city-state quest observed this turn or the previous turn |
 | `player.is.rival` | Another major civilization that is neither our friend nor our ally |
@@ -111,38 +159,36 @@ To include a modded civilization, replace the whole membership list in an overla
 
 A stake is a named expression that returns finite points from readable facts. A rule opts in by reading it in an [adjustment](overview.md#tiers-adjustments-and-stakes), for example `event.stake.building`. A subject has a `stake` view when the catalogue defines stakes for that subject type. Like shortcuts, stakes use the snapshot of the subject they are read from; globals still describe the current check.
 
-Spies and diplomats add to the intel stakes. Separately, `newspaperEventConfigs` sets two access thresholds: 200 diplomat points with the adopting civilization can reveal a policy adoption, and 800 points at either party's capital can reveal the terms of a foreign deal. The newspaper checks these thresholds against a roster from before the event turn. Player reports share the 800-point threshold.
+How well the receiver knows a subject enters through the [access score](#access-scores). The place stakes add it, and other rules add `access.score` as their own adjustment.
 
 | Stock stake | What changes the score |
 | --- | --- |
-| `player.stake.relation` | `min(20, max(-15, proximity + ties + cityState)) + player.stake.intel` for another player; the receiver scores 0. Proximity adds 8 within `neighboring` (7 tiles), 4 within `nearby` (15 tiles), 0 from 16 to `regional` (25 tiles), and -8 beyond `regional`. Ties add 10 for war, 6 for friendship or a pact, 6 for a denouncement in either direction, and 8 for a vassal or master tie. A city-state adds 4 when allied to us, or subtracts 6. |
+| `player.stake.distance` | The [distance scale](#distance) for another player, measured from that player's capital to the receiver's nearest city when both are known and from `player.distance` otherwise. 0 for the receiver and when no distance is readable. |
+| `player.stake.relation` | `min(20, max(-15, player.stake.distance + ties + cityState))` for another player; the receiver scores 0. Ties add 10 for war, 6 for friendship or a pact, 6 for a denouncement in either direction, and 8 for a vassal or master tie. A city-state adds 4 when allied to us, or subtracts 6. |
 | `player.stake.cityState` | City-state news weighs proximity, friendship or alliance, and our pledge of protection. Uses map distance when available and the recorded proximity otherwise. Ties at the previous issue can count, since a demand for tribute or change of ally can break them. Use the rule's tier or a separate adjustment for our direct involvement. |
-| `player.stake.intel` | `min(15, diplomat + player.stake.spy)`. The diplomat weight is 3 when our diplomat is posted, 6 from 200 network points and 10 from 800 points. Added into `player.stake.relation` outside its clamp. |
 | `pair.stake.relation` | Uses the other player's relationship score if the receiver is in the pair; otherwise uses the higher of the two scores. |
-| `player.stake.front` | For a known opponent at war with the receiver, weighs distance, the magnitude of the war score, and war weariness. A city-state front gets a penalty in place of distance points. Adds `player.stake.spy`. |
-| `player.stake.spy` | The highest `city.stake.spy` among that player's visible cities, or 0. Added into `player.stake.intel` and `player.stake.front`. |
+| `player.stake.front` | For a known opponent at war with the receiver, weighs distance, the magnitude of the war score, and war weariness. A city-state front gets a penalty in place of distance points. |
 | `player.stake.war` | For the receiver, adds the scores of known major fronts and 4 points for each major front after the first, within -10 to 20. Scores -10 when all known opponents are city-states. |
-| `city.stake.place` | Adds 8 points for the receiver's capital and 4 for an own city at least `largeCity` in size. A foreign city uses the same distance scale as an event, plus its `city.stake.intel`. |
-| `city.stake.spy` | `3 + min(7, round(ourSpyPoints / 200))` for a foreign city with our spy: 3 points on arrival and 1 more per 200 network points rounded, so 4 at 100 points and the cap of 10 from 1300 points. Added into `city.stake.intel` and `player.stake.spy`. |
-| `city.stake.intel` | `city.stake.spy` plus 5 when our diplomat is at the owner's capital. Added into `city.stake.place`. |
-| `event.stake.place` | Adds 8, 5 or 2 points at `adjacent`, `neighboring` or `nearby` distance from the receiver's nearest city. Beyond `regional`, subtracts 8; between `nearby` and `regional`, adds 0. Adds the event city's intel through `event.stake.intel`. Needs a readable distance. |
-| `event.stake.intel` | Uses the event city's `city.stake.intel`; 0 without a linked city. |
+| `city.stake.distance`, `event.stake.distance` | The [distance scale](#distance) applied to `city.distance.own` or `event.distance.own`. Needs a readable distance. |
+| `city.stake.place` | Adds 8 points for the receiver's capital and 4 for an own city at least `largeCity` in size. A foreign city scores `city.stake.distance` plus its `access.score`. |
+| `event.stake.place` | `event.stake.distance` plus the event's `access.score`. Needs a readable distance. |
 | `event.stake.espionage` | The relation stake of the other party in an espionage report: the target for our operation, the source when a foreign operation names it. 0 when that party is unnamed or the event is not an espionage report. |
-| `event.stake.partner` | The deal's foreign party: the recipient when we sent the deal, otherwise the sender. Adds the party's proximity and ties from before the deal, including a denouncement, a recent war, an existing friendship or pact, and a vassal tie, ignoring ties the deal itself creates. Clamps the base, then adds `player.stake.intel`. |
+| `event.stake.partner` | The deal's foreign party: the recipient when we sent the deal, otherwise the sender. Adds the party's `player.stake.distance` and ties from before the deal, including a denouncement, a recent war, an existing friendship or pact, and a vassal tie, ignoring ties the deal itself creates. Clamped to `dealStakeMin` (-15) through `dealStakeMax` (25). |
 | `event.stake.building` | Adds 15 for a listed defense while at war, plus 5 if the city is on the frontier. Subtracts 15 for listed early buildings in the Industrial Era or later. |
 
-A spy brings more city and military stories about that civilization, and a diplomat brings more city and diplomatic stories. A stake can handle missing inputs itself. For example, the relationship stake assigns 0 proximity points when distance is unavailable. If a stake directly reads a hidden fact, that read is hidden; `event.stake.knows('place')` checks whether the place calculation can read what it needs.
+A stake can handle missing inputs itself. For example, the relationship stake assigns 0 distance points when distance is unavailable. If a stake directly reads a hidden fact, that read is hidden; `event.stake.knows('place')` checks whether the place calculation can read what it needs.
 
 ### Relation stake examples
 
-Proximity and ties are clamped to -15 to 20 before intel is added, so the result runs from -15 to 35.
+Distance, ties and the city-state adjustment are summed, then clamped to -15 through 20.
 
-| Case | Proximity | Ties | Clamped base | Diplomat weight | Spy score | Intel | Result |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Distant neutral major (26 tiles), nobody posted | -8 | 0 | -8 | 0 | 0 | 0 | -8 |
-| The same, diplomat just arrived | -8 | 0 | -8 | 3 (0 points) | 0 | 3 | -8 + 3 = -5 |
-| The same, diplomat at 900 points and spy at 600 points | -8 | 0 | -8 | 10 | 6 (600 points) | `min(15, 10 + 6) = 15` | -8 + 15 = 7 |
-| Hostile neighbor (5 tiles) at war and denounced, diplomat and spy at 900 points | 8 | war 10 + denounced 6 = 16 | 8 + 16 = 24, clamped to 20 | 10 | 8 (900 points) | `min(15, 10 + 8) = 15` | 20 + 15 = 35 |
+| Case | Distance | Ties | City-state | Result |
+| --- | --- | --- | --- | --- |
+| Neutral major whose capital is 26 tiles away | -8 (`distanceFar`) | 0 | 0 | -8 |
+| Friend whose capital is 6 tiles away | 5 (`distanceNeighboring`) | friendship 6 | 0 | 5 + 6 = 11 |
+| Hostile neighbor 4 tiles away, at war and denounced | 8 (`distanceAdjacent`) | war 10 + denounced 6 = 16 | 0 | 8 + 16 = 24, clamped to 20 |
+| Allied city-state 12 tiles away | 2 (`distanceNearby`) | 0 | 4 | 2 + 4 = 6 |
+| Unallied city-state 30 tiles away | -8 | 0 | -6 | -8 - 6 = -14 |
 
 ## Terms
 

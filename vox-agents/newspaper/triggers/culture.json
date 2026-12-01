@@ -166,7 +166,7 @@
       "ours": "event.player.self"
     },
     "tier": "ours ? 'notable' : 'routine'",
-    "adjust": "event.player.stake.relation",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["politics", "domestic"]
   },
   {
@@ -185,7 +185,7 @@
       "killer": "event.get('attackingPlayer.name') ?? null"
     },
     "tier": "ours ? 'notable' : 'routine'",
-    "adjust": "event.player.stake.relation",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["politics", "military", "international"]
   },
   {
@@ -203,7 +203,7 @@
       "ours": "event.player.self"
     },
     "tier": "ours ? 'notable' : 'routine'",
-    "adjust": "event.player.stake.relation",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["politics"]
   },
   {

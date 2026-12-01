@@ -30,9 +30,9 @@ describe('trigger evidence windows', () => {
     await event(db, 109, 6, 'TeamSetEra', { TeamID: 0, NewEra: 2 });
 
     const result = await queryNewspaperEvidence(db, request);
-    expect(result.events.map(row => row.source.id)).toEqual([103, 106]);
+    expect(result.events.map(row => row.source.id)).toEqual([105, 103, 106]);
     expect(result.history).toMatchObject({ fromTurn: 5, gaps: [] });
-    expect(result.history!.events.map(row => row.source.id)).toEqual([102, 109, 107, 103, 106]);
+    expect(result.history!.events.map(row => row.source.id)).toEqual([102, 109, 107, 105, 103, 106]);
     expect(result.history!.baseline.players.map(row => [row.subjectID, row.source.id, row.source.turn]))
       .toEqual([[0, 1, 5], [1, 2, 5], [3, 8, 2]]);
     expect(result.history!.baseline.cities.map(row => [row.subjectID, row.source.id, row.source.turn]))
@@ -93,7 +93,9 @@ describe('trigger evidence windows', () => {
     expect(allowed.baseline.cities[0].values).toMatchObject({ FoodPerTurn: 5 });
     expect(allowed.snapshots.cities.map(row => row.values.FoodPerTurn)).toEqual([7, 10]);
     expect(allowed.snapshots.players.map(row => row.source.id)).toEqual([11, 12, 13]);
-    expect(allowed.events.map(row => row.source.id)).toEqual([108]);
+    // Receiver 1 declared war itself, and learns of player 0's religion only as an anonymous teaser.
+    expect(allowed.events.map(row => row.source.id)).toEqual([102, 108, 106]);
+    expect(allowed.events.find(row => row.source.id === 106)?.access).toEqual({ level: 'rumor', source: 'unmet' });
     expect(allowed.gaps).toEqual([]);
   });
 
@@ -109,10 +111,10 @@ describe('trigger evidence windows', () => {
     expect(known.baseline.cities.map(row => row.subjectID)).toEqual([43]);
     expect(known.gaps).toEqual([{ table: 'CityInformations', subjectID: 43, turn: 8 }]);
     expect(known.snapshots.cities.map(row => row.subjectID)).toEqual([42]);
+    // Receiver 1 saw none of the razings, but they still end its rows.
     const other = (await queryNewspaperEvidence(db, { ...request, receiverPlayerID: 1 })).history!;
-    expect(other.baseline.cities.map(row => row.subjectID)).toEqual([42, 43]);
-    expect(other.gaps).toEqual([{ table: 'CityInformations', subjectID: 42, turn: 10 }]);
-    expect(other.events).toEqual([]);
+    expect(other.baseline.cities.map(row => row.subjectID)).toEqual([43]);
+    expect(other.gaps).toEqual([{ table: 'CityInformations', subjectID: 43, turn: 8 }]);
   });
 
   it('should preserve ownership barriers across window choices even without new events', async () => {
@@ -133,7 +135,7 @@ describe('trigger evidence windows', () => {
     }
   });
 
-  it('should end a visible city anonymously when a capture names an uncontacted party', async () => {
+  it('should end a city at a capture by an uncontacted party and report the capture with that party anonymous', async () => {
     await cityAt(22, 2, { Key: 43, X: 3, Player1: 1 });
     await cityAt(23, 2, { Key: 44, X: 4, Player0: 0 });
     await event(db, 110, 7, 'CityCaptureComplete', { OldOwnerID: 1, NewOwnerID: 3, CityX: 3, CityY: 4 });
@@ -144,7 +146,9 @@ describe('trigger evidence windows', () => {
     expect(observed.cities.map(row => row.subjectID)).toEqual([42]);
     expect(observed.history!.baseline.cities.map(row => row.subjectID)).toEqual([43]);
     expect(observed.history!.gaps).toEqual([{ table: 'CityInformations', subjectID: 43, turn: 7 }]);
-    expect([...observed.events, ...observed.history!.events].map(row => row.type)).not.toContain('CityCaptureComplete');
+    const captures = observed.history!.events.filter(row => row.type === 'CityCaptureComplete');
+    expect(captures.map(row => row.source.id)).toEqual([110, 111]);
+    for (const capture of captures) expect(capture.values).toMatchObject({ OldOwnerID: 1, NewOwnerID: { anonymous: true } });
     expect(observed.history!.baseline.cities[0]).not.toHaveProperty('relatedSources');
 
     const after = await queryNewspaperEvidence(db, { ...request, historyFromTurn: 8 });
@@ -152,11 +156,11 @@ describe('trigger evidence windows', () => {
     expect(after.history!.baseline.cities).toEqual([]);
     expect(after.history!.gaps).toEqual([]);
 
+    // Receiver 1 never saw its city fall, yet the capture still ends its row.
     const unseen = await queryNewspaperEvidence(db, { ...request, receiverPlayerID: 1 });
-    expect(unseen.cities.map(row => row.subjectID)).toEqual([43]);
+    expect(unseen.cities.map(row => row.subjectID)).toEqual([]);
     expect(unseen.history!.baseline.cities.map(row => row.subjectID)).toEqual([43]);
-    expect(unseen.history!.gaps).toEqual([]);
-    expect(unseen.history!.events).toEqual([]);
+    expect(unseen.history!.gaps).toEqual([{ table: 'CityInformations', subjectID: 43, turn: 7 }]);
   });
 
   it('should resolve stale cities with contact on their own distinct observation turns', async () => {
@@ -173,6 +177,18 @@ describe('trigger evidence windows', () => {
     expect(stale.map(row => row.subjectID)).toEqual([43, 44]);
     expect(stale[0].values.OwnerID).toBe(1);
     expect(stale[1].values).not.toHaveProperty('OwnerID');
-    expect(result.history!.baseline.cities).toEqual(stale);
+    // The current view grades access at the cutoff, so only the dated facts must match.
+    expect(result.history!.baseline.cities.map(row => row.values)).toEqual(stale.map(row => row.values));
+  });
+
+  it('should grade a stale city on our recorded trade route the same way on the narrow contact read', async () => {
+    await summary(db, 8, 1, 0, 1);
+    await summary(db, 9, 0, 2, 2, { OutgoingTradeRoutes: { 'Home (Civ0) => Market (Civ1)': { FromGold: 2 } } });
+    await cityAt(22, 2, { Key: 43, X: 3, Name: 'Market' });
+
+    const result = await queryNewspaperEvidence(db, { ...request, previousCheckTurn: 9, historyFromTurn: 8 });
+    const dated = result.history!.baseline.cities.find(row => row.subjectID === 43)!;
+    expect(dated.source.turn).toBe(2);
+    expect(dated.access).toEqual({ level: 'coarse', source: 'tradeRoute' });
   });
 });

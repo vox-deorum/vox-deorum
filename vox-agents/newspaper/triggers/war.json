@@ -140,6 +140,22 @@
       "tags": ["politics", "military"]
     },
     {
+      "id": "peace-with-unknown-power",
+      "summary": "A civilization we know made peace with one we have not met.",
+      "subject": "event",
+      "event": "MakePeace",
+      "when": [
+        "event.get('originatingPlayer.anonymous') === true || event.get('targetTeam.anonymous') === true"
+      ],
+      "values": {
+        "known": "event.get('originatingPlayer.anonymous') === true ? players.filter(p => p.get('teamId') === event.targetTeamId && p.get('name')).map(p => p.name).join(' and ') || null : event.originatingPlayer.name",
+        "unknown": "nameOf(event.get('originatingPlayer.anonymous') === true ? event.originatingPlayer : event.targetTeam)"
+      },
+      "tier": "routine",
+      "adjust": "event.get('access.score') ?? 0",
+      "tags": ["military", "international"]
+    },
+    {
       "id": "vassals-join-war",
       "subject": "incident",
       "when": ["incident.kind == 'war'", "incident.participants.some(p => p.reason === 'vassal' && p.player.get('name'))"],
@@ -301,6 +317,23 @@
       "tier": "notable",
       "adjust": "pair.other.stake.front",
       "tags": ["politics", "military"]
+    },
+    {
+      "id": "war-with-unknown-power",
+      "summary": "A civilization we know went to war with one we have not met.",
+      "subject": "event",
+      "event": "DeclareWar",
+      "when": [
+        "event.get('originatingPlayer.anonymous') === true || event.get('targetTeam.anonymous') === true"
+      ],
+      "values": {
+        "known": "event.get('originatingPlayer.anonymous') === true ? players.filter(p => p.get('teamId') === event.targetTeamId && p.get('name')).map(p => p.name).join(' and ') || null : event.originatingPlayer.name",
+        "unknown": "nameOf(event.get('originatingPlayer.anonymous') === true ? event.originatingPlayer : event.targetTeam)",
+        "declarer": "event.get('isAggressor') !== true ? 'none' : event.get('originatingPlayer.anonymous') === true ? 'unknown' : 'known'"
+      },
+      "tier": "notable",
+      "adjust": "event.get('access.score') ?? 0",
+      "tags": ["military", "international"]
     }
   ]
 }

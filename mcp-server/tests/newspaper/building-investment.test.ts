@@ -42,14 +42,15 @@ describe('building investment projection', () => {
       ?.values).toMatchObject({ Invested: false });
   });
 
-  it('should require a nonempty recorded building class and a permitted owner', () => {
+  it('should require a nonempty recorded building class and a met owner', () => {
     const ctx = context();
     for (const BuildingClass of [0, 12, '', '   ', null]) {
       const projected = projectNewspaperEvent(row({ PlayerID: 1, CityID: 8, BuildingClass, Invested: true }), ctx);
       expect(projected?.values).not.toHaveProperty('Building');
     }
+    ctx.summaries[1].Player0 = 0;
     expect(projectNewspaperEvent(
-      row({ PlayerID: 1, CityID: 8, BuildingClass: 'Monument', Invested: true }, 0), ctx
+      row({ PlayerID: 1, CityID: 8, BuildingClass: 'Monument', Invested: true }), ctx
     )).toBeUndefined();
   });
 });

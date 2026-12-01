@@ -6,6 +6,7 @@ import type {
   NewspaperSourceReference,
 } from '../../../../../mcp-server/dist/newspaper/evidence.js';
 import { isRecord } from '../../../utils/guards.js';
+import type { EditorialAccessScores } from '../config/constants.js';
 
 export type FactKind = 'city' | 'player' | 'event' | 'pair' | 'incident';
 export type FactReference = {
@@ -117,6 +118,8 @@ export interface FactBuildContext {
   readonly turn: number;
   /** Effective ideology branch names from the catalogue constants. */
   readonly ideologies?: readonly string[];
+  /** The catalogue's access scores; without them access facts carry no score. */
+  readonly accessScores?: EditorialAccessScores;
   readonly players: readonly NewspaperSnapshot[];
   readonly cities: readonly NewspaperSnapshot[];
   readonly events: readonly NewspaperEvent[];

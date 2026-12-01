@@ -28,11 +28,42 @@ export const newspaperSourceReferenceSchema = z.object({
   createdAt: z.number().describe('Original recorded Unix timestamp in seconds')
 });
 
+/** Presentation levels, best first: exact numbers, coarse words, or rumor. */
+export const newspaperAccessLevels = ['exact', 'coarse', 'rumor'] as const;
+
+/**
+ * How the receiver knows a subject, in order of preference within one level. `public` marks World Congress
+ * outcomes and `unmet` marks an anonymous teaser; the others follow the access grade table.
+ */
+export const newspaperAccessSources = [
+  'party', 'public', 'spy', 'sight', 'defensivePact', 'diplomat', 'tradeRoute', 'researchAgreement', 'friendship',
+  'embassy', 'revealed', 'met', 'unrevealed', 'unmet'
+] as const;
+
+/** One access grade: how much detail the receiver has on a civilization, city or event. */
+export const newspaperAccessSchema = z.object({
+  level: z.enum(newspaperAccessLevels).describe('Presentation level'),
+  source: z.enum(newspaperAccessSources).describe('Best source of the receiver\'s knowledge'),
+  points: z.number().optional().describe('Network points of the diplomat or spy that supplied the grade')
+});
+
+/** An event's grade, the best of its met subjects and its location, with each part kept for scoring. */
+export const newspaperEventAccessSchema = newspaperAccessSchema.extend({
+  subjects: z.record(z.string(), newspaperAccessSchema).optional()
+    .describe('Grade of each met subject, keyed by its payload ID field'),
+  city: newspaperAccessSchema.optional().describe('Grade of the event\'s city or plot'),
+  terms: newspaperAccessSchema.optional().describe('Grade of foreign deal terms')
+});
+
+/** Replaces the ID of a subject the receiver had not met. It carries no name, ID or other identity. */
+export const newspaperAnonymousSubject = { anonymous: true } as const;
+
 /** Permitted raw snapshot values; absent fields remain unknown. */
 export const newspaperSnapshotSchema = z.object({
   source: newspaperSourceReferenceSchema,
   relatedSources: z.array(newspaperSourceReferenceSchema).optional().describe('Permitted supporting rows used for joined values'),
   subjectID: z.number().int().describe('Original subject Key, including the existing city ID'),
+  access: newspaperAccessSchema,
   values: z.record(z.string(), z.unknown()).describe('Selected raw fields without display conversions')
 });
 
@@ -43,7 +74,9 @@ export const newspaperEventSchema = z.object({
   type: z.string().describe('Recorded event type'),
   reportTurn: z.number().int().min(0).optional()
     .describe('Effective report turn when a defender report follows the original operation turn'),
-  values: z.record(z.string(), z.unknown()).describe('Selected raw event payload')
+  access: newspaperEventAccessSchema,
+  values: z.record(z.string(), z.unknown())
+    .describe('Selected raw event payload; an unmet subject\'s ID field holds the anonymous marker')
 });
 
 /** The most recent named change for a technology on the receiving team. */
@@ -222,6 +255,10 @@ export const newspaperEvidenceSchema = z.object({
 
 export type NewspaperEvidenceRequest = z.infer<typeof newspaperEvidenceRequestSchema>;
 export type NewspaperSourceReference = z.infer<typeof newspaperSourceReferenceSchema>;
+export type NewspaperAccessLevel = (typeof newspaperAccessLevels)[number];
+export type NewspaperAccessSource = (typeof newspaperAccessSources)[number];
+export type NewspaperAccess = z.infer<typeof newspaperAccessSchema>;
+export type NewspaperEventAccess = z.infer<typeof newspaperEventAccessSchema>;
 export type NewspaperSnapshot = z.infer<typeof newspaperSnapshotSchema>;
 export type NewspaperEvent = z.infer<typeof newspaperEventSchema>;
 export type NewspaperTechnology = z.infer<typeof newspaperTechnologySchema>;
@@ -236,6 +273,11 @@ export type NewspaperCongressProposal = z.infer<typeof newspaperCongressProposal
 export type NewspaperCongressResolution = z.infer<typeof newspaperCongressResolutionSchema>;
 export type NewspaperCongressObservation = z.infer<typeof newspaperCongressObservationSchema>;
 export type NewspaperCongressEvidence = z.infer<typeof newspaperCongressEvidenceSchema>;
+
+/** Test whether a projected subject field holds the anonymous marker for an unmet civilization. */
+export function isAnonymousSubject(value: unknown): value is typeof newspaperAnonymousSubject {
+  return typeof value === 'object' && value !== null && (value as Record<string, unknown>).anonymous === true;
+}
 
 /** Date a deferred report by its eligible turn while preserving its original citation date. */
 export function eventReportTurn(event: NewspaperEvent): number {

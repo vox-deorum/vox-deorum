@@ -1,6 +1,6 @@
 /** Serialized trigger outcomes and repeat memory shared by replay and the editor. */
 import { z } from 'zod';
-import { newspaperSourceReferenceSchema } from '../../../../mcp-server/dist/newspaper/evidence.js';
+import { newspaperAccessLevels, newspaperSourceReferenceSchema } from '../../../../mcp-server/dist/newspaper/evidence.js';
 
 const scalarSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const subjectSchema = z.string().min(1);
@@ -66,6 +66,8 @@ export const ruleDevelopmentSchema = z.strictObject({
   tier: z.string().min(1),
   importance: z.number().min(0).max(100),
   urgent: z.boolean(),
+  /** Access level chosen by the rule, which overrides the level read from the story's subjects. */
+  access: z.enum(newspaperAccessLevels).optional(),
   tags: z.array(z.string()),
   values: z.record(z.string(), z.union([scalarSchema, z.array(groupMatchSchema)])),
   sources: sourcesSchema,

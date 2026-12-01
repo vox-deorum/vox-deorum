@@ -4,7 +4,7 @@ import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import { queryNewspaperEvidence } from '../../src/newspaper/queries.js';
 import { newspaperEvidenceRequestSchema, newspaperEvidenceSchema } from '../../src/newspaper/evidence.js';
 import { readEvents, readSnapshotRange, readSnapshotsAtCutoff } from '../../src/knowledge/history.js';
-import { createEvidenceDatabase, seedEvidence, summary, event } from './fixtures.js';
+import { createEvidenceDatabase, seedEvidence, summary, event, city } from './fixtures.js';
 
 const request = { receiverPlayerID: 0, previousCheckTurn: 5, cutoffTurn: 10, comparisonRange: { fromTurn: 5, toTurn: 10 } };
 let db: Kysely<KnowledgeDatabase>;
@@ -29,23 +29,18 @@ describe('historical evidence queries', () => {
     expect(evidence.events.some(row => row.source.id === 200 || row.source.id === 202)).toBe(false);
   });
 
-  it('should publish a met civilization’s named birth and use only visible events as stories about its deaths', async () => {
+  it('should report a met civilization’s named births, uses and deaths without sight, counting each unit once', async () => {
     const unit = { GreatPerson: 'Hypatia' };
-    // An unrelated unit with the same local ID can extend the common event visibility.
-    const unwitnessed = { GreatPerson: 'Hypatia', GreatPersonVisibility: [0, 2] };
-    await event(db, 201, 8, 'UnitCreated', { PlayerID: 1, UnitID: 11, Unit: unwitnessed, PlotX: 2, PlotY: 3 });
+    await event(db, 201, 8, 'UnitCreated', { PlayerID: 1, UnitID: 11, Unit: unit, PlotX: 2, PlotY: 3 }, 0);
     await event(db, 202, 8, 'GreatPersonExpended', { PlayerID: 1, UnitID: 11, Unit: unit, CityX: 2, CityY: 3 }, 0);
+    // The same unit's removal after its use is not a death.
     await event(db, 203, 8, 'UnitPrekill', { OwnerID: 1, UnitID: 11, Unit: unit, DelayKill: false });
-    await event(db, 204, 9, 'UnitPrekill', { OwnerID: 1, UnitID: 12,
-      Unit: { GreatPerson: 'Homer', GreatPersonVisibility: [0, 2] }, DelayKill: false });
-    await event(db, 205, 9, 'UnitPrekill', { OwnerID: 1, UnitID: 13,
-      Unit: { GreatPerson: 'Euclid', GreatPersonVisibility: [2, 2] }, DelayKill: false });
+    await event(db, 204, 9, 'UnitPrekill', { OwnerID: 1, UnitID: 12, Unit: { GreatPerson: 'Homer' }, DelayKill: false }, 0);
 
     const result = await queryNewspaperEvidence(db, { ...request, historyFromTurn: 5 });
     const lifeEvents = result.events.filter(row => row.source.id >= 201);
-    expect(lifeEvents.map(row => row.source.id)).toEqual([201, 205]);
-    expect(lifeEvents[0].values).toEqual({ PlayerID: 1, Person: 'Hypatia' });
-    expect(lifeEvents[1].values).toMatchObject({ OwnerID: 1, Person: 'Euclid' });
+    expect(lifeEvents.map(row => row.source.id)).toEqual([201, 202, 204]);
+    expect(lifeEvents.map(row => row.values.Person)).toEqual(['Hypatia', 'Hypatia', 'Homer']);
     expect(result.history?.events.filter(row => row.source.id >= 201)).toEqual(lifeEvents);
   });
 
@@ -60,10 +55,10 @@ describe('historical evidence queries', () => {
     await event(db, 206, 8, 'UnitCreated', { PlayerID: 1, UnitID: 12, Unit: { GreatPerson: 'Euclid' } }, 0);
 
     const lifeEvents = (await queryNewspaperEvidence(db, request)).events.filter(row => row.source.id >= 201);
-    expect(lifeEvents.map(row => row.source.id)).toEqual([201, 206]);
+    expect(lifeEvents.map(row => row.source.id)).toEqual([201, 202, 206]);
     expect(lifeEvents[0].values).toMatchObject({ Unit: 'Great Scientist' });
-    expect(lifeEvents[0].values).not.toHaveProperty('Person');
-    expect(lifeEvents[1].values).toEqual({ PlayerID: 1, Person: 'Euclid' });
+    for (const gifted of lifeEvents.slice(0, 2)) expect(gifted.values).not.toHaveProperty('Person');
+    expect(lifeEvents[2].values).toMatchObject({ PlayerID: 1, Person: 'Euclid' });
   });
 
   it('should use the turn index for event windows and lifecycle reads and support recordings without it', async () => {
@@ -140,11 +135,12 @@ describe('historical evidence queries', () => {
     expect((await queryNewspaperEvidence(db, request)).limitations).toEqual(['cityLifecycleUnresolved']);
   });
 
-  it('should keep cities at other coordinates and avoid using invisible or future removals', async () => {
+  it('should retire a city on an unseen removal at its plot, but not on another plot or a future removal', async () => {
     await event(db, 110, 11, 'CityRazed', { PlayerID: 1, CityX: 0, CityY: 5 });
-    await event(db, 111, 11, 'CityRazed', { PlayerID: 1, CityX: 0, CityY: 4 }, 0);
     await event(db, 112, 13, 'CityRazed', { PlayerID: 1, CityX: 0, CityY: 4 });
     expect((await queryNewspaperEvidence(db, { ...request, cutoffTurn: 12 })).cities).toHaveLength(1);
+    await event(db, 111, 11, 'CityRazed', { PlayerID: 1, CityX: 0, CityY: 4 }, 0);
+    expect((await queryNewspaperEvidence(db, { ...request, cutoffTurn: 12 })).cities).toEqual([]);
   });
 
   it('should select by cutoff and insertion ID rather than IsLatest or Version', async () => {
@@ -204,49 +200,55 @@ describe('historical evidence queries', () => {
     expect(result.players.map(row => row.subjectID)).toEqual([0, 1]);
     expect(result.players[0].values.OutgoingTradeRoutes).toEqual({ 'Home => Port (Civ1)': { FromGold: 0, ToFood: -1 } });
     expect(result.players[0].values).toHaveProperty('FoundedReligion', null);
-    expect(result.players[1].values).toMatchObject({ CulturePerTurn: 9, TourismPerTurn: 0, PolicyBranches: { Tradition: ['A', 'B'] } });
-    expect(result.players[1].values).not.toHaveProperty('Gold');
+    expect(result.players[1].values).toMatchObject({ CulturePerTurn: 9, TourismPerTurn: 0, Gold: 999, PolicyBranches: { Tradition: ['A', 'B'] } });
+    expect(result.players[1].values).not.toHaveProperty('OutgoingTradeRoutes');
     expect(result.comparisons.players.find(row => row.subjectID === 1)?.values.PolicyBranches).toEqual({ Tradition: ['A', 'B'] });
     expect(result.cities[0]).toMatchObject({ subjectID: 42, source: { id: 21 }, values: { Population: 0, HitPoints: 0, MajorityReligion: null, IsPuppet: 0, IsCapital: 1, Wonders: ['Beacon'], FoodPerTurn: 999 } });
   });
 
-  it('should omit unknown historical access and avoid retrospective contact grants', async () => {
-    await event(db, 107, 10, 'ReligionFounded', { PlayerID: 3, ReligionID: 4 });
+  it('should anonymize an unmet party, drop events with only unmet parties and avoid retrospective contact grants', async () => {
+    await event(db, 107, 10, 'PlayerAdoptPolicy', { PlayerID: 3, PolicyID: 4 });
     await event(db, 108, 10, 'DeclareWar', { OriginatingPlayerID: 3, TargetTeamID: 0, IsAggressor: true, OriginatingPlayer: { Name: 'Leader3', Civilization: 'Civ3' } });
-    const before = await queryNewspaperEvidence(db, request);
-    expect(before.events.map(row => row.source.id)).not.toContain(107);
-    expect(before.events.find(row => row.source.id === 108)?.values).toEqual({ OriginatingPlayerID: 3, TargetTeamID: 0, IsAggressor: true });
     await event(db, 109, 10, 'MakePeace', { OriginatingPlayerID: 3, TargetTeamID: 0, OriginatingPlayer: { Name: 'Leader3', Civilization: 'Civ3' } });
     await event(db, 112, 10, 'MakePeace', { OriginatingPlayerID: 3, TargetTeamID: 5 });
-    const peace = await queryNewspaperEvidence(db, request);
-    expect(peace.events.find(row => row.source.id === 109)?.values).toEqual({ OriginatingPlayerID: 3, TargetTeamID: 0 });
-    expect(peace.events.map(row => row.source.id)).not.toContain(112);
+    const before = await queryNewspaperEvidence(db, request);
+    expect(before.events.find(row => row.source.id === 108)?.values)
+      .toEqual({ OriginatingPlayerID: { anonymous: true }, TargetTeamID: 0, IsAggressor: true });
+    expect(before.events.find(row => row.source.id === 109)?.values).toEqual({ OriginatingPlayerID: { anonymous: true }, TargetTeamID: 0 });
+    expect(before.events.map(row => row.source.id)).not.toContain(107);
+    expect(before.events.map(row => row.source.id)).not.toContain(112);
+    expect(JSON.stringify(before.events)).not.toContain('Civ3');
     await summary(db, 8, 3, 11, 1, { CulturePerTurn: 12 });
     const later = await queryNewspaperEvidence(db, { ...request, cutoffTurn: 11 });
     expect(later.events.map(row => row.source.id)).not.toContain(107);
+    expect(later.events.find(row => row.source.id === 108)?.values.OriginatingPlayerID).toEqual({ anonymous: true });
   });
 
   it('should use the final same-turn contact summary for a meeting and subsequent events', async () => {
     await summary(db, 8, 2, 10, 0);
     await event(db, 110, 10, 'TeamMeet', { CurrentTeamID: 0, OtherTeamID: 2,
       CurrentTeam: { Player_0: 'Leader0' }, OtherTeam: { Player_2: 'Leader2' } });
-    await event(db, 111, 10, 'ReligionFounded', { PlayerID: 2, ReligionID: 4,
+    await event(db, 111, 10, 'PlayerAdoptPolicy', { PlayerID: 2, PolicyID: 4,
       Player: { Name: 'Leader2', Civilization: 'Civ2' } });
-    expect((await queryNewspaperEvidence(db, request)).events.map(row => row.source.id)).not.toContain(110);
+    const before = await queryNewspaperEvidence(db, request);
+    expect(before.events.find(row => row.source.id === 110)?.values.OtherTeamID).toEqual({ anonymous: true });
+    expect(before.events.map(row => row.source.id)).not.toContain(111);
     await summary(db, 9, 2, 10, 1);
     const result = await queryNewspaperEvidence(db, request);
-    expect(result.events.map(row => row.source.id)).toEqual(expect.arrayContaining([110, 111]));
+    expect(result.events.find(row => row.source.id === 110)?.values.OtherTeamID).toBe(2);
+    expect(result.events.map(row => row.source.id)).toContain(111);
   });
 
   it('should keep earlier results unchanged after future rows or restricted fields are added', async () => {
     const before = await queryNewspaperEvidence(db, request);
     await summary(db, 90, 1, 30, 2, { CulturePerTurn: 1000, DiplomatPoints: { Player2: 900 } });
     await event(db, 200, 30, 'TeamSetEra', { TeamID: 0, NewEra: 6 });
-    await db.updateTable('PlayerSummaries').set({ Gold: 100000, Spies: JSON.stringify({ Secret: { Location: 'Unknown' } }) }).where('Key', '=', 1).execute();
+    await db.updateTable('PlayerSummaries').set({ CurrentResearch: 'Secret', SciencePerTurn: 99,
+      Spies: JSON.stringify({ Secret: { Location: 'Unknown' } }) }).where('Key', '=', 1).execute();
     expect(await queryNewspaperEvidence(db, request)).toEqual(before);
   });
 
-  it('should show foreign deal terms only after a diplomat at one party reaches the threshold', async () => {
+  it('should show foreign deal terms and grade them exact only after a diplomat at one party reaches the threshold', async () => {
     await summary(db, 8, 2, 5, 1);
     await summary(db, 9, 0, 10, 2, { Spies: {
       Envoy1: { Role: 'Diplomat', State: 'Schmoozing', Location: 'Port (Civ1)', Network: 800 }
@@ -260,8 +262,9 @@ describe('historical evidence queries', () => {
     const result = await queryNewspaperEvidence(db, { ...request, cutoffTurn: 11 });
     const older = result.events.find(row => row.source.id === 107)!;
     const newer = result.events.find(row => row.source.id === 108)!;
-    for (const key of ['FromGives', 'ToGives', 'TurnsRemaining', 'TradedItems']) expect(older.values).not.toHaveProperty(key);
-    expect(newer.values).toMatchObject(payload);
+    for (const deal of [older, newer]) expect(deal.values).toMatchObject(payload);
+    expect(older.access.terms).toEqual({ level: 'rumor', source: 'met' });
+    expect(newer.access.terms).toEqual({ level: 'exact', source: 'diplomat', points: 800 });
   });
 
   it('should omit comparison reads when none are requested', async () => {
@@ -277,13 +280,13 @@ describe('historical evidence queries', () => {
     ]) expect(newspaperEvidenceRequestSchema.safeParse(invalid).success).toBe(false);
   });
 
-  it('should publish an unwitnessed researched technology for a met team in reduced form', async () => {
+  it('should publish an unwitnessed researched technology for a met team in full', async () => {
     await event(db, 120, 10, 'TeamTechResearched', { TeamID: 1, TechID: 'Printing Press', ChangeAmount: 3 }, 0);
     const projected = (await queryNewspaperEvidence(db, request)).events.find(row => row.source.id === 120)!;
-    expect(projected.values).toEqual({ TeamID: 1, Tech: 'Printing Press' });
+    expect(projected.values).toEqual({ TeamID: 1, Tech: 'Printing Press', ChangeAmount: 3 });
   });
 
-  it('should withhold world news for unknown or partially known teams and use contact at the event turn', async () => {
+  it('should drop events about unknown or partially known teams and use contact at the event turn', async () => {
     await event(db, 120, 10, 'TeamTechResearched', { TeamID: 7, TechID: 'Pottery', ChangeAmount: 1 }, 0);
     await db.insertInto('PlayerInformations').values([
       { Key: 4, TeamID: 9, Civilization: 'Civ4', Leader: 'Leader4', IsMajor: 1, IsHuman: 0, Data: {} },
@@ -303,23 +306,17 @@ describe('historical evidence queries', () => {
     expect(ids).toContain(123);
   });
 
-  it('should deduplicate witnessed world news, respect the window and withhold private events and losses', async () => {
+  it('should report each event once in order, keep window bounds and keep a recorded technology loss as a loss', async () => {
     await event(db, 120, 10, 'TeamTechResearched', { TeamID: 1, TechID: 'Pottery', ChangeAmount: 4 }, 1);
     await event(db, 121, 10, 'TeamSetHasTech', { TeamID: 1, TechID: 'Writing', HasTech: true }, 0);
-    await event(db, 122, 10, 'ReligionFounded', { PlayerID: 1, ReligionID: 'Buddhism' }, 0);
     await event(db, 123, 9, 'TeamTechResearched', { TeamID: 1, TechID: 'Writing', ChangeAmount: 1 }, 0);
     await event(db, 124, 10, 'TeamTechResearched', { TeamID: 1, TechID: 'Writing', ChangeAmount: -1 }, 0);
 
     const result = await queryNewspaperEvidence(db, { ...request, previousCheckTurn: 9, historyFromTurn: 5 });
-    expect(result.events.filter(row => row.source.id === 120)).toHaveLength(1);
-    expect(result.events.find(row => row.source.id === 120)?.values)
-      .toEqual({ TeamID: 1, Tech: 'Pottery', ChangeAmount: 4 });
-    expect(result.events.map(row => row.source.id)).not.toContain(121);
-    expect(result.events.map(row => row.source.id)).not.toContain(122);
-    expect(result.events.map(row => row.source.id)).not.toContain(123);
-    expect(result.events.map(row => row.source.id)).not.toContain(124);
-    expect(result.history?.events.find(row => row.source.id === 123)?.values).toEqual({ TeamID: 1, Tech: 'Writing' });
     const ids = result.events.map(row => row.source.id);
+    expect(ids.filter(id => id >= 120)).toEqual([120, 121, 124]);
+    expect(result.events.find(row => row.source.id === 124)?.values).toEqual({ TeamID: 1, Tech: 'Writing', ChangeAmount: -1 });
+    expect(result.history?.events.find(row => row.source.id === 123)?.values).toEqual({ TeamID: 1, Tech: 'Writing', ChangeAmount: 1 });
     expect([...ids].sort((a, b) => a - b)).toEqual(ids);
   });
 });
@@ -332,5 +329,20 @@ describe('newspaper construction events', () => {
     const constructed = (await queryNewspaperEvidence(db, request)).events.find(row => row.source.id === 201)!;
     expect(constructed.values).toMatchObject({ Building: 'Granary', CityX: 0, CityY: 4 });
     expect(constructed.values).not.toHaveProperty('IsImportant');
+  });
+
+  it('should tease a wonder by an unmet civilization only when a single city records it as a wonder', async () => {
+    // Player 3 is never met. Pyramids is recorded at one plot, Heroic Epic at two, so only Pyramids counts.
+    await city(db, 30, 9, { Key: 50, X: 9, Owner: 'Civ3', Name: 'Lyon', Player0: 0, Wonders: ['Pyramids', 'Heroic Epic'] });
+    await city(db, 31, 9, { Key: 51, X: 8, Owner: 'Civ2', Name: 'Tyre', Player0: 0, Wonders: ['Heroic Epic'] });
+    await event(db, 201, 10, 'CityConstructed', { OwnerID: 3, CityID: 50, BuildingType: 'Pyramids', City: { City: 'Lyon' } }, 2);
+    await event(db, 202, 10, 'CityConstructed', { OwnerID: 3, CityID: 50, BuildingType: 'Heroic Epic' }, 2);
+
+    const events = (await queryNewspaperEvidence(db, request)).events;
+    expect(events.find(row => row.source.id === 201)).toMatchObject({
+      values: { OwnerID: { anonymous: true }, Building: 'Pyramids' }, access: { level: 'rumor', source: 'unmet' }
+    });
+    expect(events.map(row => row.source.id)).not.toContain(202);
+    expect(JSON.stringify(events)).not.toMatch(/Lyon|Civ3/);
   });
 });

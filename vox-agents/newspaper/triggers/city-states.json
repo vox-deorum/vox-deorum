@@ -41,9 +41,9 @@
     "event": "SetAlly",
     "when": [
       "event.oldAllyPlayer.self",
-      "event.newAllyPlayer.is.rival"
+      "event.newAllyPlayer.get('anonymous') === true || event.newAllyPlayer.is.rival"
     ],
-    "values": { "cityState": "event.minorPlayer.name", "rival": "event.newAllyPlayer.name" },
+    "values": { "cityState": "event.minorPlayer.name", "rival": "nameOf(event.newAllyPlayer)" },
     "tier": "major",
     "adjust": ["event.newAllyPlayer.stake.relation", "event.minorPlayer.stake.cityState"]
   },
@@ -194,7 +194,7 @@
       "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null",
       "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null"
     },
-    "tier": "notable",
+    "tier": "routine",
     "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]
   },

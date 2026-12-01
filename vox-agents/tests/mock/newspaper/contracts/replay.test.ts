@@ -13,9 +13,11 @@ function response() {
     },
     evidence: {
       request: { receiverPlayerID: 0, cutoffTurn: 10, previousCheckTurn: 9 },
-      players: [{ subjectID: 0, source: { table: 'PlayerSummaries', id: 3, turn: 10, createdAt: 1010 }, values: { Gold: 0, FoundedReligion: null } }],
+      players: [{ subjectID: 0, source: { table: 'PlayerSummaries', id: 3, turn: 10, createdAt: 1010 },
+        access: { level: 'exact', source: 'party' }, values: { Gold: 0, FoundedReligion: null } }],
       cities: [], comparisons: { players: [], cities: [] },
-      events: [{ source: { table: 'GameEvents', id: 102, turn: 10, createdAt: 2010 }, type: 'TeamSetHasTech', values: { HasTech: false } }],
+      events: [{ source: { table: 'GameEvents', id: 102, turn: 10, createdAt: 2010 }, type: 'TeamSetHasTech',
+        access: { level: 'rumor', source: 'met', subjects: { TeamID: { level: 'rumor', source: 'met' } } }, values: { HasTech: false } }],
     },
   };
 }

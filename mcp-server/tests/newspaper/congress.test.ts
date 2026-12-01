@@ -28,6 +28,26 @@ async function progress(
 }
 
 describe('public Congress evidence', () => {
+  it('should drop proposals by an unmet civilization and measures that name one', async () => {
+    await progress(db, 520, 7, {
+      VotesNeeded: 10, Status: 'World Congress - Voting in 2 turns',
+      Proposals: {
+        'Enact: Sanction: Civ3': { Proposer: 'Civ1' },
+        'Enact: Civ3ian Sphere of Influence: Manila': { Proposer: 'Civ3' },
+        'Enact: Arts Funding': {},
+        'Enact: Sanction: Civ1': { Proposer: 'Civ1' }
+      },
+      ActiveResolutions: { 'World Religion: Civ3ism': { EnactedOn: 2 }, 'Sanction: Civ3': { EnactedOn: 3 } }
+    });
+    const proposed = (await queryNewspaperEvidence(db, request)).congress!.observations[0]!;
+    expect(proposed.proposals).toEqual([
+      { name: 'Arts Funding', isEnact: true },
+      { name: 'Sanction: Civ1', isEnact: true, proposer: 'Civ1' }
+    ]);
+    expect(proposed.activeResolutions).toEqual([{ name: 'World Religion: Civ3ism', enactedTurn: 2 }]);
+    expect(JSON.stringify(proposed)).not.toMatch(/Civ3(?!ism)/);
+  });
+
   it('should keep the latest usable baseline, one final observation per turn, and original citations', async () => {
     await progress(db, 500, 4, diplomatic('World Congress - Voting in 4 turns', 8), 4104);
     await progress(db, 501, 5, {

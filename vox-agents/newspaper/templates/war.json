@@ -954,5 +954,72 @@
         }
       ]
     }
+  },
+  {
+    "id": "war-with-unknown-power-account",
+    "triggers": ["war-with-unknown-power"],
+    "tags": ["military", "international"],
+    "names": ["known"],
+    "variants": [
+      {
+        "id": "war-with-unknown-power-declared",
+        "when": "declarer === 'known'",
+        "headline": "{{known}} goes to war with {{unknown}}",
+        "body": [
+          "{{known}} has declared war on {{unknown}}. Our envoys have never met the other side and cannot say where the armies will meet. Traders on the border roads are already asking for escorts."
+        ]
+      },
+      {
+        "id": "war-with-unknown-power-attacked",
+        "when": "declarer === 'unknown'",
+        "headline": "{{unknown}} declares war on {{known}}",
+        "body": [
+          "{{unknown}} has declared war on {{known}}. None of our envoys has met the attackers, and their aims are a mystery. {{known}} is calling its regiments to the frontier."
+        ]
+      },
+      {
+        "id": "war-with-unknown-power-joined",
+        "when": "declarer === 'none'",
+        "headline": "{{known}} is at war with {{unknown}}",
+        "body": [
+          "{{known}} is now at war with {{unknown}}. Our envoys have never met the other side, and the dispatch does not say who started the fighting. Merchants who trade on that frontier are holding their caravans at home."
+        ]
+      },
+      {
+        "id": "war-with-unknown-power-rumor",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Word of war between {{known}} and a stranger",
+        "body": [
+          "Caravan drivers say {{known}} is at war with {{unknown}}. They could not name the enemy or say who struck first. Prices for horses and iron have already risen in the markets they passed."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "peace-with-unknown-power-account",
+    "triggers": ["peace-with-unknown-power"],
+    "tags": ["military", "international"],
+    "names": ["known"],
+    "variants": [
+      {
+        "id": "peace-with-unknown-power-report",
+        "headline": "{{known}} makes peace with {{unknown}}",
+        "body": [
+          "{{known}} has made peace with {{unknown}}. The terms are unknown to us, as is the other court. Soldiers on that frontier may be home before the harvest."
+        ]
+      },
+      {
+        "id": "peace-with-unknown-power-rumor",
+        "voice": "rumor",
+        "stance": "conciliatory",
+        "genre": "report",
+        "headline": "Talk of peace between {{known}} and a stranger",
+        "body": [
+          "Travelers report that {{known}} has ended its war with {{unknown}}. Nobody could tell us who the other side is. The road guards say the convoys are moving again."
+        ]
+      }
+    ]
   }
 ]

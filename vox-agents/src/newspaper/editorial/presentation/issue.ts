@@ -14,11 +14,12 @@ import type { EditorialConfig, EditorialDesign, AuthoredVariant } from '../confi
 import type { EditorialTerms } from '../config/expressions.js';
 import { resolveVariantStyle } from '../config/styles.js';
 import type { NewspaperFactModel } from '../facts/index.js';
-import { pressRunDesignDraw, pressRunLayoutDraw } from '../shared/determinism.js';
+import { pressRunDesignDraw, pressRunLayoutDraw, stableDraw } from '../shared/determinism.js';
 import { chooseWeighted } from '../shared/weights.js';
 import { uniqueSources } from '../shared/sources.js';
+import { anonymousName } from '../facts/access.js';
 import {
-  placeholderPattern, placeholderName, substitute, resolveLinkTarget, type EditorialCandidate
+  placeholderPattern, placeholderName, printStyle, substitute, resolveLinkTarget, type EditorialCandidate, type PrintStyle
 } from '../selection/templates.js';
 import { fittingFrontLayouts, prepareFrontLayouts, type FrontLayouts, type PresentationWeights } from './eligibility.js';
 import type { FilledPage } from '../selection/fill.js';
@@ -27,12 +28,13 @@ import { resolveMasthead, resolvePrintableTermText, termTextSources } from './ma
 import type { MastheadRuleSelection } from './masthead-rules.js';
 import { getDesignRendering } from '../../renderer/design-rendering.js';
 
-/** Render authored placeholders as text or links, marking names for the reader. */
+/** Render authored placeholders as text or links, marking names for the reader. A generic phrase is not a name. */
 export function renderAuthoredText(
   text: string,
   values: EditorialCandidate['values'],
   variant: AuthoredVariant,
   names?: readonly string[],
+  style?: PrintStyle,
 ): InlineText {
   const nodes: InlineText = [];
   let cursor = 0;
@@ -46,8 +48,8 @@ export function renderAuthoredText(
     }
     const key = placeholderName(match[1]);
     const link = variant.links.find((entry) => entry.placeholder === key);
-    const name = names?.includes(key) ? { isName: true as const } : {};
-    const printed = substitute(link?.label ?? match[0], values, precedingText);
+    const name = names?.includes(key) && values[key] !== anonymousName ? { isName: true as const } : {};
+    const printed = substitute(link?.label ?? match[0], values, precedingText, style);
     if (link)
       nodes.push({
         type: 'link',
@@ -66,6 +68,14 @@ export function renderAuthoredText(
   }
   if (cursor < text.length) nodes.push({ type: 'text', text: text.slice(cursor) });
   return nodes.length ? nodes : [{ type: 'text', text }];
+}
+
+/** Open a rumor story's first paragraph with a wrapper line chosen from the catalogue's pool. */
+function wrappedBody(candidate: EditorialCandidate, body: readonly string[], config: EditorialConfig): string[] {
+  const pool = config.defaults.rumorWrappers;
+  if (!candidate.presentation?.wrap || !pool.length) return [...body];
+  const line = pool[Math.floor(stableDraw(candidate.id, 'rumor-wrapper', '') * pool.length)];
+  return [`${line} ${body[0]}`, ...body.slice(1)];
 }
 
 const protectedIssues = 3;
@@ -262,20 +272,21 @@ export async function presentIssue(input: {
     const earlier =
       prior &&
       state.issues.flatMap((issue) => issue.items).find((item) => item.id === prior.lastItemId);
+    const print = printStyle(config, candidate);
     items.push({
       id,
       ...(observedTurn >= 0 ? { observedTurn } : {}),
       tags: candidate.tags,
       seriesKeys: candidate.seriesKeys,
-      headline: renderAuthoredText(variant.headline, candidate.values, variant, candidate.names),
+      headline: renderAuthoredText(variant.headline, candidate.values, variant, candidate.names, print),
       ...(variant.subheadline === undefined
         ? {}
-        : { subheadline: renderAuthoredText(variant.subheadline, candidate.values, variant, candidate.names) }),
+        : { subheadline: renderAuthoredText(variant.subheadline, candidate.values, variant, candidate.names, print) }),
       ...(variant.byline === undefined
         ? {}
-        : { byline: renderAuthoredText(variant.byline, candidate.values, variant, candidate.names) }),
-      body: variant.body.map((paragraph) =>
-        renderAuthoredText(paragraph, candidate.values, variant, candidate.names)
+        : { byline: renderAuthoredText(variant.byline, candidate.values, variant, candidate.names, print) }),
+      body: wrappedBody(candidate, variant.body, config).map((paragraph) =>
+        renderAuthoredText(paragraph, candidate.values, variant, candidate.names, print)
       ),
       ...(earlier
         ? {

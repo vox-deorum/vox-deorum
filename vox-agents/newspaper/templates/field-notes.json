@@ -148,9 +148,166 @@
       },
       {
         "id": "city-state-tribute-foreign",
-        "when": "!ours",
+        "when": "!ours && !(gold > 0)",
         "headline": "{{collector}} takes tribute from {{targetName}}",
-        "body": ["{{collector}} took {{tribute}} from {{targetName}}. The envoys now have news to carry to the neighboring courts."]
+        "body": ["{{collector}} took tribute from {{targetName}}. The envoys now have news to carry to the neighboring courts."]
+      },
+      {
+        "id": "city-state-tribute-foreign-gold",
+        "when": "!ours && gold > 0",
+        "headline": "{{collector}} takes tribute from {{targetName}}",
+        "body": ["{{collector}} took {{gold}} gold in tribute from {{targetName}}. The envoys now have news to carry to the neighboring courts."]
+      }
+    ]
+  },
+  {
+    "id": "distant-wonder-rumor-account",
+    "triggers": ["distant-wonder-rumor"],
+    "tags": ["culture", "international"],
+    "names": ["wonder"],
+    "variants": [
+      {
+        "id": "distant-wonder-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers tell of the {{wonder}} raised in a distant land",
+        "body": [
+          "Merchants from beyond our maps say {{builder}} has finished the {{wonder}}. None of our envoys has seen it, and the caravans disagree on where it stands. If the account is true, the race for that wonder is over."
+        ]
+      },
+      {
+        "id": "distant-wonder-rumor-analysis",
+        "voice": "rumor",
+        "stance": "ambitious",
+        "genre": "analysis",
+        "headline": "A people we have never met claims the {{wonder}}",
+        "body": [
+          "Word from the far roads says the {{wonder}} now belongs to {{builder}}. We cannot name the builders, but we can count the loss: one more wonder our architects will never raise. The next one should be ours."
+        ]
+      },
+      {
+        "id": "distant-wonder-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "A sailor's tale of the {{wonder}}",
+        "body": [
+          "A sailor in our harbor swears he saw the {{wonder}} from the deck of a foreign ship. He could not say whose land it stood in, only that its builders spoke no tongue he knew. The dockhands bought him another cup to hear it again."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "distant-religion-rumor-account",
+    "triggers": ["distant-religion-rumor"],
+    "tags": ["religion", "international"],
+    "names": ["religion"],
+    "variants": [
+      {
+        "id": "distant-religion-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Pilgrims speak of a new faith called {{religion}}",
+        "body": [
+          "Pilgrims on the long roads say {{founder}} has founded a religion called {{religion}}. None of our priests has met its preachers, and the tale changes with each teller. Its missionaries may reach our gates before its founders do."
+        ]
+      },
+      {
+        "id": "distant-religion-rumor-nameless",
+        "voice": "rumor",
+        "stance": "devout",
+        "genre": "report",
+        "when": "!religion",
+        "headline": "A new faith rises beyond our maps",
+        "body": [
+          "Pilgrims bring word that {{founder}} has founded a new religion. They could not tell us its name, only that its hymns are sung in a tongue none of us knows. Our priests ask the faithful to stay close to their own altars."
+        ]
+      },
+      {
+        "id": "distant-religion-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "anecdote",
+        "headline": "A stranger's prayer at the market well",
+        "body": [
+          "A traveler at the market well prayed aloud to {{religion}}, a faith he said was founded by {{founder}}. Nobody here had heard the name before. By evening, two children were repeating his prayer as a game."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "distant-capital-falls-rumor-account",
+    "triggers": ["distant-capital-falls-rumor"],
+    "tags": ["military", "international"],
+    "variants": [
+      {
+        "id": "distant-capital-falls-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "A capital changes hands beyond our maps",
+        "body": [
+          "Refugees on the trade roads say a capital far from our borders has passed into the hands of {{conqueror}}. Our envoys know neither side, and no dispatch has confirmed how it happened. A new power may be rising where we cannot yet see it."
+        ]
+      },
+      {
+        "id": "distant-capital-falls-rumor-analysis",
+        "voice": "rumor",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "headline": "A distant change of capitals should wake our generals",
+        "body": [
+          "If the rumor is true, a whole capital now answers to {{conqueror}}. We know nothing of its armies or its aims, but a power that gains a neighbor's seat of government rarely stops at one. Our generals should ask what lies past the edge of our maps."
+        ]
+      },
+      {
+        "id": "distant-capital-falls-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "A refugee's story at the city gate",
+        "body": [
+          "A family arrived at our gate with one cart and a story: their capital had fallen to {{conqueror}}. They could not find their homeland on our maps. The guard let them in and gave them bread."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "distant-nuclear-rumor-account",
+    "triggers": ["distant-nuclear-rumor"],
+    "tags": ["military", "international"],
+    "variants": [
+      {
+        "id": "distant-nuclear-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Reports of an atomic blast in a distant land",
+        "body": [
+          "Sailors report a flash and a towering cloud over a far coast, and they blame {{attacker}}. We have no envoy there and no way to confirm the strike. If it happened, atomic war has come to the world."
+        ]
+      },
+      {
+        "id": "distant-nuclear-rumor-editorial",
+        "voice": "rumor",
+        "stance": "conciliatory",
+        "genre": "editorial",
+        "headline": "Whispers of an atomic strike call for a calm answer",
+        "body": [
+          "Rumor says {{attacker}} has used an atomic weapon. We know neither the target nor the toll. The {{terms.civic.government}} should ask every court we know to keep such weapons in their silos."
+        ]
+      },
+      {
+        "id": "distant-nuclear-rumor-analysis",
+        "voice": "rumor",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "headline": "An unknown power has the bomb",
+        "body": [
+          "Accounts from abroad say {{attacker}} has detonated an atomic weapon. A power we have never met now holds the deadliest arm of the age. Our defenses should assume it can reach us."
+        ]
       }
     ]
   }

@@ -1,13 +1,13 @@
 # Newspaper trigger facts
 
-The **receiver** is the player the newspaper is written for. [Trigger rules](overview.md) read facts visible to that player. Stored facts come from recorded rows. Inferred facts combine those rows, such as a city's distance from the receiver or its former owner. [Stock examples](examples.md) show both in use.
+The **receiver** is the player the newspaper is written for. [Trigger rules](overview.md) read facts visible to that player. Stored facts come from recorded rows. Inferred facts are computed from them, such as a city's distance from the receiver or its former owner. [Stock examples](examples.md) show both in use.
 
 Each rule reads one subject:
 
 | Subject | One per |
 | --- | --- |
-| [`city`](#city) | City visible at the cutoff |
-| [`player`](#player) | Known major or city-state at the cutoff |
+| [`city`](#city) | City on a revealed plot at the cutoff |
+| [`player`](#player) | Major or city-state the receiver has met at the cutoff |
 | [`event`](#event) | Permitted event in the reporting period |
 | [`pair`](#pair) | Two visible players with a known war or peace observation |
 | [`incident`](#incident) | Inferred declaration, settlement or observed war opening |
@@ -25,23 +25,41 @@ Stock [stakes](constants.md#stakes) are available on city, player, pair and even
 | A fact at an earlier turn | [Reading the past](#reading-the-past) |
 | Why an expression stopped | [Hidden and missing facts](#hidden-and-missing-facts) |
 | Which rows the editor can see | [Evidence the facts rely on](#evidence-the-facts-rely-on) |
+| How well the receiver knows a subject | [Access grade facts](#access-grade-facts) |
 | Spy and diplomat presence | [Covert presence and roster points](#covert-presence-and-roster-points) |
 | A missing fact to add | [Add a fact](#add-a-fact) |
 
 ## Visibility and subject access
 
-Visibility decides which subjects a rule sees. A visible city exposes its full record, foreign or own: production, food, unhappiness causes and important buildings. A visible player exposes policy names, ideology and military strength, including a foreign major, without a diplomat.
+Visibility decides which subjects a rule sees. [News visibility](../visibility.md) describes the full policy.
 
-A story can therefore reflect something the reader could not strictly know in the game. The newspaper accepts this approximation and aims for reasonable gameplay.
+| Subject | Enters the check when | What a rule reads |
+| --- | --- | --- |
+| City | Its plot is revealed | The full record, foreign or own: production, food, unhappiness causes and important buildings |
+| Player | The receiver has met it | Policy names, ideology and military strength, including for a foreign major |
+| Event | It names a civilization the receiver has met, or it is one of the four [anonymous teasers](../visibility.md#anonymity-and-teasers). An event that names no civilization needs recorded access. | Every field its type permits. A civilization the receiver has not met appears as an anonymous link. |
 
-Event visibility, contact and the [event-level insight gates](#evidence-the-facts-rely-on) decide which stories reach the reader.
+A story can therefore reflect something the reader could not strictly know in the game. The newspaper accepts this approximation to keep gameplay reasonable. No spy or diplomat is needed to read a subject. The access grade records how well the receiver knows it, and the editor uses the grade to score the story and to choose how exactly to tell it.
 
-| Gate | Requirement |
+### Access grade facts
+
+City, player and event facts carry the [access grade](../visibility.md#access-grade) that MCP attached. `accessFact` in `editorial/facts/access.ts` builds these facts.
+
+| Fact | Meaning |
 | --- | --- |
-| Policy adoption | Full recorded access to the adopting player, or the receiver's diplomat at that player's capital has 200 points from a roster before the event turn |
-| Deal terms | The receiver is a party, or the receiver's diplomat at either party's capital has 800 points from a roster before the event turn |
+| `access.level` | `exact`, `coarse` or `rumor` |
+| `access.source` | How the receiver knows the subject, such as `party`, `diplomat`, `spy`, `revealed`, `met` or `unmet` |
+| `access.points` | Network points of the diplomat or spy that supplied the grade. Hidden for every other source. |
+| `access.score` | The score adjustment for the source, from the [`access` constants](constants.md#access-scores) |
+| `event.access.city` | The grade of the event's city or plot, with the same four fields. Hidden when the event has no location. |
+| `event.access.terms` | The grade of a deal's terms, with the same four fields. Hidden when the terms did not reach the editor. |
+| `player.access.terms` | For a court where our diplomat is posted, how exactly its treaties reach us: `exact` at MCP's deal terms threshold (800 points), `coarse` below. Hidden for other sources. |
+| `incident.access.terms` | For a peace incident, the terms grade of the matched deal |
 
-Presence and network points also raise [story scores](constants.md#stakes); see [covert presence and roster points](#covert-presence-and-roster-points) for how the newspaper reads them.
+- **Score:** stock rules add `event.get('access.score') ?? 0` or `player.get('access.score') ?? 0` in `adjust`. The [place stakes](constants.md#stakes) add a city's or event's score for you.
+- **Level:** an event or city story is told at its subject's level. A rule on another subject can set [`access`](overview.md#trigger-entries), as in `player.access.level`.
+- **Anonymous subjects:** `event.get('access.source') === 'unmet'` selects a teaser. A link to a civilization the receiver has not met offers only `anonymous`, so test it with `event.newAllyPlayer.get('anonymous') === true`.
+- **`nameOf(subject)`:** returns the subject's `name`, or a stand-in for an anonymous link that prints as a generic phrase from `anonymousNames` in `defaults.json`. Use it in `values` wherever the named party may be unmet, as in `nameOf(event.player)`.
 
 ## Naming
 
@@ -70,9 +88,10 @@ Every expression can read these, whatever its subject.
 | `press` | Publication memory: `issues` (published issue count) and `lastIssueTurn` (turn of the latest issue, or `null`) |
 | `printed(ruleId, subject?)` | `{turn, count}` for published articles a rule supported, or `null` when none. The optional `subject` limits the count to one city, player or pair. See [publication memory](overview.md#publication-memory). |
 | `distance(a, b)` | Hex distance between players, cities, plots or events. See [distance](constants.md#distance). |
+| `nameOf(subject)` | A subject's name, or a generic phrase for a civilization the receiver has not met. See [access grade facts](#access-grade-facts). |
 | `majorsWith(path)` | How many known majors have a readable number at that path, such as `majorsWith('score')` or `majorsWith('before.score')` |
 
-A trigger's **window** defaults to the [reporting period](../replay.md#set-the-reporting-window). A custom `window` changes comparisons and lists such as the global `events`. Event and incident subjects still come from the reporting period.
+A trigger's **window** defaults to the [reporting period](../replay.md#set-the-reporting-window). A custom `window` changes comparisons and lists such as the global `events`; event and incident subjects still come from the reporting period.
 
 ## City
 
@@ -85,7 +104,7 @@ A trigger's **window** defaults to the [reporting period](../replay.md#set-the-r
 | Identity and status | `id`, `name`, `x`, `y`, `population`, `majorityReligion`, `defenseStrength`, `hitPoints`, `maxHitPoints`, `isCapital`, `isPuppet`, `isOccupied`, `isCoastal`, `wonders`, `razingTurns`, `resistanceTurns` |
 | Detail | `foodStored`, `foodPerTurn`, `productionStored`, `productionPerTurn`, `currentProduction`, `productionTurnsLeft`, `goldPerTurn`, `sciencePerTurn`, `culturePerTurn`, `faithPerTurn`, `tourismPerTurn`, `happinessDelta`, `unhappiness`, `buildingCount`, `importantBuildings`, `greatWorkCount` |
 
-Every visible city exposes both groups, foreign or own. City detail needs no spy or team access.
+Every visible city exposes both groups and its [access grade](#access-grade-facts). City detail needs no spy or team access.
 
 - `city.happinessDelta` is net local happiness: negative is unhappy, positive is a surplus.
 - `city.unhappiness` breaks local unhappiness into causes.
@@ -136,13 +155,13 @@ The `neighbor-puppet-annexed` rule infers annexation from `city.before.isPuppet 
 
 For the receiver's own training events:
 
-- `port` gives a readable city name when both purchase flags are explicitly false and exactly one earlier creation that turn matches the unit and supplies its type.
+- `port` gives a readable city name when both purchase flags are explicitly false and exactly one earlier creation that turn matches the unit and records its type.
 - The launch probe also limits eligible unit types.
 - See [the ship launch replay](../replay.md#replaying-front-reports-and-ship-launches) for an example.
 
 ## Player
 
-`player` joins a player's identity from `PlayerInformations` with its `PlayerSummaries` row at the cutoff turn.
+`player` combines a player's identity from `PlayerInformations` with its `PlayerSummaries` row at the cutoff turn.
 
 ### Stored player facts
 
@@ -157,7 +176,7 @@ For the receiver's own training events:
 | Religion | `foundedReligion` (`null` while the player has only a pantheon), `majorityReligion` |
 | Diplomacy | `diplomaticDeals` and the projected `majorAlly` and `relationships` |
 
-Which stored fields are readable depends on the player. The receiver reads its own full record. A foreign major exposes identity, score, era, city count, population, culture, tourism, technologies, policy branches, religion, military strength and diplomatic relationships.
+Which stored fields are readable depends on the player. The receiver reads its own full record. A foreign major exposes identity, score, era, city count, population, gold, happiness, culture, tourism, technologies, policy branches, religion, votes, resources, military units and strength, diplomatic relationships and its deals with partners the receiver has met. Current research, the next policy countdown, science and faith per turn, trade routes and military supply stay with the receiver's team.
 
 The stored `Cities` column becomes `cityCount`; `player.cities` lists visible cities. A readable summary can still identify a player whose national values were not recorded.
 
@@ -166,12 +185,12 @@ The stored `Cities` column becomes `cityCount`; `player.cities` lists visible ci
 
 ### Tactical observations
 
-`self.tacticalZones` reads the receiver's latest cutoff row for each zone. Only the seat itself can read its zones.
+`self.tacticalZones` reads the receiver's latest cutoff row for each zone. Only the receiver can read its zones.
 
 | Fact | Reads |
 | --- | --- |
-| `self.tacticalZones` | One entry per occupied zone: `zoneID`, `city` when a readable city matches, `domain`, `posture`, and `units` counted by known civilization, known city-state or barbarians and by unit type. Zone zero holds unassigned units and is omitted. No eligible rows leave the fact hidden. |
-| `city.tacticalZones()` | The cutoff city name and absolute zone ID are matched, so it can find both land and sea zones. Returns an empty list when no known zone matches, or `undefined` when the city identity or cutoff zones are unavailable. A zone's `previousPosture` is the assessment at the reporting boundary when the same city and zone were readable. |
+| `self.tacticalZones` | One entry per occupied zone: `zoneID`, `city` when a readable city matches, `domain`, `posture`, and `units` counted by known civilization, known city-state or barbarians and by unit type. Zone zero holds unassigned units and is omitted. With no eligible rows, the fact stays hidden. |
+| `city.tacticalZones()` | Matches the cutoff city name and absolute zone ID, so it can find both land and sea zones. Returns an empty list when no known zone matches, or `undefined` when the city identity or cutoff zones are unavailable. A zone's `previousPosture` is the assessment at the reporting boundary when the same city and zone were readable. |
 | `city.tacticalPostureChanges` | Changes during the reporting period, oldest first. Each entry has `zoneID`, `domain`, `turn`, `previousPosture` and `posture`. The city must stay readable under the same owner, and both sightings must come from consecutive turns in the same zone. |
 
 - A posture such as `Withdraw` comes from the receiver's AI. The last sighting can outlast the units, and a missing zone leaves their movement unknown. Sea zones can include land units.
@@ -184,8 +203,8 @@ On a city-state:
 - `player.questDeadlines` estimates expiry from English countdowns in the receiver's tooltip, and `player.questObservationTurn` dates that reading.
 - For recognized quest types such as connecting a resource or building a wonder, `player.questTerms` pairs the `type` and `condition` with the estimated `deadline` and any clearly recorded potential `reward`.
 - Other quests can still get a countdown notice.
-- Copies that can't be attributed to the receiver are omitted.
-- A countdown missing from a later reading does not establish what happened to the quest.
+- Copies that cannot be attributed to the receiver are omitted.
+- A missing countdown in a later reading does not establish what happened to the quest.
 
 On a known foreign major:
 
@@ -202,7 +221,7 @@ On a known foreign major:
 | `cities` | The player's cities that the receiver can see | `city.owner` |
 | `capital` | The player's capital `city` | The city with `isCapital` among `cities` |
 | `distance` | Smallest hex distance between any city of this player and any city of the receiver; 0 for the receiver | City coordinates |
-| `outgoingTradeRouteCount` | Number of route records at this snapshot. An empty map gives 0; a missing or malformed map is hidden. | `outgoingTradeRoutes` |
+| `outgoingTradeRouteCount` | Number of route records at the cutoff. An empty map gives 0; a missing or malformed map is hidden. | `outgoingTradeRoutes` |
 | `ideology` | The player's ideology name, or `null` when the record shows no matching branch. Hidden when branch data is unavailable. | Keys of `policyBranches` and the catalogue's `ideologies` list |
 | `atWar` | In at least one known war | `relationships` |
 | `wars` | The players it is known to be at war with | `relationships` |
@@ -218,13 +237,13 @@ On a known foreign major:
 | `theirDiplomatHere` | This foreign major has a diplomat at the receiver's capital | That player's spy roster, read separately from our own. A readable roster that shows none gives `false`; missing or ambiguous evidence is hidden. |
 | `is.<name>` | A [shortcut](constants.md#shortcuts), such as `player.is.rival` | The catalogue |
 
-The diplomat facts apply to known foreign majors. `ourDiplomatThere` adds score, and `ourDiplomatPoints` sets its weight; the event gates for policy adoption and private deal terms read the same points.
+The diplomat facts apply to known foreign majors. The same roster reading sets the player's [access grade](#access-grade-facts): `diplomat` is the source, and the points decide the level and the score.
 
 ### Relationship direction and access
 
 - Each `relationships` entry shows what its own summary recorded.
 - `relation(other)` combines the newest observations of the two players.
-- When neither player has an entry, or a recorded gap remains, its basic flags read `false`, which leaves peace unconfirmed.
+- When neither player has an entry, or a recorded gap remains, the basic flags read `false`, which leaves peace unconfirmed.
 - An unreadable or conflicting war report hides the war flag and score.
 
 | Fields | Direction and access |
@@ -239,7 +258,7 @@ For example, `relation(other).knows('openBordersFrom')` checks whether the rever
 
 ### Policy names
 
-Both helpers return `true` on an exact match and cite the national row, or `undefined` when the name cannot be established. A visible player exposes its policy names.
+Each helper returns `true` on an exact match and cites the national row, or `undefined` when the name cannot be established. A visible player exposes its policy names.
 
 | Helper | What matches |
 | --- | --- |
@@ -256,12 +275,12 @@ Both helpers return `true` on an exact match and cite the national row, or `unde
 | `false` | A recorded loss |
 | `undefined` | A rival's technology, an earlier snapshot or an unlogged technology, including some starting technologies |
 
-Use an era fallback if needed.
+Fall back to an era comparison when the technology is unknown.
 
 When a nearby team acquires a technology, the stock science rules use the receiving team's possession at the issue cutoff to choose the angle.
 
 - A recorded gain gives the shared technology account.
-- A recorded loss or missing history gives the account about a technology we are presumed to lack.
+- A recorded loss or missing history gives the account that presumes we lack the technology.
 
 ### Covert presence and roster points
 
@@ -274,24 +293,17 @@ Spy rosters match roles and locations:
 | A clear miss or empty roster | Absent |
 | A missing roster, an ambiguous match or an unrecognized state without a balance | Unknown |
 
-The presence facts `ourSpyPresent`, `ourDiplomatThere` and `theirDiplomatHere` describe presence only. On our own roster, `ourSpyPoints` gives a city's network points and `ourDiplomatPoints` gives a foreign major's. None of these facts unlock city or player detail. Points add through the [stakes](constants.md#stakes):
+The presence facts `ourSpyPresent`, `ourDiplomatThere` and `theirDiplomatHere` describe presence only. On our own roster, `ourSpyPoints` gives a city's network points and `ourDiplomatPoints` gives a foreign major's. None of these facts add access to city or player detail. Presence and points reach the score through the [access grade](#access-grade-facts):
 
-`city.stake.spy = 3 + min(7, round(ourSpyPoints / 200))`
+| Presence | Grade | `access.score` |
+| --- | --- | --- |
+| Our spy in a foreign city | The city's source is `spy` and its level is `exact`. | `3 + min(7, round(points / 200))`: 3 on arrival, 4 at 100 points and the cap of 10 from 1300 |
+| Our diplomat at a foreign major's capital | The player's source is `diplomat`. The level is `exact` from 200 points and `coarse` below, unless a better source applies. | `min(10, round(points / 80))`: 0 on arrival, 3 at 200 points and the cap of 10 from 760 |
+| Our diplomat at either signer's capital | The terms of a foreign deal are `exact` from 800 points and `coarse` below. | The same diplomat formula, read as `event.access.terms.score` |
 
-| Presence or threshold | Effect |
-| --- | --- |
-| Our spy in a foreign city | `city.stake.spy`: 3 points on arrival and 1 more per 200 network points rounded, up to the cap of 10 from 1300 points. Added into `city.stake.intel`, and into `player.stake.spy` when it is the highest among that player's cities. |
-| Our diplomat at a foreign major's capital | `player.stake.intel`: 3 points when posted, 6 from 200 network points and 10 from 800, plus `player.stake.spy`, capped at 15. Also adds 5 points to `city.stake.intel` for every foreign city of the owner whose capital hosts our diplomat. |
-| 200 diplomat points | Lets that major's policy adoption reports reach the receiver. Full recorded access to the adopting player also qualifies. The receiver's 200-point reading uses a roster from before the event turn. |
-| 800 diplomat points | Reveals the terms of a foreign deal when the receiver is a party, or the receiver's diplomat at either party's capital has that many points. The roster is read before the event turn. |
-
-- Two stock rules report standing rather than a crossing: `diplomat-network-policy-standing` when our network in that court stands at 200 or more but below 800, and `diplomat-network-treaty-standing` when it stands at 800 or more.
-- Each standing rule can print at most once per court, though it still competes for space like any other rule.
-
-The intel weights score stories: a spy brings more city and military stories about that civilization, and a diplomat brings more city and diplomatic stories.
-
+- The stock rule `diplomat-network-treaty-standing` reports that our network in a court reads its treaties exactly, `player.access.terms.level === 'exact'`. The point threshold lives only in MCP (`newspaperAccessThresholds` in `mcp-server/src/newspaper/access.ts`). The story prints at most once per court and competes for space like any other rule.
 - Current facts use the cutoff roster, so expressions such as `event.player.ourDiplomatThere` read presence at the cutoff.
-- The event access gates read the roster before the event, using the latest roster from an earlier turn.
+- An event's grade reads the diplomat roster from before the event, using the latest roster from an earlier turn.
 - Spending points can reduce the recorded balance while the game still grants its bonus.
 
 ## Congress
@@ -303,7 +315,7 @@ The intel weights score stories: a spy brings more city and military stories abo
 | `available` | The league exists in the newest observation. An observation with `available` false reads as a known empty agenda. |
 | `observedTurn` | Recorded turn of the newest observation. It can be before the cutoff. |
 | `league` | Recorded league name, when present. |
-| `votingNow` | True only when the newest observation is at the cutoff and records a vote in progress. An older record never claims current voting. |
+| `votingNow` | True only when the newest observation is at the cutoff and records a vote in progress. An older record never indicates current voting. |
 | `expectedSessionTurn` | Estimated next session turn from the newest recorded countdown. Omitted when that date has passed or the observation has no countdown. |
 | `diplomaticVictoryVotesNeeded` | Votes needed for diplomatic victory. |
 | `proposals` | Current proposals. Each has `name`, `resolutionType`, and `isEnact`, plus `choice`, `proposer`, and `description` when known. |
@@ -330,9 +342,10 @@ The intel weights score stories: a spy brings more city and military stories abo
 | Payload fields | Each permitted field in camelCase. An ID may also offer a link: `oldOwnerId` comes with `oldOwner` when the player can be resolved. |
 | Recorded names | `tech`, `policy`, `branch`, `oldBranch`, `newBranch`, `religion`, `unit` and `building` hold the names as recorded. A numeric ID alone does not supply a name. |
 | `person`, `kind` | A named great person's own name and what happened: `born`, `expended` (used for an action) or `died` |
-| `player` | The main acting player, or the only linked member of an acting team |
+| `access` | The event's [access grade](#access-grade-facts), with `access.city` and `access.terms` when they apply |
+| `player` | The main acting player, or the only linked member of an acting team. An unmet actor is an anonymous link. |
 | `players` | Linked members of an acting team (`teamId`), known at the event date and the cutoff |
-| `city` | The cutoff city that matches the event's city ID or plot and ownership evidence |
+| `city` | The cutoff city matched by the event's city ID or its plot, with ownership evidence |
 | `plot` | `x` and `y`, when the event has a location |
 | `distance.own` | Hex distance from `plot` to the receiver's nearest city at the cutoff |
 | `coveredByDeal` | Row ID of the unique later deal on the same turn that accounts for this technology gain or city transfer. A peace treaty can cover a city transfer marked as a conquest when the giver, recipient and plot match and both players are the sole members of their teams. When either team has more than one member, the capture rules can still report the transfer. |
@@ -347,20 +360,20 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `PlayerCityFounded` | `player`, `plot`, `city` (the city now at that plot) |
 | `SetAlly` | `minorPlayer`, `oldAllyPlayer`, `newAllyPlayer` |
 | `PlayerGoldenAge` | `player`, `starting`. With a recognized flag, a positive award or extension reads `true`, as does a start flag with no recorded `turnChange`. An end flag with zero change reads `false`; other cases leave it hidden. |
-| `TeamTechResearched` | `teamId`, `players`, `player` for a single linked member, `tech`. A witnessed event also carries `changeAmount`; a negative value means the team lost the technology. A gain can come from research, a grant or theft. |
+| `TeamTechResearched` | `teamId`, `players`, `player` for a single linked member, `tech`. `changeAmount` is negative when the team lost the technology. A gain can come from research, a grant or theft. |
 | `EspionageResult` | `perspective` (`source` or `target`), the game outcome in `spyResult`, and a verb such as "spotted" in `spyResultWord` for stock copy's `{{result}}`. Includes `cityName` and links to the parties when available. The source may also get an inferred `tech` name. |
 | `ElectionResultSuccess`, `ElectionResultFailure` | `player`, signed `influenceChange`, and `cityState` when the capital's label resolves. Failure applies only to a player with a recorded spy in the election. |
 | `PlayerAdoptPolicyBranch` | `player`, `branch` |
 | `CityConstructed` | `player`, `city`, `building`, `isGoldPurchase`, `isFaithPurchase`. Use `event.is.notableBuilding` to test the city's `importantBuildings` list, which also accepts any building in the Ancient Era. A building that the list no longer shows because a successor replaced it may be missed. |
 | `DealMade` | `fromPlayer` and `toPlayer` when readable. Valid structured terms supply `deal.from`, `deal.to`, `deal.clauses`, and, for a readable deal, the classification described below. |
-| `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. Unwitnessed births supply only the owner and name. |
+| `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. |
 | `GreatPersonExpended` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'expended'`. |
 | `UnitPrekill` | `player` (the owner), `unit`, `plot`, `person`, `kind: 'died'` and `attackingPlayer` when the final removal records a known attacker |
 | `ResolutionResult` | Public vote outcome: `isEnact` (true for enactment, false for repeal), `passed`, `resolutionType` (recorded name or numeric type), and raw `decision`. `decisionName` names an elected host, a confirmed diplomatic victor, or an identified target. `measure` gives the full name of a targeted measure when known. `diplomaticVictory` is true when the recording confirms that the ballot awarded one. `proposerName` and `proposerPlayerId` are available when recorded. `player` links to a proposer with the usual dated contact. |
 
 ### Deal classification
 
-A readable deal with a peace treaty has `deal.kind: 'peace-treaty'`. Other classifications require the receiver to be a party and a recorded label for every clause on each side. A deal between two other civilizations otherwise keeps only `deal.from`, `deal.to` and `deal.clauses`.
+A readable deal that includes a peace treaty has `deal.kind: 'peace-treaty'`. Other classifications require the receiver to be a party and a recorded label for every clause on each side. A deal between two other civilizations otherwise keeps only `deal.from`, `deal.to` and `deal.clauses`, which the stock rules `foreign-defensive-pact-deal` and `foreign-research-agreement` read.
 
 `classifyDeal` in `editorial/facts/deal.ts` gives each clause a rank:
 
@@ -425,7 +438,7 @@ For third-party deals:
 
 - `event.commitment` groups the affected teams by signer.
 - In the Spain-Poland treaty, `actor` is Spain and `targets` contains Kabul; `partner` is Poland and `partnerTargets` contains Ormus.
-- Each list contains the visible members of the teams that signer agreed to fight or make peace with.
+- Each list contains the visible members of the teams the signer agreed to fight or make peace with.
 - The foreign desk leads with war commitments in a mixed deal and skips the story when it cannot identify the parties.
 
 ### Espionage reports
@@ -438,9 +451,9 @@ The defender can report a detected operation from its next recorded turn if it s
 | `Detected`, `KilledNotIdentified` | Keep the source anonymous |
 | `Undetected` | No defender report |
 
-The recording leaves notification delivery unknown.
+The recording does not show whether the notification was delivered.
 
-The spy's owner can infer a technology name when exactly one named gain by its team follows in the next ten event IDs that turn and only one operation matches that gain.
+The spy's owner can infer a technology name when its team records exactly one named gain within the next ten event IDs that turn, and only one operation matches that gain.
 
 - A killed spy can still have completed the operation.
 - A gain could also come from research or a grant, so use wording such as "may have obtained."
@@ -495,17 +508,17 @@ The spy's owner can infer a technology name when exactly one named gain by its t
 
 ## Reading the past
 
-`city`, `player` and `pair` offer the same accessors. `city` is used below.
+`city`, `player` and `pair` offer the same accessors; the examples below use `city`.
 
 | Accessor | Reads | Example |
 | --- | --- | --- |
 | `city.population` | The value at the cutoff turn | `city.population >= largeCity` |
 | `city.before` | The snapshot at the start of the trigger's `window` | `city.population < city.before.population` |
 | `city.previous` | The snapshot at the reporting boundary, just before the first turn covered | `!city.previous.isOccupied` |
-| `city.at(span)` | The snapshot that many recorded turns ago, up to `long` | `city.at(long).owner.id != city.owner.id` |
+| `city.at(span)` | The snapshot from that many recorded turns ago, up to `long` | `city.at(long).owner.id != city.owner.id` |
 | `city.history` | Distinct readable observations inside the window, oldest first | `city.history.some(s => s.foodPerTurn < 0)` |
 
-A dated city or player snapshot uses the latest readable row at or before that date, subject to gaps and city lifetime. It keeps stored facts and dated helpers such as `city.owner`, `player.rank(field)` and `player.relation(other)`. Use these accessors on the cutoff subject.
+A dated city or player snapshot uses the latest readable row at or before that date, subject to gaps and city lifetime. It keeps stored facts and offers dated helpers such as `city.owner`, `player.rank(field)` and `player.relation(other)`. Use these accessors on the cutoff subject.
 
 - For a pair, `before`, `previous` and `at(span)` can read past flags and durations across a transition.
 - Earlier war scores from a different phase or across a recorded gap are hidden.
@@ -524,7 +537,7 @@ Pass an already scaled [named span](constants.md#spans) or a count of recorded t
 
 ## Hidden and missing facts
 
-Hidden usually means the recording lacks the fact. A visible city exposes its full record, and a visible major its policy names, ideology and military strength, so an absent field in an exposed group was not recorded. A spy or diplomat does not add a missing field.
+Hidden usually means the recording lacks the fact. A visible city exposes its full record, and a visible major its policy names, ideology and military strength, so an absent field in an exposed group was not recorded. A spy or diplomat does not add a missing field. The identity of a civilization the receiver has not met is always hidden.
 
 Reading a hidden fact makes the whole expression hidden, even inside a callback, `||` or `?:`. What that means depends on where the expression runs:
 
@@ -535,7 +548,7 @@ Reading a hidden fact makes the whole expression hidden, even inside a callback,
 | Template, variant and style conditions | Counts as false |
 | [Shortcuts and stakes](constants.md#shortcuts) | Passes on to the expression that uses them |
 
-So write the bare read and let a missing fact stop the rule. Check availability only where the expression must go on without the fact:
+Write the bare read and let a missing fact stop the rule. Check availability only where the expression must continue without the fact:
 
 | Situation | Write | Not |
 | --- | --- | --- |
@@ -562,23 +575,23 @@ A player unknown on the requested turn has no readable relationship fact for tha
 
 - MCP's `newspaper/queries.ts` returns cutoff snapshots, optional comparison snapshots, tactical observations, diplomacy and events after `previousCheckTurn` through the cutoff.
 - With `historyFromTurn`, it also returns a readable baseline at the earlier of that turn and `previousCheckTurn`, then final observations per subject and turn, gaps and permitted events. Use `-1` to include turn 0.
-- A witnessed capture or raze can end a city observation even when a party's identity is hidden.
+- A recorded capture or raze can end a city observation even when a party's identity is hidden.
 - Missing coordinates or tied timestamps can leave stale snapshots and raise lifecycle limitations.
 
 `newspaperEventConfigs` in `mcp-server/src/newspaper/projection.ts` lists eligible event types and fields.
 
-- Most events require recorded visibility and contact with the named players or all members of a named team.
-- The barbarian slot is treated as known for witnessed events.
+- An event is admitted when the receiver has met a named player, or every member of a named team. Recorded visibility is needed only when the event names no civilization.
+- A civilization the receiver has not met is replaced by an anonymous marker, and its city IDs and labels are dropped.
+- The barbarian slot is treated as known.
 - Contact uses the latest summary available as of the event turn. A missing refresh at the end of a round can hide a meeting that turn; future contact never grants access retroactively.
 
 | Policy | What reaches the editor |
 | --- | --- |
-| Receiver involved | War and peace calls and some other events can reach the receiver despite an unknown party if it or its team took part. Dated contact controls which IDs and names a rule sees; one known member can establish a team ID. |
-| World news | Technology gains and named great person births can appear without a witness if the receiving player knows the owner or the whole team. Only the owner or team ID and recorded name are supplied. |
+| Default | Every listed field of an event that names a met civilization, with its [access grade](#access-grade-facts). |
+| Teasers | A world wonder, a founded religion, a captured capital and a nuclear detonation can arrive when every named civilization is unmet. Only the wonder or religion name or the capital flag is supplied. |
 | Private and public reports | Espionage reports go to the spy's owner and can reach the defender; elections report only to the affected player. Congress vote outcomes are public. |
-| Policy adoption | Requires full recorded access to the player, or the receiver's diplomat at that player's capital has 200 points in a roster from before the event turn. |
-| Deal terms | Text and structured terms require contact with the parties and any named players or teams. The receiver must be a party, or the receiver's diplomat at either party's capital must have at least 800 points in a roster from before the event turn. |
-| Embedded labels | Recorded player and city labels require dated contact with the corresponding player or city owner. Liberation keeps the city ID; its owner and city label are unavailable. |
+| Deal terms | Text and structured terms require contact with both signers and any named teams. `event.access.terms` grades them: exact for a party or with 800 diplomat points at either signer's capital, coarse with any diplomat or an embassy there, and rumor otherwise. |
+| Embedded labels | Recorded player and city labels require dated contact with the corresponding player or city owner. Liberation keeps the city ID, which belongs to the liberated player, only when that player is met; the recorded city label is never kept. |
 
 | Join | Required evidence |
 | --- | --- |
@@ -596,5 +609,5 @@ A player unknown on the requested turn has no readable relationship fact for tha
 1. Check that the evidence exists in MCP's projection. When it does not, extend `newspaperEventConfigs` or the city and player field lists, and add a visibility test under `mcp-server/tests/newspaper/`.
 2. Add the fact to the builder for its subject under `vox-agents/src/newspaper/editorial/facts/`. Keep the original source rows attached, so the audit and the reader's source inspection still work.
 3. Decide when the fact is missing, and return hidden then.
-4. Add a row to the table on this page with its meaning and what it is inferred from.
+4. Add a row to the matching table on this page with its meaning and what it is inferred from.
 5. Add a focused test under `vox-agents/tests/mock/newspaper/editorial/facts/` with a present value, a hidden value and a first observation.

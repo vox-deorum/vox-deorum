@@ -290,61 +290,58 @@ describe('newspaper city facts', () => {
 });
 
 describe('newspaper event facts', () => {
-  it('should preserve known and nobody IDs while hiding a late contact on an involved event', async () => {
-    const ally = event(100, 6, 'SetAlly', { MinorPlayerID: 22, OldAllyPlayerID: 0, NewAllyPlayerID: 1 });
+  it('should keep known and nobody IDs and give an unmet subject a role that never resolves to a name', async () => {
+    const ally = event(100, 6, 'SetAlly', { MinorPlayerID: 22, OldAllyPlayerID: 0, NewAllyPlayerID: { anonymous: true } });
     const unallied = event(101, 6, 'SetAlly', { MinorPlayerID: 22, OldAllyPlayerID: 0, NewAllyPlayerID: -1 });
-    const lost = event(102, 6, 'SetAlly', { MinorPlayerID: 22, OldAllyPlayerID: 2, NewAllyPlayerID: 0 });
     const age = event(103, 9, 'PlayerGoldenAge', { PlayerID: 0, Starting: 0, TurnChange: 0 });
-    const oldAlly = player(2, 5);
-    const model = facts([], [], [ally, unallied, lost, age], [{ table: 'PlayerSummaries', subjectID: 2, turn: 8 }],
-      [player(0), player(1, 7), oldAlly, player(22, 5)], { 1: { name: 'Later Contact' } });
+    const model = facts([], [], [ally, unallied, age], [], [player(0), player(22, 5)], { 0: { name: 'France' }, 22: { name: 'Geneva' } });
     const rows = model.events;
     expect(rows[0].fields).toMatchObject({
-      turn: { value: 6 }, type: { value: 'SetAlly' }, minorPlayer: { value: { kind: 'player', id: 22 } },
+      type: { value: 'SetAlly' }, minorPlayer: { value: { kind: 'player', id: 22 } },
       oldAllyPlayerId: { value: 0 }, oldAllyPlayer: { value: { kind: 'player', id: 0 } },
+      newAllyPlayer: { value: { anonymous: { value: true } } },
     });
-    expect(rows[0].fields).not.toHaveProperty('newAllyPlayerId');
-    expect(rows[0].fields).not.toHaveProperty('newAllyPlayer');
     expect(rows[1].fields.newAllyPlayerId.value).toBe(-1);
     expect(rows[1].fields).not.toHaveProperty('newAllyPlayer');
-    expect(rows[2].fields.oldAllyPlayerId).toEqual({ value: 2, sources: [lost.source, oldAlly.source] });
-    expect(rows[2].fields).not.toHaveProperty('oldAllyPlayer');
-    expect(rows[3].fields).toMatchObject({ starting: { value: false }, turnChange: { value: 0 }, player: { value: { id: 0 } } });
+    expect(rows[2].fields).toMatchObject({ starting: { value: false }, turnChange: { value: 0 }, player: { value: { id: 0 } } });
 
-    const runner = await compileEditorialExpressions([{
-      rule: 'ally-contact', field: 'values.ally', source: 'players.find(p => p.id === event.newAllyPlayerId)?.name',
-    }]);
-    const result = await runner.evaluate({ facts: model, groups: [{ expressions: [0], subjects: [{ event: reference('event', 100) }] }] });
-    expect(result[0][0][0]).toMatchObject({ error: { hidden: 'event.newAllyPlayerId' } });
-    expect(entries(model.players[1].current!.events)).toEqual([]);
+    const runner = await compileEditorialExpressions([
+      { rule: 'anonymous', field: 'values.ally', source: 'event.newAllyPlayer.name' },
+      { rule: 'anonymous', field: 'values.anonymous', source: "event.newAllyPlayer.get('anonymous')" },
+      { rule: 'anonymous', field: 'values.named', source: 'nameOf(event.newAllyPlayer) === nameOf(event.oldAllyPlayer)' },
+      { rule: 'anonymous', field: 'values.known', source: 'nameOf(event.oldAllyPlayer)' },
+    ]);
+    const [[[hidden, anonymous, named, known]]] = await runner.evaluate({
+      facts: model, groups: [{ expressions: [0, 1, 2, 3], subjects: [{ event: reference('event', 100) }] }],
+    });
+    expect(hidden).toMatchObject({ error: { hidden: 'event.newAllyPlayer.name' } });
+    expect(anonymous).toMatchObject({ value: true });
+    expect(named).toMatchObject({ value: false });
+    expect(known).toMatchObject({ value: 'France' });
+    expect(JSON.stringify(rows[0])).not.toContain('Geneva');
   });
 
-  it('should hide involved diplomacy team IDs until known without losing the receiver’s team or ordinary events', () => {
-    const unknownTarget = event(100, 6, 'DeclareWar', { OriginatingPlayerID: 0, TargetTeamID: 9, IsAggressor: true });
-    const toReceiver = event(101, 6, 'DeclareWar', { OriginatingPlayerID: 1, TargetTeamID: 4, IsAggressor: true });
-    const partialTeam = event(102, 6, 'MakePeace', { OriginatingPlayerID: 0, TargetTeamID: 8 });
+  it('should leave an anonymous team out of the matching players without losing the receiver’s team or ordinary events', () => {
+    const unknownTarget = event(100, 6, 'DeclareWar', { OriginatingPlayerID: 0, TargetTeamID: { anonymous: true }, IsAggressor: true });
+    const toReceiver = event(101, 6, 'DeclareWar', { OriginatingPlayerID: { anonymous: true }, TargetTeamID: 4, IsAggressor: true });
     const knownTeam = event(103, 8, 'MakePeace', { OriginatingPlayerID: 0, TargetTeamID: 8 });
     const ordinary = event(104, 8, 'CombatResult', { AttackingPlayerID: 63, DefendingPlayerID: 0, InterceptingPlayerID: -1 });
-    const teammate = event(105, 9, 'DeclareWar', { OriginatingPlayerID: 4, TargetTeamID: 8 });
-    const players = [player(0), player(1, 7), player(2), player(3, 7), player(4, 5)];
-    const model = facts([], [], [unknownTarget, toReceiver, partialTeam, knownTeam, ordinary, teammate], [], players, {
-      0: { teamId: 4 }, 1: { teamId: 9 }, 2: { teamId: 8 }, 3: { teamId: 8 }, 4: { teamId: 4 },
+    const players = [player(0), player(2), player(3, 7)];
+    const model = facts([], [], [unknownTarget, toReceiver, knownTeam, ordinary], [], players, {
+      0: { teamId: 4 }, 2: { teamId: 8 }, 3: { teamId: 8 },
     });
     const rows = model.events;
-    expect(rows[0].fields).toMatchObject({ isAggressor: { value: true }, originatingPlayerId: { value: 0 } });
-    expect(rows[0].fields).not.toHaveProperty('targetTeamId');
-    expect(rows[1].fields.targetTeamId.value).toBe(4);
-    expect(rows[1].fields).not.toHaveProperty('originatingPlayerId');
-    expect(rows[1].fields).not.toHaveProperty('originatingPlayer');
-    expect(rows[2].fields.targetTeamId).toEqual({ value: 8, sources: [partialTeam.source, players[2].source] });
-    expect(rows[3].fields.targetTeamId).toEqual({ value: 8, sources: [knownTeam.source, players[2].source] });
-    expect(rows[4].fields).toMatchObject({ attackingPlayerId: { value: 63 }, interceptingPlayerId: { value: -1 } });
-    expect(rows[5].fields).toMatchObject({ targetTeamId: { value: 8 }, originatingPlayer: { value: { id: 4 } } });
+    expect(rows[0].fields).toMatchObject({
+      isAggressor: { value: true }, originatingPlayerId: { value: 0 }, targetTeam: { value: { anonymous: { value: true } } },
+    });
+    expect(rows[1].fields).toMatchObject({ targetTeamId: { value: 4 }, player: { value: { anonymous: { value: true } } } });
+    expect(rows[1].fields).not.toHaveProperty('originatingPlayer.value.kind');
+    expect(rows[2].fields.targetTeamId.value).toBe(8);
+    expect(rows[3].fields).toMatchObject({ attackingPlayerId: { value: 63 }, interceptingPlayerId: { value: -1 } });
     const included = (id: number) => (model.players[id].current!.events.value as FactWindow).entries.map(row => row.field.value);
-    expect(included(1)).toEqual([]);
-    expect(included(2)).toEqual([reference('event', 102), reference('event', 103), reference('event', 105)]);
-    expect(included(3)).toEqual([reference('event', 103), reference('event', 105)]);
-    expect(included(4)).toEqual([reference('event', 101), reference('event', 105)]);
+    expect(included(0)).toEqual([reference('event', 100), reference('event', 101), reference('event', 103), reference('event', 104)]);
+    expect(included(2)).toEqual([reference('event', 103)]);
+    expect(included(3)).toEqual([reference('event', 103)]);
   });
 
   it('should expose event positions and cutoff distances separately from city or unit joins', () => {

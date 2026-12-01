@@ -2,9 +2,13 @@ import type { Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../../../mcp-server/dist/knowledge/schema/base.js';
 import type { NewspaperEvidenceRequest } from '../../../../mcp-server/dist/newspaper/evidence.js';
 import { queryNewspaperEvidence } from '../../../../mcp-server/dist/newspaper/queries.js';
+import type { EditorialAccessScores } from '../editorial/config/constants.js';
 import { buildNewspaperFacts } from '../editorial/facts/index.js';
 
-type ReplayFactOptions = { longTurns: number; historyTurns?: number; speedMultiplier?: number; ideologies?: readonly string[] };
+type ReplayFactOptions = {
+  longTurns: number; historyTurns?: number; speedMultiplier?: number; ideologies?: readonly string[];
+  accessScores?: EditorialAccessScores;
+};
 
 /** Select the same permitted history for publication and evidence inspection. */
 export function replayFactRequest(
@@ -54,7 +58,7 @@ export async function readReplayFacts(
     mapSize: metadata.get('mapSize'), startEra: metadata.get('startEra'), maxTurns: recordedNumber(metadata.get('maxTurns')),
     mapWidth: metadata.get('mapWidth'), mapHeight: metadata.get('mapHeight'),
     mapWrapX: metadata.get('mapWrapX'), mapWrapY: metadata.get('mapWrapY'),
-  }, { longTurns: options.longTurns, ideologies: options.ideologies });
+  }, { longTurns: options.longTurns, ideologies: options.ideologies, accessScores: options.accessScores });
   return { evidence, facts };
 }
 

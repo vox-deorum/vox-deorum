@@ -736,5 +736,91 @@
         ]
       }
     ]
+  },
+  {
+    "id": "foreign-policy-branch-opened-account",
+    "triggers": ["foreign-policy-branch-opened"],
+    "tags": ["politics", "international"],
+    "names": ["civilization", "branch"],
+    "extends": "civilization",
+    "variants": [
+      {
+        "id": "foreign-policy-branch-opened-report",
+        "headline": "{{civilization}} takes up {{branch}}",
+        "body": [
+          "{{civilization}} has opened the {{branch}} branch of policy. Its first laws under the new path are already being read in the provinces. Its neighbors will watch to see what kind of state it means to become."
+        ]
+      },
+      {
+        "id": "foreign-policy-branch-opened-chronicle",
+        "voice": "chronicle",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{civilization}} sets its laws on the path of {{branch}}",
+        "body": [
+          "In this season {{civilization}} set its laws on the path of {{branch}}. The new statutes were read aloud in the capital's square and copied for the provinces. The record notes the change and no protest against it."
+        ]
+      },
+      {
+        "id": "foreign-policy-branch-opened-analysis",
+        "voice": "press",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "headline": "{{branch}} gives {{civilization}} a new direction",
+        "body": [
+          "{{civilization}} has opened the {{branch}} branch of policy. A state shows its plans in the laws it chooses, and these laws will shape its armies, treasury and temples. Our planners should read them closely."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "anarchy-begins-account",
+    "triggers": ["anarchy-begins"],
+    "tags": ["politics", "international"],
+    "names": ["civilization"],
+    "extends": "civilization",
+    "variants": [
+      {
+        "id": "anarchy-begins-report",
+        "when": "!ours",
+        "headline": "{{civilization}} falls into anarchy",
+        "body": [
+          "{{civilization}} has fallen into anarchy as its government changes hands. Offices stand empty and the tax collectors stay home. The disorder is expected to last {{turns}}."
+        ]
+      },
+      {
+        "id": "anarchy-begins-brief",
+        "voice": "general",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "!ours",
+        "headline": "Disorder grips {{civilization}}",
+        "body": [
+          "{{civilization}} has fallen into anarchy. Its courts are closed and its ministers quarrel over who should lead. Until order returns, its neighbors will find no one to answer their letters."
+        ]
+      },
+      {
+        "id": "anarchy-begins-ours",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "when": "ours",
+        "headline": "Anarchy grips {{terms.civilization}}",
+        "body": [
+          "{{terms.civilization}} has fallen into anarchy. Ministries are shuttered and the treasury collects nothing while the new order is settled. {{terms.civic.leaderAddress}}, every day without a government is a day our rivals gain."
+        ]
+      },
+      {
+        "id": "anarchy-begins-ours-notice",
+        "voice": "crier",
+        "stance": "local",
+        "genre": "notice",
+        "when": "ours",
+        "headline": "Hear it! Our government is in turmoil",
+        "body": [
+          "Hear it, {{terms.civic.people}}! Our government is changing hands, and anarchy will last {{turns}}. Keep your doors barred and your grain close. Order will return!"
+        ]
+      }
+    ]
   }
 ]

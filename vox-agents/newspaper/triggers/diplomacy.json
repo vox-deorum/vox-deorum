@@ -97,7 +97,8 @@
       "subject": "pair",
       "when": [
         "!pair.involvesSelf && pair.majors && pair.pact",
-        "pair.get('before.pact') === false"
+        "pair.get('before.pact') === false",
+        "!pair.coveredByAgreement('pact', pair.before)"
       ],
       "values": {
         "first": "pair.a.name",
@@ -107,6 +108,24 @@
       },
       "tier": "notable",
       "adjust": "pair.stake.relation",
+      "tags": ["politics", "international"]
+    },
+    {
+      "id": "foreign-defensive-pact-deal",
+      "summary": "Two other major civilizations signed a defensive pact in a deal.",
+      "subject": "event",
+      "event": "DealMade",
+      "when": [
+        "!event.fromPlayer.self && !event.toPlayer.self",
+        "event.fromPlayer.major && event.toPlayer.major",
+        "!!event.get('deal.clauses')?.some(clause => clause.type === 'DefensivePact')"
+      ],
+      "values": {
+        "first": "event.fromPlayer.name",
+        "second": "event.toPlayer.name"
+      },
+      "tier": "notable",
+      "adjust": ["Math.max(event.fromPlayer.stake.relation, event.toPlayer.stake.relation)", "event.get('access.score') ?? 0"],
       "tags": ["politics", "international"]
     },
     {
@@ -125,6 +144,24 @@
       "tier": "notable",
       "adjust": "pair.stake.relation",
       "tags": ["politics", "international"]
+    },
+    {
+      "id": "foreign-research-agreement",
+      "summary": "Two other major civilizations signed a research agreement.",
+      "subject": "event",
+      "event": "DealMade",
+      "when": [
+        "!event.fromPlayer.self && !event.toPlayer.self",
+        "event.fromPlayer.major && event.toPlayer.major",
+        "!!event.get('deal.clauses')?.some(clause => clause.type === 'ResearchAgreement')"
+      ],
+      "values": {
+        "first": "event.fromPlayer.name",
+        "second": "event.toPlayer.name"
+      },
+      "tier": "routine",
+      "adjust": ["Math.max(event.fromPlayer.stake.relation, event.toPlayer.stake.relation)", "event.get('access.score') ?? 0"],
+      "tags": ["science", "international"]
     },
     {
       "id": "friendship-begins",
@@ -272,6 +309,7 @@
       ],
       "useValues": "third-party-pledge",
       "tier": "ours ? 'notable' : 'routine'",
+      "adjust": "event.get('access.terms.score') ?? 0",
       "tags": ["politics", "military", "international"]
     },
     {
@@ -285,6 +323,7 @@
       ],
       "useValues": "third-party-pledge",
       "tier": "ours ? 'major' : 'notable'",
+      "adjust": "event.get('access.terms.score') ?? 0",
       "tags": ["politics", "military", "international"]
     },
     {

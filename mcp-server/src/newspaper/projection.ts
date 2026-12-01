@@ -1,19 +1,23 @@
 import type { Selectable } from 'kysely';
 import type { PlayerInformation } from '../knowledge/schema/public.js';
 import type { CityInformation, GameEvent, PlayerSummary, TacticalZones } from '../knowledge/schema/timed.js';
-import { dealTermsDiplomatPoints, projectCityReportFields, projectPlayerReportFields } from '../knowledge/helpers/report-projection.js';
-import { diplomaticEventSubjects, matchesSubjects, type EventSubjects } from '../knowledge/helpers/event-subjects.js';
+import { projectCityReportFields, projectPlayerReportFields } from '../knowledge/helpers/report-projection.js';
+import { diplomaticEventSubjects, type EventSubjects } from '../knowledge/helpers/event-subjects.js';
 import { resolutionResultEventType } from '../knowledge/history.js';
 import { pickFields } from '../utils/fields.js';
 import { parseRelationship } from '../diplomacy/relationships.js';
-import type {
-  NewspaperDiplomacyGap, NewspaperDiplomacySnapshot, NewspaperEvent, NewspaperSnapshot,
-  NewspaperSourceReference, NewspaperTacticalZone
+import {
+  newspaperAnonymousSubject, type NewspaperAccess, type NewspaperDiplomacyGap, type NewspaperDiplomacySnapshot,
+  type NewspaperEvent, type NewspaperEventAccess, type NewspaperSnapshot, type NewspaperSourceReference,
+  type NewspaperTacticalZone
 } from './evidence.js';
 import {
-  cityAtEvent, cityOwner, knowsPlayer, relatedSources, source, visibility, type NewspaperCityObservation
+  cityAtEvent, citiesAtTurn, cityOwner, knowsPlayer, relatedSources, source, visibility, type NewspaperCityObservation
 } from './recorded-city.js';
 import { diplomatAtCapital, ownSpyAtCity, type RecordedRoster } from './espionage.js';
+import {
+  bestGrade, cityGrade, dealTermsGrade, playerGrade, publicGrade, teamGrade, type Grade
+} from './access.js';
 import { projectReceiverQuests } from './quest-deadlines.js';
 export type { NewspaperCityObservation } from './recorded-city.js';
 
@@ -27,7 +31,7 @@ export interface NewspaperCityProjectionContext {
   players: Selectable<PlayerInformation>[];
   /** Snapshots for dated city joins, including nonvisible rows that prevent reuse of stale evidence. */
   cityHistory?: readonly NewspaperCityObservation[];
-  /** Recorded founding, capture, flip and razing events that the receiver may read. */
+  /** Recorded founding, capture, flip and razing events, whoever saw them. */
   cityLifecycle?: readonly Selectable<GameEvent>[];
   /** Dated contact for ownership anchors from earlier turns. */
   knowsLifecyclePlayer?: (event: Selectable<GameEvent>, playerID: number) => boolean;
@@ -43,37 +47,51 @@ export interface NewspaperCityProjectionContext {
 /** Historical access context supplied by the query, never by live getters. */
 export interface NewspaperProjectionContext extends NewspaperCityProjectionContext {
   summaries: Selectable<PlayerSummary>[];
-  /** Recorded events of the same turn that the receiver may read. */
+  /** Recorded newspaper events of the same turn, in insertion order. */
   turnEvents?: readonly Selectable<GameEvent>[];
   /** Same-turn uses and conversions, used only to classify unit life events. */
   unitLifecycle?: readonly Selectable<GameEvent>[];
+  /** Building names recorded as a wonder in exactly one city, which admits an anonymous wonder teaser. */
+  worldWonders?: ReadonlySet<string>;
 }
 
-const ownPlayerFields = [
+/** National fields the newspaper reads for every visible player; the shared report projection trims them by access. */
+const playerFields = [
   'Score', 'Era', 'Cities', 'Population', 'Territory', 'Gold', 'GoldPerTurn', 'HappinessPercentage',
   'GoldenAge', 'TourismPerTurn', 'CulturePerTurn', 'FaithPerTurn', 'SciencePerTurn', 'Technologies',
   'CurrentResearch', 'NextPolicyTurns', 'PolicyBranches', 'FoundedReligion', 'MajorityReligion',
-  'OutgoingTradeRoutes', 'IncomingTradeRoutes'
+  'OutgoingTradeRoutes', 'IncomingTradeRoutes', 'Votes', 'Resources', 'MilitaryUnits', 'MilitarySupply',
+  'DiplomaticDeals'
 ] as const;
-const foreignPlayerFields = ['Score', 'Era', 'Cities', 'Population', 'CulturePerTurn', 'TourismPerTurn',
-  'Technologies', 'PolicyBranches', 'FoundedReligion', 'MajorityReligion'] as const;
 /** City fields reported only by the newspaper, outside the strategist's city list and its schema. */
 const newspaperCityOnlyFields = ['UnhappinessSources'] as const;
 
+/** Keep deals with known partners whose recorded text names no civilization the receiver had not met. */
+function knownDeals(deals: unknown, context: NewspaperProjectionContext): unknown {
+  if (!deals || typeof deals !== 'object' || Array.isArray(deals)) return deals;
+  const unmet = context.players.filter(player => player.Key !== 63 && !knowsPlayer(player.Key, context))
+    .map(player => player.Civilization);
+  return Object.fromEntries(Object.entries(deals).flatMap(([label, list]) => {
+    const partners = resolveRelationshipIdentity(label, context);
+    if (partners.length !== 1 || !knowsPlayer(partners[0].Key, context) || !Array.isArray(list)) return [];
+    return [[label, list.filter(deal => !unmet.some(name => JSON.stringify(deal).includes(name)))]];
+  }));
+}
+
 /**
  * Select national facts for a visible player, keeping a known visible identity with empty values.
- * Once a player is visible the newspaper reads its full record; diplomats only add presence facts.
+ * Met civilizations are read in full; the access grade tells the editor how exactly to present them.
  */
 export function projectNewspaperPlayer(row: Selectable<PlayerSummary>, context: NewspaperProjectionContext): NewspaperSnapshot | undefined {
   const reference = source('PlayerSummaries', row);
   const level = visibility(row, context.receiverPlayerID);
   if (level !== 1 && level !== 2) return undefined;
-  const own = row.Key === context.receiverPlayerID;
   const info = context.players.find(player => player.Key === row.Key);
   const outgoing = diplomatAtCapital(context.receiverPlayerID, row.Key, context);
   const incoming = diplomatAtCapital(row.Key, context.receiverPlayerID, context);
-  const selected = pickFields(row, own ? ownPlayerFields : foreignPlayerFields);
-  const values: Record<string, unknown> = projectPlayerReportFields(selected, level, Number.POSITIVE_INFINITY, info?.IsMajor === 1);
+  const values: Record<string, unknown> = projectPlayerReportFields(pickFields(row, playerFields), level,
+    Number.POSITIVE_INFINITY, info?.IsMajor === 1);
+  if ('DiplomaticDeals' in values) values.DiplomaticDeals = knownDeals(values.DiplomaticDeals, context);
   if (info?.IsMajor === 0) {
     const quests = projectReceiverQuests(row.Quests, context.receiverPlayerID, row.Turn);
     if (quests) {
@@ -86,11 +104,12 @@ export function projectNewspaperPlayer(row: Selectable<PlayerSummary>, context: 
     values.OurDiplomatPoints = outgoing.present ? outgoing.points : 0;
   }
   if (incoming) values.TheirDiplomatHere = incoming.present;
-  if (own && level === 2) Object.assign(values, pickFields(row, ['Votes', 'Resources', 'MilitaryUnits', 'MilitarySupply', 'DiplomaticDeals']));
   if ('MilitaryStrength' in row) values.MilitaryStrength = row.MilitaryStrength;
   if (!info && !Object.keys(values).length) return undefined;
   const related = relatedSources(reference, [...outgoing?.sources ?? [], ...incoming?.sources ?? []]);
-  return { source: reference, subjectID: row.Key, values, ...(related.length ? { relatedSources: related } : {}) };
+  // A visible summary means contact; a summary older than the dated contact still reads as met.
+  const access = publicGrade(playerGrade(row.Key, context) ?? { level: 'rumor', source: 'met' });
+  return { source: reference, subjectID: row.Key, access, values, ...(related.length ? { relatedSources: related } : {}) };
 }
 
 /** Find every recorded identity matching a summary label before applying dated contact. */
@@ -159,7 +178,7 @@ export function projectNewspaperDiplomacy(
 
 /**
  * Select every recorded fact of a visible city. Visibility decides the subject; spies do not gate detail.
- * Our spy's presence is still reported, dated at observation or, for the current view, at the cutoff.
+ * Our spy's presence and the access grade are dated at observation or, for the current view, at the cutoff.
  */
 export function projectNewspaperCity(
   row: Selectable<CityInformation>, context: NewspaperCityProjectionContext, cutoff = context, current = false
@@ -171,6 +190,9 @@ export function projectNewspaperCity(
   const presence = ownSpyAtCity(row, current ? cutoff : context);
   const { Key: _key, ...fields } = projectCityReportFields(row, 2);
   const values: Record<string, unknown> = { ...fields, ...pickFields(row, ['IsCapital']) };
+  // A revealed plot shows the city, but the owner of a civilization the receiver had not met stays anonymous.
+  if (typeof values.Owner === 'string' && values.Owner !== 'City-States' && !context.players.some(player =>
+    player.Civilization === values.Owner && knowsPlayer(player.Key, context))) values.Owner = newspaperAnonymousSubject;
   if (presence) {
     values.OurSpyPresent = presence.present;
     values.OurSpyPoints = presence.present ? presence.points : 0;
@@ -183,7 +205,7 @@ export function projectNewspaperCity(
     ...owner?.event ? [source('GameEvents', owner.event)] : [],
     ...presence?.sources ?? []
   ]);
-  return { source: reference, subjectID: row.Key, values,
+  return { source: reference, subjectID: row.Key, access: publicGrade(cityGrade(row, current ? cutoff : context)), values,
     ...(related.length ? { relatedSources: related } : {}) };
 }
 
@@ -214,12 +236,11 @@ export function projectTacticalZones(
   }));
 }
 
-/** Private deal terms, reported to a party or when the receiver has strong insight into every party. */
+
+/** Private deal terms, copied whole when every named party is met and graded for presentation. */
 export interface DealTermsConfig {
-  /** Party ID fields. Terms need every party known, and the receiver among them or above the diplomat threshold. */
+  /** Signer ID fields, used for the terms grade. */
   partyFields: string[];
-  /** Diplomat points the receiver needs at either party's capital to read a foreign deal's terms. */
-  diplomatPoints: number;
   /** Readable term lists, copied only when every entry is text. */
   textFields: string[];
   /** Scalar term fields such as durations. */
@@ -239,26 +260,22 @@ export interface DealTermsConfig {
 export interface NewspaperEventConfig {
   /** Payload fields copied by generic projection. Private types provide their own projection. */
   fields: string[];
-  /** Player and team ID fields naming the event's subjects, which the receiver must have met. */
+  /** Player and team ID fields naming the event's subjects. A met subject admits the event; unmet ones are anonymized. */
   subjects: EventSubjects;
   /** Subject fields whose -1 sentinel means no player took this role. */
   optionalPlayers?: string[];
-  /** Report the event when the receiver or its team is a subject, even if another subject is unmet. */
-  reportWhenInvolved?: boolean;
-  /** Extra gate: full receiver access to this subject player, or at least this many diplomat points with them. */
-  insight?: { playerField: string; diplomatPoints: number };
   /** Nested city labels, keyed by payload object, with the payload field naming that city's owner. */
   cities?: Record<string, string>;
   /** City ID fields paired with their owner fields. */
   cityIDs?: Record<string, string>;
   /** Which city supplies the main plot when there is more than one. */
   mainCityID?: string;
-  /** Private terms, copied only when the deal policy allows. */
+  /** Private terms, copied whole when every party is met. */
   dealTerms?: DealTermsConfig;
-  /** Report only the named owners and recorded names when the receiver did not witness this event. */
-  worldNews?: {
-    nameFields: readonly (keyof typeof eventNameFields)[];
-    allows?: (payload: Record<string, unknown>) => boolean;
+  /** Report an event whose subjects are all unmet as an anonymous teaser that keeps only these fields. */
+  teaser?: {
+    fields: string[];
+    allows?: (payload: Record<string, unknown>, context: NewspaperProjectionContext) => boolean;
   };
   /** Private event types are projected only for their exact recorded parties, never from visibility flags. */
   private?: boolean;
@@ -275,20 +292,17 @@ const privateElection: NewspaperEventConfig = { fields: [], subjects: playerSubj
 export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   DeclareWar: {
     fields: ['OriginatingPlayerID', 'TargetTeamID', 'IsAggressor'],
-    subjects: diplomaticEventSubjects.DeclareWar,
-    reportWhenInvolved: true
+    subjects: diplomaticEventSubjects.DeclareWar
   },
   MakePeace: {
     fields: ['OriginatingPlayerID', 'TargetTeamID'],
-    subjects: diplomaticEventSubjects.MakePeace,
-    reportWhenInvolved: true
+    subjects: diplomaticEventSubjects.MakePeace
   },
   DealMade: {
     fields: ['FromPlayerID', 'ToPlayerID', 'StartTurn'],
     subjects: diplomaticEventSubjects.DealMade,
     dealTerms: {
       partyFields: ['FromPlayerID', 'ToPlayerID'],
-      diplomatPoints: dealTermsDiplomatPoints,
       textFields: ['FromGives', 'ToGives'],
       scalarFields: ['TurnsRemaining', 'Duration', 'EndTurn', 'PeaceTreatyType'],
       items: {
@@ -307,7 +321,7 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   },
   SetAlly: {
     fields: ['MinorPlayerID', 'OldAllyPlayerID', 'NewAllyPlayerID'], subjects: diplomaticEventSubjects.SetAlly,
-    reportWhenInvolved: true
+    optionalPlayers: ['OldAllyPlayerID', 'NewAllyPlayerID']
   },
   MinorAlliesChanged: {
     fields: ['MinorPlayerID', 'MajorPlayerID', 'IsNowAlly'], subjects: diplomaticEventSubjects.MinorAlliesChanged
@@ -319,7 +333,9 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   CityCaptureComplete: {
     fields: ['OldOwnerID', 'NewOwnerID', 'CityID', 'CityX', 'CityY', 'Population', 'IsConquest', 'IsCapital'],
     subjects: diplomaticEventSubjects.CityCaptureComplete,
-    cities: { City: 'NewOwnerID' }
+    cities: { City: 'NewOwnerID' },
+    // The recording has no original-capital flag, so a captured capital stands in for it.
+    teaser: { fields: ['IsCapital'], allows: ({ IsCapital }) => IsCapital === true || IsCapital === 1 }
   },
   CityFlipped: {
     fields: ['OldOwnerID', 'NewOwnerID', 'CityID'],
@@ -333,7 +349,11 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   },
   CityConstructed: {
     fields: ['OwnerID', 'CityID', 'BuildingType', 'IsGoldPurchase', 'IsFaithPurchase'],
-    subjects: { playerIdFields: ['OwnerID'] }, cityIDs: { CityID: 'OwnerID' }
+    subjects: { playerIdFields: ['OwnerID'] }, cityIDs: { CityID: 'OwnerID' },
+    teaser: {
+      fields: ['BuildingType'],
+      allows: ({ BuildingType }, context) => typeof BuildingType === 'string' && context.worldWonders?.has(BuildingType) === true
+    }
   },
   CityProjectComplete: {
     fields: ['PlayerID', 'CityID', 'ProjectType'], subjects: playerSubject,
@@ -368,7 +388,7 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     fields: ['NewOwnerID', 'OldOwnerID', 'CapturingUnitID', 'CapturedUnitID', 'WasKilled', 'CaptureType'],
     subjects: { playerIdFields: ['NewOwnerID', 'OldOwnerID'] }
   },
-  NuclearDetonation: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject },
+  NuclearDetonation: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject, teaser: { fields: [] } },
   NaturalWonderDiscovered: { fields: ['TeamID', 'FeatureType', 'PlotX', 'PlotY', 'IsFirst'], subjects: teamSubject },
   BarbariansCampCleared: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject },
   MinorGiftUnit: {
@@ -378,10 +398,7 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     fields: ['BullyingPlayerID', 'MinorPlayerID', 'Amount', 'UnitType', 'YieldType'],
     subjects: diplomaticEventSubjects.PlayerBullied
   },
-  UnitCreated: {
-    fields: ['PlayerID', 'UnitID', 'UnitType', 'PlotX', 'PlotY', 'Person'], subjects: playerSubject,
-    worldNews: { nameFields: ['Person'] }
-  },
+  UnitCreated: { fields: ['PlayerID', 'UnitID', 'UnitType', 'PlotX', 'PlotY', 'Person'], subjects: playerSubject },
   GreatPersonExpended: {
     fields: ['PlayerID', 'UnitID', 'GreatPersonType', 'CityX', 'CityY', 'Person'], subjects: playerSubject
   },
@@ -391,10 +408,11 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     optionalPlayers: ['AttackingPlayerID']
   },
   PlayerGoldenAge: { fields: ['PlayerID', 'TurnChange'], subjects: playerSubject },
-  // The liberated city's recorded owner at event time is unknown, so its label is not kept.
+  // The hook passes the city's new ID in the liberated player's list. The recorder's city label is not kept.
   PlayerLiberated: {
     fields: ['LiberatingPlayerID', 'LiberatedPlayerID', 'CityID'],
-    subjects: diplomaticEventSubjects.PlayerLiberated
+    subjects: diplomaticEventSubjects.PlayerLiberated,
+    cityIDs: { CityID: 'LiberatedPlayerID' }
   },
   PlayerTradeRouteCompleted: {
     fields: ['OriginPlayerID', 'DestinationPlayerID', 'OriginCityID', 'DestinationCityID', 'Domain', 'ConnectionType'],
@@ -409,22 +427,16 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     cityIDs: { OriginCityID: 'OriginOwnerID', DestinationCityID: 'DestinationOwnerID' }
   },
   TeamSetEra: { fields: ['TeamID', 'NewEra'], subjects: teamSubject },
-  TeamTechResearched: {
-    fields: ['TeamID', 'TechID', 'ChangeAmount'], subjects: teamSubject,
-    worldNews: {
-      nameFields: ['TechID'],
-      /** The same hook also runs when a team loses a technology. */
-      allows: ({ ChangeAmount }) => typeof ChangeAmount === 'number' && ChangeAmount > 0,
-    }
-  },
+  // The same hook also runs when a team loses a technology, recorded with a negative change.
+  TeamTechResearched: { fields: ['TeamID', 'TechID', 'ChangeAmount'], subjects: teamSubject },
   TeamSetHasTech: { fields: ['TeamID', 'TechID', 'HasTech'], subjects: teamSubject },
-  PlayerAdoptPolicy: {
-    fields: ['PlayerID', 'PolicyID'],
-    subjects: playerSubject,
-    insight: { playerField: 'PlayerID', diplomatPoints: 200 }
-  },
+  CircumnavigatedGlobe: { fields: ['TeamID'], subjects: teamSubject },
+  PlayerAdoptPolicy: { fields: ['PlayerID', 'PolicyID'], subjects: playerSubject },
   PlayerAdoptPolicyBranch: { fields: ['PlayerID', 'BranchType'], subjects: playerSubject },
+  // Current recordings store branch unlocks as PlayerAdoptPolicyBranch; older ones may keep this name.
+  IdeologyAdopted: { fields: ['PlayerID', 'BranchType'], subjects: playerSubject },
   IdeologySwitched: { fields: ['PlayerID', 'OldBranchType', 'NewBranchType'], subjects: playerSubject },
+  PlayerAnarchy: { fields: ['PlayerID', 'IsEntering', 'Duration'], subjects: playerSubject },
   PantheonFounded: {
     fields: ['PlayerID', 'CityID', 'ReligionType', 'BeliefName'],
     subjects: playerSubject,
@@ -435,10 +447,13 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     fields: ['PlayerID', 'HolyCityID', 'ReligionID'],
     subjects: playerSubject,
     cities: { HolyCity: 'PlayerID' },
-    cityIDs: { HolyCityID: 'PlayerID' }
+    cityIDs: { HolyCityID: 'PlayerID' },
+    teaser: { fields: ['ReligionID'] }
   },
   ReligionEnhanced: { fields: ['PlayerID', 'ReligionID', 'FirstEnhancerBelief', 'SecondEnhancerBelief'], subjects: playerSubject },
   ReligionReformed: { fields: ['PlayerID', 'ReligionID', 'ReformationBelief'], subjects: playerSubject },
+  StateReligionAdopted: { fields: ['PlayerID', 'NewReligionID'], subjects: playerSubject },
+  StateReligionChanged: { fields: ['PlayerID', 'OldReligionID', 'NewReligionID'], subjects: playerSubject },
   CityConvertsReligion: {
     fields: ['OwnerID', 'ReligionID', 'CityX', 'CityY'],
     subjects: { playerIdFields: ['OwnerID'] },
@@ -456,7 +471,8 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
 /** Recorded name fields and the evidence key each becomes. Unlisted values stay private. */
 const eventNameFields = {
   TechID: 'Tech', PolicyID: 'Policy', BranchType: 'Branch', OldBranchType: 'OldBranch', NewBranchType: 'NewBranch',
-  ReligionID: 'Religion', UnitType: 'Unit', KilledUnitType: 'Unit', GreatPersonType: 'Unit', BuildingType: 'Building',
+  ReligionID: 'Religion', OldReligionID: 'OldReligion', NewReligionID: 'NewReligion',
+  UnitType: 'Unit', KilledUnitType: 'Unit', GreatPersonType: 'Unit', BuildingType: 'Building',
   // Building investment records a readable building class under the same reported name.
   BuildingClass: 'Building',
   ProjectType: 'Project', FeatureType: 'Feature',
@@ -464,13 +480,28 @@ const eventNameFields = {
   Person: 'Person'
 } as const;
 
-/** World-news types, read without receiver visibility and published only when every subject is known. */
-export const newspaperWorldNewsTypes = Object.keys(newspaperEventConfigs).filter(type => newspaperEventConfigs[type].worldNews);
+/** One named subject of an event, with its grade when the receiver had met it. */
+interface EventSubject {
+  field: string;
+  barbarian: boolean;
+  grade?: Grade;
+}
 
-/** Require historical contact with every member before treating a team as known. */
-function knowsTeam(id: unknown, context: NewspaperProjectionContext): boolean {
-  const members = context.players.filter(player => player.TeamID === id);
-  return members.length > 0 && members.every(player => knowsPlayer(player.Key, context));
+/** Grade every named subject at the event turn, skipping absent fields and optional roles nobody took. */
+function eventSubjects(config: NewspaperEventConfig, payload: Record<string, unknown>,
+  context: NewspaperProjectionContext): EventSubject[] {
+  const subjects: EventSubject[] = [];
+  const barbarianTeam = context.players.find(player => player.Key === 63)?.TeamID;
+  for (const field of config.subjects.playerIdFields) {
+    if (!(field in payload) || (config.optionalPlayers?.includes(field) && payload[field] === -1)) continue;
+    subjects.push({ field, barbarian: payload[field] === 63, grade: playerGrade(payload[field], context, true) });
+  }
+  for (const field of config.subjects.teamIdFields ?? []) {
+    if (!(field in payload)) continue;
+    subjects.push({ field, barbarian: barbarianTeam !== undefined && payload[field] === barbarianTeam,
+      grade: teamGrade(payload[field], context, true) });
+  }
+  return subjects;
 }
 
 /** Retain only a known player's enriched public identity, without nested private fields. */
@@ -481,39 +512,23 @@ function playerIdentity(value: unknown, id: unknown, context: NewspaperProjectio
   return pickFields(row, ['Name', 'Civilization']);
 }
 
-/** Check that the receiver has met every player and team the event names. */
-function knowsSubjects(subjects: EventSubjects, payload: Record<string, unknown>, context: NewspaperProjectionContext,
-  optionalPlayers: string[] = []): boolean {
-  return subjects.playerIdFields.every(field => !(field in payload) ||
-    ((field === 'OldAllyPlayerID' || field === 'NewAllyPlayerID' || optionalPlayers.includes(field)) && payload[field] === -1) ||
-    knowsPlayer(payload[field], context)) &&
-    (subjects.teamIdFields ?? []).every(field => !(field in payload) || knowsTeam(payload[field], context));
-}
-
-/** Check the insight gate: full recorded access to the subject player, or enough dated diplomat points. */
-function hasInsight(insight: NonNullable<NewspaperEventConfig['insight']>, payload: Record<string, unknown>,
-  context: NewspaperProjectionContext, related: NewspaperSourceReference[]): boolean {
-  const subject = payload[insight.playerField];
-  if (typeof subject !== 'number') return true;
-  if (visibility(context.summaries.find(summary => summary.Key === subject), context.receiverPlayerID) === 2) return true;
-  const proof = diplomatAtCapital(context.receiverPlayerID, subject, context, true);
-  if (!proof || proof.points < insight.diplomatPoints) return false;
-  related.push(...proof.sources);
-  return true;
-}
-
-/** Check that every structured item names a known player and, for third-party items, a known team. */
-function knownItemSubjects(items: DealTermsConfig['items'], payload: Record<string, unknown>, context: NewspaperProjectionContext): boolean {
-  const rows = Array.isArray(payload[items.field]) ? payload[items.field] as unknown[] : [];
-  return rows.every(subject => {
+/** Check that every structured item names a known player and, for third-party items, a known team; text needs items. */
+function knownItemSubjects(terms: DealTermsConfig, payload: Record<string, unknown>, context: NewspaperProjectionContext): boolean {
+  const { items } = terms;
+  const value = payload[items.field];
+  // Free text can name a third party only the structured clauses can vouch for, so text without them is withheld.
+  if (!Array.isArray(value) || !value.length) {
+    return !terms.textFields.some(key => Array.isArray(payload[key]) && payload[key].length > 0);
+  }
+  return value.every(subject => {
     if (!subject || typeof subject !== 'object') return false;
     const row = subject as Record<string, unknown>;
     return knowsPlayer(row[items.playerField], context) &&
-      (!items.teamItemTypes.includes(row.ItemType as string) || knowsTeam(row[items.teamField], context));
+      (!items.teamItemTypes.includes(row.ItemType as string) || teamGrade(row[items.teamField], context) !== undefined);
   });
 }
 
-/** Copy the recorded structured item fields after the whole deal passes the subject gate. */
+/** Copy the recorded structured item fields after the whole deal passes the subject check. */
 function copyItems(value: unknown, fields: string[]): unknown {
   if (value === null) return null;
   if (!Array.isArray(value)) return undefined;
@@ -523,20 +538,15 @@ function copyItems(value: unknown, fields: string[]): unknown {
   });
 }
 
-/** Copy every representation of private terms together, or none of them, under the configured deal policy. */
+/**
+ * Copy every representation of private terms together, or none of them. Terms need every signer and every
+ * third party met, since their text names them; the returned grade decides how exactly they are told.
+ */
 function copyDealTerms(terms: DealTermsConfig, payload: Record<string, unknown>, values: Record<string, unknown>,
-  context: NewspaperProjectionContext, related: NewspaperSourceReference[]): void {
+  context: NewspaperProjectionContext): Grade | undefined {
   const parties = terms.partyFields.map(field => payload[field]);
-  if (!knownItemSubjects(terms.items, payload, context) || !parties.every((id): id is number => typeof id === 'number' && knowsPlayer(id, context))) return;
-  if (!parties.includes(context.receiverPlayerID)) {
-    // Either party's capital can supply proof from before the deal turn.
-    const proofs = parties.flatMap(id => {
-      const proof = diplomatAtCapital(context.receiverPlayerID, id, context, true);
-      return proof && proof.points >= terms.diplomatPoints ? [proof] : [];
-    });
-    if (proofs.length === 0) return;
-    related.push(...proofs.flatMap(proof => proof.sources));
-  }
+  if (!knownItemSubjects(terms, payload, context) ||
+    !parties.every((id): id is number => typeof id === 'number' && knowsPlayer(id, context))) return undefined;
   for (const key of terms.textFields) {
     const list = payload[key];
     if (list === null) values[key] = null;
@@ -551,6 +561,7 @@ function copyDealTerms(terms: DealTermsConfig, payload: Record<string, unknown>,
     const items = copyItems(payload[terms.items.field], terms.items.fields);
     if (items !== undefined) values[terms.items.field] = items;
   }
+  return dealTermsGrade(parties, context);
 }
 
 /** Keep names already resolved by the recorder. Numeric IDs have no recorded name. */
@@ -564,12 +575,12 @@ function nameFieldText(payload: Record<string, unknown>, field: keyof typeof eve
   return recordedName(field === 'Person' ? unit?.GreatPerson : payload[field]);
 }
 
-/** Use the named event's visibility before other units with the same local ID could extend it. */
-function witnessedEvent(row: Selectable<GameEvent>, receiverPlayerID: number): boolean {
-  const unit = row.Payload.Unit as Record<string, unknown> | undefined;
-  const flags = unit?.GreatPersonVisibility;
-  const level = Array.isArray(flags) ? flags[receiverPlayerID] : visibility(row, receiverPlayerID);
-  return typeof level === 'number' && level >= 1;
+/** Copy one configured field, publishing recorded names under their name key. */
+function copyField(payload: Record<string, unknown>, field: string, values: Record<string, unknown>): void {
+  if (Object.hasOwn(eventNameFields, field)) {
+    const text = nameFieldText(payload, field as keyof typeof eventNameFields);
+    if (text) values[eventNameFields[field as keyof typeof eventNameFields]] = text;
+  } else if (Object.hasOwn(payload, field)) values[field] = payload[field];
 }
 
 /** Disambiguate historic false statuses using the hook's positive award or zero-turn ending. */
@@ -583,13 +594,12 @@ function goldenAgeStarting(payload: Record<string, unknown>): boolean | undefine
   return explicitStart ? undefined : false;
 }
 
-/** Find visible creations of the same owner's unit during the training turn. */
+/** Find creations of the same owner's unit during the training turn. */
 function trainingCreations(row: Selectable<GameEvent>, context: NewspaperProjectionContext): Selectable<GameEvent>[] {
   const { PlayerID, UnitID } = row.Payload;
   if (!knowsPlayer(PlayerID, context) || typeof UnitID !== 'number' || !Number.isInteger(UnitID) || UnitID < 0) return [];
   return context.turnEvents?.filter(event => event.Type === 'UnitCreated' && event.Turn === row.Turn &&
-    event.Payload.PlayerID === PlayerID && event.Payload.UnitID === UnitID &&
-    witnessedEvent(event, context.receiverPlayerID)) ?? [];
+    event.Payload.PlayerID === PlayerID && event.Payload.UnitID === UnitID) ?? [];
 }
 
 /** Test a flag recorded explicitly as false or zero. */
@@ -604,11 +614,10 @@ function recordedBoolean(value: unknown): boolean | undefined {
   return undefined;
 }
 
-/** Recognize two adjacent, already witnessed hooks that report the same live capture. */
+/** Recognize two adjacent hooks that report the same live capture. */
 function sameLiveCapture(capture: Selectable<GameEvent> | undefined, kill: Selectable<GameEvent> | undefined,
   context: NewspaperProjectionContext): boolean {
-  if (capture?.Type !== 'UnitCaptured' || kill?.Type !== 'UnitKilledInCombat' || capture.Turn !== kill.Turn ||
-    !witnessedEvent(capture, context.receiverPlayerID) || !witnessedEvent(kill, context.receiverPlayerID)) return false;
+  if (capture?.Type !== 'UnitCaptured' || kill?.Type !== 'UnitKilledInCombat' || capture.Turn !== kill.Turn) return false;
   const { KillerPlayerID, KilledPlayerID, KillingUnitID } = kill.Payload;
   const { WasKilled, CaptureType, NewOwnerID, OldOwnerID, CapturingUnitID } = capture.Payload;
   // Numeric 1 uses the unit type in place of a unit ID. Historic rows call both forms "Combat".
@@ -619,7 +628,7 @@ function sameLiveCapture(capture: Selectable<GameEvent> | undefined, kill: Selec
     knowsPlayer(NewOwnerID, context) && knowsPlayer(OldOwnerID, context);
 }
 
-/** Read the preceding or following event only within this turn's witnessed stream. */
+/** Read the preceding or following event only within this turn's stream. */
 function adjacentEvent(row: Selectable<GameEvent>, context: NewspaperProjectionContext, offset: number) {
   const index = context.turnEvents?.indexOf(row) ?? -1;
   return index < 0 ? undefined : context.turnEvents?.[index + offset];
@@ -671,34 +680,33 @@ function copyCityPositions(config: NewspaperEventConfig, row: Selectable<GameEve
   return city;
 }
 
-/** Publish only the owner and recorded names of an unwitnessed world-news event. */
-function projectWorldNewsEvent(row: Selectable<GameEvent>, config: NewspaperEventConfig,
-  context: NewspaperProjectionContext): NewspaperEvent | undefined {
-  const payload = row.Payload;
-  const { worldNews, subjects } = config;
-  if (!worldNews || worldNews.allows?.(payload) === false) return undefined;
-  const teamFields = subjects.teamIdFields ?? [];
-  const values: Record<string, unknown> = {};
-  for (const field of [...subjects.playerIdFields, ...teamFields]) {
-    const id = payload[field];
-    if (typeof id !== 'number' || !Number.isInteger(id) || id < 0) return undefined;
-    values[field] = id;
-  }
-  // The barbarian slot is a known label for witnessed events, but does not establish contact.
-  const barbarian = context.players.find(player => player.Key === 63);
-  if (subjects.playerIdFields.some(field => values[field] === 63) ||
-    (barbarian && teamFields.some(field => values[field] === barbarian.TeamID)) ||
-    !knowsSubjects(subjects, payload, context)) return undefined;
-  for (const field of worldNews.nameFields) {
-    const text = nameFieldText(payload, field);
-    if (!text) return undefined;
-    values[eventNameFields[field]] = text;
-  }
-  return { source: source('GameEvents', row), type: row.Type, values };
+/** Find the city last recorded at the event's plot before its turn, when no city ID was joined. A capture ends the row. */
+function cityAtPlot(row: Selectable<GameEvent>, context: NewspaperProjectionContext): NewspaperCityObservation | undefined {
+  const { CityX, CityY, PlotX, PlotY } = row.Payload;
+  const [x, y] = typeof CityX === 'number' ? [CityX, CityY] : [PlotX, PlotY];
+  return typeof x === 'number' && typeof y === 'number'
+    ? citiesAtTurn(row.Turn - 1, context).find(city => city.X === x && city.Y === y) : undefined;
 }
 
-/** Project a public World Congress outcome from its recorded fields, without contact or participant gates. */
-function projectPublicResolution(row: Selectable<GameEvent>): NewspaperEvent {
+/** Check whether an event names a city or plot, so its location can be graded. */
+function hasLocation(config: NewspaperEventConfig, payload: Record<string, unknown>): boolean {
+  return config.cityIDs !== undefined || config.cities !== undefined ||
+    typeof payload.CityX === 'number' || typeof payload.PlotX === 'number';
+}
+
+/** Project an event whose subjects are all unmet as an anonymous teaser, or drop it. */
+function projectTeaser(row: Selectable<GameEvent>, config: NewspaperEventConfig, subjects: EventSubject[],
+  context: NewspaperProjectionContext): NewspaperEvent | undefined {
+  const teaser = config.teaser;
+  if (!teaser || teaser.allows?.(row.Payload, context) === false) return undefined;
+  const values: Record<string, unknown> = {};
+  for (const subject of subjects) values[subject.field] = subject.grade ? row.Payload[subject.field] : newspaperAnonymousSubject;
+  for (const field of teaser.fields) copyField(row.Payload, field, values);
+  return { source: source('GameEvents', row), type: row.Type, access: { level: 'rumor', source: 'unmet' }, values };
+}
+
+/** Project a public World Congress outcome from its recorded fields, anonymizing a proposer the receiver had not met. */
+function projectPublicResolution(row: Selectable<GameEvent>, context: NewspaperProjectionContext): NewspaperEvent {
   const payload = row.Payload;
   const values: Record<string, unknown> = {};
   const enact = recordedBoolean(payload.IsEnact);
@@ -708,45 +716,44 @@ function projectPublicResolution(row: Selectable<GameEvent>): NewspaperEvent {
   if (typeof payload.ResolutionType === 'string' || typeof payload.ResolutionType === 'number') {
     values.ResolutionType = payload.ResolutionType;
   }
-  if (typeof payload.ProposerPlayerID === 'number') values.ProposerPlayerID = payload.ProposerPlayerID;
+  const proposer = payload.ProposerPlayerID;
+  const known = proposer === -1 || knowsPlayer(proposer, context);
+  if (typeof proposer === 'number') values.ProposerPlayerID = known ? proposer : newspaperAnonymousSubject;
   if (typeof payload.Decision === 'number') values.Decision = payload.Decision;
-  const proposer = payload.ProposerPlayer;
-  const label = proposer && typeof proposer === 'object'
-    ? recordedName((proposer as Record<string, unknown>).Civilization) : undefined;
+  const identity = payload.ProposerPlayer;
+  const label = known && identity && typeof identity === 'object'
+    ? recordedName((identity as Record<string, unknown>).Civilization) : undefined;
   if (label) values.ProposerName = label;
-  return { source: source('GameEvents', row), type: row.Type, values };
+  return { source: source('GameEvents', row), type: row.Type, access: { level: 'exact', source: 'public' }, values };
 }
 
-/** Project a supported event under its configured policy, using dated contact and recorded access. */
+/**
+ * Project a supported event under its configured policy. A met subject admits the event and unmet subjects
+ * are anonymized; an event with only unmet subjects becomes a teaser or is dropped. An event with no named
+ * civilization still needs recorded access.
+ */
 export function projectNewspaperEvent(row: Selectable<GameEvent>, context: NewspaperProjectionContext): NewspaperEvent | undefined {
   // Public outcomes reach every major civ, including historic rows stored before the policy widened.
-  if (row.Type === resolutionResultEventType) return projectPublicResolution(row);
+  if (row.Type === resolutionResultEventType) return projectPublicResolution(row, context);
   const config = newspaperEventConfigs[row.Type];
-  // Private events use their participant projection and never become generic visibility evidence.
+  // Private events use their participant projection and never become generic evidence.
   if (!config || config.private) return undefined;
-  const replacement = row.Type === 'UnitCreated' && !!nameFieldText(row.Payload, 'Person') && convertedUnit(row, context);
-  if (!witnessedEvent(row, context.receiverPlayerID)) return replacement ? undefined : projectWorldNewsEvent(row, config, context);
   if (row.Type === 'UnitPrekill' && !reportablePrekill(row, context)) return undefined;
-  let payload = row.Payload;
-  // A named death can be reported even when the attacker's identity is private.
-  if (row.Type === 'UnitPrekill' && payload.AttackingPlayerID !== -1 && !knowsPlayer(payload.AttackingPlayerID, context)) {
-    const { AttackingPlayerID: _id, AttackingPlayer: _identity, ...permitted } = payload;
-    payload = permitted;
-  }
-  const receiverTeam = context.players.find(player => player.Key === context.receiverPlayerID)?.TeamID;
-  const involved = config.reportWhenInvolved === true && matchesSubjects(config.subjects, payload, context.receiverPlayerID, receiverTeam);
-  if (!involved && !knowsSubjects(config.subjects, payload, context, config.optionalPlayers)) return undefined;
+  const payload = row.Payload;
+  const subjects = eventSubjects(config, payload, context);
+  const civilizations = subjects.filter(subject => !subject.barbarian);
+  const eventLevel = visibility(row, context.receiverPlayerID) ?? 0;
+  if (!civilizations.length) {
+    if (eventLevel < 1) return undefined;
+  } else if (!civilizations.some(subject => subject.grade)) return projectTeaser(row, config, subjects, context);
   if (row.Type === 'UnitKilledInCombat' && sameLiveCapture(adjacentEvent(row, context, -1), row, context)) return undefined;
   const related: NewspaperSourceReference[] = [];
-  if (config.insight && !hasInsight(config.insight, payload, context, related)) return undefined;
 
+  const replacement = row.Type === 'UnitCreated' && !!nameFieldText(payload, 'Person') && convertedUnit(row, context);
   const values: Record<string, unknown> = {};
   for (const field of config.fields) {
     if (field === 'Person' && replacement) continue;
-    if (Object.hasOwn(eventNameFields, field)) {
-      const text = nameFieldText(payload, field as keyof typeof eventNameFields);
-      if (text) values[eventNameFields[field as keyof typeof eventNameFields]] = text;
-    } else if (Object.hasOwn(payload, field)) values[field] = payload[field];
+    copyField(payload, field, values);
   }
   if (row.Type === 'CityCaptureComplete' && typeof payload.CapturedGreatWorks === 'number' &&
     Number.isSafeInteger(payload.CapturedGreatWorks) && payload.CapturedGreatWorks >= 0) {
@@ -788,7 +795,7 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
     const starting = goldenAgeStarting(payload);
     if (starting !== undefined) values.Starting = starting;
   }
-  // Enriched subjects are optional. Unknown identities never accompany a public event.
+  // Enriched subjects are optional. Unknown identities never accompany an event.
   for (const field of config.subjects.playerIdFields) {
     const key = field.replace(/ID$/, '');
     const identity = playerIdentity(payload[key], payload[field], context);
@@ -806,8 +813,32 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
     const city = payload[key] as Record<string, unknown> | null;
     if (city && typeof city === 'object' && knowsPlayer(payload[ownerField], context)) values[key] = pickFields(city, ['Name', 'City']);
   }
-  if (config.dealTerms) copyDealTerms(config.dealTerms, payload, values, context, related);
+  // An unmet subject keeps only the anonymous marker, and its local city IDs are dropped.
+  const grades: Record<string, NewspaperAccess> = {};
+  for (const subject of subjects) {
+    if (subject.grade) {
+      grades[subject.field] = publicGrade(subject.grade);
+      related.push(...subject.grade.sources ?? []);
+    } else values[subject.field] = newspaperAnonymousSubject;
+  }
+  for (const [idField, ownerField] of Object.entries(config.cityIDs ?? {})) {
+    if (subjects.some(subject => subject.field === ownerField && !subject.grade)) delete values[idField];
+  }
+  const terms = config.dealTerms ? copyDealTerms(config.dealTerms, payload, values, context) : undefined;
+  const city = hasLocation(config, payload) ? cityGrade(mainCity ?? cityAtPlot(row, context), context, eventLevel) : undefined;
+  // An unseen city taken from an unmet civilization keeps no label: a city-state's capital bears its name.
+  if (city?.source === 'unrevealed' && subjects.some(subject => subject.field === 'OldOwnerID' && !subject.grade)) {
+    for (const key of [...Object.keys(config.cities ?? {}), ...Object.keys(config.cityIDs ?? {}), 'CityID']) delete values[key];
+  }
+  related.push(...terms?.sources ?? [], ...city?.sources ?? []);
+  const best = bestGrade([...subjects.map(subject => subject.grade), city]) ?? { level: 'rumor', source: 'met' };
+  const access: NewspaperEventAccess = {
+    ...publicGrade(best),
+    ...(Object.keys(grades).length ? { subjects: grades } : {}),
+    ...(city ? { city: publicGrade(city) } : {}),
+    ...(terms ? { terms: publicGrade(terms) } : {})
+  };
   const reference = source('GameEvents', row);
-  return { source: reference, type: row.Type, values,
-    ...(related.length ? { relatedSources: relatedSources(reference, related) } : {}) };
+  const citations = relatedSources(reference, related);
+  return { source: reference, type: row.Type, access, values, ...(citations.length ? { relatedSources: citations } : {}) };
 }

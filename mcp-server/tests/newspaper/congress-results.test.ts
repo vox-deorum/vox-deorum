@@ -45,11 +45,15 @@ describe('public World Congress outcomes', () => {
     expect(projected.values).not.toHaveProperty('Tallies');
   });
 
-  it('should keep unrelated hidden events private', async () => {
-    await event(db, 302, 10, 'ReligionFounded', { PlayerID: 1, ReligionID: 'Buddhism' }, 0);
+  it('should anonymize a proposer the receiver had not met', async () => {
+    await event(db, 302, 10, 'ResolutionResult', {
+      ResolutionType: 'Embargo', ProposerPlayerID: 3, Decision: 0, IsEnact: 1, Passed: 1,
+      ProposerPlayer: { Name: 'Leader3', Civilization: 'Civ3' }
+    }, 0);
 
-    expect((await readEvents(db, { PlayerID: 0, FromTurn: 10, ToTurn: 10 })).map(row => row.ID)).not.toContain(302);
-    expect((await queryNewspaperEvidence(db, request)).events.map(row => row.source.id)).not.toContain(302);
+    const projected = (await queryNewspaperEvidence(db, request)).events.find(row => row.source.id === 302)!;
+    expect(projected.values.ProposerPlayerID).toEqual({ anonymous: true });
+    expect(JSON.stringify(projected)).not.toContain('Civ3');
   });
 
   it.each(['Diplomatic', 'Diplomatic Victory', 'VICTORY_DIPLOMATIC'])('should mark a recorded %s win', async victoryType => {

@@ -140,6 +140,39 @@ function projectCongressObservation(row: CongressRow): NewspaperCongressObservat
   };
 }
 
+/** Test whether recorded text names one of the given civilizations as a whole word. */
+function namesAny(text: string, names: readonly string[]): boolean {
+  return names.some(name => new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u')
+    .test(text));
+}
+
+/**
+ * Drop any measure whose title names an unmet civilization, and any proposal by one: a title such as
+ * "Portuguese Sphere of Influence: Manila" names its proposer by an adjective the recording does not keep.
+ */
+function withoutUnmetObservation(observation: NewspaperCongressObservation, unmet: readonly string[]): NewspaperCongressObservation {
+  if (!unmet.length) return observation;
+  const proposals = observation.proposals?.filter(proposal => !namesAny(proposal.name, unmet) &&
+    !(proposal.proposer !== undefined && unmet.includes(proposal.proposer)));
+  const activeResolutions = observation.activeResolutions?.filter(resolution => !namesAny(resolution.name, unmet));
+  return { ...observation, ...(proposals ? { proposals } : {}), ...(activeResolutions ? { activeResolutions } : {}) };
+}
+
+/**
+ * Apply dated contact to the public agenda, as World Congress results do for their proposer. `unmetAt` lists the
+ * civilizations the receiver had not met on an observation's turn.
+ */
+export function withoutUnmetCongressNames(
+  congress: NewspaperCongressEvidence, unmetAt: (turn: number) => readonly string[]
+): NewspaperCongressEvidence {
+  const apply = (observation: NewspaperCongressObservation) => withoutUnmetObservation(observation, unmetAt(observation.source.turn));
+  return {
+    ...(congress.baseline ? { baseline: apply(congress.baseline) } : {}),
+    observations: congress.observations.map(apply),
+    ...(congress.voteAgendas ? { voteAgendas: congress.voteAgendas.map(apply) } : {}),
+  };
+}
+
 /** Read the public Congress baseline and window without visibility flags or writes. */
 export async function readCongressEvidence(
   db: Kysely<KnowledgeDatabase>, previousCheckTurn: number, cutoffTurn: number, eventFromTurn: number

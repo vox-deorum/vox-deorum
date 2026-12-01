@@ -1,6 +1,8 @@
 /** Versioned offline editorial memory and audit records, free of runtime imports. */
 import { z } from 'zod';
-import { newspaperEvidenceRequestSchema, newspaperSourceReferenceSchema } from '../../../../mcp-server/dist/newspaper/evidence.js';
+import {
+  newspaperAccessLevels, newspaperEvidenceRequestSchema, newspaperSourceReferenceSchema
+} from '../../../../mcp-server/dist/newspaper/evidence.js';
 import { diplomacyMemorySchema, diplomacyInferenceSchema } from './diplomacy.js';
 import { inlineTextSchema } from './issue.js';
 import { variantStyleSchema } from './style.js';
@@ -22,6 +24,8 @@ export const publishedItemRecordSchema = z.object({
   importance: z.number().finite(), headline: inlineTextSchema, evidenceSummary: z.string(),
   sources: z.array(newspaperSourceReferenceSchema), fingerprint: z.string(),
   coveredFingerprints: z.array(z.string()).optional(),
+  /** How exactly the story was told, and whether the generic rumor wrapper opened its copy. */
+  accessLevel: z.enum(newspaperAccessLevels).optional(), rumorWrapper: z.boolean().optional(),
 });
 export type PublishedItemRecord = z.infer<typeof publishedItemRecordSchema>;
 /** Compact history needed by feedback and series continuity. */

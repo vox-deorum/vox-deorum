@@ -1,6 +1,6 @@
 import type { Selectable } from 'kysely';
 import type { GameEvent } from '../knowledge/schema/timed.js';
-import type { NewspaperEvent, NewspaperSourceReference } from './evidence.js';
+import type { NewspaperAccess, NewspaperEvent, NewspaperSourceReference } from './evidence.js';
 import { source } from './recorded-city.js';
 import { namedTechnology } from './technologies.js';
 
@@ -12,6 +12,8 @@ type SpyResultName = (typeof spyResultNames)[number];
 type Operation = { row: EventRow; sourceID: number; targetID: number; result: SpyResultName };
 
 const revealingResults = new Set<SpyResultName>(['Identified', 'Killed']);
+/** Private reports reach only their parties, who know their own operations exactly. */
+const party: NewspaperAccess = { level: 'exact', source: 'party' };
 const electionTypes = new Set(['ElectionResultSuccess', 'ElectionResultFailure']);
 
 /** Inputs for private operation and election projection from bounded recorded rows. */
@@ -104,7 +106,7 @@ function projectOperation(
     if (tech) values.Tech = tech;
     const related: NewspaperSourceReference[] = gain ? [source('GameEvents', gain)] : [];
     return {
-      source: source('GameEvents', row), type: row.Type, values,
+      source: source('GameEvents', row), type: row.Type, access: party, values,
       ...(related.length ? { relatedSources: related } : {})
     };
   }
@@ -119,7 +121,7 @@ function projectOperation(
   if (revealingResults.has(result)) values.SourcePlayerID = sourceID;
   const reportTurn = marker.Turn > row.Turn ? marker.Turn : undefined;
   return {
-    source: source('GameEvents', row), type: row.Type, values,
+    source: source('GameEvents', row), type: row.Type, access: party, values,
     ...(reportTurn !== undefined ? { reportTurn } : {}),
     relatedSources: [source('GameEvents', marker)]
   };
@@ -193,7 +195,7 @@ function projectElection(row: EventRow, receiverPlayerID: number): NewspaperEven
     values.CityX = position.x;
     values.CityY = position.y;
   }
-  return { source: source('GameEvents', row), type: row.Type, values };
+  return { source: source('GameEvents', row), type: row.Type, access: party, values };
 }
 
 /** Convert a failed election's hundredths of influence loss to a signed change. */

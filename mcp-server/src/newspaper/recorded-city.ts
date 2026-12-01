@@ -97,25 +97,20 @@ function canReadCity(row: CityRow, context: NewspaperCityProjectionContext): boo
   return level === 1 || level === 2;
 }
 
-/** An event that the receiver could not see supplies neither an ownership anchor nor a lifecycle boundary. */
-function canReadEvent(event: EventRow, context: NewspaperCityProjectionContext): boolean {
-  return (visibility(event, context.receiverPlayerID) ?? 0) > 0;
-}
-
 /** Check the city key, owner and plot together; a key alone does not establish continuity. */
 export function sameRecordedCity(a: CityRow, b: CityRow): boolean {
   return a.Key === b.Key && a.X === b.X && a.Y === b.Y && a.Owner === b.Owner;
 }
 
-/** Check whether a readable lifecycle observation breaks this city assignment. */
+/** Check whether a recorded lifecycle event, seen or not, breaks this city assignment. */
 export function cityStillAtPlot(row: CityRow, turn: number, context: NewspaperCityProjectionContext): boolean {
   const plot = plotKey(row.X, row.Y);
   if (plot === undefined) return false;
   const lifecycle = lifecycleIndex(context.cityLifecycle);
   const owner = context.players.find(player => player.Civilization === row.Owner)?.Key;
-  return !(lifecycle?.byPlot.get(plot)?.some(event => event.Turn <= turn && canReadEvent(event, context) &&
+  return !(lifecycle?.byPlot.get(plot)?.some(event => event.Turn <= turn &&
     (event.Type === 'CityCaptureComplete' || event.Type === 'CityRazed' ? compareDates(event, row) >= 0 : compareDates(event, row) > 0)) ||
-    lifecycle?.flips.get(row.Key)?.some(event => event.Turn <= turn && canReadEvent(event, context) &&
+    lifecycle?.flips.get(row.Key)?.some(event => event.Turn <= turn &&
       event.Payload.OldOwnerID === owner && compareDates(event, row) >= 0));
 }
 
@@ -157,7 +152,7 @@ export function cityOwner(row: CityRow, context: NewspaperCityProjectionContext)
   const boundary = earlier.find(other => compareRows(other, row) < 0 &&
     (!canReadCity(other, context) || other.Owner !== 'City-States' || other.Key !== row.Key));
   const lifecycle = lifecycleIndex(context.cityLifecycle)?.byPlot.get(plot) ?? [];
-  const anchor = lifecycle.find(event => compareDates(event, row) <= 0 && canReadEvent(event, context));
+  const anchor = lifecycle.find(event => compareDates(event, row) <= 0);
   if (anchor && (!boundary || compareDates(anchor, boundary) > 0)) {
     if (compareDates(anchor, row) === 0 || anchor.Type === 'CityRazed') return undefined;
     const id = anchor.Type === 'CityCaptureComplete' ? anchor.Payload.NewOwnerID : anchor.Payload.PlayerID;
@@ -199,9 +194,9 @@ export function cityAtEvent(event: EventRow, id: unknown, ownerID: unknown, cont
       continue;
     }
     const change = lifecycle?.byPlot.get(plot)?.find(change => compareRows(change, event) < 0 &&
-      compareDates(change, row) >= 0 && canReadEvent(change, context));
+      compareDates(change, row) >= 0);
     const flip = lifecycle?.flips.get(id)?.find(flip => flip.Payload.OldOwnerID === ownerID && compareRows(flip, event) < 0 &&
-      compareDates(flip, row) >= 0 && canReadEvent(flip, context));
+      compareDates(flip, row) >= 0);
     if (change || flip) {
       if ((change && compareDates(change, row) === 0) || (flip && compareDates(flip, row) === 0)) return undefined;
       continue;

@@ -199,6 +199,7 @@ export function inferWarAndPeace(
       reason: ownParticipation ? participantReason(ownParticipation) : undefined,
       resumed: !!pairContext?.resumed, observed: false, partial: !!pairContext?.partialSources.length,
       capitulation: !!incident.capitulation, concessions, initiatorGives, targetGives,
+      ...(incident.termsAccess ? { termsAccess: incident.termsAccess } : {}),
       sources: incident.sources, pair: pairContext?.observation,
     });
     audit.push({

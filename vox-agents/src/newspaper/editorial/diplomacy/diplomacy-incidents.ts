@@ -1,5 +1,6 @@
 /** Reconstruct likely local diplomatic incidents from native call order and observed obligations. */
 import type {
+  NewspaperAccess,
   NewspaperEvidence,
   NewspaperEvent,
   NewspaperSourceReference,
@@ -36,6 +37,8 @@ export interface DiplomaticIncident {
   concessions: string[];
   initiatorGives: string | null;
   targetGives: string | null;
+  /** How exactly the receiver knows the treaty's terms, from the matched deal. */
+  termsAccess?: NewspaperAccess;
   capitulation?: boolean;
   audit: DiplomacyInference;
 }
@@ -310,6 +313,7 @@ function settlement(
     incident.concessions = concessions.map(({ term }) => term);
     incident.initiatorGives = concessions.filter(({ giver }) => giver === a).map(({ term }) => term).join(', ') || null;
     incident.targetGives = concessions.filter(({ giver }) => giver === b).map(({ term }) => term).join(', ') || null;
+    if (deal.access?.terms) incident.termsAccess = deal.access.terms;
   }
   const prior = [a, b].flatMap((player, index) => {
     const row = facts.snapshots.filter(entry => entry.subjectID === player && entry.source.turn < incident.turn).at(-1);

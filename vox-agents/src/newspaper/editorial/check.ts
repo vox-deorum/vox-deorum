@@ -300,6 +300,8 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
       sources: candidate.sources,
       fingerprint: candidate.fingerprint,
       ...(candidate.coveredFingerprints ? { coveredFingerprints: candidate.coveredFingerprints } : {}),
+      accessLevel: candidate.presentation?.level ?? 'exact',
+      rumorWrapper: candidate.presentation?.wrap === true,
     };
   });
   state.reportingThroughTurn = turn;

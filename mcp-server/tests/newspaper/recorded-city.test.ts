@@ -48,7 +48,7 @@ describe('dated newspaper joins', () => {
     expect(hidden.events.find(row => row.source.id === 201)?.values).not.toHaveProperty('DestinationCityX');
   });
 
-  it('joins training to a uniquely matching permitted creation and city, independently for each receiver', async () => {
+  it('joins training to a uniquely matching creation, and to the city only where the receiver has seen it', async () => {
     await db.updateTable('PlayerSummaries').set({ Player1: 2 }).where('Key', '=', 1).execute();
     await db.updateTable('PlayerSummaries').set({ Player1: 1 }).where('Key', '=', 0).execute();
     await event(db, 201, 11, 'CityTrained', {
@@ -64,11 +64,11 @@ describe('dated newspaper joins', () => {
       values: { WithGold: false, WithFaith: true, Unit: 'Settler', CityX: 0, CityY: 4 },
       relatedSources: [{ table: 'CityInformations', id: 21, turn: 10 }, { table: 'GameEvents', id: 202, turn: 11 }]
     });
-    const denied = await queryNewspaperEvidence(db, { ...request, receiverPlayerID: 1 });
-    const observed = denied.events.find(row => row.type === 'CityTrained');
-    expect(observed?.values).toMatchObject({ WithGold: false, WithFaith: true });
-    for (const key of ['Unit', 'CityX', 'CityY']) expect(observed?.values).not.toHaveProperty(key);
-    expect(observed).not.toHaveProperty('relatedSources');
+    // Receiver 1 trained the unit but has no recorded observation of the city.
+    const owner = await queryNewspaperEvidence(db, { ...request, receiverPlayerID: 1 });
+    const observed = owner.events.find(row => row.type === 'CityTrained');
+    expect(observed?.values).toMatchObject({ WithGold: false, WithFaith: true, Unit: 'Settler' });
+    for (const key of ['CityX', 'CityY']) expect(observed?.values).not.toHaveProperty(key);
 
     await event(db, 205, 11, 'UnitCreated', { PlayerID: 1, UnitID: 80, UnitType: 'Archer' });
     const ambiguous = await queryNewspaperEvidence(db, request);
@@ -124,14 +124,27 @@ describe('dated newspaper joins', () => {
     expect(gap.cities.find(row => row.subjectID === 43)?.values).not.toHaveProperty('OwnerID');
   });
 
-  it.each([22, 23])('withholds a city-state transfer when contact with player %i came after the event', async hidden => {
+  it.each([22, 23])('anonymizes a city-state transfer party and withholds the owner when contact with %i came later', async hidden => {
     await minor(22, 'Sidon', hidden === 22 ? 12 : 8);
     await minor(23, 'Geneva', hidden === 23 ? 12 : 8);
     await event(db, 201, 11, 'CityCaptureComplete', { OldOwnerID: 22, NewOwnerID: 23, CityX: 0, CityY: 4 });
     await city({ ID: 22, Key: 43, Turn: 12, Owner: 'City-States', Name: 'Sidon' });
     const evidence = await queryNewspaperEvidence(db, request);
-    expect(evidence.events.find(row => row.type === 'CityCaptureComplete')).toBeUndefined();
+    const capture = evidence.events.find(row => row.type === 'CityCaptureComplete')!;
+    expect(capture.values[hidden === 22 ? 'OldOwnerID' : 'NewOwnerID']).toEqual({ anonymous: true });
     expect(evidence.cities.find(row => row.subjectID === 43)?.values).not.toHaveProperty('OwnerID');
+  });
+
+  it('ends a city row at a capture the receiver never saw, with the new owner and plot kept in the next row', async () => {
+    await event(db, 201, 11, 'CityCaptureComplete', { OldOwnerID: 1, NewOwnerID: 2, CityX: 0, CityY: 4 }, 0);
+    expect((await queryNewspaperEvidence(db, request)).cities.map(row => row.subjectID)).toEqual([]);
+    await city({ ID: 22, Key: 43, Turn: 12, Owner: 'Civ2' });
+    const evidence = await queryNewspaperEvidence(db, request);
+    expect(evidence.cities.map(row => row.subjectID)).toEqual([43]);
+    expect(evidence.history?.gaps).toEqual([{ table: 'CityInformations', subjectID: 42, turn: 11 }]);
+    await event(db, 202, 12, 'CityConstructed', { OwnerID: 1, CityID: 42, BuildingType: 'Shrine' });
+    const stale = await queryNewspaperEvidence(db, request);
+    expect(stale.events.find(row => row.source.id === 202)?.values).not.toHaveProperty('CityX');
   });
 
   it('preserves a recorded founding event as its own type and can resolve an otherwise ambiguous city-state name', async () => {

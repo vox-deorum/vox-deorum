@@ -1,6 +1,6 @@
 /** Compact pair continuity and inspector-only causal records for newspaper diplomacy. */
 import { z } from 'zod';
-import { newspaperSourceReferenceSchema } from '../../../../mcp-server/dist/newspaper/evidence.js';
+import { newspaperSourceReferenceSchema, type NewspaperAccess } from '../../../../mcp-server/dist/newspaper/evidence.js';
 
 export const warSampleSchema = z.object({ turn: z.number(), score: z.number().min(-100).max(100), source: newspaperSourceReferenceSchema });
 export const diplomacyPairObservationSchema = z.object({
@@ -60,6 +60,8 @@ export interface DiplomacyIncidentFact {
   concessions: string[];
   initiatorGives: string | null;
   targetGives: string | null;
+  /** Grade of the peace treaty's terms, when a matched deal supplied them. */
+  termsAccess?: NewspaperAccess;
   sources: z.infer<typeof newspaperSourceReferenceSchema>[];
   pair?: DiplomacyPairObservation;
 }

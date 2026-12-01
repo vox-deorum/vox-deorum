@@ -206,7 +206,8 @@
   },
   {
     "id": "foreign-defensive-pact-account",
-    "triggers": ["foreign-defensive-pact"],
+    "triggers": ["foreign-defensive-pact", "foreign-defensive-pact-deal"],
+    "triggerMatch": "any",
     "tags": ["politics", "international"],
     "names": ["first", "second"],
     "variants": [
@@ -682,6 +683,41 @@
         "headline": "In this year, we spoke against {{civilization}}",
         "body": [
           "In this year the {{terms.civic.government}} spoke against {{civilization}} in the hearing of foreign courts. The scribe has copied the declaration word for word and dated it. No judgment is entered beside it, for the consequences are not yet known."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreign-research-agreement-account",
+    "triggers": ["foreign-research-agreement"],
+    "tags": ["science", "international"],
+    "names": ["first", "second"],
+    "variants": [
+      {
+        "id": "foreign-research-agreement-report",
+        "headline": "{{first}} and {{second}} sign a research agreement",
+        "body": [
+          "{{first}} and {{second}} have agreed to pool their scholars in a research agreement. Each court pays into the shared work and claims the discoveries that follow. Their academies may soon pull ahead of ours."
+        ]
+      },
+      {
+        "id": "foreign-research-agreement-gazette",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "The academies of {{first}} and {{second}} join hands",
+        "body": [
+          "We are informed that {{first}} and {{second}} have bound their academies together in a formal research agreement. Scholars of both nations are said to exchange letters by every post. The fruits of this union may be felt beyond their borders before long."
+        ]
+      },
+      {
+        "id": "foreign-research-agreement-analysis",
+        "voice": "press",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "headline": "Two courts bet on shared science",
+        "body": [
+          "{{first}} and {{second}} have signed a research agreement, and the arithmetic favors them: two treasuries for one breakthrough. If our scholars work alone, the gap will show within a generation. A partner of our own would close it."
         ]
       }
     ]

@@ -3,6 +3,7 @@ import { eventReportTurn, type NewspaperEvent, type NewspaperSnapshot,
 import { isRecord } from '../../../utils/guards.js';
 import { uniqueSources } from '../shared/sources.js';
 import { compareFactDates, eventsForCity, isCapture, isFounding, recordedId, recordedNames } from './event-city.js';
+import { accessFact } from './access.js';
 import { eventPlayerFact, recordedBoolean } from './event.js';
 import { fact, recordedFact, reference, rowSources, windowFacts, type FactBuildContext, type FactField, type FactObject } from './model.js';
 
@@ -29,6 +30,8 @@ type SnapshotChange = Change & { before: NewspaperSnapshot; lastReligionReport?:
 export function buildCitySnapshotFacts(row: NewspaperSnapshot, context: FactBuildContext): FactObject {
   const sources = rowSources(row);
   const fields: Record<string, FactField> = { id: fact(row.subjectID, sources) };
+  const access = accessFact(row.access, context.accessScores, sources);
+  if (access) fields.access = access;
   for (const key of cityFields) {
     const raw = row.values[key];
     const value = recordedFact(cityValue(key, raw), sources);

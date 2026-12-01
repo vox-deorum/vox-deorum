@@ -364,7 +364,7 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "report",
-        "when": "city.is.watched",
+        "when": "city.get('access.source') === 'spy'",
         "weight": {
           "base": 3
         },
@@ -429,7 +429,7 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "when": "city.is.watched",
+        "when": "city.get('access.source') === 'spy'",
         "weight": {
           "base": 3
         },

@@ -3,12 +3,13 @@
     "id": "nuclear-detonation",
     "subject": "event",
     "event": "NuclearDetonation",
-    "when": "true",
+    "when": "event.get('access.source') !== 'unmet'",
     "values": {
       "attacker": "event.get('player.name') ?? null",
       "place": "event.get('cityName') ?? event.get('city.name') ?? null"
     },
     "tier": "crisis",
+    "adjust": "event.get('access.score') ?? 0",
     "urgent": "event.get('player.self') === true || event.get('city.own') === true",
     "tags": ["military", "international"]
   },
@@ -22,6 +23,7 @@
       "actor": "event.get('player.name') ?? null"
     },
     "tier": "major",
+    "adjust": "event.get('access.score') ?? 0",
     "tags": ["military", "international"]
   },
   {
@@ -37,7 +39,7 @@
       "place": "event.get('cityName') ?? event.get('city.name') ?? null"
     },
     "tier": "project === 'Public Works' ? 'routine' : 'major'",
-    "adjust": "project === 'Public Works' ? -5 : 5",
+    "adjust": ["project === 'Public Works' ? -5 : 5", "event.get('access.score') ?? 0"],
     "tags": ["science", "domestic"]
   },
   {
@@ -86,8 +88,7 @@
       "collector": "event.get('bullyingPlayer.name') ?? null",
       "cityState": "event.get('minorPlayer.name') ?? null",
       "gold": "event.get('yieldType') === 'Gold' && event.get('amount') > 0 ? event.amount : null",
-      "targetName": "cityState ?? 'a city-state'",
-      "tribute": "gold ? gold + ' gold in tribute' : 'tribute'"
+      "targetName": "cityState ?? 'a city-state'"
     },
     "tier": "routine",
     "adjust": [
@@ -95,5 +96,66 @@
       "event.get('minorPlayer.stake.cityState') ?? 0"
     ],
     "tags": ["economy", "international"]
+  },
+  {
+    "id": "distant-wonder-rumor",
+    "summary": "A civilization we have not met completed a world wonder.",
+    "subject": "event",
+    "event": "CityConstructed",
+    "when": [
+      "event.get('access.source') === 'unmet'",
+      "event.get('building')"
+    ],
+    "values": {
+      "wonder": "event.building",
+      "builder": "nameOf(event.player)"
+    },
+    "tier": "notable",
+    "tags": ["culture", "international"]
+  },
+  {
+    "id": "distant-religion-rumor",
+    "summary": "A civilization we have not met founded a religion.",
+    "subject": "event",
+    "event": "ReligionFounded",
+    "when": [
+      "event.get('access.source') === 'unmet'"
+    ],
+    "values": {
+      "religion": "event.get('religion') ?? null",
+      "founder": "nameOf(event.player)"
+    },
+    "tier": "notable",
+    "tags": ["religion", "international"]
+  },
+  {
+    "id": "distant-capital-falls-rumor",
+    "summary": "A capital changed hands between civilizations we have not met.",
+    "subject": "event",
+    "event": "CityCaptureComplete",
+    "when": [
+      "event.get('access.source') === 'unmet'",
+      "event.get('isCapital') === true"
+    ],
+    "values": {
+      "conqueror": "nameOf(event.player)",
+      "loser": "nameOf(event.oldOwner)"
+    },
+    "tier": "notable",
+    "tags": ["military", "international"]
+  },
+  {
+    "id": "distant-nuclear-rumor",
+    "summary": "A civilization we have not met detonated a nuclear weapon.",
+    "subject": "event",
+    "event": "NuclearDetonation",
+    "when": [
+      "event.get('access.source') === 'unmet'"
+    ],
+    "values": {
+      "attacker": "nameOf(event.player)"
+    },
+    "tier": "major",
+    "tags": ["military", "international"]
   }
 ]

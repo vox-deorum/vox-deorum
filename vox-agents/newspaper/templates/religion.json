@@ -616,5 +616,52 @@
         ]
       }
     ]
+  },
+  {
+    "id": "state-religion-adopted-account",
+    "triggers": ["state-religion-adopted"],
+    "tags": ["religion", "international"],
+    "names": ["civilization", "religion", "former"],
+    "extends": "civilization",
+    "variants": [
+      {
+        "id": "state-religion-adopted-report",
+        "when": "!ours && !former",
+        "headline": "{{civilization}} adopts {{religion}} as its state religion",
+        "body": [
+          "{{civilization}} has declared {{religion}} its state religion. Priests of the faith now sit beside the ministers at court. Followers of other creeds in its cities will feel the change soon."
+        ]
+      },
+      {
+        "id": "state-religion-changed-report",
+        "when": "!ours",
+        "headline": "{{civilization}} turns from {{former}} to {{religion}}",
+        "body": [
+          "{{civilization}} has set aside {{former}} and made {{religion}} its state religion. The old priests have been asked to leave the court. Pilgrims of both faiths are watching what follows."
+        ]
+      },
+      {
+        "id": "state-religion-adopted-chronicle",
+        "voice": "chronicle",
+        "stance": "devout",
+        "genre": "report",
+        "when": "!ours",
+        "headline": "A state faith declared in {{civilization}}",
+        "body": [
+          "In this season {{civilization}} bound itself to {{religion}}. Its rulers swore their oaths at the altar, and the scribes struck the old observances from the calendar."
+        ]
+      },
+      {
+        "id": "state-religion-adopted-ours",
+        "voice": "gazette",
+        "stance": "devout",
+        "genre": "notice",
+        "when": "ours",
+        "headline": "{{religion}} becomes the faith of the state",
+        "body": [
+          "By decree of the {{terms.civic.government}}, {{religion}} is now the state religion of {{terms.civilization}}. Its temples will receive the support of the treasury, and its holy days are now public holidays. The {{terms.civic.people}} are invited to the first service tomorrow."
+        ]
+      }
+    ]
   }
 ]

@@ -194,8 +194,8 @@
       "!((event.get('distance.own') ?? Infinity) <= nearby)"
     ],
     "values": {
-      "loser": "event.get('oldOwner.name') ?? null",
-      "winner": "event.get('newOwner.name') ?? null",
+      "loser": "event.get('oldOwner.anonymous') === true ? nameOf(event.oldOwner) : event.get('oldOwner.name') ?? null",
+      "winner": "event.get('newOwner.anonymous') === true ? nameOf(event.newOwner) : event.get('newOwner.name') ?? null",
       "cityLabel": "event.get('cityName') ?? event.get('city.name') ?? null",
       "capitalDescription": "cityLabel && loser ? (cityLabel === loser ? cityLabel : cityLabel + ' (capital of ' + loser + ')') : null"
     },
@@ -213,8 +213,8 @@
       "(event.get('distance.own') ?? Infinity) <= nearby"
     ],
     "values": {
-      "loser": "event.get('oldOwner.name') ?? null",
-      "winner": "event.get('newOwner.name') ?? null",
+      "loser": "event.get('oldOwner.anonymous') === true ? nameOf(event.oldOwner) : event.get('oldOwner.name') ?? null",
+      "winner": "event.get('newOwner.anonymous') === true ? nameOf(event.newOwner) : event.get('newOwner.name') ?? null",
       "cityLabel": "event.get('cityName') ?? event.get('city.name') ?? null",
       "capitalDescription": "cityLabel && loser ? (cityLabel === loser ? cityLabel : cityLabel + ' (capital of ' + loser + ')') : null",
       "distance": "event.get('distance.own') ?? null"
@@ -232,8 +232,8 @@
       "event.get('oldOwnerId') !== self.id && event.get('newOwnerId') !== self.id"
     ],
     "values": {
-      "loser": "event.get('oldOwner.name') ?? null",
-      "winner": "event.get('newOwner.name') ?? null",
+      "loser": "event.get('oldOwner.anonymous') === true ? nameOf(event.oldOwner) : event.get('oldOwner.name') ?? null",
+      "winner": "event.get('newOwner.anonymous') === true ? nameOf(event.newOwner) : event.get('newOwner.name') ?? null",
       "cityLabel": "event.get('cityName') ?? event.get('city.name') ?? null",
       "distance": "event.get('distance.own') ?? null",
       "near": "distance !== null && distance <= nearby"
@@ -256,8 +256,9 @@
       "ourStrength": "self.militaryStrength",
       "theirStrength": "player.militaryStrength"
     },
+    "access": "player.access.level",
     "tier": "notable",
-    "adjust": ["player.stake.relation", "Math.min(20, 20 * (theirStrength / ourStrength - 1))"]
+    "adjust": ["player.stake.relation", "Math.min(20, 20 * (theirStrength / ourStrength - 1))", "player.get('access.score') ?? 0"]
   },
   {
     "id": "our-army-overtakes-neighbor",
@@ -273,8 +274,9 @@
       "ourStrength": "self.militaryStrength",
       "theirStrength": "player.militaryStrength"
     },
+    "access": "player.access.level",
     "tier": "notable",
-    "adjust": ["player.stake.relation", "Math.min(10, 10 * (ourStrength / theirStrength - 1))"],
+    "adjust": ["player.stake.relation", "Math.min(10, 10 * (ourStrength / theirStrength - 1))", "player.get('access.score') ?? 0"],
     "tags": ["politics", "military", "international"]
   },
   {
@@ -391,7 +393,7 @@
       "formerOwner": "event.get('oldOwner.name') ?? null"
     },
     "tier": "routine",
-    "adjust": "5",
+    "adjust": ["5", "event.get('access.score') ?? 0"],
     "tags": ["military", "international"]
   }
 ]

@@ -60,6 +60,7 @@ Each file under `triggers/` holds a list of rules. To share values between rules
 | `tier` | Yes | A [tier name](#tiers-adjustments-and-stakes) or an expression that returns one. |
 | `adjust` | No | One expression or a list of expressions that add or subtract points from the tier base. |
 | `urgent` | No | Expression that can qualify the development for the breaking front. |
+| `access` | No | Expression that returns `exact`, `coarse` or `rumor`, the [level the story is told at](../editorial.md#access-levels-in-print). Event and city stories default to their subject's level and other stories to `exact`. An unreadable result keeps the default. |
 | `group` | No | [Combines](#grouping) matches by key. |
 | `repeat` | No | [Controls](#repeats) when a city, player, pair, or world rule can fire again. Events and incidents ignore it. |
 | `chance` | No | [Probability](#chance) from 0 to 1 that a qualifying subject or group produces a development. |
@@ -79,10 +80,11 @@ Each file under `triggers/` holds a list of rules. To share values between rules
 
 An event or incident remains a subject when it falls inside the reporting period, even if the rule has a shorter `window`. The [facts reference](facts.md) lists the available globals and helpers.
 
-- **Visibility:** a city or player enters the check only when visible.
+- **Visibility:** a city enters the check when its plot is revealed, and a player when the receiver has met it.
 - **City record:** once a city is visible, the rule reads its full record, including a foreign city's production, food and unhappiness causes.
 - **Player record:** once a player is visible, the rule reads policy names, ideology and military strength without a diplomat.
-- **Story gates:** event visibility, contact and the [event-level insight gates](facts.md#visibility-and-subject-access) still decide which stories a reader can receive.
+- **Events:** an event enters when it names a civilization the receiver has met. A civilization the receiver has not met stays anonymous. See [visibility and subject access](facts.md#visibility-and-subject-access).
+- **Access grade:** each city, player and event carries [`access` facts](facts.md#access-grade-facts) that say how well the receiver knows it. They adjust the score and set how exactly the story is told.
 
 ## How a check evaluates triggers
 
@@ -101,8 +103,8 @@ Every expression can read the check's [globals](facts.md#globals). Its other ava
 | Place | Additional bindings |
 | --- | --- |
 | Trigger `when` | The subject, such as `city` or `pair` |
-| Trigger `values`, `group.by`, and ungrouped `tier`, `adjust`, and `urgent` | The subject and any earlier values |
-| Grouped `tier`, `adjust`, and `urgent` | The [group bindings](#grouping) |
+| Trigger `values`, `group.by`, and ungrouped `tier`, `adjust`, `urgent`, and `access` | The subject and any earlier values |
+| Grouped `tier`, `adjust`, `urgent`, and `access` | The [group bindings](#grouping) |
 | Template and variant conditions and weight adjustments | The subject's visible facts, unambiguous value names, `values`, `triggerValues`, `subject`, `period`, plus `group`, `key` and `count` for a single group |
 | Template `merge.match` | `lead` and `member`: the combining template's facts and a selected story's facts, with `member.templateIds` identifying its templates |
 | Merge values and variants | The combining template's bindings, plus `merge.members` and `merge.count`; variants also get the computed `merge.values` |
@@ -143,10 +145,10 @@ Choose a tier for what happened. Use shared stakes to reflect why it matters to 
 | To weigh | What to use | What it adds |
 | --- | --- | --- |
 | A city-state in the news | `player.stake.cityState` | Proximity and our ties to it |
-| A foreign wonder's owner | `city.owner.stake.relation` | A friend within seven tiles can add 14 points, while a distant neutral civilization can subtract 8 points. A diplomat at their capital and a spy in their cities add intel after the clamp, up to 15 more points. |
+| A foreign wonder's owner | `city.owner.stake.relation` | A friend whose capital is six tiles from our nearest city adds 11 points (5 for distance, 6 for friendship), while a distant neutral civilization subtracts 8 points. |
 | News about two civilizations | `pair.stake.relation` | Relationship points for the pair |
-| The city itself | `city.stake.place` | A foreign city six tiles from our nearest city gets +5 points; one 100 tiles away gets −8 points. |
-| Covert presence in a city | `city.stake.intel` | 3 points for our spy on arrival, up to the cap of 10 from 1300 network points, plus 5 points for our diplomat at the owner's capital. |
+| The city itself | `city.stake.place` | A foreign city six tiles from our nearest city gets +5 points; one 100 tiles away gets −8 points. Its access score is added. |
+| How well we know the subject | `event.get('access.score') ?? 0`, or the same read on a `player` | The [access score](constants.md#access-scores): −10 for a civilization we have only met, and up to +10 with a strong diplomat or spy network. The place stakes already include it. |
 | A foreign capital or a large foreign city | Visible `city.isCapital` or `city.population` | A separate point bonus you set in `adjust` |
 | An offensive near a city | [Tactical observations](facts.md#tactical-observations) | A shift in posture. [Rank the offensive by the city's location](examples.md#a-nearby-offensive-outranks-a-distant-one). |
 

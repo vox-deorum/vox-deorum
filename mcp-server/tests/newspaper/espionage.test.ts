@@ -113,7 +113,7 @@ describe('espionage city detail', () => {
   });
 });
 
-describe('espionage policy insight', () => {
+describe('diplomat posts', () => {
   it('reports an inbound vassal diplomat and exposes policy names to a visible player', async () => {
     await city(20, 40, 10, 'Civ0', 'Home', 2, { IsCapital: 1 });
     await summary(db, 20, 0, 11, 2, { DiplomatPoints: {}, Spies: {} });
@@ -132,9 +132,9 @@ describe('espionage policy insight', () => {
     });
   });
 
-  it('opens a witnessed policy adoption only from a diplomat roster on an earlier turn', async () => {
+  it('admits a policy adoption without a diplomat and grades it only from a roster on an earlier turn', async () => {
     await city(22, 42, 8, 'Civ1', 'Port', 1, { IsCapital: 1 });
-    await event(db, 200, 9, 'PlayerAdoptPolicy', { PlayerID: 1, PolicyID: 'Aristocracy' }, 2);
+    await event(db, 200, 9, 'PlayerAdoptPolicy', { PlayerID: 1, PolicyID: 'Aristocracy' }, 0);
     await summary(db, 20, 0, 9, 2, {
       DiplomatPoints: {},
       Spies: { Agent: spy('Diplomat', 'Port (Civ1)', 'Schmoozing', 200) }
@@ -142,7 +142,8 @@ describe('espionage policy insight', () => {
     await summary(db, 21, 0, 10, 2, { DiplomatPoints: {}, Spies: {}, CreatedAt: 1020 });
     const request = { receiverPlayerID: 0, previousCheckTurn: 8, cutoffTurn: 10 };
 
-    expect((await queryNewspaperEvidence(db, request)).events.some(row => row.source.id === 200)).toBe(false);
+    const sameTurn = (await queryNewspaperEvidence(db, request)).events.find(row => row.source.id === 200);
+    expect(sameTurn).toMatchObject({ values: { PlayerID: 1, Policy: 'Aristocracy' }, access: { level: 'rumor', source: 'met' } });
 
     await summary(db, 22, 0, 8, 2, {
       DiplomatPoints: {},
@@ -153,6 +154,7 @@ describe('espionage policy insight', () => {
     expect(result.events.find(row => row.source.id === 200)).toMatchObject({
       type: 'PlayerAdoptPolicy',
       values: { PlayerID: 1, Policy: 'Aristocracy' },
+      access: { level: 'exact', source: 'diplomat', points: 200 },
       relatedSources: [{ table: 'PlayerSummaries', id: 22, turn: 8 }, { table: 'CityInformations', id: 22, turn: 8 }]
     });
   });

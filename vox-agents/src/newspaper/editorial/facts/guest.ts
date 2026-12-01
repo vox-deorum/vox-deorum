@@ -1,4 +1,5 @@
 /** Trusted QuickJS program for materializing editor facts inside a single check. */
+import { anonymousName } from './access.js';
 import { hexDistance, nearestPlotPair, plot } from './distance.js';
 
 // Share the geometry code with the host. The nearest-pair helper calls hexDistance below.
@@ -6,6 +7,7 @@ export const factGuestSource = `
 const hexDistance = (${hexDistance.toString()});
 const plot = (${plot.toString()});
 const nearestPlotPair = (${nearestPlotPair.toString()});
+const anonymousName = ${JSON.stringify(anonymousName)};
 
 // Keep data, source rows and wrapping in this closure. Rules receive only public views.
 function factRuntime(model, wrap, constants, factDefinitions) {
@@ -141,7 +143,9 @@ function factRuntime(model, wrap, constants, factDefinitions) {
 
   // Attribute a change when a reportable clause fits between both observed states.
   function coveredByAgreement(first, second, field, current, before, type, giver, starts = true) {
-    if (first !== model.receiverId && second !== model.receiverId) return false;
+    // Among foreign deals, only a defensive pact has its own story to replace the state report.
+    const foreign = first !== model.receiverId && second !== model.receiverId;
+    if (foreign && type !== 'DefensivePact') return false;
     const older = agreementFields.get(before)?.[field];
     if (current?.value !== starts || older?.value !== !starts) return false;
     const currentRows = current.sources?.filter(row => row.table === 'PlayerSummaries');
@@ -156,8 +160,8 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       const row = event.sources[0];
       if (compareSource(lastBefore, row) >= 0 || compareSource(row, firstAfter) > 0) return false;
       const deal = event.fields.deal.value;
-      // Foreign-only deals have no classified agreement story to replace the state report.
-      return deal.kind && deal.kind.value !== 'peace-treaty' &&
+      // Our deals need a classified agreement story; a foreign deal is never classified.
+      return (foreign ? !deal.kind : deal.kind && deal.kind.value !== 'peace-treaty') &&
         // Becoming a vassal also opens that team's borders to its master.
         deal.clauses.value.some(clause => (clause.type.value === type ||
           (type === 'OpenBorders' && clause.type.value === 'Vassalage')) &&
@@ -817,6 +821,9 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         return nearest.distance;
       }) },
       held: { value: Object.freeze((subject, test, span) => held(subject, test, span)) },
+      // A civilization the receiver had not met prints as a generic phrase; any other subject needs its name.
+      nameOf: { value: Object.freeze(subject => subject !== null && typeof subject === 'object' &&
+        subject.get('anonymous') === true ? anonymousName : subject.name) },
       crossed: { value: Object.freeze((now, before, boundary) => before < boundary && now >= boundary) },
       dropped: { value: Object.freeze((now, before, boundary) => before >= boundary && now < boundary) },
       pct: { value: Object.freeze((now, before) => before === 0 ? missing('pct') : (now - before) / before) },

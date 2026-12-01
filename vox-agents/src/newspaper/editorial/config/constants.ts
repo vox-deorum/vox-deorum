@@ -6,7 +6,7 @@ import { editorialShortcutSubjects } from '../shared/expressions.js';
 const reservedValueNames = new Set([
   ...editorialShortcutSubjects, 'world', 'self', 'cities', 'players', 'events', 'pairs', 'incidents',
   'turn', 'game', 'activeResolution', 'held', 'crossed', 'dropped', 'pct', 'changed', 'majorsWith', 'key', 'matches',
-  'press', 'printed', 'story',
+  'press', 'printed', 'story', 'access', 'nameOf',
   'values', 'triggerValues', 'group', 'example', 'subject', 'period', '$kind',
   'cityId', 'playerId', 'pairId', 'eventId', 'incidentId', 'ownerId',
   'globalThis', 'undefined', 'Infinity', 'NaN', '__proto__', 'constructor',
@@ -46,6 +46,48 @@ const termGroupSchema = z.record(
 
 export const editorialConstantGroups = ['distances', 'spans', 'sizes', 'shares', 'types', 'tiers', 'weights'] as const;
 
+/**
+ * Score adjustments for how the receiver knows a subject, keyed by access source. Diplomats and spies earn one
+ * more point per `diplomatPoints` or `spyPoints` network points, up to their caps.
+ */
+export const editorialAccessScoresSchema = z.strictObject({
+  party: z.number().finite(),
+  public: z.number().finite(),
+  met: z.number().finite(),
+  embassy: z.number().finite(),
+  friendship: z.number().finite(),
+  researchAgreement: z.number().finite(),
+  defensivePact: z.number().finite(),
+  diplomatPoints: z.number().positive(),
+  diplomatMax: z.number().finite(),
+  unrevealed: z.number().finite(),
+  revealed: z.number().finite(),
+  tradeRoute: z.number().finite(),
+  sight: z.number().finite(),
+  spy: z.number().finite(),
+  spyPoints: z.number().positive(),
+  spyMax: z.number().finite(),
+  unmet: z.number().finite(),
+});
+export type EditorialAccessScores = z.infer<typeof editorialAccessScoresSchema>;
+
+/** Coarse words by ascending upper bound; the last entry, without a bound, covers everything above. */
+const coarseBucketsSchema = z.array(z.strictObject({
+  upTo: z.number().finite().optional(),
+  word: z.string().trim().min(1),
+})).min(1).refine(buckets => buckets.every((bucket, index) => (bucket.upTo === undefined) === (index === buckets.length - 1)),
+  'Give every bucket but the last an upper bound.')
+  .refine(buckets => buckets.every((bucket, index) => index === 0 || bucket.upTo === undefined ||
+    bucket.upTo > buckets[index - 1].upTo!), 'List bucket bounds in increasing order.');
+
+/** Words that replace numbers in coarse and rumor stories. */
+export const editorialCoarseWordsSchema = z.strictObject({
+  numbers: coarseBucketsSchema,
+  population: coarseBucketsSchema,
+  percentages: coarseBucketsSchema,
+});
+export type EditorialCoarseWords = z.infer<typeof editorialCoarseWordsSchema>;
+
 /** Authoring format and serialized replay format. Spans are always stored in Standard turns. */
 export const editorialConstantsSchema = z.strictObject({
   distances: z.record(constantNameSchema, z.number().int().nonnegative()),
@@ -58,6 +100,8 @@ export const editorialConstantsSchema = z.strictObject({
   stakes: z.partialRecord(z.enum(editorialShortcutSubjects), shortcutGroupSchema),
   shortcuts: z.partialRecord(z.enum(editorialShortcutSubjects), shortcutGroupSchema),
   terms: termGroupSchema.optional(),
+  access: editorialAccessScoresSchema.optional(),
+  coarse: editorialCoarseWordsSchema.optional(),
 }).superRefine((constants, ctx) => {
   const seen = new Set<string>();
   for (const group of editorialConstantGroups) {

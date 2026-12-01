@@ -163,7 +163,7 @@ async function check(evidence: NewspaperEvidence) {
   const facts = buildNewspaperFacts(evidence, { playerIdentities: {
     0: { name: 'France', major: true, teamId: 100 },
     1: { name: 'Brazil', major: true, teamId: 101 },
-  } });
+  } }, { accessScores: config.constants.access });
   const result = await runEditorialCheck({
     campaignId: 'fixture', timelineId: 'building-news', receiver: { playerId: 0, label: 'France' },
     evidence, facts, config, speedMultiplier: 1, state: createInitialPublicationState(),
@@ -307,13 +307,16 @@ describe('stock building news', () => {
     expect(subject(wonder.audit('our-wonder-completed'))).toMatchObject({ outcome: 'fired' });
   });
 
-  it('should report a distant foreign important completion and let presence and war raise its score', async () => {
+  it('should report a distant foreign important completion and let our spy in the city and war raise its score', async () => {
     const distant = subject((await check(foreign('University', 40, {}, true))).audit('foreign-building-completed'));
     expect(distant).toMatchObject({ outcome: 'fired', tier: 'filler' });
     expect(placeholder(distant, 'values.building')).toBe('University');
     expect(placeholder(distant, 'values.owner')).toBe('Brazil');
 
-    const watched = await check(foreign('University', 40, {}, true, { OurSpyPresent: true }));
+    const spied = foreign('University', 40, {}, true);
+    const spy = { level: 'exact', source: 'spy', points: 400 } as const;
+    spied.events[0].access = { ...spy, city: spy };
+    const watched = await check(spied);
     const watchedCompletion = subject(watched.audit('foreign-building-completed'));
     expect(watchedCompletion.outcome).toBe('fired');
     expect(watchedCompletion.importance).toBeGreaterThan(distant.importance!);

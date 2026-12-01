@@ -1,4 +1,5 @@
 /** Evaluate catalogue rules on one permission-filtered check and return the next repeat state. */
+import { newspaperAccessLevels } from '../../../../../mcp-server/dist/newspaper/evidence.js';
 import type {
   RuleDevelopment, RuleGroupMatch, RuleScalar, TriggerRepeatState, TriggerRuleAudit,
 } from '../../contracts/triggers.js';
@@ -31,7 +32,7 @@ type Group = ExpressionBatch['groups'][number];
 type Sources = RuleDevelopment['sources'];
 type AuditSubject = TriggerRuleAudit['subjects'][number];
 type AuditGroup = TriggerRuleAudit['groups'][number];
-type NamedStep = { slot: number | undefined; field: string; source: string; bind?: string; adjustment?: true };
+type NamedStep = { slot: number | undefined; field: string; source: string; bind?: string; adjustment?: true; optional?: true };
 
 interface SubjectMatch extends RuleGroupMatch {
   sources: Sources;
@@ -60,6 +61,9 @@ function ratingSteps(rule: EditorialTriggerRule, slots: TriggerExpressionSlots):
     steps.push({ slot: slots.tier, field: 'tier', source: rule.tier });
   if (rule.urgent !== undefined)
     steps.push({ slot: slots.urgent, field: 'urgent', source: rule.urgent });
+  // An unreadable access level leaves the story at its subject's level rather than dropping it.
+  if (rule.access !== undefined)
+    steps.push({ slot: slots.access, field: 'access', source: rule.access, optional: true });
   const adjustments = typeof rule.adjust === 'string' ? [rule.adjust] : rule.adjust ?? [];
   steps.push(...adjustments.map((source, index) => ({
     slot: slots.adjust[index], field: typeof rule.adjust === 'string' ? 'adjust' : `adjust[${index}]`,
@@ -71,6 +75,11 @@ function ratingSteps(rule: EditorialTriggerRule, slots: TriggerExpressionSlots):
 /** Validate adjustments as finite numbers and evaluate their failures independently. */
 function adjustmentSlots(steps: readonly NamedStep[]): number[] {
   return steps.flatMap((step, index) => step.adjustment ? [index] : []);
+}
+
+/** List the steps whose failure leaves the development in place. */
+function optionalSlots(steps: readonly NamedStep[]): number[] {
+  return steps.flatMap((step, index) => step.adjustment || step.optional ? [index] : []);
 }
 
 /** Select compiled indices for the authored fields; catalogue and runner must match. */
@@ -140,7 +149,7 @@ export async function evaluateTriggerRules({
         bind: Object.fromEntries(steps.flatMap((step, index) => step.bind === undefined ? [] : [[index, step.bind]])),
         limits: subjects.map((_, index) => allowed[index] && !chanceFailed[index] ? steps.length : guards.length),
         numeric: adjustments,
-        optional: adjustments,
+        optional: optionalSlots(steps),
       },
     };
     return {
@@ -185,6 +194,7 @@ export async function evaluateTriggerRules({
       record.importance = Math.min(100, Math.max(0,
         record.adjustments.reduce((total, { points }) => total + points, record.tierBase)));
       record.urgent = !!scalar(rating[rate.findIndex(step => step.field === 'urgent')]);
+      const access = scalar(rating[rate.findIndex(step => step.field === 'access')]);
       record.outcome = 'fired';
       const periodSubject = rule.subject === 'event' || rule.subject === 'incident';
       const fingerprint = JSON.stringify([rule.id, subject, ...(periodSubject ? memberSubjects : [facts.turn])]);
@@ -198,6 +208,7 @@ export async function evaluateTriggerRules({
         ...(conflictKeys.length ? { conflictKeys } : {}),
         period: { from: limit, to: facts.turn }, tier, importance: record.importance,
         urgent: record.urgent, tags: [...(rule.tags ?? [])],
+        ...(newspaperAccessLevels.find(level => level === access) ? { access: access as RuleDevelopment['access'] } : {}),
         values: placeholders, sources,
       });
       if (!periodSubject)
@@ -229,7 +240,7 @@ export async function evaluateTriggerRules({
         record.outcome = 'chance';
         continue;
       }
-      const failure = results.find((result, offset) => 'error' in result && !steps[offset].adjustment);
+      const failure = results.find((result, offset) => 'error' in result && !steps[offset].adjustment && !steps[offset].optional);
       if (failure && 'error' in failure) {
         record.outcome = failure.error.hidden ? 'hidden' : 'error';
         continue;
@@ -281,7 +292,7 @@ export async function evaluateTriggerRules({
       const complete = (results: ExpressionResult[]) => {
         record.expressions = auditSteps(rate, results);
         record.sources = uniqueSources([...record.sources, ...expressionSources(record.expressions)]);
-        const error = results.find((result, offset) => 'error' in result && !rate[offset].adjustment);
+        const error = results.find((result, offset) => 'error' in result && !rate[offset].adjustment && !rate[offset].optional);
         if (error && 'error' in error) {
           record.outcome = error.error.hidden ? 'hidden' : 'error';
           return;
@@ -292,7 +303,7 @@ export async function evaluateTriggerRules({
       if (rate.length) pending.push({
         batch: {
           windowFromTurn: limit, expressions: indices(rate), subjects: [placeholders],
-          ordered: { guardCount: 0, numeric: adjustments, optional: adjustments },
+          ordered: { guardCount: 0, numeric: adjustments, optional: optionalSlots(rate) },
         },
         complete,
       });

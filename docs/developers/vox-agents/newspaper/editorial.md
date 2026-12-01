@@ -8,7 +8,7 @@ Start in `vox-agents/newspaper/` to author coverage or `vox-agents/src/newspaper
 
 | Catalogue file | Controls |
 | --- | --- |
-| `defaults.json` | Frequency, sections kept, scoring and rule penalties, style repetition, and feedback |
+| `defaults.json` | Frequency, sections kept, scoring and rule penalties, style repetition, [rumor wrapper lines and anonymous names](#access-levels-in-print), and feedback |
 | `constants.json` | [Shared thresholds, lists, tiers, stakes, shortcuts, and terms](triggers/constants.md) |
 | `triggers/*.json` | [Which developments qualify and how they score](triggers/overview.md#trigger-entries) |
 | `templates/*.json`, `root-templates.json` | Story variants and shared link lists |
@@ -54,7 +54,7 @@ Set all three tags together or use the defaults. The tag definitions in `styles/
 
 | Kind | What it describes | Default |
 | --- | --- | --- |
-| Voice | How the piece sounds, such as a crier or the press | `general` |
+| Voice | How the piece sounds, such as a crier or the press. The `rumor` voice is reserved for [stories told as rumor](#access-levels-in-print). | `general` |
 | Stance | Its point of view, such as neutral or pro-government | `neutral` |
 | Genre | Its form, such as a report or letter | `report` |
 
@@ -63,6 +63,34 @@ Each style rule has an `id`, `match`, `when`, and positive `multiplier`. A varia
 Rules can read `story.tier`, `story.importance` (adjusted tier score before ranking bonuses), `story.urgent`, and `story.tags`. Guard subject-specific reads. For example, test `subject.kind === 'city'` before `city.happinessDelta`. A false condition, error, or hidden fact leaves the weight unchanged. Applied style evidence goes into the audit. Use the variant's own `when` for facts its copy needs.
 
 The editor draws variants for placed articles in page order, lead story first on each page and the front's different-subject story next. Each earlier variant with the same tag applies that kind's factor in `defaults.styleRepeat`: voice 1.25, stance 1, and genre 0.8. This favors a consistent voice and varied genres.
+
+### Access levels in print
+
+Each candidate is told at an [access level](visibility.md#access-grade): `exact`, `coarse` or `rumor`. `storyAccess` in `selection/templates.ts` picks it.
+
+| Story | Level |
+| --- | --- |
+| Its rule sets [`access`](triggers/overview.md#trigger-entries) | The rule's result |
+| Event or city subject | The subject's `access.level` |
+| Group | The least exact level among its members |
+| [Combined story](#combining-stories) | The least exact level among the stories it combines. When one of them carries deal terms, the terms level is also no more exact than any combined story, so no figure prints more exactly than its source story allows. Its `merge.variants` follow the same voice and wrapper rules as ordinary variants. |
+| Any other subject | `exact` |
+
+A template that joins several rules takes the least exact of their levels.
+
+| Level | Effect on the printed story |
+| --- | --- |
+| `exact` | Numbers print as recorded. |
+| `coarse` | Counts, amounts, populations and percentages print as [coarse words](triggers/constants.md#coarse-words). Turns, points and distances stay exact. |
+| `rumor` | The same coarse words. Variants with the `rumor` voice win when the template has any. Otherwise the ordinary variants run and the first paragraph opens with a line from `rumorWrappers`. |
+
+Rumor variants stay out of `exact` and `coarse` stories. For a deal, the level of its terms decides whether figures print as coarse words, including the figures inside the terms text.
+
+| `defaults.json` key | Use |
+| --- | --- |
+| `rumorWrapper` (`true`) | Whether a rumor story without a rumor variant gets a wrapper line |
+| `rumorWrappers` | The pool of wrapper lines. One is drawn per story and stays the same on a rerun. |
+| `anonymousNames` | Generic phrases for a civilization the receiver has not met, such as "a distant empire". A value from [`nameOf`](triggers/facts.md#access-grade-facts) prints one, varied by story and placeholder, without name styling. |
 
 ### Placeholders and facts
 

@@ -10,7 +10,7 @@ import { literalTierName, type EditorialConfig, type EditorialTriggerRule } from
 import type { ChoiceExpressions } from '../shared/eligibility.js';
 import type { StyleCatalogue } from './styles.js';
 
-type TriggerExpressionFields = Pick<EditorialTriggerRule, 'id' | 'values' | 'tier' | 'adjust' | 'urgent' | 'group'> & {
+type TriggerExpressionFields = Pick<EditorialTriggerRule, 'id' | 'values' | 'tier' | 'adjust' | 'urgent' | 'access' | 'group'> & {
   when: Readonly<EditorialTriggerRule['when']>;
 };
 
@@ -22,6 +22,7 @@ export interface TriggerExpressionSlots {
   readonly literalTier?: string;
   readonly adjust: readonly number[];
   readonly urgent?: number;
+  readonly access?: number;
   readonly groupBy?: number;
 }
 
@@ -115,6 +116,7 @@ function triggerSlots(rules: readonly TriggerExpressionFields[], expressions: Ed
       adjust: typeof rule.adjust === 'string' ? [add('adjust', rule.adjust)] :
         (rule.adjust ?? []).map((source, index) => add(`adjust[${index}]`, source)),
       urgent: rule.urgent === undefined ? undefined : add('urgent', rule.urgent),
+      access: rule.access === undefined ? undefined : add('access', rule.access),
       groupBy: rule.group && add('group.by', rule.group.by),
     });
   }

@@ -417,5 +417,43 @@
         "links": []
       }
     ]
+  },
+  {
+    "id": "globe-circumnavigated-account",
+    "triggers": ["globe-circumnavigated"],
+    "tags": ["science", "international"],
+    "names": ["civilization"],
+    "variants": [
+      {
+        "id": "globe-circumnavigated-report",
+        "when": "!ours",
+        "headline": "{{civilization}} charts the whole circle of the world",
+        "body": [
+          "The explorers of {{civilization}} have mapped the world from one edge to the other, the first to prove that it closes on itself. Their charts will be worth a fortune to any court that can buy them."
+        ]
+      },
+      {
+        "id": "globe-circumnavigated-gazette",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "!ours",
+        "headline": "The world is charted around",
+        "body": [
+          "We are informed that the explorers of {{civilization}} are the first to chart a path all the way around the world. Their maps are said to show lands unknown to us. Such knowledge will not stay in one harbor for long."
+        ]
+      },
+      {
+        "id": "globe-circumnavigated-ours",
+        "voice": "press",
+        "stance": "national",
+        "genre": "report",
+        "when": "ours",
+        "headline": "{{terms.civilizationAdjective}} explorers circle the globe",
+        "body": [
+          "{{terms.civilizationAdjective}} explorers are the first to chart a path all the way around the world. Crowds gathered at the map room to see the last gap filled in. Our maps now reach every shore."
+        ]
+      }
+    ]
   }
 ]

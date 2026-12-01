@@ -17,9 +17,26 @@
       "former": "player.before.era",
       "distance": "player.get('distance') ?? null"
     },
+    "access": "player.access.level",
     "tier": "notable",
-    "adjust": "player.stake.relation",
+    "adjust": ["player.stake.relation", "player.get('access.score') ?? 0"],
     "tags": ["politics", "international"]
+  },
+  {
+    "id": "globe-circumnavigated",
+    "summary": "A team was the first to reveal a path around the world.",
+    "subject": "event",
+    "event": "CircumnavigatedGlobe",
+    "when": [
+      "event.players.some(p => p.get('major') && p.get('name'))"
+    ],
+    "values": {
+      "civilization": "event.players.filter(p => p.get('major') && p.get('name')).map(p => p.name).join(' and ')",
+      "ours": "event.players.some(p => p.self)"
+    },
+    "tier": "ours ? 'major' : 'notable'",
+    "adjust": ["ours ? 0 : Math.max(...event.players.filter(p => p.get('major')).map(p => p.stake.relation))", "event.get('access.score') ?? 0"],
+    "tags": ["science", "international"]
   },
   {
     "id": "nearby-team-gains-known-technology",
@@ -36,7 +53,7 @@
       "team": "event.players.filter(p => p.get('major') && p.get('name')).map(p => p.name).join(' and ')"
     },
     "tier": "routine",
-    "adjust": "Math.max(...event.players.filter(p => p.get('major')).map(p => p.stake.relation))",
+    "adjust": ["Math.max(...event.players.filter(p => p.get('major')).map(p => p.stake.relation))", "event.get('access.score') ?? 0"],
     "tags": ["science", "international"]
   },
   {
@@ -54,7 +71,7 @@
       "team": "event.players.filter(p => p.get('major') && p.get('name')).map(p => p.name).join(' and ')"
     },
     "tier": "routine",
-    "adjust": "Math.max(...event.players.filter(p => p.get('major')).map(p => p.stake.relation))",
+    "adjust": ["Math.max(...event.players.filter(p => p.get('major')).map(p => p.stake.relation))", "event.get('access.score') ?? 0"],
     "tags": ["science", "international"]
   },
   {
@@ -105,8 +122,9 @@
       "former": "player.before.era",
       "distance": "player.get('distance') ?? null"
     },
+    "access": "player.access.level",
     "tier": "notable",
-    "adjust": "player.stake.relation",
+    "adjust": ["player.stake.relation", "player.get('access.score') ?? 0"],
     "tags": ["politics", "international"]
   },
   {

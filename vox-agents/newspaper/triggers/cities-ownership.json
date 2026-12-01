@@ -99,6 +99,7 @@
       "liberated": "event.liberatedPlayer.name"
     },
     "tier": "notable",
+    "adjust": "event.get('access.score') ?? 0",
     "tags": ["politics", "military", "international"]
   },
   {

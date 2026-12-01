@@ -76,6 +76,8 @@ export const editorialTriggerRuleSchema = z.strictObject({
   tier: expressionSchema,
   adjust: z.union([expressionSchema, z.array(expressionSchema)]).optional(),
   urgent: expressionSchema.optional(),
+  /** Access level the story is told at; event and city stories default to their subject's, others to exact. */
+  access: expressionSchema.optional(),
   group: z.strictObject({ by: expressionSchema, min: z.number().int().positive().optional() }).optional(),
   chance: z.number().min(0).max(1).optional(),
   repeat: spanSchema.optional(),
@@ -176,6 +178,12 @@ export const editorialConfigSchema = z
         stance: z.number().finite().positive(),
         genre: z.number().finite().positive(),
       }).default({ voice: 1, stance: 1, genre: 0.8 }),
+      /** Whether a rumor story without a rumor variant opens with one of `rumorWrappers`. */
+      rumorWrapper: z.boolean().default(true),
+      /** Lines that introduce the ordinary copy of a rumor story. */
+      rumorWrappers: z.array(z.string().trim().min(1)).default([]),
+      /** Generic phrases printed in place of a civilization the receiver has not met. */
+      anonymousNames: z.array(z.string().trim().min(1)).default([]),
       feedback: z.object({
         window: z.number().int().positive(),
         series: z.number().nonnegative(),

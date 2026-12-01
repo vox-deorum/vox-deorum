@@ -95,7 +95,7 @@
       "owner": "event.city.owner.name"
     },
     "tier": "filler",
-    "adjust": "event.city.owner.stake.relation",
+    "adjust": ["event.city.owner.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["cities", "international"]
   },
   {
@@ -131,7 +131,7 @@
       "currency": "event.isGoldPurchase ? 'gold' : 'faith'"
     },
     "tier": "filler",
-    "adjust": "event.city.owner.stake.relation",
+    "adjust": ["event.city.owner.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["cities", "international"]
   },
   {

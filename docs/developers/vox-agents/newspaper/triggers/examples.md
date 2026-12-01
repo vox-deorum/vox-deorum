@@ -32,12 +32,12 @@ Domestic and foreign rules share the topical `cities-*.json` files in [triggers/
 | Rule | What to borrow |
 | --- | --- |
 | `city-puppet-annexed`, `neighbor-puppet-annexed` | Compare two snapshots of an own city or a foreign city. The city goes from puppet to occupied under the same owner. |
-| `city-courthouse-completed`, `foreign-city-courthouse-completed` | Use a witnessed Courthouse or Satrap's Court completion or purchase in an occupied, non-puppet city. This ends the occupation unhappiness penalty; the game's occupation flag can remain set. |
-| `city-celebration-begins`, `foreign-city-celebration-begins` | Use the witnessed `CityBeginsWLTKD` event and a readable city linked to its owner. A foreign celebration also needs a matching player and city owner. |
+| `city-courthouse-completed`, `foreign-city-courthouse-completed` | Use a Courthouse or Satrap's Court completion or purchase in an occupied, non-puppet city. This ends the occupation unhappiness penalty; the game's occupation flag can remain set. |
+| `city-celebration-begins`, `foreign-city-celebration-begins` | Use the `CityBeginsWLTKD` event and a readable city linked to its owner. A foreign celebration also needs a matching player and city owner. |
 | `forward-settle` | Use `PlayerCityFounded` or `UnitCityFounded`, and prefer `PlayerCityFounded` when both report the same settlement. The rule covers rival settlements within `adjacent` of our nearest city, so `foreign-city-founded` leaves them alone. Urgency stays at two tiles or less. |
 | `foreign-city-founded` | Report any other eligible foreign founding within the reporting period. Require a readable city name and owner, and skip a `UnitCityFounded` duplicate of a `PlayerCityFounded` event. Use `event.stake.place` so a closer founding scores higher. |
-| `foreign-building-investment-made` | Require the witnessed `CityInvestedBuilding` event for a foreign city with a readable name. Name the building and owner, and suppress the report for a later completion or purchase with the same recorded building name in the reporting window. |
-| `foreign-city-growth-milestone`, `foreign-city-defense-completed` | Read growth from same-owner population snapshots and defenses from a witnessed `CityConstructed` completion, including a purchase. |
+| `foreign-building-investment-made` | Require the `CityInvestedBuilding` event for a foreign city with a readable name. Name the building and owner, and suppress the report for a later completion or purchase with the same recorded building name in the reporting window. |
+| `foreign-city-growth-milestone`, `foreign-city-defense-completed` | Read growth from same-owner population snapshots and defenses from a `CityConstructed` completion, including a purchase. |
 | `besieged-and-starving` | Combine the `besieged` and `starving` shortcuts for an own city. Half damage makes it urgent; default `rearm` waits for a check where the conditions are false. |
 | `neighbors-convert` | Group foreign cities by their new majority religion. Require three matches in the `recent` window and raise the score as the group grows. |
 | `foreign-city-hardship`, `foreign-city-raises-settlers` | Hardship runs at any distance with a readable leading cause (`famine` or `pillaged`) or the `starving` shortcut. Settler training needs the linked event, a population drop, and positive `foodPerTurn`. |
@@ -80,7 +80,7 @@ In [`enemy-front-posture-offensive`](../../../../../vox-agents/newspaper/trigger
 | `accord-deal` | Several headline clause types of equal rank. `headlineTerms` names them, and `dealTerms` prints both sides' full terms. |
 | `resource-deal` | The trade templates choose copy based on `resourceKind`: `luxury`, `strategic` or `null` when a headline resource is unclassified. |
 | `gold-deal` | A deal with only money clauses has no extras. Its `angle` is `even`, `gave` or `received`. |
-| [Named great people](../../../../../vox-agents/newspaper/triggers/culture.json) | Unwitnessed news can name Hypatia and Persia. A story about her use or death needs a witnessed event. The death is based on a final removal without a same-turn use. A same-turn conversion, including a gift, supplies neither birth nor death. |
+| [Named great people](../../../../../vox-agents/newspaper/triggers/culture.json) | A birth, use or death in a civilization we have met can name Hypatia and Persia without a witness. The death is based on a final removal without a same-turn use. A same-turn conversion, including a gift, supplies neither birth nor death. |
 
 See [event facts](facts.md#event) for the fields that supply this copy.
 

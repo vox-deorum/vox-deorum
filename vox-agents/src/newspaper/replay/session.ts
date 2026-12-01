@@ -276,6 +276,7 @@ export class ReplaySession {
       historyTurns: ruleHistoryTurns(this.config.triggers, this.config.constants, speedMultiplier),
       speedMultiplier,
       ideologies: this.config.constants.types.ideologies,
+      accessScores: this.config.constants.access,
     };
     if (advance) {
       state.cursor = { cutoffTurn, previousCheckTurn, finished: cutoffTurn === state.settings.toTurn };

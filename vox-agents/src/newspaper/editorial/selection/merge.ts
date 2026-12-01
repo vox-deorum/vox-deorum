@@ -6,7 +6,7 @@ import type { EditorialConfig } from '../config/schema.js';
 import { evaluateChoices, recordChoiceError } from '../shared/eligibility.js';
 import type { ExpressionBatch, ExpressionBindings, ExpressionCheckBudget } from '../shared/expressions.js';
 import { uniqueSources } from '../shared/sources.js';
-import { placeholderSources, printable, type EditorialCandidate } from './templates.js';
+import { combinedAccess, placeholderSources, printable, voicedVariants, type EditorialCandidate } from './templates.js';
 
 type MergeBatch = Pick<ExpressionBatch, 'constants' | 'facts'>;
 type MergeDefinition = NonNullable<EditorialConfig['templates'][number]['merge']>;
@@ -16,13 +16,17 @@ function memberBindings(candidate: EditorialCandidate): ExpressionBindings {
   return { ...candidate.variantBindings, templateIds: candidate.templateIds };
 }
 
-/** Render one anchor's merged choices for members whose match already passed. */
+/**
+ * Render one anchor's merged choices for members whose match already passed. The merged story is told at the least
+ * exact level among the stories it combines, with the same voice choice and rumor wrapper as an ordinary story.
+ */
 async function mergeCandidate(
   anchor: EditorialCandidate,
   members: readonly EditorialCandidate[],
   matchSources: readonly NewspaperSourceReference[],
   anchorPlaced: boolean,
   definition: MergeDefinition,
+  config: EditorialConfig,
   compiled: CompiledEditorialExpressions,
   batch: MergeBatch,
   budget: ExpressionCheckBudget,
@@ -33,7 +37,9 @@ async function mergeCandidate(
   const sources = [...matchSources];
   const values: Record<string, RuleScalar> = Object.create(null);
   const merge = { members: members.map(memberBindings), count: members.length, values };
-  const bindings = { ...anchor.variantBindings, merge };
+  const support = [anchor, ...members];
+  const access = combinedAccess(support);
+  const bindings = { ...anchor.variantBindings, access, merge };
   const entries = [...prepared.values];
   if (entries.length) {
     const [[results]] = await compiled.runner.evaluate({
@@ -58,7 +64,7 @@ async function mergeCandidate(
   })), budget);
   const variantWeights: EditorialCandidate['variantWeights'] = Object.create(null);
   const variantSources: EditorialCandidate['variantSources'] = Object.create(null);
-  const variants = printableVariants.filter((variant, index) => {
+  const weighted = printableVariants.filter((variant, index) => {
     const rating = ratings[index];
     if (rating.weight <= 0) return false;
     variantWeights[variant.id] = rating.weight;
@@ -68,9 +74,10 @@ async function mergeCandidate(
     ]);
     return true;
   });
+  const { variants, presentation } = voicedVariants(weighted, access, config);
   if (!variants.length) return undefined;
 
-  const support = [anchor, ...members];
+  const { presentation: _anchorPresentation, ...lead } = anchor;
   const strongest = support.reduce((best, member) => member.importance > best.importance ? member : best);
   /** Retain each provenance key once, starting with the anchor's keys. */
   const union = (read: (candidate: EditorialCandidate) => readonly string[]) =>
@@ -83,7 +90,8 @@ async function mergeCandidate(
     return [JSON.stringify(pair), pair] as const;
   }))).values()];
   return {
-    ...anchor,
+    ...lead,
+    ...(presentation ? { presentation } : {}),
     id: `merge/${JSON.stringify([anchor.id, [...mergedCandidateIds].sort()])}`,
     triggerIds: union(candidate => candidate.triggerIds),
     ruleIds: union(candidate => candidate.ruleIds),
@@ -183,7 +191,7 @@ export function createStoryMerger(
       const key = JSON.stringify([anchor.id, members.map(member => member.id), anchorPlaced]);
       if (!built.has(key)) {
         const sources = results.flatMap(result => result.sources);
-        built.set(key, mergeCandidate(anchor, members, sources, anchorPlaced, definition, compiled, batch, budget, terms));
+        built.set(key, mergeCandidate(anchor, members, sources, anchorPlaced, definition, config, compiled, batch, budget, terms));
       }
       const story = await built.get(key)!;
       if (!story || !allow(story)) continue;

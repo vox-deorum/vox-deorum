@@ -38,5 +38,9 @@
   {
     "id": "feed",
     "guidance": "A post in a digital feed in the Information era. Compress the news into a line or two, speak to the reader directly, and point to the earlier story when there is one. Fragments are welcome. 'Thebes just lost 2,000 residents to the new northern town. Here's where they went.'"
+  },
+  {
+    "id": "rumor",
+    "guidance": "Hearsay the paper cannot confirm, in any era. Say who carried the word and how far it traveled, such as a merchant, a sailor or a pilgrim, and keep figures vague. A people or ruler we have never met stays unnamed. Print the supplied phrase, such as 'a distant empire', and never invent a name. Rumor variants win only when the story is known as rumor. 'Sailors from the far coast tell of a tower that touches the clouds, raised by a people no envoy of ours has met.'"
   }
 ]

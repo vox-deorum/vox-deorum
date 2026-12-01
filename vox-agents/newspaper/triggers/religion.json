@@ -72,7 +72,7 @@
       "stage": "event.type === 'ReligionReformed' ? 'reformed' : 'enhanced'"
     },
     "tier": "stage === 'reformed' ? 'notable' : 'routine'",
-    "adjust": "event.player.stake.relation",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["religion", "international"]
   },
   {
@@ -90,8 +90,9 @@
       "civilization": "player.name",
       "religion": "player.majorityReligion"
     },
+    "access": "player.access.level",
     "tier": "notable",
-    "adjust": "player.stake.relation",
+    "adjust": ["player.stake.relation", "player.get('access.score') ?? 0"],
     "tags": ["politics", "international", "religion"]
   },
   {
@@ -108,7 +109,7 @@
       "holyCity": "event.holyCity.name"
     },
     "tier": "notable",
-    "adjust": "event.player.stake.relation",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["politics", "international"]
   },
   {
@@ -145,8 +146,9 @@
       "religion": "player.majorityReligion",
       "former": "player.before.majorityReligion"
     },
+    "access": "player.access.level",
     "tier": "notable",
-    "adjust": "player.stake.relation",
+    "adjust": ["player.stake.relation", "player.get('access.score') ?? 0"],
     "tags": ["politics", "international", "religion"]
   },
   {
@@ -232,7 +234,7 @@
       "belief": "typeof event.get('beliefName') === 'string' ? event.beliefName.trim() || null : null"
     },
     "tier": "ours ? 'notable' : 'routine'",
-    "adjust": "event.player.stake.relation",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["religion", "international"]
   },
   {
@@ -247,5 +249,24 @@
     },
     "tier": "major",
     "tags": ["politics", "domestic"]
+  },
+  {
+    "id": "state-religion-adopted",
+    "summary": "A major civilization adopted or changed its state religion.",
+    "subject": "event",
+    "event": ["StateReligionAdopted", "StateReligionChanged"],
+    "when": [
+      "event.player.major",
+      "event.newReligion"
+    ],
+    "values": {
+      "civilization": "event.player.name",
+      "religion": "event.newReligion",
+      "former": "event.get('oldReligion') ?? null",
+      "ours": "event.player.self"
+    },
+    "tier": "ours ? 'notable' : 'routine'",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
+    "tags": ["religion", "international"]
   }
 ]

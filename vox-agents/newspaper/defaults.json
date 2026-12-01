@@ -15,6 +15,21 @@
     "stance": 1,
     "genre": 0.8
   },
+  "rumorWrapper": true,
+  "rumorWrappers": [
+    "Unconfirmed reports reach this paper.",
+    "The following comes to us as rumor, and we print it as such.",
+    "Travelers carry this account, which we cannot verify.",
+    "What follows is hearsay from distant roads.",
+    "Our correspondents pass on this report without confirmation."
+  ],
+  "anonymousNames": [
+    "a distant empire",
+    "an unknown power",
+    "a faraway people",
+    "a nation beyond our maps",
+    "a people we have never met"
+  ],
   "feedback": {
     "window": 50,
     "series": 10,

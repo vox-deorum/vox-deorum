@@ -5,6 +5,7 @@ import { diplomacyPairKey } from '../diplomacy/diplomacy-facts.js';
 import type { DiplomacyCheck } from '../diplomacy/war-peace.js';
 import { uniqueSources } from '../shared/sources.js';
 import type { FactObservation, FactSubject, NewspaperFactModel, DatedFact } from './index.js';
+import { accessFact } from './access.js';
 import { fact, reference, type FactField, type FactObject } from './model.js';
 
 /** Project fields at a known date, preserving the observation and transition behind them. */
@@ -159,6 +160,9 @@ export function buildDiplomacyFacts(model: NewspaperFactModel, diplomacy: Diplom
       fields.target = playerLink(root[1], sources);
     }
     if (incident.role !== undefined) fields.role = fact(incident.role, sources);
+    // Concession figures are told as exactly as the matched deal's terms are known.
+    const terms = accessFact(incident.termsAccess, undefined, sources);
+    if (terms) fields.access = fact({ terms }, sources);
     if (incident.concessions.length) {
       const traded = incident.initiatorGives !== null && incident.targetGives !== null;
       const giver = incident.initiatorGives !== null ? 'initiator' : 'target';

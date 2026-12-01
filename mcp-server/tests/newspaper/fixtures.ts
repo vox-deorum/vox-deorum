@@ -81,6 +81,7 @@ export async function seedEvidence(db: Kysely<KnowledgeDatabase>) {
   await event(db, 102, 6, 'DeclareWar', { OriginatingPlayerID: 1, TargetTeamID: 0, IsAggressor: false });
   await event(db, 103, 10, 'TeamSetHasTech', { TeamID: 0, TechID: 0, HasTech: false });
   await event(db, 104, 11, 'PlayerAdoptPolicy', { PlayerID: 0, PolicyID: 7 });
-  await event(db, 105, 9, 'PlayerAdoptPolicy', { PlayerID: 0, PolicyID: 8 }, 0);
+  // An event about a civilization the receiver never met stays out of its paper.
+  await event(db, 105, 9, 'PlayerAdoptPolicy', { PlayerID: 3, PolicyID: 8 }, 0);
   await event(db, 106, 10, 'ReligionFounded', { PlayerID: 0, ReligionID: 2, HolyCityID: 42 });
 }

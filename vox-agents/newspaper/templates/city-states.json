@@ -253,7 +253,7 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "report",
-        "when": "event.minorPlayer.is.watched",
+        "when": "!!event.minorPlayer.get('cities')?.some(c => c.get('access.source') === 'spy')",
         "weight": {
           "base": 3
         },
@@ -538,7 +538,7 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "report",
-        "when": "event.minorPlayer.is.watched",
+        "when": "!!event.minorPlayer.get('cities')?.some(c => c.get('access.source') === 'spy')",
         "weight": {
           "base": 3
         },

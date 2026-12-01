@@ -1,33 +1,5 @@
 [
   {
-    "id": "diplomat-network-policy-standing-account",
-    "triggers": ["diplomat-network-policy-standing"],
-    "tags": ["politics", "international"],
-    "names": ["civilization"],
-    "extends": "civilization",
-    "variants": [
-      {
-        "id": "diplomat-network-standing-report",
-        "when": "threshold === 200",
-        "headline": "Our network in {{civilization}} holds the policy threshold",
-        "body": [
-          "Our network at the court of {{civilization}} now holds at least 200 points. The service counts {{points}} there. At that level, policy choices made at that court can reach our foreign office, and the reports come from clerks and table companions rather than from public announcements. A choice argued in a closed room can now find its way to us."
-        ]
-      },
-      {
-        "id": "diplomat-network-standing-editorial",
-        "voice": "pamphlet",
-        "stance": "government-critical",
-        "genre": "editorial",
-        "when": "threshold === 200",
-        "headline": "Secrets of {{civilization}} Bought!",
-        "body": [
-          "We finally have a foothold in {{civilization}} with {{points}} of influence. But why did it take so long to learn their secrets? The {{terms.civic.government}} spends our gold on spies while the streets go unfixed!"
-        ]
-      }
-    ]
-  },
-  {
     "id": "diplomat-network-treaty-standing-account",
     "triggers": ["diplomat-network-treaty-standing"],
     "tags": ["politics", "international"],
@@ -39,10 +11,9 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "when": "threshold === 800",
         "headline": "Our network in {{civilization}} holds the treaty threshold",
         "body": [
-          "Our network at the court of {{civilization}} now holds at least 800 points. This court now meets one of the two conditions for reading future deals between it and another foreign court. Our network at the other court must also be at least 800 when the deal is made."
+          "Our network at the court of {{civilization}} now holds at least 800 points. From now on, the full terms of any deal this court signs with another foreign court will reach our foreign office."
         ]
       },
       {
@@ -50,7 +21,6 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "when": "threshold === 800",
         "headline": "Diplomatic ties with {{civilization}} reach new heights",
         "body": [
           "Our representatives in {{civilization}} report a state of most profound friendship, with our standing now reaching {{points}}. Such a level of mutual esteem is rare and speaks to the genuine affection between our peoples. We are confident that this goodwill will pave the way for many fruitful agreements in the years to come."
@@ -169,6 +139,7 @@
     "variants": [
       {
         "id": "foreign-treaty-obtained-report",
+        "when": "event.get('access.terms.level') === 'exact'",
         "headline": "Our envoys obtain the treaty between {{from}} and {{to}}",
         "body": [
           "A copy of the treaty between {{from}} and {{to}} has reached our foreign office. The clauses are written out in full, and the copy is filed with the rest of the season's dispatches. The text came to us through our own people rather than through any messenger of the two courts."
@@ -232,9 +203,18 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
+        "when": "event.get('access.terms.level') === 'exact'",
         "headline": "The {{from}} and {{to}} treaty, as we have it",
         "body": [
           "Our envoys have obtained the treaty between {{from}} and {{to}}. Both courts signed it, and our foreign office holds a copy of the terms."
+        ]
+      },
+      {
+        "id": "foreign-treaty-obtained-outline",
+        "when": "event.get('access.terms.level') !== 'exact'",
+        "headline": "{{from}} and {{to}} sign a treaty",
+        "body": [
+          "{{from}} and {{to}} have signed a treaty. Our foreign office has only an outline of the terms, pieced together from people who saw the signing. Clerks have filed it with a note that the figures may not be exact."
         ]
       }
     ]

@@ -152,7 +152,7 @@ describe('durable replay publication', () => {
     }
   });
 
-  it('should print a foreign birth without its location and one obituary when a great person is used', async () => {
+  it('should print an unwitnessed foreign birth and one obituary when a great person is used', async () => {
     const sqlite = new Database(recording.filename);
     try {
       const insert = sqlite.prepare('INSERT INTO GameEvents (ID, Turn, CreatedAt, Player0, Type, Payload) VALUES (?, ?, ?, ?, ?, ?)');
@@ -172,7 +172,10 @@ describe('durable replay publication', () => {
     await session.configure(settings());
     const result = await session.advance();
     expect(result.check?.status).toBe('published');
-    expect(result.evidence.events.find(event => event.source.id === 104)?.values).toEqual({ PlayerID: 1, Person: 'Hypatia' });
+    // A met civilization's birth arrives in full even though the receiver saw nothing, graded by how it is known.
+    const birth = result.evidence.events.find(event => event.source.id === 104);
+    expect(birth?.values).toMatchObject({ PlayerID: 1, Person: 'Hypatia' });
+    expect(birth?.access.level).not.toBe('exact');
     expect(result.evidence.events.filter(event => event.type === 'UnitPrekill')).toEqual([]);
     const { articles } = await session.getIssue(result.check!.issue!.issueId);
     const births = articles.filter(article => article.templateIds.some(id => id.startsWith('probe-foreign-birth')));

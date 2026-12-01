@@ -48,7 +48,7 @@ async function publish(input: NewspaperEvidence, cities: NewspaperSnapshot[] = [
     [id, { ...identity, teamId: playerTeamIds[id] }]));
   return runEditorialCheck({
     campaignId: 'fixture', timelineId: 'foreign-desk', receiver: { playerId: 0, label: 'France' },
-    evidence, facts: buildNewspaperFacts(evidence, { playerIdentities: identities }),
+    evidence, facts: buildNewspaperFacts(evidence, { playerIdentities: identities }, { accessScores: config.constants.access }),
     config, context: { ...context, playerTeamIds }, speedMultiplier: 1, state: createInitialPublicationState(),
   });
 }
@@ -615,6 +615,22 @@ describe('stock foreign desk', () => {
       });
     });
 
+    it('should print foreign concession amounts as coarsely as the deal terms are known, and our own exactly', async () => {
+      const terms: Term[] = [treaty, ['Gold', '300 Gold'], ['GoldPerTurn', '12 Gold per Turn']];
+      const contacts = [snapshot(0, 8, [relationship(1), relationship(2)]), snapshot(1, 8, [relationship(2, 'war')])];
+      const foreign = deal(2, 2, 1, terms, [treaty]);
+      foreign.access = { level: 'rumor', source: 'met', terms: { level: 'rumor', source: 'met' } };
+      const rumored = JSON.stringify(expectStory(
+        await publish(evidence([event('MakePeace', 1, 9, 1, 2), foreign], contacts)), 'peace-concessions', ['Gold']));
+      expect(rumored).not.toContain('300');
+      expect(rumored).not.toContain('12 Gold');
+
+      const ours = deal(2, 1, 0, terms, [treaty]);
+      ours.access = { level: 'exact', source: 'party', terms: { level: 'exact', source: 'party' } };
+      expectStory(await publish(evidence([event('MakePeace', 1, 9, 0, 1), ours], [ownWar])), 'peace-concessions',
+        ['300 Gold', '12 Gold per Turn']);
+    });
+
     it('should attribute a foreign concession only when the deal terms are visible', async () => {
       const peace = event('MakePeace', 1, 9, 1, 2);
       const report = deal(2, 2, 1, [treaty, map], [treaty]);
@@ -748,14 +764,13 @@ describe('stock foreign desk', () => {
     expectStory(result, 'city-state-ally-defects', ['Geneva', 'Brazil']);
   });
 
-  it('should weigh proximity, protection, and our diplomat when a city-state defects', async () => {
-    /** Publish Geneva and Riga defecting to Brazil, with optional ties to either side. */
-    const defections = async (diplomat: boolean, protectsRiga = false) => {
+  it('should weigh proximity and protection when a city-state defects', async () => {
+    /** Publish Geneva and Riga defecting to Brazil, with optional protection of Riga. */
+    const defections = async (protectsRiga = false) => {
       const input = evidence([
         event('SetAlly', 1, 9, 10, 1, { MinorPlayerID: 10, OldAllyPlayerID: 0, NewAllyPlayerID: 1 }),
         event('SetAlly', 3, 9, 12, 1, { MinorPlayerID: 12, OldAllyPlayerID: 0, NewAllyPlayerID: 1 }),
       ], [snapshot(0, 10, [relationship(1), relationship(10), relationship(12, 'peace', { protected: protectsRiga })])]);
-      if (diplomat) input.players.find(player => player.subjectID === 1)!.values.OurDiplomatThere = true;
       return publish(input, [home, city(20, 10, 10, 'Geneva', 4), city(22, 10, 12, 'Riga', 30)]);
     };
     /** Read the rated importance of one qualifying subject. */
@@ -763,13 +778,10 @@ describe('stock foreign desk', () => {
       result.decision.triggerAudit.find(entry => entry.rule === 'city-state-ally-defects')!.subjects
         .find(entry => entry.subject === subject)!.importance!;
 
-    const plain = await defections(false);
+    const plain = await defections();
     expect(fired(plain, 'city-state-ally-defects')).toEqual(['event/1', 'event/3']);
     expect(importance(plain, 'event/3')).toBeLessThan(importance(plain, 'event/1'));
-
-    const posted = await defections(true);
-    expect(importance(posted, 'event/3')).toBeGreaterThan(importance(plain, 'event/3'));
-    const protectedState = await defections(false, true);
+    const protectedState = await defections(true);
     expect(importance(protectedState, 'event/3')).toBeGreaterThan(importance(plain, 'event/3'));
   });
 

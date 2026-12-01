@@ -1,8 +1,7 @@
-import { sql, type Kysely, type Selectable, type SqlBool } from 'kysely';
+import { sql, type Kysely, type Selectable } from 'kysely';
 import type { KnowledgeDatabase } from '../knowledge/schema/base.js';
-import type { CityInformation, GameEvent, TacticalZones } from '../knowledge/schema/timed.js';
-import { isVisible } from '../knowledge/expressions.js';
-import { readEvents, readSnapshotRange, readSnapshotsAtCutoff } from '../knowledge/history.js';
+import type { CityInformation, GameEvent, PlayerSummary, TacticalZones } from '../knowledge/schema/timed.js';
+import { readSnapshotRange, readSnapshotsAtCutoff } from '../knowledge/history.js';
 import type { RecordedRoster } from './espionage.js';
 import {
   eventReportTurn, newspaperEvidenceRequestSchema,
@@ -10,19 +9,24 @@ import {
   type NewspaperTacticalPostureChange, type NewspaperTacticalZone
 } from './evidence.js';
 import {
-  newspaperEventConfigs, newspaperWorldNewsTypes, projectNewspaperCity, projectNewspaperDiplomacy,
+  newspaperEventConfigs, projectNewspaperCity, projectNewspaperDiplomacy,
   projectNewspaperEvent, projectNewspaperPlayer, projectTacticalZones,
   type NewspaperCityProjectionContext, type NewspaperProjectionContext
 } from './projection.js';
 import { projectEspionageEvidence } from './espionage-operations.js';
 import { readReceiverTechnologies } from './technologies.js';
-import { congressDiplomaticVictories, readCongressEvidence, withCongressVictory } from './congress.js';
+import {
+  congressDiplomaticVictories, readCongressEvidence, withCongressVictory, withoutUnmetCongressNames
+} from './congress.js';
 import { projectCulturalInfluence, readCulturalInfluenceRows } from './cultural-influence.js';
 import { knowsPlayer } from './recorded-city.js';
 
 type ReceiverField = keyof KnowledgeDatabase['PlayerSummaries'] & `Player${number}`;
 type CityRow = Selectable<CityInformation>;
 type TacticalRow = Pick<Selectable<TacticalZones>, 'ID' | 'Turn' | 'CreatedAt' | 'ZoneID' | 'City' | 'Domain' | 'Posture' | 'Units'>;
+
+/** Event types the generic projection reports. Private types have their own read below. */
+const reportedEventTypes = Object.keys(newspaperEventConfigs).filter(type => !newspaperEventConfigs[type].private);
 
 /** Read permitted dated evidence through a caller-owned connection, without refresh or schema changes. */
 export async function queryNewspaperEvidence(
@@ -37,22 +41,21 @@ export async function queryNewspaperEvidence(
   const fromTurn = Math.min(eventFromTurn, comparisonRange?.fromTurn ?? cutoffTurn, cutoffTurn);
   const visibilityField = `Player${receiverPlayerID}` as ReceiverField;
   const playersRead = db.selectFrom('PlayerInformations').selectAll().execute();
-  const [players, baseSummaries, summaryHistory, cities, events, uncheckedEvents, earlierCities, baselineCities, historyCities,
+  const [players, baseSummaries, summaryHistory, cities, recordedEvents, earlierCities, baselineCities, historyCities,
     cityLifecycle, espionageRows, tacticalZones, technologies, congress, culturalInfluenceRows] = await Promise.all([
     playersRead,
     readSnapshotsAtCutoff(db, 'PlayerSummaries', fromTurn - 1),
     readSnapshotRange(db, 'PlayerSummaries', fromTurn, cutoffTurn),
     readSnapshotsAtCutoff(db, 'CityInformations', cutoffTurn),
-    readEvents(db, { PlayerID: receiverPlayerID, FromTurn: eventFromTurn, ToTurn: cutoffTurn }),
-    db.selectFrom('GameEvents').selectAll().where('Type', 'in', [...newspaperWorldNewsTypes, 'GreatPersonExpended', 'UnitConverted', 'PlayerVictory'])
-      .where(eb => eb.or([eb('Type', '!=', 'UnitCreated'), sql<SqlBool>`json_type(Payload, '$.Unit.GreatPerson') = 'text'`]))
-      .where('Turn', '>=', eventFromTurn).where('Turn', '<=', cutoffTurn).execute(),
+    // Default admission reads every reported event; projection decides per receiver.
+    db.selectFrom('GameEvents').selectAll().where('Type', 'in', [...reportedEventTypes, 'UnitConverted', 'PlayerVictory'])
+      .where('Turn', '>=', eventFromTurn).where('Turn', '<=', cutoffTurn).orderBy('ID').execute(),
     comparisonRange ? readSnapshotRange(db, 'CityInformations', comparisonRange.fromTurn, comparisonRange.toTurn) : [],
     historyFromTurn === undefined ? [] : readSnapshotsAtCutoff(db, 'CityInformations', historyFromTurn),
     historyFromTurn === undefined ? [] : readSnapshotRange(db, 'CityInformations', historyFromTurn + 1, cutoffTurn),
     db.selectFrom('GameEvents').selectAll()
       .where('Type', 'in', ['CityRazed', 'CityCaptureComplete', 'CityFlipped', 'PlayerCityFounded', 'UnitCityFounded'])
-      .where('Turn', '<=', cutoffTurn).where(isVisible(receiverPlayerID)).execute(),
+      .where('Turn', '<=', cutoffTurn).execute(),
     db.selectFrom('GameEvents').selectAll()
       .where('Type', 'in', ['EspionageResult', 'ElectionResultSuccess', 'ElectionResultFailure'])
       .where('Turn', '>=', operationFromTurn).where('Turn', '<=', cutoffTurn)
@@ -85,13 +88,12 @@ export async function queryNewspaperEvidence(
   const result: NewspaperEvidence = { request, players: [], cities: [], comparisons: { players: [], cities: [] }, events: [],
     diplomacy: { fromTurn, baseline: [], history: [], gaps: [] } };
   if (technologies.length) result.receiverTechnologies = technologies;
-  if (congress) result.congress = congress;
   /** Take a row only at an access level supported by the snapshot projection. */
   function visible(row: Pick<CityRow, ReceiverField>): boolean {
     const level = row[visibilityField];
     return level === 1 || level === 2;
   }
-  // A visible removal can end an observed city without naming the parties or publishing the event.
+  // A recorded removal, seen or not, ends an observed city without naming the parties or publishing the event.
   const removals = cityRemovalIndex(cityLifecycle);
   /** Find the first removal after this observation and no later than the given turn. */
   function removalTurn(row: CityRow, untilTurn: number): number | undefined {
@@ -104,30 +106,30 @@ export async function queryNewspaperEvidence(
   const visibleHistoryCities = historyCities.filter(visible);
   const projectedCities = [currentCities, comparisonCities, activeBaselineCities, visibleHistoryCities];
 
-  const seenEventIDs = new Set(events.map(row => row.ID));
-  const unwitnessedEvents: Selectable<GameEvent>[] = [];
+  const events: Selectable<GameEvent>[] = [];
   const observedVictories: Selectable<GameEvent>[] = [];
   const unitLifecycle = new Map<number, Selectable<GameEvent>[]>();
-  for (const row of uncheckedEvents) {
-    // These rows classify births and deaths, including when only the creation or removal was witnessed.
-    if (row.Type === 'GreatPersonExpended' || row.Type === 'UnitConverted') {
-      const changes = unitLifecycle.get(row.Turn);
-      if (changes) changes.push(row);
-      else unitLifecycle.set(row.Turn, [row]);
-    } else if (row.Type === 'PlayerVictory') observedVictories.push(row);
-    else if (!seenEventIDs.has(row.ID)) unwitnessedEvents.push(row);
+  const eventTurns = new Map<number, Selectable<GameEvent>[]>();
+  /** Group a row with the others of its turn. */
+  function addToTurn(index: Map<number, Selectable<GameEvent>[]>, row: Selectable<GameEvent>): void {
+    const sameTurn = index.get(row.Turn);
+    if (sameTurn) sameTurn.push(row);
+    else index.set(row.Turn, [row]);
+  }
+  for (const row of recordedEvents) {
+    // These rows classify great person births and deaths.
+    if (row.Type === 'GreatPersonExpended' || row.Type === 'UnitConverted') addToTurn(unitLifecycle, row);
+    if (row.Type === 'PlayerVictory') observedVictories.push(row);
+    else if (row.Type !== 'UnitConverted') {
+      events.push(row);
+      addToTurn(eventTurns, row);
+    }
   }
   const diplomaticVictories = congressDiplomaticVictories(events, observedVictories);
-  const boundedEvents = [...events, ...unwitnessedEvents].sort((a, b) => a.ID - b.ID);
-  const eventTurns = new Map<number, Selectable<GameEvent>[]>();
-  for (const row of events) {
-    const sameTurn = eventTurns.get(row.Turn);
-    if (sameTurn) sameTurn.push(row);
-    else eventTurns.set(row.Turn, [row]);
-  }
-  // World news needs its own summary context but never joins the turn's witnessed events.
-  const turns = new Set([cutoffTurn, ...eventTurns.keys(), ...unwitnessedEvents.map(row => row.Turn)]);
+  const turns = new Set([cutoffTurn, ...eventTurns.keys()]);
   for (const row of culturalInfluenceRows ?? []) turns.add(row.Turn);
+  for (const row of [congress?.baseline, ...congress?.observations ?? [], ...congress?.voteAgendas ?? []])
+    if (row) turns.add(row.source.turn);
   // Diplomatic events use the preceding turn; snapshots use their observation or the cutoff.
   let firstCityJoin = fromTurn - 1;
   if (historyFromTurn !== undefined) turns.add(historyFromTurn);
@@ -189,6 +191,11 @@ export async function queryNewspaperEvidence(
     async turn => setContext(turn, await readSnapshotsAtCutoff(db, 'PlayerSummaries', turn))));
 
   const cutoffContext = contexts.get(cutoffTurn)!;
+  // The agenda is public, but an unmet civilization stays unnamed on it, as in the results.
+  if (congress) result.congress = withoutUnmetCongressNames(congress, turn => {
+    const observed = contexts.get(turn) ?? cutoffContext;
+    return players.filter(player => player.Key !== 63 && !knowsPlayer(player.Key, observed)).map(player => player.Civilization);
+  });
   if (culturalInfluenceRows?.length) {
     const culturalInfluence: NonNullable<NewspaperEvidence['culturalInfluence']> = { observations: [] };
     for (const row of culturalInfluenceRows) {
@@ -248,8 +255,10 @@ export async function queryNewspaperEvidence(
   const projectedEvents = projectEspionageEvidence({
     receiverPlayerID, players, rows: espionageRows, playerTurns, techGains, cityLosses
   });
-  for (const row of boundedEvents) {
-    const projected = projectNewspaperEvent(row, contexts.get(row.Turn)!);
+  const worldWonders = await readWorldWonders(db, events.filter(row => row.Type === 'CityConstructed' &&
+    !knowsPlayer(row.Payload.OwnerID, contexts.get(row.Turn)!)).map(row => row.Payload.BuildingType), cutoffTurn);
+  for (const row of events) {
+    const projected = projectNewspaperEvent(row, { ...contexts.get(row.Turn)!, worldWonders });
     const victory = diplomaticVictories.get(row.ID);
     if (projected) projectedEvents.push(victory ? withCongressVictory(projected, victory) : projected);
   }
@@ -274,14 +283,33 @@ export async function queryNewspaperEvidence(
   return result;
 }
 
-/** Read dated contact and only the receiver's own roster for old city dates in one pass. */
+/**
+ * Find building names recorded as a wonder at exactly one plot through the cutoff. City rows list world and national
+ * wonders together; a national wonder shows up at a second plot once another civilization builds it.
+ */
+async function readWorldWonders(db: Kysely<KnowledgeDatabase>, names: unknown[], cutoff: number): Promise<Set<string>> {
+  const candidates = [...new Set(names.filter((name): name is string => typeof name === 'string'))];
+  if (!candidates.length) return new Set();
+  const rows = await sql<{ name: string }>`select wonder.value as name
+    from CityInformations, json_each(case when json_valid(Wonders) then Wonders else '[]' end) as wonder
+    where Turn <= ${cutoff} and wonder.value in (${sql.join(candidates)})
+    group by wonder.value having count(distinct X || ',' || Y) = 1`.execute(db);
+  return new Set(rows.rows.map(row => row.name));
+}
+
+/**
+ * Read dated contact and only the receiver's own roster and trade routes for old city dates in one pass, so a city
+ * is graded as it would be with the full national read.
+ */
 async function readCityContacts(db: Kysely<KnowledgeDatabase>, turns: ReadonlySet<number>, field: ReceiverField, receiver: number) {
-  type Contact = RecordedRoster & Pick<CityRow, ReceiverField>;
+  type Contact = RecordedRoster & Pick<CityRow, ReceiverField> & Pick<Selectable<PlayerSummary>, 'OutgoingTradeRoutes'>;
   const contacts = new Map<number, Contact[]>();
   if (!turns.size) return contacts;
   const dates = [...turns].sort((a, b) => a - b);
   const rows = await db.selectFrom('PlayerSummaries').select(['ID', 'Key', 'Turn', 'CreatedAt', field])
     .select(sql<RecordedRoster['Spies']>`case when "Key" = ${receiver} then Spies end`.as('Spies'))
+    .select(sql<Selectable<PlayerSummary>['OutgoingTradeRoutes']>`case when "Key" = ${receiver} then OutgoingTradeRoutes end`
+      .as('OutgoingTradeRoutes'))
     .where('Turn', '<=', dates[dates.length - 1]).orderBy('Turn').orderBy('ID').execute();
   const latest = new Map<number, (typeof rows)[number]>();
   let index = 0;

@@ -6,10 +6,12 @@ import {
   type NewspaperEvidence, type NewspaperSnapshot, type NewspaperTacticalZone
 } from '../../../../../mcp-server/dist/newspaper/evidence.js';
 import { matchesSubjects } from '../../../../../mcp-server/dist/knowledge/helpers/event-subjects.js';
+import { newspaperAccessThresholds } from '../../../../../mcp-server/dist/newspaper/access.js';
 import { isRecord } from '../../../utils/guards.js';
 import { buildCulturalInfluenceChanges } from './cultural-influence.js';
 import { eventConfig } from './event-city.js';
-import { involvedSubjectSources, observedTeamId, recordedBoolean } from './event.js';
+import { accessFact } from './access.js';
+import { observedTeamId, recordedBoolean } from './event.js';
 import {
   fact, recordedFact, reference, rowSources, windowFacts, type FactBuildContext, type FactField, type FactObject
 } from './model.js';
@@ -170,9 +172,7 @@ function namesPlayer(event: NewspaperEvent, row: NewspaperSnapshot, context: Fac
   const subjects = eventConfig(event.type)?.subjects;
   const observed = context.playerAt(row.subjectID, event.source.turn);
   if (!subjects || !observed) return false;
-  const involved = involvedSubjectSources(event, context);
-  const permitted = involved ? Object.fromEntries([...involved.keys()].map(field => [field, event.values[field]])) : event.values;
-  return matchesSubjects(subjects, permitted, row.subjectID, observedTeamId(observed, context));
+  return matchesSubjects(subjects, event.values, row.subjectID, observedTeamId(observed, context));
 }
 
 /** Build player identity, stored fields, and relationships on the snapshot's date. */
@@ -189,6 +189,13 @@ export function buildPlayerSnapshotFacts(row: NewspaperSnapshot, context: FactBu
     id: fact(id, sources),
     self: fact(id === context.receiverId, sources)
   };
+  // Our diplomat at this court also decides how exactly its treaties reach us; MCP owns the point threshold.
+  const terms = row.access?.source === 'diplomat' && row.access.points !== undefined ? {
+    level: row.access.points >= newspaperAccessThresholds.dealTermsExact ? 'exact' as const : 'coarse' as const,
+    source: 'diplomat' as const, points: row.access.points,
+  } : undefined;
+  const access = accessFact(row.access && { ...row.access, ...(terms ? { terms } : {}) }, context.accessScores, sources);
+  if (access) fields.access = access;
   for (const [key, value] of Object.entries({
     name: identity?.name,
     leader: identity?.leader,

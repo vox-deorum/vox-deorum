@@ -77,7 +77,7 @@ Versioned data with change tracking. Used for:
 
 - **PlayerSummaries**: Score, economy, military and diplomacy. For players with basic visibility, the `get-players` filter requires 200 diplomat points for policy names, 500 for military units and 800 for deal lists. The filter currently receives zero points because `get-player-summary.lua` reads `spy.CityOwner`, a field `CvLuaPlayer::lGetEspionageSpies` does not return.
 
-  The newspaper matches the recorded `Spies` roster to known players and cities. It checks for 800 diplomat points at either party's capital before the turn of a foreign deal. A policy adoption event requires full player access or 200 diplomat points. Spending can drop the recorded balance below a threshold even when the game still grants the bonus. Missing or ambiguous roster matches stay unknown.
+  The newspaper matches the recorded `Spies` roster to known players and cities. The points set the newspaper's [access grade](../../docs/developers/vox-agents/newspaper/visibility.md#access-grade): 200 diplomat points at a capital make that civilization's news exact, and 800 points at either signer's capital, read before the deal turn, make the terms of a foreign deal exact. No threshold decides whether an event is reported. Spending can drop the recorded balance below a threshold even when the game still grants the bonus. Missing or ambiguous roster matches stay unknown.
 - **PlayerOpinions**: Diplomatic opinions to/from each player
 - **CityInformations**: Population, production, buildings, wonders, and local happiness. The newspaper reads full detail for any visible city regardless of points. `UnhappinessSources` records nonzero city cause readings as JSON for detailed newspaper evidence. An empty object records zero for every cause; `NULL` means it was not recorded. `get-cities` keeps the existing `HappinessDelta` field.
 - **StrategyChanges**: Grand/economic/military strategy selections
@@ -124,7 +124,7 @@ Visibility is set when data is stored. Query helpers in expressions.ts:
    - **Victory events**: Saves the replay in the game's own Replays folder, then archives game data
    - **PlayerDoTurn**: Updates active player
 
-For unit creation, great person expenditure and unit removal, the recorder keeps the great person's name and the visibility from the event's plot and participants. Unit IDs belong to individual players, so an unrelated unit with the same ID cannot establish visibility for a newspaper story. The newspaper can report a birth by a met player without disclosing the location. It requires recorded visibility for use and death, and checks same-turn expenditures and conversions to distinguish deaths from cleanup. Both formats of `get-events` omit the personal name and its visibility metadata.
+For unit creation, great person expenditure and unit removal, the recorder keeps the great person's name and the visibility from the event's plot and participants. Unit IDs belong to individual players, so an unrelated unit with the same ID cannot establish visibility for a newspaper story. The newspaper reports a birth, use or death for any player the receiver has met, and checks same-turn expenditures and conversions to distinguish deaths from cleanup. Both formats of `get-events` omit the personal name and its visibility metadata.
 
 ## Getter Pattern (knowledge/getters/)
 

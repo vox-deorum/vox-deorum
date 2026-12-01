@@ -1,80 +1,125 @@
 # News visibility
 
-The Vox Deorum newspaper reports for one player, the **receiver**. MCP records [access per player](../../../../mcp-server/docs/knowledge.md#player-visibility): `0` for none, `1` for partial and `2` for full. `mcp-server/src/newspaper/projection.ts` selects the snapshots, events and fields the editor can read. Vox Agents builds [facts from that evidence](triggers/facts.md#evidence-the-facts-rely-on).
+The Vox Deorum newspaper reports for one player, the **receiver**. It admits any news about civilizations the receiver has met, hides the identity of those it has not met, and attaches an **access grade** that says how well the receiver knows each subject. The grade changes a story's score and how exactly it is told.
 
-For city and major civilization snapshots, either visible level admits the full set of fields the newspaper uses. Events have their own access and field rules. A **stake** is a [score adjustment](triggers/constants.md#stakes) a story rule can use once its evidence is available.
+MCP decides admission and grades in `mcp-server/src/newspaper/`: the contract in `evidence.ts`, the policy in `projection.ts` and the grade in `access.ts`. It reads the [access recorded per player](../../../../mcp-server/docs/knowledge.md#player-visibility), where `0` is none, `1` is basic and `2` is detailed. Vox Agents turns the result into [facts](triggers/facts.md#visibility-and-subject-access).
 
-| Source | What the game shows | What the newspaper can report | Detail | Effect on story score |
-| --- | --- | --- | --- | --- |
-| [Fog of war and plot sight](#fog-of-war-and-plot-sight) | Revealed map and current sight | Cities on revealed plots; events with recorded sight | Full city snapshot; selected event fields | Readable locations can affect distance scores. |
-| [Contact and diplomatic relationships](#contact-and-diplomatic-relationships) | Met civilizations and selected relations; embassies and vassalage can reveal plots | Met majors, known relationships and selected events | National and relationship facts; map reveals can admit full city snapshots | War, friendship, defensive pacts and vassal ties with us can raise relation stakes. |
-| [Spies](#spies) | Agent assignments, network points and city screen access when unlocked | City admission through established surveillance in a major's city; our own operation reports and eligible reports about operations against us | Full admitted city snapshot; separate presence, points and operation fields | Our spy's presence and points can raise city and military stakes. |
-| [Diplomats](#diplomats) | Network points and passive bonuses, including policy and deal views | Our posts abroad, foreign posts at our capital, and eligible policy or deal events | Our presence and points, their presence, and event detail at the thresholds below | Our posts add to city and player intel stakes. Incoming posts can make news. |
-| [Trade routes](#trade-routes) | Trade Route Overview; path revealed to the sending team | Cities revealed by caravans or cargo ships; eligible completion and plunder events | Full admitted city snapshot; selected route event fields | Route rules can weigh distance or relations. |
-| [Public and world channels](#public-and-world-channels) | Congress and Culture Overview screens | Congress news; cultural influence involving us; technology gains and named great person births even without sight | Selected fields; names and owners only for unwitnessed world news | Each story rule sets its score. |
+```mermaid
+flowchart TD
+    E["Recorded event"] --> P{"Private type?"}
+    P -- yes --> PR["Source or target only"]
+    P -- no --> N{"Names a civilization?"}
+    N -- no --> R["Needs recorded event access"]
+    N -- yes --> M{"Any named civilization met?"}
+    M -- yes --> A["Admitted and graded, unmet names anonymous"]
+    M -- no --> T{"Teaser type?"}
+    T -- yes --> TE["Anonymous teaser"]
+    T -- no --> D["Dropped"]
+```
 
-## Fog of war and plot sight
+## What the editor receives
 
-`getCityVisibility` in `get-city-information.lua` gives level 1 for a revealed plot, even under fog, and level 2 to the owner, teammates or a qualifying spy. The collector reads current values, and `projectNewspaperCity` publishes the detailed snapshot at either level, including production, yields, buildings and recorded causes of unhappiness. The ordinary `get-cities` tool gives only basic fields at level 1.
+**Met** means the receiver's recorded access to a civilization's national summary was above 0 on the date in question. An event uses the latest summary as of its own turn, so later contact never admits older news.
 
-`event-visibility.lua` gives plot events level 2 for current sight and level 1 on previously revealed plots for a short list, including city captures and nuclear detonations. `projectNewspaperEvent` normally requires recorded event access and dated contact with named subjects, then selects fields for that event type. Wars, peace and city-state ally changes can report when we or our team are involved even if another subject is unknown.
+| Evidence | Rule | Source |
+| --- | --- | --- |
+| Event naming a met civilization | Admitted with every field its type lists in `newspaperEventConfigs`. No sight, spy or diplomat is needed. | `projectNewspaperEvent` |
+| Event naming only unmet civilizations | Dropped, except the four [teasers](#anonymity-and-teasers). | `projectTeaser` |
+| Event naming no civilization, or only barbarians | Needs recorded event access of 1 or 2, for example a population change at a plot. | `projectNewspaperEvent` |
+| `EspionageResult`, `ElectionResultSuccess`, `ElectionResultFailure` | Private: an operation reaches its source and an eligible target, and an election reaches the affected player. | `projectEspionageEvidence` in `espionage-operations.ts` |
+| World Congress outcome | Public to every receiver. An unmet proposer is anonymous. `congress.ts` and `cultural-influence.ts` read the other public records. | `projectPublicResolution` |
+| World Congress agenda | Public, but dated contact applies on the observation's turn: a proposal by an unmet civilization is left out, and so is a proposal or active resolution whose title names one. | `withoutUnmetCongressNames` in `congress.ts` |
+| Civilization snapshot | Readable for any met civilization, including policy names, military unit counts and strength. Deal lists keep known partners and drop deals that name an unmet civilization. Current research, science and faith per turn, trade routes and military supply stay with the receiver's team. | `projectNewspaperPlayer` |
+| City snapshot | Needs a revealed plot (recorded access 1 or 2), then gives the full record: production, yields, buildings and unhappiness causes. | `projectNewspaperCity` |
+| Relationships | Kept for targets that resolve to one met player. | `projectNewspaperDiplomacy` |
 
-## Contact and diplomatic relationships
+## Anonymity and teasers
 
-`getVisibility` in `get-player-summary.lua` records level 1 for a met team and level 2 for our own team. Contact also admits selected events, including war, peace and deals, through `event-visibility.lua`. `projectNewspaperPlayer` keeps era, technologies, policy names and military strength, among other fields; private deal lists and unit counts stay out of foreign snapshots. `projectNewspaperDiplomacy` keeps relationships with uniquely identified targets the receiver knew at the time.
+`newspaperAnonymousSubject` replaces the ID of each unmet civilization in an admitted event. It carries no name or ID, and the event also loses that civilization's city IDs and labels. A capture or flip from an unmet former owner at a plot the receiver never revealed loses every city label and city ID, because a city-state's capital bears its name. For example, met Shoshone taking the unseen capital of an unmet city-state prints as the Shoshone capturing "a capital" from "a distant empire". If the receiver reveals Cape Town before the edition, the editor links the capture to the city by position and the story may name it, as the map then does. In a rule, the link reads only `anonymous`, and [`nameOf`](triggers/facts.md#access-grade-facts) turns it into a generic phrase from `anonymousNames` in `defaults.json`, such as "a distant empire".
 
-`DiploGlobalRelationships.lua` shows some third-party ties, such as wars, vassalage, friendships and defensive pacts, when both sides are known. Friendship and defensive pacts give no access upgrade. In `CvTeam.cpp`, `SetHasEmbassyAtTeam` reveals plots within two tiles of the other capital. `DoBecomeVassal` gives the master the vassal's territory map, establishes contact if needed and opens the vassal's borders to the master. Open borders let units travel and gain normal sight. Cities revealed through any of these paths follow the same level 1 rule.
+A **teaser** is an event whose named civilizations are all unmet. It keeps only the fields below and is graded `rumor` from the `unmet` source. The stock rules and their rumor templates live in `field-notes.json`.
 
-## Spies
-
-`getCityVisibility` accepts a non-diplomat spy with `EstablishedSurveillance` in a major civilization's city. A city-state posting grants no such access. In Vox Populi, the game uses a separate city screen permission in `CvGame::CanOpenCityScreen`. In the newspaper, `ownSpyAtCity` in `espionage.ts` adds presence and points to an already visible city. `projectEspionageEvidence` in `espionage-operations.ts` handles private operation reports for the source or eligible target, and election results for the affected player.
-
-## Diplomats
-
-`diplomatAtCapital` in `espionage.ts` matches the dated spy roster to a unique, readable capital, including for vassal diplomats. The event gates use a roster from **before the event turn** and still require ordinary event access. A foreign diplomat at our capital supplies a presence flag only, which can drive arrival and departure stories.
-
-| Our diplomat's network | Vox Populi game view | Newspaper event access | Player intel weight from the post |
+| Event | Teaser when | Field kept | Stock rule |
 | --- | --- | --- | --- |
-| Below 200 points | The espionage screen shows the agent's progress. | No diplomat event unlock; full recorded access to the adopting player can still admit policy adoptions. | 3 points |
-| 200 to 799 points | Policy and technology trees at 200; military unit counts at 500. | `hasInsight` accepts a readable `PlayerAdoptPolicy` event for the host. The normal recorder gives this hook to the adopter's team, so a diplomat alone cannot surface an unseen adoption. | 6 points |
-| 800 points or more | The host's trade deals become viewable. | Also admits foreign deal terms through `copyDealTerms` if either signer hosts our qualifying diplomat. | 10 points |
+| `CityConstructed` | The building is a world wonder | Building name | `distant-wonder-rumor` |
+| `ReligionFounded` | Always | Religion name | `distant-religion-rumor` |
+| `CityCaptureComplete` | The city was a capital | Capital flag | `distant-capital-falls-rumor` |
+| `NuclearDetonation` | Always | None | `distant-nuclear-rumor` |
 
-The game bonuses come from `SpyPassiveBonusesDiplomat.xml` and `EspionageOverview.lua`. The ordinary `get-players` field filter in `report-projection.ts` uses 200 for policy names, 500 for military unit counts and the same 800 constant for deal terms. Newspaper snapshots use their own field selection. See [covert presence and roster points](triggers/facts.md#covert-presence-and-roster-points) for how the editor weighs posts.
+## Access grade
 
-## Trade routes
+Every projected civilization, city and event carries one grade with three parts.
 
-`CvGameTrade::CreateTradeRoute` in `CvTradeClasses.cpp` reveals the path to the originating team, so a newly revealed destination gets ordinary city access. `get-player-summary.lua` records route lists, which the newspaper keeps only for the receiver. Completion and plunder events can include endpoints, route type for completion or gold taken for plunder. The stock rules in `trade.json` cover routes we send, receive or plunder.
+| Part | Values |
+| --- | --- |
+| **Level** | `exact`, `coarse` or `rumor`, from best to worst |
+| **Source** | How the receiver knows the subject, from the table below |
+| **Points** | Network points of the diplomat or spy that supplied the grade, when one did |
 
-## Public and world channels
+When several sources apply, `bestGrade` picks the best level, then the source listed first in `newspaperAccessSources`. The score adjustment comes from the [`access` group](triggers/constants.md#access-scores) in `constants.json`.
 
-`projectPublicResolution` gives every receiver World Congress outcomes without a contact check: enact or repeal, pass or fail, resolution, decision and recorded proposer. `congress.ts` also reads public session and proposal snapshots. The separate cultural influence projection in `cultural-influence.ts` reads trends between us and known majors.
+| Subject | Source | Applies when | Level | Score adjustment |
+| --- | --- | --- | --- | --- |
+| Civilization | `party` | The receiver or a teammate | `exact` | 0 |
+| Civilization | `public` | A met city-state | `exact` | 0 |
+| Civilization | `diplomat` | Our diplomat is at its capital | `exact` from 200 points, `coarse` below | `min(10 (diplomatMax), round(points / 80 (diplomatPoints)))`: 0 on arrival, 3 at 200 points, 10 from 760 |
+| Civilization | `defensivePact` | We have a defensive pact with it | `coarse` | +5 |
+| Civilization | `researchAgreement` | We have a research agreement with it | `coarse` | 0 |
+| Civilization | `friendship` | We have declared friendship | `coarse` | 0 |
+| Civilization | `embassy` | It granted us an embassy | `coarse` | -5 |
+| Civilization | `met` | Contact only | `rumor` | -10 |
+| City or location | `party` | A city of the receiver's team | `exact` | 0 |
+| City or location | `spy` | Our spy is in the city, or a foreign city is recorded at access 2 | `exact` | `3 (spy) + min(7 (spyMax), round(points / 200 (spyPoints)))`: 3 without points, 10 from 1300 |
+| Event location | `sight` | The event's recorded access is 2 | `exact` | +3 |
+| City or location | `tradeRoute` | The city is the destination of one of our trade routes | `coarse` | 0 |
+| City or location | `revealed` | The plot is revealed | `coarse` | -3 |
+| Event location | `unrevealed` | No revealed city stands at the event's plot | `rumor` | -10 |
+| Event | `public` | A World Congress outcome | `exact` | 0 |
+| Event | `unmet` | A teaser | `rumor` | 0 |
 
-`projectWorldNewsEvent` has two exceptions to ordinary witness access: technology gains and named great person births. The receiver must know the owner or team at the time. An unwitnessed item gives the owner or team and the recorded name, with no plot or other event detail.
+An event takes the best grade among its met civilizations and its location, and keeps the location grade separately. Agreements and the embassy are read from the receiver's own summary. Snapshot grades use the roster at the observation, and event grades use the diplomat roster from before the event turn.
+
+The grade has three effects in Vox Agents:
+
+| Effect | How |
+| --- | --- |
+| Score | Rules add `access.score`, directly or through the [place stakes](triggers/constants.md#stakes). |
+| Level of the story | An event or city story is told at its subject's level, and a combined story at the least exact level among the stories it combines. Other stories are exact unless the rule sets [`access`](triggers/overview.md#trigger-entries). |
+| Wording | [Coarse words and the rumor voice](editorial.md#access-levels-in-print) replace exact figures and plain reporting. |
 
 ## Foreign deals
 
-An eligible `DealMade` record gives the editor the signers and start turn. Terms need known parties and named subjects in the structured clauses, including the target team of a third-party pledge. Our own deals require no diplomat. For foreign deals, 800 points at either capital can expose the recorded text, clauses and duration. The table shows what stock rules can turn into a story; selection still decides what prints.
+A `DealMade` event is admitted when the receiver has met a signer. `copyDealTerms` adds the recorded text, clauses and duration when the receiver has met both signers and every team a third-party clause names. When the structured clause list is missing or empty, any free text is withheld, since text such as "Declare War on Zulu" could name an unmet civilization and no clause can vouch for it. The recorder converts the item types to names through `TradeableItems`, so the third-party check reads names such as `ThirdPartyWar`. `dealTermsGrade` grades the terms separately:
 
-| Foreign deal type | Without the 800-point gate | With the gate and readable terms |
+| Terms level | Source | Applies when |
 | --- | --- | --- |
-| Peace treaty | Plain peace story from `MakePeace` for a known major pair; an observed capitulation can have its own story. | `peace-concessions` in `war.json` can name concessions from a matching deal. Peace with allied city-states adds no concessions, so a treaty with only those clauses still qualifies for plain peace coverage. |
-| Third-party war or peace pledge | No pledge story. The actual declaration or peace can be reported separately. | `third-party-war-deal` or `third-party-peace-deal` in `diplomacy.json` can name the parties and affected teams in deals outside a peace treaty. |
-| Defensive pact | `foreign-defensive-pact` in `diplomacy.json` can report a new pact from a relationship change. | The same snapshot story; no separate foreign terms story. |
-| Declaration of friendship | Visible as a relationship fact. `friendship-begins` in `diplomacy.json` requires our involvement. | Still no standalone foreign friendship story. |
-| Research agreement | The game can announce it; there is no stock foreign story. | Terms can reach the editor; there is no stock foreign story. |
-| Open borders | Visible as a relationship fact; no stock foreign story. | Terms can reach the editor; there is no stock foreign story. |
-| Resources, gold, technologies or maps | No standalone foreign deal story for any of these. | No standalone foreign deal story; these terms can appear as peace concessions when part of a matching treaty. |
+| `exact` | `party` | The receiver or a teammate signed |
+| `exact` | `diplomat` | Our diplomat at either signer's capital has 800 points, from the roster before the deal turn |
+| `coarse` | `diplomat` or `embassy` | Our diplomat there has fewer points, or a signer granted us an embassy |
+| `rumor` | `met` | Otherwise |
 
-`classifyDeal` in `vox-agents/src/newspaper/editorial/facts/deal.ts` reads foreign clauses for pledges and recognizes peace treaties, but reserves general deal story classification for deals we sign. See [Diplomatic incidents and pair history](triggers/war-and-peace.md) for how the editor matches settlements and reads relationship changes.
+At a `coarse` or `rumor` terms level, the figures in the printed terms become coarse words.
+
+| Foreign deal | Stock story |
+| --- | --- |
+| Peace treaty | `peace-concessions` in `war.json` names the concessions from the matching deal. The peace incident carries the deal's terms grade as `incident.access.terms`, so concession figures print as coarsely as the terms are known. Without readable terms, the plain peace story from `MakePeace` runs. |
+| Third-party war or peace pledge | `third-party-war-deal` and `third-party-peace-deal` in `diplomacy.json`, scored by the terms grade. |
+| Defensive pact | `foreign-defensive-pact-deal` reports the deal. `foreign-defensive-pact` covers a pact seen only as a relationship change. |
+| Research agreement | `foreign-research-agreement` in `diplomacy.json`. |
+| Any other deal, such as resources, gold, technologies, maps or open borders | `foreign-treaty-obtained` in `espionage.json` prints what each side gives, scored by the terms grade. Only exact terms allow copy that claims the paper holds the full text. |
+
+`classifyDeal` in `vox-agents/src/newspaper/editorial/facts/deal.ts` reads the clauses of a foreign deal and recognizes a peace treaty. It reserves the headline, tier and angle for deals the receiver signs. See [war and peace](triggers/war-and-peace.md) for how the editor matches settlements.
+
+## Known limits
+
+- A city snapshot never gets the `sight` source. `getCityVisibility` in `get-city-information.lua` records access 1 for a revealed plot whether it is fogged or in view.
+- A world wonder is detected as a building that the recorded `Wonders` lists place at exactly one plot (`readWorldWonders` in `queries.ts`). Those lists include national wonders, so the first national wonder of its kind can set off the wonder teaser, for example Circus Maximus or Grand Temple.
+- The capital teaser reads the capture's current capital flag, because the recording has no original capital flag.
+- An event that names no civilization still needs recorded access from `event-visibility.lua`.
+- A revealed city owned by an unmet civilization keeps its name, and its owner is anonymous.
+- An active World Congress resolution that names an unmet civilization by its adjective is kept, for example "Siamese Sphere of Influence: Sokoto". The recording keeps only the short name, such as "Siam", and active resolutions record no proposer.
 
 ## To revisit
 
-- Decide whether fog should freeze reports at the last sighting, so a city scouted ten turns ago does not expose today's production.
-- Decide how much a revealed city should expose, such as whether the newspaper should get its yields and unhappiness causes without closer access.
-- Record how access was gained if the source should matter: a level 1 city could come from an embassy, a vassal's map or a cargo ship.
-- Revisit the ordinary report's `DiplomatPoints` collector: even an 800-point post leaves the map unset because `get-player-summary.lua` expects `CityOwner`, a field missing from `CvLuaPlayer::lGetEspionageSpies` in `CvLuaPlayer.cpp`, while the newspaper reads the separate roster.
-- Decide whether network strength should grade snapshot detail as well as score stories, for example by reserving a city's production queue for a spy with enough points.
-- Decide whether a trade route should have its own reporting scope, such as reporting destination conditions only while a caravan runs.
-- Decide whether the unwitnessed world channel should cover more than technology gains and named births, for example the completion of a world wonder.
-- Decide whether game announcements should become newspaper events, for example a defensive pact or research agreement announced to players who know both signers by `CvGame.cpp`.
-- For future foreign deal stories, reuse the same clause classification and print “Terms: undisclosed” when the game announces an agreement without the 800-point gate, such as a research agreement.
+- Decide whether fog should freeze a city at its last sighting, so a city scouted ten turns ago does not report today's production.
+- Fix the ordinary report's `DiplomatPoints` collector. `get-player-summary.lua` expects `CityOwner`, a field `CvLuaPlayer::lGetEspionageSpies` does not return, so the map stays unset. The newspaper reads the spy roster instead.

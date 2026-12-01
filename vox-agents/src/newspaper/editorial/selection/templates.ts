@@ -1,11 +1,18 @@
 ﻿/** Match templates against developments with a common visible subject and reporting period. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import {
+  newspaperAccessLevels, type NewspaperAccessLevel, type NewspaperSourceReference
+} from '../../../../../mcp-server/dist/newspaper/evidence.js';
 import { linkTargetSchema } from '../../contracts/issue.js';
 import type { RuleDevelopment, RuleScalar } from '../../contracts/triggers.js';
 import type { TemplateFunnel } from '../../contracts/coverage.js';
 import type { CompiledEditorialExpressions, EditorialTerms } from '../config/expressions.js';
 import type { EditorialCivicTerms } from '../config/civic-terms.js';
+import type { EditorialCoarseWords } from '../config/constants.js';
 import type { EditorialConfig, EditorialTemplate, AuthoredVariant } from '../config/schema.js';
+import { resolveVariantStyle } from '../config/styles.js';
+import { anonymousName } from '../facts/access.js';
+import type { NewspaperFactModel } from '../facts/index.js';
+import type { FactObject } from '../facts/model.js';
 import { storyIdentity, storySubject } from '../facts/story.js';
 import { evaluateChoices } from '../shared/eligibility.js';
 import type { ExpressionBatch, ExpressionBindings, ExpressionCheckBudget } from '../shared/expressions.js';
@@ -55,6 +62,33 @@ export function placeholderUnit(name: string): PlaceholderUnit | undefined {
 }
 export const placeholderPattern = /\{\{([^{}]+)\}\}/g;
 
+/** How exactly a story is known: its access level and, for a deal, the level of its terms. */
+export interface StoryPresentation {
+  level: NewspaperAccessLevel;
+  terms?: NewspaperAccessLevel;
+  /** Open the ordinary copy with a rumor wrapper line. */
+  wrap?: true;
+}
+
+/** What `substitute` needs to print a story's numbers and anonymous subjects. */
+export interface PrintStyle {
+  presentation?: StoryPresentation;
+  /** Varies the generic phrase for an anonymous subject from story to story. */
+  seed?: string;
+  coarse?: EditorialCoarseWords;
+  anonymousNames?: readonly string[];
+}
+
+/** Collect the catalogue's print settings for one story. */
+export function printStyle(config: EditorialConfig, candidate?: Pick<EditorialCandidate, 'id' | 'presentation'>): PrintStyle {
+  return {
+    ...(candidate?.presentation ? { presentation: candidate.presentation } : {}),
+    ...(candidate ? { seed: candidate.id } : {}),
+    ...(config.constants.coarse ? { coarse: config.constants.coarse } : {}),
+    anonymousNames: config.defaults.anonymousNames,
+  };
+}
+
 /** A complete, evidence-supported authored choice available to an editor. */
 export interface EditorialCandidate {
   id: string;
@@ -89,6 +123,8 @@ export interface EditorialCandidate {
   values: TemplateValues;
   sources: NewspaperSourceReference[];
   fingerprint: string;
+  /** Present only when the story is not known exactly. */
+  presentation?: StoryPresentation;
 }
 
 /** Read the value name from a placeholder, including a plural form such as `count|branch|branches`. */
@@ -97,43 +133,84 @@ export function placeholderName(key: string): string {
   return separator === -1 ? key : key.slice(0, separator);
 }
 
-/** Print a value with its placeholder unit. */
-function formatted(value: RuleScalar, unit: PlaceholderUnit | undefined): string {
-  if (unit === undefined) return String(value);
+/** Find the word for a number in an ascending bucket table. */
+function coarseWord(value: number, buckets: EditorialCoarseWords['numbers']): string {
+  return (buckets.find(bucket => bucket.upTo === undefined || value <= bucket.upTo) ?? buckets.at(-1)!).word;
+}
+
+/** Choose a generic phrase for an anonymous subject, varied by story and placeholder. */
+function anonymousPhrase(name: string, style: PrintStyle | undefined): string {
+  const pool = style?.anonymousNames ?? [];
+  if (!pool.length) return anonymousName.slice(1);
+  // A small string hash keeps the choice stable and this module free of Node imports, since the reader bundles it.
+  let hash = 2166136261;
+  for (const character of `${style?.seed ?? ''}/${name}`) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  return pool[(hash >>> 0) % pool.length];
+}
+
+/** Read the coarse words when numbers print coarsely: in a coarse or rumor story, or in deal terms known coarsely. */
+function coarseWords(style: PrintStyle | undefined): EditorialCoarseWords | undefined {
+  const level = style?.presentation?.terms ?? style?.presentation?.level;
+  return level !== undefined && level !== 'exact' ? style?.coarse : undefined;
+}
+
+/** Census residents for a city size, following Civ V's CvCity::getRealPopulation. */
+function residents(size: number): number {
+  return Math.floor(size ** 2.8) * 1000;
+}
+
+/**
+ * Print a value with its placeholder unit. A coarse story swaps counts, amounts, populations and percentages
+ * for words; turns, spans, points and distances stay exact.
+ */
+function formatted(value: RuleScalar, unit: PlaceholderUnit | undefined, name: string, style?: PrintStyle): string {
+  if (value === anonymousName) return anonymousPhrase(name, style);
+  const coarse = coarseWords(style);
+  if (typeof value === 'string')
+    // Deal terms are text, so their standalone figures are coarsened in place. Names keep their digits.
+    return coarse && style?.presentation?.terms !== undefined
+      ? value.replace(/(?<![\p{L}\d])\d[\d,]*(?![\p{L}\d])/gu, figure =>
+        coarseWord(Number(figure.replace(/,/g, '')), coarse.numbers))
+      : value;
+  if (unit === undefined) return coarse && typeof value === 'number' ? coarseWord(Math.abs(value), coarse.numbers) : String(value);
   if (unit.kind === 'turn') return `turn ${value}`;
   if (unit.kind === 'population') {
     if (typeof value !== 'number') return String(value);
-    // Civ V's CvCity::getRealPopulation converts city size to thousands of residents.
-    const thousands = Math.floor(value ** 2.8);
+    if (coarse) return coarseWord(residents(value), coarse.population);
+    const thousands = residents(value) / 1000;
     return thousands < 1000 ? (thousands * 1000).toLocaleString('en-US')
       : `${Number((thousands / 1000).toFixed(1))} million`;
   }
+  if (coarse && unit.singular === 'percent' && typeof value === 'number') return coarseWord(value, coarse.percentages);
   const label = unit.plural !== undefined && Math.abs(Number(value)) !== 1 ? unit.plural : unit.singular;
   return `${String(value)} ${label}`;
 }
 
-/** Capitalize a printed term, civic word or turn label at the start of a sentence, allowing for surrounding quotes. */
-function termSentenceCase(name: string, printed: string, precedingText: string): string {
-  if (!(name.startsWith('terms.') || civicPlaceholder(name) || placeholderUnit(name)?.kind === 'turn')) return printed;
+/** Capitalize a printed term, civic word, turn label or swapped word at the start of a sentence, allowing for quotes. */
+function termSentenceCase(name: string, printed: string, precedingText: string, swapped: boolean): string {
+  if (!(swapped || name.startsWith('terms.') || civicPlaceholder(name) || placeholderUnit(name)?.kind === 'turn')) return printed;
   if (!/(?:^|[.!?][\p{Pe}\p{Pf}"']*\s+)[\s\p{Ps}\p{Pi}"']*$/u.test(precedingText)) return printed;
   return printed.replace(/^([\s\p{Ps}\p{Pi}"']*)(\p{L})/u,
     (_match, opening, letter) => opening + letter.toUpperCase());
 }
 
 /** Substitute placeholders and units. Pass the preceding prose when rendering display text. */
-export function substitute(text: string, values: TemplateValues, precedingText?: string): string {
+export function substitute(text: string, values: TemplateValues, precedingText?: string, style?: PrintStyle): string {
   let cursor = 0;
   return text.replace(placeholderPattern, (whole, key: string, position: number) => {
     const [name, singular, plural, ...rest] = key.split('|');
     const value = Object.hasOwn(values, name) ? values[name] : undefined;
     const unit = value == null ? undefined : placeholderUnit(name);
-    let printed = value == null ? whole : formatted(value, unit);
+    let printed = value == null ? whole : formatted(value, unit, name, style);
+    // A generic phrase or a coarse word can open a sentence like any other word.
+    const swapped = value === anonymousName || (typeof value === 'number' && !!coarseWords(style) &&
+      printed !== formatted(value, unit, name));
     if (value != null && singular !== undefined && plural !== undefined && !rest.length)
       printed += ` ${Number(value) === 1 ? singular : plural}`;
     if (precedingText !== undefined) {
       precedingText += text.slice(cursor, position);
-      if (typeof value === 'string' || unit?.kind === 'turn')
-        printed = termSentenceCase(name, printed, precedingText);
+      if (typeof value === 'string' || unit?.kind === 'turn' || swapped)
+        printed = termSentenceCase(name, printed, precedingText, swapped);
       precedingText += printed;
       cursor = position + whole.length;
     }
@@ -213,6 +290,39 @@ function groupExamples(matches: readonly { values: TemplateValues }[]): Template
   return examples;
 }
 
+/** Read a subject's access level, or its terms level; a subject without that grade gives undefined. */
+function accessLevel(fields: FactObject | undefined, part?: 'terms'): NewspaperAccessLevel | undefined {
+  const access = fields?.access?.value as FactObject | undefined;
+  const graded = part ? access?.[part]?.value as FactObject | undefined : access;
+  const level = graded?.level?.value;
+  return newspaperAccessLevels.find(entry => entry === level);
+}
+
+/** Pick the least exact of several levels. */
+function leastExact(levels: readonly NewspaperAccessLevel[]): NewspaperAccessLevel {
+  return newspaperAccessLevels[Math.max(0, ...levels.map(level => newspaperAccessLevels.indexOf(level)))];
+}
+
+/** An event or city is told at its own grade. Other subjects are exact unless their rule chooses a level. */
+function subjectLevel(key: string, facts?: NewspaperFactModel): NewspaperAccessLevel {
+  const subject = storySubject(key, facts);
+  return subject.kind === 'event' || subject.kind === 'city' ? accessLevel(subject.fields) ?? 'exact' : 'exact';
+}
+
+/** Tell the story at the least exact level among its rules and grouped subjects, keeping deal terms at their own level. */
+function storyAccess(subject: ReturnType<typeof storySubject>, parts: readonly RuleDevelopment[],
+  facts?: NewspaperFactModel): Pick<StoryPresentation, 'level' | 'terms'> {
+  const level = leastExact(parts.map(part => {
+    if (part.access) return part.access;
+    const { matches } = part.values;
+    return Array.isArray(matches) ? leastExact(matches.map(match => subjectLevel(match.subject, facts)))
+      : subjectLevel(part.subject, facts);
+  }));
+  // Deal events and peace incidents carry the grade of the terms they print.
+  const terms = subject.kind === 'event' || subject.kind === 'incident' ? accessLevel(subject.fields, 'terms') : undefined;
+  return { level, ...(terms ? { terms } : {}) };
+}
+
 /** Build candidate bindings and printable values without flattening members of a group. */
 function templateFacts(
   parts: readonly RuleDevelopment[], period: Period, facts?: BatchFacts['facts'], terms?: EditorialTerms,
@@ -251,8 +361,10 @@ function templateFacts(
   for (const name of repeated) delete values[name];
   const group = groups.length === 1 ? groups[0] : undefined;
   const example = group && groupExamples(group.matches);
+  const access = storyAccess(subject, parts, facts);
   const bindings: ExpressionBindings = {
     ...values,
+    access,
     ...(group ? { group, key: group.key, count: group.count, example } : {}),
     ...(subject.ref ? { [subject.kind]: subject.ref } : {}),
     subject: { $kind: 'subject', key: subject.key, kind: subject.kind, ...(subject.ref ? { ref: subject.ref } : {}) },
@@ -278,7 +390,33 @@ function templateFacts(
     } : {}),
     ...(example && Object.fromEntries(Object.entries(example).map(([name, value]) => [`example.${name}`, value]))),
   };
-  return { bindings, placeholders, identity };
+  return { bindings, placeholders, identity, access };
+}
+
+/**
+ * Tell a story that combines others at the least exact level among them. When one of them carries deal terms, the
+ * terms level also counts every other story's level, since the terms level decides how all figures print.
+ */
+export function combinedAccess(stories: readonly Pick<EditorialCandidate, 'presentation'>[]):
+  Pick<StoryPresentation, 'level' | 'terms'> {
+  const levels = stories.map(story => story.presentation?.level ?? 'exact');
+  const terms = stories.some(story => story.presentation?.terms !== undefined)
+    ? leastExact(stories.map((story, index) => story.presentation?.terms ?? levels[index])) : undefined;
+  return { level: leastExact(levels), ...(terms ? { terms } : {}) };
+}
+
+/**
+ * At rumor level a variant in the rumor voice wins; otherwise rumor variants stay out. A rumor story with no rumor
+ * variant can open its ordinary copy with a wrapper line.
+ */
+export function voicedVariants(variants: AuthoredVariant[], access: Pick<StoryPresentation, 'level' | 'terms'>,
+  config: EditorialConfig): { variants: AuthoredVariant[]; presentation?: StoryPresentation } {
+  const rumor = access.level === 'rumor';
+  const rumorVariants = variants.filter(variant => resolveVariantStyle(variant).voice === 'rumor');
+  const chosen = rumor && rumorVariants.length ? rumorVariants : variants.filter(variant => !rumorVariants.includes(variant));
+  const wrap = rumor && !rumorVariants.length && config.defaults.rumorWrapper && config.defaults.rumorWrappers.length > 0;
+  const exact = access.level === 'exact' && (access.terms ?? 'exact') === 'exact';
+  return { variants: chosen, ...(exact ? {} : { presentation: { ...access, ...(wrap ? { wrap: true as const } : {}) } }) };
 }
 
 /** List the placeholder names used by one authored text. */
@@ -381,13 +519,14 @@ export async function matchTemplates(
   return active.flatMap(({ template, parts, period, choice, variants, rating }) => {
     const weights: Record<string, number> = Object.create(null);
     const sources: EditorialCandidate['variantSources'] = Object.create(null);
-    const eligible = variants.filter((variant) => {
+    const weighted = variants.filter((variant) => {
       const result = variantWeights[offset++];
       if (result.weight <= 0) return false;
       weights[variant.id] = result.weight;
       sources[variant.id] = uniqueSources([...result.sources, ...placeholderSources(variant, choice, terms)]);
       return true;
     });
+    const { variants: eligible, presentation } = voicedVariants(weighted, choice.access, config);
     if (!eligible.length && !template.merge) {
       if (funnel) funnelFor(funnel, template.id).noVariants++;
       return [];
@@ -397,6 +536,7 @@ export async function matchTemplates(
       template, parts, period, choice.placeholders, rating, eligible, weights, sources,
       retainBindings ? choice.bindings : undefined,
       template.merge ? choice.identity : undefined,
+      presentation,
     )];
   });
 }
@@ -408,6 +548,7 @@ function candidate(
   variantWeights: EditorialCandidate['variantWeights'], variantSources: EditorialCandidate['variantSources'],
   variantBindings?: ExpressionBindings,
   mergeIdentity?: EditorialCandidate['mergeIdentity'],
+  presentation?: StoryPresentation,
 ): EditorialCandidate {
   const strongest = parts.reduce((best, part) => part.importance > best.importance ? part : best);
   return {
@@ -430,5 +571,6 @@ function candidate(
     ...(mergeIdentity === undefined ? {} : { mergeIdentity }),
     sources: uniqueSources([...parts.flatMap((part) => part.sources), ...rating.sources]),
     fingerprint: parts.map((part) => part.fingerprint).sort().join('+'),
+    ...(presentation === undefined ? {} : { presentation }),
   };
 }

@@ -87,7 +87,7 @@ Use `--help` for all options. Paths resolve from the directory where you invoked
 | `--config` | Add an editorial catalogue overlay. |
 | `--render-turns` | Request PNGs for comma-separated cutoffs in the range, for example `--render-turns 29` when the example recording uses Standard pace. Only published editions render. Stop the Vox Deorum server first: PNG mode rebuilds the shared reader and launches installed Edge or Chrome. If the build is interrupted, rebuild the reader before restarting the server. |
 
-Open the output's `index.html` to read the issues and find the audit for each check. `audit-<turn>.json` records the editorial decision even when the check skips, including its template `coverage`; `issue-<turn>.json` holds a published issue. `run.json` indexes the results, and `replay.sqlite` holds the editions, article sources, and checkpoint. If the CLI stops partway through, resume in the browser with run ID `examples` and `replay.sqlite` as the output path. A CLI rerun needs a fresh directory.
+Open the output's `index.html` to read the issues and find the audit for each check. `audit-<turn>.json` records the editorial decision even when the check skips, including its template `coverage`. Each entry of its `articles` also records `accessLevel` (`exact`, `coarse` or `rumor`, the [level the story was told at](visibility.md)) and `rumorWrapper`, which is true when a generic rumor line opened the copy. `issue-<turn>.json` holds a published issue. `run.json` indexes the results, and `replay.sqlite` holds the editions, article sources, and checkpoint. If the CLI stops partway through, resume in the browser with run ID `examples` and `replay.sqlite` as the output path. A CLI rerun needs a fresh directory.
 
 ### Iterate on a rule or overlay
 

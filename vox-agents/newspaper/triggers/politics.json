@@ -1,5 +1,24 @@
 [
   {
+    "id": "anarchy-begins",
+    "summary": "A major civilization fell into anarchy.",
+    "subject": "event",
+    "event": "PlayerAnarchy",
+    "when": [
+      "event.player.major",
+      "event.isEntering === true"
+    ],
+    "values": {
+      "civilization": "event.player.name",
+      "ours": "event.player.self",
+      "turns": "Number.isInteger(event.get('duration')) && event.duration > 0 ? event.duration : null"
+    },
+    "tier": "ours ? 'major' : 'notable'",
+    "urgent": "ours",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
+    "tags": ["politics", "international"]
+  },
+  {
     "id": "falls-to-last-place",
     "subject": "world",
     "window": "short",
@@ -27,7 +46,7 @@
       "civilization": "event.player.name"
     },
     "tier": "notable",
-    "adjust": "event.player.stake.relation",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["politics", "international"]
   },
   {
@@ -42,7 +61,25 @@
       "civilization": "event.player.name"
     },
     "tier": "routine",
-    "adjust": "event.player.stake.relation",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
+    "tags": ["politics", "international"]
+  },
+  {
+    "id": "foreign-policy-branch-opened",
+    "summary": "A foreign major civilization opened a new policy branch.",
+    "subject": "event",
+    "event": "PlayerAdoptPolicyBranch",
+    "when": [
+      "event.player.is.foreignMajor",
+      "event.branch",
+      "!ideologies.includes(event.branch)"
+    ],
+    "values": {
+      "civilization": "event.player.name",
+      "branch": "event.branch"
+    },
+    "tier": "routine",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["politics", "international"]
   },
   {
@@ -142,8 +179,9 @@
       "civilization": "player.name",
       "lost": "player.before.cityCount - player.cityCount"
     },
+    "access": "player.access.level",
     "tier": "major",
-    "adjust": ["player.stake.relation", "Math.min(15, 5 * lost)"],
+    "adjust": ["player.stake.relation", "Math.min(15, 5 * lost)", "player.get('access.score') ?? 0"],
     "tags": ["politics", "international"]
   },
   {
@@ -215,7 +253,9 @@
       "ideology": "player.ideology",
       "shared": "self.get('ideology') === player.ideology"
     },
+    "access": "player.access.level",
     "tier": "self.get('ideology') && self.ideology !== player.ideology ? 'major' : 'notable'",
+    "adjust": "player.get('access.score') ?? 0",
     "tags": ["politics", "international"]
   },
   {
