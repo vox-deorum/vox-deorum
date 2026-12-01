@@ -12,7 +12,8 @@
         "body": [
           "The influence of {{rival}} has increased to a {{level}} level. From the city squares to rural markets, the style and ideas of {{rival}} are increasingly visible. This growth marks a significant change from when the influence was merely {{previousLevel}}."
         ],
-        "links": []
+        "links": [],
+        "settled": true
       },
       {
         "id": "cultural-influence-becomes-influential-incoming-chronicle",
@@ -32,18 +33,20 @@
         "headline": "A Nation of Copycats!",
         "body": [
           "The influence of {{rival}} has reached a critical level! Our children now prefer the songs of {{rival}} over the anthems of {{terms.civilization}}. Why has the {{terms.civic.government}} failed to protect our cultural borders?"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-becomes-influential-incoming-analysis",
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "A Shift in the Cultural Balance",
+        "headline": "Calculating the Cost of {{rival}}'s Appeal",
         "body": [
-          "Cultural imports from {{rival}} have surged, pushing their influence to {{level}}. While we previously maintained a stable {{previousLevel}} rating, this sudden jump to {{percentage}} indicates a failure in our own cultural production. We must now determine if this is a temporary trend or a permanent loss of domestic prestige."
+          "The numbers are clear: {{rival}} is now {{level}}, holding a {{percentage}} sway over our people. This transition from {{previousLevel}} to {{level}} was faster than our scholars predicted. To counter this, the {{terms.civic.government}} must prioritize the construction of new monuments to reclaim the narrative."
         ],
-        "links": []
+        "links": [],
+        "settled": true
       }
     ]
   },
@@ -82,7 +85,8 @@
         "headline": "The Soft Power of {{terms.civilization}}",
         "body": [
           "{{terms.civilizationAdjective}} culture has reached an influential level in {{rival}}. Our poets and architects are winning a war that soldiers cannot fight. Yet, influence is not ownership. To convert this admiration into a total victory, we must accelerate the construction of new tourist attractions."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-becomes-influential-outgoing-anecdote",
@@ -93,7 +97,8 @@
         "body": [
           "We are told that {{terms.civilization}}'s cultural influence has reached a height of prominence in {{rival}}. A young scholar in a library of {{rival}} was seen underlining a passage of our poetry with a look of sudden, breathless revelation. The spirit of {{rival}} yields to the beauty of our word."
         ],
-        "links": []
+        "links": [],
+        "settled": true
       }
     ]
   },
@@ -116,12 +121,13 @@
       {
         "id": "cultural-influence-loses-influential-incoming-analysis",
         "voice": "press",
-        "stance": "national",
+        "stance": "traditional",
         "genre": "analysis",
         "headline": "The Ebbing Tide of {{rival}}",
         "body": [
           "The cultural grip of {{rival}} over {{terms.civilization}} has slipped from {{previousLevel}} to {{level}}, a decline that marks a turning point in our national identity. For too long, the fashions and philosophies of {{rival}} dominated our salons and universities. This shift suggests that the {{terms.civic.people}} are rediscovering their own heritage. If this trend continues, the soft power of {{rival}} will be reduced to a mere curiosity rather than a governing force in our daily lives."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-loses-influential-incoming-editorial",
@@ -171,17 +177,19 @@
         "headline": "The Fading Echo of {{terms.civilization}}",
         "body": [
           "{{terms.civilization}} has seen its influence in {{rival}} slide to {{level}}. We once held a {{previousLevel}} position, but that prestige has evaporated. Does the {{terms.civic.leaderTitle}} believe that statues and museums are enough, or is it time to admit that {{rival}} simply finds us boring?"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-loses-influential-outgoing-gazette",
         "voice": "gazette",
         "stance": "traditional",
         "genre": "report",
-        "headline": "The Receding Tide of {{terms.civilizationAdjective}} Appeal",
+        "headline": "A Waning Influence over {{rival}}",
         "body": [
-          "Word has reached us that our standing in {{rival}} is now regarded as merely {{level}} after years of being {{previousLevel}}. Such a decline suggests a cooling of affection for our ways, perhaps brought about by an undue focus on novelty over substance. We must consider what has been lost in this shift of sentiment."
-        ]
+          "We are informed that our cultural standing among the people of {{rival}} has slipped from {{previousLevel}} to {{level}}. It is a regrettable turn of events, for the steady admiration of our neighbors was once a cornerstone of our prestige. One wonders if the modern tastes of the age have finally eclipsed the timeless virtues we have long shared."
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-loses-influential-outgoing-anecdote",

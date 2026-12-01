@@ -552,7 +552,8 @@
         "headline": "{{civilization}} Seizes Control of {{cityState}}!",
         "body": [
           "{{civilization}} has won the loyalty of {{cityState}}! Now, {{terms.civilizationAdjective}} influence extends further into our sphere. Will {{terms.civic.leaderAddress}} let this intrusion go unanswered?"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-major-wins-city-state-joke",
@@ -577,7 +578,8 @@
         "headline": "{{civilization}} wins over {{cityState}}",
         "body": [
           "{{civilization}} has established a formal alliance with {{cityState}}. Our regional influence has been eclipsed by a more aggressive neighbor. {{terms.civic.leaderAddress}}, will you admit that {{terms.civilization}} has been outmaneuvered?"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -609,10 +611,11 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{aggressor}} attacks {{cityState}}",
+        "headline": "{{cityState}} falls under assault by {{aggressor}}",
         "body": [
-          "They say {{aggressor}} has brought fire to the gates of {{cityState}}. It is told the roads are now choked with families fleeing their homes. Our fathers always said that a neighbor's war eventually reaches every hearth."
-        ]
+          "Word comes that {{aggressor}} has broken the peace of {{cityState}}. They say the soldiers marched for many days of walking to reach those walls. We have long known the value of a steady hand, and now a friendly city burns."
+        ],
+        "settled": true
       },
       {
         "id": "friendly-city-state-attacked-notice",
@@ -647,7 +650,8 @@
         "headline": "The Covenant with {{cityState}} ends",
         "body": [
           "In this season, {{captor}} extinguished the light of {{cityState}}. For generations, the city stood as a beacon of shared faith and prosperous trade, a testament to the grace of the gods. It remains now as a trophy of war, its people forced to bow to a foreign creed and a foreign crown."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "friendly-city-state-captured-broadcast",
@@ -655,21 +659,22 @@
         "stance": "hawkish",
         "genre": "report",
         "when": "distance !== null",
-        "headline": "{{captor}} seizes {{cityState}}",
-        "subheadline": "Enemy forces are {{distance}} from our border",
+        "headline": "{{captor}} captures {{cityState}}",
         "body": [
-          "{{cityState}} has fallen. {{captor}} forces are now in control of the city. They are only {{distance}} from our borders. We must reinforce the frontier immediately."
-        ]
+          "{{cityState}} is gone. {{captor}} has seized the city and now sits {{distance}} from our lands. This is a blatant provocation. {{terms.civic.leaderAddress}}, the time to secure our perimeter is now."
+        ],
+        "settled": true
       },
       {
         "id": "friendly-city-state-captured-gazette",
         "voice": "gazette",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{cityState}} falls to {{captor}}",
+        "headline": "{{captor}} seizes {{cityState}}",
         "body": [
-          "It is reported that {{captor}} has captured {{cityState}}. The news has caused significant concern among those who previously held ties to the city-state, as the new administration establishes its authority."
-        ]
+          "We are informed that {{captor}} has taken control of {{cityState}}, with the city of {{city}} falling after a direct assault. The settlement lies {{distance}} from our borders, and its fate now rests with the victors."
+        ],
+        "settled": true
       }
     ]
   }
