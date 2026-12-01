@@ -22,15 +22,15 @@ const builtInRenderings: Array<[string, DesignRendering]> = [
   ["stargazers-almanack", { mastheadDate: "title", storyTurn: "date-box", storyOrder: "observed-turn" }],
   ["courier-slips", { storyTurn: "docket", mastheadDate: "register" }],
   ["quayside-ledger", { mastheadDate: "register", titleOrnamentBefore: "Shipping List", storyTurn: "dateline" }],
-  ["telegram-form", {
-    storyTurn: "before-entry",
-    registerEntries: { briefsOnly: true },
-    mastheadImprint: "issue",
-  }],
+  ["telegram-form", { dispatchFields: true }],
   ["teletext-screen", { storyTurn: "after-headline", briefHeadingCell: true }],
   ["pictogram-bulletin", { evidenceFirst: true, evidenceMarks: "crates" }],
   ["glossy-photo-weekly", { leadCover: "image-first" }],
-  ["brocade-picture-news", { leadCover: "side-panel" }],
+  ["brocade-picture-news", {
+    leadCover: "side-panel",
+    mastheadImprint: "edition",
+    mastheadLegend: { label: "錦繪新聞", language: "ja", gloss: "illustrated brocade news" },
+  }],
   ["coffeehouse-half-sheet", { mastheadImprint: "edition", mastheadDate: "register", sectionCatchword: true }],
   ["asymmetric-grid", { frontStacks: true }],
 ];

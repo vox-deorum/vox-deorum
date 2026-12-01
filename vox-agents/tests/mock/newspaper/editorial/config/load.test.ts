@@ -104,7 +104,7 @@ describe('editorial catalogue files', () => {
     expect(base.designs.every(design => !Object.hasOwn(design, 'assetDefinitions'))).toBe(true);
     expect(base.designs.every(design => !Object.hasOwn(design, 'rendering'))).toBe(true);
     const steamPress = base.designs.find(design => design.id === 'steam-press-broadsheet');
-    expect(steamPress?.presentation.assets?.ornamentAssetId).toBe('steam-press-broadsheet.scrollwork');
+    expect(steamPress?.presentation.assets?.ornamentAssetId).toBe('steam-press-broadsheet.waterfront');
   });
 
   it('should exclude browser-only design labels from the effective catalogue', async () => {
