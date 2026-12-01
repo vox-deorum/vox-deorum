@@ -10,7 +10,7 @@ Each design section has three parts: one sentence on the visual idea, the refere
 
 ## Designs at a glance
 
-The table lists every stock design with its tradition and main reference, so you can scan for a format by its source tradition.
+The table lists every stock design with its tradition and main reference, so you can scan for a format by tradition.
 
 | Design | Tradition | Main reference |
 | --- | --- | --- |
@@ -267,7 +267,7 @@ The [Bayeux panorama](https://commons.wikimedia.org/wiki/File:Tapisserie_de_Baye
 
 - **Material.** Stories sit on one linen field between stitched animal borders.
 - **Ornament.** The procession is drawn in ochre, faded red, and dark wool so the stitches follow the figures.
-- **Type.** Almendra SC for the masthead, headlines, and short labels, echoing the open forms of the embroidered Latin captions. Gentium Book Plus for the reports.
+- **Type.** Almendra SC sets the masthead, headlines, and short labels, echoing the open forms of the embroidered Latin captions. Gentium Book Plus sets the reports.
 - **Evidence.** Colored stitches carry the analysis bars.
 
 ## Caravan Manuscript
@@ -418,7 +418,7 @@ The template draws on Mexican street sheets printed by Antonio Vanegas Arroyo an
 
 ## Evening Extra
 
-An evening extra whose blackletter nameplate sits under the front's own headlines and edition stamps.
+An evening extra whose blackletter nameplate sits under the front page's own headlines and edition stamps.
 
 Evening Extra draws on three front pages of *The Evening World* from the Library of Congress's Chronicling America collection. The New York Public Library supplied these public domain issues. The monochrome scans show the type and ruling; they do not establish the color of the ink or paper.
 
@@ -524,7 +524,7 @@ Study the cover and two interior arrangements from the [first issue of *LIFE*, 2
 
 A Swiss journal page where size, alignment, and a narrow gutter organize a page of type.
 
-Use [*Neue Grafik*](https://www.lars-mueller-publishers.com/neue-grafiknew-graphic-designgraphisme-actuel-1958-1965) as a model for how size and alignment can organize a page of type. The issues were edited by Richard Paul Lohse, Josef Müller-Brockmann, Hans Neuburg, and Carlo Vivarelli. The source images are for reference; the linked pages state no license to reproduce them.
+Use [*Neue Grafik*](https://www.lars-mueller-publishers.com/neue-grafiknew-graphic-designgraphisme-actuel-1958-1965) as a model for the page's organization. The issues were edited by Richard Paul Lohse, Josef Müller-Brockmann, Hans Neuburg, and Carlo Vivarelli. The source images are for reference; the linked pages state no license to reproduce them.
 
 | Source | Credit | What to look at |
 | --- | --- | --- |
@@ -552,7 +552,7 @@ Draw from the photographer's working proof: edge marks and an occasional marked 
 
 - **Frame marks.** Use the film edges for section tabs and frame numbers. A single red grease pencil outline marks the first print on each page. In the reader, a short white pencil stroke marks the selected tab.
 - **Material.** The thin gutters and narrow paper edge carry the design even when there are no photographs.
-- **Type.** Use Heros for the headlines and film lettering and Schola for the body.
+- **Type.** Use Heros for the headlines and film lettering, and Schola for the body.
 - **Tone and links.** Vary the exposure of the pale prints slightly and keep links in the text ink.
 - **Layout.** Give a breaking story the full strip. Put the analysis table on a smaller print with two crop corners beside the lead, or below it on narrow paper.
 
@@ -579,7 +579,7 @@ Use the handmade pages in [Cornell University Library's fanzine exhibition](http
 
 A Ceefax page where block color, dotted leaders, and numbered pages carry the service.
 
-Study Ceefax captures from the Teletext Museum for the type, few flat colors, and short lines of an actual text service, and use them as visual references.
+Study Ceefax captures from the Teletext Museum for the type, few flat colors, and short lines of an actual text service. The captures serve as visual references.
 
 | Source | Credit | What to look at |
 | --- | --- | --- |
@@ -625,9 +625,9 @@ Use these contemporary timelines as visual references. Their screenshots show ho
 | [Threads web update](https://about.fb.com/wp-content/uploads/2025/04/Threads-Web-Updates_Header.jpg) | Meta, [Threads newsroom announcement](https://about.fb.com/news/2025/04/new-features-threads-web-experience/). | A short tab strip sets the scope. A quiet vertical rule ties related posts together. |
 | [Mastodon 4.4 mobile web](https://blog.joinmastodon.org/2025/07/mastodon-4.4/hero_hu_9095b105a5f7d04d.png) | Mastodon, [release announcement](https://blog.joinmastodon.org/2025/07/mastodon-4.4/). | Post text, optional media, and an action row share one width on a narrow screen. |
 
-- **Accounts.** Give each news category a recurring account with a display name, handle, and distinct round icon. For example, Trade Winds reports on routes, Treasury Ledger covers the economy, and Congress Floor reports on the World Congress. Use the same tag priority as headline marks and the publication account when no tag matches.
+- **Accounts.** Give each news category a recurring account with a display name, handle, and distinct round icon. For example, Trade Winds reports on routes, Treasury Ledger covers the economy, and Congress Floor reports on the World Congress. Use the same tag priority as the headline marks, and the publication account when no tag matches.
 - **Turn.** Show a turn by the account name on every post. When no observation turn was recorded, use the issue cutoff. Keep the cutoff out of the masthead and leave out engagement counts.
-- **Layout.** Keep one post per row. On wide screens a thin spine connects the avatars and optional art can sit beside the copy. On phones put the account above full width text and stack any attachments below.
+- **Layout.** Keep one post per row. On wide screens a thin spine connects the avatars, and optional art can sit beside the copy. On phones put the account above full width text and stack any attachments below.
 - **Masthead.** Keep the masthead short, with the title and sections sharing a row when they fit.
 - **Breaking.** Give breaking news priority through type and a short accent rule.
 
@@ -665,7 +665,7 @@ Three fronts from the Library of Congress [Chronicling America collection](https
 - **Masthead.** Put an engraved treadle press in the left masthead box. The curved spokes, open platen, and foot treadle follow the [1903–04 Old Style Chandler & Price press](https://collections.museumsvictoria.com.au/items/404303) at Museums Victoria. The drawing is original; the museum photo is CC BY 4.0.
 - **Type.** Use bold Schola above dark running copy and keep the slightly worn type and press visible in text-only editions.
 - **Ornament.** Use the linked lozenges of *The Labor World* around the masthead boxes and selected notices. Use double rules across the issue strip and fine straight rules between reports. Concentrating the ornament on the boxed matter preserves the hierarchy of the original.
-- **Masthead boxes.** Fill the right box with the actual edition and cutoff and move them below the title on narrow paper.
+- **Masthead boxes.** Fill the right box with the actual edition and cutoff, and move them below the title on narrow paper.
 - **Breaking and briefs.** Set a condensed League Gothic breaking banner over a wider deck. Mix condensed and compact serif heads in paired briefs.
 - **Evidence and art.** On analysis pages, set the evidence alongside the prose as a compact returns table with dotted rules and missing turns labeled. Keep the harbour cut optional.
 
@@ -673,7 +673,7 @@ Three fronts from the Library of Congress [Chronicling America collection](https
 
 A salmon financial sheet where the nameplate ears hold the contents and the cutoff.
 
-This industrial financial sheet draws on the way trade papers put prices and market commentary on the same page. The [*Financial Times* history by Anita Hague and Richard Asquith](https://www.asiarchive.com/wp-content/uploads/2013/03/587.pdf#page=3) dates the change from white to pink paper to 1893. Use pale salmon as the stock color and print in dark ink.
+This industrial financial sheet draws on how trade papers put prices and market commentary on the same page. The [*Financial Times* history by Anita Hague and Richard Asquith](https://www.asiarchive.com/wp-content/uploads/2013/03/587.pdf#page=3) dates the change from white to pink paper to 1893. Use pale salmon as the stock color and print in dark ink.
 
 | Source | Credit | What to look at |
 | --- | --- | --- |
@@ -726,7 +726,7 @@ A painted Greek panel where a shallow procession leaves open space for the masth
 
 *The Agora Dispatch*, for Ancient Greece, follows the [painted wooden Pitsa panel](https://www.searchculture.gr/aggregator/edm/mnam/000150-460811?language=en).
 
-- **Painting.** A shallow procession in red, mineral blue, and dark ink leaves open space for the masthead.
+- **Painting.** Red, mineral blue, and dark ink follow a shallow procession across the panel.
 - **Material.** The [companion panel](https://commons.wikimedia.org/wiki/File:Pitsa_panel_NAMA_16466_1.jpg) guides the breaks in the mottled gesso that expose the dark timber.
 - **Labels.** Short Greek labels accompany the English section names.
 - **Category marks.** Original painted signs distinguish the 11 headline categories. A lyre marks culture, a handled jar marks trade, and a sailing galley marks international news. Untagged reports get a small palmette.

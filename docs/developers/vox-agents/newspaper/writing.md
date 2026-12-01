@@ -12,7 +12,7 @@ A placeholder prints its own unit. Write `on {{observedTurn}}` for the date of a
 
 Write the piece as a single `body` entry. The genre sets the length, and most pieces run two to four sentences. Use separate entries only for the lines of a ledger, or for a longer piece that moves to a new scene or speaker.
 
-Cover these jobs in order:
+A joke and a proverb each have their own two-part shape, described under [Tell a joke](#tell-a-joke) and [Quote a proverb](#quote-a-proverb). Every other piece covers these jobs in order:
 
 1. **Report the news.** Open with who did what to whom, in the active voice: “{{terms.civilization}} has founded {{city}}.” A crier can call the city by name first. A pamphlet can open with “At last!” An anecdote can open on its person and give the news in the next sentence.
 2. **Add one useful detail.** Give a fact from the record, or one small scene of people responding: clerks filing the repeal, a boy touching the new wall.
@@ -29,6 +29,10 @@ Give the headline a subject and an active verb, and name the actor: “{{city}} 
 | Tabloid | Prints in capitals what the street would shout or ask. | {{winner}} AT OUR DOORSTEP! or WHERE IS THE LIFE? |
 | Crier or pamphlet | Can open with the call. | Hear it! Our trade roads are open |
 | Notice | Names who it is for or what it concerns. | Notice to the residents of {{city}} |
+| Broadcast | Reads like the line an anchor opens with. | {{initiator}} and {{target}} sign peace treaty |
+| Feed | Reads like the first line of the account's post. | JUST IN: {{largest}} overtakes {{capital}} |
+| Joke | States the fact plainly and leaves the punchline to the body. | {{terms.civilization}} finishes last in world rankings |
+| Proverb | States the news and leaves the saying to the body. | {{initiator}} and {{target}} find peace |
 
 ## Use everyday words and simple grammar structures
 
@@ -52,6 +56,57 @@ Write in the variant's [voice, stance, and genre](editorial.md#variant-styles). 
 
 - Write from what the paper's civilization knows. A science report can say “First in learning” without accounting for countries its readers have never met. A military analysis can sound like the general staff, and a mayor can take credit for a new library.
 - Keep the event itself straight: who acted, who was affected, and what changed. You may invent a reaction or a small detail that brings the story to life: a crowd can wave flags when a country gains its freedom, or a resident can curse the government when things go wrong. Leave unknown details out when they would change what happened.
+
+## Sound like the medium
+
+The voice guidance describes a medium and gives one sample line. Treat the sample as one way the voice can sound. Picture who is speaking, how the words reach the audience, and what that speaker would notice, then write what they would say about this story. Change the devices from piece to piece, so that two pieces in the same voice do not open or close the same way.
+
+The two modern voices need the most care:
+
+| Voice | Who is speaking | Habits you can borrow | What breaks the voice |
+| --- | --- | --- | --- |
+| Broadcast | An anchor at the news desk, often with a correspondent at the scene. The audience hears it once. | A greeting, “our top story”, a handover to the correspondent, a line of live speech, “after the break”, “stay with us”. The place and time sit inside a full sentence. | A bare label such as “The war zone.” A phrase that carries no fact, such as “the situation is fluid”. A slogan or a call to action in a report: the stance shows in the facts the bulletin picks. |
+| Feed | A public account. The stance tells you which: a government office, a serious news outlet, or an influencer who backs or attacks the government. | An office is brisk and reassuring, and tells residents what to do. An outlet is terse: “JUST IN”, the fact, then what it changes. An influencer is loud and personal, talks to followers, and names who deserves the credit or the blame. | Pointing at screens the world does not have, such as “check your active tasks”. Business jargon such as “strategic edge”. An opener or closer that any post could carry, such as “Let's see how long it lasts.” |
+
+## Tell a joke
+
+A joke has two parts. Set it up with one fact from the news, stated plainly. Then let a person or an office react in character.
+
+Choose the turn that the story offers:
+
+| Turn | Example |
+| --- | --- |
+| An official excuse | {{terms.civilization}} has finished last in the world rankings. A spokesman for the {{terms.civic.government}} says the list was printed upside down. |
+| A reply that proves the point | We placed last out of {{count}} in the world's cultural standings. Our national poet has written a furious reply. Nobody has read it. |
+| A true statement in the wrong sense | {{originCiv}} asks what became of its caravan to {{destinationCity}}. Our soldiers report the goods arrived safely. They arrived here. |
+| A word taken literally | {{cityState}} has left {{replaced}} for {{civilization}}. Its envoy says the friendship with {{replaced}} was priceless. {{civilization}} named a price. |
+| The detail left out | We are now at war with {{count}} nations. The {{terms.civic.government}} says morale is high. It did not say whose. |
+| The world turned around | The treasury is nearly empty. Thieves broke in last night and left a donation. |
+
+In another voice, keep the turn and change the wording: a crier calls the setup to the square, and a feed influencer posts it to followers.
+
+## Quote a proverb
+
+A proverb has two parts. Say the news in one plain line, so the reader knows what the saying is about. Then give one saying that people in this world would repeat about it, and end there.
+
+Reach first for a proverb that real history has handed down. Readers recognize it, and it has already been worn smooth by use.
+
+| Quality | How to get it |
+| --- | --- |
+| It is a real saying. | Draw on folk proverbs, scripture, and the classics of any tradition, and keep the wording close to the known form. Coin a saying only when no real one fits, and build it on a contrast between two everyday things. |
+| It fits this news. | Match the proverb's subject to the story: plowshares for a peace, the piper for a city-state that changes patrons, a single step for a first trade route. |
+| It belongs in this world. | Leave out real-world names, places, and currencies, and choose a saying the era could know. Give it to speakers from the world, such as farmers, merchants, priests, or soldiers, and leave its real source unnamed. |
+| It is clear at first hearing. | If the reader has to solve the image, choose a plainer proverb. |
+
+Examples:
+
+> {{initiator}} and {{target}} have made peace. The priests have an old line for days like this: swords shall be beaten into plowshares.
+
+> {{terms.civilization}} is growing restless. As the market women say, a hungry man is an angry man.
+
+> {{cityState}} has left {{replaced}} for {{civilization}}. The old saying holds: he who pays the piper calls the tune.
+
+> Our first trade route has opened. A journey of a thousand miles, the merchants say, begins with a single step.
 
 ## Use relevant numbers in the game world
 
@@ -97,13 +152,35 @@ High unrest:
 
 > {{terms.civilization}} founded {{founded}}, but {{majorityFaith}} is now the main faith in most cities. In many towns, followers of {{founded}} struggle to keep their ancestral shrines. As discontent spreads, the old faith could soon lose its place in {{terms.civilizationAdjective}} public life.
 
-**Broadcast · National · Report.** Name the assembly and give a count its readers can use.
+**Broadcast · Hawkish · Report.** Open from the desk, and let the chosen fact carry the stance.
 
-> The {{league}} will hear {{count}} proposals at its next session. Back home, a teacher has asked her class to vote on the same proposals. “My pupils have to say why they voted that way,” she says, “and I'd like to hear our delegates do the same.”
+> Good evening. Our top story comes from {{holyCity}}, where {{civilization}} has founded a new faith called {{religion}}. Our correspondent says the first preachers left the city before the ceremony was over. They are heading our way, and we'll have reaction from the border towns after the break.
 
-**Feed · Neutral · Joke.** State the result plainly so the joke can land.
+**Broadcast · Neutral · Report.** Hand over to the correspondent for the detail.
 
-> We placed last out of {{count}} in the world's cultural standings. Everyone else has to look over their shoulder. Nobody can overtake us now!
+> The war with {{opponent}} has turned against us. We go live to our correspondent at the front. “The field hospitals here are full, and the supply columns are running late.” The {{terms.civic.government}} meets in the morning, and this station will carry it live.
+
+**Broadcast · Neutral · Report.** Break the news and stay on the air.
+
+> Breaking tonight: {{initiator}} and {{target}} have signed a peace treaty. The terms include {{count|concession|concessions}}: {{concessions}}. Crowds are gathering in both capitals as we speak. Stay with us.
+
+**Feed · Pro-government · Notice.** Post as a government office that has the matter in hand.
+
+> Troops from {{enemies}} have been sighted near {{city}}. The garrison is in position. Residents: stay indoors tonight and keep the roads clear for our soldiers.
+
+**Feed · Neutral · Report.** Post as a news outlet: the fact, then what it changes.
+
+> JUST IN: {{largest}} is now the largest city in {{terms.civilization}}, with {{largestPopulation}} people. {{capital}} drops to second place.
+
+**Feed · National · Report.** Post as an influencer who cheers for the country.
+
+> {{terms.civilization}} just mastered {{tech}}!! They said we would never catch up. Remember every name that doubted our scholars.
+
+**Feed · Populist · Report.** Post as an influencer who blames the government.
+
+> {{count}} wars now. {{count}}! The {{terms.civic.government}} calls it strategy. Ask the {{terms.civic.people}} on your street how many sons they have left to send.
+
+Joke and proverb examples are listed under [Tell a joke](#tell-a-joke) and [Quote a proverb](#quote-a-proverb).
 
 ### What the editor changes
 
@@ -125,4 +202,6 @@ Each row is a draft the editor corrected before settling it.
 - Is the body one paragraph, unless it is a ledger?
 - Did you use concrete names and pick civic terms where they fit?
 - Does the story get the event right and sound like it came from this civilization?
+- Can you tell who is speaking and through what medium, and does the piece avoid reusing the guidance's sample line?
+- If it is a joke or a proverb, does the news come first in plain words?
 - Does the ending follow from the news and fit the genre, and would it be out of place in any other story?
