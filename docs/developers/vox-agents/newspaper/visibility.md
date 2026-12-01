@@ -117,7 +117,6 @@ At a `coarse` or `rumor` terms level, the figures in the printed terms become co
 - The capital teaser reads the capture's current capital flag, because the recording has no original capital flag.
 - An event that names no civilization still needs recorded access from `event-visibility.lua`.
 - A revealed city owned by an unmet civilization keeps its name, and its owner is anonymous.
-- An active World Congress resolution that names an unmet civilization by its adjective is kept, for example "Siamese Sphere of Influence: Sokoto". The recording keeps only the short name, such as "Siam", and active resolutions record no proposer.
 
 ## To revisit
 
