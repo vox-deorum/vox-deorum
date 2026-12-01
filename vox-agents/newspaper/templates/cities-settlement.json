@@ -207,10 +207,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "One more thing to pack in {{city}}",
+        "headline": "EMPTY CHAIRS AT DINNER",
         "body": [
-          "The carts on the east lane of {{city}} stand loaded past the axles, and the count is down by {{lost}}. A woman at the last door is giving away the pots she cannot carry and keeping one lid. Her neighbor, who has taken the hens, asks only that she take the rooster with her."
-        ]
+          "The taverns in {{city}} are a little quieter tonight. A whole group of families has left to chase a dream in the wild. They left behind {{lost}} vacancies and a lot of heartbroken parents."
+        ],
+        "settled": true
       }
     ]
   }

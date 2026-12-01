@@ -18,10 +18,12 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "Why the attack on {{ally}} matters",
+        "headline": "{{aggressor}} Strikes at {{ally}}",
         "body": [
-          "The attack on {{ally}} is a message addressed to larger neighbors, and {{aggressor}} expects us to read it. A power that spends soldiers on a small state is testing how much the rest of us will pay to keep our promises. Our soldiers are not in this fight, but the next town that asks for our protection will want to know what our word is worth."
-        ]
+          "{{aggressor}} has launched a military operation against {{ally}} on {{observedTurn}}. This city-state serves as a critical strategic anchor for our regional interests, and its walls are the first line of defense against {{aggressor}}'s expansion. If {{terms.civic.leaderAddress}} permits this aggression to stand, we signal to every neighbor that our alliances are merely ink on paper."
+        ],
+        "subheadline": "A direct assault on {{terms.civilization}}'s interests",
+        "settled": true
       },
       {
         "id": "ally-city-state-attacked-notice",
@@ -142,10 +144,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "The flags came down at {{cityState}}",
+        "headline": "{{cityState}} TURNS HER BACK!",
         "body": [
-          "For as long as the caravans could remember, our banner had flown beside {{cityState}}'s own above the market gate. On the morning the watch changed, a boy on the wall lowered it without ceremony and ran {{rival}}'s colors up in its place. By noon the same guards were waving through the same carts, and only the colors overhead told another story."
-        ]
+          "A diplomat was spotted sneaking out of {{cityState}} with his luggage in a hurry. The word on the street is that {{rival}} has bought the city-state's loyalty. Another promise broken by the high lords."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-ally-defects-letter",
@@ -320,10 +323,11 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{cityState}} changes allies tonight",
+        "headline": "{{cityState}} shifts alliance to {{friend}}",
         "body": [
-          "Word reaches us tonight: {{cityState}} has switched its alliance to {{friend}}. Until today it was our ally. Its new friend is a friend of ours."
-        ]
+          "Good evening. We begin with a shift in diplomatic ties as {{cityState}} ends its alliance with {{terms.civilization}} to align itself with {{friend}}. The city-state is located {{distance}} from our borders. We go live to our correspondent in the region for more on how this affects local trade."
+        ],
+        "settled": true
       }
     ]
   },
@@ -381,10 +385,11 @@
         "stance": "traditional",
         "genre": "proverb",
         "when": "!began",
-        "headline": "A word at the fire",
+        "headline": "{{cityState}} and {{terms.civilization}} part ways",
         "body": [
-          "They say by the fire: a cold hearth teaches the guest the road. So it is with {{cityState}}."
-        ]
+          "They say {{cityState}} no longer calls us friends. The elders say a fair-weather friend is no friend at all."
+        ],
+        "settled": true
       }
     ]
   },

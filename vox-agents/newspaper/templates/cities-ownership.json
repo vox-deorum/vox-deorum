@@ -70,29 +70,41 @@
         "id": "city-capture-works",
         "when": "place && captor && works > 0",
         "links": [],
-        "headline": "{{captor}} takes {{city}}",
-        "body": ["{{captor}} took {{city}} on {{observedTurn}} and seized {{works|great work|great works}}. The city's keepers will have to draw up a new inventory."]
+        "headline": "Cultural works seized as {{place}} falls",
+        "body": [
+          "The city of {{place}} has fallen to {{captor}}. Forces have secured {{works|work|works}} of historical significance from the city's archives. Experts are now assessing the condition of the captured items."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-named",
         "when": "place && captor && !(works > 0) && (!event.get('city.id') || (gained && !formerOwner))",
         "links": [],
-        "headline": "{{captor}} takes {{city}}",
-        "body": ["{{captor}} took {{city}} on {{observedTurn}}. A clerk will have to find a new seal for the city's register."]
+        "headline": "{{captor}} takes control of {{place}}",
+        "body": [
+          "{{place}} has fallen to {{captor}}. The transition of power occurred on {{observedTurn}} after the local defense collapsed. Residents are now adjusting to the new administration."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-named-loss",
         "when": "place && !gained && !captor",
         "links": [],
-        "headline": "{{terms.civilization}} loses {{city}}",
-        "body": ["{{city}} fell on {{observedTurn}}. Families in town will have new authorities to reckon with."]
+        "headline": "{{place}} falls to enemy forces",
+        "body": [
+          "{{place}} has been lost to opposing forces. The {{terms.civic.government}} has not yet confirmed which power now holds the city. Local {{terms.civic.people}} are reportedly awaiting new orders."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-unnamed",
         "when": "!place",
         "links": [],
         "headline": "A city changes hands",
-        "body": ["A city changed hands on {{observedTurn}}. Couriers are carrying the news to the capital."]
+        "body": [
+          "A city changed hands on {{observedTurn}}. Couriers are carrying the news to the capital."
+        ],
+        "settled": true
       }
     ]
   },
