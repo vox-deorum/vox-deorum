@@ -13,37 +13,42 @@
         "headline": "{{terms.civilization}} becomes vassal of {{master}}",
         "body": [
           "{{terms.civilization}} has entered a vassalage agreement with {{master}}. Under the terms of the pact, {{terms.civic.government}} will acknowledge the authority of {{master}}. The agreement was signed this morning in the capital."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "becomes-vassal-obituary",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "The End of {{terms.civilization}}'s Independence",
+        "headline": "The Submission of {{terms.civilization}} to {{master}}",
         "body": [
-          "In this year, the sovereign freedom of {{terms.civilization}} ceased, for we have become vassals to {{master}}. Long did {{terms.leader}} rule with an independent hand. Now, the {{terms.civic.government}} bows to a foreign throne, and our pride is surrendered."
-        ]
+          "At {{turn}}, the ancient autonomy of our people ended. We are now bound in service to the {{player.civic.government}} of {{master}}. Once a proud power, {{terms.civilization}} now walks a path of servitude, trading its crown for a master's peace."
+        ],
+        "settled": true
       },
       {
         "id": "becomes-vassal-editorial",
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Chains for the {{terms.civic.people}}!",
+        "headline": "The Cowardice of {{terms.civic.leaderAddress}}!",
         "body": [
-          "We are now vassals to {{master}}! Has {{terms.civic.leaderAddress}} simply given up the keys to our kingdom? We demand a return to sovereignty or a leader who knows how to fight!"
-        ]
+          "Our independence is gone, surrendered to the will of {{master}}. Was the price of this peace our very freedom? The {{terms.civic.government}} has traded our dignity for a leash!"
+        ],
+        "settled": true
       },
       {
         "id": "becomes-vassal-analysis",
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{master}} assumes suzerainty over {{terms.civilization}}",
+        "headline": "Sovereignty surrendered to {{master}}",
         "body": [
-          "The {{terms.civic.government}} has officially entered a vassalage agreement under {{master}}, trading a portion of its sovereignty for security. While the {{terms.civic.leaderTitle}} maintains internal control, foreign policy is now largely dictated by {{master}}. This arrangement provides immediate protection, but it leaves the {{terms.civic.people}} wondering when, or if, independence will ever be reclaimed."
-        ]
+          "{{terms.civilization}} is now a vassal state of {{master}}, a move that effectively ends its status as a fully independent power. Proponents of the deal argue that the protection of {{master}}'s armies is worth the cost of autonomy. Critics, however, see this as a managed decline, turning the {{terms.civic.government}} into a mere administrative arm of a foreign power."
+        ],
+        "subheadline": "New vassalage treaty signed",
+        "settled": true
       }
     ]
   },
@@ -76,11 +81,12 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "letter",
-        "byline": "A Concerned Noble",
-        "headline": "On the Nature of Friendship",
+        "byline": "A Border-Town Resident",
+        "headline": "Regarding the Border Security",
         "body": [
-          "Madam, we are informed that our defensive agreement with {{ally}} has reached its natural conclusion. It is my sincere hope that {{terms.civic.leaderAddress}} will seek new ways to bind our peoples together, for a friendship based on trust is sturdier than one born of necessity."
-        ]
+          "Sir, we are informed that the formal alliance with {{ally}} has ceased to be in effect. As one who dwells upon the frontier, I ask that our {{terms.civic.leaderAddress}} continues to treat our neighbors with the utmost grace to avoid any needless misunderstanding."
+        ],
+        "settled": true
       }
     ]
   },
@@ -117,7 +123,8 @@
         "headline": "{{civilization}} Spits on Our Name!",
         "body": [
           "{{civilization}} has formally denounced {{terms.civilization}}! Do they think we tremble at their words? {{terms.civic.leaderAddress}}, answer this insult not with ink, but with the march of regiments! Show them that {{terms.civilizationAdjective}} strength is no myth!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "denounced-by-major-chronicle",
@@ -165,9 +172,9 @@
         "voice": "spoken",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "{{terms.civilization}} meets {{stranger}}",
+        "headline": "{{stranger}} arrives at {{city}}",
         "body": [
-          "They say a scout met a stranger from {{stranger}}. The two men stood for a long time, showing each other their blades. At last, they traded a piece of dried meat for a handful of salt."
+          "It is told that a man from {{stranger}} walked many days to reach {{city}}. He wore a cloak of a color our people have never seen. He sat by the fire and spoke a tongue that sounded like wind in the reeds."
         ]
       },
       {
@@ -177,8 +184,9 @@
         "genre": "report",
         "headline": "{{terms.civilization}} Establishes Contact with {{stranger}}",
         "body": [
-          "It is with great pleasure that we report the discovery of {{stranger}}, whose people have finally come into contact with {{terms.civilization}}. The encounter opens a door to diplomatic exchanges that could redefine the balance of power in the region."
-        ]
+          "It is with great pleasure that we report the discovery of {{stranger}}, whose people have finally come into contact with {{terms.civilization}}. The encounter opens a door to diplomatic exchanges that could redefine the balance of power in the region. Our {{terms.civic.government}} would do well to establish an embassy immediately to secure our interests."
+        ],
+        "settled": true
       },
       {
         "id": "first-contact-feed",
@@ -199,8 +207,9 @@
         "headline": "{{terms.civilization}} finds new horizons",
         "byline": "A Royal Cartographer",
         "body": [
-          "Sir, we are informed that agents of {{terms.civilization}} have established contact with {{stranger}}. Such a discovery renders our current charts obsolete and demands a rigorous survey of the distances between our capitals. I ask {{terms.civic.leaderAddress}} to fund a proper expedition, for we cannot claim the world until we have accurately mapped it."
-        ]
+          "Sir, we are informed that agents of {{terms.civilization}} have established contact with {{stranger}} near {{city}}. Such a discovery renders our current charts obsolete and demands a rigorous survey of the distances between our capitals. I ask {{terms.civic.leaderAddress}} to fund a proper expedition, for we cannot claim the world until we have accurately mapped it."
+        ],
+        "settled": true
       }
     ]
   },
@@ -237,7 +246,8 @@
         "headline": "{{first}} and {{second}} sign defensive pact",
         "body": [
           "We are informed that {{first}} and {{second}} have entered into a formal defensive pact. This agreement mandates that any attack upon one signatory shall be regarded as an affront to the other, thus ensuring a shared security between the two powers."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -260,10 +270,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "Defense treaty between {{first}} and {{second}} expires",
+        "headline": "{{first}} and {{second}} dissolve defense pact",
         "body": [
-          "Security ties between {{first}} and {{second}} have been severed following the expiration of their defensive pact. While neither side has declared open hostility, the absence of a mutual guarantee changes the calculus of power for every neighboring state. The question now is which of the two will be the first to seek a new alliance."
-        ]
+          "The mutual defense agreement between {{first}} and {{second}} has come to an end, leaving both nations to face regional threats alone. Analysts suggest that diverging strategic interests made the pact untenable. This separation creates a power vacuum that other regional actors may soon seek to exploit, increasing the likelihood of conflict in the borderlands."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-defensive-pact-ends-proverb",
@@ -311,17 +322,19 @@
         "headline": "Hope for the Textile Trade",
         "body": [
           "Madam, it is with great joy that we are informed of the new friendship with {{friend}}. I believe this bond will greatly benefit the drapers of our city, and I pray {{terms.civic.leaderAddress}} ensures the roads remain open for the mutual prosperity of both realms."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "friendship-begins-anecdote",
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "HANDSHAKES WITH {{friend}}!",
+        "headline": "WHO ARE {{friend}}?",
         "body": [
-          "The mayor bought a bottle of the expensive stuff to celebrate our friendship with {{friend}}. Most of us just hope it means lower taxes on imports. The cork popped at noon."
-        ]
+          "A few traders from {{friend}} were spotted at the gates this morning. They looked well-fed and curious about our streets. A new era begins with a polite nod and a handshake."
+        ],
+        "settled": true
       }
     ]
   },
@@ -336,7 +349,8 @@
         "headline": "Friendship with {{friend}} ends",
         "body": [
           "The formal friendship between {{terms.civilization}} and {{friend}} has come to an end. Diplomatic channels remain open, but the special bond is no longer in effect. Trade continues under standard terms."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "friendship-ends-obituary",
@@ -356,7 +370,8 @@
         "headline": "Friendship with {{friend}} collapses",
         "body": [
           "The friendship with {{friend}} has dissolved, leaving a void in {{terms.civilization}}'s diplomatic network. This rupture suggests that common goals have been replaced by competing ambitions. As the two nations drift apart, the {{terms.civic.people}} are left to wonder if this is a temporary disagreement or the prelude to a permanent rivalry."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "friendship-ends-dispatch",
@@ -370,7 +385,8 @@
         "headline": "Amity fails between {{terms.civilization}} and {{friend}}",
         "body": [
           "Our formal friendship with {{friend}} has collapsed. The news reached the capital this morning, sparking quiet concern among the {{terms.civic.people}} regarding future treaties. Our diplomats remain in place, though they describe the current atmosphere as frosty."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -385,20 +401,22 @@
     "variants": [
       {
         "id": "gains-vassal-report",
-        "headline": "{{vassal}} becomes vassal of {{terms.civilization}}",
+        "headline": "{{terms.civic.leaderTitle}} secures vassalage of {{vassal}}",
         "body": [
-          "{{terms.civilization}} has secured a vassalage agreement with {{vassal}}. This pact ensures that {{vassal}} will support our interests in foreign affairs. The agreement was finalized today."
-        ]
+          "{{vassal}} has sworn loyalty to the {{terms.civic.government}} of {{terms.civilization}}. This new bond provides a strategic advantage in the current geopolitical climate. Official celebrations are planned in the capital."
+        ],
+        "settled": true
       },
       {
         "id": "gains-vassal-chronicle",
         "voice": "chronicle",
         "stance": "national",
         "genre": "report",
-        "headline": "{{vassal}} becomes a vassal state",
+        "headline": "{{vassal}} enters into vassalage",
         "body": [
-          "In this year, a pact of submission was signed, bringing {{vassal}} under the authority of the {{terms.civic.government}}. The people of {{vassal}} have sworn to follow the guidance of {{terms.civic.leaderAddress}}. This expansion of the national domain marks a new era of dominance for {{terms.civilizationAdjective}} interests."
-        ]
+          "In this year, {{vassal}} pledged their loyalty to {{terms.civilization}}. By the decree of {{terms.civic.leaderTitle}} {{terms.leader}}, the government of {{vassal}} is now bound to the service of our realm. This union strengthens the borders of the empire and ensures a lasting peace between our peoples."
+        ],
+        "settled": true
       },
       {
         "id": "gains-vassal-analysis",
@@ -408,7 +426,8 @@
         "headline": "The Dawn of {{terms.civilizationAdjective}} Hegemony",
         "body": [
           "{{vassal}} now bows to {{terms.civilization}}, marking the beginning of a new era of {{terms.civilizationAdjective}} hegemony. The world watches with apprehension as we consolidate power. To solidify this victory, we must demonstrate that being a vassal of {{terms.civilization}} is the most profitable position a nation can hold."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "gains-vassal-editorial",
@@ -433,7 +452,8 @@
         "headline": "{{terms.civilization}} loses suzerainty over {{vassal}}",
         "body": [
           "The vassalage agreement with {{vassal}} has ended. Local governors in {{vassal}} have stopped reporting to our central administration. This creates a vacuum of influence in the neighboring territories."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "loses-vassal-analysis",
@@ -450,10 +470,11 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "obituary",
-        "headline": "The Bond of Vassalage Ends for {{vassal}}",
+        "headline": "The Protectorate of {{vassal}} Dissolves",
         "body": [
-          "We are informed that the long period of protectorate over {{vassal}} has concluded. At its height, this arrangement provided great stability and mutual benefit for {{terms.civilizationAdjective}} interests and the people of {{vassal}}. Now that the ties of fealty have been severed, {{vassal}} returns to the status of a fully sovereign state."
-        ]
+          "We are informed that the formal ties binding {{vassal}} to the service of {{terms.civilization}} have been dissolved. Once a cornerstone of {{player.leader}}'s regional influence, the vassalage ensured peace across the borders of both nations. Today, only the memory of that unity remains as {{vassal}} assumes the burdens of independence."
+        ],
+        "settled": true
       }
     ]
   },
@@ -476,11 +497,11 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "report",
-        "subheadline": "{{civilization}} rejects {{terms.civilization}}'s claims",
-        "headline": "Two Governments Make Enemies of Each Other",
+        "headline": "Diplomacy Dead: {{civilization}} and {{terms.civilization}} Trade Insults",
         "body": [
           "{{terms.civilization}} and {{civilization}} are now in a state of mutual hostility. After this exchange, anyone still asking our {{terms.civic.government}} to trust the word of {{civilization}} had better say what that trust has bought us."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "mutual-denunciation-proverb",
@@ -497,10 +518,11 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Blood on the Horizon!",
+        "headline": "The Road to War!",
         "body": [
-          "We have traded diplomacy for mutual denunciation with {{civilization}}. Why is the {{terms.civic.government}} leading us toward a slaughterhouse? Tell us now: is there a plan, or just a prayer?"
-        ]
+          "The masks are off! Both {{terms.civilization}} and {{civilization}} have cursed one another in the eyes of the world. Who benefits from this hatred? {{terms.civic.leaderAddress}}, do not lead our sons into a war of your own making!"
+        ],
+        "settled": true
       }
     ]
   },

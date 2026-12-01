@@ -226,11 +226,13 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "turnsToInfluential !== null",
-        "headline": "Cultural surge from {{rival}} detected",
+        "headline": "A shift in the cultural tide: {{rival}}",
         "body": [
-          "Observers report that the trend of {{rival}}'s influence has turned {{trend}}, with a current penetration of {{percentage}}. The {{terms.civic.government}} is monitoring this shift closely, as the transition from {{previousTrend}} indicates a new wave of foreign appeal. If the trend holds, the influence of {{rival}} will become a dominant force in {{turnsToInfluential}}."
+          "The influence of {{rival}} in {{terms.civilization}} has moved from {{previousTrend}} to {{trend}}, now reaching {{percentage}} of the population. This change reflects a growing fascination with {{rival}}'s customs and arts. Scholars project that this trajectory will lead to a significant cultural shift in {{turnsToInfluential}}, challenging the traditional values of the {{terms.civic.people}}."
         ],
-        "links": []
+        "links": [],
+        "subheadline": "Influence is now {{trend}}",
+        "settled": true
       },
       {
         "id": "cultural-influence-trend-turns-incoming-anecdote",
@@ -240,7 +242,8 @@
         "headline": "Foreign Goods in the Square",
         "body": [
           "They say the merchants are bringing more trinkets from {{rival}} every moon. Since the trend turned {{trend}}, the people crave these odd things. The village smith sighs, for no one asks for the sturdy tools of our fathers anymore."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-trend-turns-incoming-ledger",
@@ -256,7 +259,8 @@
           "Previous Trend: {{previousTrend}}",
           "The rate of penetration has shifted, altering our cultural projections."
         ],
-        "links": []
+        "links": [],
+        "settled": true
       }
     ]
   },
@@ -297,7 +301,8 @@
         "headline": "{{terms.civilizationAdjective}} Culture Ascendant in {{rival}}",
         "body": [
           "News has reached us that the people of {{rival}} are increasingly drawn to the splendors of {{terms.civilization}}, with our current influence marked as {{level}}. The trend has shifted from {{previousTrend}} to {{trend}}, signaling a most promising awakening of the local mind. We must now strive to build wonders that will render our cultural superiority absolute."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-trend-turns-outgoing-chronicle",
@@ -335,7 +340,8 @@
         "headline": "The {{wonder}} rises in {{city}}",
         "body": [
           "The {{wonder}} is now finished in the city of {{city}}. Its massive silhouette can now be seen from our own borders. Residents of {{terms.civilization}} are struck by the sheer scale of the achievement."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "enemy-wonder-nearby-analysis",
@@ -354,8 +360,9 @@
         "genre": "report",
         "headline": "The {{wonder}} Rises in {{city}}",
         "body": [
-          "We are informed that the {{wonder}} has been completed within the walls of {{city}}. One cannot help but mourn that these stones shall never sing for {{terms.civilizationAdjective}} ears."
-        ]
+          "Word has reached us that {{city.owner.leader}} has seen the {{wonder}} brought to fruition. This magnificent achievement now casts a long and elegant shadow over our borders, reminding all who behold it of the {{owner.civic.people}}'s ambition. We are left to wonder what greater masterpiece {{terms.civilization}} might construct to eclipse such a sight."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-wonder-nearby-anecdote",
@@ -364,8 +371,9 @@
         "genre": "anecdote",
         "headline": "The {{wonder}} rises in {{city}}",
         "body": [
-          "A trader says the {{wonder}} is finally complete. We are but a few days' walk from their gates. I hope the army stays to guard us instead of marching to admire the stone."
-        ]
+          "A trader says the {{wonder}} is finally complete. He saw the {{owner.civic.people}} dancing in the streets of {{city}}. We are but a few days' walk from their gates. I hope the army stays to guard us instead of marching to admire the stone."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-wonder-nearby-agent",
@@ -376,10 +384,11 @@
         "weight": {
           "base": 3
         },
-        "headline": "New Target Identified in {{city}}",
+        "headline": "{{owner}} Completes {{wonder}} in {{city}}",
         "body": [
-          "The {{wonder}} now dominates the skyline of {{city}}, visible even to our scouts on the perimeter. Our military analysts are already noting how the structure's placement affects the local terrain."
-        ]
+          "The {{wonder}} now dominates the skyline of {{city}}, visible even to our scouts on the perimeter. While {{owner.civic.government}} touts the project as a cultural achievement, its true purpose is a display of excessive wealth and power. {{terms.civilization}} must now decide if we will tolerate this monument to {{owner}}'s vanity on our doorstep."
+        ],
+        "settled": true
       }
     ]
   },
@@ -408,19 +417,21 @@
         "genre": "analysis",
         "headline": "{{civilization}} Claims the {{wonder}}",
         "body": [
-          "It is an impressive structure, certainly, but it marks a static achievement. {{terms.civilization}} can and will build a monument that dwarfs this effort. Let this be a signal to our architects to push the boundaries of the possible."
+          "{{civilization}} has completed the {{wonder}} in {{city}}, a feat of engineering that draws the world's eye. It is an impressive structure, certainly, but it marks a static achievement. {{terms.civilization}} can and will build a monument that dwarfs this effort. Let this be a signal to our architects to push the boundaries of the possible."
         ],
-        "links": []
+        "links": [],
+        "settled": true
       },
       {
         "id": "foreign-wonder-completed-anecdote",
         "voice": "spoken",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "The {{wonder}} rises in {{city}}",
+        "headline": "{{civilization}} finishes the {{wonder}}",
         "body": [
-          "It is told that the {{wonder}} is finally done. A child in {{city}} reached out to touch the cold marble and laughed when a guard shouted. The boy still has a piece of the dust on his sandals."
-        ]
+          "They say the {{wonder}} in {{city}} now touches the clouds. A traveler who walked three moons to see it says he stood in its shadow and felt small. He says the stones shine like the sun."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-wonder-completed-gazette",
@@ -430,7 +441,8 @@
         "headline": "The {{wonder}} rises in {{city}}",
         "body": [
           "Word reaches us that {{civilization}} has finally unveiled the {{wonder}} within the walls of {{city}}. This magnificent work stands as a testament to the ingenuity of the age and the vision of their leadership. We trust that the completion of such a marvel will inspire a spirit of cultural exchange between our two nations."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-wonder-completed-agent",
@@ -457,10 +469,12 @@
     "variants": [
       {
         "id": "great-person-born-report",
-        "headline": "A great figure emerges: {{person}}",
+        "headline": "{{civilization}} welcomes {{person}}",
         "body": [
-          "The news has spread quickly through {{civilization}}, with many hoping this individual will lead the nation to new heights. The arrival of such a distinguished person promises to accelerate the nation's work in the arts and sciences. Local citizens are already calling them a national treasure."
-        ]
+          "The {{terms.civilizationAdjective}} people are celebrating the birth of {{person}} in {{city}}. This rare talent is expected to bring significant advancements to the realm. {{terms.civic.leaderAddress}} has reportedly expressed great interest in the newcomer's potential."
+        ],
+        "subheadline": "A great mind arises in {{city}}",
+        "settled": true
       },
       {
         "id": "great-person-born-chronicle",
@@ -479,10 +493,11 @@
         "stance": "ambitious",
         "genre": "analysis",
         "when": "ours",
-        "headline": "A New Genius for {{terms.civilization}}",
+        "headline": "{{terms.civilizationAdjective}} Scholarship Ascendant",
         "body": [
-          "A new {{person}} has emerged within {{terms.civilization}}, bringing an intellect that will reshape our future. This birth is not merely a stroke of luck, but a testament to our societal growth. The question now is where to deploy this genius. To maximize the impact, {{terms.civic.leaderAddress}} must place them where they can spark a revolution in productivity."
-        ]
+          "The arrival of {{person}} marks a golden age for {{terms.civilizationAdjective}} scholarship. We now possess a mind capable of unlocking secrets that have baffled generations. But a great mind requires the right environment to flourish. The {{terms.civic.government}} must ensure this person is supported by every resource the state can provide."
+        ],
+        "settled": true
       },
       {
         "id": "great-person-born-pamphlet",
@@ -493,7 +508,8 @@
         "headline": "{{civilization}} Gains the Upper Hand!",
         "body": [
           "News arrives that {{person}} has emerged in {{civilization}}. This new talent will undoubtedly be used to bolster their military and economic might. Can we afford to let our rivals lead the way in innovation? {{terms.civic.leaderAddress}}, give us the means to compete!"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -516,10 +532,11 @@
         "voice": "press",
         "stance": "devout",
         "genre": "obituary",
-        "headline": "The Passing of {{person}}",
+        "headline": "A Great Light Extinguished in {{civilization}}",
         "body": [
-          "{{person}} was once a beacon of divine wisdom for {{civilization}}, steering the {{terms.civic.people}} toward a more pious age. Their life served as a living testament to the providence of the faith. Now that they have returned to the Creator, the duty of spiritual stewardship falls to the remaining clergy."
-        ]
+          "{{person}} stood as the architectural soul of {{civilization}}, blending earthly knowledge with heavenly devotion. From the first shrines to the final monuments, their vision guided the people. The {{terms.civic.government}} now mourns a loss that can only be filled by the grace of the divine."
+        ],
+        "settled": true
       },
       {
         "id": "great-person-died-killing",
@@ -527,10 +544,12 @@
         "stance": "hawkish",
         "genre": "report",
         "when": "killer !== null",
-        "headline": "{{killer}} Murders {{person}}",
+        "headline": "Strategic Loss: {{person}} Fallen",
         "body": [
-          "The assassination of {{person}} by forces from {{killer}} is an act of blatant aggression. {{civilization}} has lost a brilliant mind, but the world has seen the true nature of {{killer}}'s diplomacy. We demand a response that ensures such a crime is never repeated."
-        ]
+          "The death of {{person}} at the hands of {{killer}} leaves a void in the intellectual leadership of {{civilization}}. This was no accident of war, but a targeted strike to hinder the progress of our rivals. Only a show of superior force will deter {{killer}} from further such atrocities."
+        ],
+        "subheadline": "{{killer}} strikes a blow to {{civilization}}",
+        "settled": true
       },
       {
         "id": "great-person-died-anecdote",
@@ -538,10 +557,11 @@
         "stance": "traditional",
         "genre": "anecdote",
         "when": "ours",
-        "headline": "A Void in the Heart of {{terms.civilization}}",
+        "headline": "A Silent House in {{city}}",
         "body": [
-          "They say the ink is still wet on the table, but {{person}} is gone. The apprentice stands at the door, waiting for a teacher who will never return."
-        ]
+          "They say the ink is still wet on the table, but {{person}} is gone. It is told that {{killer}} took their life in a moment of blood. The apprentice stands at the door, waiting for a teacher who will never return."
+        ],
+        "settled": true
       },
       {
         "id": "great-person-died-editorial",
@@ -565,10 +585,11 @@
     "variants": [
       {
         "id": "great-person-expended-report",
-        "headline": "The work of {{person}} is complete",
+        "headline": "{{person}} leaves a lasting legacy in {{city}}",
         "body": [
-          "{{person}} has expended their talents for the benefit of {{civilization}}, and the state has officially recorded their achievements."
-        ]
+          "{{person}} has completed their great work in {{city}}. While their active time in the public eye has ended, the benefits of their contributions will be felt for generations. The {{terms.civilizationAdjective}} people now look to the results of this lifetime of effort."
+        ],
+        "settled": true
       },
       {
         "id": "great-person-expended-notice",
@@ -576,10 +597,11 @@
         "stance": "pro-government",
         "genre": "notice",
         "when": "ours",
-        "headline": "Notice of a Great Contribution to the State",
+        "headline": "A Great Contribution to the State",
         "body": [
           "The {{terms.civic.government}} acknowledges the invaluable service of {{person}}, who has now expended their genius for the public good. Through this sacrifice, {{terms.civilization}} gains a lasting advantage that shall benefit generations."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "great-person-expended-analysis",
@@ -588,8 +610,9 @@
         "genre": "analysis",
         "headline": "The Utility of {{person}}",
         "body": [
-          "{{civilization}} has seen the deployment of {{person}} to enhance its national infrastructure. The nation has traded a scholar for a system."
-        ]
+          "{{civilization}} has seen the deployment of {{person}} to enhance our national infrastructure. While some lament the retirement of such a mind, the data indicates that the immediate benefit to {{city}} outweighs the value of the person's retirement. "
+        ],
+        "settled": true
       },
       {
         "id": "great-person-expended-anecdote",
@@ -616,7 +639,8 @@
         "headline": "New masterpieces arrive in {{city}}",
         "body": [
           "{{terms.civilization}} has brought {{added|great work|great works}} to {{city}}. A small crowd gathered at the docks to catch a glimpse of the crates. The city now holds {{total|work|works}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "great-works-added-notice",
@@ -625,18 +649,20 @@
         "genre": "notice",
         "headline": "Notice to the patrons of {{city}}",
         "body": [
-          "We are pleased to announce the arrival of {{added|new treasure|new treasures}}, bringing the city's collection to a total of {{total|masterpiece|masterpieces}}; let every soul seek inspiration within these hallowed walls."
-        ]
+          "We are pleased to announce that {{added}} new treasures have graced our halls, bringing the city's collection to a total of {{total}} masterpieces; let every soul seek inspiration within these hallowed walls."
+        ],
+        "settled": true
       },
       {
         "id": "great-works-added-analysis",
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "The Concentration of Genius in {{city}}",
+        "headline": "The Weight of Culture",
         "body": [
-          "With the addition of {{added|new masterpiece|new masterpieces}}, {{city}} now houses {{total|great work|great works}}, cementing its status as the cultural heart of the nation. While this concentration of art brings immense prestige, it creates a stark divide between the enlightened center and the provincial outskirts. The {{terms.civic.government}} must decide if these treasures should remain in one vault or if the nation's spirit is better served by dispersing this brilliance across all provinces."
-        ]
+          "Does {{city}} have room for more? The latest arrival of {{added}} great works brings the city's total to {{total}}, pushing the boundaries of its galleries. While the {{terms.civic.people}} celebrate the growth of their city, this concentration of wealth and art in one location creates a target for envy and an island of privilege. True national unity requires that the cultural elevation of {{city}} eventually lifts the rest of the nation with it."
+        ],
+        "settled": true
       },
       {
         "id": "great-works-added-anecdote",
@@ -660,10 +686,11 @@
     "variants": [
       {
         "id": "great-works-lost-report",
-        "headline": "Cultural loss in {{city}}",
+        "headline": "{{city}}'s treasury shrinks",
         "body": [
-          "The collection in {{city}} has decreased by {{lost|great work|great works}}. This leaves the city with a total of {{total|work|works}}. {{terms.civic.people}} have expressed concern over the gaps in the gallery walls."
-        ]
+          "{{lost}} great works have been removed from {{city}}. The {{terms.civic.government}} has not yet issued a statement regarding the loss. The total count of masterpieces in the city now stands at {{total}}."
+        ],
+        "settled": true
       },
       {
         "id": "great-works-lost-obituary",
@@ -672,8 +699,9 @@
         "genre": "obituary",
         "headline": "The Diminishing of {{city}}'s Treasures",
         "body": [
-          "In this year, {{lost|great work|great works}} vanished from {{city}}, leaving {{total|work|works}} in the collection. For generations, the {{terms.civic.people}} found wisdom in these halls. The empty plinths mark the loss of part of our ancestors' legacy."
-        ]
+          "In this year, {{lost}} great works vanished from {{city}}, which once boasted {{total}}. For generations, the {{terms.civic.people}} found wisdom in these halls. Now, only empty plinths remain to mark the loss of our ancestors' legacy."
+        ],
+        "settled": true
       },
       {
         "id": "great-works-lost-editorial",
@@ -683,7 +711,8 @@
         "headline": "The Great Erasure!",
         "body": [
           "{{city}} has lost {{lost}} of its greatest treasures! How can the {{terms.civic.leaderTitle}} claim to protect us when they cannot even protect our history? We demand to know where these works have gone!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "great-works-lost-anecdote",
@@ -692,8 +721,9 @@
         "genre": "anecdote",
         "headline": "A gap in the gallery of {{city}}",
         "body": [
-          "They say the gallery in {{city}} has lost {{lost|work of art|works of art}}. A painter stood before the empty plinth and wept. He says the beauty is gone, and only {{total|piece|pieces}} remain. We are left with a hollow square and a heavy heart."
-        ]
+          "They say {{lost}} works of art have vanished from {{city}}. A painter stood before the empty plinth and wept. He says the beauty is gone, and only {{total}} pieces remain. We are left with a hollow square and a heavy heart."
+        ],
+        "settled": true
       }
     ]
   },
@@ -709,27 +739,30 @@
         "headline": "{{city}} completes the {{wonder}}",
         "body": [
           "{{terms.civilization}} has finished construction of the {{wonder}} in {{city}}. Workers removed the remaining scaffolding this morning to reveal the completed structure. The {{terms.civic.leaderTitle}} is expected to lead a tour of the site tomorrow."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "our-wonder-completed-notice",
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{city}} Completes the {{wonder}}",
+        "headline": "Completion of the {{wonder}}",
         "body": [
-          "Notice to the {{terms.civic.people}} of {{city}}! The {{wonder}} is finished. Its glory brings honor to the whole of {{terms.civilization}}. Come and behold the marvel!"
-        ]
+          "Notice to the {{terms.civic.people}}! {{city}} has finished the {{wonder}}. Let the world know the strength of {{terms.civilization}}. A triumph for us all!"
+        ],
+        "settled": true
       },
       {
         "id": "our-wonder-completed-analysis",
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "A Monument to {{terms.civilizationAdjective}} Pride",
+        "headline": "{{city}} Now a Global Beacon",
         "body": [
-          "{{city}} has been transformed by the completion of the {{wonder}}, making it the focal point of {{terms.civilizationAdjective}} pride. It is a victory of will and wealth. While other capitals look on in envy, we must use this momentum to fuel our next great project."
-        ]
+          "Under the guidance of the {{terms.civic.government}}, {{city}} has raised the {{wonder}}, a beacon of our civilization's reach. This is the physical manifestation of our superiority. To remain at the summit, {{terms.civic.leaderAddress}} should now turn our attention to expanding this influence into every corner of the globe."
+        ],
+        "settled": true
       },
       {
         "id": "our-wonder-completed-anecdote",
@@ -767,8 +800,9 @@
         "when": "!tied",
         "headline": "{{civilization}} attains global cultural primacy",
         "body": [
-          "We are pleased to report that {{civilization}} has ascended to the foremost position in global tourism, generating {{tourism}} tourism per turn. Its monuments and arts now cast a shadow that reaches every corner of the known world. It is a triumph that brings immense prestige to {{civilization}}."
-        ]
+          "We are pleased to report that {{civilization}} has ascended to the foremost position in global tourism, currently attracting {{tourism}} visitors per turn. Our monuments and arts now cast a shadow that reaches every corner of the known world, ensuring that the gaze of all nations is fixed upon our shores. It is a triumph that brings immense prestige to our {{terms.civic.people}}."
+        ],
+        "settled": true
       },
       {
         "id": "tourism-output-leader-changes-shared",
