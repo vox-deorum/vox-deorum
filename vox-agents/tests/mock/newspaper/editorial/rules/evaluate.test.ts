@@ -274,6 +274,21 @@ describe('newspaper trigger rules', () => {
       expect(Object.keys(result.repeatState)).toHaveLength(2);
     });
 
+    it('should evaluate group values once per group, before its rating, and print them', async () => {
+      const run = await prepare([
+        { id: 'sizes', subject: 'city', tier: 'filler', when: 'true', values: { size: 'city.population' },
+          group: { by: '"all"', values: { total: 'matches.reduce((sum, m) => sum + m.values.size, 0)', label: 'count + " towns"' } },
+          adjust: 'total', tags: [] },
+        { id: 'broken', subject: 'city', tier: 'filler', when: 'true',
+          group: { by: '"all"', values: { missing: 'unknownValue()' } }, tags: [] },
+      ]);
+      const result = await run(facts({ cities: [city(1, 1, 20, { Population: 4 }), city(2, 2, 20, { Population: 3 })] }));
+      expect(result.developments).toMatchObject([{
+        definitionId: 'sizes', importance: constants.tiers.filler + 7, values: { total: 7, label: '2 towns', count: 2 },
+      }]);
+      expect(result.audit[1].groups[0].outcome).toBe('error');
+    });
+
     it('should add usable points to the tier base while auditing hidden and failed adjustments', async () => {
       const rule: EditorialTriggerRule = {
         id: 'dispatch', subject: 'world', tier: 'turn > 10 ? notable : filler', when: 'true',

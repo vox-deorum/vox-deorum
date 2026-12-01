@@ -61,7 +61,7 @@ describe('stock unit reports', () => {
     expect(copy.some(text => text.includes('Explorer') && text.includes('Quebec City') && text.includes('turn 10'))).toBe(true);
   });
 
-  it('should group each side once and choose a Great Person as the example of a mixed group', async () => {
+  it('should group each side once and list a Great Person first in the roster of a mixed group', async () => {
     const reportById = await report([
       kill(1, 0, 2, 'Worker'), kill(2, 0, 1, 'Great Admiral'),
       kill(3, 1, 0), kill(4, 63, 0, 'Warrior'),
@@ -71,11 +71,30 @@ describe('stock unit reports', () => {
     expect(outgoing.values.count).toBe(2);
     expect(outgoing.values).not.toHaveProperty('opponent');
     expect(outgoing.importance).toBe(64);
+    expect(String(outgoing.values.roster).indexOf('Great Admiral')).toBe(0);
     expect(outgoing.variants.map(variant => substitute(variant.body.join(' '), outgoing.values)).join(' '))
-      .toContain('Great Admiral');
+      .toContain('Worker');
     const incoming = reportById['units-lost-in-combat'];
     expect(incoming.values.count).toBe(2);
-    expect(incoming.values['example.reportedUnit']).toBe('Warrior');
+    expect(incoming.values.roster).toContain('Warrior');
+  });
+
+  it('should list at most three unit types in the roster, tallying repeats and summarizing the rest', async () => {
+    const reportById = await report([
+      kill(1, 1, 0, 'Warrior'), kill(2, 1, 0, 'Warrior'), kill(3, 1, 0, 'Archer'), kill(4, 1, 0, 'Spearman'),
+      kill(5, 1, 0, 'Great General'), kill(6, 1, 0),
+    ]);
+    const candidate = reportById['units-lost-in-combat'];
+    expect(candidate.values.count).toBe(6);
+    const roster = String(candidate.values.roster);
+    expect(roster.indexOf('Great General')).toBe(0);
+    expect(roster).toContain('Warrior ×2');
+    expect(roster).toContain('2 others');
+    const named = ['Great General', 'Warrior', 'Archer', 'Spearman'].filter(name => roster.includes(name));
+    expect(named).toHaveLength(3);
+    const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values));
+    expect(copy.length).toBeGreaterThan(1);
+    expect(copy.every(text => text.includes(roster))).toBe(true);
   });
 
   it.each([[false, true], [0, 1]])('should report a live capture and omit a lethal capture (%s / %s)', async (live, lethal) => {
@@ -90,15 +109,14 @@ describe('stock unit reports', () => {
     expect(copy).toMatch(/captur/i);
   });
 
-  it('should print a count with a shared opponent even if no unit could be named', async () => {
+  it('should still print a roster with a shared opponent when no unit could be named', async () => {
     const reportById = await report([kill(1, 0, 1), kill(2, 0, 1)]);
     const candidate = reportById['enemy-units-lost-in-combat'];
     expect(candidate.values).toMatchObject({ count: 2, opponent: 'France' });
-    expect(candidate.values).not.toHaveProperty('example.reportedUnit');
+    expect(candidate.values.roster).toEqual(expect.any(String));
     expect(candidate.variants).toHaveLength(1);
     const copy = substitute(candidate.variants[0].body.join(' '), candidate.values);
-    expect(copy).toContain('France');
-    expect(copy).toContain('2');
+    for (const fact of ['France', '2', String(candidate.values.roster)]) expect(copy).toContain(fact);
   });
 
   it.each([

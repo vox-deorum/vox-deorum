@@ -150,7 +150,7 @@ function templateTriggers(template: DeskTemplate, catalogue: DeskCatalogue): Bri
   return deskTriggers(template, catalogue).map(({ id, subject, when, values, group }) => ({
     id, subject,
     when: conditions(when),
-    values: values && JSON.stringify(values),
+    values: (values || group?.values) && JSON.stringify({ ...values, ...group?.values }),
     group: group && (group.min === undefined ? group.by : group.by + ' (at least ' + group.min + ')'),
   }));
 }

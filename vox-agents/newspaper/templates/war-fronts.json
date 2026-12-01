@@ -430,63 +430,29 @@
         "when": "count === 1 && !capture"
       },
       {
-        "id": "enemy-units-lost-in-combat-opponent-great-person",
+        "id": "enemy-units-lost-in-combat-opponent",
         "headline": "{{count}} enemy units lost in action",
         "body": [
-          "Our forces destroyed or captured {{count}} units from {{opponent}} recently, including {{example.greatPerson}}."
+          "Our forces destroyed or captured {{count}} units from {{opponent}} recently: {{roster}}."
         ],
-        "when": "count > 1 && typeof opponent === 'string' && !!example.greatPerson"
+        "when": "count > 1 && typeof opponent === 'string'"
       },
       {
-        "id": "enemy-units-lost-in-combat-opponent-example",
+        "id": "enemy-units-lost-in-combat-mixed",
         "headline": "{{count}} enemy units lost in action",
-        "body": [
-          "Our forces destroyed or captured {{count}} units from {{opponent}} recently, including {{example.reportedUnit}}."
-        ],
-        "when": "count > 1 && typeof opponent === 'string' && !example.greatPerson && !!example.reportedUnit"
-      },
-      {
-        "id": "enemy-units-lost-in-combat-opponent-count",
-        "headline": "{{count}} enemy units lost in action",
-        "body": [
-          "Our forces destroyed or captured {{count}} units from {{opponent}} recently. The count has reached the war office."
-        ],
-        "when": "count > 1 && typeof opponent === 'string' && !example.reportedUnit"
-      },
-      {
-        "id": "enemy-units-lost-in-combat-great-person",
-        "headline": "{{count}} enemy units lost in action",
-        "body": [
-          "Our forces destroyed or captured {{count}} enemy units recently. Among them: {{example.greatPerson}}."
-        ],
-        "when": "count > 1 && typeof opponent !== 'string' && !!example.greatPerson"
-      },
-      {
-        "id": "enemy-units-lost-in-combat-example",
-        "headline": "{{count}} enemy units lost in action",
-        "body": [
-          "Our forces destroyed or captured {{count}} enemy units recently. The rolls list {{example.reportedUnit}} among them."
-        ],
-        "when": "count > 1 && typeof opponent !== 'string' && !example.greatPerson && !!example.reportedUnit"
-      },
-      {
-        "id": "enemy-units-lost-in-combat-count",
-        "headline": "{{count}} enemy units lost in action",
-        "body": [
-          "Our forces destroyed or captured {{count}} enemy units recently. The count has reached the war office."
-        ],
-        "when": "count > 1 && typeof opponent !== 'string' && !example.reportedUnit"
+        "body": ["Our forces destroyed or captured {{count}} enemy units recently: {{roster}}."],
+        "when": "count > 1 && typeof opponent !== 'string'"
       },
       {
         "id": "enemy-units-lost-in-combat-report",
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit",
         "headline": "{{opponent}} loses {{count}} units in the field",
         "body": [
-          "The latest fighting cost {{opponent}} {{count}} units, including {{example.reportedUnit}}. Our soldiers have stacked the captured colors beside the gate, and the pile reaches a man's shoulder. {{opponent}} will need a season to replace what was lost."
-        ]
+          "The latest fighting cost {{opponent}} {{count}} units: {{roster}}. Our soldiers have stacked the captured colors beside the gate, and the pile reaches a man's shoulder. {{opponent}} will need a season to replace what was lost."
+        ],
+        "when": "count >= 3 && typeof opponent === 'string'"
       },
       {
         "id": "enemy-units-lost-in-combat-ledger",
@@ -497,9 +463,9 @@
         "body": [
           "Enemy losses recently: {{count}}",
           "Opposing power: {{opponent}}",
-          "Among the losses: {{example.reportedUnit}}"
+          "Units lost: {{roster}}"
         ],
-        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit"
+        "when": "count >= 3 && typeof opponent === 'string'"
       },
       {
         "id": "enemy-units-lost-in-combat-broadcast",
@@ -508,20 +474,20 @@
         "genre": "report",
         "headline": "{{count|enemy unit|enemy units}} destroyed in the fighting",
         "body": [
-          "From the front tonight: our forces have destroyed or captured {{count}} units from {{opponent}}. The latest list includes {{example.reportedUnit}}. A season of recruiting will not easily make up the losses."
+          "From the front tonight, our forces have destroyed or captured {{count}} units from {{opponent}}: {{roster}}. A season of recruiting will not easily make up the losses."
         ],
-        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit"
+        "when": "count >= 3 && typeof opponent === 'string'"
       },
       {
         "id": "enemy-units-lost-in-combat-crier",
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "when": "count >= 5 && typeof opponent === 'string' && !!example.reportedUnit",
         "headline": "{{opponent}} suffers {{count}} losses!",
         "body": [
-          "Hear it, {{terms.civic.people}}! We have taken {{count}} of the enemy out of the fight! The rolls of {{opponent}} are missing {{example.reportedUnit}}. Victory to our soldiers!"
-        ]
+          "Hear it, {{terms.civic.people}}! We have taken {{count}} of the enemy out of the fight! {{opponent}} has lost {{roster}}. Victory to our soldiers!"
+        ],
+        "when": "count >= 5 && typeof opponent === 'string'"
       }
     ],
     "names": ["opponent"]
@@ -1024,69 +990,31 @@
       {
         "id": "units-lost-in-combat-loss",
         "headline": "Our forces lose one unit",
-        "body": [
-          "We lost a unit{{opponentPhrase}} on {{observedTurn}}.{{unitPhrase}}"
-        ],
+        "body": ["We lost a unit{{opponentPhrase}} on {{observedTurn}}.{{unitPhrase}}"],
         "when": "count === 1 && !capture"
       },
       {
-        "id": "units-lost-in-combat-opponent-great-person",
+        "id": "units-lost-in-combat-opponent",
         "headline": "{{count}} of our units lost in action",
-        "body": [
-          "The fighting with {{opponent}} cost us {{count}} units recently. Among them: {{example.greatPerson}}."
-        ],
-        "when": "count > 1 && typeof opponent === 'string' && !!example.greatPerson"
+        "body": ["The fighting with {{opponent}} cost us {{count}} units recently: {{roster}}."],
+        "when": "count > 1 && typeof opponent === 'string'"
       },
       {
-        "id": "units-lost-in-combat-opponent-example",
+        "id": "units-lost-in-combat-mixed",
         "headline": "{{count}} of our units lost in action",
-        "body": [
-          "The fighting with {{opponent}} cost us {{count}} units recently. The rolls list {{example.reportedUnit}} among them."
-        ],
-        "when": "count > 1 && typeof opponent === 'string' && !example.greatPerson && !!example.reportedUnit"
-      },
-      {
-        "id": "units-lost-in-combat-opponent-count",
-        "headline": "{{count}} of our units lost in action",
-        "body": [
-          "The fighting with {{opponent}} cost us {{count}} units recently. The clerks are still putting names to the tally."
-        ],
-        "when": "count > 1 && typeof opponent === 'string' && !example.reportedUnit"
-      },
-      {
-        "id": "units-lost-in-combat-great-person",
-        "headline": "{{count}} of our units lost in action",
-        "body": [
-          "The fighting cost us {{count}} units recently. Among them: {{example.greatPerson}}."
-        ],
-        "when": "count > 1 && typeof opponent !== 'string' && !!example.greatPerson"
-      },
-      {
-        "id": "units-lost-in-combat-example",
-        "headline": "{{count}} of our units lost in action",
-        "body": [
-          "The fighting cost us {{count}} units recently. The rolls list {{example.reportedUnit}} among them."
-        ],
-        "when": "count > 1 && typeof opponent !== 'string' && !example.greatPerson && !!example.reportedUnit"
-      },
-      {
-        "id": "units-lost-in-combat-count",
-        "headline": "{{count}} of our units lost in action",
-        "body": [
-          "The fighting cost us {{count}} units recently. The clerks are still putting names to the tally."
-        ],
-        "when": "count > 1 && typeof opponent !== 'string' && !example.reportedUnit"
+        "body": ["The fighting cost us {{count}} units recently: {{roster}}."],
+        "when": "count > 1 && typeof opponent !== 'string'"
       },
       {
         "id": "units-lost-in-combat-report",
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit",
         "headline": "{{count}} of our units lost in action",
         "body": [
-          "The latest fighting with {{opponent}} cost us {{count}} units. The news reached the war office in a single dispatch, and the clerk who copied it left the room without speaking. One of the losses was {{example.reportedUnit}}. The full list of names will take longer to prepare than the count did."
-        ]
+          "The latest fighting with {{opponent}} cost us {{count}} units. The news reached the war office in a single dispatch, and the clerk who copied it left the room without speaking. The dispatch lists {{roster}}."
+        ],
+        "when": "count >= 3 && typeof opponent === 'string'"
       },
       {
         "id": "units-lost-in-combat-ledger",
@@ -1098,10 +1026,10 @@
         "body": [
           "Losses recently: {{count}}",
           "Opposing power: {{opponent}}",
-          "Among the losses: {{example.reportedUnit}}",
+          "Units lost: {{roster}}",
           "The rolls count more blood than the {{terms.civic.government}} promised we would shed."
         ],
-        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit"
+        "when": "count >= 3 && typeof opponent === 'string'"
       },
       {
         "id": "units-lost-in-combat-anecdote",
@@ -1110,9 +1038,9 @@
         "genre": "anecdote",
         "headline": "TOO MANY EMPTY CHAIRS!",
         "body": [
-          "The local pub is quiet tonight. The talk is of {{count}} losses, and one name on the roll is {{example.reportedUnit}}. The barkeep is pouring drinks for ghosts."
+          "The local pub is quiet tonight. The talk is of {{count}} losses: {{roster}}. The barkeep is pouring drinks for ghosts."
         ],
-        "when": "count >= 3 && !!example.reportedUnit"
+        "when": "count >= 3"
       },
       {
         "id": "units-lost-in-combat-spoken",
@@ -1121,9 +1049,9 @@
         "genre": "report",
         "headline": "{{count}} losses against {{opponent}}",
         "body": [
-          "Word comes that we lost {{count}} units fighting {{opponent}}. They say {{example.reportedUnit}} was among the losses. The names travel more slowly than the news."
+          "Word comes that we lost {{count}} units fighting {{opponent}}. They speak of {{roster}}. The names travel more slowly than the news."
         ],
-        "when": "count >= 3 && typeof opponent === 'string' && !!example.reportedUnit"
+        "when": "count >= 3 && typeof opponent === 'string'"
       }
     ],
     "names": ["opponent"]
@@ -1190,36 +1118,18 @@
     "names": ["captor", "formerOwner"],
     "variants": [
       {
-        "id": "foreign-unit-captured-full",
-        "headline": "A unit changes hands",
-        "body": [
-          "{{captor}} captured a unit from {{formerOwner}} on {{observedTurn}}. The report identifies the unit as {{unit}}."
-        ],
-        "when": "!!captor && !!formerOwner && !!unit"
-      },
-      {
         "id": "foreign-unit-captured-parties",
-        "headline": "A unit changes hands",
+        "headline": "{{captor}} captures a unit from {{formerOwner}}",
         "body": [
-          "{{captor}} captured a unit from {{formerOwner}} on {{observedTurn}}."
+          "{{captor}} captured a unit from {{formerOwner}} on {{observedTurn}}.{{unitPhrase}}"
         ],
-        "when": "!!captor && !!formerOwner && !unit"
-      },
-      {
-        "id": "foreign-unit-captured-type",
-        "headline": "A unit changes hands",
-        "body": [
-          "A unit changed hands on {{observedTurn}}. The report identifies the unit as {{unit}}."
-        ],
-        "when": "(!captor || !formerOwner) && !!unit"
+        "when": "!!captor && !!formerOwner"
       },
       {
         "id": "foreign-unit-captured-brief",
-        "headline": "A unit changes hands",
-        "body": [
-          "A unit changed hands on {{observedTurn}}."
-        ],
-        "when": "(!captor || !formerOwner) && !unit"
+        "headline": "A unit is captured",
+        "body": ["A unit was captured on {{observedTurn}}.{{unitPhrase}}"],
+        "when": "!captor || !formerOwner"
       }
     ]
   }

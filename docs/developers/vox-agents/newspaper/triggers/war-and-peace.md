@@ -26,7 +26,7 @@ The paper combines capture reports involving the receiver when the events can be
 
 ## Unit reports
 
-One witnessed combat loss can make the paper. Each issue can report our losses and the losses we inflicted, with more weight for larger totals. The copy names a lone unit or gives an example from a mixed group. When a live capture is immediately followed by its matching kill record, the paper counts one capture. Other sequences can contribute both records, so treat the totals as approximate. The home desk likewise gives larger rounds of completed unit production more weight. Gold and faith purchases are separate from production.
+One witnessed combat loss can make the paper. Each issue can report our losses and the losses we inflicted, with more weight for larger totals. The copy names a lone unit. A larger group prints a roster of up to three unit types, with Great People first, repeats tallied and the rest summarized, for example "Great General, Warrior ×2, Archer and 2 others". A unit with no recorded type appears as "unidentified unit". Captures of one foreign civilization's unit by another print the captor, the former owner and the unit type when known. When a live capture is immediately followed by its matching kill record, the paper counts one capture. Other sequences can contribute both records, so treat the totals as approximate. The home desk likewise gives larger rounds of completed unit production more weight. Gold and faith purchases are separate from production.
 
 ## Pair facts in rules
 

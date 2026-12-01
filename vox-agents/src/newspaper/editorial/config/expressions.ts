@@ -24,6 +24,7 @@ export interface TriggerExpressionSlots {
   readonly urgent?: number;
   readonly access?: number;
   readonly groupBy?: number;
+  readonly groupValues: ReadonlyMap<string, number>;
 }
 
 /** A printable term and the recorded rows its expression read. */
@@ -118,6 +119,8 @@ function triggerSlots(rules: readonly TriggerExpressionFields[], expressions: Ed
       urgent: rule.urgent === undefined ? undefined : add('urgent', rule.urgent),
       access: rule.access === undefined ? undefined : add('access', rule.access),
       groupBy: rule.group && add('group.by', rule.group.by),
+      groupValues: new Map(Object.entries(rule.group?.values ?? {}).map(([name, source]) =>
+        [name, add(`group.values.${name}`, source)])),
     });
   }
   return slots;

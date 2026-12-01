@@ -138,6 +138,9 @@ export async function evaluateTriggerRules({
       slot: slots.values.get(name), field: `values.${name}`, bind: name, source,
     }));
     const rate = ratingSteps(rule, slots);
+    const groupValues = Object.entries(rule.group?.values ?? {}).map(([name, source]) => ({
+      slot: slots.groupValues.get(name), field: `group.values.${name}`, bind: name, source,
+    }));
     const tail = rule.group ? [{ slot: slots.groupBy, field: 'group.by', source: rule.group.by }] : rate;
     const steps: NamedStep[] = [...guards, ...values, ...tail];
     const adjustments = adjustmentSlots(steps);
@@ -154,14 +157,14 @@ export async function evaluateTriggerRules({
     };
     return {
       rule, subjects, conflictBySubject, policy, limit, keys, allowed, chanceFailed,
-      guards, values, rate, steps, batch, literalTier: slots.literalTier,
+      guards, values, groupValues, rate, steps, batch, literalTier: slots.literalTier,
     };
   });
   const checks = await compiled.runner.evaluate({ constants: scaled, facts, groups: plans.map(plan => plan.batch) }, budget);
   const pending: { batch: Group; complete(results: ExpressionResult[]): void }[] = [];
   const outcomes = plans.map((plan, planIndex) => {
     const { rule, subjects, conflictBySubject, policy, limit, keys, allowed, chanceFailed,
-      guards, values, rate, steps, literalTier } = plan;
+      guards, values, groupValues, rate, steps, literalTier } = plan;
     const developments: RuleDevelopment[] = [];
     const audit: TriggerRuleAudit = {
       rule: rule.id, windowFromTurn: limit, subjectCount: subjects.length, subjects: [], groups: [],
@@ -288,22 +291,29 @@ export async function evaluateTriggerRules({
         entries.every(({ values }) => Object.hasOwn(values, name) && values[name] === value)
       ));
       const placeholders = { ...shared, matches: entries, count: matches.length, key };
+      // Group values run first so the rating can read them.
+      const groupSteps: NamedStep[] = [...groupValues, ...rate];
       /** Combine both evaluation phases' evidence before emitting the group. */
       const complete = (results: ExpressionResult[]) => {
-        record.expressions = auditSteps(rate, results);
+        record.expressions = auditSteps(groupSteps, results);
         record.sources = uniqueSources([...record.sources, ...expressionSources(record.expressions)]);
-        const error = results.find((result, offset) => 'error' in result && !rate[offset].adjustment && !rate[offset].optional);
+        const error = results.find((result, offset) =>
+          'error' in result && !groupSteps[offset].adjustment && !groupSteps[offset].optional);
         if (error && 'error' in error) {
           record.outcome = error.error.hidden ? 'hidden' : 'error';
           return;
         }
-        emit(subject, entries.map(entry => entry.subject), placeholders, record.sources, results, record);
+        const summary = matchValues(results.slice(0, groupValues.length), groupValues);
+        emit(subject, entries.map(entry => entry.subject), { ...placeholders, ...summary }, record.sources,
+          results.slice(groupValues.length), record);
       };
-      const adjustments = adjustmentSlots(rate);
-      if (rate.length) pending.push({
+      if (groupSteps.length) pending.push({
         batch: {
-          windowFromTurn: limit, expressions: indices(rate), subjects: [placeholders],
-          ordered: { guardCount: 0, numeric: adjustments, optional: optionalSlots(rate) },
+          windowFromTurn: limit, expressions: indices(groupSteps), subjects: [placeholders],
+          ordered: {
+            guardCount: 0, numeric: adjustmentSlots(groupSteps), optional: optionalSlots(groupSteps),
+            bind: Object.fromEntries(groupValues.map((step, index) => [index, step.bind])),
+          },
         },
         complete,
       });

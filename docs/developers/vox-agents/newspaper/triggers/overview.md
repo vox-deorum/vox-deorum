@@ -43,7 +43,7 @@ The stock `settler-departure` rule checks our cities for a population drop after
 
 Each file under `triggers/` holds a list of rules. To share values between rules in one file, wrap the list in a `rules` field and name the shared expressions under `valueGroups`.
 
-- **Shared group:** `agreements.json` defines the `deal` group once, and each deal rule selects it with `useValues`.
+- **Shared group:** `agreements.json` defines the `deal` group once, and each deal rule selects it with `useValues`. A grouped rule can also set `group.useValues` to fill its [group values](#grouping), as the combat rules in `war-fronts.json` do for their unit roster.
 - **Overlays:** the loader expands the group before applying overlays, so an overlay can replace individual values by rule ID.
 - **Saved replays and the Writing Desk:** both use the expanded values.
 
@@ -61,7 +61,7 @@ Each file under `triggers/` holds a list of rules. To share values between rules
 | `adjust` | No | One expression or a list of expressions that add or subtract points from the tier base. |
 | `urgent` | No | Expression that can qualify the development for the breaking front. |
 | `access` | No | Expression that returns `exact`, `coarse` or `rumor`, the [level the story is told at](../editorial.md#access-levels-in-print). Event and city stories default to their subject's level and other stories to `exact`. An unreadable result keeps the default. |
-| `group` | No | [Combines](#grouping) matches by key. |
+| `group` | No | [Combines](#grouping) matches by key and can compute group values. |
 | `repeat` | No | [Controls](#repeats) when a city, player, pair, or world rule can fire again. Events and incidents ignore it. |
 | `chance` | No | [Probability](#chance) from 0 to 1 that a qualifying subject or group produces a development. |
 | `tags` | No | Labels used in editorial selection, pages and feedback. |
@@ -104,7 +104,7 @@ Every expression can read the check's [globals](facts.md#globals). Its other ava
 | --- | --- |
 | Trigger `when` | The subject, such as `city` or `pair` |
 | Trigger `values`, `group.by`, and ungrouped `tier`, `adjust`, `urgent`, and `access` | The subject and any earlier values |
-| Grouped `tier`, `adjust`, `urgent`, and `access` | The [group bindings](#grouping) |
+| `group.values`, then grouped `tier`, `adjust`, `urgent`, and `access` | The [group bindings](#grouping) and any earlier group values |
 | Template and variant conditions and weight adjustments | The subject's visible facts, unambiguous value names, `values`, `triggerValues`, `subject`, `period`, plus `group`, `key` and `count` for a single group |
 | Template `merge.match` | `lead` and `member`: the combining template's facts and a selected story's facts, with `member.templateIds` identifying its templates |
 | Merge values and variants | The combining template's bindings, plus `merge.members` and `merge.count`; variants also get the computed `merge.values` |
@@ -198,8 +198,9 @@ To write a pattern rule, match each subject first, then group by what the matche
 - Stock `neighbors-convert` groups foreign cities by their new majority religion and requires at least three matches.
 - Set `group.by` to the common key and `group.min` to the minimum size (default 2).
 - Score the group with `count`, `key`, or `matches`, for example by adding more points as the group grows. Each match supplies its subject key and evaluated values.
+- Name expressions under `group.values` to describe the whole group. They run once per group, in order, before scoring, and read the same bindings. A failed group value drops the group, like a failed member value. For example, the stock combat rules build `roster` from `matches` so the copy can list the lost units.
 
-A template can print `{{count}}` and a non-null `{{key}}` for a single group. When combining groups from multiple rules, use the rule ID, as in `{{triggerValues.conversions.count}}`. See [placeholders](../editorial.md#placeholders-and-facts).
+A template can print `{{count}}`, a non-null `{{key}}`, and any group value for a single group. A member value prints only when every member shares it. When combining groups from multiple rules, use the rule ID, as in `{{triggerValues.conversions.count}}`. See [placeholders](../editorial.md#placeholders-and-facts).
 
 ## Where to work
 

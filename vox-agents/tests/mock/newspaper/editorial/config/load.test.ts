@@ -282,6 +282,17 @@ describe('editorial catalogue files', () => {
     expect(await parseEditorialConfig(JSON.parse(JSON.stringify(loaded)))).toEqual(loaded);
   });
 
+  it('should expand a shared value group into group values', async () => {
+    await writeDocument('triggers/shared.json', {
+      valueGroups: { summary: { total: 'count * 2' } },
+      rules: [{ id: 'grouped-test', subject: 'world', tier: 'routine', when: 'true',
+        group: { by: '"all"', useValues: 'summary', values: { label: 'total + " items"' } } }],
+    });
+    const loaded = await loadEditorialConfig(directory);
+    expect(loaded.triggers.find(rule => rule.id === 'grouped-test')!.group)
+      .toEqual({ by: '"all"', values: { total: 'count * 2', label: 'total + " items"' } });
+  });
+
   it('should reject a trigger that names a value group missing from its file', async () => {
     await writeDocument('triggers/shared.json', { valueGroups: {}, rules: [{ id: 'shared-test', useValues: 'missing' }] });
     await expect(loadEditorialConfig(directory)).rejects.toThrow(/missing.*shared\.json.*shared-test/);

@@ -78,7 +78,12 @@ export const editorialTriggerRuleSchema = z.strictObject({
   urgent: expressionSchema.optional(),
   /** Access level the story is told at; event and city stories default to their subject's, others to exact. */
   access: expressionSchema.optional(),
-  group: z.strictObject({ by: expressionSchema, min: z.number().int().positive().optional() }).optional(),
+  group: z.strictObject({
+    by: expressionSchema,
+    min: z.number().int().positive().optional(),
+    /** Expressions evaluated once per group, after its members, with `matches`, `count` and `key`. */
+    values: z.record(editorialValueNameSchema, expressionSchema).optional(),
+  }).optional(),
   chance: z.number().min(0).max(1).optional(),
   repeat: spanSchema.optional(),
   tags: z.array(z.string().min(1)).default([]),
@@ -277,6 +282,14 @@ export const editorialConfigSchema = z
             code: 'custom',
             path: ['triggers', index, 'values', name],
             message: `Value "${name}" collides with a named constant.`,
+          });
+      for (const name of Object.keys(rule.group?.values ?? {}))
+        if (Object.hasOwn(rule.values ?? {}, name) || name === 'count' ||
+          editorialConstantGroups.some((group) => Object.hasOwn(config.constants[group], name)))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['triggers', index, 'group', 'values', name],
+            message: `Group value "${name}" collides with a member value, count, or a named constant.`,
           });
     });
     const pageIds = new Set(config.pages.map((entry) => entry.id));

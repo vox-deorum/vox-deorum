@@ -50,10 +50,10 @@ function groupSource(trigger: DeskTriggerDefinition): string {
   return typeof by === 'string' ? by : `triggerValues.${trigger.id}.key`;
 }
 
-/** Include the default date for event and incident subjects alongside authored values. */
+/** Include the default date for event and incident subjects alongside authored and group values. */
 function triggerValues(trigger: DeskTriggerDefinition) {
   const dated = trigger.subject === 'event' || trigger.subject === 'incident';
-  return { ...(dated ? { observedTurn: `${trigger.subject}.turn` } : {}), ...trigger.values };
+  return { ...(dated ? { observedTurn: `${trigger.subject}.turn` } : {}), ...trigger.values, ...trigger.group?.values };
 }
 
 /** Count repeated scalar value names across triggers. */
@@ -81,7 +81,9 @@ function triggerVariables(triggers: readonly DeskTriggerDefinition[], repeated: 
         name: repeated.has(name) ? qualified : name,
         aliases: [repeated.has(name) ? name : qualified],
         source: typeof value === 'string' ? value : `${trigger.id}.values.${name}`,
-        mayBeEmpty: trigger.group !== undefined || expressionMayBeEmpty(value),
+        // Member values print only when every member agrees; group values always describe the whole group.
+        mayBeEmpty: (trigger.group !== undefined && !Object.hasOwn(trigger.group.values ?? {}, name)) ||
+          expressionMayBeEmpty(value),
         keep: false,
       });
     }
