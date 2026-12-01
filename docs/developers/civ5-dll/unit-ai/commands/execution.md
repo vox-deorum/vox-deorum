@@ -1,8 +1,8 @@
 # Unit AI: Command Readiness and Execution
 
-The [command loop](overview.md) checks the highest-priority offer before it can issue orders. A **readiness check** confirms recruitment, damage or reach without moving units; a passing offer executes one **command**. This page follows fights, Reinforce, Withdraw and Army March through those steps, then explains search preferences and how recruits are recorded.
+The [command loop](overview.md) checks the highest-priority offer before it can issue orders. This developer guide follows the offer through two stages: a **readiness check**, which confirms recruits, damage or reach without moving units, and its **command**, which issues the orders. HP means hit points.
 
-The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2/CvTacticalOperationalLoop.cpp`. Fights use `CheckFight` and `ExecuteFight`. Reinforce and Withdraw check readiness separately and share `ExecuteMarch`. Army March uses `CheckArmyMarch` and `ExecuteMarch` with the Gather search. See [recruitment](recruitment.md), [value](value.md) and [Army March](march.md) for selection, scoring and formation rules. HP means hit points.
+The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2/CvTacticalOperationalLoop.cpp`. See [recruitment](recruitment.md), [value](value.md) and [Army March](march.md) for selection, scoring and formation rules.
 
 ```mermaid
 flowchart TD
@@ -20,22 +20,52 @@ flowchart TD
     G -->|No contact| N["Finish army<br/>safety move, FinishMove, FinishTurn"]
 ```
 
-The diagram shows the common path. City fire can end a fight before admission; each command's preparation and follow-up rules appear below. After a command, the loop stops if the host has stopped, including when the DLL reaches GAMESTATE_OVER. Remaining offers do not execute. This rule applies whether or not a record is requested. The simulator also stops on any retained execution failure, including native mission failures that return without throwing. Records use `stopped` for every host stop and for exceptions, including exceptions from post-command threat rebuilding or estimation; the terminating command and its committed effects remain counted.
+The diagram shows the common path; city fire can end a fight before admission.
+
+| Command | Readiness check | Execution | Search |
+| --- | --- | --- | --- |
+| Fight | `CheckFight` | `ExecuteFight`, then `ExecuteCityDefense` for our city | `ExecuteEngagement` with the unit-fight or city-fight flavors |
+| Reinforce | `CheckReinforce` | `ExecuteMarch` | `ExecuteEngagement` around the target |
+| Withdraw | `CheckWithdraw` | `ExecuteMarch` | `Withdraw` purpose, one geometry per destination |
+| Army March | `CheckArmyMarch` | `ExecuteMarch` | `Gather` around the waypoint |
+
+**Stop rules.** A command can end the whole loop.
+
+| Stop event | Effect |
+| --- | --- |
+| Host stop: `GAMESTATE_OVER` in the DLL, or a retained execution failure in the simulator, including native mission failures that return without throwing | Remaining offers do not execute. The rule applies with or without a record, and the record's step ends as `stopped`. |
+| Exception from post-command threat rebuilding or estimation | The record's step ends as `stopped`, and the terminating command and its committed effects remain counted. |
 
 ## Readiness checks
 
-`CheckFight` checks the target, recruits and damage without issuing orders; Reinforce checks [reach](#reinforce-readiness), Withdraw checks [destinations](#withdraw-readiness), and Army March checks [the live order](#army-march-readiness).
+`CheckFight` checks the target, recruits and damage without issuing orders. Reinforce checks [reach](#reinforce-readiness), Withdraw checks [destinations](#withdraw-readiness), and Army March checks [the live order](#army-march-readiness).
 
 | Offer | Passing rule | Reason or exception |
 | --- | --- | --- |
 | Enemy unit | Living best defender on the target plot, then either an eligible city strike or native recruits with positive expected damage. | City fire passes immediately, even with no unit recruits. |
 | Enemy city | Native recruits with positive expected city or garrison damage; at 1 HP or less, also a capturer or positive garrison damage. | No extra siege-progress check: the [attack fall share](value.md#city-allowance-and-fall-share) already discounts healing, and garrison damage has its own term. |
 | Our city | An [endangered recruit](#city-defense), or a defender plus a visible enemy combat unit within 5 plots (search geometry reach). | No offensive damage check. Fast or long-range enemies can cause city danger while outside search geometry; waiting leaves recruits available elsewhere. |
-| Army March | The prepared order still matches and at least one member can act. | The check rebuilds the live admission roster. A stale order makes the offer inactive. |
+| Army March | The prepared order resolves to its live operation and army, with the recorded stage, target, muster, goal and waypoint. | A stale order makes the offer inactive without a failure count; admission uses the estimated roster. |
 
-**Native recruits** come from `FindUnitsWithinStrikingDistance`. With tactical air search on, fighters are strike recruits as well as sweepers, so a fighter alone in reach can make a target attack ready in a native attack or an operational fight. With air search off, fighters stay out of the recruit list and remain available for interceptions. The **damage test**, used again during [execution](#fight-execution), requires positive damage from `ComputeTotalExpectedDamage`; a city fight also accepts its separately reported garrison damage from counted attacks.
+**Native recruits** come from `FindUnitsWithinStrikingDistance`. The **damage test**, used again during [execution](#fight-execution), requires positive damage from `ComputeTotalExpectedDamage`; a city fight also accepts its separately reported garrison damage from counted attacks.
 
-Each check records `passed`, or a failed condition. Fight checks stop at the first condition below that applies. Reinforce readiness [adds its own results](#reinforce-readiness); the Withdraw results are in [Withdrawal readiness and execution](withdrawal.md#readiness-and-execution), and the Army March rules are under [Army March readiness](#army-march-readiness).
+- With tactical air search on, fighters are strike recruits and sweepers, so a fighter alone in reach can make a target attack ready in a native attack or an operational fight.
+- With air search off, fighters stay out of the recruit list and remain available for interceptions.
+
+**Availability and reach.** Native recruitment reads the current tactical roster and its eligibility rules.
+
+- **Available** means the unit passes `canUseNow`: moves left, unprocessed and not dying.
+- Recruitment can include ranged units that can reach a firing position but only shoot next turn, and nearby units within 2 plots even when blocked. A pass can therefore lead to positioning.
+- Support recruits such as generals contribute no damage.
+- Endangered units added only during execution cannot make readiness pass; an endangered unit already in offensive recruitment contributes normally.
+
+**City fights** follow these rules:
+
+- The damage check applies regardless of zone posture, native zone dominance or the native 13-turn siege-viability check.
+- Search aggression uses the separate posture-based risk blend.
+- The capture-role test applies to the offensive recruits before endangered additions.
+
+Each check records `passed` or a failed condition, and fight checks stop at the first condition below that applies. Reinforce readiness [adds its own results](#reinforce-readiness). The Withdraw results are in [Withdrawal readiness and execution](withdrawal.md#readiness-and-execution), and the Army March rules are under [Army March readiness](#army-march-readiness).
 
 | Result | Condition |
 | --- | --- |
@@ -45,15 +75,11 @@ Each check records `passed`, or a failed condition. Fight checks stop at the fir
 | No capturer | A city at 1 HP or less has neither positive expected garrison damage nor a recruited combat unit that is melee, has moves and an attack left, and has no capture prohibition. |
 | No defenders | Our city has no defender and no endangered recruit. |
 | No nearby enemy | Our city has defenders but no endangered recruit, and no visible enemy combat unit within 5 plots. |
-| Reduced | Reinforce: a reach check replaced rejected units with the remaining selection, and its estimate is strictly lower. The replacement can be weaker or farther, since the result compares estimates, not head count. |
-| No reachable | Reinforce: no selected unit is left after the reach checks, so the offer turns inactive. Army March: the order is stale. |
+| Reduced | Reinforce: a reach check replaced rejected units with the remaining selection, and its estimate is strictly lower. The result compares estimates, so the replacement can be weaker or farther. |
+| No reachable | Reinforce: no selected unit is left after the reach checks, or the selected strength is below the needed strength for a target other than our city, so the offer turns inactive. Army March: the order is stale. |
 | Passed | The applicable checks pass, including the immediate city-strike pass for a unit fight. |
 
-Native recruitment reads the current tactical roster and its eligibility rules. **Available** means the unit passes `canUseNow`: moves left, unprocessed and not dying. Recruitment can include ranged units that can reach a firing position but only shoot next turn, and nearby units within 2 plots even when blocked. A pass can therefore lead to positioning. Support recruits such as generals contribute no damage. Endangered units added only during execution cannot make readiness pass; an endangered unit already in offensive recruitment contributes normally.
-
-City fights use this damage check regardless of zone posture, native zone dominance or the native 13-turn siege-viability check. Their search aggression uses the separate posture-based risk blend. The capture-role test applies to the offensive recruits before endangered additions.
-
-**Readiness examples.** These are supplied board states; priorities follow the [value rules](value.md).
+**Readiness examples.** Supplied board states; priorities follow the [value rules](value.md).
 
 | Case | Check | Execution or later result |
 | --- | --- | --- |
@@ -64,7 +90,19 @@ City fights use this damage check regardless of zone posture, native zone domina
 
 ## Participant admission
 
-**Participant admission** chooses which recruits may act, once per command after readiness. Enemy-unit city fire runs first, and its effects stand even if admission later refuses the offer. The host queries admission capability once for that command. The supplied simulator adapter rebuilds candidate inputs from our units and permitted geometry; native execution validates the admitted subset and records excluded recruits. If a native target, recruitment, damage or post-air gate skips admission or flavors, the command result reports that skip as confirmed feedback.
+**Participant admission** chooses which recruits may act. It runs once per command after readiness and before spotting, air, search or marching can spend a recruit. Enemy-unit city fire runs first, and its effects stand even if admission later refuses the offer.
+
+| Command | Proposed group | Admission effect |
+| --- | --- | --- |
+| Fight | Offensive recruits, endangered recruits, recruited sweepers, available carriers of recruited aircraft under air search, and embarked recruits within 4 plots of an enemy city with March on. | Admitted recruits restrict spotting, greedy air, search, landing and marching. |
+| Reinforce | Checked selection, plus any candidates a provider adds. An added candidate must pass the same flood, alternative-target, safe embark and first-stop danger checks as the checked proposal. | Admission runs before the single spotter pass and the path moves. Failed additions are excluded. The admitted group supplies strength, discounted help, swing, turns to contact and any missing capture role. The command keeps its checked priority. |
+| Withdraw | Recruits with a legal first-turn stop. | The command records and scores the admitted group before moving it. Recruits omitted by admission hold their original tiles for this comparison. |
+| Army March | Members that can still act. | Admission keeps the selection or a subset, and an empty subset refuses the command. The March never adds candidates, and a member omitted by a subset is not moved by the command. |
+
+- The host queries admission capability once for that command.
+- The supplied simulator adapter rebuilds candidate inputs from our units and permitted geometry.
+- Native execution validates the admitted subset and records excluded recruits.
+- A native target, recruitment, damage or post-air gate that skips admission or flavors reports the skip as confirmed feedback.
 
 | Host or reply | Effective recruits | Effect |
 | --- | --- | --- |
@@ -74,57 +112,63 @@ City fights use this damage check regardless of zone posture, native zone domina
 | No eligible candidates | None | Records `NO_ELIGIBLE`; closes as executed, including when the reply was empty. |
 | Invalid membership | Native selection | Records an invalid reply and preserves native air-sweep recon. |
 
-Only hosts with admission capability expand candidates and build preliminary search geometry for the callback. Native IDs, checked Reinforce values and effective admission remain available for records without repeating those queries.
-
-Reinforce admission precedes its single spotter pass and path moves. Additional candidates must pass the same flood, alternative-target, safe embark and first-stop danger checks as the checked proposal. Failed additions are excluded. The admitted group supplies its strength, discounted help, swing, turns to contact and any missing capture role. The command keeps the checked priority. Native, requested and effective selections remain available for later records.
-
-Withdraw proposes the recruits with a legal first-turn stop. The command records and scores the admitted group before moving it. Recruits omitted by admission hold their original tiles for this comparison.
-
-Army March proposes the members who can still act. Admission can keep the selection or choose a subset; an empty subset refuses the command. The March never adds candidates, and a member omitted by a subset is not moved by the command.
+Only hosts with admission capability expand candidates and build preliminary search geometry for the callback. Native IDs, checked Reinforce values, and the requested and effective selections stay available for records, so those queries do not repeat.
 
 ## Fight execution
 
 `ExecuteFight` follows the native attack path, adding endangered recruits and the loop's search flavors (preferences used to score tactical plans). It first sets a **move label** (the action category recorded in tactical move and kill statistics). The zone's posture chooses the same label as its native routine, such as `AI_TACTICAL_STEAMROLL` in a Steamroll zone.
 
-With no zone posture, fallback move labels (categories used in tactical statistics) are `AI_TACTICAL_SURGICAL_STRIKE` for enemy-city fights, `AI_TACTICAL_HEDGEHOG` for own-city fights and `AI_TACTICAL_ATTRITION` for enemy-unit fights. Own-city fights then continue in [city defense](#city-defense). Enemy fights follow this sequence:
+| Target | Fallback label with no zone posture |
+| --- | --- |
+| Enemy city | `AI_TACTICAL_SURGICAL_STRIKE` |
+| Our city | `AI_TACTICAL_HEDGEHOG` |
+| Enemy unit | `AI_TACTICAL_ATTRITION` |
 
-1. **City strike**, for a unit target. Eligible cities fire first. A kill ends the command.
+Own-city fights then continue in [city defense](#city-defense). Enemy fights follow this sequence:
+
+1. **City strike**, for a unit target: eligible cities fire first, and a kill ends the command.
 2. **Offensive recruitment.** Re-run native recruitment and the readiness [damage test](#readiness-checks) against the surviving target. With no recruit or a failed damage test, end the command after city fire.
-3. **Endangered recruitment.** Add available units outside armies from the target's threat map. A city fight includes units threatened by the city and its garrison. Deduplicate both the endangered list and the combined search candidates. Units marked unnecessary by native's offensive estimate are initially left out of that candidate list; eligible endangered units can still enter through their threat entry.
-4. **Admission.** Add recruited sweepers and, under air search, available carriers of recruited aircraft; apply [participant admission](#participant-admission). End if no admitted recruit remains.
-5. **Spotter move.** Try to improve visibility using admitted offensive and endangered recruits, excluding held garrisons. Native admission also preserves sweepers for last-resort recon. If the target stays unseen, skip search.
+3. **Endangered recruitment.** Add available units from the target's threat map that are outside armies or belong to a prepared army the fight borrows. A city fight includes units threatened by the city and its garrison. Deduplicate the endangered list and the combined search candidates. Units that native's offensive estimate marks unnecessary start outside the candidate list; an eligible endangered unit can still enter through its threat entry.
+4. **Admission.** Add recruited sweepers, available carriers of recruited aircraft under air search, and embarked recruits within 4 plots of an enemy city with March on, then apply [participant admission](#participant-admission). End if no admitted recruit remains.
+5. **Spotter move.** Try to improve visibility with admitted offensive and endangered recruits, excluding held garrisons. Native admission also preserves sweepers for last-resort recon. If the target stays unseen, skip search.
 6. **Aircraft.** Under air search, plan aircraft with the other units. Otherwise run native greedy sweeps and air strikes first. An air kill of a unit target skips search.
-7. **Final search group and flavors.** Keep candidates still available after spotter and air actions, with aircraft included only under air search. A nonempty group runs `ExecuteEngagement`: gather geometry, blend flavors with the unit-fight or city-fight row, derive aggression, then search and execute with up to four attempts. Empty groups end without search.
+7. **Final search group and flavors.** Keep candidates still available after the spotter and air actions, with aircraft included only under air search. A nonempty group runs `ExecuteEngagement`: gather geometry, blend flavors with the unit-fight or city-fight row, derive aggression, then search and execute with up to four attempts. Empty groups end without search.
 8. **City follow-up.** After reaching the attack path for a city, delete its focus area if captured, then find embarked recruits within 4 plots and run the native landing operation when any are found.
 
 Offensive recruitment can include a [held garrison](recruitment.md#candidates-and-selection), and search can move it; the preliminary spotter move excludes it.
 
 ## City defense
 
-`ExecuteCityDefense` runs an own-city fight as one engagement. Its recruits come from the tactical roster under native's eligibility rule, `canUseForTacticalAI`, so operation and army units stay out. `GatherCityEndangered` collects the endangered recruits, and `GatherCityDefenders` collects the rest, skipping any unit already endangered:
+`ExecuteCityDefense` runs an own-city fight as one engagement. Its recruits come from the tactical roster under native's eligibility rule, `canUseForTacticalAI`, plus members of a prepared army the fight borrows; other operation and army units stay out. `GatherCityEndangered` collects the endangered recruits, and `GatherCityDefenders` collects the rest, skipping any unit already endangered:
 
 | Recruit | Rule |
 | --- | --- |
 | Endangered | A non-air unit within 4 plots of the city that is on the turn's endangered list, or stands in a friendly city with positive live unit danger from `UnitDanger` at the [enemy roll](value.md#damage-rolls), including danger from city fall. |
-| Defender | A land combat unit, or a sea one at a coastal city, within its [strike reach](recruitment.md#battlefield-estimate) by plain distance, including the held garrison on the city plot. This is the boundary where Reinforce candidates begin. Units covering a friendly civilian are left out, as native recruitment leaves them out. |
+| Defender | A land combat unit, or a sea one at a coastal city, within its [strike reach](recruitment.md#battlefield-estimate) by plain distance, including the held garrison on the city plot. Reinforce candidates begin at this reach. Units covering a friendly civilian are left out, as native recruitment leaves them out. |
 | Aircraft | Under air search, an aircraft whose range reaches the city from its base or from a plot its carrier can reach this turn, plus that carrier when it is available. Defenders need no ability to attack the city. |
 
-Apply [admission](#participant-admission) to the combined recruits, then search with those admitted; endangered recruits receive [dispositions](#search-dispositions). The engagement uses its [command offset](#command-offset), no counterpart (native gives no civ modifier in our own zone) and `bTargetDistanceRelevant` false in both search and geometry gathering. This removes the penalty for ending farther from the city: a healthy spearman can hold while a wounded archer retreats. Enemy fights keep it on. There is no city fire, spotter move, separate air attack or capture follow-up; native high-priority fire, enemy-unit commands and the end-of-turn review keep those strikes.
+- Apply [admission](#participant-admission) to the combined recruits, then search with those admitted; endangered recruits receive [dispositions](#search-dispositions).
+- The engagement uses its [command offset](#command-offset) and no counterpart, since native gives no civ modifier in our own zone.
+- `bTargetDistanceRelevant` is false in both search and geometry gathering. This removes the penalty for ending farther from the city: a healthy spearman can hold while a wounded archer retreats. Enemy fights keep it on.
+- City fire, the spotter move, a separate air attack and the capture follow-up stay out of this engagement; native high-priority fire, enemy-unit commands and the end-of-turn review handle those strikes.
 
 ## Reinforce readiness
 
 `CheckReinforce` validates reach without issuing orders. A selection already checked since the last command passes immediately. Otherwise, a native step-finder flood (a reachability scan from the destination) uses the army-mixed path type and recruitment range.
 
-A [held garrison](recruitment.md#candidates-and-selection) takes no path move, so it must be within search reach: 4 steps from the destination in its own domain (land or sea). `SearchReachPlots` uses the distance rules of `TacticalAIHelpers::UpdatePlotDistanceToTarget`. A land garrison separated by water fails until its player can embark. Other selected units must pass all of these checks:
+A [held garrison](recruitment.md#candidates-and-selection) takes no path move, so it must be within search reach: the four-turn flood from the destination in its own domain (land or sea). `SearchReachPlots` uses the distance rules of `TacticalAIHelpers::UpdatePlotDistanceToTarget`. A land garrison separated by water fails while its player cannot embark. Other selected units must pass all of these checks:
 
 - Its plot is in the flood.
 - Native's alternative-target filter (`TacticalAIHelpers::GetTargetsInRange`) finds no target more than 4 plots from the destination. This filter runs at readiness because it scans each unit's reach.
 - `CanMarch` finds a path with `MarchFlags` within recruit range, with safe embark for land units.
 - Danger at the path's first-turn stop stays within native's limit: half the unit's remaining HP for attackers that are not siege units, otherwise 0.
 
-A failing unit is excluded while its rejection holds. Selection repeats until every selected unit passes. If none remain the offer becomes inactive; a lower estimate returns to the queue without a failure. A missing target plot also makes the offer inactive.
+A failing unit is excluded while its rejection holds. Selection repeats until every selected unit passes. The offer becomes inactive when no unit remains, or when the selected strength is below the needed strength for a target other than our city; a lower estimate returns to the queue without a failure. A missing target plot also makes the offer inactive.
 
-An initial reach failure stays excluded for the turn. A path or first-stop failure, or rejection for a competing target, is retried after a relevant enemy or friendly plot changes within recruit range. A friendly move counts even if it spends the unit's last move. A change at the recorded competing enemy plot also triggers a retry outside recruit range. The normal reach and safe embark checks still apply.
+| Rejection | Retry rule |
+| --- | --- |
+| Initial reach failure | Stays excluded for the turn. |
+| Path or first-stop failure, or rejection for a competing target | Retried after a relevant enemy or friendly plot changes within recruit range. A friendly move counts even if it spends the unit's last move. A change at the recorded competing enemy plot also triggers a retry outside recruit range. The normal reach and safe embark checks apply on each retry. |
 
 ## Withdraw readiness
 
@@ -132,7 +176,7 @@ An initial reach failure stays excluded for the turn. A path or first-stop failu
 
 ## Army March readiness
 
-The check re-resolves the order. A missing prepared row drops the offer, and a stale order makes it inactive without a failure count. The estimate already found members who can act when it made the offer ready. See [Army March](march.md#offer-readiness-and-execution).
+The check re-resolves the order. A missing prepared row drops the offer, and a stale order makes it inactive without a failure count. The estimate that made the offer ready already found members who can act. See [Army March](march.md#offer-readiness-and-execution).
 
 ## Marching execution
 
@@ -154,15 +198,28 @@ A Withdraw uses the label `AI_TACTICAL_WITHDRAW` and the destination in place of
 
 An Army March uses `AI_TACTICAL_OPERATION`. It spots, runs Gather around the prepared waypoint and tries an approach for unprocessed units that are still far away. Gather scores danger as part of positioning, and the fallback checks danger at the first-turn stop. New enemy contact can send the army back to the queue. See [Army March](march.md#offer-readiness-and-execution) for the contact and end-of-turn behavior.
 
-The command record keeps the selection, whether the search ran, the units that moved or died for Reinforce, Withdraw and Army March alike, and whether any of them did.
+For all three commands, the record keeps the selection, whether the search ran, the units that moved or died, and whether any unit moved or died.
 
 ## Flavors and aggression
 
-The search resolves five [military flavors](../flavors/overview.md) (preferences on a 0 to 100 scale): RISK (willingness to accept danger), OCCUPATION (capturing cities), ATTRITION (damaging enemy forces), HOLD_CITY (defending cities) and HOLD_GROUND (controlling territory). Priority weights use the turn's mapped preferences. Each engagement uses the geographic blend below, so a civilization modifier can change search behavior without changing queue priority.
+The search resolves five [military flavors](../flavors/overview.md) (preferences on a 0 to 100 scale). Priority weights use the turn's mapped preferences. Each engagement uses the geographic blend below, so a civilization modifier can change search behavior without changing queue priority.
+
+| Flavor | Meaning |
+| --- | --- |
+| RISK | Willingness to accept danger. |
+| OCCUPATION | Capturing cities. |
+| ATTRITION | Damaging enemy forces. |
+| HOLD_CITY | Defending cities. |
+| HOLD_GROUND | Controlling territory. |
 
 ### Mapped flavors
 
-`OPERATIONAL_VP_TERMS` maps Vox Populi flavors into the five military slots. Each term selects one named flavor and one input layer from the table below. For each military slot, start at 50 and sum the terms' weighted deviations from 50; the four layers supply inputs to those terms rather than four successive adjustments. Results are rounded and clamped to 0 to 100. A missing required flavor makes all five slots fall back to 50; any unmapped slot also gets 50.
+`OPERATIONAL_VP_TERMS` maps Vox Populi flavors into the five military slots.
+
+- Each term selects one named flavor and one input layer from the table below, and each layer feeds the terms that select it.
+- For each military slot, start at 50 and sum the terms' weighted deviations from 50.
+- Results are rounded and clamped to 0 to 100.
+- A missing required flavor makes all five slots fall back to 50; any unmapped slot also gets 50.
 
 | Input layer | What it reads |
 | --- | --- |
@@ -171,11 +228,21 @@ The search resolves five [military flavors](../flavors/overview.md) (preferences
 | Intent | Neutral 50 plus the grand strategy's contribution, or the active custom value. |
 | Strategy | The active strategies' contribution, centered on 50. |
 
-Vox Deorum custom flavors enter these readings, allowing strategists to steer the mapped preferences. RISK falls back to `FLAVOR_OFFENSE` (native offense) when `FLAVOR_RISK` (dedicated risk) is missing, or its base personality value is 0 with no active custom risk. An active custom risk value supplies the player's preference.
+| Reading | Rule |
+| --- | --- |
+| Custom flavors | Vox Deorum custom flavors enter these readings, allowing strategists to steer the mapped preferences. |
+| RISK fallback | `FLAVOR_OFFENSE` (native offense) when `FLAVOR_RISK` (dedicated risk) is missing, or its base personality value is 0 with no active custom risk. |
+| Active custom risk | Supplies the player's preference. |
 
 ### Geographic blend
 
-`GatherSearchPlotZones` gathers the search geometry for the available candidates before the participant cap: visible plots around the target, extra room around enemies and the surroundings of accepted non-air units. Remote aircraft bases add no plots. Zone IDs 0 and −1 are omitted from the blend.
+`GatherSearchPlotZones` gathers the search geometry for the available candidates before the participant cap:
+
+- Visible plots around the target.
+- Extra room around enemies.
+- The surroundings of accepted non-air units.
+- No plots for remote aircraft bases.
+- Zone IDs 0 and −1 stay out of the blend.
 
 `BlendEngagementFlavors` retains the mapped search vector and resolves it in this order:
 
@@ -184,20 +251,29 @@ Vox Deorum custom flavors enter these readings, allowing strategists to steer th
 3. Add the [command offset](#command-offset), clamp to 0 to 100 and round once.
 4. Choose the **representative zone**, the zone with the most plots; ties go to the lower zone ID.
 
-The function also calculates **aggression RISK** (the separate score used to choose search aggression). Each contributing zone starts at neutral 50, receives the same tactical modifiers using the game's flavor-scale conversion, then its posture's risk offset. Average these scores by plot count, including None and Withdraw zones, and add the command offset's RISK before clamping and rounding once. With no valid zones, use 50 plus that offset. Player preferences still steer search scoring and priority; this separate calculation chooses aggression.
+The function also calculates **aggression RISK**, the separate score used to choose search aggression:
 
-RISK always counts as set for danger scoring. **Aggression examples** use supplied geometry, neutral RISK 50 and no tactical modifiers; posture offsets come from the [posture table](reference.md#posture-rows-and-kind-rows) and risk offsets from the [command offset examples](#command-offset-examples).
+1. Each contributing zone starts at neutral 50, receives the same tactical modifiers using the game's flavor-scale conversion, then takes its posture's risk offset.
+2. Average these scores by plot count, including None and Withdraw zones, and add the command offset's RISK before clamping and rounding once.
+3. With no valid zones, use 50 plus that offset.
+
+Player preferences steer search scoring and priority; this separate calculation chooses aggression. RISK always counts as set for danger scoring.
+
+**Aggression examples** use supplied geometry, neutral RISK 50 and no tactical modifiers; posture offsets come from the [posture table](reference.md#posture-rows-and-kind-rows) and risk offsets from the [command offset examples](#command-offset-examples).
 
 | Command and geometry | Aggression RISK calculation | Level at default thresholds |
 | --- | --- | --- |
 | Unit fight with nothing at stake: 60% Hedgehog, 40% Steamroll | `50 (neutral) + 0.6 (plot share) × (−15) (Hedgehog) + 0.4 (plot share) × 10 (Steamroll) + 0 (risk offset) = 45` | Medium |
 | Enemy-city fight that can be captured now: same geometry | `45 (zone blend) + 22 (risk offset) = 67` | High |
-| Unit fight with nothing at stake: all Withdraw posture | `50 − 30 (Withdraw posture) + 0 (risk offset) = 20` | Low; readiness still determines whether it can run. |
+| Unit fight with nothing at stake: all Withdraw posture | `50 − 30 (Withdraw posture) + 0 (risk offset) = 20` | Low; readiness determines whether it can run. |
 | Our city about to fall, killable catapult covered: all Hedgehog | `50 − 15 (Hedgehog) + 22 (risk offset) = 57` | Medium |
 
 ### Command offset
 
-The **command offset** moves the search flavors toward what the command's local situation calls for. A siege goes all-in when the city falls this turn and kills nearby field units first when it cannot. A defense picks out siege units when our city is in danger and holds a line when the enemy on our land cannot be beaten.
+The **command offset** moves the search flavors toward what the command's local situation calls for.
+
+- A siege goes all-in when the city falls this turn, and kills nearby field units first when it cannot.
+- A defense picks out siege units when our city is in danger, and holds a line when the enemy on our land cannot be beaten.
 
 `command offset = kind row + focus offset + risk offset + hold-ground offset`
 
@@ -207,7 +283,7 @@ The **command offset** moves the search flavors toward what the command's local 
 | Reinforce | The same, read from its battlefield's fight, since the help should do what that fight needs. |
 | Withdraw, Army March | The [kind row](reference.md#posture-rows-and-kind-rows) alone. Both searches are capped at Low aggression, and Army March has no exposure estimate. |
 
-`GatherSituation` reads the checked command's unweighted terms for this turn, with exposure taken before the strength split. The terms are in typical units (see [fight priority](value.md#fight-priority)). `SituationFlavorOffsets` uses them to set search offsets.
+`GatherSituation` reads the checked command's unweighted terms for this turn, with exposure taken before the strength split. `SituationFlavorOffsets` uses those terms, in typical units (see [fight priority](value.md#fight-priority)), to set search offsets.
 
 | Symbol | Meaning | Source | Scale |
 | --- | --- | --- | --- |
@@ -222,7 +298,7 @@ The **command offset** moves the search flavors toward what the command's local 
 
 A search's plots include room around nearby enemies, so it can attack them instead of its target. Each nearby enemy has its own unit fight offer, so `V_A` can also count destruction from those offers.
 
-- A **covered fight** is another open enemy-unit fight within 2 plots of the command's target in a compatible zone (land with land, water with water), from any fight kind. `CoversFight` is the reach part of the [overlap rule](overview.md#overlapping-offers), without its exemptions: those decide which fights stay open for their own command, not which enemies a search can reach.
+- A **covered fight** is another open enemy-unit fight within 2 plots of the command's target in a compatible zone (land with land, water with water), whatever the checked command's kind. `CoversFight` is the reach part of the [overlap rule](overview.md#overlapping-offers). The overlap exemptions decide which fights stay open for their own command; the search can reach those enemies regardless.
 - Only the **largest** destruction among covered fights counts, since one group rarely kills several targets in a turn.
 - Exposure and strength share stay with the command's own battlefield, so no danger is counted twice.
 
@@ -234,7 +310,7 @@ The focus offset raises OCCUPATION, ATTRITION and HOLD_CITY by their share of th
 
 | Part | Reads as |
 | --- | --- |
-| `V_f` | The objective's value: `V_O` for OCCUPATION, `V_A` for ATTRITION, `V_C` for HOLD_CITY. `V_C` is 0 away from our cities, so an offensive fight gets no HOLD_CITY offset. |
+| `V_f` | The objective's value: `V_O` for OCCUPATION, `V_A` for ATTRITION, `V_C` for HOLD_CITY. `V_C` is 0 elsewhere, so a fight with no city danger or city relief gets no HOLD_CITY offset. |
 | `G + flavor.softener` | The softener shrinks the offsets when little is at stake, so a fight with `G` near 0 moves nothing. |
 | `flavor.focusSpan` | How far the flavors can rise. One objective holding all of `G` = 3 gets `40 × 3/4 = 30`; the three offsets together stay below 40. |
 
@@ -273,9 +349,16 @@ The situation offsets add to the kind row unrounded; the blend rounds the final 
 
 ### Aggression levels
 
-`AggressionFromRisk` maps aggression RISK (the posture-based score for search aggression) to a search level using the thresholds below. Retries keep that level and the original search flavors (preferences used to score tactical plans).
+`AggressionFromRisk` maps aggression RISK (the posture-based score for search aggression) to a search level using the thresholds below. Retries keep that level and the original search flavors.
 
-With default rows, no modifiers and nothing at stake, single-zone unit fights resolve to Low for Attrition and Hedgehog, Medium for Exploit Flanks and Counterattack, and High for Steamroll. Fights and Reinforce add their [risk offset](#risk-offset), so a city that falls this turn can raise the level and an exposed group can lower it. A Withdraw or Army March applies its kind row and then caps the level at Low. Native city assaults choose aggression by melee count, and native positioning searches always use Low. The loop uses the same posture and command offset calculation for these searches.
+| Search | Aggression level |
+| --- | --- |
+| Default rows, single-zone unit fight, no modifiers, nothing at stake | Low for Attrition and Hedgehog; Medium for Exploit Flanks and Counterattack; High for Steamroll. |
+| Fight or Reinforce | Adds the [risk offset](#risk-offset), so a city that falls this turn can raise the level and an exposed group can lower it. |
+| Withdraw or Army March | Applies its kind row, then caps the level at Low. |
+| Native city assault | Chooses by melee count. |
+| Native positioning search | Always Low. |
+| Loop search | Uses the same posture and command offset calculation. |
 
 | Aggression RISK (score used to select search aggression) | Level with default thresholds |
 | --- | --- |
@@ -284,7 +367,12 @@ With default rows, no modifiers and nothing at stake, single-zone unit fights re
 | 60 to 89 | High |
 | 90 and above | Braveheart |
 
-Final search geometry is rebuilt after spotting and greedy air from the units still able to act. A Withdraw skips those steps and builds one geometry per destination from the admitted recruits heading there, even if they come from different domains. The search-flavor callback receives that geometry and the native geographic blend with the command offset already included. Its reply replaces the five search preferences only when every value is between 0 and 100; otherwise the blend stays. Aggression keeps the separate neutral-RISK calculation, including tactical modifiers, posture rows and the command offset once each. No posture offset is reapplied to the reply.
+Final search geometry is rebuilt after spotting and greedy air from the units still able to act.
+
+- A Withdraw skips those steps and builds one geometry per destination from the admitted recruits heading there, even if they come from different domains.
+- The search-flavor callback receives that geometry and the native geographic blend with the command offset already included.
+- Its reply replaces the five search preferences only when every value is between 0 and 100; otherwise the blend stays.
+- Aggression keeps the separate neutral-RISK calculation, including tactical modifiers, posture rows and the command offset once each. No posture offset is reapplied to the reply.
 
 ## Search dispositions
 
@@ -295,7 +383,11 @@ Final search geometry is rebuilt after spotting and greedy air from the units st
 | Placed | A move, attack, pillage or other action row counted as run. Finish, temporary finish, heal and wait rows count only in an attempt that completed. |
 | Free | No qualifying row ran. Initial, restart and blocked rows do not place a unit; planned rows beyond a stopped attempt do not count. |
 
-The native row counter includes a row whose precondition passed even when its outcome stopped replay. A unit omitted by the search or cut by its participant cap remains free under this rule. The native cap is 13, or 19 with air search enabled. Disposition records search placement; `canUseNow` independently determines whether a later command can recruit the unit. Spotter and greedy air effects precede search-row accounting.
+- The native row counter includes a row whose precondition passed even when its outcome stopped replay.
+- A unit omitted by the search or cut by its participant cap remains free under this rule.
+- The native cap is 13, or 19 with air search enabled.
+- Disposition records search placement; `canUseNow` independently determines whether a later command can recruit the unit.
+- Spotter and greedy air effects precede search-row accounting.
 
 **Disposition examples.** Supplied plans and execution outcomes:
 
@@ -305,6 +397,14 @@ The native row counter includes a row whose precondition passed even when its ou
 | Archer's move follows the stop; retries never reach it | No qualifying row | Free |
 | Spearman holds on a hill in a completed attempt | Completed hold | Placed, even if still available to heal |
 
-Native replay processing (marking units finished after executing a plan) still applies. A successful replay processes finished ground and naval units unless they should heal and still have moves. Aircraft finishes process only aircraft that attacked and exhausted their attacks. Blocked units and units never reached by a plan remain available when their state permits.
+Native replay processing marks units finished after executing a plan.
 
-Free recruits (units with no qualifying search action) can join later commands. Units left unprocessed after the tactical turn pass to Homeland AI (the system for remaining unit tasks). Its `PlotMovesToSafety` moves military units when danger reaches remaining health, with a separate earlier border-clearing rule for siege units. The loop's [Withdraw](withdrawal.md) command is the operational retreat that moves threatened units before that point.
+- A successful replay marks finished ground and naval units unless they should heal and still have moves.
+- Aircraft finishes process only aircraft that attacked and exhausted their attacks.
+- Blocked units and units never reached by a plan remain available when their state permits.
+
+Free recruits can join later commands. Units left unprocessed after the tactical turn pass to Homeland AI, the system for remaining unit tasks:
+
+- `PlotMovesToSafety` moves military units when danger reaches remaining health.
+- In the same pass, a border-clearing move for siege units runs first.
+- The loop's [Withdraw](withdrawal.md) command is the operational retreat that moves threatened units before that point.

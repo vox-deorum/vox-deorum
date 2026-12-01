@@ -1,29 +1,86 @@
 # Unit AI: Shared Concepts
 
-This is the vocabulary guide for contributors working on the unit AI in the **Vox Populi 5.2.7** baseline. It defines terms used across the other guides, so they can focus on the decisions they own. The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvFlavorManager.cpp`, `CvEconomicAI.cpp`, `CvMilitaryAI.cpp`, `CvDiplomacyAI.cpp`, `CvPlayer.cpp`, `CvUnit.cpp`, `CvDangerPlots.cpp`, and `CvTacticalAnalysisMap.cpp`.
+Unit AI decisions share a small vocabulary: **flavors**, **strategy flags**, **UnitAI roles**, **supply**, **war states**, **danger**, and **dominance zones**. This page defines each term for contributors working on the **Vox Populi 5.2.7** baseline. The other unit AI guides use these terms in the decisions they own.
 
-Use this page to understand a shared input, then follow the [unit AI overview](overview.md) to production, persistent operations, or per-turn control.
+The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvFlavorManager.cpp`, `CvEconomicAI.cpp`, `CvMilitaryAI.cpp`, `CvDiplomacyAI.cpp`, `CvPlayer.cpp`, `CvUnit.cpp`, `CvCity.cpp`, `CvDangerPlots.cpp`, `CvTacticalAnalysisMap.cpp`, `CvTacticalAI.cpp`, and `Lua/CvLuaPlayer.cpp`.
+
+```mermaid
+flowchart LR
+    F["Flavors<br/>numeric preferences"]
+    S["Strategy flags<br/>timed AI state"]
+    R["UnitAI roles<br/>per-unit job"]
+    C["Supply<br/>supported-unit caps"]
+    W["War states<br/>per-enemy and overall"]
+    D["Danger<br/>per-plot threat"]
+    Z["Dominance zones<br/>regional balance"]
+    P["Production and force sizing"]
+    H["Operations and Homeland"]
+    T["Tactical search"]
+    F --> P
+    F --> T
+    S --> P
+    S --> H
+    S --> T
+    C --> P
+    W --> C
+    W --> P
+    W --> R
+    W --> T
+    R --> H
+    R --> T
+    D --> H
+    D --> T
+    Z --> T
+```
+
+| Concept | Scope | Main readers |
+| --- | --- | --- |
+| Flavors | Numeric preferences for AI decisions | City production, force sizing, tactical scoring |
+| Strategy flags | Timed Boolean AI state with an optional flavor payload | Production, force sizing, operations, tactical gates |
+| UnitAI roles | Per-unit job and per-type eligible roles | Army recruitment, Homeland passes, tactical recruitment, demand |
+| Supply | Hard and soft caps on supported military units | City production, force sizing |
+| War states | Per-enemy and overall war assessment | Recon, supply, scrapping and gifting, tactical priorities |
+| Danger | Per-plot threat sources and per-unit damage | Civilian safety, Homeland, tactical movement, pathfinding |
+| Dominance zones | Regional territory and force balance | Tactical posture and local combat |
+
+Find a shared concept in the table, then follow the [unit AI overview](overview.md) to production, persistent operations, or per-turn control.
 
 ## Flavors
 
 **Flavors** are numeric preferences. City production combines effective city flavors with a unit type's XML flavor affinities, then applies the current decision's rules. Other AI systems read personality flavors directly.
 
-In normal Vox Populi, leader personality, Economic and Military AI state, city state, and production specialization contribute to city flavors. A strategy changes city flavors only when its definition has city-flavor rows. Direct personality reads follow the normal personality and grand-strategy rules.
+| Source | Contribution |
+| --- | --- |
+| Leader personality | Base personality flavors |
+| Active Economic and Military strategy flags | The player-flavor payload adjusts personality flavors; the city-flavor payload adjusts city flavors |
+| Active city strategy flags | City-flavor payload |
+| Production specialization | City-flavor adjustments |
+| Vox Deorum custom flavors | Adjustments described under [Scale and conversion](#scale-and-conversion) and [Recipients](#recipients) |
+
+A strategy changes city flavors only when its definition has city-flavor rows. Outside custom flavors, direct personality reads follow the normal personality and grand-strategy rules.
 
 ### Scale and conversion
 
-Vox Deorum **custom flavors** use a 0 to 100 scale, with 50 as neutral. `CvFlavorManager::FlavorToGameScale` converts each value through the fixed exponential `FLAVOR_GAME_SCALE` table: 0 maps to -300, 50 to 0, and 100 to +300. Steps near neutral are small; steps near the ends are larger. `FlavorFromGameScale` provides the inverse conversion.
+Vox Deorum **custom flavors** use a 0 to 100 scale, with 50 as neutral. `CvFlavorManager::FlavorToGameScale` converts each value through the fixed exponential `FLAVOR_GAME_SCALE` table.
+
+| Custom value | Game-scale value | Reads as |
+| --- | --- | --- |
+| 0 | -300 | Strong negative adjustment |
+| 50 | 0 | Neutral |
+| 100 | +300 | Strong positive adjustment |
+
+Steps near neutral are small and grow toward the ends. `FlavorFromGameScale` returns the nearest 0 to 100 value, with ties toward 50.
 
 ### Recipients
 
 A **flavor recipient** is an AI object registered with `CvFlavorManager` to receive flavor values. `SetCustomFlavors` adds the converted adjustments to the active personality and both recipient groups:
 
-| Recipient group | Examples                                                |
-| --------------- | ------------------------------------------------------- |
-| City            | City strategy AI, which supplies production preferences |
-| Non-city        | Tech, policy, and wonder-production AI                  |
+| Recipient group | Examples |
+| --- | --- |
+| City | City strategy AI, which supplies production preferences |
+| Non-city | Tech, policy, and wonder-production AI |
 
-City AI and specialization adjustments remain additive.
+City strategy AI and production specialization adjustments add to those values.
 
 ### Lifetime
 
@@ -35,23 +92,50 @@ While custom flavors are active, `GetPersonalityIndividualFlavor` scales the cus
 
 ### Strategy flags under custom flavors
 
-`CvLuaPlayer::lSetCustomFlavors` uses thresholds to rewrite selected Economic and Military AI [strategy flags](#strategy-flags). This Lua rewrite changes flags without broadcasting their XML flavor adjustments; the flags still affect gates and bonuses. Later native strategy transitions apply their usual flavor adjustments. A strategy left disabled through Lua waits ten turns before native AI can adopt it again.
+`CvLuaPlayer::lSetCustomFlavors` uses thresholds to rewrite selected Economic and Military AI [strategy flags](#strategy-flags).
+
+| Aspect | Rule |
+| --- | --- |
+| Payload | The rewrite changes flags without broadcasting their XML flavor adjustments. |
+| Gates and bonuses | The flags still affect gates and bonuses. |
+| Later native transition | A native start or end still applies or removes the XML flavor payload. |
+| Re-adoption | A strategy left disabled through Lua waits ten turns before native AI can adopt it again. |
 
 ### Tactical flavors
 
-Vox Deorum adds five military tactical flavors, `FLAVOR_RISK`, `FLAVOR_OCCUPATION`, `FLAVOR_ATTRITION`, `FLAVOR_HOLD_CITY`, and `FLAVOR_HOLD_GROUND`. Tactical search reads them as a vector that combines the leader's personality, strategy changes, and custom flavors, then adds per-civ, per-operation, and per-zone modifiers. [Military tactical flavors](flavors/overview.md) explains how.
+Vox Deorum adds five military tactical flavors.
+
+| Slot | Flavor | Default before modifiers |
+| --- | --- | --- |
+| RISK | `FLAVOR_RISK` | 10 × the leader's `FLAVOR_RISK` (personality plus grand strategy), or its offense fallback |
+| OCCUPATION | `FLAVOR_OCCUPATION` | 50 |
+| ATTRITION | `FLAVOR_ATTRITION` | 50 |
+| HOLD_CITY | `FLAVOR_HOLD_CITY` | 50 |
+| HOLD_GROUND | `FLAVOR_HOLD_GROUND` | 50 |
+
+Tactical search builds a five-slot vector. It starts from each slot's default and applies active strategy changes, custom flavors, per-civ, per-operation, and per-zone modifiers, then optional per-intent defaults. [Military tactical flavors](flavors/overview.md) explains the resolution order and fallbacks.
 
 Read the owning guide for a decision's specific flavor effect: [production weights](production/overview.md#candidate-sources-and-base-weights), [force sizing](production/military.md), [civilian demand](production/civilian.md), or [Tactical AI risk and scoring](flavors/scoring.md).
 
 ## Strategy flags
 
-A **strategy flag** is a named Boolean AI state from `AIEconomicStrategies`, `AIMilitaryStrategies`, or `AICityStrategies`, such as `ENOUGH_EXPANSION`, `LOSING_MONEY`, or `AT_WAR`. XML supplies the timing, thresholds, prerequisites, obsoletion, and flavor payload. `CvEconomicAI.cpp`, `CvMilitaryAI.cpp`, and `CvCityStrategyAI.cpp` provide the trigger predicate selected by the row type.
+A **strategy flag** is a named Boolean AI state from `AIEconomicStrategies`, `AIMilitaryStrategies`, or `AICityStrategies`, such as `ECONOMICAISTRATEGY_ENOUGH_EXPANSION`, `ECONOMICAISTRATEGY_LOSING_MONEY`, or `MILITARYAISTRATEGY_AT_WAR`.
 
-An inactive flag tests every eligible turn. An active flag tests for ending only at its configured cadence and never before its minimum duration, which prevents rapid switching. Personality can modify its thresholds. Starting a flag broadcasts its flavor payload and flips the state read by other code; ending it removes that same payload and clears the state.
+XML supplies the timing, thresholds, prerequisites, obsolete technology, and flavor payload. `CvEconomicAI.cpp`, `CvMilitaryAI.cpp`, and `CvCityStrategyAI.cpp` provide the trigger predicate selected by the row type.
+
+| Stage | Rule |
+| --- | --- |
+| Inactive | Tests every eligible turn. |
+| Start | The trigger fires; the flag broadcasts its flavor payload and flips the state read by other code. |
+| Active | Tests for ending only at its configured cadence and never before its minimum duration, preventing rapid switching. |
+| End | Removes the same payload and clears the state. |
+| Thresholds | Personality can modify them. |
 
 ## UnitAI roles
 
-A **UnitAI role** (`UnitAITypes`) is the job a unit performs, such as attack, defense, exploration, or settling. A unit type declares a **default role** and an eligible role set. The live role belongs to the individual unit and defaults to the XML value when its creator supplies none.
+A **UnitAI role** (`UnitAITypes`) is the job a unit performs, such as attack, defense, exploration, or settling. A unit type declares a **default role** and an eligible role set.
+
+The live role belongs to the individual unit and defaults to the XML value when its creator supplies none.
 
 | Reader | Use of the role |
 | --- | --- |
@@ -60,79 +144,157 @@ A **UnitAI role** (`UnitAITypes`) is the job a unit performs, such as attack, de
 | Homeland role passes | Recruits civilian units by live role. [Civilian operation](operations/civilian.md) lists the passes. |
 | Demand and force sizing | Counts roles such as explorers and settlers. |
 
-`CvEconomicAI::DoReconState` promotes suitable explorers and demotes surplus ones. Its target scales with the frontier, `FLAVOR_RECON`, and war state. Native explorers are preferred, and hysteresis limits rapid role changes. It runs once per turn, just after the player's danger refresh and before any tactical work, and it moves at most one unit each way. Because tactical recruitment excludes explorers, a promotion made here removes an ordinary combat unit from the tactical pool for the rest of that turn, so the recon flavors reach tactical behaviour and not only unit production. Homeland can assign a city-founding unit the settler role for opportunistic settlement. Leaving an army restores the XML default role, rather than the role held before recruitment. An [upgrade](upgrade.md) creates a replacement with its target type's default role.
+### Recon state
+
+`CvEconomicAI::DoReconState` keeps explorer counts near its target once per turn, just after the player's danger refresh and before tactical work.
+
+| Part | Rule |
+| --- | --- |
+| Target | Scales with the frontier, the domain's recon flavor (`FLAVOR_RECON` or `FLAVOR_NAVAL_RECON`), and the at-war strategy flag, which halves it. Losing every war sets it to 0. |
+| Hysteresis | Separate promote and demote thresholds (half a unit on each side of the target) limit rapid role changes. Native explorers are preferred. |
+| Movement | Each domain promotes at most one unit below target and demotes at most one above it, so a call moves at most one land and one naval unit. |
+| Tactical effect | Tactical recruitment excludes explorers, so a promotion removes an ordinary combat unit from that turn's tactical pool. Recon flavors shape tactical play indirectly, by changing which combat units stay available. |
+
+### Role changes
+
+| Event | Role result |
+| --- | --- |
+| Homeland opportunistic settlement | A city-founding unit gets the settler role. |
+| Leaving an army | The XML default role, which can differ from the role held before recruitment. |
+| [Upgrade](upgrade.md) | The replacement takes its target type's default role. |
 
 ## Supply
 
-The **hard supply cap** (`CvPlayer::GetNumUnitsSupplied`) is the number of military units supported without penalty. It combines handicap and start-era supply, city and population supply, and expended Great People, then adjusts those sources for era, city count, handicap, and war weariness. Military-support units count; no-supply promotions or XML flags and contract units do not.
+| Cap or target | Function | What it bounds |
+| --- | --- | --- |
+| Hard supply cap | `CvPlayer::GetNumUnitsSupplied` | Units supported without penalty |
+| Soft supply cap | `CvEconomicAI::GetSoftSupplyCap` | Units affordable at a minimum gold rate |
+| Force targets | `CvMilitaryAI::SetRecommendedArmyNavySize` | Land and naval targets inside the soft cap |
 
-Excess hard-cap units reduce food and production, capped at 70 percent. AI city production rejects supply-consuming combat units at the cap. A separate general build check blocks them for any player at fourteen or more units over the cap.
+### Hard cap
 
-The **soft supply cap** (`CvEconomicAI::GetSoftSupplyCap`) is an affordability target. It never exceeds the hard cap and keeps at least two units per city while preserving era-dependent minimum gold per turn. War lowers that minimum. Losing every active war allows a deficit and treats the hard cap as three units higher.
+The **hard supply cap** is the number of military units supported without penalty.
 
-`CvMilitaryAI::SetRecommendedArmyNavySize` reserves part of the soft cap for explorers and divides the rest between land and naval targets using defense, attack-target, coastal-city, and flavor weights. `CvMilitaryAI::UpdateDefenseState` compares the actual forces to those targets. A besieged city forces its matching defense state to critical.
+| Part | Rule |
+| --- | --- |
+| Composition | Handicap and start-era supply, city and population supply, and expended Great People, adjusted by era, city count, handicap, and war weariness |
+| Counted units | Military-support units count; no-supply and contract units are free |
+| Over the cap | Food and production penalties, each capped at 70 percent; AI city production rejects supply-consuming combat units at the cap |
+| Build block | A separate check refuses supply-consuming combat units for non-barbarian players at fourteen or more units over the cap (70 percent maximum penalty divided by 5 percent per unit) |
+
+### Soft cap
+
+The **soft supply cap** is an affordability target. Its base count is the hard cap plus supply-free units, minus military-support units that are neither land nor naval combat units.
+
+The cap starts at two units per city, or its base count when lower. It rises up to the base count while projected gold stays at or above a minimum rate:
+
+| Situation | Minimum gold per turn |
+| --- | --- |
+| Ancient era | 2 |
+| Classical through Medieval | 5 |
+| Renaissance onward | 10 |
+| At war or planning war against a met major | 1 |
+| Losing every war | -5 (a deficit), with the hard cap counted three units higher |
+
+### Force targets
+
+For major civilizations, `CvMilitaryAI::SetRecommendedArmyNavySize` reserves part of the soft cap for explorers and divides the rest between land and naval targets using defense, attack-target, coastal-city, and flavor weights.
+
+`CvMilitaryAI::UpdateDefenseState` compares the actual forces to those targets. A besieged city raises the matching defense state to critical unless that state is already enough.
 
 ## War states
 
 A **war state** (`WarStateTypes`) is the per-enemy assessment produced each turn by `CvDiplomacyAI::DoUpdateWarStates`.
 
-| Severity, worst first | State           |
-| --------------------- | --------------- |
-| 1                     | Nearly defeated |
-| 2                     | Defensive       |
-| 3                     | Troubled        |
-| 4                     | Stalemate       |
-| 5                     | Calm            |
-| 6                     | Offensive       |
-| 7                     | Nearly won      |
+### Per-war states
 
-The update weighs danger to each side's cities, including siege, falling cities, capitals, wonders, and holy cities, then uses war score and danger thresholds. Calm is better than stalemate and requires no serious danger or recent city capture.
+| Severity, worst first | State |
+| --- | --- |
+| 1 | Nearly defeated |
+| 2 | Defensive |
+| 3 | Troubled |
+| 4 | Stalemate |
+| 5 | Calm |
+| 6 | Offensive |
+| 7 | Nearly won |
 
-`GetStateAllWars` combines major-civilization wars into winning, neutral, or losing.
+The update weighs danger to each side's cities, including siege, falling cities, capitals, wonders, and holy cities, then uses war score and danger thresholds. Calm is less severe than stalemate and requires war score within its thresholds, no serious danger, and no city capture by either side in the last ten turns.
 
-| Per-war state     | Contribution                                   |
-| ----------------- | ---------------------------------------------- |
-| Nearly won        | +4                                             |
-| Offensive         | +2, or +4 when the enemy is in serious danger  |
-| Calm or stalemate | 0                                              |
-| Troubled          | -1, or -2 when the player is in serious danger |
-| Defensive         | -2, or -4 when the player is in serious danger |
+### Overall state
 
-A total above +2 is winning; below -2 is losing. Being nearly defeated in any war, or defensive while the capital is lost or heavily damaged, also forces losing. This aggregate controls explorer demand, military disband and influence gifting, the soft-supply emergency allowance, and Tactical AI priorities.
+The same update combines major-civilization wars into an overall state, read through `GetStateAllWars`, and rates it winning, neutral, or losing.
+
+| Per-war state | Contribution |
+| --- | --- |
+| Nearly won | +4 |
+| Offensive | +2, or +4 when only the enemy is in serious danger |
+| Calm or stalemate | 0 |
+| Troubled | -1, or -2 when the player is in serious danger |
+| Defensive | -2, or -4 when the player is in serious danger |
+| Nearly defeated | Forces losing overall; no score contribution |
+
+A total above +2 is winning, below -2 is losing, and otherwise neutral. A defensive major-civilization war also forces losing when the player has no capital, or when the current capital is at 75 percent health or lower.
+
+This aggregate controls explorer demand, surplus-unit scrapping and influence gifting, the soft-supply emergency allowance, and Tactical AI priorities.
 
 ## Danger
 
-The **danger map** (`CvDangerPlots`, one per player) records which enemies could attack a plot, bombard it, capture a civilian there, or threaten it from fog. It is not a fixed damage value. `CvPlayer::GetPlotDanger` and `CvUnit::GetDanger` calculate damage for the unit asking, so the same plot can be safe for a tank and lethal for a worker.
+The **danger map** (`CvDangerPlots`, one per player) records which enemies could attack a plot, bombard it, capture a civilian there, or threaten it from fog. `CvPlayer::GetPlotDanger` and `CvUnit::GetDanger` turn those sources into damage for the unit asking.
 
-The map simulates known hostile movement and range, city bombardment, nearby hidden threats, and adjacent citadel damage. A unit last seen entering fog remains for one turn. It refreshes in `CvPlayer::doTurnPostDiplomacy`, and a dirty map rebuilds on the next query. Queries account for special cases: air units take interception damage only; any reachable or capturable civilian reports maximum danger; and a garrisoned combat unit shares city damage. The optional `MOD_COMBATAI_TWO_PASS_DANGER` mode is off by default and rebuilds without friendly zone of control from units expected to die.
+The same plot can be safe for a tank and lethal for a worker. The map simulates known hostile movement and range, city bombardment, nearby hidden threats, and adjacent citadel damage.
 
-Danger steers civilian safety, Homeland positioning, and movement costs. [Pathfinding](pathfinding.md#danger-in-path-cost) explains how danger affects movement costs.
+A unit last seen entering fog remains for one turn. The map refreshes in `CvPlayer::doTurnPostDiplomacy`, and a dirty map rebuilds on the next query.
+
+### Special cases
+
+| Case | Danger reading |
+| --- | --- |
+| Air unit | Interception damage only. |
+| Civilian with an enemy on its plot, a hostile unit able to move in, or a city in danger of falling | Maximum. |
+| Civilian in a safe friendly city | 0. |
+| Garrisoned combat unit | A share of the city damage; maximum when the city can fall. |
+| `MOD_COMBATAI_TWO_PASS_DANGER` (off by default) | The rebuild omits friendly zone of control from units expected to die. |
+
+Danger steers civilian safety, Homeland positioning, and movement costs. [Pathfinding](pathfinding.md#danger-in-path-cost) covers how danger affects movement.
 
 ## Dominance zones
 
-A **dominance zone** is a Tactical AI region with territory, nearby military strength, and a combat assessment. `CvTacticalAnalysisMap.cpp` builds it lazily, at most once each game turn for each player's view.
+A **dominance zone** is a Tactical AI region with territory, nearby military strength, and a combat assessment. `CvTacticalAnalysisMap.cpp` builds it lazily when the map is out of date, normally once each game turn for each player's view.
+
+### Territory
 
 Revealed plots near a city join that city's land or water zone. Connected cityless areas form wilderness zones; small islands and lakes can merge nearby areas. Unrevealed plots share one unknown zone.
 
-| Zone                                           | Territory |
-| ---------------------------------------------- | --------- |
-| City zone owned by the player's team           | Friendly  |
-| City zone whose team is at war with the player | Enemy     |
-| Other city zone                                | Neutral   |
-| Wilderness zone                                | Neutral   |
-| Unknown zone                                   | None      |
+| Zone | Territory |
+| --- | --- |
+| City zone owned by the player's team | Friendly |
+| City zone whose team is at war with the player's team | Enemy |
+| Other city zone | Neutral |
+| Wilderness zone | Neutral |
+| Unknown zone | None |
+
+### Strength and dominance
 
 Zones collect melee, ranged, naval, and naval-ranged strength.
 
 | Unit owner | Zone side |
 | --- | --- |
-| Team at war with the map's player | Enemy |
+| Team at war with the map player's team | Enemy |
 | Map player's team | Friendly |
-| City-state ally on that city-state's map | Friendly |
-| Major civilization at war with exactly the same players | Friendly |
-| Other player | Neutral, tracked separately from dominance |
+| City-state ally of the map player (when the map player is a city-state) | Friendly |
+| Major civilization with the same set of wars (two peaceful majors also match) | Friendly |
+| Other player | Neutral, counted separately from friendly and enemy strength |
 | Barbarian | Ignored |
 
-Combat units, army members, and cities contribute strength; civilians do not. Visibility, embarked or wrong-domain status, mobility, proximity to the zone city, and citadels modify that contribution. A side is dominant only with a large enough strength advantage, with extra caution in enemy territory; otherwise the zone is even. A zone with no strength has no visible units.
+Combat units, ranged attackers (including air units), and cities contribute strength; civilians do not. Visibility, embarked or wrong-domain status, mobility, proximity to the zone city, and citadels modify that contribution.
+
+Dominance uses the `AI_TACTICAL_MAP_DOMINANCE_PERCENTAGE` setting (70). Enemy territory raises the friendly threshold by 30 points.
+
+| Reading | Condition |
+| --- | --- |
+| Friendly | No enemy strength with a friendly unit present, or a friendly strength advantage above 70 percent (100 percent in enemy territory). |
+| Even | Neither side passes its advantage threshold, or one enemy unit faces at most one friendly unit. |
+| Enemy | An enemy strength advantage above 70 percent. |
+| No units visible | No friendly or enemy strength. |
 
 Tactical AI uses dominance zones to choose a **posture** and order local combat. See [postures and local combat](tactics/targets-and-postures.md#postures-and-local-combat).

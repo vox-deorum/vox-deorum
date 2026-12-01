@@ -1,62 +1,126 @@
 # mcp-server: Events
 
-Everything the agent knows about a live game starts as an event. As turns play out, the game emits a continuous stream: a city was founded, a unit finished building, war was declared, a player ended their turn. The MCP server consumes that stream, records it, and uses it to keep its knowledge of the game current.
+An **event** is one fact the game reports as a turn plays out: a city was founded, a unit finished building, war was declared, a player ended their turn. The MCP server records that stream and keeps its knowledge of the game current from it. A few events also mark moments when the server pulls a fresh snapshot or archives a finished game.
 
-This page traces an event from the wire to the store. The relevant source is `mcp-server/src/knowledge/` together with the event consumption in `mcp-server/src/bridge/`. The TypeScript schemas live in domain folders under `mcp-server/src/knowledge/schema/events/`. The generated schema map remains available through that folder's `index.ts`; per-event reference pages stay in `mcp-server/docs/events/`.
+This page follows an event from the wire to the store for a developer new to the component. The knowledge code lives in `mcp-server/src/knowledge/`, with event consumption in `mcp-server/src/bridge/`. Event schemas sit in domain folders under `mcp-server/src/knowledge/schema/events/`, and that folder's generated `index.ts` maps each event name to its schema. Per-event reference pages stay in `mcp-server/docs/events/`.
+
+```mermaid
+flowchart TD
+    A["Game event<br/>type, payload, timestamp"] --> B["Bridge service<br/>event pipe or SSE"]
+    B --> C["BridgeManager<br/>re-emits gameEvent"]
+    C --> D{"KnowledgeManager<br/>route by type"}
+    D -->|"dll_status"| E["Connection state<br/>verify, pause, resync"]
+    D -->|"Render:*"| F["RenderEvents<br/>and client notifications"]
+    D -->|"ordinary"| G["Knowledge store<br/>validate, rename, store"]
+    G --> H[("GameEvents<br/>per-game SQLite")]
+    I["event-visibility.lua<br/>inside the game"] -.->|"visibility flags"| G
+```
+
+| Route | Recognized by | What happens | Stored in |
+| --- | --- | --- | --- |
+| **DLL status** | Type `dll_status` | Tracks the game connection and verifies the game before ordinary events are accepted. | Nothing |
+| **Render** | Type prefixed with `Render:` | Records a presentation cue and forwards allow-listed names to clients. | `RenderEvents` |
+| **Ordinary** | Any other type | Gets visibility flags, then validates, renames, and stores the event. | `GameEvents` |
 
 ## Where events come from
 
-Events originate in the game and reach the MCP server through the [bridge-service](../bridge-service/overview.md). The server subscribes to the bridge's event feed, preferring the local named **event pipe** and falling back to **Server-Sent Events** when the pipe is unavailable. The `BridgeManager` re-emits each one as a `gameEvent` for the rest of the server to handle.
+Events originate in the game and reach the MCP server through the [bridge-service](../bridge-service/overview.md). The server subscribes to the bridge's event feed, preferring the local named **event pipe** when `bridgeService.eventPipe.enabled` is on (off by default) and falling back to **Server-Sent Events** when the pipe is unavailable. The `BridgeManager` re-emits each one as a `gameEvent` for the rest of the server to handle.
 
-The transport details of that subscription are covered in [bridge.md](bridge.md); this page picks up once an event has arrived. Each event carries a type, a payload, and a timestamp. The knowledge manager (`knowledge/manager.ts`) listens for them and decides what each one means.
+The subscription itself is covered in [the bridge page](bridge.md); this page starts when an event arrives. Each event carries a type, a payload, and a timestamp. The knowledge manager (`knowledge/manager.ts`) listens for these events and decides what each one means.
 
 ## The pipeline
 
-When an event arrives, the manager routes it down one of three paths.
+The manager sends each event to the handler for its type.
 
-**DLL-status events** signal that the game connection itself came up or went down. On connect, the manager first checks its ID-to-name mappings against the live game (see [database.md](database.md#enum-mappings)). Only when they match does it confirm the game context, register the Lua function used for visibility analysis (see below), and notify clients with `DLLConnected`. On a mismatch it skips all three, pauses the game, and drops game events until the DLL reconnects. On disconnect it flips the store into resyncing mode and sends `DLLDisconnected`. These events are about the connection, not the game world, so they never become knowledge.
+### DLL-status events
 
-**Render events**, those whose type is prefixed with `Render:`, are presentation cues meant for downstream consumers such as session recording. The manager strips the prefix, records the event, and forwards it to MCP clients as a notification carrying the player, turn, and payload. A consumer like an OBS segment recorder can then react to it. See [replay.md](../../players/replay.md) for where these are used.
+These track the game connection and never become knowledge:
 
-**Ordinary game events** are the bulk of the stream, and they go to the store's event handler. Each one passes through four steps:
+- **On connect**, the manager checks its ID-to-name mappings against the live game (see [the enum mapping check](database.md#enum-mappings)). Only when they match does it confirm the game context, register the Lua function used for visibility analysis, and notify clients with `DLLConnected`.
+- **On a mismatch**, it closes the open game context, pauses the game, and drops game events until the DLL reconnects.
+- **On disconnect**, it puts the store into a resyncing state and notifies clients with `DLLDisconnected`.
 
-1. **Validation.** Each event type has a Zod schema (in `knowledge/schema/events/`), and the incoming payload is validated against it. The schema set is the server's contract for what a given event looks like.
-2. **Name remapping.** A few events are stored under a normalized name rather than their raw one, so that related signals land under consistent, self-explanatory names. For example, the game's confusingly-named `PlayerBuilt`, which fires on _completion_, is recorded as `UnitBuildCompleted`, and `PlayerBuilding`, which fires as work _starts_, as `UnitBuildStart`.
-3. **Visibility analysis.** Every event is run through analysis that decides which players could have witnessed it, producing the per-player visibility flags the knowledge store keeps alongside it. This is what makes the recorded event respect fog of war when an agent later queries it; see [knowledge.md](knowledge.md). The analysis runs as a Lua function inside the game (`mcp-server/lua/event-visibility.lua`), registered when the DLL connects, because only the game knows who can see what.
-4. **Storage.** The validated, remapped, visibility-tagged event is written into the `GameEvents` table.
+### Render events
+
+Types that begin with `Render:` are presentation cues for downstream consumers such as session recording. The manager strips the prefix and writes the cue to `RenderEvents`. For names on the notification allow-list in `server.ts`, it also forwards the cue to MCP clients as a notification carrying the player, turn, and payload. The segment controller in [media and recording](../vox-agents/platform/media.md) uses these cues to start and extend an OBS recording segment.
+
+### Ordinary game events
+
+These are the bulk of the stream and go to the store's event handler. A stored event passes through four steps; the first happens inside the game before delivery.
+
+| Step | Where | What happens |
+| --- | --- | --- |
+| 1. Visibility analysis | In the game, `mcp-server/lua/event-visibility.lua` | The game decides which players could have witnessed the event and writes the per-player visibility flags (0 none, 1 basic, 2 detailed). Only the game knows who can see what, so the function is registered when the DLL connects. The recorded flags make an event respect fog of war when an agent queries it; see [the knowledge system](knowledge.md). |
+| 2. Validation | `knowledge/store.ts` | The payload is checked against the event's Zod schema (in `knowledge/schema/events/`), the server's contract for the event's shape. An unknown type, or a payload that fails its schema, is logged and dropped. |
+| 3. Name remapping | `knowledge/store.ts` | A few raw names are stored under a clearer name, so related signals land under consistent terms. |
+| 4. Storage | `knowledge/store.ts` | The event is written to `GameEvents` with its ID, turn (advanced from `floor(ID / 1,000,000)`), type, payload, and visibility flags. Enum values are turned into readable names first, and the `lastID` metadata advances. |
+
+Step 3 renames a handful of raw types.
+
+| Raw type | Stored type | Why |
+| --- | --- | --- |
+| `PlayerBuilt` | `UnitBuildCompleted` | The build finished. |
+| `PlayerBuilding` | `UnitBuildStart` | Fires on every work turn; the `IsFirstTime` flag marks the start. |
+| `UnitSetXY` | `UnitMoved` | A unit changed plot. |
+| `EspionageNotificationData` | `EspionageResult` | The notification is a spying outcome. |
+| `CityExtendsWLTKD` | `CityExtendsWeLoveKingDay` | Spells out the abbreviation. |
+| `IdeologyAdopted` | `PlayerAdoptPolicyBranch` | Fires on each branch unlock; the DLL skips the game's own event of that name. |
+
+The handler also drops events that carry no new information: a `TileRevealed` from a player outside the major civs, a `PlotX` or `PlotY` value of `-2147483647` (a sentinel coordinate), unchanged population, and an `IdeologyAdopted` whose branch is locked.
 
 ## Special events that do more than get recorded
 
-Some events trigger work rather than only being stored, because they mark moments when the server should refresh its picture of the world. The main one is `PlayerDoneTurn`, and it fires two different refreshes depending on whose turn just ended:
+Some ordinary events trigger extra work beyond storage, because they mark moments when the server should pull fresh state or archive a finished game. The getters behind the refreshes are described in [the knowledge system](knowledge.md).
 
-- **A major civ finishing its turn** (a `PlayerID` below 22) refreshes that player's **opinions, strategy, persona, and military report**. These are per-player snapshots, taken 22 times a round at most.
-- **The end of the round** refreshes **player summaries and city information** for everyone at once. The server detects this by watching for `PlayerID` 63, the barbarian slot, whose turn always ends last. Treating it as a sentinel means the expensive whole-world snapshot runs once per round instead of once per civ.
+| Event | Condition | Work triggered |
+| --- | --- | --- |
+| `PlayerDoneTurn` | `PlayerID` below 22 (`MaxMajorCivs`, the number of major-civ slots) | Refresh that civ's opinions, strategy, persona, and military report. One snapshot set per major civ turn, so normally at most 22 per round. |
+| `PlayerDoneTurn` | `PlayerID` 63, the barbarian slot | Refresh player summaries and city information for everyone at once. The barbarian turn always ends last, so treating it as a sentinel runs the expensive whole-world snapshot once per round. |
+| `PlayerDoTurn` | Every occurrence | Set the active player to `PlayerID`. |
+| `PlayerDoneTurn` | Every occurrence | Set the active player to `NextPlayerID`. |
+| `PlayerVictory` | At game end | Save a replay, archive the game's data, then notify clients. |
 
-Two other event kinds matter:
+The victory archive holds the save, the game database, the telemetry databases, and, when present, the capture recording. Vox Agents may still have its telemetry databases open at that point, which is why `archiveGameData` copies the game database and each telemetry database through SQLite's backup rather than as raw files. Each archived database is one closed file that includes rows still waiting in the source's write-ahead log.
 
-- **Turn-progression events** (`PlayerDoTurn`, and the `NextPlayerID` carried on `PlayerDoneTurn`) keep the manager's notion of the active player and current turn in sync.
-- **Victory events** mark the end of a game, prompting the server to archive the game's data before it notifies clients. The archive holds the save, the game database, the telemetry databases, and the capture recording. Vox Agents still has its telemetry databases open at that point, so `archiveGameData` copies the game database and the game's telemetry databases through SQLite's backup rather than as raw files. Each archived database is one closed file that includes rows still waiting in the source's write-ahead log.
-
-Doing the heavy work at these checkpoints, rather than on every event, is what keeps the snapshot cost bounded. The getters themselves are described in [knowledge.md](knowledge.md).
+Doing the heavy work only at these checkpoints keeps it bounded.
 
 ## Resync after a reconnect
 
-The game connection can drop and come back: a save reloaded, the bridge restarted. When the DLL reconnects, events that were already recorded before the drop may be replayed.
+The connection can drop and return, for example when a save is reloaded or the bridge restarts. Events recorded before the drop may then be replayed.
 
-The store handles this by entering a resyncing state on disconnect and dropping duplicate events it has already seen once the stream resumes, so a reconnect doesn't double-count history. Combined with the per-game database keyed by game identity, this lets the server survive interruptions without corrupting its memory of the game.
+The store enters a resyncing state on disconnect. The first ordinary event after the reconnect deletes stored events with an ID at or after its own ID, then records from there. A replay therefore replaces history instead of double-counting it. The per-game database, keyed by game identity, keeps the server's knowledge of the game intact across interruptions.
 
 ## Injecting events
 
-Events don't only flow inward. Tools built on `DynamicEventTool` (see [tools.md](tools.md)) can write a synthetic event straight into the store. `relay-message`, which records an analyst's relayed report (a diplomatic message, intelligence, or a rumor) as a game event, is currently the only one.
+Events also flow inward from tools. A tool built on `DynamicEventTool` (see [the tools guide](tools.md)) writes a synthetic event straight into the store. `relay-message`, which records an analyst's relayed report (a diplomatic message, intelligence, or a rumor) as a game event, is currently the only one.
 
-**Injected events do not get the visibility analysis that real events get.** This is the difference to keep in mind. A real event's flags are computed by `event-visibility.lua` running inside the game, which can actually reason about who witnessed what. An injected event's flags come from `composeVisibility` in `mcp-server/src/knowledge/helpers/visibility.ts`, a pure TypeScript function with no view of the game at all: it grants full visibility to the player IDs named in the tool's `VisibleTo` argument, or to its `PlayerID` if `VisibleTo` was omitted, and zero to everyone else.
+| Event source | Visibility computed by | Flags come from |
+| --- | --- | --- |
+| Real game event | `event-visibility.lua` inside the game | Who witnessed the event. |
+| Injected event | `composeVisibility` in `knowledge/helpers/visibility.ts`, a pure TypeScript function with no view of the game | Full visibility (2) to the player IDs named in the tool's `VisibleTo` argument, or to its `PlayerID` when that is omitted; 0 to everyone else. |
 
-So an injected event is visible to exactly the players the caller listed and nobody else; nothing about the game world widens or narrows that. If you are injecting events, their visibility is entirely your responsibility.
+**Injected events carry only the visibility you give them.** Nothing in the game adjusts that list, so their visibility is entirely your responsibility. The base class also stores the event under a synthetic ID from the turn's reserved 900,000 block and skips the schema validation and renaming that ordinary events pass through.
 
 ## Generating schema outputs
 
-Run `node mcp-server/scripts/events/generate-index.js` from the repository root to regenerate the event map. Run `node mcp-server/scripts/events/generate-event-hpp.js` to regenerate `CvConnectionSchema.h` and `CvConnectionSchema.cpp` beside the event map. Both scripts discover schemas recursively and sort by event name, so folder grouping does not change map ordering. Their paths are resolved from the scripts, so they also work from another working directory. Native outputs stay in the MCP component until separately deployed.
+Run the generators when you add or change an event schema.
+
+| Script | Regenerates |
+| --- | --- |
+| `node mcp-server/scripts/events/generate-index.js` | The schema map, `mcp-server/src/knowledge/schema/events/index.ts`. |
+| `node mcp-server/scripts/events/generate-event-hpp.js` | `CvConnectionSchema.h` and `CvConnectionSchema.cpp` in the same folder. |
+
+Both scripts discover schemas recursively and sort by event name, so folder grouping does not change map ordering. They resolve paths from their own location, so they work from any working directory.
+
+The native outputs land in `mcp-server/src/knowledge/schema/events/`. The DLL keeps committed copies in `civ5-dll/CvGameCoreDLL_Expansion2/`, so copy the regenerated header and source there by hand and keep the DLL copies identical to the generated files.
 
 ## Where the details live
 
-The per-event schemas and descriptions are reference data and stay in the component: `mcp-server/docs/events/md/` (human-readable) and `mcp-server/docs/events/json/` (machine-readable), with category tags in `mcp-server/docs/strategies/event-categories.json`. The events surfaced to agents through the knowledge-query tools (`get-events`, `get-diplomatic-events`) are listed in `mcp-server/docs/tools.md`.
+The per-event schemas and descriptions are reference data and stay in the component.
+
+| Path | Contents |
+| --- | --- |
+| `mcp-server/docs/events/md/` | Human-readable per-event pages. |
+| `mcp-server/docs/events/json/` | Machine-readable per-event schemas. |
+| `mcp-server/docs/strategies/event-categories.json` | Category tags. |
+| `mcp-server/docs/tools.md` | The event-query tools, `get-events` and `get-diplomatic-events`. |

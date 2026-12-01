@@ -1,6 +1,10 @@
 # Unit AI: Tactical Simulation Scoring
 
-The [command loop](../commands/value.md) ranks fights. Tactical search then ranks plans for one fight or positioning task. Each plan is a sequence of unit actions, called **assignments** in `CvTacticalAI.cpp`. The search uses an **assignment score** to choose what to explore and a **plan total** to choose among completed plans.
+The [command loop](../commands/overview.md) ranks its offers by [priority](../commands/value.md); tactical search then ranks plans for one fight or positioning task. Each plan is a sequence of unit actions, called **assignments** in `CvTacticalAI.cpp`.
+
+The search uses an **assignment score** to choose what to explore and a **plan total** to choose among completed plans.
+
+Both scores live in `CvTacticalAI.cpp`, and the [trade score](#trade-routes) lives in `CvTacticalTradeSearch.cpp`.
 
 ```mermaid
 flowchart TD
@@ -19,17 +23,25 @@ This page covers land and naval combat. See the [simulation overview](overview.m
 
 ## Assignment score
 
-The candidate score compares a proposed action with the unit's previous assignment, or with its starting plot score if it has not acted:
+The assignment score compares a proposed action with the unit's previous assignment, or with its starting plot score if it has not acted:
 
 `assignment score = new plot score - old plot score + 10 * (damage delta + bonus)`
 
 | Term | What it measures |
 | --- | --- |
 | Damage delta | Damage dealt minus damage received, plus credited healing. `ScoreAttackDamage` caps unit damage at remaining HP and allows limited city overkill. Combat strength uses the planned board for flanking, adjacency and auras; general support, splash and repeat attacks are approximated. |
-| Bonus | Rewards for outcomes such as kills, captures and pillaging, or preferences such as focus fire. The table below shows their size after the 10× weight. |
-| Plot score | `ScorePlotForCombatUnitMove` combines ten times plot desirability with danger and smaller preferences such as staying near a friendly city or saving moves. The candidate uses the change in plot score; the plan stores the new value. |
+| Bonus | Rewards for outcomes such as kills, captures and pillaging, or preferences such as focus fire. The [scale table](#scale-of-the-scoring-items) shows their size after the 10× weight. |
+| Plot score | `ScorePlotForCombatUnitMove` combines ten times plot desirability with danger and smaller preferences such as staying near a friendly city or saving moves. An assignment uses the change in plot score; the plan stores the new value. |
+| Score range | Components and the combined assignment score are clamped to the signed 16-bit range, so large penalties cannot wrap into rewards. |
 
-For example, an attack that deals 30 damage, takes 10, earns a kill and improves the plot score by 20 has a candidate score of `20 (plot change) + 10 × (30 dealt − 10 taken + 15 kill bonus) = 370`, before other bonuses. Score components and the combined assignment score are clamped to the signed 16-bit range so large penalties cannot wrap into rewards.
+An attack that deals 30 damage, takes 10, earns a kill, improves the plot score by 20 and earns no other bonus:
+
+| Part | Calculation | Value |
+| --- | --- | --- |
+| Plot change | new plot score − old plot score | 20 |
+| Damage delta and kill bonus | 30 dealt − 10 taken + 15 (kill bonus) | 35 |
+| Weighted damage and bonus | 10 × 35 | 350 |
+| Assignment score | 20 + 350 | 370 |
 
 ### What each action scores
 
@@ -39,21 +51,28 @@ For example, an attack that deals 30 damage, takes 10, earns a kill and improves
 | Melee attack | Current tile, or the target tile if the unit advances. | Damage dealt and taken. | Kill or city capture. |
 | Ranged attack | Firing tile, evaluated after the shot. | Damage dealt. | Kill, shooting the requested target, or keeping moves to withdraw. |
 | Pillage | Current tile after pillaging. | Healing or damage from pillaging. | Pillaging a damaging improvement or a tile with a strategic resource. |
-| Heal in place (`A_HEAL`), for an eligible damaged unit with full moves | Current tile, with any frontline fortification credit. | HP restored, minus any expected damage from an adjacent enemy citadel. | Potential damage to adjacent enemies from a fortification ability. |
-| Hold in place (`A_FINISH_TEMP`) | Current tile, with provisional danger and any frontline fortification credit. | Expected damage from an adjacent enemy citadel, if any. | Potential damage to adjacent enemies from a fortification ability. |
+| Heal in place (`A_HEAL`), for an eligible damaged unit with full moves | Current tile after healing, with provisional danger and any frontline fortification credit. | HP restored, minus any expected damage from an adjacent enemy citadel. | A third of the fortification ability's damage per adjacent enemy. |
+| Hold in place (`A_FINISH_TEMP`) | Current tile, with provisional danger and any frontline fortification credit. | Expected damage from an adjacent enemy citadel, if any. | A third of the fortification ability's damage per adjacent enemy, with full moves. |
 | Release the unit (`A_BLOCKED`) | Keeps the provisional value until the plan is complete. | Adds none. | Adds none. Remaining moves stay available for later tasks. |
 
-The search offers a ranged unit a hold or heal only if no shot qualifies in the local search. A Withdraw search also offers the hold or heal alongside a qualifying shot, so staying still competes with a parting shot. The starting assignment (`A_INITIAL`) supplies a plot reference for comparing candidates without adding points.
+- A ranged unit gets a hold or heal offer only when no shot qualifies in the local search.
+- A Withdraw search adds the hold or heal even when a shot qualifies, so staying still competes with a parting shot.
+- The starting assignment (`A_INITIAL`) records the starting plot score as the reference for later candidates. The starting value cancels when the plan is complete.
 
 ### Why a hold has an interim score
 
-`A_FINISH_TEMP` means the search has proposed that **this unit** stay where it is. Other units can still kill a threat or move next to it. When proposing the hold, the search uses the lighter `EM_INTERMEDIATE` danger penalty and runs a quick safety check that can allow for friendly help. Using the full end-of-turn check at this point could reject a hold that another unit makes safe later in the plan.
+`A_FINISH_TEMP` means the search has proposed that **this unit** stay where it is. Other units can still kill a threat or move next to it.
 
-Once the plan is complete, `EM_FINAL` checks which enemies remain and which friendly units will end their turns nearby. It can double the danger penalty for an isolated unit even when the underlying danger is unchanged. If the unit's position is accepted, the search appends `A_FINISH`. A unit released with moves left can still withdraw, so its plot score affects ranking without imposing an end-turn safety check.
+| Stage | Danger check | Effect |
+| --- | --- | --- |
+| Proposal (`EM_INTERMEDIATE`) | The lighter penalty, plus a quick safety check that can allow for friendly help. | A hold that another unit makes safe later in the plan is not rejected. |
+| Completion (`EM_FINAL`) | Counts which enemies remain and which friendly units end their turns nearby. | Can double the danger penalty for an isolated unit even when the underlying danger is unchanged. |
+
+If the unit's position is accepted, the search appends `A_FINISH`. A unit released with moves left can still withdraw, so its plot score affects ranking without imposing an end-turn safety check.
 
 ### Scale of the scoring items
 
-These values come from `CvTacticalAI.cpp` and include the 10× weight where it applies.
+These values come from `CvTacticalAI.cpp` and `CvTacticalTradeSearch.cpp` and include the 10× weight where it applies.
 
 | Item | Points | Enters plan ranking? |
 | --- | --- | --- |
@@ -62,7 +81,7 @@ These values come from `CvTacticalAI.cpp` and include the 10× weight where it a
 | Empty barbarian camp | 1,000 | Yes |
 | Direct unit kill | 150 | Yes |
 | Damage and credited healing | +10 per HP dealt or restored; −10 per HP taken | Yes |
-| Enemy citadel | Moving onto it: 134 with moves left to pillage it, otherwise 67. Ending the turn there: one-third of its improvement damage. | Interim and final plot scores |
+| Enemy citadel | Moving onto it (interim): 134 with moves left to pillage it, otherwise 67. Ending the turn there (final): one-third of its improvement damage. | Interim and final plot scores |
 | Our frontline citadel or a frontline city | Base 67, or 33 for a melee unit with friends beside and no enemy adjacent | Interim and final plot scores, using the rules for each stage |
 | One tier of enemy-distance desirability | 40 to 60, such as 120 adjacent and 60 at two plots for first-line land units | Yes |
 | Move-time danger | Minus half the danger, minus 1 per 20% of current HP it represents | Interim plot score |
@@ -71,7 +90,7 @@ These values come from `CvTacticalAI.cpp` and include the 10× weight where it a
 | Staying near our cities | Up to 10 | Yes |
 | Movement left | 1 per full move while exploring; at completion, reduces only the added danger of a move | Interim and completed plan scores |
 | Turn-end danger | Danger as a percent of current HP, compressed above 225 and doubled with no friend beside | Starting reference and final plot score |
-| Staying beside a friend | 8 to 13 | Starting reference and final plot score |
+| Staying beside a friend | 8 to 13, or 11 per friend for carriers and city-bombard units | Starting reference and final plot score |
 | Defensive terrain | 1 per 5% defense | Starting reference and final plot score |
 
 ## Positioning and danger
@@ -84,28 +103,44 @@ With enemies present, the land desirability table peaks at 12:
 | Second line       | 2 plots                                            |
 | Third line        | 3 plots                                            |
 
-Naval units use a separate table. Without enemies, desirability follows distance to the tactical target. When target distance matters, a unit more than four steps away earns 40 interim points per step closer, up to that four-step boundary, and cannot move farther away. `UpdatePlotDistanceToTarget` builds these distances for both combat and positioning tasks.
+Naval units use a separate table. Without enemies, desirability follows distance to the tactical target.
 
-A Withdraw search replaces the enemy-distance table with its own two rows, uses plain enemy distance for every unit and scores the pull home in the plot score, so its target distance is off. See [Withdraw search](../commands/withdrawal.md#withdraw-search).
+When target distance matters, both distances are clamped to at least four. A move that would end farther away is rejected, and each step closer than the clamp earns 40 interim points. `UpdatePlotDistanceToTarget` builds these distances for both combat and positioning tasks.
 
-Intermediate moves receive provisional danger penalties. `ScoreCombatUnitTurnEnd` checks final positions against remaining HP, adjusts for experience, and penalizes isolation more heavily. Nearby friendlies, terrain, air cover, and citadels can improve the result. Formation and isolation count committed defenders by domain. A land unit and a ship sharing one tile, including a city, each count when the scorer uses both domains. Embarked units give no adjacent cover. Unsafe plots can be rejected outright.
+A Withdraw search replaces the enemy-distance table with its own two rows, uses plain enemy distance for every unit and scores the pull home in the plot score, so the general target distance rule does not apply. See [Withdraw search](../commands/withdrawal.md#withdraw-search).
+
+Intermediate moves receive provisional danger penalties. `ScoreCombatUnitTurnEnd` checks final positions against remaining HP, adjusts for experience, and penalizes isolation more heavily.
+
+- Nearby friendlies, terrain, air cover, and citadels can improve the result.
+- Formation and isolation count committed defenders by domain. A land unit and a ship sharing one tile, including a city, each count when the scorer uses both domains.
+- Embarked units give no adjacent cover.
+- Unsafe plots can be rejected outright.
 
 ## Search order and final ranking
 
-Search order and final ranking use different scores and checks:
+Search order and final ranking use separate scores and checks:
+
+```mermaid
+flowchart LR
+    G["Candidate generation<br/>assignment score orders moves"] --> Q["Search queue<br/>generation, then last-round rank"]
+    Q --> A["Completed plans<br/>safety and progress checks"]
+    A --> R["Final ranking<br/>plan total, highest first"]
+```
 
 | Stage | Score or check | Role |
 | --- | --- | --- |
-| Candidate generation | Assignment score | Prunes and orders candidate assignments. Rank-only bonuses for trade routes and air search affect this order separately. |
-| Search queue | Generation (search depth), then last-round rank | Favors shallow generations early and deeper ones later. Within a generation, favors the last-round heuristic plus rank-only bonuses. |
+| Candidate generation | Assignment score | Prunes and orders candidate assignments. Rank bonuses from trade routes and air search join this order without entering the assignment score. |
+| Search queue | Generation (search depth), then last-round rank | Favors shallow generations early and deeper ones later. Within a generation, favors the last-round heuristic plus trade and air rank bonuses. |
 | Completed plans | [Acceptance](overview.md#acceptance-and-replay) checks | Rejects unsafe or non-progressing plans. |
 | Final ranking | Total with changes in final positioning | Ranks accepted plans, highest first. Ties use fewer assignments, then lower position ID. |
 
 ### Completed-plan score
 
-`CvBasePosition::UpdateScore` accumulates damage and bonuses and keeps one provisional plot score per unit. At completion, each unit's positioning change replaces its provisional value. The search also scores friendly units outside the search on or next to a changed tile. `getScoreTotal` includes the [trade gain](#how-plans-keep-the-score):
+`CvBasePosition::UpdateScore` accumulates damage and bonuses and keeps one provisional plot score per unit. At completion, each unit's positioning change replaces its provisional value.
 
-`total score = 10 × (cumulative damage delta + cumulative bonuses) + sum of unit positioning changes + trade gain`
+The search also scores friendly units outside the search on or next to a changed tile. `getScoreTotal` includes the [trade gain](#how-plans-keep-the-score):
+
+`plan total = 10 × (cumulative damage delta + cumulative bonuses) + sum of unit positioning changes + trade gain`
 
 `positioning change = F − S + A × m / (1 + m)`
 
@@ -121,24 +156,45 @@ Search order and final ranking use different scores and checks:
 | Moves to a tile worth 30 points less, all from added danger | −30 | −15 | −10 |
 | Moves to a tile worth 30 points more, with no added danger | +30 | +30 | +30 |
 
-In each layout, nearby defenders that commit to staying provide formation and cover. Units released with moves do not provide that cover in either layout. A unit sharing a tile with the game's chosen defender pays only the share of danger that defender cannot absorb. A civilian pays a capture penalty only if a surviving enemy can enter its tile. Great Generals, Great Admirals and other support units keep the value of getting closer when the army gathers. Cities use their own danger rules.
+- Nearby defenders that commit to staying provide formation and cover. Units released with moves do not provide that cover in either layout.
+- A unit sharing a tile with the game's chosen defender pays only the share of danger that defender cannot absorb.
+- A civilian pays a capture penalty only if a surviving enemy can enter its tile.
+- Great Generals, Great Admirals and other support units keep the value of getting closer when the army gathers.
+- Cities use their own danger rules.
 
-A shot from the starting tile still earns damage and bonuses. If the friendly layout is unchanged, the shot adds no positioning gain. The safety check can still reject a committed finish. Aircraft and special power actions have no positioning gain, and the separate support search keeps its own placement rules.
+A shot from the starting tile still earns damage and bonuses. If the friendly layout is unchanged, the shot adds no positioning gain. The safety check can still reject a committed finish.
+
+Aircraft and special power actions have no positioning gain, and the separate support search keeps its own placement rules.
 
 ### Last-round heuristic quirk
 
 The queue's last-round heuristic adds unscaled damage and bonus, plus new plot score minus old plot score. It also subtracts the acting unit's previous stored plot score when one exists. When the old score equals that stored entry, the previous value is subtracted twice.
 
-For a plot score that goes from 20 to 30 with zero damage and bonus, the last-round increment is `30 (new) − 20 (old) − 20 (stored) = −10`. This affects which branch the search explores next. Accepted plans rank by their plan total.
+A plot score that goes from 20 to 30 with zero damage and bonus:
+
+| Part | Value |
+| --- | ---: |
+| New plot score | +30 |
+| Old plot score, subtracted | −20 |
+| Stored plot score, subtracted | −20 |
+| Last-round increment | −10 |
+
+This affects which branch the search explores next. Accepted plans rank by their plan total.
 
 ## Trade routes
 
-With the default-off `VOX_TACTICAL_TRADE_SEARCH` mod option, a plan earns a trade score for where it leaves our units when each trade unit makes its owner's next trade movement. The [scale table](#scale-of-the-scoring-items) shows where the two terms sit: above the small end-plot preferences, and below one tier of enemy-distance desirability. They decide between nearby plots without pulling a unit out of its line.
+With the default-off `VOX_TACTICAL_TRADE_SEARCH` mod option, a plan earns a trade score for where it leaves our units when each trade unit makes its owner's next trade movement.
 
-| Term | Base | When it applies |
+The [scale table](#scale-of-the-scoring-items) shows where the two terms sit: around the size of the small end-plot preferences and below one tier of enemy-distance desirability. They decide between nearby plots without pulling a unit out of its line.
+
+| Term | Base | Where it applies |
 | --- | --- | --- |
-| Intercept | 15 per route | One of our units is the defender that native trade movement meets on a step of a visible enemy route, and that unit can plunder there. |
-| Guard | 10 per route | Every endangered step of our own route is held by one of our combat units, not embarked, that every threat can see there. A step is endangered when a known enemy unit that could plunder there (seen at the step, not embarked, ocean rule) can move onto it. Moves that would capture a city are not counted, since the capture ends the route anyway. |
+| Intercept | 15 per route | One of our units is the defender that native trade movement meets on a step of an enemy route whose trade unit we can see, and that unit can plunder there. |
+| Guard | 10 per route | A penalty on our own route when an endangered step is not held by one of our combat units that has not embarked, is not an aircraft and is visible there to every threat. |
+
+A step is **endangered** when a known enemy unit that could plunder there can move onto it. That unit must be seen at the step, must not be embarked and must pass the ocean rule.
+
+Moves that would capture a city are not counted, since the capture ends the route anyway.
 
 ### Scaling
 
@@ -149,7 +205,9 @@ With the default-off `VOX_TACTICAL_TRADE_SEARCH` mod option, a plan earns a trad
 
 ### Interception and guarding
 
-Native trade movement meets only the first defender on a plot, in the plot's unit order (`isBeforeUnitCycle`: lower player ID first, then sea before land). `GetTradeStepTaker` applies the same rule to planned unit positions and every other surviving unit on the step that we can see, of any player.
+Native trade movement meets only the first defender on a plot, in the plot's unit order (`isBeforeUnitCycle`: lower player ID first, then sea before land, then higher combat strength).
+
+`GetTradeStepTaker` applies the same rule to planned unit positions and to every other surviving unit on the step that we can see, whatever its player.
 
 ```mermaid
 flowchart TD
@@ -160,9 +218,16 @@ flowchart TD
     P -->|yes| X[Route is plundered]
 ```
 
-An enemy route goes to the defender met on its earliest step that has one, so a route pays once. An allied embarked unit with a lower player ID on our ship's plot therefore blocks interception, as it does in native movement.
+An enemy route is taken at its earliest step where the first defender can plunder, so a route pays once.
 
-An enemy that ends its turn on any endangered step of our route plunders it. A route is therefore only as safe as its least-held endangered step, and holding one of two endangered steps earns nothing. A step outside the search keeps its starting state in every plan, so a route that an unheld step there dooms stays doomed. The threats are read when the search starts, so plots revealed later change nothing. A stealthy guard that a threat cannot see does not hold the step, since that threat may share the plot, and an embarked unit cannot defend it. Killing the threat leaves no step endangered, which is worth the same as guarding.
+An embarked ally at war with the route team and with a lower player ID holds that first-defender slot on our ship's plot, so our ship cannot intercept there, as in native movement.
+
+An enemy that ends its turn on any endangered step of our route plunders it. A route is therefore only as safe as its least-held endangered step, and holding one of two endangered steps earns nothing.
+
+- A step outside the search keeps its starting state in every plan, so a route doomed by an unheld step there stays doomed.
+- The threats are read when the search starts, so plots revealed later change nothing.
+- A stealthy guard that a threat cannot see does not hold the step, since that threat may share the plot, and an embarked unit cannot defend it.
+- Killing the threat leaves no step endangered, which is worth the same as guarding.
 
 The threat comes from the danger map's list of units that can move onto each plot in their own domain (`CvDangerPlots::GetPossibleCapturers`), melee or ranged. A ranged unit that can only shoot the step, a city and terrain damage do not count.
 
@@ -170,16 +235,31 @@ The threat comes from the danger map's list of units that can move onto each plo
 
 | Part | Role |
 | --- | --- |
-| `TacticalAIHelpers::SetSearchTradeRoutes` | At the root, before the unit cap, picks the routes that have a step on the search's plots: our own, and visible routes of teams at war with us. It reads the threats to our steps from the danger map once, and sets the gold weight and the root's trade score. |
+| `TacticalAIHelpers::SetSearchTradeRoutes` | At the root, before the unit cap, picks the routes that have a next step on the search's plots: our own, and those of teams at war with us whose trade unit we can see. It reads the threats to our steps from the danger map once and sets the gold weight and the root's trade score. |
 | `CvTacticalPosition::computeTradeScore` | Scores those routes for the whole position. |
 | `addAssignment` | Recomputes the trade score after a scored assignment that touches a route step, kills, heals, or damages a unit whose death matters to the score, splash included. The change goes into the plan's trade gain. Moves, attacks that advance, kills of a threat and captures all count, whatever order units move in. |
-| `ScorePlotForCombatUnitMove` and melee attack scoring | Give each move, and each attack by where it leaves the unit, its unit's own trade gain as a rank bonus. The rank bonus picks which moves each unit tries and orders the search, but never enters the plan score. |
+| `ScorePlotForCombatUnitMove` and melee attack scoring | Give every move and every melee attack its unit's own trade gain, judged by where the action leaves the unit, as a rank bonus. The rank bonus picks which moves each unit tries and orders the search, but never enters the plan score. |
 | `isKillOrImprovedPosition` | Counts a higher trade score than the root's as progress, so a sideways move onto a step can pass. |
 
-A route scores nothing once the plan captures its origin or destination, or a city on a sea route's path, since that capture cancels it. Invisibility is judged at the step plot, against the detection on the map when the search runs, for interceptors, guards and threats alike. Planned kills and moves of detectors keep that detection, as VP keeps a team's vision after the unit that gave it dies. Threats come from the danger map, which leaves out units that cannot attack, though such a unit could still walk onto a step and plunder. `TacticalAIHelpers::UpdateTradeSteps` rebuilds the step map only when a trade route changed since the last search.
+| Situation | Rule |
+| --- | --- |
+| Capture | A route scores nothing once the plan captures its origin or destination, or a city on a sea route's path, since that capture cancels it. |
+| Invisibility | Judged at the step plot, against the detection on the map when the search runs, for interceptors, guards and threats alike. Planned kills and moves of detectors do not change that detection. |
+| Threat list | Comes from the danger map, which leaves out units that cannot attack, though such a unit could still walk onto a step and plunder. |
+| Step map | `TacticalAIHelpers::UpdateTradeSteps` rebuilds it only when a trade route changed since the last search. |
 
-Recomputing the whole trade score, rather than one route at a time, is cheap enough in practice. In simulator rollouts of three late-game turns, a search that met a trade route took about 10 to 40% longer, but the whole turn took no measurably longer, since tactical search is a small share of a turn. The `vox-deorum-rl` native profiling guide records the measurement.
+Recomputing the whole trade score after each qualifying assignment is cheap enough in practice.
+
+| Measure | Result |
+| --- | --- |
+| Search runtime when it meets a trade route | About 10 to 40% longer |
+| Evaluated player's search share of a start's runtime | 3 to 12% |
+| Whole-start effect | Less than the run-to-run noise |
+
+The measurement comes from simulator rollouts of three late-game starts. The `vox-deorum-rl` native profiling guide records it.
 
 ## Tactical flavor adjustments
 
-[Military tactical flavor scoring](../flavors/scoring.md) can scale selected damage, bonus, and end-of-turn terms, reduce the pull into enemy territory, reward guarding cities and holding friendly ground, and change the danger penalty through RISK. At neutral values of 50, with RISK unset, these adjustments leave the rules unchanged.
+[Military tactical flavor scoring](../flavors/scoring.md) can scale selected damage, bonus, and end-of-turn terms. It can reduce the pull into enemy territory, reward guarding cities and holding friendly ground, and change the danger penalty through RISK.
+
+At neutral values of 50, with RISK unset, these adjustments leave the rules unchanged.

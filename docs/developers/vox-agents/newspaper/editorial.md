@@ -17,7 +17,7 @@ Start in `vox-agents/newspaper/` to author coverage or `vox-agents/src/newspaper
 | `pages.json` | Front page, section order, topic tags, and eligibility |
 | `designs/*.json`, `mastheads/*.json` | Visual designs, layouts, titles, mottoes, and section labels |
 
-The loader reads stock groups in filename order. A companion such as `war-variants.json` adds ordinary variants to templates in `war.json`. Name the template by `id` and give each added variant an ID distinct from its regular and merge variants.
+The loader reads stock groups in filename order. A sibling file ending in `-variants.json` adds ordinary variants to the template file with the same stem. Name the template by `id` and give each added variant an ID distinct from its regular and merge variants.
 
 To override stock entries, mirror the catalogue structure in an overlay and keep their IDs. Lists of entries with IDs, including variants, merge by ID. Lists such as tags, conditions, and paragraphs replace the inherited list. Defaults and constants merge by field. Grouped overlays take precedence over corresponding flat files. [Style rules](#variant-styles) add new IDs instead. Replay validates and saves the effective catalogue for resume. The loader rejects a template with no tag that some section takes, because the front cannot hold every story.
 
@@ -46,7 +46,7 @@ A template with `merge` can combine selected stories even when its own ordinary 
 
 `merge.variants` and `merge.values` can use `merge.members` and `merge.count`. A scalar value named `attackers` prints as `{{merge.values.attackers}}`. Use an empty ordinary `variants` list for a new merge-only template. To suppress a stock variant in an overlay, set its `when` to the string `"false"`. Set `merge` to `null` in an overlay to disable the combination.
 
-A combination uses one slot, keeps the original evidence and urgency, and replaces the combining template's own article if it was selected. It needs eligible combined prose; when a combination leaves the front short, the editor fills the pages again without combining. See [war coverage](triggers/war-and-peace.md#combining-declaration-reports) for an example.
+A combination uses one slot, keeps the original evidence and urgency, and replaces the combining template's own article if it was selected. It needs eligible combined prose; when a combination leaves the front short, the editor fills the pages again without the lowest-priority combining template it used. See [war coverage](triggers/war-and-peace.md#combining-declaration-reports) for an example.
 
 ### Variant styles
 
@@ -62,7 +62,7 @@ Each style rule has an `id`, `match`, `when`, and positive `multiplier`. A varia
 
 Rules can read `story.tier`, `story.importance` (adjusted tier score before ranking bonuses), `story.urgent`, and `story.tags`. Guard subject-specific reads. For example, test `subject.kind === 'city'` before `city.happinessDelta`. A false condition, error, or hidden fact leaves the weight unchanged. Applied style evidence goes into the audit. Use the variant's own `when` for facts its copy needs.
 
-The editor draws variants for placed articles in ranked order. Each earlier variant with the same tag applies that kind's factor in `defaults.styleRepeat`: voice 1.25, stance 1, and genre 0.8. This favors a consistent voice and varied genres.
+The editor draws variants for placed articles in page order, lead story first on each page and the front's different-subject story next. Each earlier variant with the same tag applies that kind's factor in `defaults.styleRepeat`: voice 1.25, stance 1, and genre 0.8. This favors a consistent voice and varied genres.
 
 ### Placeholders and facts
 
@@ -201,9 +201,9 @@ If combining leaves the front without its four briefs, the editor turns off the 
 
 ### Front subjects and the reserve
 
-The front keeps a mix of subjects. Its last slots prefer a story from another subject once every front story shares one. A story that no page takes, but that the front has room for by count, waits in a reserve. After the loop, the editor repairs the front: it moves the best story of another subject from a section, gives the replaced brief back to that section when its tags fit, then tops the front up to four briefs from the sections and the reserve. The reserve is what lets the front print from one subject when the whole issue has only one.
+The front keeps a mix of subjects. When its first three stories share one subject, the fourth brief goes to a story from another subject. A story that no page takes, but that the front has room for by count, waits in a reserve. After the loop, the editor repairs the front. When the front still shares one subject, it moves the best story of another subject from a section and gives the replaced brief back to that section when its tags fit. It then tops the front up to four briefs from the sections and the reserve. The reserve is what lets the front print from one subject when the whole issue has only one.
 
-Coverage records why a candidate did not print. `outranked` means no page had room or took its tags. `unplaced` means the story was placed in a section that the edition dropped or trimmed to pairs. `conflict`, `printed-before`, `not-positive`, and `no-variants` name the other skips.
+Coverage records why a candidate did not print. `outranked` means no page had room or took its tags. `unplaced` means the story was selected but did not appear in the printed edition, for example because its section was dropped or trimmed to pairs. `conflict`, `printed-before`, `not-positive`, and `no-variants` name the other skips.
 
 Publication closes the reporting period and spends [repeat memory](triggers/overview.md#repeats) for printed series, including stories covered by a combination. A skip advances the schedule and keeps the reporting period open. Series scores decay on both outcomes.
 

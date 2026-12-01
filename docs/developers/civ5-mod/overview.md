@@ -1,47 +1,79 @@
 # civ5-mod: Overview
 
-`civ5-mod` is the Civilization V mod layer that sits directly on top of the [civ5-dll](../civ5-dll/). The DLL is the C++ gamecore that _can_ talk to the outside world; the mod is the Lua, SQL, and XML package that _switches that capability on_ and provides the in-game surfaces a player interacts with.
+`civ5-mod` is the Civilization V mod layer that sits directly on top of the [civ5-dll](../civ5-dll/overview.md). The DLL is the C++ gamecore that can talk to the outside world, and the mod is the Lua, SQL, and XML package that turns that capability on and adds the in-game surfaces players use. The mod is published as **"(5) Vox Deorum"** and has no C++ of its own. It is an ordinary Civ V mod that the game's mod system loads, consisting of database edits, a map script, two standalone Lua addins, and a set of in-game UI contexts.
 
-The mod contains no C++ of its own. It is an ordinary Civ V mod that the game's mod system loads: database edits, a map script, and a set of in-game UI contexts.
+This page is for developers meeting the mod for the first time. It covers what the mod adds, how the game loads it, and which page to read next for each part.
 
-It is published as **"(5) Vox Deorum"** and declares three mod dependencies, all of which must already be active:
+```mermaid
+flowchart TD
+    D["Dependencies<br/>Community Patch, Vox Populi, EUI compatibility"] --> M["(5) Vox Deorum<br/>Lua, SQL, XML package"]
+    M --> A["OnModActivated<br/>four database scripts"]
+    A --> O["IPC_CHANNEL and EVENTS_* set"]
+    O --> S["Connection service live<br/>named pipe to the Bridge Service"]
+    M --> E["Eight entry points<br/>one map script, seven UI addins"]
+    E --> I["In-game surfaces<br/>human control, diplomacy, deals, newspaper"]
+    E --> L["Lua addins<br/>observer relay and reference tooltips"]
+```
 
-- **Community Patch**, since the modified gamecore has to be in place for any of this to mean anything.
-- **(2) Vox Populi**.
-- **(3a) VP - EUI Compatibility Files**. The EUI dependency is load-bearing, not cosmetic: the seat-resolution work described in [ui.md](ui.md) lives partly in files that ship with EUI.
+## Package and dependencies
 
-`VoxDeorum.modinfo` is the manifest and the first file to read. It names every shipped file, the database scripts that run on activation, and the six entry points the game hooks into.
+The mod declares three dependencies. All three must already be active by the time it activates.
 
-UI sources are grouped by responsibility: `UI/Deals/`, `UI/Diplomacy/`, and `UI/HumanControl/` keep each screen with its XML, transport, and mock driver; `UI/Shared/` holds helpers used across screens. The native `LeaderHeadRoot` overrides remain directly under `UI/`. The manifest uses full paths, while Lua includes keep their VFS module names, such as `VoxDeorumSeat`.
+| Dependency | Why it is required |
+| --- | --- |
+| **Community Patch** | Supplies the modified gamecore; the mod's options and hooks mean nothing without it. |
+| **(2) Vox Populi** | The rules overhaul that the mod's database edits and UI assume. |
+| **(3a) VP - EUI Compatibility Files** | The seat-resolution work in [ui.md](ui.md) lives partly in files that ship with EUI. |
+
+`VoxDeorum.modinfo` is the manifest. It names every shipped file, the database scripts that run on activation, and the eight entry points the game loads.
+
+Sources are grouped by responsibility. Each screen folder keeps its XML and Lua together, along with its transport module and mock driver when it has them, and `UI/Shared/` holds helpers used across screens. The native `LeaderHeadRoot` overrides sit directly under `UI/`. The manifest lists full paths, while Lua includes keep their VFS module names, such as `VoxDeorumSeat`.
 
 ## What the mod adds
 
-**It turns on the DLL's outside channel.** `SQL/VoxDeorum_Options.sql` flips a set of the gamecore's `CustomModOptions`: `IPC_CHANNEL` (the connection service's named-pipe link to the Bridge Service) and the whole `EVENTS_*` family (the game-event stream the DLL forwards out). The modified DLL ships with these dormant, so **without the mod loaded, the connection service has nothing to do.** The same script registers a `FLAVOR_MOBILIZATION` flavor used by the AI-steering work downstream.
+Beyond arming the DLL, the mod ships a research map script, two standalone Lua addins, four in-game surfaces, and the text and data they need.
 
-**A map script for reproducible research maps.** `Mapscripts/Vox_Deorum.lua` is a tuned copy of the community **Communitu_79a** map script (a Communitas-lineage generator), with its parameters fixed for Vox Deorum studies so experiments run on consistent terrain. It is the mod's `MapScript` entry point.
-
-**An observer addin.** `Lua/VoxDeorumTest.lua` loads into the running game's UI context. It subscribes to the strategic-decision events the system pushes into the game and forwards render-time UI events back out. The [Lua hooks](lua-hooks.md) page walks through what it listens to and emits.
-
-**The human-control surface.** `UI/HumanControl/VoxDeorumHumanPanel` and `UI/HumanControl/VoxDeorumHumanTrigger` (each a paired `.lua` and `.xml`) let a human play the strategist role: the trigger is a small always-available widget, and the panel renders the choices a decision request carries. See the [human-control plans](../../plans/human-control/).
-
-**The interactive diplomacy surface.** `UI/Diplomacy/VoxDeorumDiploPanel` is the conversation panel and `UI/Deals/VoxDeorumDealScreen` is the trade editor, each with its own transport module, mock driver, and XML. `UI/Diplomacy/VoxDeorumConverse.lua` and the `UI/LeaderHeadRoot` override add the Converse button that opens the conversation from the leader screen. See [diplomacy-panel.md](diplomacy-panel.md) and [deal-screen.md](deal-screen.md), and [diplomacy.md](../diplomacy.md) for the round trip across the whole stack.
-
-**Text and a notification type.** `Text/VoxDeorum_Text.xml` holds the mod's own localized strings, all under the `TXT_KEY_VD_` prefix and dominated by the three interactive surfaces: roughly a hundred `TXT_KEY_VD_HUMAN_*` keys, eighty `TXT_KEY_VD_DEAL_*`, forty `TXT_KEY_VD_DIPLO_*`, plus a few for the Converse launcher. `Text/VoxDeorum_Text.sql` is smaller and different in kind: it overrides four vanilla diplomacy opinion phrases. `XML/VoxDeorum_Notifications.xml` registers one notification type, `NOTIFICATION_VOX_DEORUM_DIPLOMACY`, which the diplomacy panel uses to tell the player an envoy has opened a correspondence.
+| Addition | Source | What it does |
+| --- | --- | --- |
+| Gamecore options | `SQL/VoxDeorum_Options.sql` | Turns on `IPC_CHANNEL` (the connection service's named-pipe link to the Bridge Service) and the whole `EVENTS_*` family (the game-event stream the DLL forwards out). The modified DLL ships with them dormant, so **without the mod loaded, the connection service has nothing to do.** |
+| Custom flavors | `SQL/VoxDeorum_Options.sql` | Registers `FLAVOR_MOBILIZATION` for city specialization and the five tactical flavors that steer tactical search: `FLAVOR_RISK`, `FLAVOR_OCCUPATION`, `FLAVOR_ATTRITION`, `FLAVOR_HOLD_CITY`, and `FLAVOR_HOLD_GROUND`. |
+| Research map script | `Mapscripts/Vox_Deorum.lua` | A tuned copy of the community **Communitu_79a** map script (a Communitas-lineage generator) with its parameters fixed so Vox Deorum studies run on consistent terrain. It is the mod's `MapScript` entry point. |
+| Observer addin | `Lua/VoxDeorumTest.lua` | Loads into the running game's UI context, subscribes to the observer events Vox Deorum pushes into the game, and forwards render-time UI events back out. See [Lua hooks](lua-hooks.md). |
+| Reference tooltips | `Lua/VoxDeorumReference.lua` | The second standalone addin, which registers `VoxDeorumReferenceTooltips`, the function the MCP server calls through the bridge to read the game's own tooltips for units, buildings, technologies, and projects. See [Lua hooks](lua-hooks.md#the-reference-tooltips-addin). |
+| Human-control surface | `UI/HumanControl/VoxDeorumHumanPanel` and `UI/HumanControl/VoxDeorumHumanTrigger` (each a paired `.lua` and `.xml`) | Lets a human play the strategist role. The trigger fills the native end-turn button slot while a decision is pending, and the panel renders the choices a decision request carries. See [human control](../vox-agents/agents/strategists/human-control.md). |
+| Diplomacy panel | `UI/Diplomacy/VoxDeorumDiploPanel`, `UI/Diplomacy/VoxDeorumConverse.lua`, and the `UI/LeaderHeadRoot` override | The conversation panel, with its own transport module, mock driver, and XML. The Converse launcher and the `LeaderHeadRoot` override add the Converse button that opens the conversation from the leader screen. See [diplomacy-panel.md](diplomacy-panel.md) and [diplomacy.md](../diplomacy.md) for the round trip across the whole stack. |
+| Deal screen | `UI/Deals/VoxDeorumDealScreen` | The trade editor, with its own transport module, mock driver, and XML. See [deal-screen.md](deal-screen.md). |
+| Newspaper reader | `UI/Newspaper/VoxDeorumNewspaper` (a `.lua` and `.xml` pair) plus `VoxDeorumNewspaperData.lua` | Opens a bridge-delivered issue as a scrollable publication with sections, links, and votes, and falls back to native text when textures are missing. See the [newspaper renderer](../vox-agents/newspaper/renderer.md#show-an-issue-in-the-game). |
+| Text | `Text/VoxDeorum_Text.xml` | The mod's own text keys all use the `TXT_KEY_VD_` prefix. Most serve human control, diplomacy, and deals: roughly a hundred `TXT_KEY_VD_HUMAN_*` keys, eighty `TXT_KEY_VD_DEAL_*`, forty `TXT_KEY_VD_DIPLO_*`, plus four `TXT_KEY_VD_CONVERSE*` keys and one for the disabled-action tooltip (`TXT_KEY_VD_ACTION_UNAVAILABLE_STRATEGIST_TT`). |
+| Vanilla opinion phrases | `Text/VoxDeorum_Text.sql` | Overrides four vanilla diplomacy opinion phrases. |
+| Notification type | `XML/VoxDeorum_Notifications.xml` | Registers `NOTIFICATION_VOX_DEORUM_DIPLOMACY`, which `post-notification` raises for a new diplomacy outcome, such as a counterpart reply or a deal change. Clicking the notification opens the conversation with that counterpart. |
 
 ## How it loads
 
-Loading follows the standard Civ V mod lifecycle, declared entirely in `VoxDeorum.modinfo`:
+Loading follows the standard Civ V mod lifecycle, declared entirely in `VoxDeorum.modinfo`.
 
-1. The player enables **"(5) Vox Deorum"** in the game's MODS menu. Because Community Patch, Vox Populi, and the EUI compatibility files are dependencies, they are already active by the time this mod activates.
-2. On activation, `OnModActivated` runs four `UpdateDatabase` scripts in order: `SQL/VoxDeorum_Options.sql`, `Text/VoxDeorum_Text.xml`, `Text/VoxDeorum_Text.sql`, and `XML/VoxDeorum_Notifications.xml`. This is the moment `IPC_CHANNEL` and the `EVENTS_*` options get set, so the connection service comes alive when the game starts.
-3. At game start the six entry points take effect: the map script generates the world, and five `InGameUIAddin` entries load into the UI runtime. Four of them point at an `.xml` context (the human panel, the human trigger, the diplomacy panel, and the deal screen), which in turn pulls in its Lua. `VoxDeorumTest.lua` is a standalone Lua addin with no XML.
+| Stage | What happens |
+| --- | --- |
+| 1. Enable | The player enables **"(5) Vox Deorum"** in the game's MODS menu. |
+| 2. Activate | `OnModActivated` runs four `UpdateDatabase` scripts in order: `SQL/VoxDeorum_Options.sql`, `Text/VoxDeorum_Text.xml`, `Text/VoxDeorum_Text.sql`, and `XML/VoxDeorum_Notifications.xml`. Activation sets `IPC_CHANNEL` and the `EVENTS_*` options, so the connection service comes alive when the game starts. |
+| 3. Start | The eight entry points take effect. The map script generates the world, and seven `InGameUIAddin` entries load into the UI runtime. Five of the seven point at an `.xml` context (the human panel, human trigger, diplomacy panel, newspaper reader, and deal screen), and each context pulls in its Lua. `VoxDeorumTest.lua` and `VoxDeorumReference.lua` are standalone Lua addins with no XML. |
 
-The mod is marked as affecting saved games and supports single-player, multiplayer, and hot-seat. Each shipped file carries an MD5 in the `.modinfo`. After edits, `update_md5.py` recomputes those hashes and `deploy.bat` copies the mod into the local Civilization V `MODS` directory (as `(5) Vox Deorum`) for testing. The game loads mods alphabetically by folder name, so the folder must sort after (3a) for our LeaderHeadRoot override to win.
+The manifest and the deploy scripts together define the packaging details.
+
+| Packaging detail | Rule |
+| --- | --- |
+| Saved games | The mod is marked as affecting saved games. |
+| Supported modes | Single-player, multiplayer, and hot-seat. |
+| File hashes | Each shipped file carries an MD5 in the `.modinfo`. |
+| After an edit | `update_md5.py` recomputes the hashes, and `deploy.bat` copies the mod into the local Civilization V `MODS` directory as `(5) Vox Deorum` for testing. |
+| Load order | The game loads mods alphabetically by folder name, so the folder must sort after (3a) for the mod's `LeaderHeadRoot` override to win. |
 
 ## Where to start reading
 
-- **`VoxDeorum.modinfo`**: dependencies, files, activation actions, and entry points. Start here.
-- **`SQL/VoxDeorum_Options.sql`**: the few lines that arm the DLL's channel and event stream.
-- **[lua-hooks.md](lua-hooks.md)**: what the observer addin listens for and forwards, and the round trip between agents and in-game Lua.
-- **[ui.md](ui.md)**: what all this looks like from inside the game, including seat resolution in human-strategist mode.
-- **[diplomacy-panel.md](diplomacy-panel.md)** and **[deal-screen.md](deal-screen.md)**: the two interactive diplomacy screens.
+| Start with | Why |
+| --- | --- |
+| `VoxDeorum.modinfo` | Dependencies, files, activation actions, and entry points. Read this first. |
+| `SQL/VoxDeorum_Options.sql` | The few lines that arm the DLL's channel and event stream. |
+| [Lua hooks](lua-hooks.md) | What the observer addin listens for and forwards, and the round trip between agents and in-game Lua. |
+| [In-game UI](ui.md) | How these surfaces look from inside the game, including seat resolution in human-strategist mode. |
+| [Diplomacy panel](diplomacy-panel.md) and [Deal screen](deal-screen.md) | The two interactive diplomacy screens. |
