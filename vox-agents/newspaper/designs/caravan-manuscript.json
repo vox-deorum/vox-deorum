@@ -3,14 +3,9 @@
     "id": "caravan-manuscript",
     "version": "2",
     "label": "Caravan Manuscript",
-    "title": "The Timbuktu Leaves",
+    "title": "The Caravan Leaves",
     "civilizationTitles": {
-      "Morocco": "The Leaves of Fez",
-      "Arabia": "The Leaves of Mecca",
-      "Ethiopia": "The Leaves of Gondar",
-      "Persia": "The Leaves of Isfahan",
-      "The Ottomans": "The Leaves of Istanbul",
-      "Egypt": "The Leaves of Cairo"
+      "*": "The {{terms.capital}} Caravan Book"
     },
     "when": "(self.is.northAfrican || self.is.subSaharanAfrican || ['Arabia', 'Persia', 'The Ottomans'].includes(self.name)) && ['Medieval', 'Renaissance', 'Industrial'].includes(self.era?.replace(' Era', ''))",
     "weight": {

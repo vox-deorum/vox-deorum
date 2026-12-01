@@ -3,12 +3,9 @@
     "id": "quayside-ledger",
     "version": "2",
     "label": "Quayside Ledger",
-    "title": "The Antwerp Shipping List",
+    "title": "The Coastal Shipping List",
     "civilizationTitles": {
-      "England": "The English Shipping List",
-      "The Netherlands": "The Dutch Shipping List",
-      "Portugal": "The Portuguese Shipping List",
-      "Venice": "The Venetian Shipping List"
+      "*": "The {{terms.civilizationAdjective}} Shipping List"
     },
     "weight": {
       "base": 30,

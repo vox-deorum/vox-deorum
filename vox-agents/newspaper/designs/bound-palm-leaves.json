@@ -3,10 +3,10 @@
     "id": "bound-palm-leaves",
     "version": "2",
     "label": "Bound Palm Leaves",
-    "title": "The Nalanda Leaves",
+    "title": "The Palm-Leaf Register",
     "civilizationTitles": {
-      "Siam": "The Sukhothai Leaves",
-      "Indonesia": "The Lontar of Majapahit"
+      "Indonesia": "The {{terms.civilizationAdjective}} Lontar",
+      "*": "The {{terms.capital}} Leaves"
     },
     "when": "['India', 'Siam', 'Indonesia'].includes(self.name) && ['Classical', 'Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))",
     "weight": {

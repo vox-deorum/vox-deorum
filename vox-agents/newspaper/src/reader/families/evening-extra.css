@@ -99,7 +99,7 @@
     font-size: calc(clamp(31px, 5.8cqi, 65px) * var(--vd-text-scale));
     line-height: 1.02;
   }
-  & .vd-park-row {
+  & .vd-extra-ribbon {
     display: inline-flex;
     width: 10.3em;
     aspect-ratio: 200 / 72;

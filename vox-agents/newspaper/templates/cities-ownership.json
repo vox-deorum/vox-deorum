@@ -233,9 +233,10 @@
         "genre": "analysis",
         "headline": "Consolidation at the Border",
         "body": [
-          "{{owner}} has officially integrated {{city}} into its central administration. The transition from a puppet state to a direct province streamlines the {{owner.civic.government}}'s command, but it also signals a more aggressive stance toward territorial control. With {{city}} no longer operating as a separate entity, the diplomatic gray zone in the region has vanished. The national interest now demands we evaluate how this newfound efficiency in {{owner}}'s ranks affects the regional balance of power."
+          "{{owner}} has officially integrated {{city}} into its central administration. The transition from a self-government to a direct province streamlines the {{owner.civic.government}}'s command, but also signals a more aggressive stance toward territorial control. With {{city}} no longer operating as a separate entity, the diplomatic gray zone in the region has vanished. We must evaluate how this change in {{owner}}'s ranks affects the regional balance of power."
         ],
-        "subheadline": "The {{owner.civic.government}} absorbs {{city}}"
+        "subheadline": "The {{owner.civic.government}} absorbs {{city}}",
+        "settled": true
       },
       {
         "id": "neighbor-puppet-annexed-press",
@@ -256,7 +257,8 @@
         "headline": "Notice to merchants",
         "body": [
           "We are informed that {{owner}} has fully annexed {{city}}, located {{distance}} from our borders. The city's semi-autonomous status has been abolished."
-        ]
+        ],
+        "settled": true
       }
     ]
   },

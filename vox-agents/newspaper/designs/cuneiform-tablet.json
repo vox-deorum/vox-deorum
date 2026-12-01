@@ -3,9 +3,9 @@
     "id": "cuneiform-tablet",
     "version": "3",
     "label": "Cuneiform Tablet",
-    "title": "The Tablets of Nineveh",
+    "title": "The Clay Tablets",
     "civilizationTitles": {
-      "Persia": "The Persepolis Tablets"
+      "*": "The {{terms.capital}} Tablets"
     },
     "when": "self.is.westAsian && ['Ancient', 'Classical'].includes(self.era?.replace(' Era', ''))",
     "weight": {

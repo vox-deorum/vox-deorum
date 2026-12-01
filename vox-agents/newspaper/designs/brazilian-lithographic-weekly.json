@@ -4,6 +4,9 @@
     "version": "1",
     "label": "Brazilian Lithographic Weekly",
     "title": "The Street Mirror",
+    "civilizationTitles": {
+      "*": "The {{terms.civilizationAdjective}} Street Mirror"
+    },
     "when": "self.name === 'Brazil' && ['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
     "weight": { "base": 55 },
     "presentation": {

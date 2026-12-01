@@ -3,7 +3,10 @@
     "id": "embroidered-frieze",
     "version": "2",
     "label": "Embroidered Frieze",
-    "title": "The Bayeux Hanging",
+    "title": "The Stitched Chronicle",
+    "civilizationTitles": {
+      "*": "The {{terms.civilizationAdjective}} Frieze"
+    },
     "when": "self.era?.replace(' Era', '') === 'Medieval'",
     "weight": {
       "base": 36

@@ -5,8 +5,7 @@
     "label": "Imperial Purple Codex",
     "title": "The Purple Chronicle",
     "civilizationTitles": {
-      "Byzantium": "The Chronicle of the Queen of Cities",
-      "Russia": "The Chronicle of the Third Rome"
+      "*": "The Purple Chronicle of {{terms.civilization}}"
     },
     "when": "(self.is.southernEuropean || self.is.centralAndEasternEuropean) && ['Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))",
     "weight": {

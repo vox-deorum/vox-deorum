@@ -5,8 +5,8 @@
     "label": "Stamped Bark Cloth",
     "title": "The Wayfinder’s Cloth",
     "civilizationTitles": {
-      "Polynesia": "The Wayfinder’s Cloth of Polynesia",
-      "Indonesia": "The Bark Cloth of the Islands"
+      "Indonesia": "The Bark Cloth of the Islands",
+      "*": "The Wayfinder’s Cloth of {{terms.civilization}}"
     },
     "when": "self.is.southeastAsianAndPacific && ['Ancient', 'Classical', 'Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))",
     "weight": {

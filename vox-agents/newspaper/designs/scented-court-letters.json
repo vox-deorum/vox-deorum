@@ -4,6 +4,9 @@
     "version": "1",
     "label": "Scented Court Letters",
     "title": "Letters from the Capital",
+    "civilizationTitles": {
+      "*": "Letters from {{terms.capital}}"
+    },
     "when": "self.is.eastAsian && ['Classical', 'Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))",
     "weight": {
       "base": 44,

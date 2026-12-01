@@ -5,8 +5,7 @@
     "label": "Painted Screenfold",
     "title": "The Painted Annals",
     "civilizationTitles": {
-      "The Maya": "The Painted Annals of the Maya",
-      "The Aztecs": "The Painted Annals of the Mexica"
+      "*": "The {{terms.civilizationAdjective}} Painted Annals"
     },
     "when": "self.is.mesoamerican && ['Ancient', 'Classical', 'Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))",
     "weight": {

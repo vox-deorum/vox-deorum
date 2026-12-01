@@ -3,11 +3,10 @@
     "id": "cracked-oracle-shell",
     "version": "2",
     "label": "Cracked Oracle Shell",
-    "title": "Records of the Shang Court",
+    "title": "Records of the Oracle Court",
     "civilizationTitles": {
-      "Japan": "Records of the Yamato Court",
-      "Korea": "Records of the Gojoseon Court",
-      "Mongolia": "Records of the Steppe Court"
+      "Mongolia": "Records of the Steppe Court",
+      "*": "The {{terms.civilizationAdjective}} Oracle Records"
     },
     "when": "self.is.eastAsian && ['Ancient', 'Classical'].includes(self.era?.replace(' Era', ''))",
     "weight": {

@@ -5,9 +5,7 @@
     "label": "Serpent Runestone",
     "title": "The Saga Stone",
     "civilizationTitles": {
-      "Denmark": "The Jelling Stone",
-      "Sweden": "The Uppland Stone",
-      "The Celts": "The Saga of the Isles"
+      "*": "The {{terms.civilizationAdjective}} Saga Stone"
     },
     "when": "self.is.northwesternEuropean && ['Classical', 'Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))",
     "weight": {

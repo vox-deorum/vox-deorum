@@ -153,11 +153,12 @@
         "voice": "gazette",
         "stance": "local",
         "genre": "letter",
-        "headline": "A New Market for the Brush",
-        "byline": "A Local Sign Painter",
+        "headline": "Regarding the New Settlement",
+        "byline": "A Painter of Signs",
         "body": [
-          "Sir, we are informed that {{terms.civilization}} has founded {{city}}, and I wonder if the {{terms.civic.government}} intends to commission proper signage for the new streets. While the frontier may be far, a town without legible markers is a town without order. I pray my services are sought before the local guilds are bypassed."
-        ]
+          "Sir, the establishment of {{city}} is a grand affair for the state, yet I ask if any thought has been given to the signage of its public buildings. It would be a tragedy for the {{terms.civic.people}} to wander lost in a new land for want of a few painted boards. I remain your humble servant and applicant."
+        ],
+        "settled": true
       }
     ]
   },

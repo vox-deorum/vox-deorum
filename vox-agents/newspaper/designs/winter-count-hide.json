@@ -5,7 +5,7 @@
     "label": "Winter Count Hide",
     "title": "The Count of Winters",
     "civilizationTitles": {
-      "The Shoshone": "The Shoshone Count of Winters",
+      "The Shoshone": "The {{terms.civilizationAdjective}} Count of Winters",
       "The Iroquois": "The Council Belt"
     },
     "when": "(self.is.northAmerican || self.is.eurasianSteppe) && ['Ancient', 'Classical', 'Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))",

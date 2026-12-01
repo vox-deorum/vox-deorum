@@ -3,10 +3,10 @@
     "id": "winged-sun-papyrus",
     "version": "3",
     "label": "Winged-Sun Papyrus",
-    "title": "The Two Lands Register",
+    "title": "The River Register",
     "civilizationTitles": {
-      "Nubia": "The Nubian Ledger",
-      "Carthage": "The Byrsa Papyri"
+      "Carthage": "The {{terms.capital}} Papyri",
+      "*": "The {{terms.civilizationAdjective}} Papyrus Register"
     },
     "when": "self.is.northAfrican && ['Ancient', 'Classical'].includes(self.era?.replace(' Era', ''))",
     "weight": {

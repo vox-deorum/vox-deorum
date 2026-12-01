@@ -190,7 +190,7 @@ After choosing a design, the editor looks for a title, motto, and section labels
 | `designs` | Optional list of compatible design IDs. Omit to allow every design. |
 | `motto`, `pageLabels` | Optional motto and labels keyed by page ID |
 
-Rules in `mastheads/` override by ID. Titles, mottoes, and labels can use [terms](triggers/constants.md#terms). An unprintable title or authored motto rules out that candidate. The draw stays stable for the same campaign, receiver, and design while eligibility and weights stay the same.
+Rules in `mastheads/` override by ID. Use [terms](triggers/constants.md#terms) in titles, mottoes, and labels to name places from the current game. For example, `The {{terms.capital}} Courant` follows the receiver's capital. An unprintable title or authored motto rules out that candidate. The draw stays stable for the same campaign, receiver, and design while eligibility and weights stay the same.
 
 - A winning rule supplies its title and any motto. Labels fall back from a printable rule label to the design label, then the page default.
 - Without a winning rule, the design tries a printable exact civilization title, then `"*"`, then its base title. Set `civilizationTitles: null` to clear custom titles. An unresolved placeholder in the final title or motto makes the design ineligible; an empty resolved title uses `defaults.publicationTitle`.

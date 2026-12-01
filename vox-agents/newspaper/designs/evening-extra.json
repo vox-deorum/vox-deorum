@@ -3,7 +3,10 @@
     "id": "evening-extra",
     "version": "2",
     "label": "Evening Extra",
-    "title": "The Park Row Extra",
+    "title": "The Evening Extra",
+    "civilizationTitles": {
+      "*": "The {{terms.capital}} Extra"
+    },
     "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
     "weight": {
       "base": 40,

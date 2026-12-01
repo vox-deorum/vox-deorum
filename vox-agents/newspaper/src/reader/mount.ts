@@ -161,8 +161,12 @@ export function mountReader(
     );
   }
   const pictogramBulletin = issue.publication.designId === "pictogram-bulletin";
-  if (pictogramBulletin && issue.publication.title === "The Vienna Method")
-    title.classList.add("vd-vienna-nameplate");
+  if (pictogramBulletin) {
+    if (issue.publication.title === "The Visual Method")
+      title.classList.add("vd-visual-nameplate");
+    if (issue.publication.title === "The Vienna Method")
+      title.classList.add("vd-vienna-nameplate");
+  }
   // The stock zine title shows its marker lettering; the live h1 text stays for assistive technology.
   if (cutAndPasteZine && issue.publication.title === "The Paste-Up")
     title.classList.add("vd-zine-nameplate");
@@ -177,8 +181,9 @@ export function mountReader(
     header.append(imprint);
     if (issue.publication.title === "The Sunday Colour") masthead.classList.add("vd-comic-nameplate");
   }
-  if (issue.publication.designId === "evening-extra" && issue.publication.title === "The Park Row Extra") {
-    title.replaceChildren("The ", createElement("span", "vd-park-row", "Park Row"), " Extra");
+  if (issue.publication.designId === "evening-extra") {
+    const extraName = /^The (Evening|Park Row) Extra$/.exec(issue.publication.title)?.[1];
+    if (extraName) title.replaceChildren("The ", createElement("span", "vd-extra-ribbon", extraName), " Extra");
   }
   masthead.append(title);
   if (reportPages) {

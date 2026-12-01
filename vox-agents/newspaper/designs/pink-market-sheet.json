@@ -4,6 +4,9 @@
     "version": "1",
     "label": "Pink Market Sheet",
     "title": "The Exchange Courier",
+    "civilizationTitles": {
+      "*": "The {{terms.capital}} Exchange Courier"
+    },
     "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
     "weight": {
       "base": 30,

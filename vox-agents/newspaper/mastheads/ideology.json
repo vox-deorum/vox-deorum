@@ -76,7 +76,7 @@
   },
   {
     "id": "freedom-free-press-wire",
-    "title": "The Free Press Wire",
+    "title": "The {{terms.civilizationAdjective}} Free Press Wire",
     "motto": "The reader's dispatch, sent at once",
     "pageLabels": {
       "home": "City Desk",

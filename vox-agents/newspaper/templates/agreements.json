@@ -10,8 +10,9 @@
         "when": "direction === 'exchange'",
         "headline": "{{terms.civilization}} and {{partner}} exchange embassies",
         "body": [
-          "{{terms.civilization}} and {{partner}} have reached a mutual agreement to establish embassies in each other's capitals. {{dealTerms}} Diplomatic envoys are currently preparing for their journeys to facilitate better communication between the two nations."
-        ]
+          "{{terms.civilization}} and {{partner}} have reached a mutual agreement to establish embassies in each other's capitals. {{dealTerms}} Diplomatic envoys are preparing for their journeys to facilitate better communication between the two nations."
+        ],
+        "settled": true
       },
       {
         "id": "embassy-agreement-exchange-gazette",
@@ -31,15 +32,17 @@
         "headline": "{{terms.civilization}} grants embassy to {{partner}}",
         "body": [
           "The {{terms.civic.government}} has officially permitted {{partner}} to open an embassy within our borders. {{dealTerms}} A site is being selected for the foreign mission to house the arriving diplomats."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "embassy-agreement-receive-report",
         "when": "direction === 'get'",
-        "headline": "{{terms.civilization}} secures embassy in {{partner}}",
+        "headline": "{{terms.civilization}} establishes diplomatic presence in {{partner}}",
         "body": [
-          "{{partner}} has agreed to host a {{terms.civilizationAdjective}} embassy. {{dealTerms}} Staff are currently being appointed to lead the new mission and represent our interests abroad."
-        ]
+          "{{partner}} has agreed to host a {{terms.civilizationAdjective}} embassy. {{dealTerms}} {{terms.civic.leaderTitle}} are appointing emissaries to lead the new mission and represent our interests abroad."
+        ],
+        "settled": true
       }
     ]
   },
@@ -54,7 +57,8 @@
         "headline": "{{terms.civilization}} and {{partner}} sign research pact",
         "body": [
           "{{terms.civilization}} and {{partner}} have entered into a formal agreement to share scientific knowledge. {{dealTerms}} Scholars from both nations will now coordinate their efforts to accelerate the pace of discovery."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "research-agreement-they-paid-report",
@@ -86,8 +90,7 @@
         "headline": "A purchase of {{weGet}} closes with {{partner}}",
         "body": [
           "The {{terms.civic.government}} has acquired a technology from {{partner}}. We provide {{weGive}}, and {{partner}} provides {{weGet}}."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "technology-deal-sell-report",
@@ -95,8 +98,7 @@
         "headline": "Technology sold to {{partner}}",
         "body": [
           "{{terms.civilization}} has sold {{weGive}} to {{partner}} for {{weGet}}. The deal is complete and envoys have confirmed the terms."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "technology-deal-exchange-report",
@@ -104,8 +106,7 @@
         "headline": "Technology exchange completed with {{partner}}",
         "body": [
           "{{terms.civilization}} has exchanged technology with {{partner}}. The terms read: {{dealTerms}} The {{terms.civic.government}} confirms the transfer is underway."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "technology-deal-gift-in-report",
@@ -113,8 +114,7 @@
         "headline": "A technology gift from {{partner}}",
         "body": [
           "{{partner}} has made our {{terms.civic.government}} a gift of knowledge. The terms read: {{dealTerms}} Our educational scholars are busy preparing a new school curriculum."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "technology-deal-gift-out-report",
@@ -122,8 +122,7 @@
         "headline": "A technology gift for {{partner}}",
         "body": [
           "Our {{terms.civic.government}} has made {{partner}} a gift of knowledge. The terms read: {{dealTerms}} Our scholars and translators are busy preparing materials to finalize this arrangement."
-        ],
-        "settled": true
+        ]
       }
     ]
   },
@@ -139,8 +138,7 @@
         "headline": "A new map purchased from {{partner}}",
         "body": [
           "The {{terms.civic.government}} has bought a map from {{partner}}. {{dealTerms}} Cartographers and harbor masters in {{terms.civilization}} are examining it with their own charts. In a few days, {{terms.civilizationAdjective}} bookstores will start selling the new map."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "map-deal-sell-report",
@@ -148,8 +146,7 @@
         "headline": "Cartographic sale agreed with {{partner}}",
         "body": [
           "A map deal with {{partner}} is complete. The terms read: {{dealTerms}} In {{terms.civilization}}, merchants are checking the new charts before the next voyage."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "map-deal-exchange-report",
@@ -157,8 +154,7 @@
         "headline": "Map exchange with {{partner}}",
         "body": [
           "{{terms.civilization}} and {{partner}} have exchanged maps. We provide {{weGive}}. {{partner}} provides {{weGet}}. Cartographers are comparing both sets of charts."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "map-deal-gift-in-report",
@@ -166,8 +162,7 @@
         "headline": "A gift of charts from {{partner}}",
         "body": [
           "We have received a world map from {{partner}}. {{extraTerms}} {{terms.civilizationAdjective}} cartographers and harbor masters are comparing it with their charts. Scholars are still debating the existence of these places."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "map-deal-gift-out-report",
@@ -175,8 +170,7 @@
         "headline": "We gifted a world map to {{partner}}",
         "body": [
           "Our {{terms.civic.government}} has made {{partner}} a gift of maps. Merchants and scholars in {{partner}} will now gain our knowledge of distant coasts and roads. {{extraTerms}}"
-        ],
-        "settled": true
+        ]
       }
     ]
   },
@@ -193,8 +187,7 @@
         "headline": "Bilateral agreement reached with {{partner}}",
         "body": [
           "{{terms.civilization}} and {{partner}} have concluded a series of agreements. {{dealTerms}}"
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "comprehensive-agreement-one-sided-report",
@@ -202,8 +195,7 @@
         "headline": "One-sided agreement signed with {{partner}}",
         "body": [
           "A comprehensive set of terms has been agreed upon between {{terms.civilization}} and {{partner}}. {{dealTerms}}"
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "comprehensive-agreement-press",
@@ -213,8 +205,7 @@
         "headline": "Agreement Reached with {{partner}}",
         "body": [
           "Official delegates have concluded negotiations with {{partner}}, signing a comprehensive accord. {{dealTerms}}"
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "accord-deal-headline-report",
@@ -246,8 +237,7 @@
         "headline": "New agreement reached with {{partner}}",
         "body": [
           "{{terms.civilization}} and {{partner}} have signed a specific diplomatic contract: {{dealTerms}}"
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "vote-deal-sold-report",
@@ -288,8 +278,7 @@
         "headline": "Mutual defense agreement reached with {{partner}}",
         "body": [
           "A new defensive pact between {{terms.civilization}} and {{partner}} was signed today. The two nations will now provide military support to each other in the event of an external invasion. Observers suggest the move will create a stronger deterrent against potential enemies. {{extraTerms}}"
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "defensive-pact-signed-notice",

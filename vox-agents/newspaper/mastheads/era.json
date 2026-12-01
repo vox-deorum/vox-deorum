@@ -46,7 +46,7 @@
   },
   {
     "id": "era-renaissance-printers-post",
-    "title": "The Printer's Post",
+    "title": "The {{terms.capital}} Printer’s Post",
     "motto": "The world, freshly printed",
     "pageLabels": {
       "home": "Town and Court",
@@ -76,7 +76,7 @@
   },
   {
     "id": "era-industrial-iron-pen",
-    "title": "The Iron Pen",
+    "title": "The {{terms.civilizationAdjective}} Iron Pen",
     "motto": "The age of iron, set in type",
     "pageLabels": {
       "home": "Town and Workshop",

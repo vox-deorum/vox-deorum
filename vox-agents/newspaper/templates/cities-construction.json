@@ -76,7 +76,8 @@
         ],
         "weight": {
           "base": 1
-        }
+        },
+        "settled": true
       },
       {
         "id": "building-investment-notice",
@@ -85,11 +86,12 @@
         "genre": "notice",
         "headline": "Notice to the {{terms.civic.people}} of {{city}}",
         "body": [
-          "The funds for the construction of the {{building}} have been secured. Work shall commence immediately to enhance our common prosperity."
+          "The {{terms.civic.government}} has authorized an investment for the {{building}} in {{city}}. This venture promises to strengthen our local infrastructure."
         ],
         "weight": {
           "base": 1
-        }
+        },
+        "settled": true
       },
       {
         "id": "building-investment-critique",
@@ -103,7 +105,8 @@
         ],
         "weight": {
           "base": 1
-        }
+        },
+        "settled": true
       },
       {
         "id": "building-investment-notice-crier",
@@ -136,13 +139,14 @@
       {
         "id": "building-purchased-tabloid",
         "voice": "tabloid",
-        "stance": "populist",
+        "stance": "government-critical",
         "genre": "report",
         "headline": "INSTANT {{building}} FOR {{city}}!",
         "subheadline": "Paid for in {{currency}}",
         "body": [
-          "A {{building}} has suddenly appeared in {{city}}, bought and paid for with {{currency}}. The {{terms.civic.government}} says it's for the good of the {{terms.civic.people}}, but the gold is already spent. We just hope the walls are as solid as the payment was fast."
-        ]
+          "A {{building}} has suddenly appeared in {{city}}, bought and paid for with {{currency}}. The {{terms.civic.government}} says it's for the good of the {{terms.civic.people}}, but the {{currency}} is already spent. We just hope the building is as solid as the payment was fast."
+        ],
+        "settled": true
       },
       {
         "id": "building-purchased-notice",
@@ -158,13 +162,14 @@
       {
         "id": "building-purchased-analysis",
         "voice": "press",
-        "stance": "neutral",
+        "stance": "populist",
         "genre": "analysis",
         "headline": "The Price of Speed in {{city}}",
         "subheadline": "{{building}} purchased with {{currency}}",
         "body": [
           "A {{building}} now stands in {{city}}, purchased outright with {{currency}} rather than built by hand. This rapid deployment suggests an urgent need for the building's capabilities that the {{terms.civic.government}} could not ignore. However, the use of {{currency}} as a shortcut bypasses the traditional labor market, leaving local guilds to wonder if efficiency has come at the cost of employment."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -241,7 +246,8 @@
         "headline": "{{city}} welcomes new {{building}}",
         "body": [
           "With the {{building}} now complete, {{city}} moves a step closer to full integration into the {{terms.civilizationAdjective}} legal system. The facility aims to curb the frictions that often plague expanding frontiers. Observers note that the speed of the building's completion reflects the {{terms.civic.government}}'s desire to settle local disputes before they turn into riots."
-        ]
+        ],
+        "settled": true
       }
     ]
   }

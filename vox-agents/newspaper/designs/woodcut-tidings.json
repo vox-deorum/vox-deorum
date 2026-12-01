@@ -3,7 +3,10 @@
     "id": "woodcut-tidings",
     "version": "2",
     "label": "Woodcut Tidings",
-    "title": "The Nuremberg Wonder Sheet",
+    "title": "The Wonder Sheet",
+    "civilizationTitles": {
+      "*": "The {{terms.capital}} Wonder Sheet"
+    },
     "when": "self.era?.replace(' Era', '') === 'Renaissance'",
     "weight": {
       "base": 52

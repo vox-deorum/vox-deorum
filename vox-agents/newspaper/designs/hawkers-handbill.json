@@ -3,7 +3,10 @@
     "id": "hawkers-handbill",
     "version": "2",
     "label": "Hawker’s Handbill",
-    "title": "News from the Zócalo",
+    "title": "News from the Square",
+    "civilizationTitles": {
+      "*": "News from {{terms.capital}}"
+    },
     "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
     "weight": {
       "base": 36

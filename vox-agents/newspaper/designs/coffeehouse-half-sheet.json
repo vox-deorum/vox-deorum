@@ -3,7 +3,10 @@
     "id": "coffeehouse-half-sheet",
     "version": "2",
     "label": "Coffeehouse Half-Sheet",
-    "title": "Papers from BUTTON’S",
+    "title": "Papers from the Coffeehouse",
+    "civilizationTitles": {
+      "*": "{{terms.capital}} Coffeehouse Papers"
+    },
     "when": "['Renaissance', 'Industrial'].includes(self.era?.replace(' Era', ''))",
     "weight": { "base": 48, "adjustments": [{ "when": "self.name === 'England'", "add": 16 }] },
     "presentation": {

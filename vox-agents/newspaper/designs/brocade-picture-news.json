@@ -3,10 +3,9 @@
     "id": "brocade-picture-news",
     "version": "2",
     "label": "Brocade Picture News",
-    "title": "The Ginza Picture Dispatch",
+    "title": "The Picture Dispatch",
     "civilizationTitles": {
-      "China": "The Shanghai Picture Dispatch",
-      "Korea": "The Hanseong Picture Dispatch"
+      "*": "The {{terms.capital}} Picture Dispatch"
     },
     "when": "self.is.eastAsian && self.era?.replace(' Era', '') === 'Industrial'",
     "weight": {

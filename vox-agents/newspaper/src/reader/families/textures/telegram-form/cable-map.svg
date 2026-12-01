@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="560" height="112" viewBox="0 0 560 112">
-  <title>Atlantic cable landings at Heart’s Content and Valentia</title>
+  <title>Cable routes between two coastal stations</title>
   <defs>
     <pattern id="hatch" width="2.8" height="2.8" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
       <path d="M0 0v2.8" stroke="#253343" stroke-width=".85" opacity=".58"/>
@@ -26,10 +26,10 @@
   <g fill="#253343">
     <circle cx="96" cy="65" r="1.9"/><circle cx="465" cy="84" r="1.9"/>
     <g font-family="Georgia,serif" font-style="italic" font-size="5.7">
-      <text x="103" y="64">Heart’s Content</text><text x="457" y="80" text-anchor="end">Valentia</text>
+      <text x="103" y="64">West Landing</text><text x="457" y="80" text-anchor="end">East Landing</text>
     </g>
     <g text-anchor="middle" font-family="Georgia,serif" font-size="5.4" letter-spacing="1.2">
-      <text x="59" y="96">NEWFOUNDLAND</text><text x="487" y="101">IRELAND</text>
+      <text x="59" y="96">WESTERN SHORE</text><text x="487" y="101">EASTERN SHORE</text>
     </g>
   </g>
 </svg>

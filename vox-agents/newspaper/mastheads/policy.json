@@ -1,7 +1,7 @@
 [
   {
     "id": "policy-foreign-gazette",
-    "title": "The Diplomatic Post",
+    "title": "The {{terms.capital}} Diplomatic Post",
     "motto": "Dispatches from every quarter",
     "pageLabels": {
       "home": "The Diplomatic Quarter",
@@ -16,7 +16,7 @@
   },
   {
     "id": "policy-labor-ledger",
-    "title": "The Labor Ledger",
+    "title": "The {{terms.civilizationAdjective}} Labor Ledger",
     "motto": "What the work is worth",
     "pageLabels": {
       "home": "The Working Town",
@@ -76,7 +76,7 @@
   },
   {
     "id": "policy-manor-rolls",
-    "title": "The Manor Rolls",
+    "title": "The Manor Rolls of {{terms.civilization}}",
     "motto": "Who holds the land, and what it owes",
     "pageLabels": {
       "home": "The Great House",

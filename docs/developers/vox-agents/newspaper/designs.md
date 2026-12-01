@@ -32,7 +32,8 @@ A design entry carries a label, an ID, and a title.
 | --- | --- | --- |
 | `label` | Names the format that readers see. Leave real-world proper names out. | **Steam-Press Broadsheet** |
 | `id` | Stable kebab-case name used by overlays and archived issues. | `steam-press-broadsheet` |
-| `title` | Fallback masthead. Leave modern brands and actual newspaper names out; [masthead rules](editorial.md#masthead-rules) can supply another title. | *The Morning Ledger* |
+| `title` | Fallback masthead. Use a title that fits the format without naming a real place or publication. | *The Morning Ledger* |
+| `civilizationTitles` | Optional titles that can use the receiver's recorded civilization or capital. Use `"*"` to offer the same pattern to any civilization. | `The {{terms.capital}} Wonder Sheet` |
 
 ## Study a design
 

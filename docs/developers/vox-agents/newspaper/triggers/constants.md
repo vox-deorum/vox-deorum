@@ -196,7 +196,7 @@ Terms are expressions for printed text or finite numbers. The editor evaluates t
 
 The editor capitalizes a term, including civic vocabulary, when it opens a sentence or a text field. Elsewhere it keeps the term's original casing.
 
-Stock identity terms are `civilization`, `civilizationAdjective`, and `leader`. For Sweden, the first two print Sweden and Swedish. The [probe overlay](../../../../../vox-agents/newspaper/probes/constants.json) adds terms for the capital's name, a phrase based on ideology, and the name of an overlord. A failed, hidden or nonprintable result leaves the term unavailable. Copy that needs it is ineligible; see [masthead rules](../editorial.md#masthead-rules) for title and label fallbacks.
+Stock identity terms are `civilization`, `civilizationAdjective`, `capital`, and `leader`. For Sweden, the first two print Sweden and Swedish. The capital term prints the receiver's current capital as recorded in the game. A failed, hidden, or nonprintable result leaves the term unavailable. Copy that needs it is ineligible; see [masthead rules](../editorial.md#masthead-rules) for title and label fallbacks.
 
 Government, people, and leader titles use the separate [civic vocabulary](../editorial.md#civic-vocabulary). Change those phrases in `civic-terms.json` without writing a new expression or variant.
 

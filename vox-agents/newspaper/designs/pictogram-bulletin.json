@@ -3,7 +3,7 @@
     "id": "pictogram-bulletin",
     "version": "2",
     "label": "Pictogram Bulletin",
-    "title": "The Vienna Method",
+    "title": "The Visual Method",
     "when": "['Modern', 'Atomic'].includes(self.era?.replace(' Era', ''))",
     "weight": {
       "base": 45

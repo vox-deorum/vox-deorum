@@ -3,7 +3,10 @@
     "id": "telegram-form",
     "version": "2",
     "label": "Telegram Form",
-    "title": "Via Valentia",
+    "title": "The Cable Dispatch",
+    "civilizationTitles": {
+      "*": "{{terms.capital}} Cable Service"
+    },
     "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
     "weight": {
       "base": 36

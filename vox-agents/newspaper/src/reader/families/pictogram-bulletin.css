@@ -23,13 +23,16 @@
     line-height: 1;
     text-wrap: initial;
   }
-  & .vd-title.vd-vienna-nameplate {
+  & .vd-title:is(.vd-vienna-nameplate, .vd-visual-nameplate) {
     width: min(100%, 515px);
     aspect-ratio: 1074 / 110;
     background: url("./textures/pictogram-bulletin/nameplate.svg") left center / contain no-repeat;
     color: transparent;
     font-size: clamp(16px, 4.5cqi, 42px);
     white-space: nowrap;
+  }
+  & .vd-title.vd-visual-nameplate {
+    background-image: url("./textures/pictogram-bulletin/visual-method.svg");
   }
   & .vd-vienna-imprint {
     margin-top: 4px;
@@ -183,7 +186,7 @@
   }
 
   @container newspaper (width > 880px) {
-    & .vd-masthead:has(.vd-vienna-nameplate) {
+    & .vd-masthead:has(.vd-vienna-nameplate, .vd-visual-nameplate) {
       padding-right: 30%;
       background-image: url("./textures/pictogram-bulletin/reader.svg"), url("./textures/pictogram-bulletin/skyline.svg");
       background-position: left top, right bottom;

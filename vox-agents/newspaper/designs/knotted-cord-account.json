@@ -3,7 +3,10 @@
     "id": "knotted-cord-account",
     "version": "2",
     "label": "Knotted Cord Account",
-    "title": "The Account of Cusco",
+    "title": "The Knotted Account",
+    "civilizationTitles": {
+      "*": "The {{terms.capital}} Cord Register"
+    },
     "when": "self.is.southAmerican && ['Ancient', 'Classical', 'Medieval', 'Renaissance'].includes(self.era?.replace(' Era', ''))",
     "weight": {
       "base": 45,

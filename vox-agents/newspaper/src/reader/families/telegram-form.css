@@ -63,7 +63,7 @@
     padding: 2px 3px;
     border-block: 1px solid #1f305064;
     color: inherit;
-    content: "Transatlantic Cable Office" / "";
+    content: "Overseas Cable Office" / "";
     font: 700 calc(clamp(6px, .7cqi, 9px) * var(--vd-text-scale)) / 1.15 var(--cable-label);
     letter-spacing: clamp(.09em, .22cqi, .32em);
     text-transform: uppercase;

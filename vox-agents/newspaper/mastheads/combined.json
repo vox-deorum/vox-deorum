@@ -15,7 +15,7 @@
   },
   {
     "id": "combined-english-mercantile",
-    "title": "The Baltick Shipping Gazette",
+    "title": "The {{terms.civilizationAdjective}} Shipping Gazette",
     "motto": "Prices, cargoes, and the tide of trade",
     "pageLabels": {
       "home": "Town and Country",
@@ -30,7 +30,7 @@
   },
   {
     "id": "combined-venetian-mercury",
-    "title": "Il Mercurio di San Marco",
+    "title": "Il Mercurio di {{terms.capital}}",
     "motto": "From the counting house to the council chamber",
     "pageLabels": {
       "home": "Council Affairs",
@@ -88,7 +88,7 @@
   },
   {
     "id": "combined-autocracy-national-sentinel",
-    "title": "The National Sentinel",
+    "title": "The {{terms.civilizationAdjective}} Sentinel",
     "motto": "A watch on every frontier",
     "pageLabels": {
       "home": "The Home Watch",

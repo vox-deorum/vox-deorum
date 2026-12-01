@@ -462,7 +462,7 @@ Use period cablegrams as references for original artwork. Each shows a different
 | [Western Union telegram, 19 January 1917](https://www.archives.gov/files/historical-docs/doc-content/images/zimmermann-telegram.pdf) | U.S. National Archives | Service and filing boxes flank the large company name. Double rules separate the preprinted form from the typewritten message. |
 | [Canadian Pacific railway telegram, 14 August 1933](https://hub.catalogit.app/northern-ontario-railroad-museum-and-heritage-centre/folder/entry/canadian-pacific-railway-telegram-from-t.-a.-wilson-esquire-to-s.-b.-mcconnell) | Northern Ontario Railroad Museum and Heritage Centre, item 2022.321.01 | Folded stock, hand marks, and uneven typewriter ink give the dispatch its material character. |
 
-- **Masthead.** Center the nameplate between Newfoundland and Ireland. Keep the engraved cable routes below the name, with the section tabs in a service box and the issue details opposite.
+- **Masthead.** Center the nameplate above engraved cable routes between two coastal stations. Put the section tabs in a service box and the issue details opposite.
 - **Controls.** Mark the selected service with a typed X in the browser.
 - **Dispatch fields.** File each dispatch with its observation turn, message number, and word count. Use the form's blue border ink for links and rules.
 - **Stamps.** A violet receiving stamp crosses the masthead rule on ordinary editions. Reserve red for the breaking priority stamp and service field.

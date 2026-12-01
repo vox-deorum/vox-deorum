@@ -5,7 +5,7 @@
     "label": "Steam-Press Broadsheet",
     "title": "The Morning Ledger",
     "civilizationTitles": {
-      "The Netherlands": "The Dutch Morning Ledger",
+      "The Netherlands": "The {{terms.civilizationAdjective}} Morning Ledger",
       "*": "The Morning Ledger of {{terms.civilization}}"
     },
     "when": "['Industrial', 'Modern'].includes(self.era?.replace(' Era', ''))",
