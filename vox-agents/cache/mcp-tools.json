@@ -891,6 +891,206 @@
     }
   },
   {
+    "name": "save-newspaper-check",
+    "description": "Saves an editorial checkpoint and its optional issue together",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "PlayerID": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21,
+          "description": "The major civilization that owns the paper"
+        },
+        "ExpectedGameID": {
+          "type": "string",
+          "description": "The active game ID for which the check was prepared"
+        },
+        "CutoffTurn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The completed game turn covered by the check"
+        },
+        "Checkpoint": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "$ref": "#/definitions/__schema0"
+          },
+          "description": "The editorial state after the check"
+        },
+        "Issue": {
+          "description": "The new issue, if the check published one",
+          "type": "object",
+          "properties": {
+            "IssueID": {
+              "type": "string",
+              "description": "The published issue ID"
+            },
+            "Title": {
+              "type": "string",
+              "description": "The issue title"
+            },
+            "ItemCount": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991,
+              "description": "The issue article count"
+            },
+            "Document": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/__schema0"
+              },
+              "description": "The published issue document"
+            }
+          },
+          "required": [
+            "IssueID",
+            "Title",
+            "ItemCount",
+            "Document"
+          ]
+        }
+      },
+      "required": [
+        "PlayerID",
+        "ExpectedGameID",
+        "CutoffTurn",
+        "Checkpoint"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "definitions": {
+        "__schema0": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/__schema0"
+              }
+            },
+            {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/__schema0"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "_meta": {}
+  },
+  {
+    "name": "get-newspaper-checkpoint",
+    "description": "Reads the last published or skipped newspaper check for a civilization",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "PlayerID": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21,
+          "description": "The major civilization that owns the paper"
+        }
+      },
+      "required": [
+        "PlayerID"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "_meta": {}
+  },
+  {
+    "name": "list-newspaper-issues",
+    "description": "Lists readable papers and the selected paper's completed issues, newest first",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ReaderID": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "The reading seat, including an observer slot"
+        },
+        "AsObserver": {
+          "description": "Present only for a pure observer",
+          "type": "boolean",
+          "const": true
+        },
+        "PaperID": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21,
+          "description": "The major civilization whose paper to open"
+        }
+      },
+      "required": [
+        "ReaderID"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "_meta": {}
+  },
+  {
+    "name": "get-newspaper-issue",
+    "description": "Opens one readable issue from before the current game turn",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ReaderID": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991,
+          "description": "The reading seat, including an observer slot"
+        },
+        "AsObserver": {
+          "description": "Present only for a pure observer",
+          "type": "boolean",
+          "const": true
+        },
+        "PaperID": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21,
+          "description": "The major civilization whose paper to open"
+        },
+        "IssueID": {
+          "type": "string",
+          "description": "The published issue ID"
+        }
+      },
+      "required": [
+        "ReaderID",
+        "PaperID",
+        "IssueID"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "_meta": {}
+  },
+  {
     "name": "get-opinions",
     "description": "Retrieves diplomatic opinions TO and FROM a player with all other alive major civilizations along with their static player information",
     "inputSchema": {
