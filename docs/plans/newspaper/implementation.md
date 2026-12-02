@@ -1,6 +1,6 @@
 # Newspaper implementation roadmap
 
-**Status: the stock trigger mechanics are accepted.** Plan 6 still has front reports and ship launches to cover. Plan 1's game demo is accepted, Plan 2 is complete, and Plan 3 supplies heuristic editing, browser voting, and durable offline replay. Plans 4a to 4c give the newspaper its substance before Plan 7 adds LLM editing: styles, story types mined from saved games, and drafted variants. Broader game renderer checks and Plan 5 live integration remain pending.
+**Status: the stock trigger mechanics are accepted.** Plan 6 still has front reports and ship launches to cover. Plan 1's game demo is accepted, Plan 2 is complete, and Plan 3 supplies heuristic editing, browser voting, and durable offline replay. Plans 4a to 4c give the newspaper its substance before Plan 7 adds LLM editing: styles, story types mined from saved games, and drafted variants. Plan 5 live integration is implemented and awaits its in-game acceptance check. Broader game renderer checks remain pending.
 
 This roadmap tracks implementation of the [newspaper specification](spec.md).
 

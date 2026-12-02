@@ -1,7 +1,7 @@
 import type { Selectable } from 'kysely';
 import type { PlayerSummary } from '../knowledge/schema/timed.js';
 import { dealTermsDiplomatPoints } from '../knowledge/helpers/report-projection.js';
-import { parseRelationship } from '../diplomacy/relationships.js';
+import { isMasterOf, parseRelationship } from '../diplomacy/relationships.js';
 import {
   newspaperAccessLevels, newspaperAccessSources, type NewspaperAccess, type NewspaperSourceReference
 } from './evidence.js';
@@ -55,6 +55,13 @@ function isParty(id: unknown, context: NewspaperCityProjectionContext): boolean 
 function ownSummary(context: NewspaperCityProjectionContext): Partial<Selectable<PlayerSummary>> | undefined {
   const row = context.summaries.find(summary => summary.Key === context.receiverPlayerID);
   return visibility(row, context.receiverPlayerID) === 2 ? row as Partial<Selectable<PlayerSummary>> : undefined;
+}
+
+/** Open a foreign paper to its master or a reader with enough diplomat points at its capital. */
+export function canReadForeignPaper(host: number, civilization: string, context: NewspaperCityProjectionContext): boolean {
+  if (isMasterOf(ownSummary(context)?.Relationships?.[civilization])) return true;
+  const diplomat = diplomatAtCapital(context.receiverPlayerID, host, context);
+  return diplomat?.present === true && diplomat.points >= newspaperAccessThresholds.dealTermsExact;
 }
 
 /**

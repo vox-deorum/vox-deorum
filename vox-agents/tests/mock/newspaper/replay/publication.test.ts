@@ -377,7 +377,7 @@ describe('durable replay publication', () => {
     const retained = new Database(outputPath, { readonly: true });
     try {
       expect(retained.pragma('user_version', { simple: true })).toBe(5);
-      expect(retained.prepare('SELECT COUNT(*) AS count FROM OfflineReplayIssues').get()).toEqual({ count: 1 });
+      expect(retained.prepare('SELECT COUNT(*) AS count FROM NewspaperIssues').get()).toEqual({ count: 1 });
       expect(retained.prepare('SELECT value FROM unrelated').get()).toEqual({ value: 42 });
     } finally { retained.close(); }
     const freshPath = path.join(path.dirname(outputPath), 'fresh.sqlite');
@@ -400,7 +400,7 @@ describe('durable replay publication', () => {
     await writeFile(path.join(directory, `${file}.json`), JSON.stringify(entries));
     await expect(session.configure({ ...settings(), editorialConfigDirectory: directory })).rejects.toMatchObject({ status: 400 });
     const sqlite = new Database(outputPath, { readonly: true });
-    try { expect(sqlite.prepare('SELECT COUNT(*) AS count FROM OfflineReplayRuns').get()).toEqual({ count: 0 }); }
+    try { expect(sqlite.prepare('SELECT COUNT(*) AS count FROM NewspaperCheckpoints').get()).toEqual({ count: 0 }); }
     finally { sqlite.close(); }
   });
 
@@ -456,7 +456,7 @@ describe('durable replay publication', () => {
   it('should ignore a stale branch parent when starting an ordinary new run', async () => {
     await session.configure({ ...settings(), mode: 'new', branchFromRunId: 'unrelated-or-missing' });
     const sqlite = new Database(outputPath, { readonly: true });
-    expect(sqlite.prepare('SELECT ParentRunID FROM OfflineReplayRuns WHERE RunID = ?').get('main')).toEqual({ ParentRunID: null });
+    expect(sqlite.prepare('SELECT ParentRunID FROM NewspaperCheckpoints WHERE RunID = ?').get('main')).toEqual({ ParentRunID: null });
     sqlite.close();
     expect((await session.getState()).cursor.cutoffTurn).toBeNull();
     expect((await session.listIssues()).issues).toEqual([]);

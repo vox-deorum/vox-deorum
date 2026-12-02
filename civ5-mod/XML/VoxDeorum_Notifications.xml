@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Vox Deorum notices use EUI's generic notification instance. -->
 <GameData>
-	<!-- This data-driven type is rendered by EUI's generic notification instance. -->
 	<Notifications>
 		<Row>
 			<NotificationType>NOTIFICATION_VOX_DEORUM_DIPLOMACY</NotificationType>
+		</Row>
+		<Row>
+			<NotificationType>NOTIFICATION_VOX_DEORUM_NEWSPAPER</NotificationType>
 		</Row>
 	</Notifications>
 </GameData>

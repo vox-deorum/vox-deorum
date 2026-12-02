@@ -84,6 +84,8 @@ The victory archive holds the save, the game database, the telemetry databases, 
 
 Doing the heavy work only at these checkpoints keeps it bounded.
 
+The in-game newspaper panel sends `NewspaperRequest` with a generated event ID, like the diplomacy panel requests. Each request includes the reading seat, game turn, and request ID. A list request can select a paper; an open request identifies the paper and issue and can name an article. A pure observer identifies itself with `AsObserver`. MCP validates the payload and forwards it to Vox Agents on `vox-deorum/game-event`.
+
 ## Resync after a reconnect
 
 The connection can drop and return, for example when a save is reloaded or the bridge restarts. Events recorded before the drop may then be replayed.

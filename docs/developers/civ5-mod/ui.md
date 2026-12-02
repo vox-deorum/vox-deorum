@@ -1,8 +1,6 @@
 # civ5-mod: in-game UI
 
-Vox Deorum keeps its in-game UI thin. Most visible behavior reuses existing Civilization V surfaces, while a few custom contexts provide the interactive diplomacy and human-control flows.
-
-This page is the map of those surfaces for anyone working on them: what is reused, what is custom, and the seat rules every diplomacy surface has to respect.
+Vox Deorum reuses Civilization V's built-in UI where it can. Its own contexts handle diplomacy, human decisions, and the newspaper. This page describes those surfaces and how they follow the player's seat.
 
 ## Built-in surfaces
 
@@ -13,9 +11,20 @@ This page is the map of those surfaces for anyone working on them: what is reuse
 
 - [Diplomacy panel](diplomacy-panel.md): the conversation transcript, its phase indicator, and the proposal cards for the current counterpart.
 - [Deal screen](deal-screen.md): a wrapper around the VP EUI trade editor that adds promise terms, validation feedback, and the propose/counter/accept/reject actions.
+- [Newspaper](#newspaper): the issue list and reader opened from EUI's Additional Information menu.
 - The human decision panel (`UI/HumanControl/VoxDeorumHumanPanel.lua` and `.xml`) appears only in human-control mode. It renders the choices provided by `present-decision`, submits through `Game.BroadcastEvent("HumanDecision", ...)`, and owns no game logic. Its companion `UI/HumanControl/VoxDeorumHumanTrigger` is the small widget that reopens it. See the [human-control plans](../../plans/human-control/).
 
 For how the diplomacy contexts fit into the wider agent round trip, see [diplomacy.md](../diplomacy.md).
+
+## Newspaper
+
+**Newspaper** opens the newest unread issue of the reader's own paper. A pure observer can open the newest unread issue from any paper. When there is no unread issue, the menu opens the list. The list shows the latest issues first and offers a paper picker when the backend returns more than one paper. Closing a live issue returns to its paper's list. Closing a debug sample or an issue reopened through FireTuner hides the reader without asking the publisher for a list.
+
+`VoxDeorumNewspaper.lua` sends list and open requests with the reading seat. The backend decides which papers and issues the seat can read. The mod accepts only the current reply and clears pending requests on load or seat change. The issue list and reader share a context that stays visible while waiting. Requests have 15 seconds for the initial reply. Once the mod accepts preparation for an issue, it gives the backend 90 seconds to render and deliver it.
+
+`VoxDeorumNewspaperArchive.lua` keeps unread marks in memory and clears a mark when the issue opens. A notice for the effective seat's own paper goes to the real active player, including the observer slot in human-strategist mode. A pure observer gets no notices. Clicking a notice dismisses it and opens its issue if it still matches the reading seat. For example, after switching the observer pin to another civilization, clicking an old notice opens the issue list for the new reading seat. If no reading seat is available, the click only dismisses the notice. Unclicked notices expire at turn end; the issues stay in the archive.
+
+An earlier report link requests its issue and opens the target section at the article. The destination section uses native text to place the scroll position at the headline. If the request fails or times out, the reader shows the embedded summary. Other sections can still use the [rendered images](../vox-agents/newspaper/renderer.md#show-an-issue-in-the-game), and votes remain local to the reader.
 
 ## Seat resolution in human-strategist mode
 

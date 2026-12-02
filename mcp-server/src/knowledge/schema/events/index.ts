@@ -70,6 +70,7 @@ import { MinorFriendsChanged } from './diplomacy/MinorFriendsChanged.js';
 import { MinorGift } from './diplomacy/MinorGift.js';
 import { MinorGiftUnit } from './diplomacy/MinorGiftUnit.js';
 import { NaturalWonderDiscovered } from './world/NaturalWonderDiscovered.js';
+import { NewspaperRequest } from './newspaper/NewspaperRequest.js';
 import { NuclearDetonation } from './combat/NuclearDetonation.js';
 import { PantheonFounded } from './religion/PantheonFounded.js';
 import { ParadropAt } from './units/ParadropAt.js';
@@ -210,6 +211,7 @@ export const eventSchemas = {
   'MinorGift': MinorGift,
   'MinorGiftUnit': MinorGiftUnit,
   'NaturalWonderDiscovered': NaturalWonderDiscovered,
+  'NewspaperRequest': NewspaperRequest,
   'NuclearDetonation': NuclearDetonation,
   'PantheonFounded': PantheonFounded,
   'ParadropAt': ParadropAt,

@@ -24,8 +24,8 @@ async function main() {
       process.exit(0);
     }
 
-    // Start the web server — returns the actual port, or null if both ports were occupied
-    const actualPort = await startWebServer();
+    // Start live publication when the web server binds a port.
+    const actualPort = await startWebServer({ publishNewspapers: true });
 
     if (actualPort !== null) {
       // Open browser after successful startup

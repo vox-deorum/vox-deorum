@@ -27,12 +27,12 @@ const luaFunc = () => (luaFuncInstance ??= LuaFunction.fromFile(
  */
 export async function getPlayerSummaries(saving: boolean = true): Promise<Selectable<PlayerSummary>[]> {
   const response = await luaFunc().execute();
-  if (!response.success)
+  if (!response.success || !Array.isArray(response.result))
     return [];
-  const store = knowledgeManager.getStore();
+  const summaries = response.result;
 
   // Process all summaries
-  for (const summary of response.result) {
+  for (const summary of summaries) {
     // Era names
     summary.Era = getEraName(summary.Era);
     // Quests
@@ -80,15 +80,11 @@ export async function getPlayerSummaries(saving: boolean = true): Promise<Select
   // Store all summaries in batch if saving is enabled
   // Visibility handled by Lua script
   if (saving) {
-    await store.storeMutableKnowledgeBatch(
+    await knowledgeManager.getStore().storeMutableKnowledgeBatch(
       'PlayerSummaries',
-      response.result.map((summary: any) => {
-        return {
-          key: summary.Key!,
-          data: summary
-        }})
+      summaries.map(summary => ({ key: summary.Key, data: summary }))
     );
   }
 
-  return response.result;
+  return summaries;
 }

@@ -98,7 +98,9 @@ describe('newspaper MCP transports', () => {
       }), { timeout: 15000 });
       for (const client of [httpClient, stdioClient]) {
         const catalog = await client.listTools();
-        expect(catalog.tools.map(tool => tool.name)).toContain('get-newspaper-evidence');
+        expect(catalog.tools.map(tool => tool.name)).toEqual(expect.arrayContaining([
+          'get-newspaper-evidence', 'save-newspaper-check', 'get-newspaper-checkpoint', 'list-newspaper-issues', 'get-newspaper-issue',
+        ]));
         expect(catalog.tools.find(tool => tool.name === 'get-newspaper-evidence')?._meta?.autoComplete).toEqual(['PlayerID']);
         const { receiverPlayerID, ...range } = request;
         const args = { ...range, PlayerID: receiverPlayerID };

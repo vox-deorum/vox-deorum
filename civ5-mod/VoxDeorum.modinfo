@@ -28,7 +28,7 @@
   <Blocks />
   <Files>
     <File md5="4BC7A08E88BA22D79F8AD615AC00F891" import="0">SQL/VoxDeorum_Options.sql</File>
-    <File md5="F6F89F2AA28625F4CAA536C36FF07332" import="0">Text/VoxDeorum_Text.xml</File>
+    <File md5="730065591F07F7BA3E147866AC1F9EF6" import="0">Text/VoxDeorum_Text.xml</File>
     <File md5="33CA4604421E8178D0D7591CC340CB11" import="0">Text/VoxDeorum_Text.sql</File>
     <File md5="3A42737A457702DFE8A466F6C000BC18" import="1">Mapscripts/Vox_Deorum.lua</File>
     <File md5="3FA079BC0DAF46A51730AF10F05A8892" import="0">Lua/VoxDeorumTest.lua</File>
@@ -45,15 +45,16 @@
     <File md5="8CCAC2C06A361B4B8B8DBC8481C1C7CB" import="1">UI/Diplomacy/VoxDeorumDiploTransport.lua</File>
     <File md5="BF571FECA7F47FB03AEBE533712B755B" import="1">UI/Diplomacy/VoxDeorumDiploPanelMock.lua</File>
     <File md5="0021CB5006F184E32DAAFBA0107A509B" import="0">UI/Diplomacy/VoxDeorumDiploPanel.xml</File>
-    <File md5="FA5E5CDA7EEC0AF613C32E74DF043089" import="1">UI/Newspaper/VoxDeorumNewspaper.lua</File>
-    <File md5="3474713AA3D227447F83793455DC9B09" import="1">UI/Newspaper/VoxDeorumNewspaper.xml</File>
+    <File md5="2475C3F4630CDA9199BB895AD59F71C4" import="1">UI/Newspaper/VoxDeorumNewspaper.lua</File>
+    <File md5="0EC24DECDB3FC795881873486C21B822" import="1">UI/Newspaper/VoxDeorumNewspaper.xml</File>
     <File md5="52712F89098D8C4D33603FCC31E4BEF8" import="1">UI/Newspaper/VoxDeorumNewspaperData.lua</File>
+    <File md5="BEE38EEE9D6588EAFD5214A7A2836785" import="1">UI/Newspaper/VoxDeorumNewspaperArchive.lua</File>
     <File md5="D808E04A81C1115BAD4CE6611A929C58" import="1">UI/Shared/VoxDeorumDealUtils.lua</File>
     <File md5="EC48B14766F3D2F6DC0EC6DA97B3808A" import="1">UI/Deals/VoxDeorumDealScreen.lua</File>
     <File md5="8681F1C34A43277397BBB7603232AF64" import="1">UI/Deals/VoxDeorumDealTransport.lua</File>
     <File md5="995979724D9E901B0674C10123FA5C48" import="1">UI/Deals/VoxDeorumDealScreenMock.lua</File>
     <File md5="AF58EE013D739E6E59222F0BEBD0C46E" import="0">UI/Deals/VoxDeorumDealScreen.xml</File>
-    <File md5="5642E76127B08EAB4AE9BD246B61C6DB" import="0">XML/VoxDeorum_Notifications.xml</File>
+    <File md5="F80FB412C93821E5E56FE7C0023CC085" import="0">XML/VoxDeorum_Notifications.xml</File>
   </Files>
   <Actions>
     <OnModActivated>

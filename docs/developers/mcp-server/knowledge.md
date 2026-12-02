@@ -112,6 +112,10 @@ The turn-driven getters run at turn checkpoints, because doing this work on ever
 
 Running the whole-world snapshot once per round instead of once per civilization keeps the cost bounded. [events.md](events.md) explains how the store tells the two cases apart.
 
+## Live newspaper archive
+
+Live checks store the editorial checkpoint and any published issue in the game database. The save tool checks the expected game ID on the write queue and saves both records in one transaction, only when the cutoff advances. Listing or opening an issue reads the alive flags for major civilizations directly from the loaded game in one Lua call. Foreign paper access uses the same dated snapshots and diplomat checks as newspaper evidence. Replay keeps its evidence and coverage in a separate output file.
+
 ## Where the details live
 
 | Detail | Home |

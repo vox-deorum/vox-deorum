@@ -8,7 +8,7 @@ import { NewspaperExportService, type NewspaperDelivery } from './export/service
 import { buildLuaFixturePayload } from './export/lua-fixture.js';
 import { computeRenderProfileForView, defaultRenderProfile } from './renderer/layout.js';
 import { parseIssueDocument } from './renderer/validation.js';
-import { NewspaperGameDelivery } from './game-delivery.js';
+import { NewspaperGameDelivery, type PreparedNewspaper } from './game-delivery.js';
 import type { ShowNewspaperResponse } from '../types/index.js';
 
 export interface NewspaperRenderer { service: NewspaperExportService; cacheRoot: string }
@@ -57,9 +57,9 @@ export class NewspaperApplication {
     this.game = options.game ?? new NewspaperGameDelivery();
   }
 
-  /** Export publication data without activating a reader or changing the game's retained bundle. */
-  exportIssue(input: unknown, deliver?: NewspaperDelivery) {
-    return this.run(async () => (await this.getRenderer()).service.exportIssue(input, deliver));
+  /** Export publication data, with the game's render profile when given a prepared reader. */
+  exportIssue(input: unknown, delivery?: PreparedNewspaper | NewspaperDelivery) {
+    return this.run(() => this.renderIssue(input, delivery));
   }
 
   /** Prepare the active seat, render the packaged sample, then deliver within the shared export queue. */
@@ -68,13 +68,18 @@ export class NewspaperApplication {
       const prepared = await this.game.prepare();
       const sample = parseIssueDocument(await (this.options.readSample ?? readRuntimeSample)());
       sample.receiver.playerId = prepared.receiver;
-      const profile = computeRenderProfileForView(prepared.view);
-      const { service, cacheRoot } = await this.getRenderer();
-      const cached = await service.exportIssue(sample, async (issue, bundle) => {
-        await this.game.deliver(prepared, buildLuaFixturePayload(issue, bundle, cacheRoot));
-      }, profile);
+      const cached = await this.renderIssue(sample, prepared);
       return { success: true, issueId: sample.issueId, key: cached.key };
     });
+  }
+
+  /** Share the in-game render profile and fixture payload between live issues and the debug sample. */
+  private async renderIssue(input: unknown, delivery?: PreparedNewspaper | NewspaperDelivery) {
+    const { service, cacheRoot } = await this.getRenderer();
+    if (typeof delivery === 'function' || !delivery) return service.exportIssue(input, delivery);
+    return service.exportIssue(input, async (issue, bundle) => {
+      await this.game.deliver(delivery, buildLuaFixturePayload(issue, bundle, cacheRoot));
+    }, computeRenderProfileForView(delivery.view));
   }
 
   /** Reject new work, let accepted requests finish against the live HTTP address, then close the browser. */

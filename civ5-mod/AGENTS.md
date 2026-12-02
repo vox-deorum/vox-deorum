@@ -19,7 +19,7 @@ Never hand-edit the `md5` attributes in the modinfo - `update_md5.py` owns them.
 - `Lua/` - standalone `InGameUIAddin` scripts (no XML context)
 - `UI/Deals/`, `UI/Diplomacy/`, `UI/HumanControl/` - paired `.lua` + `.xml` contexts, transports, and mock drivers for each feature
 - `UI/Shared/` - Lua helper modules shared by the feature contexts
-- `UI/` - native `LeaderHeadRoot` overrides; `UI/Newspaper/` - newspaper context and delivery data helpers
+- `UI/` - native `LeaderHeadRoot` overrides; `UI/Newspaper/` - newspaper reader and issue list, archive helpers, and delivery data
 - `Mapscripts/` - map script entry points
 - `SQL/`, `XML/` - database updates applied via `OnModActivated`
 - `Text/` - localization (`Language_en_US` rows)
@@ -56,6 +56,12 @@ Use the full relative path in the manifest. Keep Lua includes as module names, s
 ### API Usage
 
 **Always check `civ5-dll/CvGameCoreDLL_Expansion2/Lua/`** (CvLuaGame, CvLuaPlayer, CvLuaUnit, CvLuaCity, ...) for the actual exposed Civ5 Lua APIs. **Never invent non-existent APIs.**
+
+### Newspaper context
+
+The newspaper switches directly between the reader and issue list in one context. Keep the context visible while waiting for a reply so the timeout and observer seat checks can run. Register newspaper bridge functions only on `VoxDeorumNewspaperRegister`, and clear pending requests on `Events.SequenceGameInitComplete` and `Events.LoadScreenClose`.
+
+The newspaper adds its menu item through EUI's Additional Information gather event. Both EUI `NotificationPanel.lua` copies route notice clicks to `LuaEvents.VoxDeorumNewspaperNotificationActivated`, passing the real owner, paper, and issue turn. Post a notice on the real active player's list for the effective seat's paper. Pure observers get no notices. Use the effective reading seat for list and open requests.
 
 ### Mock Drivers
 

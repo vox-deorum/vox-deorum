@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest';
+import { deferred } from '../../helpers/deferred.js';
 import { installMockMcpClient, textResult, structuredResult } from '../../helpers/mock-mcp-client.js';
 
 const modelMocks = vi.hoisted(() => ({
@@ -32,6 +33,7 @@ vi.mock('../../../src/game/vox-civilization.js', () => ({
   voxCivilization: {
     onGameExit: vi.fn(),
     onGameBound: vi.fn(),
+    destroy: vi.fn(),
     killGame: vi.fn(async () => {}),
     restoreLaunchSettings: vi.fn(async () => {}),
     updateSkipAnimations: vi.fn(async () => {}),
@@ -108,6 +110,47 @@ const gameSwitched = (s: StrategistSession, turn: number, gameID = 'G1') =>
   (s as any).handleGameSwitched({ gameID, turn }) as Promise<void>;
 
 const luaScripts = () => mcp.calls('lua-executor').map((c) => String(c.args.Script));
+
+describe('strategist session startup', () => {
+  it('should join an already loaded game after production setup when MCP is already connected', async () => {
+    vi.mocked(voxCivilization.startGame).mockResolvedValueOnce(true);
+    const productionReady = deferred();
+    /** Hold production setup so the initial GameSwitched can arrive before it finishes. */
+    mcp.onTool('set-production-mode', () => productionReady.promise);
+    mcp.respondWith('get-metadata', textResult(''));
+    // The publisher already connected. The server only reports the loaded game on a new connection.
+    mcp.connect.mockImplementationOnce(async () => {
+      if (mcp.connected) return;
+      mcp.connected = true;
+      mcp.emitNotification({ event: 'GameSwitched', gameID: 'loaded-game', turn: 42 });
+    });
+    const claim = { seatingMap: {}, rotation: 0, seedIndex: 0 };
+    const manager = {
+      claimMatchingCell: vi.fn().mockResolvedValue(claim),
+      attachGameID: vi.fn().mockResolvedValue(undefined),
+      releaseCell: vi.fn().mockResolvedValue(undefined),
+    };
+    const s = new StrategistSession({
+      name: 'test', type: 'strategist', gameMode: 'wait', production: 'none', autoPlay: false, llmPlayers: {},
+    }, manager as any, null);
+
+    const started = s.start();
+    try {
+      await vi.waitFor(() => expect(mcp.callTool).toHaveBeenCalledWith('set-production-mode', { enabled: false }));
+      expect(s.getStatus().state).toBe('starting');
+      expect(manager.claimMatchingCell).not.toHaveBeenCalled();
+      productionReady.resolve();
+      await vi.waitFor(() => expect(s.getStatus()).toMatchObject({
+        state: 'running', gameID: 'loaded-game', turn: 42,
+      }));
+      expect(manager.attachGameID).toHaveBeenCalledWith(claim, 'loaded-game');
+    } finally {
+      productionReady.resolve();
+      await s.shutdown();
+      await started;
+    }
+  });
+});
 
 describe('handleGameSwitched autoplay reconciliation', () => {
   it('interactive load/takeover: clears the override, cancels autoplay, returns seat 0', async () => {

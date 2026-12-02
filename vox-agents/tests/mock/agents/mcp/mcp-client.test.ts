@@ -1,6 +1,7 @@
-/** Check the optional nonretrying policy without making network connections. */
+/** Check MCP connection and retry behavior without making network connections. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MCPClient } from '../../../../src/agents/mcp/mcp-client.js';
+import { deferred } from '../../../helpers/deferred.js';
 
 /** Keep the real call policy and event emitter while supplying only its SDK and connection state. */
 function fixture() {
@@ -17,6 +18,33 @@ function fixture() {
 }
 
 afterEach(() => vi.useRealTimers());
+
+describe('MCP client reconnect', () => {
+  it('should wait for disconnect before opening a fresh connection', async () => {
+    const { client } = fixture();
+    const closing = deferred();
+    const oldConnection = { close: vi.fn().mockReturnValue(closing.promise), connect: vi.fn() };
+    const response = { content: [] };
+    const newConnection = {
+      connect: vi.fn().mockResolvedValue(undefined),
+      callTool: vi.fn().mockResolvedValue(response),
+    };
+    Object.assign(client, {
+      client: oldConnection,
+      /** Install a fresh SDK client without creating a real transport. */
+      initializeClient: () => Object.assign(client, { client: newConnection }),
+    });
+
+    const disconnecting = client.disconnect();
+    const reconnecting = client.connect();
+    closing.resolve();
+    await Promise.all([disconnecting, reconnecting]);
+
+    expect(oldConnection.connect).not.toHaveBeenCalled();
+    expect(newConnection.connect).toHaveBeenCalled();
+    await expect(client.callTool('get-players')).resolves.toBe(response);
+  });
+});
 
 describe('MCP client tool retry policy', () => {
   it('should reject a nonretrying call when transport disconnects without waiting for reconnection or dispatching again', async () => {

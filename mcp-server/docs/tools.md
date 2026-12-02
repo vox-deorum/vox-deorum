@@ -1,6 +1,6 @@
 # MCP Server Tool Reference
 
-Concise reference for all 44 tools exposed by the MCP Server. Tools are organized by category and registered in `src/tools/index.ts`.
+Tools are organized by category and registered in `src/tools/index.ts`.
 
 ## Architecture
 
@@ -59,6 +59,19 @@ For paged `read-transcript` calls, `hasMore` and `NextBeforeID` describe the raw
 The optional numeric `GameSpeedMultiplier` is the current game speed's `TrainPercent` divided by 100. Agents use it to scale past-briefing lookback and retain it in recordings for replay. Older metadata without a valid positive multiplier uses the English speed-name lookup, then `1.0`.
 
 Map grid dimensions and wrapping are stored internally for distance calculations. Neither `get-game-settings` nor `get-metadata` exposes them; `MapSize` remains public.
+
+## Newspaper Publication Tools (4)
+
+These tools use the active game's knowledge database. A pure observer can read every living major civilization's paper. Other readers can open their own paper and any living major's paper they can access as its master or through a diplomat with at least 800 network points in its recorded capital. The tools check which civilizations are alive in the loaded game and use recorded snapshots through the current turn to check diplomatic access. Only issues with a cutoff before the current turn can be listed or opened.
+
+| Tool | Input | Result |
+| --- | --- | --- |
+| `save-newspaper-check` | Required `ExpectedGameID`, `PlayerID`, `CutoffTurn`, and `Checkpoint`; optional `Issue` with `IssueID`, `Title`, `ItemCount`, and `Document` | `Saved` is true after one transaction saves the checkpoint and optional issue. The tool rejects a game ID that no longer matches the active game or a second issue for the same paper and cutoff. |
+| `get-newspaper-checkpoint` | `PlayerID` | `Checkpoint` and `LastCheckTurn` for the last saved check, even if the check skipped publication or the game has loaded an earlier save. Both are null when there is no saved check. |
+| `list-newspaper-issues` | `ReaderID`, optional `AsObserver` and `PaperID` | `Papers` lists each offered paper's `PlayerID`, `Name`, and `Own`, with the reader's paper first. `PaperID` selects the requested paper when offered, or the first offered paper, or null. `Issues` lists `IssueID`, `CutoffTurn`, `Title`, and `ItemCount`, newest first. |
+| `get-newspaper-issue` | `ReaderID`, `PaperID`, `IssueID`, optional `AsObserver` | `PaperID`, `IssueID`, `CutoffTurn`, and `Document`. An unreadable, hidden, or missing issue returns a tool error. |
+
+Paper and receiver IDs are major civilization slots, from 0 through 21. `ReaderID` can also be an observer slot. Only a pure observer supplies `AsObserver`, with the value true. MCP stores the checkpoint, issue document, and issue index. Vox Agents validates the editorial data.
 
 ## Action Tools (15)
 

@@ -37,11 +37,12 @@ function fakeServer(port: number) {
 }
 
 describe('web server', () => {
+  let mcp: ReturnType<typeof installMockMcpClient>;
   let shutdownTempDir: string | undefined;
   const originalShutdownUrlFile = process.env.VOX_SHUTDOWN_URL_FILE;
 
   beforeEach(() => {
-    installMockMcpClient();
+    mcp = installMockMcpClient();
   });
 
   afterEach(async () => {
@@ -133,16 +134,23 @@ describe('web server', () => {
     });
   });
 
-  it('binds the dashboard server to the loopback interface', async () => {
+  it.each([undefined, { publishNewspapers: true }])('binds to loopback with options %j and connects to MCP only for live play', async (options) => {
     const server = fakeServer(7654);
     const listen = vi.spyOn(app, 'listen').mockImplementation(((_port: number, _host: string, callback: () => void) => {
       queueMicrotask(callback);
       return server;
     }) as never);
+    const unsubscribe = vi.fn();
+    mcp.connected = false;
+    mcp.onNotification.mockImplementation(() => unsubscribe);
 
-    await expect(startWebServer()).resolves.toBe(7654);
+    await expect(startWebServer(options)).resolves.toBe(7654);
     expect(listen).toHaveBeenCalledWith(config.webui.port, '127.0.0.1', expect.any(Function));
+    const subscriptions = options?.publishNewspapers ? 1 : 0;
+    expect(mcp.connect).toHaveBeenCalledTimes(subscriptions);
+    expect(mcp.onNotification).toHaveBeenCalledTimes(subscriptions);
     await expect(shutdownWebServer()).resolves.toBeUndefined();
+    expect(unsubscribe).toHaveBeenCalledTimes(subscriptions);
   });
 
   it('should mount parsed replay requests on the current server session and drain replay before closing HTTP', async () => {

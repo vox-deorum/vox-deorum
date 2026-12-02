@@ -163,6 +163,7 @@ export class MCPServer {
     "PlayerPanelSwitch", "AnimationStarted",
     "HumanDecision",
     "DiplomacyPanelOpened", "DiplomacyChatMessage", "DiplomacyDealAction", "DiplomacyTranscriptRequest",
+    "NewspaperRequest",
   ];
   /**
    * Send a notification to all clients through MCP notification protocol.

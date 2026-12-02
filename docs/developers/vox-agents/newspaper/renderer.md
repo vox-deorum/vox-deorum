@@ -4,11 +4,13 @@ The reader lays out a completed issue for the browser and captures that layout a
 
 ## Show an issue in the game
 
-1. Load Civilization V with the current Vox Deorum mod and an active civilization seat. A pure observer needs a seat override to receive a newspaper.
+Use the game's **Newspaper** menu to open [published issues](live.md). To test delivery with the packaged sample:
+
+1. Load Civilization V with the current Vox Deorum mod and an active civilization seat. A pure observer needs a seat override to receive the sample.
 2. In a source checkout, build the reader with `npm run build:newspaper -w vox-agents` and acquire DirectXTex with `npm run acquire:texconv -w vox-agents`. A fresh capture uses installed Microsoft Edge or Chrome, in that order.
 3. On the Vox Deorum **Debug** page, choose **Show newspaper**. It exports the packaged Steam-Press Broadsheet sample for the current seat and reports success once the game acknowledges opening it.
 
-Scroll to the masthead to switch sections. **Close** or resizing returns from article detail to the paper. Reopen the last delivery with `LuaEvents.VoxDeorumNewspaperOpen` in FireTuner. The game preserves the reader's section, scroll position, and votes and can reopen a delivery without the renderer.
+Scroll to the masthead to switch sections. Closing an article or resizing returns to the paper. Closing the paper returns to the issue list. Use the `VoxDeorumNewspaperOpen` Lua event in FireTuner to reopen the last debug sample. The game preserves the reader's section, scroll position, and votes and can reopen a delivery without the renderer.
 
 The Lua reader in `civ5-mod/UI/Newspaper/` uses `Game.IsNewspaperTextureAvailable` to validate DDS textures and can fall back to native text and controls. A missing section tab falls back to a native masthead and tabs while keeping available article textures. If the seat or window changes during export, choose **Show newspaper** again. For an invalid view, update the mod and reload the game. Delivery and acknowledgement are handled in `src/newspaper/game-delivery.ts`.
 

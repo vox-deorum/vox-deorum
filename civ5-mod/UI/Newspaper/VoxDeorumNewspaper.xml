@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Vox Deorum newspaper reader.
+  Vox Deorum newspaper reader and issue list.
 
   The same-named VoxDeorumNewspaper.lua auto-binds to this context. The context
   starts hidden and is shown directly with ContextPtr:SetHide(false). It does not
   enter UIManager's popup queue, so ordinary Civ and VP popups keep working while
-  the reader is closed and are not left behind a hidden modal context.
+  the newspaper is closed and are not left behind a hidden modal context.
+
+  The issue list shares the reader's backdrop and displays one paper at a time.
+  Its picker sits above the scroll panel in draw order so it can cover the rows.
 
   The reader has one close button and a native ScrollPanel containing the
   masthead, section tabs, and articles. Image strips and transparent action
@@ -108,8 +111,39 @@
 		<Box ID="Box" Anchor="L,T" Offset="0,0" Size="100,1" Color="204,170,90,120"/>
 	</Instance>
 
+	<!-- ===== One issue in the archive ===== -->
+	<Instance Name="IssueListRow">
+		<GridButton ID="Button" Anchor="L,T" Size="548,30" Style="SmallButton" StateOffsetIncrement="0,0">
+			<Label ID="Title" Anchor="L,C" Offset="12,0" TruncateWidth="335" Font="TwCenMT16" ColorSet="Beige_Black_Alpha"/>
+			<Label ID="Unread" Anchor="R,C" Offset="105,0" String="TXT_KEY_VD_NEWSPAPER_UNREAD" Font="TwCenMT14" ColorSet="Beige_Black_Alpha"/>
+			<Label ID="Turn" Anchor="R,C" Offset="12,0" Font="TwCenMT14" ColorSet="Beige_Black_Alpha"/>
+		</GridButton>
+	</Instance>
+
 	<!-- ===== Dim backdrop, toggled with the window ===== -->
 	<Box ID="DialogDim" Hidden="1" Style="BGBlock_ClearTopBar"/>
+
+	<!-- ===== Issue list ===== -->
+	<Grid ID="IssueListGrid" Hidden="1" Anchor="C,T" Offset="0,55" Size="620,450" Padding="0,0" Style="Grid9DetailFive140" ConsumeMouse="1">
+		<Label Anchor="L,T" Offset="24,15" String="TXT_KEY_VD_NEWSPAPER_TITLE" Font="TwCenMT24" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
+		<GridButton ID="IssueListClose" Anchor="R,T" Offset="24,14" Size="92,26" Style="SmallButton" StateOffsetIncrement="0,0">
+			<Label Anchor="C,C" String="TXT_KEY_VD_NEWSPAPER_CLOSE" Font="TwCenMT14" ColorSet="Beige_Black_Alpha"/>
+		</GridButton>
+		<Label ID="IssueListPaperName" Anchor="L,T" Offset="24,56" TruncateWidth="550" Font="TwCenMT18" ColorSet="Beige_Black_Alpha"/>
+		<Label ID="IssueListMessage" Anchor="L,T" Offset="24,90" WrapWidth="550" Font="TwCenMT16" ColorSet="Beige_Black_Alpha"/>
+		<ScrollPanel ID="IssueListScroll" Anchor="L,T" Offset="24,122" Size="552,302" Vertical="1" AutoScrollBar="1">
+			<Grid ID="IssueListContent" Anchor="L,T" Size="548,1"/>
+			<ScrollBar Anchor="R,C" AnchorSide="O,I" Offset="2,0" Style="VertSlider" Length="260"/>
+			<UpButton Anchor="R,T" AnchorSide="O,I" Offset="2,0" Style="ScrollBarUp"/>
+			<DownButton Anchor="R,B" AnchorSide="O,I" Offset="2,0" Style="ScrollBarDown"/>
+		</ScrollPanel>
+		<Label ID="IssueListEmpty" Hidden="1" Anchor="L,T" Offset="24,132" String="TXT_KEY_VD_NEWSPAPER_NO_ISSUES" Font="TwCenMT16" ColorSet="Beige_Black_Alpha"/>
+		<PullDown ID="PaperPicker" Hidden="1" Anchor="L,T" Offset="24,51" Size="320,26" Style="GenericPullDown" ScrollThreshold="240">
+			<InstanceData Name="PaperPickerEntry">
+				<GridButton ID="Button" Anchor="L,T" Size="306,24" Style="SmallButton" Font="TwCenMT16" ColorSet="Beige_Black_Alpha"/>
+			</InstanceData>
+		</PullDown>
+	</Grid>
 
 	<!-- ===== Reader window ===== -->
 	<!-- Top anchoring reserves the EUI top bar and a small gap above Close. -->

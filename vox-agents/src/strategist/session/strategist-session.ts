@@ -219,16 +219,36 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         throw new Error('Failed to start Civilization V');
       }
 
-      // Connect to MCP server
-      await mcpClient.connect();
+      // A new connection gets GameSwitched even when the game is already loaded.
+      if (mcpClient.connected) await mcpClient.disconnect();
+      if (this.abortController.signal.aborted) return;
 
-      // Set production mode on the DLL (enables AI turn cooldown for visual modes)
-      await mcpClient.callTool('set-production-mode', {
-        enabled: isVisualMode(this.config.production)
+      // Give the listener time to subscribe before connecting. Hold early events until setup finishes.
+      const ready = Promise.resolve().then(async () => {
+        await mcpClient.connect();
+        // Set production mode on the DLL (enables AI turn cooldown for visual modes).
+        await mcpClient.callTool('set-production-mode', {
+          enabled: isVisualMode(this.config.production)
+        });
+        if (this.abortController.signal.aborted) return;
+
+        const mcpKillCounter = this.mcpKillCounter;
+        // Kill the game on critical MCP tool errors during the session.
+        this.removeToolErrorListener = mcpClient.onToolError(async ({ toolName, error }) => {
+          if (this.abortController.signal.aborted || mcpKillCounter !== this.mcpKillCounter) return;
+          this.mcpKillCounter++;
+          logger.error(`Critical MCP tool error in ${toolName}, killing game process`, error);
+          await voxCivilization.killGame();
+        });
       });
 
       // Register notification handler for game events
       this.removeNotificationListener = mcpClient.onNotification(async (params) => {
+        try {
+          await ready;
+        } catch {
+          return; // start() handles the setup failure.
+        }
         if (this.abortController.signal.aborted) return;
 
         // The notification now has 'event' field instead of 'message'
@@ -277,14 +297,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         }
       });
 
-      const mcpKillCounter = this.mcpKillCounter;
-      // Register tool error handler to kill game on critical MCP tool errors
-      this.removeToolErrorListener = mcpClient.onToolError(async ({ toolName, error }) => {
-        if (this.abortController.signal.aborted || mcpKillCounter !== this.mcpKillCounter) return;
-        this.mcpKillCounter++;
-        logger.error(`Critical MCP tool error in ${toolName}, killing game process`, error);
-        await voxCivilization.killGame();
-      });
+      await ready;
 
       // Wait for victory, shutdown, or a fatal setup validation failure.
       await this.finishPromise;

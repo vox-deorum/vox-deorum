@@ -28,6 +28,13 @@ type TacticalRow = Pick<Selectable<TacticalZones>, 'ID' | 'Turn' | 'CreatedAt' |
 /** Event types the generic projection reports. Private types have their own read below. */
 const reportedEventTypes = Object.keys(newspaperEventConfigs).filter(type => !newspaperEventConfigs[type].private);
 
+/** Read the changes that can end a recorded city or capital assignment. */
+export function readNewspaperCityLifecycle(db: Kysely<KnowledgeDatabase>, cutoffTurn: number) {
+  return db.selectFrom('GameEvents').selectAll()
+    .where('Type', 'in', ['CityRazed', 'CityCaptureComplete', 'CityFlipped', 'PlayerCityFounded', 'UnitCityFounded'])
+    .where('Turn', '<=', cutoffTurn).execute();
+}
+
 /** Read permitted dated evidence through a caller-owned connection, without refresh or schema changes. */
 export async function queryNewspaperEvidence(
   db: Kysely<KnowledgeDatabase>, input: NewspaperEvidenceRequest
@@ -53,9 +60,7 @@ export async function queryNewspaperEvidence(
     comparisonRange ? readSnapshotRange(db, 'CityInformations', comparisonRange.fromTurn, comparisonRange.toTurn) : [],
     historyFromTurn === undefined ? [] : readSnapshotsAtCutoff(db, 'CityInformations', historyFromTurn),
     historyFromTurn === undefined ? [] : readSnapshotRange(db, 'CityInformations', historyFromTurn + 1, cutoffTurn),
-    db.selectFrom('GameEvents').selectAll()
-      .where('Type', 'in', ['CityRazed', 'CityCaptureComplete', 'CityFlipped', 'PlayerCityFounded', 'UnitCityFounded'])
-      .where('Turn', '<=', cutoffTurn).execute(),
+    readNewspaperCityLifecycle(db, cutoffTurn),
     db.selectFrom('GameEvents').selectAll()
       .where('Type', 'in', ['EspionageResult', 'ElectionResultSuccess', 'ElectionResultFailure'])
       .where('Turn', '>=', operationFromTurn).where('Turn', '<=', cutoffTurn)
@@ -148,7 +153,7 @@ export async function queryNewspaperEvidence(
   }
   const [permittedLifecycle, cityHistory, cityContacts] = await Promise.all([
     readPermittedLifecycle(db, cityLifecycle, visibilityField),
-    readCityJoinHistory(db, firstCityJoin, cutoffTurn, visibilityField, [...oldCityDates].filter(turn => turn < firstCityJoin)),
+    readCityJoinHistory(db, firstCityJoin, cutoffTurn, receiverPlayerID, [...oldCityDates].filter(turn => turn < firstCityJoin)),
     readCityContacts(db, staleCityTurns, visibilityField, receiverPlayerID)
   ]);
   const permittedLifecycleIDs = new Set(permittedLifecycle.map(event => event.ID));
@@ -498,10 +503,11 @@ async function readPermittedLifecycle(
 }
 
 /** Keep narrow city join inputs, including hidden and different-owner rows that can end an older observation. */
-function readCityJoinHistory(
+export function readCityJoinHistory(
   db: Kysely<KnowledgeDatabase>, fromTurn: number, cutoffTurn: number,
-  field: ReceiverField, oldDates: number[]
+  receiverPlayerID: number, oldDates: number[] = []
 ) {
+  const field = `Player${receiverPlayerID}` as ReceiverField;
   const before = sql<number>`(select ID from (
     select ID, row_number() over (partition by "Key", X, Y order by Turn desc, ID desc) as position
     from CityInformations where Turn < ${fromTurn}

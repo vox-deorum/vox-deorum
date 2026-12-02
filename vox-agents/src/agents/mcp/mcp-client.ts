@@ -92,6 +92,7 @@ export class MCPClient extends EventEmitter {
   private transport!: StdioClientTransport | StreamableHTTPClientTransport;
   private isConnected: boolean = false;
   private connectPromise: Promise<void> | null = null;
+  private disconnectPromise: Promise<void> | null = null;
   private dispatcher?: Dispatcher;
   private connectionPool: Pool | undefined;
   private healthUrl: URL | undefined;
@@ -265,6 +266,7 @@ export class MCPClient extends EventEmitter {
    * @throws Error if connection fails after retries
    */
   async connect(): Promise<void> {
+    while (this.disconnectPromise) await this.disconnectPromise;
     if (this.isConnected) return;
     if (this.connectPromise) return this.connectPromise;
     this.connectPromise = this._doConnect();
@@ -375,13 +377,26 @@ export class MCPClient extends EventEmitter {
    * @throws Error if disconnection fails
    */
   async disconnect(): Promise<void> {
+    if (this.disconnectPromise) return this.disconnectPromise;
     if (!this.isConnected) return;
+    this.isConnected = false;
+    this.disconnectPromise = this.closeClient();
+    try {
+      await this.disconnectPromise;
+    } finally {
+      this.disconnectPromise = null;
+    }
+  }
+
+  /** Close the old connection and prepare a new client before reconnecting. */
+  private async closeClient(): Promise<void> {
     try {
       logger.info('Disconnecting from MCP server...');
-      this.isConnected = false;
-      this.connectPromise = null;
-      await this.client.close();
-      await this.initializeClient();
+      try {
+        await this.client.close();
+      } finally {
+        this.initializeClient();
+      }
       logger.info('Disconnected from MCP server');
     } catch (error) {
       logger.error('Error disconnecting from MCP server:', error);

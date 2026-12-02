@@ -483,5 +483,22 @@
 		<Row Tag="TXT_KEY_VD_DEAL_ACTION_RESET"><Text>Reset</Text></Row>
 		<Row Tag="TXT_KEY_VD_DEAL_MOCK_SUCCESS"><Text>The mock envoy completed the deal action.</Text></Row>
 		<Row Tag="TXT_KEY_VD_DEAL_MOCK_ERROR"><Text>The mock envoy refused this action. Your draft is still open.</Text></Row>
+		<!-- Newspaper menu, issue list, reader, and publication notices -->
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_TITLE"><Text>Newspaper</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_MENU_TT"><Text>Read the latest unread issue or browse past issues.</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_CLOSE"><Text>Close</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_UNREAD"><Text>Unread</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_ISSUE_TURN"><Text>Turn {1_Num}</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_NO_ISSUES"><Text>No issues have been published yet.</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_LIST_LOADING"><Text>Loading issues...</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_OPEN_LOADING"><Text>Opening issue...</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_LIST_ERROR"><Text>The issue list could not be loaded.</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_OPEN_ERROR"><Text>That issue could not be opened.</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_TIMEOUT"><Text>The newspaper did not respond in time.</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_TARGET_UNAVAILABLE"><Text>That link is unavailable in this game.</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_VOTE_UP"><Text>Notable</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_VOTE_DOWN"><Text>Doubtful</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_NOTIFICATION"><Text>New newspaper issue</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_NOTIFICATION_TT"><Text>Read {1_Str}.</Text></Row>
 	</Language_en_US>
 </GameData>

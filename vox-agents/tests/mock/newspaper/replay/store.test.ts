@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import Database from 'better-sqlite3';
-import { readFile, link } from 'node:fs/promises';
+import { link, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { ReplayStore, ReplayStoreConflictError, resolveReplayOutput, type ReplayCheckpoint } from '../../../../src/newspaper/replay/store.js';
 import { replayStateSchema } from '../../../../src/newspaper/contracts/replay.js';
 import { issueDocumentSchema, type IssueDocument } from '../../../../src/newspaper/contracts/issue.js';
 import { createInitialPublicationState } from '../../../../src/newspaper/contracts/publication.js';
-import { createReplayRecording, replaySettings } from '../../../helpers/newspaper-replay.js';
+import { replaySettings } from '../../../helpers/newspaper-replay.js';
 
 /** Load a finished edition independently of editorial selection. */
 async function issueFixture(): Promise<IssueDocument> {
@@ -34,15 +35,15 @@ function checkpointAt(cutoffTurn: number | null = null, issue?: IssueDocument): 
 }
 
 describe('offline replay output store', () => {
-  let recording: Awaited<ReturnType<typeof createReplayRecording>>;
+  let directory: string;
   let store: ReplayStore;
   let filename: string;
   beforeEach(async () => {
-    recording = await createReplayRecording();
-    filename = path.join(path.dirname(recording.filename), 'output.sqlite');
+    directory = await mkdtemp(path.join(tmpdir(), 'vd-newspaper-store-'));
+    filename = path.join(directory, 'output.sqlite');
     store = new ReplayStore(filename);
   });
-  afterEach(async () => { store.close(); await recording.cleanup(); });
+  afterEach(async () => { store.close(); await rm(directory, { recursive: true, force: true }); });
 
   it('should roll back an edition when saving the cursor fails', async () => {
     const issue = await issueFixture();
@@ -50,7 +51,7 @@ describe('offline replay output store', () => {
     const initial = checkpointAt();
     store.create('source', initial);
     const sqlite = new Database(filename);
-    sqlite.exec("CREATE TRIGGER fail_checkpoint BEFORE UPDATE ON OfflineReplayRuns BEGIN SELECT RAISE(ABORT, 'save failed'); END");
+    sqlite.exec("CREATE TRIGGER fail_checkpoint BEFORE UPDATE ON NewspaperCheckpoints BEGIN SELECT RAISE(ABORT, 'save failed'); END");
     expect(() => store.commit(checkpoint, issue)).toThrow('save failed');
     expect(store.list('run-a', 0).issues).toEqual([]);
     expect(store.load('run-a', 0, 'source')).toEqual(initial);
@@ -101,15 +102,18 @@ describe('offline replay output store', () => {
   });
 
   it('should reject recording paths and existing hardlinks before opening writable SQLite', async () => {
-    expect(() => resolveReplayOutput(recording.filename, recording.filename)).toThrow();
-    const alias = path.join(path.dirname(recording.filename), 'source-alias.db');
-    await link(recording.filename, alias);
-    expect(() => resolveReplayOutput(recording.filename, alias)).toThrow();
-    expect(await readFile(recording.filename)).toEqual(recording.originalBytes);
+    const source = path.join(directory, 'recording.db');
+    const originalBytes = Buffer.from('source recording fixture');
+    await writeFile(source, originalBytes);
+    expect(() => resolveReplayOutput(source, source)).toThrow();
+    const alias = path.join(directory, 'source-alias.db');
+    await link(source, alias);
+    expect(() => resolveReplayOutput(source, alias)).toThrow();
+    expect(await readFile(source)).toEqual(originalBytes);
   });
 
   it('should refuse an unrelated database and an unsupported offline schema version', () => {
-    const unrelatedPath = path.join(path.dirname(recording.filename), 'unrelated.sqlite');
+    const unrelatedPath = path.join(directory, 'unrelated.sqlite');
     const unrelated = new Database(unrelatedPath);
     unrelated.exec('CREATE TABLE unrelated (value INTEGER)');
     unrelated.close();
@@ -161,27 +165,27 @@ describe('offline replay output store', () => {
     restored.publication.preferences.llmEnabled = true;
     store.save(restored);
     const saved = new Database(filename, { readonly: true });
-    expect(saved.pragma('user_version', { simple: true })).toBe(9);
-    expect(saved.prepare('SELECT Revision FROM OfflineReplayRuns').get()).toEqual({ Revision: 1 });
+    expect(saved.pragma('user_version', { simple: true })).toBe(10);
+    expect(saved.prepare('SELECT Revision FROM NewspaperCheckpoints').get()).toEqual({ Revision: 1 });
     saved.close();
   });
 
   it('should reject older output without changing its saved run', () => {
     const checkpoint = checkpointAt();
-    const originalPath = path.join(path.dirname(recording.filename), 'version-8.sqlite');
+    const originalPath = path.join(directory, 'version-9.sqlite');
     const original = new ReplayStore(originalPath);
     original.create('source', checkpoint);
     original.close();
     const sqlite = new Database(originalPath);
-    sqlite.pragma('user_version = 8');
+    sqlite.pragma('user_version = 9');
     sqlite.close();
     expect(() => new ReplayStore(originalPath)).toThrow(/unsupported version/i);
     const retained = new Database(originalPath, { readonly: true });
-    expect(retained.pragma('user_version', { simple: true })).toBe(8);
-    expect(retained.prepare('SELECT RunID, SourceIdentity FROM OfflineReplayRuns').all())
+    expect(retained.pragma('user_version', { simple: true })).toBe(9);
+    expect(retained.prepare('SELECT RunID, SourceIdentity FROM NewspaperCheckpoints').all())
       .toEqual([{ RunID: 'run-a', SourceIdentity: 'source' }]);
     retained.close();
-    const fresh = new ReplayStore(path.join(path.dirname(recording.filename), 'fresh.sqlite'));
+    const fresh = new ReplayStore(path.join(directory, 'fresh.sqlite'));
     try {
       fresh.create('source', checkpoint);
       expect(fresh.load('run-a', 0, 'source')).toEqual(checkpoint);
@@ -205,7 +209,7 @@ describe('offline replay output store', () => {
     store.create('source', checkpointAt());
     store.close();
     const older = new Database(filename);
-    older.exec('DROP TABLE OfflineReplayCoverage');
+    older.exec('DROP TABLE NewspaperCoverage');
     older.close();
     store = new ReplayStore(filename);
     store.load('run-a', 0, 'source');

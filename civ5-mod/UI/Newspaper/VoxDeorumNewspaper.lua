@@ -1,7 +1,6 @@
--- Vox Deorum newspaper reader for structured bridge deliveries.
+-- Show the Vox Deorum newspaper archive and read issues delivered through the bridge.
 --
--- Auto-binds to VoxDeorumNewspaper.xml and stays hidden until a bridge delivery
--- or LuaEvents.VoxDeorumNewspaperOpen requests it. The context is shown directly with
+-- Auto-binds to VoxDeorumNewspaper.xml. The context is shown directly with
 -- ContextPtr:SetHide(false), matching the HumanPanel pattern, so it does not sit
 -- in UIManager's popup queue and cannot leave native popups hidden behind it.
 --
@@ -21,12 +20,19 @@
 
 pcall(include, "VoxDeorumSeat")
 include("VoxDeorumNewspaperData")
+include("VoxDeorumNewspaperArchive")
 
 -- Page geometry in game control units. The render bundle is in CSS pixels, so
 -- one scale factor converts every measured rectangle and image strip.
 local HEADER_TOP = 32
 local PAGE_TEXT_LEFT = 16
 local STATUS_SECONDS = 4
+local REPLY_TIMEOUT_SECONDS = 15
+local RENDER_TIMEOUT_SECONDS = 90
+-- Keep request IDs distinct even when a load recreates this Lua context.
+local REQUEST_PREFIX = "newspaper:" .. tostring(os.clock()) .. ":" .. tostring({}) .. ":"
+local OPEN_ERROR = "TXT_KEY_VD_NEWSPAPER_OPEN_ERROR"
+local LIST_ERROR = "TXT_KEY_VD_NEWSPAPER_LIST_ERROR"
 local TAB_HEIGHT = 26
 local LINE_GAP = 6
 local WINDOW_MARGIN = 40
@@ -56,15 +62,20 @@ local m_scrollByPage = {}
 local m_nativeScrollByPage = {}
 local m_votes = {}
 local m_readerOpen = false
+local m_readerLive = false
 local m_detailOpen = false
+local m_listOpen = false
+local m_list = nil
+local m_scope = nil
+local m_requestSerial = 0
+local m_request = nil
+local m_debugDelivery = nil
 local m_lastDisplayedFixture = nil
-local m_pendingRequestId = nil
-local m_pendingReceiver = nil
-local m_pendingView = nil
 local m_bundleView = nil
 local m_layoutView = nil
 local m_lastDisplayedView = nil
 local m_useRenderedLayout = false
+local m_nativeArticlePageId = nil
 
 -- Dynamic control ownership. Images are unloaded before their parents are
 -- cleared, and the highlight lists drive shared vote state on the current page.
@@ -84,11 +95,15 @@ local followLink
 local dispatchAction
 local selectPage
 local closeReader
-local deliveryReceiver
+local hideNewspaper
+local requestOpen
+local requestList
 
 -- Read the physical publication space remaining inside the current game window.
 local function currentView()
-	local ok, screenWidth, screenHeight = pcall(UIManager.GetScreenSizeVal, UIManager)
+	local getScreenSize = UIManager and UIManager.GetScreenSizeVal
+	local ok, screenWidth, screenHeight
+	if type(getScreenSize) == "function" then ok, screenWidth, screenHeight = pcall(getScreenSize, UIManager) end
 	if not ok or type(screenWidth) ~= "number" or type(screenHeight) ~= "number" then
 		screenWidth, screenHeight = 1040, 760
 	end
@@ -110,27 +125,19 @@ local function scaledRect(rect)
 	return x, y, scaledEdge(rect.x + rect.width) - x, scaledEdge(rect.y + rect.height) - y
 end
 
--- Page layout starts hidden. Nothing opens until a fixture event arrives.
+-- Both views start hidden until the player asks for a newspaper.
 ContextPtr:SetHide(true)
 Controls.DialogDim:SetHide(true)
 Controls.NewspaperGrid:SetHide(true)
 Controls.DetailOverlay:SetHide(true)
-
--- ============================================================ localized chrome
-
--- Return a localization string, or an English fallback when the key is absent.
-local function localizedOr(key, fallback)
-	local ok, text = pcall(Locale.ConvertTextKey, key)
-	if ok and type(text) == "string" and text ~= "" and text ~= key then return text end
-	return fallback
-end
+Controls.IssueListGrid:SetHide(true)
 
 -- Return the publication title, or a neutral reader label.
 local function publicationTitle()
 	if m_issue ~= nil and type(m_issue.publication) == "table" and type(m_issue.publication.title) == "string" then
 		return m_issue.publication.title
 	end
-	return localizedOr("TXT_KEY_VD_NEWSPAPER_TITLE", "Newspaper")
+	return Locale.ConvertTextKey("TXT_KEY_VD_NEWSPAPER_TITLE")
 end
 
 -- ============================================================ texture safety
@@ -403,7 +410,7 @@ local function activePlayerID()
 		local ok, seat = pcall(VoxDeorumSeat.EffectiveSeat)
 		if ok and type(seat) == "number" then return seat end
 	end
-	if Game ~= nil then
+	if Game ~= nil and type(Game.GetActivePlayer) == "function" then
 		local ok, active = pcall(Game.GetActivePlayer)
 		if ok and type(active) == "number" then return active end
 	end
@@ -454,12 +461,12 @@ end
 
 -- Hide the reader for a native screen while preserving page, scroll, and votes.
 local function hideForGameScreen()
-	if m_readerOpen then closeReader() end
+	if m_readerOpen then hideNewspaper() end
 end
 
 -- Show a status message for a target that cannot be resolved.
 local function unavailableTarget()
-	showStatus(localizedOr("TXT_KEY_VD_NEWSPAPER_TARGET_UNAVAILABLE", "That target is not available in this game."))
+	showStatus(Locale.ConvertTextKey("TXT_KEY_VD_NEWSPAPER_TARGET_UNAVAILABLE"))
 end
 
 -- Open embedded earlier coverage or an article from the current issue.
@@ -573,7 +580,11 @@ end
 followLink = function(target)
 	if type(target) ~= "table" then unavailableTarget(); return end
 	if target.type == "article" then
-		openArticle(target)
+		if target.issueId ~= nil and target.issueId ~= m_issue.issueId then
+			requestOpen(m_issue.receiver.playerId, target.issueId, target.itemId, target)
+		else
+			openArticle(target)
+		end
 	elseif target.type == "city" then
 		openCity(target.cityId)
 	elseif target.type == "civilization" then
@@ -788,7 +799,7 @@ local function addTextVote(parent, x, y, itemId, value)
 	instance.Button:SetSizeVal(104, 24)
 	instance.SelectedHL:SetSizeVal(104, 24)
 	instance.Label:SetTruncateWidth(92)
-	instance.Label:SetText(localizedOr(value == "up" and "TXT_KEY_VD_NEWSPAPER_VOTE_UP" or "TXT_KEY_VD_NEWSPAPER_VOTE_DOWN", value == "up" and "Notable" or "Doubtful"))
+	instance.Label:SetText(Locale.ConvertTextKey(value == "up" and "TXT_KEY_VD_NEWSPAPER_VOTE_UP" or "TXT_KEY_VD_NEWSPAPER_VOTE_DOWN"))
 	instance.Button:RegisterCallback(Mouse.eLClick, function() toggleVote(itemId, value) end)
 	local key = itemId .. "|" .. value
 	instance.SelectedHL:SetHide(getVote(itemId) ~= value)
@@ -832,13 +843,15 @@ local function renderTextItem(item, page, lead, x, y, width)
 	return y + 8
 end
 
--- Draw the active page and its closing motto from structured issue data.
-local function renderTextPage(page)
+-- Draw the active page and return the requested article's offset when present.
+local function renderTextPage(page, focusItemId)
 	local y = 12
 	local width = m_contentWidth - 32
+	local articleOffset
 	for index, itemId in ipairs(page.itemIds or {}) do
 		local item = m_itemsById[itemId]
 		if item ~= nil then
+			if itemId == focusItemId then articleOffset = y end
 			y = renderTextItem(item, page, index == 1, PAGE_TEXT_LEFT, y, width)
 			y = addRule(Controls.PageContent, PAGE_TEXT_LEFT, y, width)
 		end
@@ -848,6 +861,7 @@ local function renderTextPage(page)
 		y = addTextBlock("DeckInstance", Controls.PageContent, PAGE_TEXT_LEFT, y, width, publication.motto)
 	end
 	Controls.PageContent:SetSizeVal(m_contentWidth, math.max(1, y + 12))
+	return articleOffset
 end
 
 -- Draw the active page from verified image strips and typed action rectangles.
@@ -877,7 +891,7 @@ local function renderTexturePage(page)
 end
 
 -- Rebuild the active page and keep the requested scroll offset pending.
-local function renderPage()
+local function renderPage(focusItemId)
 	clearContainer(Controls.PageContent, m_pageImages)
 	m_pageImages = {}
 	m_voteHighlights = {}
@@ -885,14 +899,17 @@ local function renderPage()
 	local page = activePage()
 	if page == nil then return end
 	local rendered = m_renderPages[m_activePageId]
-	if m_useRenderedLayout and rendered ~= nil and stripsAvailable(rendered.strips) and voteIconsAvailable(rendered) then
+	-- Image strips have action bounds but no headline positions. Use native text for the linked section.
+	if page.id ~= m_nativeArticlePageId and m_useRenderedLayout and rendered ~= nil
+		and stripsAvailable(rendered.strips) and voteIconsAvailable(rendered) then
 		m_pageScale = m_scale
 		m_pageRendered = true
 		renderTexturePage(rendered)
 	else
 		m_pageScale = 1
 		m_pageRendered = false
-		renderTextPage(page)
+		local articleOffset = renderTextPage(page, focusItemId)
+		if articleOffset ~= nil then m_nativeScrollByPage[page.id] = articleOffset end
 	end
 	Controls.PageContent:SetOffsetVal(0, m_headerHeight)
 	local contentHeight = m_headerHeight + Controls.PageContent:GetSizeY()
@@ -933,11 +950,11 @@ local function fitWindow()
 end
 
 -- Rebuild the complete scrolling publication from the fixture.
-local function renderReader()
+local function renderReader(focusItemId)
 	fitWindow()
 	m_headerHeight = renderHeader()
 	layoutPageScroll()
-	renderPage()
+	renderPage(focusItemId)
 	updateTabSelection()
 end
 
@@ -968,9 +985,10 @@ dispatchAction = function(action)
 	end
 end
 
--- Release displayed controls and hide the context without changing saved state or emitting events.
+-- Release reader controls without changing the archive or the saved reading position.
 local function hideReaderControls()
 	m_readerOpen = false
+	m_readerLive = false
 	m_detailOpen = false
 	Controls.DetailOverlay:SetHide(true)
 	clearContainer(Controls.DetailContent, {})
@@ -985,23 +1003,26 @@ local function hideReaderControls()
 	m_statusSeconds = 0
 	m_scrollRestoreFrames = 0
 	Controls.StatusLabel:SetText("")
-	Controls.DialogDim:SetHide(true)
 	Controls.NewspaperGrid:SetHide(true)
-	ContextPtr:SetHide(true)
-	ContextPtr:ClearUpdate()
 end
 
 -- Render and show a validated candidate, restoring the earlier publication if native UI work fails.
-local function openReader(fixture, bundleView)
-	fixture = fixture or m_lastDisplayedFixture
-	if bundleView == nil then
-		bundleView = fixture == m_lastDisplayedFixture and m_lastDisplayedView or currentView()
-	end
+local function openReader(fixture, bundleView, receiver, live, itemId)
 	local checked, indexed, validationError = pcall(VoxDeorumNewspaperData.ValidateFixture, fixture)
 	if not checked then return false, "Newspaper delivery validation failed: " .. tostring(indexed) end
 	if indexed == nil then return false, validationError end
-	if deliveryReceiver() ~= fixture.issue.receiver.playerId then
+	if receiver ~= fixture.issue.receiver.playerId then
 		return false, "The newspaper belongs to another receiver."
+	end
+	local targetPageId
+	if itemId ~= nil then
+		for _, page in ipairs(indexed.pages) do
+			for _, id in ipairs(page.itemIds) do
+				if id == itemId then targetPageId = page.id; break end
+			end
+			if targetPageId ~= nil then break end
+		end
+		if targetPageId == nil then return false, "The linked article is missing from the newspaper." end
 	end
 	if m_readerOpen then saveScroll() end
 	local previous = {
@@ -1010,27 +1031,32 @@ local function openReader(fixture, bundleView)
 		indexed = { itemsById = m_itemsById, pages = m_pages, pageById = m_pageById,
 			renderPages = m_renderPages },
 		activePageId = m_activePageId, scrollByPage = m_scrollByPage, votes = m_votes, open = m_readerOpen,
-		nativeScrollByPage = m_nativeScrollByPage,
+		nativeScrollByPage = m_nativeScrollByPage, nativeArticlePageId = m_nativeArticlePageId,
 	}
 	loadFixture(fixture, indexed)
 	m_bundleView = bundleView
+	m_nativeArticlePageId = targetPageId or (fixture == m_lastDisplayedFixture and previous.nativeArticlePageId) or nil
+	if targetPageId ~= nil then m_activePageId = targetPageId end
 	-- Finish native drawing before acknowledging that the delivered newspaper is visible.
-	local function showReader()
+	local function showReader(focusItemId)
 		Controls.DetailOverlay:SetHide(true)
 		clearContainer(Controls.DetailContent, {})
-		renderReader()
+		renderReader(focusItemId)
 		restoreScroll(m_activePageId)
 		Controls.StatusLabel:SetText("")
 		Controls.DialogDim:SetHide(false)
 		Controls.NewspaperGrid:SetHide(false)
+		Controls.IssueListGrid:SetHide(true)
 		ContextPtr:SetHide(false)
 		ContextPtr:SetUpdate(onUpdate)
+		m_listOpen = false
 		m_readerOpen = true
 		m_detailOpen = false
 		m_statusSeconds = 0
 	end
-	local rendered, renderError = pcall(showReader)
+	local rendered, renderError = pcall(showReader, itemId)
 	if rendered then
+		m_readerLive = live
 		m_lastDisplayedFixture = fixture
 		m_lastDisplayedView = bundleView
 		return true
@@ -1040,11 +1066,11 @@ local function openReader(fixture, bundleView)
 	m_itemsById, m_pages, m_pageById = previous.indexed.itemsById, previous.indexed.pages, previous.indexed.pageById
 	m_renderPages = previous.indexed.renderPages
 	m_activePageId, m_scrollByPage, m_votes = previous.activePageId, previous.scrollByPage, previous.votes
-	m_nativeScrollByPage = previous.nativeScrollByPage
+	m_nativeScrollByPage, m_nativeArticlePageId = previous.nativeScrollByPage, previous.nativeArticlePageId
 	m_textureChecks = {}
 	if previous.open then
 		local restored = pcall(showReader)
-		if not restored then closeReader(true) end
+		if not restored then pcall(hideNewspaper, true) end
 	else
 		-- Release partially drawn content without overwriting the restored publication's saved scroll.
 		pcall(hideReaderControls)
@@ -1052,25 +1078,320 @@ local function openReader(fixture, bundleView)
 	return false, "Newspaper could not be displayed: " .. tostring(renderError)
 end
 
--- Hide the reader and release textures, keeping the last saved offset when a partial relayout failed.
-closeReader = function(skipScroll)
-	if not m_readerOpen then return end
-	if skipScroll ~= true then saveScroll() end
-	hideReaderControls()
-	if LuaEvents ~= nil and LuaEvents.VoxDeorumNewspaperClosed ~= nil then
-		LuaEvents.VoxDeorumNewspaperClosed()
+-- Use Escape to close article detail, the reader, or the issue list.
+local function inputHandler(uiMsg, wParam)
+	if uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE then
+		if m_detailOpen then
+			closeArticle()
+			return true
+		end
+		if m_readerOpen then
+			closeReader()
+			return true
+		end
+		if m_listOpen then
+			hideNewspaper()
+			return true
+		end
+	end
+	return false
+end
+ContextPtr:SetInputHandler(inputHandler)
+
+-- ============================================================ archive and requests
+
+-- Get a number from a game binding when it is present.
+local function gameNumber(binding)
+	local read = Game and Game[binding]
+	if type(read) ~= "function" then return nil end
+	local ok, value = pcall(read)
+	if ok and type(value) == "number" and value >= 0 and value % 1 == 0 then return value end
+	return nil
+end
+
+-- Close both views and ignore any in-flight reply after the player leaves.
+hideNewspaper = function(skipScroll)
+	m_request, m_debugDelivery = nil, nil
+	if m_readerOpen then
+		if skipScroll ~= true then saveScroll() end
+		hideReaderControls()
+	end
+	m_listOpen = false
+	Controls.IssueListGrid:SetHide(true)
+	Controls.DialogDim:SetHide(true)
+	ContextPtr:SetHide(true)
+	ContextPtr:ClearUpdate()
+end
+
+-- Clear the catalogue and delivery cache when a load or seat change invalidates them.
+local function resetViews()
+	hideNewspaper(true)
+	m_issue, m_lastDisplayedFixture, m_lastDisplayedView, m_list = nil, nil, nil, nil
+end
+
+-- Resolve the reading seat and close old views when the real seat, pin, or observer mode changes.
+local function syncSeat()
+	local seat
+	local activeId = gameNumber("GetActivePlayer")
+	if activeId ~= nil and VoxDeorumSeat ~= nil and type(VoxDeorumSeat.EffectiveSeat) == "function"
+		and type(VoxDeorumSeat.IsPureObserver) == "function" then
+		local seatOK, playerId = pcall(VoxDeorumSeat.EffectiveSeat)
+		local observerOK, pure = pcall(VoxDeorumSeat.IsPureObserver)
+		if seatOK and type(playerId) == "number" and playerId >= 0 and playerId % 1 == 0
+			and observerOK and type(pure) == "boolean" then
+			seat = { activeId = activeId, playerId = playerId, pure = pure, scope = activeId .. ":" .. playerId .. ":" .. tostring(pure) }
+		end
+	end
+	local scope = seat and seat.scope
+	if m_scope ~= scope then
+		resetViews()
+		m_scope = scope
+	end
+	return seat
+end
+
+-- Open an issue clicked in the list if the list still belongs to the current seat.
+local function openListedIssue(paperId, issueId)
+	if syncSeat() ~= nil and m_listOpen then requestOpen(paperId, issueId) end
+end
+
+-- Show the archive directly, keeping the context ticking while a reply is pending.
+local function showIssueList(messageKey, showIssues)
+	if m_readerOpen then
+		saveScroll()
+		hideReaderControls()
+	end
+	VoxDeorumNewspaperArchive.DrawList(m_list, messageKey, showIssues, openListedIssue)
+	m_listOpen = true
+	Controls.DialogDim:SetHide(false)
+	Controls.IssueListGrid:SetHide(false)
+	ContextPtr:SetHide(false)
+	ContextPtr:SetUpdate(onUpdate)
+end
+
+-- Build and broadcast the shared NewspaperRequest payload with a generated event ID.
+local function sendRequest(seat, request)
+	local turn = gameNumber("GetGameTurn")
+	if seat == nil or turn == nil or Game == nil or type(Game.BroadcastEvent) ~= "function" then return false end
+	m_requestSerial = m_requestSerial + 1
+	request.id = REQUEST_PREFIX .. tostring(m_requestSerial)
+	request.scope, request.seconds = seat.scope, REPLY_TIMEOUT_SECONDS
+	m_request, m_debugDelivery = request, nil
+	local payload = {
+		PlayerID = seat.playerId, Turn = turn, RequestID = request.id, Kind = request.kind,
+		PaperID = request.paperId, IssueID = request.issueId, ItemID = request.itemId,
+		AsObserver = seat.pure and true or nil,
+	}
+	return pcall(Game.BroadcastEvent, "NewspaperRequest", payload, true)
+end
+
+-- Ask the publisher for the current paper choices and the requested paper's visible issues.
+requestList = function(paperId, messageKey, cutoffTurn)
+	local seat = syncSeat()
+	if seat == nil then return end
+	m_request, m_debugDelivery = nil, nil
+	local loadingKey = cutoffTurn ~= nil and "TXT_KEY_VD_NEWSPAPER_OPEN_LOADING" or "TXT_KEY_VD_NEWSPAPER_LIST_LOADING"
+	showIssueList(messageKey or loadingKey, false)
+	if not sendRequest(seat, { kind = "list", paperId = paperId, messageKey = messageKey, cutoffTurn = cutoffTurn }) then
+		m_request = nil
+		showIssueList(messageKey or (cutoffTurn ~= nil and OPEN_ERROR or LIST_ERROR), false)
 	end
 end
 
--- Hide another seat's publication, retire status messages, and restore scroll after late layout.
-onUpdate = function(fDTime)
-	if m_readerOpen and deliveryReceiver() ~= m_issue.receiver.playerId then
-		closeReader()
+-- Recover from a rejected or silent request without reopening an old seat's views.
+local function failRequest(request, messageKey)
+	m_request = nil
+	if request.kind == "list" then
+		showIssueList(request.messageKey or messageKey or (request.cutoffTurn ~= nil and OPEN_ERROR or LIST_ERROR), false)
+	elseif request.fallback ~= nil and m_readerOpen then
+		Controls.StatusLabel:SetText("")
+		m_statusSeconds = 0
+		openArticle(request.fallback)
+	else
+		requestList(request.paperId, messageKey or OPEN_ERROR)
+	end
+end
+
+-- Request the exact issue and optional article, retaining a summary fallback for links.
+requestOpen = function(paperId, issueId, itemId, fallback)
+	local seat = syncSeat()
+	if seat == nil or (fallback ~= nil and not m_readerOpen) then return end
+	local request = { kind = "open", paperId = paperId, issueId = issueId, itemId = itemId, fallback = fallback }
+	if fallback ~= nil then
+		showStatus(Locale.ConvertTextKey("TXT_KEY_VD_NEWSPAPER_OPEN_LOADING"))
+	else
+		showIssueList("TXT_KEY_VD_NEWSPAPER_OPEN_LOADING", true)
+	end
+	if not sendRequest(seat, request) then failRequest(request) end
+end
+
+-- Close debug samples directly and return live issues to their paper's list.
+closeReader = function(skipScroll)
+	if syncSeat() == nil or not m_readerOpen then return end
+	if not m_readerLive then
+		hideNewspaper(skipScroll)
 		return
 	end
-	if m_readerOpen and not VoxDeorumNewspaperData.SameView(currentView(), m_layoutView) then
+	if skipScroll ~= true then saveScroll() end
+	hideReaderControls()
+	requestList(m_issue.receiver.playerId)
+end
+
+-- Find a reply's still-pending request of the expected kind and seat.
+local function pendingRequest(requestId, kind)
+	local seat = syncSeat()
+	local request = m_request
+	if seat ~= nil and request ~= nil and request.id == requestId and request.kind == kind
+		and request.scope == seat.scope then return request end
+	return nil
+end
+
+-- Return a bridge rejection without exposing technical details in player-facing controls.
+local function reject(errorMessage)
+	return { success = false, error = errorMessage }
+end
+
+-- Show the latest requested list, or resolve a notice restored by the native panel.
+local function receiveList(requestId, list)
+	local request = pendingRequest(requestId, "list")
+	if request == nil then return reject("This newspaper list request is no longer current.") end
+	if type(list) == "table" and type(list.error) == "string" then
+		failRequest(request)
+		return { success = true }
+	end
+	if not VoxDeorumNewspaperArchive.IsList(list) then
+		failRequest(request)
+		return reject("The newspaper list is invalid.")
+	end
+	m_request, m_list = nil, list
+	if request.cutoffTurn ~= nil then
+		if list.paperId == request.paperId then
+			for _, issue in ipairs(list.issues) do
+				if issue.cutoffTurn == request.cutoffTurn then
+					requestOpen(list.paperId, issue.issueId)
+					return { success = true }
+				end
+			end
+		end
+		showIssueList(OPEN_ERROR, true)
+	else
+		showIssueList(request.messageKey, true)
+	end
+	return { success = true }
+end
+
+-- Negotiate the view for a pending paper, or prepare a debug sample for the effective seat.
+local function prepareDelivery(requestId, paperId)
+	if type(requestId) ~= "string" or requestId == "" then return reject("Missing newspaper request id.") end
+	local request
+	if paperId == nil then
+		m_debugDelivery = nil
+		local seat = syncSeat()
+		if seat == nil or seat.pure then return reject("The current newspaper receiver is unavailable.") end
+		request = { id = requestId, paperId = seat.playerId, scope = seat.scope }
+		m_debugDelivery = request
+	else
+		request = pendingRequest(requestId, "open")
+		if request == nil or paperId ~= request.paperId then return reject("This newspaper open request is no longer current.") end
+		request.seconds = RENDER_TIMEOUT_SECONDS
+	end
+	request.view = currentView()
+	local view = { width = request.view.width, height = request.view.height, zoom = request.view.zoom }
+	return { success = true, requestId = requestId, receiver = request.paperId, view = view }
+end
+
+-- Accept a prepared issue only for the original reading seat, paper, and live issue ID.
+local function deliverNewspaper(requestId, payload)
+	local request = pendingRequest(requestId, "open")
+	local live = request ~= nil
+	if not live then
+		request = m_debugDelivery
+		if request == nil or request.id ~= requestId or request.scope ~= m_scope then
+			return reject("This newspaper request is no longer current.")
+		end
+		m_debugDelivery = nil
+	end
+	local preparedView = request.view
+	request.view = nil
+	if preparedView == nil then return reject("The newspaper view was not prepared.") end
+	local view = currentView()
+	if view.zoom ~= preparedView.zoom or VoxDeorumNewspaperData.PaperWidth(view) ~= VoxDeorumNewspaperData.PaperWidth(preparedView) then
+		return reject("The newspaper view has changed. Export it again for the current window.")
+	end
+	if type(payload) ~= "table" or type(payload.issue) ~= "table" or type(payload.issue.receiver) ~= "table"
+		or payload.issue.receiver.playerId ~= request.paperId then
+		return reject("The newspaper belongs to another receiver.")
+	end
+	if live and payload.issue.issueId ~= request.issueId then return reject("The newspaper issue does not match the request.") end
+	if type(payload.bundle) ~= "table" or not VoxDeorumNewspaperData.ProfileMatchesView(payload.bundle.profile, preparedView) then
+		return reject("The newspaper render profile does not match the requested view.")
+	end
+	local ok, displayed, displayError = pcall(openReader, payload, preparedView, request.paperId, live, request.itemId)
+	if not ok then return reject("Newspaper display failed: " .. tostring(displayed)) end
+	if not displayed then return reject(displayError) end
+	m_request = nil
+	if live then VoxDeorumNewspaperArchive.MarkRead(request.paperId, request.issueId) end
+	return { success = true }
+end
+
+-- Handle an open failure only while the original request is still pending.
+local function openFailed(requestId, _error)
+	local request = pendingRequest(requestId, "open")
+	if request == nil then return reject("This newspaper open request is no longer current.") end
+	failRequest(request)
+	return { success = true }
+end
+
+-- Mark all published issues unread and refresh the selected paper if its list is visible.
+local function published(notices)
+	local seat = syncSeat()
+	if not VoxDeorumNewspaperArchive.Publish(notices, seat) then
+		return reject("The newspaper notices are invalid.")
+	end
+	if m_listOpen and m_request == nil and m_list ~= nil then
+		for _, notice in ipairs(notices) do
+			if notice.playerId == m_list.paperId then
+				requestList(m_list.paperId)
+				break
+			end
+		end
+	end
+	return { success = true }
+end
+
+-- Register bridge callbacks only after the running DLL explicitly requests them.
+local function registerDelivery()
+	if Game == nil or type(Game.RegisterFunction) ~= "function" then return end
+	-- Registration at context load reaches the DLL before its connection service starts.
+	pcall(Game.RegisterFunction, "VoxDeorumNewspaperList", receiveList)
+	pcall(Game.RegisterFunction, "VoxDeorumNewspaperPrepare", prepareDelivery)
+	pcall(Game.RegisterFunction, "VoxDeorumNewspaperDeliver", deliverNewspaper)
+	pcall(Game.RegisterFunction, "VoxDeorumNewspaperOpenFailed", openFailed)
+	pcall(Game.RegisterFunction, "VoxDeorumNewspaperPublished", published)
+end
+
+-- Reopen a debug fixture for the current effective receiver without a live request.
+local function openDebugReader(fixture)
+	local seat = syncSeat()
+	if seat == nil or seat.pure then return end
+	fixture = fixture or m_lastDisplayedFixture
+	local view = fixture == m_lastDisplayedFixture and m_lastDisplayedView or currentView()
+	local displayed = openReader(fixture, view, seat.playerId, false)
+	if displayed then m_request, m_debugDelivery = nil, nil end
+end
+
+-- Check for seat changes, expire silent requests, and maintain the reader's layout.
+onUpdate = function(delta)
+	if syncSeat() == nil then return end
+	delta = delta or 0
+	if m_request ~= nil then
+		m_request.seconds = m_request.seconds - delta
+		if m_request.seconds <= 0 then failRequest(m_request, "TXT_KEY_VD_NEWSPAPER_TIMEOUT") end
+	end
+	if not m_readerOpen then return end
+	if not VoxDeorumNewspaperData.SameView(currentView(), m_layoutView) then
 		saveScroll()
-		-- Native layout failures must close the partial controls while preserving the cached publication.
+		-- Keep the last reading position if a native relayout fails.
 		local rendered = pcall(function()
 			if m_detailOpen then closeArticle() end
 			renderReader()
@@ -1082,124 +1403,108 @@ onUpdate = function(fDTime)
 		end
 	end
 	if m_statusSeconds > 0 then
-		m_statusSeconds = m_statusSeconds - (fDTime or 0)
+		m_statusSeconds = m_statusSeconds - delta
 		if m_statusSeconds <= 0 then Controls.StatusLabel:SetText("") end
 	end
 	if m_scrollRestoreFrames > 0 then
 		m_scrollRestoreFrames = m_scrollRestoreFrames - 1
 		restoreScroll(m_activePageId)
 	end
-	if not m_readerOpen then ContextPtr:ClearUpdate() end
-end
-
--- Close the article overlay first, then the reader, without leaking Escape.
-local function inputHandler(uiMsg, wParam)
-	if uiMsg == KeyEvents.KeyDown and wParam == Keys.VK_ESCAPE then
-		if m_detailOpen then
-			closeArticle()
-			return true
-		end
-		if m_readerOpen then
-			closeReader()
-			return true
-		end
-	end
-	return false
-end
-ContextPtr:SetInputHandler(inputHandler)
-
--- ============================================================ bridge delivery
-
--- Forget requests prepared in an earlier game, UI seat, or reader context.
-local function clearPendingDelivery()
-	m_pendingRequestId = nil
-	m_pendingReceiver = nil
-	m_pendingView = nil
-end
-
--- Return the current effective receiver, failing closed when the shared seat helper is unavailable.
-deliveryReceiver = function()
-	if VoxDeorumSeat == nil or type(VoxDeorumSeat.EffectiveSeat) ~= "function" then return nil end
-	if type(VoxDeorumSeat.IsPureObserver) ~= "function" then return nil end
-	local observerOk, pureObserver = pcall(VoxDeorumSeat.IsPureObserver)
-	if not observerOk or pureObserver then return nil end
-	local ok, receiver = pcall(VoxDeorumSeat.EffectiveSeat)
-	if ok and type(receiver) == "number" and receiver >= 0 and receiver < math.huge and receiver % 1 == 0 then
-		return receiver
-	end
-	return nil
-end
-
--- Capture the current effective seat and supersede any earlier prepared request.
-local function prepareDelivery(requestId)
-	clearPendingDelivery()
-	if type(requestId) ~= "string" or requestId == "" then return { success = false, error = "Missing newspaper request id." } end
-	local receiver = deliveryReceiver()
-	if receiver == nil then return { success = false, error = "The current newspaper receiver is unavailable." } end
-	m_pendingRequestId, m_pendingReceiver = requestId, receiver
-	m_pendingView = currentView()
-	-- Return a separate table so native bridge serialization cannot alter the pending request.
-	local view = { width = m_pendingView.width, height = m_pendingView.height, zoom = m_pendingView.zoom }
-	return { success = true, requestId = requestId, receiver = receiver, view = view }
-end
-
--- Display only the latest prepared payload for the seat that requested it.
-local function deliverNewspaper(requestId, payload)
-	if m_pendingRequestId == nil or requestId ~= m_pendingRequestId then
-		return { success = false, error = "This newspaper request is no longer current." }
-	end
-	local receiver = m_pendingReceiver
-	local preparedView = m_pendingView
-	clearPendingDelivery()
-	if deliveryReceiver() ~= receiver then return { success = false, error = "The newspaper receiver has changed." } end
-	local view = currentView()
-	if view.zoom ~= preparedView.zoom or VoxDeorumNewspaperData.PaperWidth(view) ~= VoxDeorumNewspaperData.PaperWidth(preparedView) then
-		return { success = false, error = "The newspaper view has changed. Export it again for the current window." }
-	end
-	if type(payload) ~= "table" or type(payload.issue) ~= "table" or type(payload.issue.receiver) ~= "table"
-		or payload.issue.receiver.playerId ~= receiver then
-		return { success = false, error = "The newspaper belongs to another receiver." }
-	end
-	if type(payload.bundle) ~= "table" or not VoxDeorumNewspaperData.ProfileMatchesView(payload.bundle.profile, preparedView) then
-		return { success = false, error = "The newspaper render profile does not match the requested view." }
-	end
-	local ok, displayed, displayError = pcall(openReader, payload, preparedView)
-	if not ok then return { success = false, error = "Newspaper display failed: " .. tostring(displayed) } end
-	if not displayed then return { success = false, error = displayError } end
-	return { success = true }
-end
-
--- Register bridge callbacks only after the running DLL explicitly requests them.
-local function registerDelivery()
-	if Game == nil or type(Game.RegisterFunction) ~= "function" then return end
-	-- Registration at context load reaches the DLL before its connection service starts.
-	pcall(Game.RegisterFunction, "VoxDeorumNewspaperPrepare", prepareDelivery)
-	pcall(Game.RegisterFunction, "VoxDeorumNewspaperDeliver", deliverNewspaper)
-end
-
--- Invalidate pending work and hide the old publication when the effective receiver changes.
-local function onActivePlayerChanged()
-	local receiver = deliveryReceiver()
-	if m_pendingReceiver ~= nil and receiver ~= m_pendingReceiver then clearPendingDelivery() end
-	if m_readerOpen and receiver ~= m_issue.receiver.playerId then closeReader() end
 end
 
 -- ============================================================ wiring
 
--- The single close button returns from article detail before closing the newspaper.
-Controls.CloseButton:RegisterCallback(Mouse.eLClick, function()
-	if m_detailOpen then closeArticle() else closeReader() end
-end)
-Controls.CloseLabel:SetText(localizedOr("TXT_KEY_VD_NEWSPAPER_CLOSE", "Close"))
-
-if LuaEvents ~= nil and LuaEvents.VoxDeorumNewspaperOpen ~= nil then
-	LuaEvents.VoxDeorumNewspaperOpen.Add(openReader)
+-- Open the newest visible unread issue for this reader, or browse from the default paper.
+local function onNewspaperMenu()
+	local seat = syncSeat()
+	local turn = gameNumber("GetGameTurn")
+	if seat == nil then return end
+	local paperId
+	if not seat.pure then paperId = seat.playerId end
+	local newest = turn ~= nil and VoxDeorumNewspaperArchive.NewestUnread(paperId, turn)
+	if newest then requestOpen(newest.playerId, newest.issueId) else requestList() end
 end
-if LuaEvents ~= nil and LuaEvents.VoxDeorumNewspaperRegister ~= nil then
-	LuaEvents.VoxDeorumNewspaperRegister.Add(registerDelivery)
+
+-- Add the newspaper to EUI's Additional Information dropdown.
+local function gatherDropdownEntries(entries)
+	entries[#entries + 1] = {
+		text = Locale.ConvertTextKey("TXT_KEY_VD_NEWSPAPER_TITLE"),
+		tip = "TXT_KEY_VD_NEWSPAPER_MENU_TT",
+		call = onNewspaperMenu,
+	}
+end
+
+-- Rebuild EUI's menu after the addin registers its entry.
+local function refreshDropdown()
+	if LuaEvents ~= nil and LuaEvents.RequestRefreshAdditionalInformationDropdownEntries ~= nil then
+		pcall(LuaEvents.RequestRefreshAdditionalInformationDropdownEntries)
+	end
+end
+
+-- Dismiss a clicked notice and open its issue or the current seat's list.
+local function onNotificationActivated(id, cutoffTurn, paperId, ownerId)
+	if UI ~= nil and type(UI.RemoveNotification) == "function" then pcall(UI.RemoveNotification, id) end
+	local seat = syncSeat()
+	if seat == nil then return end
+	if seat.pure or seat.activeId ~= ownerId or seat.playerId ~= paperId
+		or not VoxDeorumNewspaperArchive.IsPaperID(paperId)
+		or type(cutoffTurn) ~= "number" or cutoffTurn < 0 or cutoffTurn % 1 ~= 0 then
+		requestList()
+		return
+	end
+	local issueId = VoxDeorumNewspaperArchive.IssueAtTurn(paperId, cutoffTurn)
+	if issueId ~= nil then
+		requestOpen(paperId, issueId)
+	else
+		requestList(paperId, nil, cutoffTurn)
+	end
+end
+
+-- Request a fresh catalogue for the paper selected from EUI's picker.
+local function onPaperSelected(paperId)
+	if syncSeat() ~= nil and m_listOpen and VoxDeorumNewspaperArchive.IsPaperID(paperId) then requestList(paperId) end
+end
+
+-- Return from article detail or close the reader.
+local function onReaderClose()
+	if m_detailOpen then closeArticle() else closeReader() end
+end
+
+-- Close the issue list and cancel its pending reply.
+local function onListClose()
+	hideNewspaper()
+end
+
+-- Drop pending work at the end of the load screen and update the menu.
+local function onLoadClosed()
+	resetViews()
+	m_scope = nil
+	refreshDropdown()
+end
+
+-- Start a fresh publication session when Civilization V initializes the game.
+local function onGameInit()
+	VoxDeorumNewspaperArchive.Reset()
+	onLoadClosed()
+end
+
+Controls.CloseButton:RegisterCallback(Mouse.eLClick, onReaderClose)
+Controls.CloseLabel:SetText(Locale.ConvertTextKey("TXT_KEY_VD_NEWSPAPER_CLOSE"))
+Controls.IssueListClose:RegisterCallback(Mouse.eLClick, onListClose)
+Controls.PaperPicker:RegisterSelectionCallback(onPaperSelected)
+
+if LuaEvents ~= nil then
+	if LuaEvents.VoxDeorumNewspaperOpen ~= nil then LuaEvents.VoxDeorumNewspaperOpen.Add(openDebugReader) end
+	if LuaEvents.VoxDeorumNewspaperRegister ~= nil then LuaEvents.VoxDeorumNewspaperRegister.Add(registerDelivery) end
+	local activation = LuaEvents.VoxDeorumNewspaperNotificationActivated
+	if activation ~= nil and type(activation.Add) == "function" then pcall(activation.Add, onNotificationActivated) end
+	if LuaEvents.AdditionalInformationDropdownGatherEntries ~= nil then
+		LuaEvents.AdditionalInformationDropdownGatherEntries.Add(gatherDropdownEntries)
+		refreshDropdown()
+	end
 end
 if Events ~= nil then
-	if Events.SequenceGameInitComplete ~= nil then Events.SequenceGameInitComplete.Add(clearPendingDelivery) end
-	if Events.LoadScreenClose ~= nil then Events.LoadScreenClose.Add(clearPendingDelivery) end
-	if Events.GameplaySetActivePlayer ~= nil then Events.GameplaySetActivePlayer.Add(onActivePlayerChanged) end
+	if Events.SequenceGameInitComplete ~= nil then Events.SequenceGameInitComplete.Add(onGameInit) end
+	if Events.LoadScreenClose ~= nil then Events.LoadScreenClose.Add(onLoadClosed) end
+	if Events.GameplaySetActivePlayer ~= nil then Events.GameplaySetActivePlayer.Add(syncSeat) end
 end

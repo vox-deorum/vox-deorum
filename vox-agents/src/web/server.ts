@@ -23,6 +23,7 @@ import type { HealthStatus, ErrorResponse } from '../types/index.js';
 import { allowLoopbackCorsOrigin, requireLoopbackRequest } from './loopback.js';
 import { reloadRootPrompts } from '../agents/prompts/prompt-files.js';
 import { NewspaperApplication } from '../newspaper/application.js';
+import { LiveNewspaperPublisher } from '../newspaper/live/publisher.js';
 import { mountNewspaperRoutes } from '../newspaper/export/http.js';
 import { createNewspaperDebugRoutes } from './routes/newspaper.js';
 import { ReplaySession } from '../newspaper/replay/session.js';
@@ -48,6 +49,7 @@ let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 let activePort: number | null = null;
 let shutdownPromise: Promise<void> | undefined;
 let newspaper = new NewspaperApplication({ url: getWebServerUrl });
+let liveNewspaper: LiveNewspaperPublisher | undefined;
 let replay = new ReplaySession();
 
 /** Return the actual bound address while accepted browser exports are still draining. */
@@ -94,6 +96,8 @@ async function closeWebServer(): Promise<void> {
   }
 
   const server = activeServer;
+  liveNewspaper?.stop();
+  liveNewspaper = undefined;
   stopDeskJob();
   try {
     const drained = await Promise.allSettled([replay.close(), newspaper.close()]);
@@ -274,8 +278,8 @@ function tryListen(port: number): Promise<number | null> {
   });
 }
 
-// Start server function. It tries the configured port, then falls back to port + 1.
-export async function startWebServer(): Promise<number | null> {
+/** Bind the configured port or its fallback and start the publisher when live play opts in. */
+export async function startWebServer({ publishNewspapers = false }: { publishNewspapers?: boolean } = {}): Promise<number | null> {
   if (activeServer) return activePort;
   shutdownPromise = undefined;
   newspaper = new NewspaperApplication({ url: getWebServerUrl });
@@ -284,12 +288,16 @@ export async function startWebServer(): Promise<number | null> {
   // prompt folder fails here instead of in the middle of a chat.
   reloadRootPrompts();
   const result = await tryListen(PORT);
-  if (result !== null) return result;
-
   const fallback = PORT + 1;
-  webLogger.warn(`Port ${PORT} is already in use. Trying ${fallback}.`);
-  const fallbackResult = await tryListen(fallback);
-  if (fallbackResult !== null) return fallbackResult;
+  if (result === null) webLogger.warn(`Port ${PORT} is already in use. Trying ${fallback}.`);
+  const port = result ?? await tryListen(fallback);
+  if (port !== null) {
+    if (publishNewspapers) {
+      liveNewspaper = new LiveNewspaperPublisher(newspaper);
+      liveNewspaper.start();
+    }
+    return port;
+  }
 
   if (!process.env.VOX_SHUTDOWN_URL_FILE) {
     webLogger.warn(`Port ${fallback} is also in use. Skipping Web UI startup.`);

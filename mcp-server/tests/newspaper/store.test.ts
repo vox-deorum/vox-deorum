@@ -1,0 +1,53 @@
+import Database from 'better-sqlite3';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { NewspaperStore, NewspaperStoreConflictError } from '../../src/newspaper/store.js';
+
+describe('newspaper checkpoint writes', () => {
+  it('rejects a stale replay writer before it can collide with saved coverage', () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'vd-newspaper-store-'));
+    const filename = path.join(directory, 'replay.sqlite');
+    const first = NewspaperStore.openReplay(filename);
+    const second = NewspaperStore.openReplay(filename);
+    try {
+      first.create('main', 0, 'source', null, {});
+      const firstRevision = first.checkpoint('main', 0)!.revision;
+      const secondRevision = second.checkpoint('main', 0)!.revision;
+      first.saveCheck('main', 0, { cutoffTurn: 10, checkpoint: { turn: 10 }, coverage: { published: false } }, firstRevision);
+
+      expect(() => second.saveCheck('main', 0, {
+        cutoffTurn: 10, checkpoint: { stale: true }, coverage: { published: true },
+        issue: { issueId: 'stale', title: 'Stale edition', itemCount: 1, document: {} },
+      }, secondRevision)).toThrow(NewspaperStoreConflictError);
+      expect(first.checkpoint('main', 0)).toMatchObject({ cutoffTurn: 10, checkpoint: { turn: 10 }, revision: firstRevision + 1 });
+      expect(first.coverage('main', 0)).toEqual([{ published: false }]);
+      expect(first.list('main', 0)).toEqual([]);
+    } finally {
+      second.close();
+      first.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects earlier and equal live cutoffs without saving their checkpoints or issues', () => {
+    const db = new Database(':memory:');
+    try {
+      const store = NewspaperStore.forGame(db);
+      store.saveCheck('live', 0, { cutoffTurn: 10, checkpoint: { turn: 10 } });
+      const saved = store.checkpoint('live', 0);
+
+      for (const cutoffTurn of [9, 10]) {
+        expect(() => store.saveCheck('live', 0, {
+          cutoffTurn, checkpoint: { turn: cutoffTurn, stale: true },
+          issue: { issueId: `issue-${cutoffTurn}`, title: 'Stale edition', itemCount: 1, document: {} },
+        })).toThrow(NewspaperStoreConflictError);
+      }
+      expect(store.checkpoint('live', 0)).toEqual(saved);
+      expect(store.list('live', 0)).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+});

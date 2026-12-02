@@ -7,9 +7,12 @@ import { errorMessage } from '../utils/errors.js';
 import type { buildLuaFixturePayload } from './export/lua-fixture.js';
 import { newspaperViewSchema, type NewspaperView } from './contracts/render.js';
 
-export interface PreparedNewspaper { requestId: string; receiver: number; view: NewspaperView }
+/** Bind delivery to the game observed when the request or round began. */
+export interface NewspaperGameScope { gameId?: string; isCurrent: () => boolean }
+export interface PreparedNewspaper { requestId: string; receiver: number; view: NewspaperView; scope?: NewspaperGameScope }
 export type NewspaperGamePayload = ReturnType<typeof buildLuaFixturePayload>;
 type NewspaperClient = Pick<typeof mcpClient, 'connect' | 'callTool'>;
+type NewspaperNotification = 'VoxDeorumNewspaperList' | 'VoxDeorumNewspaperOpenFailed' | 'VoxDeorumNewspaperPublished';
 const connectionWaitMs = 8_000;
 
 /** Explain either a transport error object or a reader's explicit rejection. */
@@ -26,9 +29,40 @@ export class NewspaperGameDelivery {
   constructor(private readonly client: NewspaperClient = mcpClient) {}
 
   /** Capture the game reader's current seat, request token, and publication view before rendering. */
-  async prepare(): Promise<PreparedNewspaper> {
-    const requestId = randomUUID();
+  async prepare(requestId: string = randomUUID(), paperId?: number, scope?: NewspaperGameScope): Promise<PreparedNewspaper> {
+    await this.register(scope);
+    const result = await this.call('VoxDeorumNewspaperPrepare', paperId === undefined ? [requestId] : [requestId, paperId], scope);
+    const receiver = result.receiver;
+    if (result.requestId !== requestId || typeof receiver !== 'number' || !Number.isInteger(receiver)
+      || receiver < 0 || (paperId !== undefined && receiver !== paperId)) {
+      throw new Error('The newspaper reader did not return a valid active seat and request.');
+    }
+    const view = newspaperViewSchema.safeParse(result.view);
+    if (!view.success) {
+      throw new Error('The newspaper reader did not return a valid publication view. Update the Vox Deorum mod and reload the game before trying again.');
+    }
+    return { requestId, receiver, view: view.data, ...(scope ? { scope } : {}) };
+  }
+
+  /** Send plain data as structured arguments and wait for an explicit opened-reader acknowledgement. */
+  async deliver(prepared: PreparedNewspaper, payload: NewspaperGamePayload): Promise<void> {
+    try {
+      await this.call('VoxDeorumNewspaperDeliver', [prepared.requestId, payload], prepared.scope);
+    } catch (error) {
+      throw new Error(`The game did not confirm opening the newspaper. ${errorMessage(error)}`);
+    }
+  }
+
+  /** Register before sending a reply or publication notice to the mod. */
+  async notify(name: NewspaperNotification, args: unknown[], scope: NewspaperGameScope): Promise<void> {
+    await this.register(scope);
+    await this.call(name, args, scope);
+  }
+
+  /** Ask the current mod context to register its newspaper functions. */
+  private async register(scope?: NewspaperGameScope): Promise<void> {
     await this.connect();
+    this.assertCurrent(scope);
     const registered = unwrapMcpResponse(await this.client.callTool('lua-executor', {
       Script: 'LuaEvents.VoxDeorumNewspaperRegister(); return true',
       Description: 'Register the Vox Deorum newspaper reader',
@@ -36,24 +70,11 @@ export class NewspaperGameDelivery {
     if (registered.Success !== true || registered.Result !== true) {
       throw new Error(rejection(registered.Error, 'The Vox Deorum mod could not register its newspaper reader.'));
     }
-    const result = await this.call('VoxDeorumNewspaperPrepare', [requestId]);
-    if (result.requestId !== requestId || !Number.isInteger(result.receiver) || (result.receiver as number) < 0) {
-      throw new Error('The newspaper reader did not return a valid active seat and request.');
-    }
-    const view = newspaperViewSchema.safeParse(result.view);
-    if (!view.success) {
-      throw new Error('The newspaper reader did not return a valid publication view. Update the Vox Deorum mod and reload the game before trying again.');
-    }
-    return { requestId, receiver: result.receiver as number, view: view.data };
   }
 
-  /** Send plain data as structured arguments and wait for an explicit opened-reader acknowledgement. */
-  async deliver(prepared: PreparedNewspaper, payload: NewspaperGamePayload): Promise<void> {
-    try {
-      await this.call('VoxDeorumNewspaperDeliver', [prepared.requestId, payload]);
-    } catch (error) {
-      throw new Error(`The game did not confirm opening the newspaper. ${errorMessage(error)}`);
-    }
+  /** Refuse to dispatch work invalidated by a game switch or publisher shutdown. */
+  private assertCurrent(scope?: NewspaperGameScope): void {
+    if (scope?.isCurrent() === false) throw new Error('The newspaper request no longer belongs to the active game.');
   }
 
   /** Bound only this caller's initial connection wait without cancelling the shared connection. */
@@ -74,9 +95,11 @@ export class NewspaperGameDelivery {
   }
 
   /** Check the MCP envelope, Lua transport response, and reader acknowledgement separately. */
-  private async call(name: string, args: unknown[]): Promise<Record<string, unknown>> {
+  private async call(name: string, args: unknown[], scope?: NewspaperGameScope): Promise<Record<string, unknown>> {
+    this.assertCurrent(scope);
     const response = unwrapMcpResponse(await this.client.callTool('call-lua-function', {
       Name: name, Args: args,
+      ...(scope?.gameId ? { ExpectedGameID: scope.gameId } : {}),
     }, { retry: false }), name);
     if (response.success !== true) {
       throw new Error(`${rejection(response.error, `${name} failed.`)} Check that a Civilization V game is running with the Vox Deorum mod enabled.`);

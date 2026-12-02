@@ -218,7 +218,7 @@ processManager.register('telemetry', async () => {
 });
 
 // Web UI
-await startWebServer();
+await startWebServer({ publishNewspapers: true });
 
 // Setup readline interface for keyboard input
 rl = readline.createInterface({

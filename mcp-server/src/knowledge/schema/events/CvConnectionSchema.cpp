@@ -70,6 +70,7 @@ static const char* props_MinorFriendsChanged[] = {"MinorPlayerID", "MajorPlayerI
 static const char* props_MinorGift[] = {"MinorPlayerID", "MajorPlayerID", "GiftValue", "FriendshipBoost", "Reserved1", "!IsFirstDiscovery", "!Reserved2", "GiftType", NULL};
 static const char* props_MinorGiftUnit[] = {"MinorPlayerID", "MajorPlayerID", "UnitType", NULL};
 static const char* props_NaturalWonderDiscovered[] = {"TeamID", "FeatureType", "PlotX", "PlotY", "!IsFirst", NULL};
+static const char* props_NewspaperRequest[] = {"PlayerID", "Turn", "RequestID", "Kind", "PaperID", "IssueID", "ItemID", "AsObserver", NULL};
 static const char* props_NuclearDetonation[] = {"PlayerID", "PlotX", "PlotY", "!HurtWarOpponent", "!HurtBystander", NULL};
 static const char* props_PantheonFounded[] = {"PlayerID", "CityID", "ReligionType", "BeliefType", NULL};
 static const char* props_ParadropAt[] = {"PlayerID", "UnitID", "FromX", "FromY", "ToX", "ToY", NULL};
@@ -208,6 +209,7 @@ std::map<std::string, const char**> GetEventSchemas() {
         schemas["MinorGift"] = props_MinorGift;
         schemas["MinorGiftUnit"] = props_MinorGiftUnit;
         schemas["NaturalWonderDiscovered"] = props_NaturalWonderDiscovered;
+        schemas["NewspaperRequest"] = props_NewspaperRequest;
         schemas["NuclearDetonation"] = props_NuclearDetonation;
         schemas["PantheonFounded"] = props_PantheonFounded;
         schemas["ParadropAt"] = props_ParadropAt;

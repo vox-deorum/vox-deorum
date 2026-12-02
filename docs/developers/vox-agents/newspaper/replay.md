@@ -46,7 +46,7 @@ Replay checks the first turn, advances by the interval, and checks the final tur
 | **Resume** | Reopen a saved run after a server restart. Under **Recording > Saved run**, use its run ID and output path with the original recording and player. Replay checks the recording's bytes and restores the saved catalogue, preferences, and schedule. Choose **Continue** to advance. |
 | **New run** / **Branch run** | Start with fresh publication history. A branch records its parent. Use a new run after changing rules or templates; an existing run keeps its saved catalogue. |
 
-Reloading the page can restore the active server session. New runs receive a run ID if one is omitted; an existing ID for that receiver conflicts. The default store is a versioned SQLite file under `.tmp/newspaper/` in the host working directory. Keep it separate from the recording. Replay leaves unsupported store versions untouched; use a different output path to regenerate those editions.
+Reloading the page can restore the active server session. New runs receive a run ID if one is omitted; an existing ID for that receiver conflicts. Replay uses the MCP newspaper store on a separate output file. By default, `resolveReplayOutput` in `vox-agents/src/newspaper/replay/store.ts` puts a versioned SQLite file in `.tmp/newspaper/` under the host working directory. The source recording stays read-only. Older output files stay untouched; use the default or another new output path to regenerate editions.
 
 ### Read Replay diagnostics
 
@@ -114,7 +114,7 @@ With the [probe catalogue](triggers/examples.md#probe-catalogue-examples), inspe
 | Source | Responsibility |
 | --- | --- |
 | `mcp-server/src/newspaper/queries.ts`, `projection.ts` | Read dated evidence with visibility and field filtering. Replay opens the recording read-only. The MCP tool uses the same query and requires a cutoff before the current game turn. |
-| `replay/session.ts`, `replay/store.ts` | Serialize requests and save each edition, its sources, the check's template coverage, and the latest checkpoint together. The archive keeps editions, coverage, and votes; use CLI audits for full per-cutoff decisions. Failed reads or writes leave the cursor unchanged. Resume after a conflict from a concurrent write. |
+| `replay/session.ts`, `replay/store.ts`, `mcp-server/src/newspaper/store.ts` | Replay serializes requests and validates its publication data. The MCP store saves each edition, its evidence, template coverage, and the latest checkpoint together. The archive keeps editions, coverage, and votes. Use CLI audits for full decisions. Failed reads or writes leave the cursor unchanged. Resume after a concurrent write conflict. |
 | `editorial/coverage.ts`, `contracts/coverage.ts` | Summarize where each template stopped in one check (rule stops, template matching, editor outcomes) and combine the saved checks into one stage per template. Desks come from the catalogue file names. |
 | `replay/http.ts`, `contracts/replay.ts`, `contracts/archive.ts` | Loopback API under `/api/newspaper/replay`. Use `POST /advance` to step the session and add `?view=summary` to omit the full evidence and decision. `POST /evidence` inspects the cutoff. `GET /issues` and `GET /issues/:issueId` read the archive. `GET /coverage` returns the run's template coverage, and `GET /coverage/:turn` returns one check's coverage with every candidate's outcome and score. Publication advances, vote writes, and preference writes carry a run ID and receiver, and archive and coverage reads accept the same scope; a stale scope returns 409. |
 

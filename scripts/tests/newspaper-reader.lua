@@ -6,10 +6,11 @@ local function runAtZoom(zoom)
 	-- Exercise actual newspaper UI Lua against a small deterministic engine substitute.
 	local instances = {}
 	local receiver = 2
+	local activeId, turn = 2, 42
 	local pureObserver = false
 	local callbacks = {}
+	local requests, notices, removedNotices = {}, {}, {}
 	local registrationCount = 0
-	local closedCount = 0
 	local failTitle = nil
 	local failLayout = false
 	local failTextWrites = {}
@@ -71,6 +72,8 @@ local function runAtZoom(zoom)
 		function result:GetSizeY() return measuredHeights[name] or self.height end
 		function result:SetScrollValue(value) self.scroll = value end
 		function result:GetScrollValue() return self.scroll end
+		-- Retain the value that the native picker supplies on selection.
+		function result:SetVoid1(value) self.void1 = value end
 		function result:RegisterCallback(_, fn) self.callback = fn end
 		function result:DestroyAllChildren() self.children = {} end
 		-- Accept native layout methods whose effects are irrelevant to this contract test.
@@ -96,6 +99,15 @@ local function runAtZoom(zoom)
 	function ContextPtr:SetUpdate(fn) self.update = fn end
 	function ContextPtr:ClearUpdate() self.update = nil end
 	function ContextPtr:SetInputHandler(fn) self.input = fn end
+	Controls.PaperPicker.button = control("PickerButton")
+	-- Expose the selected paper's label.
+	function Controls.PaperPicker:GetButton() return self.button end
+	-- Record each paper entry drawn by the archive.
+	function Controls.PaperPicker:BuildEntry(name, instance) ContextPtr:BuildInstanceForControl(name, instance, self) end
+	-- Clear the previous set of paper choices.
+	function Controls.PaperPicker:ClearEntries() self.children = {} end
+	-- Expose the native paper selection callback for the harness.
+	function Controls.PaperPicker:RegisterSelectionCallback(fn) self.select = fn end
 	Locale = { ConvertTextKey = function(key) return key end }
 	UIManager = { GetScreenSizeVal = function() return screenWidth, screenHeight end }
 	Mouse = { eLClick = 1 }
@@ -105,23 +117,47 @@ local function runAtZoom(zoom)
 		registrationCount = registrationCount + 1
 		callbacks[name] = callback
 	end, IsNewspaperTextureAvailable = function(_, path) return textureSupport and path ~= "missing" end }
+	-- Report the real player independently of the observer pin.
+	function Game.GetActivePlayer() return activeId end
+	-- Report the current turn for issue visibility and requests.
+	function Game.GetGameTurn() return turn end
+	-- Record each bridge request as the live publisher would receive it.
+	function Game.BroadcastEvent(name, request, generateId)
+		assert(name == "NewspaperRequest" and generateId == true)
+		requests[#requests + 1] = request
+	end
+	NotificationTypes = { NOTIFICATION_VOX_DEORUM_NEWSPAPER = 123 }
+	Players = { [2] = { id = 2 }, [62] = { id = 62 } }
+	-- Capture the native player's notification and the two fields EUI forwards on click.
+	local function addNotification(player, name, _tooltip, _summary, _x, _y, cutoffTurn, paperId)
+		assert(name == "NOTIFICATION_VOX_DEORUM_NEWSPAPER")
+		local id = #notices + 1
+		notices[id] = { id = id, cutoffTurn = cutoffTurn, paperId = paperId, ownerId = player.id }
+		return id
+	end
+	Players[2].AddNotificationName, Players[62].AddNotificationName = addNotification, addNotification
+	UI = {}
+	-- Record which clicked notices the reader dismisses.
+	function UI.RemoveNotification(id) removedNotices[#removedNotices + 1] = id end
 	VoxDeorumSeat = { EffectiveSeat = function() return receiver end, IsPureObserver = function() return pureObserver end }
-	LuaEvents = { VoxDeorumNewspaperOpen = event(), VoxDeorumNewspaperRegister = event(), VoxDeorumNewspaperClosed = event() }
-	LuaEvents.VoxDeorumNewspaperClosed.Add(function() closedCount = closedCount + 1 end)
+	LuaEvents = { VoxDeorumNewspaperOpen = event(), VoxDeorumNewspaperRegister = event(),
+		VoxDeorumNewspaperNotificationActivated = event(), AdditionalInformationDropdownGatherEntries = event() }
 	Events = { SequenceGameInitComplete = event(), LoadScreenClose = event(), GameplaySetActivePlayer = event() }
 
-	-- Include the actual data adapter while retaining the supplied seat.
+	-- Load the reader's data and archive helpers while retaining the supplied seat.
 	function include(name)
-		if name == "VoxDeorumNewspaperData" then dofile("civ5-mod/UI/Newspaper/VoxDeorumNewspaperData.lua") end
+		if name == "VoxDeorumNewspaperData" or name == "VoxDeorumNewspaperArchive" then
+			dofile("civ5-mod/UI/Newspaper/" .. name .. ".lua")
+		end
 	end
 
 	-- Construct a complete text-fallback delivery for two pages sharing one story.
-	local function payload(id, title)
+	local function payload(id, title, paperId)
 		local width = math.floor(math.min(screenWidth - 64, 1200 * zoom) / zoom * 64) / 64
 		local body = {}
 		for i = 1, 24 do body[i] = { { type = "text", text = "Paragraph " .. i } } end
 		return {
-			issue = { issueId = id, campaignId = "campaign", timelineId = "timeline", receiver = { playerId = receiver },
+			issue = { issueId = id, campaignId = "campaign", timelineId = "timeline", receiver = { playerId = paperId or receiver },
 				publication = { title = title or id },
 				items = { { id = "story", headline = { { type = "text", text = "Headline" } }, body = body } },
 				pages = { { id = "first", label = "First", itemIds = { "story" } }, { id = "second", label = "Second", itemIds = { "story" } } } },
@@ -187,7 +223,7 @@ local function runAtZoom(zoom)
 	assert(registrationCount == 0, "context load must never register with uninitialized DLL")
 	assert(ContextPtr.hidden, "reader starts hidden")
 	LuaEvents.VoxDeorumNewspaperRegister()
-	assert(registrationCount == 2, "explicit DLL registration exposes both callbacks")
+	assert(registrationCount == 5, "explicit DLL registration exposes the archive and reader callbacks")
 	local prepare, deliver = callbacks.VoxDeorumNewspaperPrepare, callbacks.VoxDeorumNewspaperDeliver
 	assert(not prepare(42).success, "request IDs are explicit nonempty strings")
 	pureObserver = true
@@ -206,6 +242,11 @@ local function runAtZoom(zoom)
 	assert(not ContextPtr.hidden and not Controls.NewspaperGrid.hidden and Controls.HeaderTitle.text == "Valid publication")
 	assertReaderBounds()
 	assert(not deliver("display", payload("sample")).success, "successful request cannot replay")
+	local requestsBeforeDebugClose = #requests
+	Controls.CloseButton.callback()
+	assert(ContextPtr.hidden and Controls.NewspaperGrid.hidden and Controls.IssueListGrid.hidden
+		and #requests == requestsBeforeDebugClose, "closing a debug delivery hides the reader without asking for issues")
+	LuaEvents.VoxDeorumNewspaperOpen()
 
 	findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Button.callback()
 	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden, "page navigation works")
@@ -229,11 +270,6 @@ local function runAtZoom(zoom)
 	invalid.bundle.header.width = 0
 	assert(not deliver("badgeometry", invalid).success and children == Controls.PageContent.children)
 
-	prepare("moved")
-	receiver = 3
-	assert(not deliver("moved", payload("wrongseat")).success, "effective receiver change rejects late delivery")
-	assert(Controls.HeaderTitle.text == "Updated publication")
-	receiver = 2
 	prepare("wrongreceiver")
 	invalid = payload("wrongreceiver")
 	invalid.issue.receiver.playerId = 7
@@ -257,60 +293,52 @@ local function runAtZoom(zoom)
 	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "Updated publication" and not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden)
 	assert(math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001, "failed restoration cannot save partially rebuilt geometry over the cached scroll")
 
-	prepare("newgame")
-	Events.SequenceGameInitComplete()
-	assert(not deliver("newgame", payload("newgame")).success, "new game invalidates prepared token")
-	prepare("loadclose")
-	Events.LoadScreenClose()
-	assert(not deliver("loadclose", payload("loadclose")).success, "load activation invalidates prepared token")
-	prepare("seat-event")
-	receiver = 4
-	Events.GameplaySetActivePlayer()
-	receiver = 2
-	assert(not deliver("seat-event", payload("seat-event")).success, "seat event invalidation survives switching back")
-
 	Controls.CloseButton.callback()
-	assert(ContextPtr.hidden)
-	local beforeFailedClosed = closedCount
+	assert(ContextPtr.hidden and #requests == requestsBeforeDebugClose, "closing a cached debug reopen does not request an issue list")
 	prepare("closed-nativefailure")
 	failTitle = "Failed while closed"
 	local closedCandidate = payload("closed-broken", failTitle)
 	closedCandidate.issue.items[1].body = { { { type = "text", text = "Short replacement changes scroll range" } } }
 	assert(not deliver("closed-nativefailure", closedCandidate).success, "failed delivery while closed must fail")
-	assert(ContextPtr.hidden and closedCount == beforeFailedClosed, "failed closed delivery must not emit a close event")
+	assert(ContextPtr.hidden, "failed delivery while closed keeps the reader hidden")
 	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "Updated publication", "cached live delivery reopens without backend or generated fixture")
+	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "Updated publication", "cached delivery reopens without backend or generated fixture")
 	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden and not findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden)
 	assert(math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001, "cached callback reopen preserves scroll")
+	prepare("moved")
 	receiver = 3
-	Events.GameplaySetActivePlayer()
-	assert(ContextPtr.hidden, "changing effective receiver closes the old receiver's newspaper")
+	assert(not deliver("moved", payload("wrongseat", nil, 2)).success, "effective receiver change rejects late delivery")
+	assert(ContextPtr.hidden, "changing effective receiver closes the old reader")
 	LuaEvents.VoxDeorumNewspaperOpen()
 	assert(ContextPtr.hidden, "another receiver cannot reopen cached publication")
 	receiver = 2
 	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(not ContextPtr.hidden and not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden, "returning original receiver can reopen cached publication")
-	assert(not findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden and math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001)
+	assert(ContextPtr.hidden, "returning to the original seat does not restore its invalidated cache")
+	assert(prepare("seat-event").success)
+	receiver = 4
+	Events.GameplaySetActivePlayer()
+	receiver = 2
+	assert(not deliver("seat-event", payload("seat-event")).success, "seat event invalidation survives switching back")
+	assert(prepare("before-pin-change").success and deliver("before-pin-change", payload("pinned")).success)
 	receiver = 3
 	ContextPtr.update(0.01)
 	assert(ContextPtr.hidden, "observer override change without active-player event closes on update")
 	LuaEvents.VoxDeorumNewspaperOpen()
 	assert(ContextPtr.hidden)
 	receiver = 2
-	LuaEvents.VoxDeorumNewspaperOpen()
+	assert(prepare("before-observer").success and deliver("before-observer", payload("seated")).success)
 	pureObserver = true
 	ContextPtr.update(0.01)
 	assert(ContextPtr.hidden, "pure observer cannot keep a previous receiver's publication visible")
 	LuaEvents.VoxDeorumNewspaperOpen()
 	assert(ContextPtr.hidden, "pure observer cannot reopen cached publication")
 	pureObserver = false
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(not ContextPtr.hidden and not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden)
-	assert(not findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden and math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001)
-	Controls.CloseButton.callback()
-	prepare("reopen")
-	assert(deliver("reopen", payload("sample", "Reopened publication")).success)
-	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden and not findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden)
+	prepare("newgame")
+	Events.SequenceGameInitComplete()
+	assert(not deliver("newgame", payload("newgame")).success, "new game invalidates prepared token")
+	prepare("loadclose")
+	Events.LoadScreenClose()
+	assert(not deliver("loadclose", payload("loadclose")).success, "load activation invalidates prepared token")
 	prepare("fresh")
 	assert(deliver("fresh", payload("fresh")).success)
 	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "First").Underline.hidden and findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden, "new issue resets state")
@@ -680,7 +708,7 @@ local function runAtZoom(zoom)
 		assert(not Controls.HeaderImage.hidden and math.abs(Controls.PageScroll.scroll - 0.45) < 0.0001)
 	end
 
-	-- Failed live native relayout closes partial controls without replacing the cached issue or scroll.
+	-- Failed relayout closes partial controls without replacing the cached issue or scroll.
 	screenWidth, screenHeight = 800, 600
 	prepare("resize-failure")
 	local resizeDelivery = renderedPayload("resize-failure")
@@ -690,12 +718,13 @@ local function runAtZoom(zoom)
 	local beforeFailure = #instances
 	local priorHeader = findTexture(Controls.HeaderImage, resizeDelivery.assets.masthead)
 	local priorPage = findTexture(Controls.PageContent, resizeDelivery.assets.top)
-	local closedBeforeResize = closedCount
+	local requestsBeforeResize = #requests
 	failLayout = true
 	screenHeight = screenHeight - 1
 	ContextPtr.update(0.01)
-	assert(ContextPtr.hidden and Controls.NewspaperGrid.hidden and rawget(ContextPtr, "update") == nil, "a native failure during resize closes the reader safely")
-	assert(closedCount == closedBeforeResize + 1 and #Controls.PageContent.children == 0 and #Controls.HeaderImage.children == 0)
+	assert(ContextPtr.hidden and Controls.NewspaperGrid.hidden and Controls.IssueListGrid.hidden and #requests == requestsBeforeResize,
+		"a native failure during debug resize hides the reader without requesting the issue list")
+	assert(#Controls.PageContent.children == 0 and #Controls.HeaderImage.children == 0)
 	assert(priorHeader.unloaded and priorPage.unloaded, "resize releases the former textures before rebuilding")
 	for index = beforeFailure + 1, #instances do
 		local instance = instances[index]
@@ -768,7 +797,9 @@ local function runAtZoom(zoom)
 	articleLink.Button.callback()
 	assert(ContextPtr.input(KeyEvents.KeyDown, Keys.VK_ESCAPE))
 	assert(Controls.DetailOverlay.hidden and not ContextPtr.hidden, "Escape returns from detail")
-	assert(ContextPtr.input(KeyEvents.KeyDown, Keys.VK_ESCAPE) and ContextPtr.hidden, "Escape then closes the publication")
+	local requestsBeforeEscape = #requests
+	assert(ContextPtr.input(KeyEvents.KeyDown, Keys.VK_ESCAPE) and ContextPtr.hidden and #requests == requestsBeforeEscape,
+		"Escape closes a debug issue without requesting the list")
 
 	-- Resizing dismisses stale detail geometry and reopening wraps to the new viewport.
 	screenWidth, screenHeight = 1280, 600
@@ -811,6 +842,132 @@ local function runAtZoom(zoom)
 	Controls.CloseButton.callback()
 	measuredHeights.DetailTitle = nil
 	Controls.CloseButton.callback()
+
+	if zoom == 1 then
+		local receiveList, published = callbacks.VoxDeorumNewspaperList, callbacks.VoxDeorumNewspaperPublished
+		local openFailed = callbacks.VoxDeorumNewspaperOpenFailed
+		local activate = LuaEvents.VoxDeorumNewspaperNotificationActivated
+		local entries = {}
+		LuaEvents.AdditionalInformationDropdownGatherEntries(entries)
+		assert(#entries == 1, "EUI gathers one newspaper entry")
+		local openMenu = entries[1].call
+		local papers = { { playerId = 2, name = "First paper", own = false }, { playerId = 5, name = "Second paper", own = false } }
+		local foreign = { issueId = "foreign", cutoffTurn = 40, title = "A foreign issue", itemCount = 1 }
+		local older = { issueId = "older", cutoffTurn = 35, title = "An earlier issue", itemCount = 1 }
+		local emptyList = { papers = papers, paperId = 2, issues = {} }
+		local foreignList = { papers = papers, paperId = 5, issues = { foreign, older } }
+		Events.SequenceGameInitComplete()
+		activeId, receiver, pureObserver = 62, 62, true
+		openMenu()
+		local initial = requests[#requests]
+		assert(initial.Kind == "list" and initial.AsObserver and initial.PlayerID == 62 and initial.Turn == turn and initial.PaperID == nil)
+		assert(receiveList(initial.RequestID, emptyList).success)
+		assert(not Controls.IssueListEmpty.hidden and not Controls.PaperPicker.hidden and #Controls.PaperPicker.children == 2)
+		assert(Controls.PaperPicker.button.text == papers[1].name)
+		Controls.PaperPicker.select(Controls.PaperPicker.children[2].Button.void1)
+		local selection = requests[#requests]
+		assert(selection.Kind == "list" and selection.PaperID == 5 and selection.RequestID ~= initial.RequestID)
+		assert(not receiveList(initial.RequestID, emptyList).success, "an old list reply cannot replace the current paper")
+		assert(published({ { playerId = 5, issueId = foreign.issueId, cutoffTurn = foreign.cutoffTurn, title = foreign.title } }).success)
+		assert(#notices == 0, "a pure observer gets unread marks without native notices")
+		assert(receiveList(selection.RequestID, foreignList).success and Controls.IssueListEmpty.hidden)
+		local rows = Controls.IssueListContent.children
+		assert(rows[1].Title.text == foreign.title and rows[2].Title.text == older.title)
+		assert(not rows[1].Unread.hidden and rows[2].Unread.hidden, "only the published issue starts unread")
+		rows[1].Button.callback()
+		local opening = requests[#requests]
+		assert(opening.Kind == "open" and opening.PaperID == 5 and opening.IssueID == foreign.issueId and opening.AsObserver)
+		assert(not prepare(opening.RequestID, 2).success, "preparation must match the paper requested")
+		local edition = payload(foreign.issueId, foreign.title, 5)
+		local earlierReport = { type = "article", issueId = older.issueId, itemId = "older-story" }
+		edition.issue.items[1].earlierReport = { target = earlierReport, label = "Earlier coverage",
+			summary = { { { type = "text", text = "Summary of earlier coverage" } } } }
+		assert(prepare(opening.RequestID, 5).receiver == 5 and deliver(opening.RequestID, edition).success)
+		assert(not Controls.NewspaperGrid.hidden and Controls.IssueListGrid.hidden, "a pure observer can open the selected paper")
+		findInstance(Controls.PageContent, "LinkButtonInstance").Button.callback()
+		local earlier = requests[#requests]
+		assert(earlier.Kind == "open" and earlier.PaperID == 5 and earlier.IssueID == older.issueId and earlier.ItemID == earlierReport.itemId)
+		ContextPtr.update(14)
+		assert(prepare(earlier.RequestID, 5).success)
+		ContextPtr.update(16)
+		assert(Controls.DetailOverlay.hidden, "accepted preparation replaces the short reply deadline")
+		ContextPtr.update(74)
+		assert(not Controls.DetailOverlay.hidden and Controls.DetailTitle.text == edition.issue.items[1].earlierReport.label,
+			"a silent render eventually opens the embedded summary")
+		assert(not openFailed(earlier.RequestID, "late failure").success, "a late failure cannot act after timeout")
+		Controls.CloseButton.callback()
+		Controls.CloseButton.callback()
+		local back = requests[#requests]
+		assert(back.Kind == "list" and back.PaperID == 5 and not Controls.IssueListGrid.hidden
+			and receiveList(back.RequestID, foreignList).success, "closing a live issue returns to its paper's list")
+		assert(Controls.IssueListContent.children[1].Unread.hidden, "successful delivery clears the issue's unread mark")
+		Controls.IssueListContent.children[2].Button.callback()
+		local abandoned = requests[#requests]
+		assert(prepare(abandoned.RequestID, 5).success)
+		Events.LoadScreenClose()
+		assert(not deliver(abandoned.RequestID, payload(older.issueId, nil, 5)).success and ContextPtr.hidden,
+			"a prepared live reply cannot open after a load")
+		openMenu()
+		local silentList = requests[#requests]
+		assert(silentList.Kind == "list", "with no unread issues the menu goes to the list")
+		ContextPtr.update(16)
+		assert(Controls.IssueListMessage.text ~= "" and not receiveList(silentList.RequestID, emptyList).success,
+			"an unanswered list request expires and rejects its eventual reply")
+		assert(ContextPtr.input(KeyEvents.KeyDown, Keys.VK_ESCAPE) and ContextPtr.hidden, "Escape closes the issue list")
+
+		receiver, pureObserver = 2, false
+		local own = { playerId = 2, issueId = "own", cutoffTurn = 41, title = "Our issue" }
+		local other = { playerId = 5, issueId = "other", cutoffTurn = 41, title = "Another issue" }
+		assert(published({ own, other }).success and #notices == 1)
+		local notice = notices[1]
+		assert(notice.ownerId == 62 and notice.paperId == 2 and notice.cutoffTurn == own.cutoffTurn,
+			"a pinned observer gets only their civilization's notice on the real player slot")
+		openMenu()
+		local unread = requests[#requests]
+		assert(unread.Kind == "open" and unread.IssueID == own.issueId, "the pinned reader's menu opens their own unread issue")
+		activate(notice.id, notice.cutoffTurn, notice.paperId, notice.ownerId)
+		local noticed = requests[#requests]
+		assert(removedNotices[1] == notice.id and noticed.Kind == "open" and noticed.IssueID == own.issueId
+			and noticed.PlayerID == 2 and noticed.PaperID == 2 and noticed.AsObserver == nil)
+		assert(not prepare(unread.RequestID, 2).success, "opening by notice supersedes the pending open from the menu")
+		assert(prepare(noticed.RequestID, 2).success and deliver(noticed.RequestID, payload(own.issueId)).success)
+		LuaEvents.VoxDeorumNewspaperOpen()
+		Controls.CloseButton.callback()
+		assert(ContextPtr.hidden and requests[#requests] == noticed, "a live issue reopened through the debug event closes without requesting the list")
+
+		Events.SequenceGameInitComplete()
+		activate(notice.id, notice.cutoffTurn, notice.paperId, notice.ownerId)
+		local restored = requests[#requests]
+		assert(restored.Kind == "list" and restored.PaperID == 2, "an EUI notice without an in-memory issue resolves by paper and turn")
+		assert(receiveList(restored.RequestID, { papers = { { playerId = 2, name = "Own paper", own = true } }, paperId = 2,
+			issues = { { issueId = own.issueId, cutoffTurn = own.cutoffTurn, title = own.title, itemCount = 1 } } }).success)
+		assert(requests[#requests].Kind == "open" and requests[#requests].IssueID == own.issueId)
+
+		local staleIssue = { playerId = 2, issueId = "stale-pin", cutoffTurn = 40, title = "Before the pin changed" }
+		assert(published({ staleIssue }).success and #notices == 2)
+		local stale = notices[2]
+		receiver = 5
+		activate(stale.id, stale.cutoffTurn, stale.paperId, stale.ownerId)
+		local currentList = requests[#requests]
+		assert(removedNotices[#removedNotices] == stale.id and currentList.Kind == "list"
+			and currentList.PlayerID == 5 and currentList.PaperID == nil and not Controls.IssueListGrid.hidden,
+			"a notice from the previous pin is dismissed and opens the current seat's default list")
+		assert(receiveList(currentList.RequestID, foreignList).success and requests[#requests] == currentList
+			and Controls.IssueListMessage.text == "", "the replacement paper's list loads normally even if it has an issue on the same turn")
+
+		local wrongOwnerNoticeId = stale.id + 1
+		activate(wrongOwnerNoticeId, foreign.cutoffTurn, receiver, 2)
+		local ownerFallback = requests[#requests]
+		assert(removedNotices[#removedNotices] == wrongOwnerNoticeId and ownerFallback ~= currentList and ownerFallback.Kind == "list"
+			and ownerFallback.PlayerID == receiver and ownerFallback.PaperID == nil,
+			"a notice from another active player is dismissed and opens the current seat's list")
+
+		local noSeatNoticeId = wrongOwnerNoticeId + 1
+		activeId = -1
+		activate(noSeatNoticeId, foreign.cutoffTurn, receiver, notice.ownerId)
+		assert(removedNotices[#removedNotices] == noSeatNoticeId and requests[#requests] == ownerFallback and ContextPtr.hidden,
+			"a click still dismisses the notice when no reading seat is available")
+	end
 
 	print("PASS: responsive newspaper negotiation, shared edges, zoom, stale views, cached fallback at zoom " .. zoom)
 end
