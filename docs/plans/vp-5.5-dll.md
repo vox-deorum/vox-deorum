@@ -34,13 +34,17 @@ C++ and project paths in the table are relative to `civ5-dll/CvGameCoreDLL_Expan
 
 For example, upstream's `CvLuaPlayer::lGetTotalValueToMeNormal` uses `luaEx_toDeal(L, 2)`. The fork uses the older deal lookup, then reads an optional third argument and passes it to `GetDealValue`. The combined behavior needs both the 5.5 lookup and the flag. Test an existing Lua caller that omits the flag and a Vox Deorum wrapper trade that sets it.
 
-### Tactical backport
+### Changes prepared on 5.2
 
 The first change for the 5.5 merge backports the `PlotPillageMoves` fix from upstream `80007c418` and aligns the tactical code already shared by both branches. AI logging no longer changes which units can pillage. The alignment keeps the fork's tactical plot storage, support search, and planned placement while separating fork code from upstream changes around them.
 
-With this backport, the same upstream merge has 25 tactical conflict blocks: 22 in `CvTacticalAI.cpp` and 3 in `CvTacticalAI.h`, down from 44 total. The full merge has 92 blocks across the same 35 files. The remaining tactical conflicts cover air and garrison damage, search intent, movement replay and unit lifetimes, and support move grouping. Include the backport in the fork commit used for the merge and rerun the conflict count there.
+The tactical backport brought the same merge down to 92 blocks across 35 files. It left 25 tactical blocks, down from 44: 22 in `CvTacticalAI.cpp` and 3 in `CvTacticalAI.h`. Those cover air and garrison damage, search intent, movement replay and unit lifetimes, and support move grouping.
 
 The companion RL simulator extracts the same tactical rules from the DLL checkout. Its plan checker now initializes support children after linking them, matching the new native call order. It passes a combat checkpoint when replay advances to the next attack.
+
+The next pass separated fork additions from nearby upstream edits without changing 5.2 behavior. For example, the worker planner's canal reset and upstream's worker-plan resets now merge independently. The same cleanup separates RL capture hooks, Lua bridge code and installer filters from upstream edits. The merge against the same 5.5 commit now has **70 blocks across 27 files**. Include both passes in the fork commit used for the merge and recount from there.
+
+Some small conflicts still need a choice in the merge itself. Keep the existing grand strategy log text and diplomacy flavor override: the overlapping upstream edits there only change whitespace and add a comment, respectively. Keep reviewing the other overlaps against both parents, including when capture runs around war state changes, how Lua registers game methods, and how the SDK workflow builds and publishes the DLL.
 
 ## Implementation order
 
