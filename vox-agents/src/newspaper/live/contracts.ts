@@ -55,11 +55,12 @@ export const liveIssueSchema = z.object({
   PaperID: paperIdSchema, IssueID: issueIdSchema, CutoffTurn: cutoffSchema, Document: issueDocumentSchema,
 });
 
+// get-players drops false fields, so minor civilizations arrive without IsMajor.
 const playerIdentitySchema = z.object({
   Civilization: z.string(),
   Leader: z.string(),
   TeamID: z.number().int().optional(),
-  IsMajor: z.boolean(),
+  IsMajor: z.boolean().default(false),
 });
 export const livePlayersSchema = z.record(z.string(), z.union([z.string(), playerIdentitySchema]));
 export type LivePlayer = z.infer<typeof playerIdentitySchema>;

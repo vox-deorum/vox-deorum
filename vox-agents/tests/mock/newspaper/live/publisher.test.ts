@@ -98,7 +98,8 @@ describe('live newspaper publisher', () => {
     check.mockReset().mockImplementation(async input => editorialResult(input, 'skipped'));
     mcp.respondWith('get-players', structuredResult({
       0: firstPlayer, 1: secondPlayer, 2: 'Defeated Major Civilization Greece',
-      22: { Civilization: 'Geneva', Leader: 'City State', IsMajor: false }, 63: 'Barbarians',
+      // get-players omits false fields, so a city-state has no IsMajor.
+      22: { Civilization: 'Geneva', Leader: 'City State' }, 63: 'Barbarians',
     }));
     mcp.respondWith('get-game-settings', structuredResult({
       Success: true, Result: { GameSpeed: 'Standard', MapSize: 'Small', StartEra: 'Ancient', MaxTurns: 500 },

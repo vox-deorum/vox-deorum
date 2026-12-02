@@ -23,7 +23,7 @@ function rejection(error: unknown, fallback: string): string {
     : typeof details?.Message === 'string' ? details.Message : fallback;
 }
 
-/** Keep preparation before capture and acknowledge delivery only when the mod opened the reader. */
+/** Keep preparation before capture and acknowledge delivery only when the mod accepted the issue. */
 export class NewspaperGameDelivery {
   /** Reuse the process-wide connection and preserve established timeouts for game-bound calls. */
   constructor(private readonly client: NewspaperClient = mcpClient) {}
@@ -44,7 +44,7 @@ export class NewspaperGameDelivery {
     return { requestId, receiver, view: view.data, ...(scope ? { scope } : {}) };
   }
 
-  /** Send plain data as structured arguments and wait for an explicit opened-reader acknowledgement. */
+  /** Send plain data as structured arguments and wait for the mod to accept it; the reader draws on its next UI frame. */
   async deliver(prepared: PreparedNewspaper, payload: NewspaperGamePayload): Promise<void> {
     try {
       await this.call('VoxDeorumNewspaperDeliver', [prepared.requestId, payload], prepared.scope);

@@ -90,6 +90,10 @@ local m_pageRendered = false
 local m_statusSeconds = 0
 local m_scrollRestoreFrames = 0
 
+-- Native UI work queued by bridge callbacks. The DLL runs registered functions from
+-- game-core pumps, so callbacks only validate and queue; the UI frame does the drawing.
+local m_uiQueue = {}
+
 local onUpdate
 local followLink
 local dispatchAction
@@ -1123,25 +1127,30 @@ hideNewspaper = function(skipScroll)
 	ContextPtr:ClearUpdate()
 end
 
--- Clear the catalogue and delivery cache when a load or seat change invalidates them.
+-- Clear the catalogue, delivery cache, and queued replies when a load or seat change invalidates them.
 local function resetViews()
 	hideNewspaper(true)
 	m_issue, m_lastDisplayedFixture, m_lastDisplayedView, m_list = nil, nil, nil, nil
+	m_uiQueue = {}
+end
+
+-- Read the current reading seat without touching any controls, so bridge callbacks can use it.
+local function readSeat()
+	local activeId = gameNumber("GetActivePlayer")
+	if activeId == nil or VoxDeorumSeat == nil or type(VoxDeorumSeat.EffectiveSeat) ~= "function"
+		or type(VoxDeorumSeat.IsPureObserver) ~= "function" then return nil end
+	local seatOK, playerId = pcall(VoxDeorumSeat.EffectiveSeat)
+	local observerOK, pure = pcall(VoxDeorumSeat.IsPureObserver)
+	if seatOK and type(playerId) == "number" and playerId >= 0 and playerId % 1 == 0
+		and observerOK and type(pure) == "boolean" then
+		return { activeId = activeId, playerId = playerId, pure = pure, scope = activeId .. ":" .. playerId .. ":" .. tostring(pure) }
+	end
+	return nil
 end
 
 -- Resolve the reading seat and close old views when the real seat, pin, or observer mode changes.
 local function syncSeat()
-	local seat
-	local activeId = gameNumber("GetActivePlayer")
-	if activeId ~= nil and VoxDeorumSeat ~= nil and type(VoxDeorumSeat.EffectiveSeat) == "function"
-		and type(VoxDeorumSeat.IsPureObserver) == "function" then
-		local seatOK, playerId = pcall(VoxDeorumSeat.EffectiveSeat)
-		local observerOK, pure = pcall(VoxDeorumSeat.IsPureObserver)
-		if seatOK and type(playerId) == "number" and playerId >= 0 and playerId % 1 == 0
-			and observerOK and type(pure) == "boolean" then
-			seat = { activeId = activeId, playerId = playerId, pure = pure, scope = activeId .. ":" .. playerId .. ":" .. tostring(pure) }
-		end
-	end
+	local seat = readSeat()
 	local scope = seat and seat.scope
 	if m_scope ~= scope then
 		resetViews()
@@ -1239,7 +1248,7 @@ end
 
 -- Find a reply's still-pending request of the expected kind and seat.
 local function pendingRequest(requestId, kind)
-	local seat = syncSeat()
+	local seat = readSeat()
 	local request = m_request
 	if seat ~= nil and request ~= nil and request.id == requestId and request.kind == kind
 		and request.scope == seat.scope then return request end
@@ -1251,25 +1260,31 @@ local function reject(errorMessage)
 	return { success = false, error = errorMessage }
 end
 
--- Show the latest requested list, or resolve a notice restored by the native panel.
-local function receiveList(requestId, list)
-	local request = pendingRequest(requestId, "list")
-	if request == nil then return reject("This newspaper list request is no longer current.") end
-	if type(list) == "table" and type(list.error) == "string" then
-		failRequest(request)
-		return { success = true }
+-- Queue native UI work from a bridge callback for the next UI frame.
+local function queueUi(work)
+	m_uiQueue[#m_uiQueue + 1] = work
+end
+
+-- Run queued bridge replies on the UI thread in arrival order.
+local function drainUiQueue()
+	if m_uiQueue[1] == nil then return end
+	local queue = m_uiQueue
+	m_uiQueue = {}
+	for _, work in ipairs(queue) do
+		local ok, workError = pcall(work)
+		if not ok then print("[VoxDeorumNewspaper] Queued reply failed: " .. tostring(workError)) end
 	end
-	if not VoxDeorumNewspaperArchive.IsList(list) then
-		failRequest(request)
-		return reject("The newspaper list is invalid.")
-	end
+end
+
+-- Show an accepted list, or open the issue a restored notice asked for.
+local function showList(request, list)
 	m_request, m_list = nil, list
 	if request.cutoffTurn ~= nil then
 		if list.paperId == request.paperId then
 			for _, issue in ipairs(list.issues) do
 				if issue.cutoffTurn == request.cutoffTurn then
 					requestOpen(list.paperId, issue.issueId)
-					return { success = true }
+					return
 				end
 			end
 		end
@@ -1277,6 +1292,19 @@ local function receiveList(requestId, list)
 	else
 		showIssueList(request.messageKey, true)
 	end
+end
+
+-- Accept the latest requested list and draw it on the next UI frame.
+local function receiveList(requestId, list)
+	local request = pendingRequest(requestId, "list")
+	if request == nil then return reject("This newspaper list request is no longer current.") end
+	local backendError = type(list) == "table" and type(list.error) == "string"
+	local valid = not backendError and VoxDeorumNewspaperArchive.IsList(list)
+	queueUi(function()
+		if m_request ~= request then return end
+		if valid then showList(request, list) else failRequest(request) end
+	end)
+	if not valid and not backendError then return reject("The newspaper list is invalid.") end
 	return { success = true }
 end
 
@@ -1286,7 +1314,7 @@ local function prepareDelivery(requestId, paperId)
 	local request
 	if paperId == nil then
 		m_debugDelivery = nil
-		local seat = syncSeat()
+		local seat = readSeat()
 		if seat == nil or seat.pure then return reject("The current newspaper receiver is unavailable.") end
 		request = { id = requestId, paperId = seat.playerId, scope = seat.scope }
 		m_debugDelivery = request
@@ -1300,7 +1328,7 @@ local function prepareDelivery(requestId, paperId)
 	return { success = true, requestId = requestId, receiver = request.paperId, view = view }
 end
 
--- Accept a prepared issue only for the original reading seat, paper, and live issue ID.
+-- Accept a prepared issue only for the original reading seat, paper, and live issue ID, then draw it on the next UI frame.
 local function deliverNewspaper(requestId, payload)
 	local request = pendingRequest(requestId, "open")
 	local live = request ~= nil
@@ -1326,11 +1354,20 @@ local function deliverNewspaper(requestId, payload)
 	if type(payload.bundle) ~= "table" or not VoxDeorumNewspaperData.ProfileMatchesView(payload.bundle.profile, preparedView) then
 		return reject("The newspaper render profile does not match the requested view.")
 	end
-	local ok, displayed, displayError = pcall(openReader, payload, preparedView, request.paperId, live, request.itemId)
-	if not ok then return reject("Newspaper display failed: " .. tostring(displayed)) end
-	if not displayed then return reject(displayError) end
-	m_request = nil
-	if live then VoxDeorumNewspaperArchive.MarkRead(request.paperId, request.issueId) end
+	queueUi(function()
+		if live and m_request ~= request then return end
+		if not live and request.scope ~= m_scope then return end
+		local ok, displayed, displayError = pcall(openReader, payload, preparedView, request.paperId, live, request.itemId)
+		if ok and displayed then
+			if live then
+				m_request = nil
+				VoxDeorumNewspaperArchive.MarkRead(request.paperId, request.issueId)
+			end
+			return
+		end
+		print("[VoxDeorumNewspaper] Newspaper display failed: " .. tostring(ok and displayError or displayed))
+		if live then failRequest(request) end
+	end)
 	return { success = true }
 end
 
@@ -1338,24 +1375,26 @@ end
 local function openFailed(requestId, _error)
 	local request = pendingRequest(requestId, "open")
 	if request == nil then return reject("This newspaper open request is no longer current.") end
-	failRequest(request)
+	queueUi(function()
+		if m_request == request then failRequest(request) end
+	end)
 	return { success = true }
 end
 
 -- Mark all published issues unread and refresh the selected paper if its list is visible.
 local function published(notices)
-	local seat = syncSeat()
-	if not VoxDeorumNewspaperArchive.Publish(notices, seat) then
+	if not VoxDeorumNewspaperArchive.Publish(notices, readSeat()) then
 		return reject("The newspaper notices are invalid.")
 	end
-	if m_listOpen and m_request == nil and m_list ~= nil then
+	queueUi(function()
+		if not m_listOpen or m_request ~= nil or m_list == nil then return end
 		for _, notice in ipairs(notices) do
 			if notice.playerId == m_list.paperId then
 				requestList(m_list.paperId)
-				break
+				return
 			end
 		end
-	end
+	end)
 	return { success = true }
 end
 
@@ -1504,6 +1543,8 @@ if LuaEvents ~= nil then
 	end
 end
 if Events ~= nil then
+	-- Fires every UI frame even while this context is hidden, so queued deliveries always draw.
+	if Events.LocalMachineAppUpdate ~= nil then Events.LocalMachineAppUpdate.Add(drainUiQueue) end
 	if Events.SequenceGameInitComplete ~= nil then Events.SequenceGameInitComplete.Add(onGameInit) end
 	if Events.LoadScreenClose ~= nil then Events.LoadScreenClose.Add(onLoadClosed) end
 	if Events.GameplaySetActivePlayer ~= nil then Events.GameplaySetActivePlayer.Add(syncSeat) end

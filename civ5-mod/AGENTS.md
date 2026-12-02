@@ -59,7 +59,7 @@ Use the full relative path in the manifest. Keep Lua includes as module names, s
 
 ### Newspaper context
 
-The newspaper switches directly between the reader and issue list in one context. Keep the context visible while waiting for a reply so the timeout and observer seat checks can run. Register newspaper bridge functions only on `VoxDeorumNewspaperRegister`, and clear pending requests on `Events.SequenceGameInitComplete` and `Events.LoadScreenClose`.
+The newspaper switches directly between the reader and issue list in one context. Keep the context visible while waiting for a reply so the timeout and observer seat checks can run. Register newspaper bridge functions only on `VoxDeorumNewspaperRegister`, and clear pending requests on `Events.SequenceGameInitComplete` and `Events.LoadScreenClose`. Bridge callbacks run on the game-core thread: they must not touch controls or call `syncSeat`. Validate, reply, and queue UI work with `queueUi` so it runs on the next UI frame.
 
 The newspaper adds its menu item through EUI's Additional Information gather event. Both EUI `NotificationPanel.lua` copies route notice clicks to `LuaEvents.VoxDeorumNewspaperNotificationActivated`, passing the real owner, paper, and issue turn. Post a notice on the real active player's list for the effective seat's paper. Pure observers get no notices. Use the effective reading seat for list and open requests.
 
