@@ -77,6 +77,8 @@ A camp defender stays assigned. Ranged defenders fire from camp; melee defenders
 | **Paradrop** | Immediate pillage tries in-range paratroopers before ground units against enemy citadels and improved resources. No other pass plans a drop. | Outside tactical simulation |
 | **Support move** | After a combat plan succeeds, Great Generals, Great Admirals, and siege towers can move before attacks to supply their aura. | Separate [support-placement search](../simulation/overview.md#support-placement) |
 
+For ground units, `PlotPillageMoves` uses the same health thresholds for citadels and improved resources whether or not AI logging is enabled.
+
 ## Implementation trace
 
 Operation `DoTurn` and `Move` record progress and stage transitions; assignment helpers issue missions; `CvHomelandAI` claims eligible leftovers. For cross-system logs, see [operation diagnostics](../operations/lifecycle.md#diagnostics).
