@@ -107,6 +107,9 @@ describe('newspaper MCP transports', () => {
         const result = await client.callTool({ name: 'get-newspaper-evidence', arguments: args });
         expect(result.isError).not.toBe(true);
         expect(readToolValue(result)).toEqual(expected);
+        // Live newspaper saves carry whole checkpoints, so HTTP must accept bodies past Express's 100 KB default.
+        const large = await client.callTool({ name: 'get-newspaper-evidence', arguments: { ...args, Padding: 'x'.repeat(200_000) } });
+        expect(readToolValue(large)).toEqual(expected);
         const invalid = await client.callTool({ name: 'get-newspaper-evidence', arguments: { ...args, cutoffTurn: 4 } });
         expect(invalid.isError).toBe(true);
         const futureHistory = await client.callTool({ name: 'get-newspaper-evidence', arguments: { ...args, historyFromTurn: 11 } });

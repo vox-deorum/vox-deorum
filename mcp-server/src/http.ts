@@ -57,7 +57,8 @@ export async function startHttpServer(setupSignalHandlers = true): Promise<() =>
     allowedHeaders: config.transport.cors?.allowedHeaders || ['Content-Type', 'Authorization'],
     credentials: config.transport.cors?.credentials || true,
   }));
-  app.use(express.json());
+  // Newspaper checks send whole editorial checkpoints and issues, which pass Express's 100 KB default.
+  app.use(express.json({ limit: '50mb' }));
 
   // Health check endpoint
   app.get('/health', (_req, res) => {

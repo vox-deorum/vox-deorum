@@ -90,7 +90,7 @@ If no accepted plan reaches the cutoff, the search returns no assignments and le
 ```mermaid
 flowchart LR
     C[Check expected positions<br/>and target state] --> M[Issue mission]
-    M --> V{Result matches forecast?}
+    M --> V{Can the plan continue?}
     V -->|yes| N{Assignments remain?}
     N -->|yes| C
     N -->|no| F[Plan replay complete]
@@ -100,7 +100,9 @@ flowchart LR
 
 Initial-state, temporary-finish, wait, and double-move bookkeeping rows issue no mission; blocked aircraft rows also issue none. A restart marker returns to the wrapper.
 
-Replay ignores ordinary danger stopping because planning has already evaluated danger. Failed pre-mission checks also return to the wrapper, which tries up to four times and can drop unusable units when planning finds no complete position.
+Replay ignores ordinary danger stopping because planning has already evaluated danger. A plain surface ranged shot can unexpectedly kill its defender and still continue if no later row targets that tile. For example, another unit can finish on a different tile, but a planned follow-up attack on the same defender triggers a retry. A planned ranged kill that leaves the target alive also triggers a retry.
+
+Failed pre-mission checks return to the wrapper, which tries up to four times and can drop unusable units when planning finds no complete position.
 
 What a replay leaves behind:
 

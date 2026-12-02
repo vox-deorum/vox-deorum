@@ -516,11 +516,46 @@ local function closeArticle()
 	clearContainer(Controls.DetailContent, {})
 end
 
--- Decline city links until publication IDs have an explicit owner and game-city mapping.
-local function openCity()
-	-- GetCityByID is scoped to a player and also accepts sequential city indices.
-	-- Fixture city IDs cannot identify a unique native city.
-	unavailableTarget()
+-- Find a live city by its game-wide ID, or nil when it no longer exists.
+local function findCity(cityId)
+	-- Vox Populi city IDs are unique across players. GetCityByID is not used because
+	-- it reads IDs below 1000 as list positions and could return an unrelated city.
+	local id = tonumber(cityId)
+	if id == nil or Players == nil or GameDefines == nil then return nil end
+	local maxPlayers = tonumber(GameDefines.MAX_PLAYERS) or 0
+	for playerID = 0, maxPlayers - 1 do
+		local player = Players[playerID]
+		if player ~= nil and type(player.Cities) == "function" then
+			local ok, found = pcall(function()
+				for city in player:Cities() do
+					if city:GetID() == id then return city end
+				end
+				return nil
+			end)
+			if ok and found ~= nil then return found end
+		end
+	end
+	return nil
+end
+
+-- Open the city screen for the real active player's own city, otherwise move the camera to the city.
+local function openCity(cityId)
+	local city = findCity(cityId)
+	if city == nil or UI == nil then unavailableTarget(); return end
+	local plotOK, plot = pcall(city.Plot, city)
+	if not plotOK or plot == nil then unavailableTarget(); return end
+	local ownerOK, owner = pcall(city.GetOwner, city)
+	local activeOK, active = pcall(Game.GetActivePlayer)
+	local own = ownerOK and activeOK and owner == active
+	if own and type(UI.DoSelectCityAtPlot) == "function" then
+		hideForGameScreen()
+		pcall(UI.DoSelectCityAtPlot, plot)
+	elseif type(UI.LookAt) == "function" then
+		hideForGameScreen()
+		pcall(UI.LookAt, plot, 0)
+	else
+		unavailableTarget()
+	end
 end
 
 -- Focus a civilization link on its capital.

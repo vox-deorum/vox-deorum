@@ -6,7 +6,8 @@ Move the existing Vox Deorum fork to the current 5.5 upstream code, keep the for
 
 | Item | Commit or version |
 | --- | --- |
-| Vox Deorum source, `civ5-dll` gitlink and local `origin/vox-deorum-5.2` tracking ref | `6c30126288bcf8f98e15c0c64d5b4e1ef4c43927` |
+| Vox Deorum source, `civ5-dll` gitlink | `82f81e9422ab63954902d5e7e99010e1a65a8989` |
+| DLL checkout before the combat rule backports | `6c7b197d9598300f05e1460943611aa1daff3d11` |
 | Currently pinned installer DLL, `scripts/dll-release-info-5.2.txt` | `7e1bf1f79277e91d7feac887f127e2abbbecdf6c` (VP 5.2.7) |
 | Upstream [5.5 release tag](https://github.com/LoneGazebo/Community-Patch-DLL/releases/tag/Release-5.5) | `b0bce8c2f23c865cf5b0779986654366c88cef62` |
 | Upstream [master HEAD on Dec 2, 2026](https://github.com/LoneGazebo/Community-Patch-DLL/commit/8cbddf877f5c9d289cf8d1559005a06d7c197732) | `8cbddf877f5c9d289cf8d1559005a06d7c197732`, 22 commits after the tag; the Vox Populi `.civ5proj` and `.modinfo` both have a `<Teaser>` starting with `(5.5.0)` |
@@ -18,7 +19,7 @@ Use a `vox-deorum-5.5` branch cut from the current 5.2 source and merge the pinn
 
 ## Remaining merge conflicts
 
-With the first two groups backported on top of the fork commit above, the merge leaves **61 conflict blocks across 22 files**. The committed fork alone leaves 70 blocks across 27 files, down from 111 across 35 files at the original fork commit `e6fbba3f4`. All remaining conflicts are overlapping text edits. The table goes from the smallest fixes to the changes that need to be resolved and tested together.
+With the combat rule backports applied, the merge leaves **59 conflict blocks across 22 files**. The 5.2 aura list rebuild and the 5.5 cache replacement conflict in a single block in `CvPlayer.cpp`. The pinned fork leaves 61 blocks, down from 111 across 35 files at the original fork commit `e6fbba3f4`. The table goes from the smallest fixes to changes that need to be resolved and tested together.
 
 | Area | Blocks | Conflicting files and how to resolve them |
 | --- | ---: | --- |
@@ -26,8 +27,8 @@ With the first two groups backported on top of the fork commit above, the merge 
 | Game rules and RL capture | 7 | Move the `CvCity.cpp` healing capture to the unit healing path and keep the `CvTeam.cpp` war hook after the state write. Carry VD's capture hooks onto VP's warmonger calculations in `CvDiplomacyAI.cpp` and attack requests in `CvMinorCivAI.cpp`; check election failure with and without a spy. In `CvProjectProductionAI.cpp`, reconcile VP's new scoring with VD's removal of the old minimum flavor gate and score conversion. |
 | Build workflow and crash handling | 7 | In `.github/workflows/build_vp.yml`, combine VP's VC9 setup and parallel jobs with VD's branch and installer artifact rules. In `CvGameCoreDLLPCH.h`, `CvGameCoreUtils.cpp` and `CvGlobals.cpp`, reconcile fatal check handling and keep crash logs and dumps without blocking unattended runs with a popup. |
 | Trade rules and finalization | 4 | In EUI's `TradeLogic.lua`, preserve VP's teammate restriction in VD's trade wrapper. In `Lua/CvLuaPlayer.cpp`, use VP's deal lookup and forward VD's optional human-to-human flag. In `CvDealClasses.cpp`, finalize the accepted deal once, with the flag, before refreshing notifications; keep RL capture around the revised brokered attack request. |
-| Game loop and replaced data | 3 | Fit the bridge message pump around VP's game-thread and deferred layout setup in `CvGame.cpp`. Adapt RL interceptor capture to the new cache in `CvPlayer.cpp` and replace the city connection reader that depends on the removed list in `CvPlayer.h`. |
-| Tactical search and combat | 37 | Resolve `CvTacticalAI.cpp` (22), `CvTacticalAI.h` (3), `CvPlot.cpp` (5) and `CvUnit.cpp` (7) together with the RL simulator. Carry VP's interception, flanking and damage rules into VD's planned board positions and preserve carrier launch positions, attack order and support timing. For example, a support move must still execute before the attack it was assigned to help. |
+| Game loop and replaced data | 3 | Fit the bridge message pump around VP's game-thread and deferred layout setup in `CvGame.cpp`. Use VP's new area effect cache in `CvPlayer.cpp` and adapt RL interceptor capture to its rebuild, insert and removal paths. Replace the city connection reader that depends on the removed list in `CvPlayer.h`. |
+| Tactical search and combat | 35 | Resolve `CvTacticalAI.cpp` (21), `CvTacticalAI.h` (2), `CvPlot.cpp` (5) and `CvUnit.cpp` (7) together with the RL simulator. Carry VP's interception, flanking and damage rules into VD's planned board positions and preserve carrier launch positions, attack order and support timing. |
 
 C++ and project paths are relative to `civ5-dll/CvGameCoreDLL_Expansion2/`. The EUI files are in `civ5-dll/(3a) VP - EUI Compatibility Files/LUA/`. Also review files both sides touched that merge cleanly, such as `CvDealAI.cpp`, `CvPlot.h`, `CvUnitCombat.cpp` and `VoxPopuli.vcxproj.filters`.
 
@@ -44,6 +45,15 @@ The companion RL simulator extracts the same tactical rules from the DLL checkou
 The next pass separated fork additions from nearby upstream edits without changing 5.2 behavior. For example, the worker planner's canal reset and upstream's worker-plan resets now merge independently. The same cleanup separates RL capture hooks, Lua bridge code and installer filters from upstream edits. Both passes are included in the fork commit in the target table.
 
 The first two groups now merge cleanly. The log matches VP's whitespace, and the diplomacy flavor override still runs before the default calculation. The operation code keeps VD's movement phases and checks for missing plots before merchant, diplomat and concert missions. Debug Win32 uses VP's parallel compiler settings. Native conversion callers pass the gift flag explicitly, and the RL extractor uses those call signatures. Remove the two-argument compatibility overload once the merged Lua caller passes the flag. Remove the upstream whitespace-only line in `CvGrandStrategyAI.cpp` after merging.
+
+The next pass uses VP's read lookup for tactical plots and derives the slot from the result before requesting a writable copy. The pool uses the same limit check as VP, while keeping the full allocation for hard resets and retaining air damage records until search stops using them. Support scoring takes VP's narrower variable scopes without changing how moves are scheduled. The RL simulator extracts these changes from the DLL without a manifest change.
+
+### Tactical decisions for the 5.5 merge
+
+- Keep the behavior in Vox Deorum's submitted upstream PRs. Use the versions already in 5.5 where they satisfy the same behavior. For [support checkpoints (#13366)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13366), preserve both detection past bookkeeping rows and the fork's use of the board before the supported attack. An admiral still cannot sail through a tile that attack has yet to clear.
+- Preserve the restored [surprise ranged kill rule (#13473)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13473). Live execution and the simulator's native executor can continue after a plain surface ranged attack unexpectedly kills. They replan when a later row targets that tile or when the plan called for a kill and the defender survives. The simulator still checks provider plans strictly.
+- Keep the backported [ranged terrain bonuses (#13668)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13668) in combat, forecasts and the combat preview. Ordinary open and rough attack bonuses stack with their ranged counterparts on the target tile.
+- Carry the backported enemy aura behavior onto VP's new cache. Live and planned combat use the smallest active nonzero enemy modifier, even if every applicable modifier is positive. For example, `-15` beats `+10`, and `+10` applies on its own once the negative provider is removed.
 
 ## Implementation order
 

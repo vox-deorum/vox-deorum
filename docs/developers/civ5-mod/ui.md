@@ -26,7 +26,16 @@ The DLL calls the newspaper's bridge functions from game-core pumps, which run o
 
 `VoxDeorumNewspaperArchive.lua` keeps unread marks in memory and clears a mark when the issue opens. A notice for the effective seat's own paper goes to the real active player, including the observer slot in human-strategist mode. A pure observer gets no notices. Clicking a notice dismisses it and opens its issue if it still matches the reading seat. For example, after switching the observer pin to another civilization, clicking an old notice opens the issue list for the new reading seat. If no reading seat is available, the click only dismisses the notice. Unclicked notices expire at turn end; the issues stay in the archive.
 
-An earlier report link requests its issue and opens the target section at the article. The destination section uses native text to place the scroll position at the headline. If the request fails or times out, the reader shows the embedded summary. Other sections can still use the [rendered images](../vox-agents/newspaper/renderer.md#show-an-issue-in-the-game), and votes remain local to the reader.
+Links in an issue lead to these places:
+
+| Link | What the reader does |
+| --- | --- |
+| Earlier report | Requests its issue and opens the target section at the article. The destination section uses native text to place the scroll position at the headline. If the request fails or times out, the reader shows the embedded summary. |
+| City | Finds the city by its ID, which Vox Populi keeps unique across all players. It opens the city screen when the real active player owns the city, and otherwise moves the camera to it. A city that was razed or captured since the issue no longer has that ID, so the link reports the target as unavailable. |
+| Civilization | Moves the camera to the civilization's capital. |
+| Overview screens | Open the native trade, culture, diplomacy or military overview, or the reading seat's capital for the city and map screens. |
+
+Other sections can still use the [rendered images](../vox-agents/newspaper/renderer.md#show-an-issue-in-the-game), and votes remain local to the reader.
 
 ## Seat resolution in human-strategist mode
 
