@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type {
   NewspaperCongressObservation, NewspaperEvent, NewspaperEvidence, NewspaperSnapshot, NewspaperTacticalZone,
-} from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { reference } from '../../../../../src/newspaper/editorial/facts/model.js';
 import {

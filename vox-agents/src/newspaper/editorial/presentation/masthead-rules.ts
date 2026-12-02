@@ -1,5 +1,5 @@
 /** Choose an authored masthead alternative for the selected visual design. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { CompiledEditorialExpressions, EditorialTerms } from '../config/expressions.js';
 import type { EditorialDesign, EditorialMastheadRule } from '../config/schema.js';
 import { stableDraw } from '../shared/determinism.js';

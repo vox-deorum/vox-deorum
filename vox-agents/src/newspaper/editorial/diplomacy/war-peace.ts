@@ -2,7 +2,7 @@
 import type {
   NewspaperEvidence,
   NewspaperSourceReference,
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import {
   isAtWar,
   isVassalOf,

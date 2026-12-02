@@ -1,5 +1,5 @@
 /** Switch between mockups and recorded editions in the same newspaper reader. */
-import type { NewspaperArchiveIndex, NewspaperArchiveScope } from '../../../../mcp-server/dist/newspaper/protocol.js';
+import type { NewspaperArchiveIndex, NewspaperArchiveScope } from '../../../../mcp-server/dist/newspaper/contracts/protocol.js';
 import type { ArchiveIssue } from '../../../src/newspaper/contracts/archive.js';
 import { newspaperScreenLabels, type IssueDocument, type LinkTarget } from '../../../src/newspaper/contracts/issue.js';
 import type { ReaderAction, ReaderState, VoteValue } from '../../../src/newspaper/contracts/reader.js';

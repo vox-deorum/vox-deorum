@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { DiplomacyIncidentFact, DiplomacyPairObservation } from '../../../../../src/newspaper/contracts/diplomacy.js';
 import { addDiplomacyFacts, buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { reference } from '../../../../../src/newspaper/editorial/facts/model.js';

@@ -1,5 +1,5 @@
 import { eventReportTurn, isAnonymousSubject, type NewspaperEvent, type NewspaperSnapshot,
-  type NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+  type NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { isRecord } from '../../../utils/guards.js';
 import { diplomacyPairKey } from '../diplomacy/diplomacy-facts.js';
 import { uniqueSources } from '../shared/sources.js';

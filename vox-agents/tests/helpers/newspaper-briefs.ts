@@ -1,4 +1,4 @@
-import type { NewspaperEvidence, NewspaperEvent } from '../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvidence, NewspaperEvent } from '../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { editorialConfigSchema, type EditorialConfig } from '../../src/newspaper/editorial/config/schema.js';
 
 export const editionBriefRule = {

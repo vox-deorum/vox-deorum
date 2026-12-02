@@ -5,7 +5,7 @@ import type {
   NewspaperEvent,
   NewspaperEvidence,
   NewspaperSourceReference,
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { uniqueSources } from '../shared/sources.js';
 import { recordedId } from './event-city.js';
 import { fact, rowSources, type FactBuildContext, type FactField, type FactObject } from './model.js';

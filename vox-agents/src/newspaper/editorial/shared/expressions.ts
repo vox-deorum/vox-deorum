@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { parse } from 'acorn';
 import { Intrinsics, QuickJS, type JSValueHandle, type QuickJSOptions } from 'quickjs-wasi';
 import { errorMessage } from '../../../utils/errors.js';
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { ChoiceExpressionError } from '../../contracts/publication.js';
 import { factGuestSource } from '../facts/guest.js';
 import { factModelWrap, type NewspaperFactModel } from '../facts/index.js';

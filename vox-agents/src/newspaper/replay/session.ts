@@ -1,6 +1,6 @@
-import { queryNewspaperEvidence } from '../../../../mcp-server/dist/newspaper/queries.js';
-import type { NewspaperEvidence, NewspaperEvidenceRequest } from '../../../../mcp-server/dist/newspaper/evidence.js';
-import { newspaperArchiveQuerySchema, newspaperArchiveScopeSchema } from '../../../../mcp-server/dist/newspaper/protocol.js';
+import { queryNewspaperEvidence } from '../../../../mcp-server/dist/newspaper/evidence/queries.js';
+import type { NewspaperEvidence, NewspaperEvidenceRequest } from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import { newspaperArchiveQuerySchema, newspaperArchiveScopeSchema } from '../../../../mcp-server/dist/newspaper/contracts/protocol.js';
 import { randomUUID } from 'node:crypto';
 import { getGameMetadataValue } from '../../knowledge/database.js';
 import { resolveGameSpeedMultiplier } from '../../knowledge/game-speed.js';

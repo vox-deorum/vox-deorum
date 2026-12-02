@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import path from 'node:path';
-import { queryNewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/queries.js';
+import { queryNewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/evidence/queries.js';
 import { deferred } from '../../../helpers/deferred.js';
 import { startNewspaperHost } from '../../../../src/newspaper/export/http.js';
 import { mountReplayRoutes } from '../../../../src/newspaper/replay/http.js';

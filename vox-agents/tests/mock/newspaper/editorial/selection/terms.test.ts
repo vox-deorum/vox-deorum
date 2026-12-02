@@ -1,6 +1,6 @@
 /** Check printable term evaluation, placeholder merging and per-variant evidence. */
 import { describe, expect, it } from 'vitest';
-import type { NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { evaluateEditorialTerms, runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
 import { scaleEditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';

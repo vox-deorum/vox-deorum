@@ -58,7 +58,7 @@ Use the parser and relationship checks in `mcp-server/src/diplomacy/relationship
 
 | Source | Responsibility |
 | --- | --- |
-| `mcp-server/src/newspaper/projection.ts` | Visibility, identity matching and permitted relationship fields |
+| `mcp-server/src/newspaper/evidence/projection.ts` | Visibility, identity matching and permitted relationship fields |
 | `editorial/diplomacy/diplomacy-facts.ts` | Dated relationship lookup, pair identity and game speed |
 | `editorial/diplomacy/diplomacy-incidents.ts` | Root calls, obligations and settlement context |
 | `editorial/diplomacy/pair-history.ts` | Dated pair states, score history and continuity |

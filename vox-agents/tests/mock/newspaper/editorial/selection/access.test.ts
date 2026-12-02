@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NewspaperAccess, NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperAccess, NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { editorialCoarseWordsSchema, scaleEditorialConstants, type EditorialCoarseWords } from '../../../../../src/newspaper/editorial/config/constants.js';
 import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import { anonymousName } from '../../../../../src/newspaper/editorial/facts/access.js';

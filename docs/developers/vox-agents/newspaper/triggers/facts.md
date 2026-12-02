@@ -301,7 +301,7 @@ The presence facts `ourSpyPresent`, `ourDiplomatThere` and `theirDiplomatHere` d
 | Our diplomat at a foreign major's capital | The player's source is `diplomat`. The level is `exact` from 200 points and `coarse` below, unless a better source applies. | `min(10, round(points / 80))`: 0 on arrival, 3 at 200 points and the cap of 10 from 760 |
 | Our diplomat at either signer's capital | The terms of a foreign deal are `exact` from 800 points and `coarse` below. | The same diplomat formula, read as `event.access.terms.score` |
 
-- The stock rule `diplomat-network-treaty-standing` reports that our network in a court reads its treaties exactly, `player.access.terms.level === 'exact'`. The point threshold lives only in MCP (`newspaperAccessThresholds` in `mcp-server/src/newspaper/access.ts`). The story prints at most once per court and competes for space like any other rule.
+- The stock rule `diplomat-network-treaty-standing` reports that our network in a court reads its treaties exactly, `player.access.terms.level === 'exact'`. The point threshold lives only in MCP (`newspaperAccessThresholds` in `mcp-server/src/newspaper/visibility/access.ts`). The story prints at most once per court and competes for space like any other rule.
 - Current facts use the cutoff roster, so expressions such as `event.player.ourDiplomatThere` read presence at the cutoff.
 - An event's grade reads the diplomat roster from before the event, using the latest roster from an earlier turn.
 - Spending points can reduce the recorded balance while the game still grants its bonus.
@@ -574,12 +574,12 @@ A player unknown on the requested turn has no readable relationship fact for tha
 
 ## Evidence the facts rely on
 
-- MCP's `newspaper/queries.ts` returns cutoff snapshots, optional comparison snapshots, tactical observations, diplomacy and events after `previousCheckTurn` through the cutoff.
+- MCP's `newspaper/evidence/queries.ts` returns cutoff snapshots, optional comparison snapshots, tactical observations, diplomacy and events after `previousCheckTurn` through the cutoff.
 - With `historyFromTurn`, it also returns a readable baseline at the earlier of that turn and `previousCheckTurn`, then final observations per subject and turn, gaps and permitted events. Use `-1` to include turn 0.
 - A recorded capture or raze can end a city observation even when a party's identity is hidden.
 - Missing coordinates or tied timestamps can leave stale snapshots and raise lifecycle limitations.
 
-`newspaperEventConfigs` in `mcp-server/src/newspaper/projection.ts` lists eligible event types and fields.
+`newspaperEventConfigs` in `mcp-server/src/newspaper/evidence/projection.ts` lists eligible event types and fields.
 
 - An event is admitted when the receiver has met a named player, or every member of a named team. Recorded visibility is needed only when the event names no civilization.
 - A civilization the receiver has not met is replaced by an anonymous marker, and its city IDs and labels are dropped.

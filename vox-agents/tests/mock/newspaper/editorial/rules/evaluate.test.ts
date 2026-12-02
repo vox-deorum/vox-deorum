@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { triggerRepeatStateSchema, triggerRuleAuditSchema } from '../../../../../src/newspaper/contracts/triggers.js';
 import type { EditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';
 import { prepareTriggerExpressions } from '../../../../../src/newspaper/editorial/config/expressions.js';

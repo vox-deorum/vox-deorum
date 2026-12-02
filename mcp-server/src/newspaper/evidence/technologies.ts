@@ -1,6 +1,6 @@
 import { sql, type Kysely } from 'kysely';
-import type { KnowledgeDatabase } from '../knowledge/schema/base.js';
-import type { NewspaperTechnology } from './evidence.js';
+import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
+import type { NewspaperTechnology } from '../contracts/evidence.js';
 
 /** Keep a recorded technology name, rejecting unresolved IDs and the game's empty sentinel. */
 export function namedTechnology(value: unknown): string | undefined {

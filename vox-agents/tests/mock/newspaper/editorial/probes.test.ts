@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type {
   NewspaperEvent, NewspaperEvidence, NewspaperSnapshot, NewspaperTacticalZone,
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState, type PublicationState } from '../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../src/newspaper/editorial/check.js';
 import { scaleEditorialConstants } from '../../../../src/newspaper/editorial/config/constants.js';

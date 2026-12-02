@@ -1,6 +1,6 @@
 /** Exercise permitted diplomacy incidents, pair continuity, and directional score history. */
 import { describe, expect, it } from 'vitest';
-import type { NewspaperEvent, NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvent, NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { diplomacyMemorySchema, type DiplomacyMemory } from '../../../../../src/newspaper/contracts/diplomacy.js';
 import { inferWarAndPeace } from '../../../../../src/newspaper/editorial/diplomacy/war-peace.js';
 import { context, relationship, snapshot, event, evidence, scores } from '../../../../helpers/newspaper-diplomacy.js';

@@ -4,9 +4,9 @@ import {
 import {
   eventReportTurn, type NewspaperDiplomacyGap, type NewspaperDiplomacySnapshot, type NewspaperEvent,
   type NewspaperEvidence, type NewspaperSnapshot, type NewspaperTacticalZone
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { matchesSubjects } from '../../../../../mcp-server/dist/knowledge/helpers/event-subjects.js';
-import { newspaperAccessThresholds } from '../../../../../mcp-server/dist/newspaper/access.js';
+import { newspaperAccessThresholds } from '../../../../../mcp-server/dist/newspaper/visibility/access.js';
 import { isRecord } from '../../../utils/guards.js';
 import { buildCulturalInfluenceChanges } from './cultural-influence.js';
 import { eventConfig } from './event-city.js';

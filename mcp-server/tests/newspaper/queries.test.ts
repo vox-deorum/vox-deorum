@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { sql, type Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
-import { queryNewspaperEvidence } from '../../src/newspaper/queries.js';
-import { newspaperEvidenceRequestSchema, newspaperEvidenceSchema } from '../../src/newspaper/evidence.js';
+import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
+import { newspaperEvidenceRequestSchema, newspaperEvidenceSchema } from '../../src/newspaper/contracts/evidence.js';
 import { readEvents, readSnapshotRange, readSnapshotsAtCutoff } from '../../src/knowledge/history.js';
 import { createEvidenceDatabase, seedEvidence, summary, event, city } from './fixtures.js';
 

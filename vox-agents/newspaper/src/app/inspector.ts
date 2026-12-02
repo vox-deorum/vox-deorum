@@ -1,6 +1,6 @@
 /** Render replay diagnostics only when someone opens the corresponding disclosure. */
-import type { NewspaperEvidence } from '../../../../mcp-server/dist/newspaper/evidence.js';
-import type { NewspaperArchiveScope } from '../../../../mcp-server/dist/newspaper/protocol.js';
+import type { NewspaperEvidence } from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import type { NewspaperArchiveScope } from '../../../../mcp-server/dist/newspaper/contracts/protocol.js';
 import type { ArchiveIssue } from '../../../src/newspaper/contracts/archive.js';
 import type { CandidateCoverage, CheckCoverage } from '../../../src/newspaper/contracts/coverage.js';
 import type { PublishedItemRecord } from '../../../src/newspaper/contracts/publication.js';

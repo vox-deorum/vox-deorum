@@ -1,5 +1,5 @@
 /** Turn permitted diplomacy observations into the public pair and incident fields. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { DiplomacyPairObservation } from '../../contracts/diplomacy.js';
 import { diplomacyPairKey } from '../diplomacy/diplomacy-facts.js';
 import type { DiplomacyCheck } from '../diplomacy/war-peace.js';

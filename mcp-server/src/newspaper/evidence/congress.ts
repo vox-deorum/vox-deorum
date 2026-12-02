@@ -1,11 +1,11 @@
 import { sql, type Kysely, type Selectable } from 'kysely';
-import { resolutionResultEventType } from '../knowledge/history.js';
-import type { KnowledgeDatabase } from '../knowledge/schema/base.js';
-import type { GameEvent } from '../knowledge/schema/timed.js';
+import { resolutionResultEventType } from '../../knowledge/history.js';
+import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
+import type { GameEvent } from '../../knowledge/schema/timed.js';
 import type {
   NewspaperCongressEvidence, NewspaperCongressObservation, NewspaperCongressProposal, NewspaperCongressResolution,
   NewspaperEvent
-} from './evidence.js';
+} from '../contracts/evidence.js';
 
 /** Recorded row fields needed to project one public Congress observation. */
 interface CongressRow {

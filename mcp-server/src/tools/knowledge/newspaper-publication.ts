@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MaxMajorCivs } from '../../knowledge/schema/base.js';
-import { readNewspaperPapers } from '../../newspaper/papers.js';
+import { readNewspaperPapers } from '../../newspaper/visibility/papers.js';
 import { bridgeManager, knowledgeManager } from '../../server.js';
 import { assertExpectedGame } from '../../utils/expected-game.js';
 import { ToolBase } from '../base.js';

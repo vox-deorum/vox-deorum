@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projectReceiverQuestDeadlines, projectReceiverQuests } from '../../src/newspaper/quest-deadlines.js';
+import { projectReceiverQuestDeadlines, projectReceiverQuests } from '../../src/newspaper/evidence/quest-deadlines.js';
 
 /** Wrap the receiver's listing with one other seat so attribution can be verified. */
 function seats(receiver: string[], other: string[] = ['* Build a Wonder']): Record<string, string[]> {

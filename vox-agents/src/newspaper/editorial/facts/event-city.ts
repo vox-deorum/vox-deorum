@@ -1,5 +1,5 @@
-import type { NewspaperEvent, NewspaperSnapshot } from '../../../../../mcp-server/dist/newspaper/evidence.js';
-import { newspaperEventConfigs } from '../../../../../mcp-server/dist/newspaper/projection.js';
+import type { NewspaperEvent, NewspaperSnapshot } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import { newspaperEventConfigs } from '../../../../../mcp-server/dist/newspaper/evidence/projection.js';
 import { isRecord } from '../../../utils/guards.js';
 import { plot as factPlot } from './distance.js';
 import type { FactBuildContext, Plot } from './model.js';

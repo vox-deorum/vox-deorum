@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/evidence.js';
-import type { ReceiverQuestTerm } from '../../../../../../mcp-server/dist/newspaper/quest-deadlines.js';
+import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import type { ReceiverQuestTerm } from '../../../../../../mcp-server/dist/newspaper/evidence/quest-deadlines.js';
 import { scaleEditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';
 import { getEditorialExpressions, loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';

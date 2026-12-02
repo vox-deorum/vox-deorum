@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projectNewspaperEvent, type NewspaperProjectionContext } from '../../src/newspaper/projection.js';
+import { projectNewspaperEvent, type NewspaperProjectionContext } from '../../src/newspaper/evidence/projection.js';
 
 /** Supply dated contact and one readable city row for a foreign investment. */
 function context(): NewspaperProjectionContext {

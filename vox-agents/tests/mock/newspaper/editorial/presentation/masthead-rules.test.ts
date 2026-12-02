@@ -1,6 +1,6 @@
 /** Check masthead rule competition, design filtering, copy substitution and page labels. */
 import { describe, expect, it } from 'vitest';
-import type { NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import {
   prepareEditorialExpressions,

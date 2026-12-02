@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type {
   NewspaperDiplomacySnapshot, NewspaperEvent, NewspaperEvidence, NewspaperSnapshot
-} from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { distanceContext } from '../../../../../src/newspaper/editorial/facts/distance.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { reference, type FactBuildContext, type FactObject, type FactWindow } from '../../../../../src/newspaper/editorial/facts/model.js';

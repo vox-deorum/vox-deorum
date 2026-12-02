@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { CheckCoverage, TemplateFunnel } from '../../../../src/newspaper/contracts/coverage.js';
 import { createInitialPublicationState } from '../../../../src/newspaper/contracts/publication.js';
 import { scaleEditorialConstants } from '../../../../src/newspaper/editorial/config/constants.js';

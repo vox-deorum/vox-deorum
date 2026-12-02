@@ -1,4 +1,4 @@
-import { stripTags } from '../database/helpers/localized.js';
+import { stripTags } from '../../database/helpers/localized.js';
 
 export interface ReceiverQuestTerm {
   deadline: number;

@@ -2,7 +2,7 @@
 
 The Vox Deorum newspaper reports for one player, the **receiver**. It admits any news about civilizations the receiver has met, hides the identity of those it has not met, and attaches an **access grade** that says how well the receiver knows each subject. The grade changes a story's score and how exactly it is told.
 
-MCP decides admission and grades in `mcp-server/src/newspaper/`: the contract in `evidence.ts`, the policy in `projection.ts` and the grade in `access.ts`. It reads the [access recorded per player](../../../../mcp-server/docs/knowledge.md#player-visibility), where `0` is none, `1` is basic and `2` is detailed. Vox Agents turns the result into [facts](triggers/facts.md#visibility-and-subject-access).
+MCP decides admission and grades in `mcp-server/src/newspaper/`: the contract in `contracts/evidence.ts`, the policy in `evidence/projection.ts` and the grade in `visibility/access.ts`. It reads the [access recorded per player](../../../../mcp-server/docs/knowledge.md#player-visibility), where `0` is none, `1` is basic and `2` is detailed. Vox Agents turns the result into [facts](triggers/facts.md#visibility-and-subject-access).
 
 ```mermaid
 flowchart TD

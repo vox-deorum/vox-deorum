@@ -1,5 +1,5 @@
 /** Resolve publication names for both the editor and the browser mockups. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { EditorialTerms } from '../config/expressions.js';
 import type { EditorialDesign } from '../config/schema.js';
 import { placeholderPattern, substitute, termPlaceholders } from '../selection/templates.js';

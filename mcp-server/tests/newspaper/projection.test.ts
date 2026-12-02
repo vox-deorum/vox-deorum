@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { projectNewspaperPlayer, projectNewspaperCity, projectNewspaperEvent, type NewspaperProjectionContext } from '../../src/newspaper/projection.js';
-import { isAnonymousSubject } from '../../src/newspaper/evidence.js';
+import { projectNewspaperPlayer, projectNewspaperCity, projectNewspaperEvent, type NewspaperProjectionContext } from '../../src/newspaper/evidence/projection.js';
+import { isAnonymousSubject } from '../../src/newspaper/contracts/evidence.js';
 import { projectCityReportFields, projectPlayerReportFields } from '../../src/knowledge/helpers/report-projection.js';
 import { redactEventResources } from '../../src/knowledge/helpers/event-redaction.js';
 import { matchesEventSubject } from '../../src/knowledge/helpers/event-subjects.js';

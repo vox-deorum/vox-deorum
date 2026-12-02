@@ -1,10 +1,10 @@
 import type { Selectable } from 'kysely';
-import type { PlayerSummary } from '../knowledge/schema/timed.js';
-import type { NewspaperSourceReference } from './evidence.js';
-import type { NewspaperCityProjectionContext } from './projection.js';
+import type { PlayerSummary } from '../../knowledge/schema/timed.js';
+import type { NewspaperSourceReference } from '../contracts/evidence.js';
+import type { NewspaperCityProjectionContext } from '../evidence/projection.js';
 import {
   citiesAtTurn, cityOwner, cityStillAtPlot, knowsPlayer, sameRecordedCity, source, visibility, type NewspaperCityObservation
-} from './recorded-city.js';
+} from '../evidence/recorded-city.js';
 
 export type RecordedRoster = Pick<Selectable<PlayerSummary>, 'ID' | 'Key' | 'Turn' | 'CreatedAt' | 'Spies'>;
 

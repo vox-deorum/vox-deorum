@@ -1,10 +1,10 @@
 import type { Kysely } from 'kysely';
-import { readSnapshotsAtCutoff } from '../knowledge/history.js';
-import { MaxMajorCivs, type KnowledgeDatabase } from '../knowledge/schema/base.js';
+import { readSnapshotsAtCutoff } from '../../knowledge/history.js';
+import { MaxMajorCivs, type KnowledgeDatabase } from '../../knowledge/schema/base.js';
 import { canReadForeignPaper } from './access.js';
-import type { NewspaperCityProjectionContext } from './projection.js';
-import { readCityJoinHistory, readNewspaperCityLifecycle } from './queries.js';
-import { visibility } from './recorded-city.js';
+import type { NewspaperCityProjectionContext } from '../evidence/projection.js';
+import { readCityJoinHistory, readNewspaperCityLifecycle } from '../evidence/queries.js';
+import { visibility } from '../evidence/recorded-city.js';
 
 /** Offer a paper only to its owner, a pure observer, or a reader with current access. */
 export async function readNewspaperPapers(

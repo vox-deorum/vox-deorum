@@ -1,5 +1,5 @@
 /** Advance dated, direction-aware pair history from permitted calls and summaries. */
-import type { NewspaperDiplomacySnapshot, NewspaperEvidence, NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperDiplomacySnapshot, NewspaperEvidence, NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { DiplomacyMemory, DiplomacyPair, DiplomacyPairObservation } from '../../contracts/diplomacy.js';
 import { uniqueSources } from '../shared/sources.js';
 import { createDiplomacyPair, diplomacyPairKey, type DiplomacyFacts } from './diplomacy-facts.js';

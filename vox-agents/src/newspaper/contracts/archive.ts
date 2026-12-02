@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { newspaperArchiveIndexSchema, newspaperArchiveScopeSchema } from '../../../../mcp-server/dist/newspaper/protocol.js';
+import { newspaperArchiveIndexSchema, newspaperArchiveScopeSchema } from '../../../../mcp-server/dist/newspaper/contracts/protocol.js';
 import { issueDocumentSchema } from './issue.js';
 import { publishedItemRecordSchema } from './publication.js';
 

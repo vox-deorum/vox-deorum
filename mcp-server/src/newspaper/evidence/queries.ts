@@ -1,13 +1,13 @@
 import { sql, type Kysely, type Selectable } from 'kysely';
-import type { KnowledgeDatabase } from '../knowledge/schema/base.js';
-import type { CityInformation, GameEvent, PlayerSummary, TacticalZones } from '../knowledge/schema/timed.js';
-import { readSnapshotRange, readSnapshotsAtCutoff } from '../knowledge/history.js';
-import type { RecordedRoster } from './espionage.js';
+import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
+import type { CityInformation, GameEvent, PlayerSummary, TacticalZones } from '../../knowledge/schema/timed.js';
+import { readSnapshotRange, readSnapshotsAtCutoff } from '../../knowledge/history.js';
+import type { RecordedRoster } from '../visibility/espionage.js';
 import {
   eventReportTurn, newspaperEvidenceRequestSchema,
   type NewspaperEvent, type NewspaperEvidence, type NewspaperEvidenceRequest, type NewspaperHistory, type NewspaperSnapshot,
   type NewspaperTacticalPostureChange, type NewspaperTacticalZone
-} from './evidence.js';
+} from '../contracts/evidence.js';
 import {
   newspaperEventConfigs, projectNewspaperCity, projectNewspaperDiplomacy,
   projectNewspaperEvent, projectNewspaperPlayer, projectTacticalZones,

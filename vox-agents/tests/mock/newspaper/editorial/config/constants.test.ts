@@ -2,7 +2,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { resolveEditorialSpan, scaleEditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';
 import { prepareTriggerExpressions } from '../../../../../src/newspaper/editorial/config/expressions.js';
 import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';

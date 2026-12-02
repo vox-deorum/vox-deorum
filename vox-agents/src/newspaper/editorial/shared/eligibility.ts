@@ -1,5 +1,5 @@
 /** Evaluate prepared editorial choices in their own visible fact bindings. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { ExpressionBatch, ExpressionBindings, ExpressionCheckBudget, ExpressionResult, ExpressionRunner } from './expressions.js';
 import { uniqueSources } from './sources.js';
 

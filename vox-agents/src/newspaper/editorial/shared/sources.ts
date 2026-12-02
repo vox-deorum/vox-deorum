@@ -1,5 +1,5 @@
 /** Shared stable deduplication for traceable editorial evidence sources. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 
 /**
  * Remove repeated source references while keeping distinct tables and recorded row IDs.

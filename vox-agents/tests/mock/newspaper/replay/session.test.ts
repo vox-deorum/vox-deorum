@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Database from 'better-sqlite3';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { queryNewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/queries.js';
+import { queryNewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/evidence/queries.js';
 import { openReadonlyGameDb } from '../../../../src/knowledge/database.js';
 import { openReplayDatabase } from '../../../../src/newspaper/replay/database.js';
 import { ReplaySession, ReplaySessionError } from '../../../../src/newspaper/replay/session.js';

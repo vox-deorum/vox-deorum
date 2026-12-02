@@ -3,14 +3,16 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { NewspaperStore, NewspaperStoreConflictError } from '../../src/newspaper/store.js';
+import { LiveNewspaperStore } from '../../src/newspaper/archive/live-store.js';
+import { ReplayNewspaperStore } from '../../src/newspaper/archive/replay-store.js';
+import { NewspaperStoreConflictError } from '../../src/newspaper/archive/store.js';
 
 describe('newspaper checkpoint writes', () => {
   it('rejects a stale replay writer before it can collide with saved coverage', () => {
     const directory = mkdtempSync(path.join(tmpdir(), 'vd-newspaper-store-'));
     const filename = path.join(directory, 'replay.sqlite');
-    const first = NewspaperStore.openReplay(filename);
-    const second = NewspaperStore.openReplay(filename);
+    const first = ReplayNewspaperStore.open(filename);
+    const second = ReplayNewspaperStore.open(filename);
     try {
       first.create('main', 0, 'source', null, {});
       const firstRevision = first.checkpoint('main', 0)!.revision;
@@ -34,7 +36,7 @@ describe('newspaper checkpoint writes', () => {
   it('rejects earlier and equal live cutoffs without saving their checkpoints or issues', () => {
     const db = new Database(':memory:');
     try {
-      const store = NewspaperStore.forGame(db);
+      const store = LiveNewspaperStore.forGame(db);
       store.saveCheck('live', 0, { cutoffTurn: 10, checkpoint: { turn: 10 } });
       const saved = store.checkpoint('live', 0);
 

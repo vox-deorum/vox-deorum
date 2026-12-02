@@ -1,9 +1,8 @@
 import { realpathSync, statSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import {
-  NewspaperStore, NewspaperStoreConflictError, newspaperReplaySchemaVersion,
-} from '../../../../mcp-server/dist/newspaper/store.js';
+import { ReplayNewspaperStore, newspaperReplaySchemaVersion } from '../../../../mcp-server/dist/newspaper/archive/replay-store.js';
+import { NewspaperStoreConflictError } from '../../../../mcp-server/dist/newspaper/archive/store.js';
 import { archiveIssueSchema, type ArchiveIssue, type ArchiveList } from '../contracts/archive.js';
 import { replayStateSchema } from '../contracts/replay.js';
 import { publicationStateSchema, type PublicationState } from '../contracts/publication.js';
@@ -42,12 +41,12 @@ function readCoverage(saved: unknown): CheckCoverage {
 
 /** Validate replay data around the shared newspaper store. */
 export class ReplayStore {
-  private readonly store: NewspaperStore;
+  private readonly store: ReplayNewspaperStore;
   private readonly revisions = new Map<string, number>();
 
   /** Open the dedicated replay output file through the MCP store. */
   constructor(filename: string) {
-    this.store = NewspaperStore.openReplay(filename);
+    this.store = ReplayNewspaperStore.open(filename);
   }
 
   /** Create an explicit branch or new run without overwriting saved history. */

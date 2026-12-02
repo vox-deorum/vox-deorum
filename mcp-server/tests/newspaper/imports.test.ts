@@ -21,19 +21,19 @@ describe('offline import boundary', () => {
         if (imported.fileName.startsWith('.')) await inspect(new URL(imported.fileName.replace(/\.js$/, '.ts'), url));
       }
     }
-    await inspect(new URL('../../src/newspaper/queries.ts', import.meta.url));
+    await inspect(new URL('../../src/newspaper/evidence/queries.ts', import.meta.url));
   });
 
   it('should load the query, history and projection without live services', async () => {
-    expect((await import('../../src/newspaper/queries.js')).queryNewspaperEvidence).toBeTypeOf('function');
+    expect((await import('../../src/newspaper/evidence/queries.js')).queryNewspaperEvidence).toBeTypeOf('function');
     expect((await import('../../src/knowledge/history.js')).readEvents).toBeTypeOf('function');
-    expect((await import('../../src/newspaper/projection.js')).projectNewspaperEvent).toBeTypeOf('function');
+    expect((await import('../../src/newspaper/evidence/projection.js')).projectNewspaperEvent).toBeTypeOf('function');
   });
 
   it('should load evidence contracts without database runtime dependencies', async () => {
     vi.resetModules();
     vi.doMock('kysely', () => { throw new Error('Contracts loaded a database dependency'); });
-    const { newspaperEvidenceRequestSchema } = await import('../../src/newspaper/evidence.js');
+    const { newspaperEvidenceRequestSchema } = await import('../../src/newspaper/contracts/evidence.js');
     expect(newspaperEvidenceRequestSchema.safeParse({ receiverPlayerID: 0, previousCheckTurn: -1, cutoffTurn: 0 }).success).toBe(true);
     vi.doUnmock('kysely');
   });

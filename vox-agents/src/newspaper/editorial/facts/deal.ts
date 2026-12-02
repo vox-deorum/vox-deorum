@@ -1,4 +1,4 @@
-import type { NewspaperEvent } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvent } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { isRecord } from '../../../utils/guards.js';
 import type { FactBuildContext } from './model.js';
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { newspaperEvidenceSchema } from '../../../../mcp-server/dist/newspaper/evidence.js';
-import { newspaperArchiveScopeSchema } from '../../../../mcp-server/dist/newspaper/protocol.js';
+import { newspaperEvidenceSchema } from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import { newspaperArchiveScopeSchema } from '../../../../mcp-server/dist/newspaper/contracts/protocol.js';
 import { publicationPreferencesSchema, editorialDecisionRecordSchema } from './publication.js';
 import { issueDocumentSchema } from './issue.js';
 

@@ -1,5 +1,5 @@
 /** Controlled projected observations shared by diplomacy inference and rule tests. */
-import type { NewspaperDiplomacySnapshot, NewspaperEvent, NewspaperEvidence } from '../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperDiplomacySnapshot, NewspaperEvent, NewspaperEvidence } from '../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { EditorialContext } from '../../src/newspaper/editorial/shared/context.js';
 
 type Relationship = NewspaperDiplomacySnapshot['relationships'][number];

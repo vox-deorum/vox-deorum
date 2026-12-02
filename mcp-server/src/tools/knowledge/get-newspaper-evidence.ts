@@ -1,8 +1,8 @@
 import { ToolBase } from '../base.js';
 import * as z from "zod";
 import { knowledgeManager } from '../../server.js';
-import { newspaperEvidenceRequestSchema, newspaperEvidenceSchema } from '../../newspaper/evidence.js';
-import { queryNewspaperEvidence } from '../../newspaper/queries.js';
+import { newspaperEvidenceRequestSchema, newspaperEvidenceSchema } from '../../newspaper/contracts/evidence.js';
+import { queryNewspaperEvidence } from '../../newspaper/evidence/queries.js';
 
 // Use the MCP convention for player arguments while keeping the shared replay contract unchanged.
 const { receiverPlayerID, ...requestFields } = newspaperEvidenceRequestSchema.shape;

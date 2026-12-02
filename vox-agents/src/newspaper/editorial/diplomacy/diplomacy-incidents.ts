@@ -4,7 +4,7 @@ import type {
   NewspaperEvidence,
   NewspaperEvent,
   NewspaperSourceReference,
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import {
   hasDefensivePact,
   isMasterOf,

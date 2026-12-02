@@ -1,5 +1,5 @@
 /** Prepare the expressions of a merged catalogue before evaluating checks. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import {
   compileEditorialExpressions,
   type EditorialExpression,

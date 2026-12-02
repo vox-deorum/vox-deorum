@@ -34,7 +34,7 @@ import { getRandomSeeds } from './getters/random-seeds.js';
 import { setTimeout } from 'node:timers/promises';
 import PQueue from 'p-queue';
 import { readVpVersionMetadata } from '../utils/vp-version.js';
-import { NewspaperStore } from '../newspaper/store.js';
+import { LiveNewspaperStore } from '../newspaper/archive/live-store.js';
 
 const logger = createLogger('KnowledgeStore');
 
@@ -68,7 +68,7 @@ async function settleReads(playerId: number, reads: Record<string, Promise<unkno
 export class KnowledgeStore {
   private db?: Kysely<KnowledgeDatabase>;
   private sqliteDb?: Database.Database;
-  private newspaperStore?: NewspaperStore;
+  private newspaperStore?: LiveNewspaperStore;
   private gameId?: string;
   private resyncing: boolean = true;
 
@@ -105,7 +105,7 @@ export class KnowledgeStore {
 
     // Setup database schema if needed
     await setupKnowledgeDatabase(this.db);
-    this.newspaperStore = NewspaperStore.forGame(this.sqliteDb);
+    this.newspaperStore = LiveNewspaperStore.forGame(this.sqliteDb);
     
     // Store game ID in metadata
     await this.setMetadata('gameId', gameId);
@@ -537,14 +537,14 @@ export class KnowledgeStore {
   }
 
   /** Read the current game's newspaper tables directly. */
-  getNewspaperStore(): NewspaperStore {
+  getNewspaperStore(): LiveNewspaperStore {
     const store = this.newspaperStore;
     if (!store) throw new Error('Newspaper storage is not initialized.');
     return store;
   }
 
   /** Serialize a newspaper write with other game data writes. */
-  async runNewspaperWrite<TResult>(operation: (store: NewspaperStore) => TResult): Promise<TResult> {
+  async runNewspaperWrite<TResult>(operation: (store: LiveNewspaperStore) => TResult): Promise<TResult> {
     const store = this.getNewspaperStore();
     return await this.writeQueue.add(() => operation(store)) as TResult;
   }

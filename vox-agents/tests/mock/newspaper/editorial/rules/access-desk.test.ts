@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type {
   NewspaperAccess, NewspaperEvent, NewspaperEvidence,
-} from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
 import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';

@@ -1,5 +1,5 @@
 /** Index visible observations without carrying them through visibility or lifecycle gaps. */
-import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { plot } from './distance.js';
 import { compareFactDates, eventPlot, isCapture, isFounding } from './event-city.js';
 

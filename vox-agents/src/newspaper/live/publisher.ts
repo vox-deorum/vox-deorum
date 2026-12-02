@@ -1,5 +1,5 @@
 import { MaxMajorCivs } from '../../../../mcp-server/dist/knowledge/schema/base.js';
-import { newspaperEvidenceSchema } from '../../../../mcp-server/dist/newspaper/evidence.js';
+import { newspaperEvidenceSchema } from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { mcpClient, type GameEventNotification } from '../../agents/mcp/mcp-client.js';
 import { resolveGameSpeedMultiplier } from '../../knowledge/game-speed.js';
 import { errorMessage } from '../../utils/errors.js';

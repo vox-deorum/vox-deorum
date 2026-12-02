@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type {
   NewspaperCulturalInfluenceObservation, NewspaperEvidence, NewspaperSnapshot,
-} from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { TriggerRuleAudit } from '../../../../../src/newspaper/contracts/triggers.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';

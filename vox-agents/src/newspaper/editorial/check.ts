@@ -1,5 +1,5 @@
 /** Editorial dispatch and validation boundary; orchestration owns atomic persistence. */
-import type { NewspaperEvidence, NewspaperSourceReference } from '../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvidence, NewspaperSourceReference } from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { IssueDocument, IssueReceiver } from '../contracts/issue.js';
 import type {
   PublicationState,

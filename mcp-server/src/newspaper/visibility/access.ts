@@ -1,13 +1,13 @@
 import type { Selectable } from 'kysely';
-import type { PlayerSummary } from '../knowledge/schema/timed.js';
-import { dealTermsDiplomatPoints } from '../knowledge/helpers/report-projection.js';
-import { isMasterOf, parseRelationship } from '../diplomacy/relationships.js';
+import type { PlayerSummary } from '../../knowledge/schema/timed.js';
+import { dealTermsDiplomatPoints } from '../../knowledge/helpers/report-projection.js';
+import { isMasterOf, parseRelationship } from '../../diplomacy/relationships.js';
 import {
   newspaperAccessLevels, newspaperAccessSources, type NewspaperAccess, type NewspaperSourceReference
-} from './evidence.js';
+} from '../contracts/evidence.js';
 import { diplomatAtCapital, ownSpyAtCity } from './espionage.js';
-import { cityOwner, knowsPlayer, visibility, type NewspaperCityObservation } from './recorded-city.js';
-import type { NewspaperCityProjectionContext } from './projection.js';
+import { cityOwner, knowsPlayer, visibility, type NewspaperCityObservation } from '../evidence/recorded-city.js';
+import type { NewspaperCityProjectionContext } from '../evidence/projection.js';
 
 /** Diplomat network points behind the access grade, matching the Vox Populi diplomat bonuses. */
 export const newspaperAccessThresholds = {

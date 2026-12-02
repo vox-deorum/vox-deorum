@@ -1,6 +1,6 @@
 import { QuickJS } from 'quickjs-wasi';
 import { describe, expect, it, vi } from 'vitest';
-import type { NewspaperSourceReference } from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { NewspaperFactModel } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { fact, reference, windowFacts, type FactObject } from '../../../../../src/newspaper/editorial/facts/model.js';
 import { packNewspaperFacts, stringifySandboxInput, unpackFactSource } from '../../../../../src/newspaper/editorial/facts/transport.js';

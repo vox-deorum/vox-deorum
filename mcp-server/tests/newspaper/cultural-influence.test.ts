@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import {
   projectCulturalInfluence, readCulturalInfluenceRows,
-} from '../../src/newspaper/cultural-influence.js';
+} from '../../src/newspaper/evidence/cultural-influence.js';
 import { createEvidenceDatabase } from './fixtures.js';
 
 let db: Kysely<KnowledgeDatabase>;

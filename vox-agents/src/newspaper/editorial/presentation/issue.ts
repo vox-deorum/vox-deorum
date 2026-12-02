@@ -1,5 +1,5 @@
 /** Independent deterministic authored-prose and visual-presentation choices. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import {
   newspaperIssueSchemaVersion,
   type IssueDocument,

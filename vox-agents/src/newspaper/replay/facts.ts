@@ -1,7 +1,7 @@
 import type { Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../../../mcp-server/dist/knowledge/schema/base.js';
-import type { NewspaperEvidenceRequest } from '../../../../mcp-server/dist/newspaper/evidence.js';
-import { queryNewspaperEvidence } from '../../../../mcp-server/dist/newspaper/queries.js';
+import type { NewspaperEvidenceRequest } from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import { queryNewspaperEvidence } from '../../../../mcp-server/dist/newspaper/evidence/queries.js';
 import type { EditorialAccessScores } from '../editorial/config/constants.js';
 import { buildNewspaperFacts } from '../editorial/facts/index.js';
 

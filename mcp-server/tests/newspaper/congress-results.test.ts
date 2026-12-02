@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import { readEvents } from '../../src/knowledge/history.js';
-import { queryNewspaperEvidence } from '../../src/newspaper/queries.js';
+import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
 import { createEvidenceDatabase, event, seedEvidence } from './fixtures.js';
 
 const request = { receiverPlayerID: 0, previousCheckTurn: 9, cutoffTurn: 10 };

@@ -1,7 +1,7 @@
 ﻿/** Match templates against developments with a common visible subject and reporting period. */
 import {
   newspaperAccessLevels, type NewspaperAccessLevel, type NewspaperSourceReference
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { linkTargetSchema } from '../../contracts/issue.js';
 import type { RuleDevelopment, RuleScalar } from '../../contracts/triggers.js';
 import type { TemplateFunnel } from '../../contracts/coverage.js';

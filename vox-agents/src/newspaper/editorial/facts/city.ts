@@ -1,5 +1,5 @@
 import { eventReportTurn, type NewspaperEvent, type NewspaperSnapshot,
-  type NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+  type NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { isRecord } from '../../../utils/guards.js';
 import { uniqueSources } from '../shared/sources.js';
 import { compareFactDates, eventsForCity, isCapture, isFounding, recordedId, recordedNames } from './event-city.js';

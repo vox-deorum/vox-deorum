@@ -3,7 +3,7 @@ import type {
   NewspaperCulturalInfluenceObservation,
   NewspaperEvidence,
   NewspaperSourceReference,
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { fact, reference, type FactField, type FactObject } from './model.js';
 
 type Observation = NewspaperCulturalInfluenceObservation;

@@ -48,14 +48,14 @@ describe('replay contracts', () => {
     vi.resetModules();
     vi.doMock('kysely', () => { throw new Error('database runtime imported'); });
     vi.doMock('../../../../src/newspaper/replay/session.js', () => { throw new Error('session runtime imported'); });
-    vi.doMock('../../../../../mcp-server/dist/newspaper/queries.js', () => { throw new Error('query runtime imported'); });
+    vi.doMock('../../../../../mcp-server/dist/newspaper/evidence/queries.js', () => { throw new Error('query runtime imported'); });
     try {
       const contracts = await import('../../../../src/newspaper/contracts/replay.js');
       expect(contracts.replayEvidenceResponseSchema.parse(response())).toEqual(response());
     } finally {
       vi.doUnmock('kysely');
       vi.doUnmock('../../../../src/newspaper/replay/session.js');
-      vi.doUnmock('../../../../../mcp-server/dist/newspaper/queries.js');
+      vi.doUnmock('../../../../../mcp-server/dist/newspaper/evidence/queries.js');
     }
   });
 });

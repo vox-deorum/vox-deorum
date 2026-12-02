@@ -1,7 +1,7 @@
 /** Build one permission-filtered fact model for all expression groups in a check. */
 import {
   eventReportTurn, type NewspaperEvent, type NewspaperEvidence, type NewspaperSnapshot, type NewspaperSourceReference,
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { resolveGameSpeedMultiplier } from '../../../knowledge/game-speed.js';
 import type { EditorialAccessScores } from '../config/constants.js';
 import type { DiplomacyCheck } from '../diplomacy/war-peace.js';

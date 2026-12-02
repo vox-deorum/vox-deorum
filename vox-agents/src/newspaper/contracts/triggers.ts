@@ -1,6 +1,6 @@
 /** Serialized trigger outcomes and repeat memory shared by replay and the editor. */
 import { z } from 'zod';
-import { newspaperAccessLevels, newspaperSourceReferenceSchema } from '../../../../mcp-server/dist/newspaper/evidence.js';
+import { newspaperAccessLevels, newspaperSourceReferenceSchema } from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 
 const scalarSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const subjectSchema = z.string().min(1);

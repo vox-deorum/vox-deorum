@@ -1,5 +1,5 @@
 /** Combine placed original stories into merged reports. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { RuleScalar } from '../../contracts/triggers.js';
 import type { CompiledEditorialExpressions, EditorialTerms } from '../config/expressions.js';
 import type { EditorialConfig } from '../config/schema.js';

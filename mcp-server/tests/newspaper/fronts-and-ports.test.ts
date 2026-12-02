@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Kysely, Selectable } from 'kysely';
 import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import type { CityInformation } from '../../src/knowledge/schema/timed.js';
-import { newspaperEvidenceSchema } from '../../src/newspaper/evidence.js';
-import { queryNewspaperEvidence } from '../../src/newspaper/queries.js';
+import { newspaperEvidenceSchema } from '../../src/newspaper/contracts/evidence.js';
+import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
 import { createEvidenceDatabase, event, seedEvidence } from './fixtures.js';
 
 let db: Kysely<KnowledgeDatabase>;

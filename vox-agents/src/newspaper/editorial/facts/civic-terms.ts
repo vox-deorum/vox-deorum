@@ -1,5 +1,5 @@
 /** Resolve the civic vocabulary of one visible player from the same facts prose can read. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { isRecord } from '../../../utils/guards.js';
 import type { EditorialCivicTerms } from '../config/civic-terms.js';
 import type { EditorialTerm } from '../config/expressions.js';

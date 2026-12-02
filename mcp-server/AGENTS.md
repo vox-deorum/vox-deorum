@@ -109,8 +109,16 @@ There are four abstract bases in `src/tools/abstract/`. Extending `ToolBase` dir
 - Shared primitives in `src/utils/`
 - Domain helpers beside their owners in `src/knowledge/helpers/`, `src/database/helpers/`, and `src/diplomacy/`
 - `src/knowledge/history.ts` owns pure current, history, cutoff, and range reads with an explicit database connection. The store retains connection ownership and refresh callbacks.
-- `src/newspaper/evidence.ts` owns browser-safe evidence contracts; `queries.ts` owns dated reads and `projection.ts` owns newspaper reporting policy. These modules and shared knowledge helpers never import the live store, server, getters, or tools.
-- `src/newspaper/protocol.ts` owns browser-safe archive scope, index and query schemas. `src/newspaper/store.ts` stores live checkpoints and issues in the game database. Replay uses a separate output file and also stores evidence and coverage. Vox Agents owns publication schemas; MCP stores the objects as opaque JSON and never imports Vox Agents.
+- `src/newspaper/` has four folders:
+
+  | Folder | What it owns |
+  | --- | --- |
+  | `contracts/` | Browser-safe schemas: evidence in `evidence.ts`, archive scope, index and query in `protocol.ts`. |
+  | `evidence/` | Dated reads in `queries.ts`, reporting policy in `projection.ts`, and one module per topic. |
+  | `visibility/` | Access grades, spy and diplomat placement, and which papers a reader may open. |
+  | `archive/` | Issue and checkpoint storage. `store.ts` holds the shared reads; `live-store.ts` saves to the game database and only moves checkpoints forward; `replay-store.ts` uses a separate output file, also keeps evidence and coverage, and guards writes by revision. |
+
+  `contracts/`, `evidence/` and `visibility/` never import the live knowledge store, server, getters, or tools. Vox Agents owns publication schemas; MCP stores those objects as opaque JSON and never imports Vox Agents.
 - Shared report access, event resource redaction, and subject metadata live in `src/knowledge/helpers/`; generic field selection lives in `src/utils/fields.ts`.
 - Event schemas grouped by domain in `src/knowledge/schema/events/`; generators live in `scripts/events/`
 - Tools in `src/tools/` subdirectory

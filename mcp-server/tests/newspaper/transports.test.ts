@@ -11,7 +11,7 @@ import { knowledgeManager } from '../../src/server.js';
 import type { KnowledgeStore } from '../../src/knowledge/store.js';
 import { isolateExternalManagers, readPublishedUrl } from '../fixtures/server-process.js';
 import { createEvidenceDatabase, event, openEvidenceRecording, seedEvidence, summary } from './fixtures.js';
-import { queryNewspaperEvidence } from '../../src/newspaper/queries.js';
+import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
 
 describe('newspaper MCP transports', () => {
   it('should match standalone read-only facts through HTTP and stdio without changing the recording', async () => {

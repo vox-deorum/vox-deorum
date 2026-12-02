@@ -1,6 +1,6 @@
 import type { Selectable } from 'kysely';
-import type { CityInformation, GameEvent } from '../knowledge/schema/timed.js';
-import type { NewspaperSourceReference } from './evidence.js';
+import type { CityInformation, GameEvent } from '../../knowledge/schema/timed.js';
+import type { NewspaperSourceReference } from '../contracts/evidence.js';
 import type { NewspaperCityProjectionContext } from './projection.js';
 
 type CityRecord = Selectable<CityInformation>;

@@ -1,6 +1,6 @@
 /** Behavioral checks for authored issues, selection, and feedback. */
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState, editorialDecisionRecordSchema, publicationStateSchema, type PublishedItemRecord } from '../../../../src/newspaper/contracts/publication.js';
 import type { RuleDevelopment } from '../../../../src/newspaper/contracts/triggers.js';
 import { getEditorialExpressions, loadEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';

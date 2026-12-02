@@ -1,6 +1,6 @@
 /** Verify the stable source deduplication shared by detectors and diplomacy. */
 import { describe, expect, it } from 'vitest';
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { uniqueSources } from '../../../../src/newspaper/editorial/shared/sources.js';
 
 /** Build a recorded source reference with controlled identity and date. */

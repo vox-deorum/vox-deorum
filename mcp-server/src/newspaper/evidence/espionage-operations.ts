@@ -1,6 +1,6 @@
 import type { Selectable } from 'kysely';
-import type { GameEvent } from '../knowledge/schema/timed.js';
-import type { NewspaperAccess, NewspaperEvent, NewspaperSourceReference } from './evidence.js';
+import type { GameEvent } from '../../knowledge/schema/timed.js';
+import type { NewspaperAccess, NewspaperEvent, NewspaperSourceReference } from '../contracts/evidence.js';
 import { source } from './recorded-city.js';
 import { namedTechnology } from './technologies.js';
 

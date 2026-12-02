@@ -1,6 +1,6 @@
 /** Compact pair continuity and inspector-only causal records for newspaper diplomacy. */
 import { z } from 'zod';
-import { newspaperSourceReferenceSchema, type NewspaperAccess } from '../../../../mcp-server/dist/newspaper/evidence.js';
+import { newspaperSourceReferenceSchema, type NewspaperAccess } from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 
 export const warSampleSchema = z.object({ turn: z.number(), score: z.number().min(-100).max(100), source: newspaperSourceReferenceSchema });
 export const diplomacyPairObservationSchema = z.object({

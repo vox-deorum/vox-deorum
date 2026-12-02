@@ -1,5 +1,5 @@
 /** Hex distances on Civilization V's offset rows. */
-import type { NewspaperSnapshot } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSnapshot } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { fact, reference, rowSources, type CityDistance, type FactMetadata, type Plot } from './model.js';
 
 /** Validated wrap periods. A zero means that axis does not wrap. */

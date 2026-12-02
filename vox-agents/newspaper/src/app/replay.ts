@@ -1,7 +1,7 @@
 /** Connect the recording form and batch generation to the shared reader. */
 import { ZodError } from 'zod';
-import type { NewspaperEvidence } from '../../../../mcp-server/dist/newspaper/evidence.js';
-import type { NewspaperArchiveScope } from '../../../../mcp-server/dist/newspaper/protocol.js';
+import type { NewspaperEvidence } from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import type { NewspaperArchiveScope } from '../../../../mcp-server/dist/newspaper/contracts/protocol.js';
 import { replaySettingsSchema, type ReplaySettings, type ReplayState } from '../../../src/newspaper/contracts/replay.js';
 import { publicationPreferencesSchema } from '../../../src/newspaper/contracts/publication.js';
 import { errorMessage } from '../../../src/utils/errors.js';

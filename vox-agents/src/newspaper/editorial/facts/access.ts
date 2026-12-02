@@ -1,7 +1,7 @@
 /** Access grades as facts, scored by the catalogue's access table. */
 import type {
   NewspaperAccess, NewspaperEventAccess, NewspaperSourceReference
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { EditorialAccessScores } from '../config/constants.js';
 import { fact, type FactField } from './model.js';
 

@@ -1,5 +1,5 @@
 /** Compact transport between the fact builders and the bounded QuickJS heap. */
-import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { DatedFact, FactSubject, NewspaperFactModel } from './index.js';
 import type { FactField, FactObject, FactValue } from './model.js';
 

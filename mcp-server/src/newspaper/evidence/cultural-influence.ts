@@ -1,7 +1,7 @@
 import { sql, type Kysely, type Selectable } from 'kysely';
-import type { KnowledgeDatabase } from '../knowledge/schema/base.js';
-import type { PlayerInformation } from '../knowledge/schema/public.js';
-import type { NewspaperCulturalInfluenceObservation } from './evidence.js';
+import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
+import type { PlayerInformation } from '../../knowledge/schema/public.js';
+import type { NewspaperCulturalInfluenceObservation } from '../contracts/evidence.js';
 
 /** Recorded row fields needed to project one public cultural influence observation. */
 export interface CulturalInfluenceRow {

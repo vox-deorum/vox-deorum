@@ -3,7 +3,7 @@ import type {
   NewspaperEvidence,
   NewspaperSourceReference,
   NewspaperDiplomacySnapshot,
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { EditorialContext } from '../shared/context.js';
 import type { DiplomacyPair } from '../../contracts/diplomacy.js';
 type NewspaperDiplomacyRelationship = NewspaperDiplomacySnapshot['relationships'][number];

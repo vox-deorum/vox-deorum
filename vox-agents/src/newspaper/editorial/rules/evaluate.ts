@@ -1,5 +1,5 @@
 /** Evaluate catalogue rules on one permission-filtered check and return the next repeat state. */
-import { newspaperAccessLevels } from '../../../../../mcp-server/dist/newspaper/evidence.js';
+import { newspaperAccessLevels } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type {
   RuleDevelopment, RuleGroupMatch, RuleScalar, TriggerRepeatState, TriggerRuleAudit,
 } from '../../contracts/triggers.js';

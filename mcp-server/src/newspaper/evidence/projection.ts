@@ -1,23 +1,23 @@
 import type { Selectable } from 'kysely';
-import type { PlayerInformation } from '../knowledge/schema/public.js';
-import type { CityInformation, GameEvent, PlayerSummary, TacticalZones } from '../knowledge/schema/timed.js';
-import { projectCityReportFields, projectPlayerReportFields } from '../knowledge/helpers/report-projection.js';
-import { diplomaticEventSubjects, type EventSubjects } from '../knowledge/helpers/event-subjects.js';
-import { resolutionResultEventType } from '../knowledge/history.js';
-import { pickFields } from '../utils/fields.js';
-import { parseRelationship } from '../diplomacy/relationships.js';
+import type { PlayerInformation } from '../../knowledge/schema/public.js';
+import type { CityInformation, GameEvent, PlayerSummary, TacticalZones } from '../../knowledge/schema/timed.js';
+import { projectCityReportFields, projectPlayerReportFields } from '../../knowledge/helpers/report-projection.js';
+import { diplomaticEventSubjects, type EventSubjects } from '../../knowledge/helpers/event-subjects.js';
+import { resolutionResultEventType } from '../../knowledge/history.js';
+import { pickFields } from '../../utils/fields.js';
+import { parseRelationship } from '../../diplomacy/relationships.js';
 import {
   newspaperAnonymousSubject, type NewspaperAccess, type NewspaperDiplomacyGap, type NewspaperDiplomacySnapshot,
   type NewspaperEvent, type NewspaperEventAccess, type NewspaperSnapshot, type NewspaperSourceReference,
   type NewspaperTacticalZone
-} from './evidence.js';
+} from '../contracts/evidence.js';
 import {
   cityAtEvent, citiesAtTurn, cityOwner, knowsPlayer, relatedSources, source, visibility, type NewspaperCityObservation
 } from './recorded-city.js';
-import { diplomatAtCapital, ownSpyAtCity, type RecordedRoster } from './espionage.js';
+import { diplomatAtCapital, ownSpyAtCity, type RecordedRoster } from '../visibility/espionage.js';
 import {
   bestGrade, cityGrade, dealTermsGrade, playerGrade, publicGrade, teamGrade, type Grade
-} from './access.js';
+} from '../visibility/access.js';
 import { projectReceiverQuests } from './quest-deadlines.js';
 export type { NewspaperCityObservation } from './recorded-city.js';
 

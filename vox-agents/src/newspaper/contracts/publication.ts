@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import {
   newspaperAccessLevels, newspaperEvidenceRequestSchema, newspaperSourceReferenceSchema
-} from '../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { diplomacyMemorySchema, diplomacyInferenceSchema } from './diplomacy.js';
 import { inlineTextSchema } from './issue.js';
 import { variantStyleSchema } from './style.js';

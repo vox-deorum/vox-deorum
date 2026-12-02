@@ -5,7 +5,7 @@
  * contracts. Archive and coverage calls always carry the run and receiver scope.
  */
 import type { z } from 'zod';
-import { newspaperArchiveScopeSchema, type NewspaperArchiveScope } from '../../../../mcp-server/dist/newspaper/protocol.js';
+import { newspaperArchiveScopeSchema, type NewspaperArchiveScope } from '../../../../mcp-server/dist/newspaper/contracts/protocol.js';
 import {
   latestRecordingSchema,
   replayAdvanceSummaryResponseSchema,

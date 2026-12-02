@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type {
   NewspaperAccess, NewspaperEvent, NewspaperEvidence, NewspaperSnapshot,
-} from '../../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { EditorialAccessScores } from '../../../../../src/newspaper/editorial/config/constants.js';
 import { accessScore, anonymousName } from '../../../../../src/newspaper/editorial/facts/access.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';

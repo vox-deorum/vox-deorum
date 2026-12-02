@@ -4,7 +4,7 @@ import type {
   NewspaperEvidence,
   NewspaperSnapshot,
   NewspaperSourceReference,
-} from '../../../../../mcp-server/dist/newspaper/evidence.js';
+} from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { isRecord } from '../../../utils/guards.js';
 import type { EditorialAccessScores } from '../config/constants.js';
 
