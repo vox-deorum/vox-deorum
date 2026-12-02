@@ -6,8 +6,8 @@ Move the existing Vox Deorum fork to the current 5.5 upstream code, keep the for
 
 | Item | Commit or version |
 | --- | --- |
-| Vox Deorum source, `civ5-dll` gitlink | `82f81e9422ab63954902d5e7e99010e1a65a8989` |
-| DLL checkout before the combat rule backports | `6c7b197d9598300f05e1460943611aa1daff3d11` |
+| Vox Deorum source, `civ5-dll` gitlink | `6c7b197d9598300f05e1460943611aa1daff3d11` |
+| DLL checkout before the invisibility and blast backports | `22378fc8f43d5c7cda4bc19033cdd1878538ae2d` |
 | Currently pinned installer DLL, `scripts/dll-release-info-5.2.txt` | `7e1bf1f79277e91d7feac887f127e2abbbecdf6c` (VP 5.2.7) |
 | Upstream [5.5 release tag](https://github.com/LoneGazebo/Community-Patch-DLL/releases/tag/Release-5.5) | `b0bce8c2f23c865cf5b0779986654366c88cef62` |
 | Upstream [master HEAD on Dec 2, 2026](https://github.com/LoneGazebo/Community-Patch-DLL/commit/8cbddf877f5c9d289cf8d1559005a06d7c197732) | `8cbddf877f5c9d289cf8d1559005a06d7c197732`, 22 commits after the tag; the Vox Populi `.civ5proj` and `.modinfo` both have a `<Teaser>` starting with `(5.5.0)` |
@@ -19,7 +19,7 @@ Use a `vox-deorum-5.5` branch cut from the current 5.2 source and merge the pinn
 
 ## Remaining merge conflicts
 
-With the combat rule backports applied, the merge leaves **59 conflict blocks across 22 files**. The 5.2 aura list rebuild and the 5.5 cache replacement conflict in a single block in `CvPlayer.cpp`. The pinned fork leaves 61 blocks, down from 111 across 35 files at the original fork commit `e6fbba3f4`. The table goes from the smallest fixes to changes that need to be resolved and tested together.
+With the backports applied, the merge leaves **61 conflict blocks across 23 files**, down from 111 across 35 files at the original fork commit `e6fbba3f4`. The pinned fork leaves 59 blocks across 22 files. The nuclear backport adds two blocks because it preserves terrain damage in a blast with no eligible victims. The aura list rebuild and 5.5 cache replacement still conflict in a single block in `CvPlayer.cpp`.
 
 | Area | Blocks | Conflicting files and how to resolve them |
 | --- | ---: | --- |
@@ -28,9 +28,9 @@ With the combat rule backports applied, the merge leaves **59 conflict blocks ac
 | Build workflow and crash handling | 7 | In `.github/workflows/build_vp.yml`, combine VP's VC9 setup and parallel jobs with VD's branch and installer artifact rules. In `CvGameCoreDLLPCH.h`, `CvGameCoreUtils.cpp` and `CvGlobals.cpp`, reconcile fatal check handling and keep crash logs and dumps without blocking unattended runs with a popup. |
 | Trade rules and finalization | 4 | In EUI's `TradeLogic.lua`, preserve VP's teammate restriction in VD's trade wrapper. In `Lua/CvLuaPlayer.cpp`, use VP's deal lookup and forward VD's optional human-to-human flag. In `CvDealClasses.cpp`, finalize the accepted deal once, with the flag, before refreshing notifications; keep RL capture around the revised brokered attack request. |
 | Game loop and replaced data | 3 | Fit the bridge message pump around VP's game-thread and deferred layout setup in `CvGame.cpp`. Use VP's new area effect cache in `CvPlayer.cpp` and adapt RL interceptor capture to its rebuild, insert and removal paths. Replace the city connection reader that depends on the removed list in `CvPlayer.h`. |
-| Tactical search and combat | 35 | Resolve `CvTacticalAI.cpp` (21), `CvTacticalAI.h` (2), `CvPlot.cpp` (5) and `CvUnit.cpp` (7) together with the RL simulator. Carry VP's interception, flanking and damage rules into VD's planned board positions and preserve carrier launch positions, attack order and support timing. |
+| Tactical search and combat | 37 | Resolve `CvTacticalAI.cpp` (21), `CvTacticalAI.h` (2), `CvPlot.cpp` (5), `CvUnit.cpp` (7) and `CvUnitCombat.cpp` (2) together with the RL simulator. Carry VP's interception, flanking and damage rules into VD's planned board positions. Preserve carrier launch positions, attack order, support timing, and fallout from blasts with no victims. |
 
-C++ and project paths are relative to `civ5-dll/CvGameCoreDLL_Expansion2/`. The EUI files are in `civ5-dll/(3a) VP - EUI Compatibility Files/LUA/`. Also review files both sides touched that merge cleanly, such as `CvDealAI.cpp`, `CvPlot.h`, `CvUnitCombat.cpp` and `VoxPopuli.vcxproj.filters`.
+C++ and project paths are relative to `civ5-dll/CvGameCoreDLL_Expansion2/`. The EUI files are in `civ5-dll/(3a) VP - EUI Compatibility Files/LUA/`. Also review files both sides touched that merge cleanly, such as `CvDealAI.cpp`, `CvPlot.h` and `VoxPopuli.vcxproj.filters`.
 
 To reproduce the count, use a disposable clone of `civ5-dll` with the backports applied, fetch the pinned upstream commit, and run `git -c merge.conflictStyle=merge merge-tree --write-tree --name-only --messages <fork-sha> <upstream-sha>`. The output lists the conflicted files; count opening conflict markers in the files from the resulting tree.
 
@@ -54,6 +54,8 @@ The next pass uses VP's read lookup for tactical plots and derives the slot from
 - Preserve the restored [surprise ranged kill rule (#13473)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13473). Live execution and the simulator's native executor can continue after a plain surface ranged attack unexpectedly kills. They replan when a later row targets that tile or when the plan called for a kill and the defender survives. The simulator still checks provider plans strictly.
 - Keep the backported [ranged terrain bonuses (#13668)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13668) in combat, forecasts and the combat preview. Ordinary open and rough attack bonuses stack with their ranged counterparts on the target tile.
 - Carry the backported enemy aura behavior onto VP's new cache. Live and planned combat use the smallest active nonzero enemy modifier, even if every applicable modifier is positive. For example, `-15` beats `+10`, and `+10` applies on its own once the negative provider is removed.
+- Keep the signed plan cutoff described in [#13578](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13578) for both the chosen plan and the ranked alternatives. A nonnegative score sets a cutoff at 80%; a negative score sets the cutoff at that score. The [upstream fix (#13761)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13761) brings the shipped 5.5 code into line with that rule.
+- Keep the backported fixes for [invisibility on promotion loss (#13646)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13646) and [nuclear blast damage (#13640)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13640). Losing a promotion removes its invisibility or detection unless another active promotion still provides it. All eligible blast victims take damage, including those beyond the engine's display list.
 
 ## Implementation order
 
