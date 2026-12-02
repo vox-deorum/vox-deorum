@@ -6,10 +6,11 @@
     "variants": [
       {
         "id": "treasury-falls-into-deficit-report",
-        "headline": "The treasury slips into deficit",
+        "headline": "{{terms.civilization}} treasury falls into deficit",
         "body": [
-          "The treasury now spends {{deficit}} gold more each season than it collects. On the quarry road, a carter hauling stone for the {{terms.civic.government}} was sent back with half his load still on the wagon. He says he will bring the rest when someone can name the day he is paid."
-        ]
+          "The national treasury is now operating at a deficit of {{deficit}} per turn. The {{terms.civic.government}} is reviewing current expenditures to address the shortfall. Officials are considering new measures to stabilize the economy."
+        ],
+        "settled": true
       },
       {
         "id": "treasury-falls-into-deficit-ledger",
@@ -42,7 +43,8 @@
         "headline": "EMPTY COFFERS, EMPTY STOMACHS!",
         "body": [
           "Sir, I hear the treasury is bleeding {{deficit}} every turn. Does this mean the work on the new roads stops tomorrow? We cannot eat the {{terms.civic.government}}'s grand plans if there is no coin to pay the workers. Who is actually paying for this waste? Signed, A Mason"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -53,40 +55,44 @@
     "variants": [
       {
         "id": "treasury-milestone-report",
-        "headline": "Treasury reserves grow to {{gold}} gold",
+        "headline": "The {{terms.civilizationAdjective}} treasury grows by {{gain}}",
         "body": [
-          "{{terms.civilization}} has accumulated {{gold}} gold in its central vaults. The treasury saw a gain of {{gain}} gold in the latest period. Local merchants are optimistic about the government's spending power."
-        ]
+          "The treasury of {{terms.civilization}} has grown by {{gain}}, leaving a current balance of {{gold}}. The {{terms.civic.government}} has not yet announced how these funds will be allocated. Official records were updated on {{turn}}."
+        ],
+        "settled": true
       },
       {
         "id": "treasury-milestone-gazette",
         "voice": "gazette",
         "stance": "elitist",
         "genre": "report",
-        "headline": "The reserve reaches the thousand mark",
+        "headline": "{{terms.civilization}} Bolsters National Treasury",
         "body": [
-          "Letters from the counting house report that {{gold}} gold now rests in the public chest, {{gain}} more than at the last accounting, and that the reserve has carried past a thousand. The older families, we hear, speak less of the sum than of the vault that holds it, and of what so much coined metal says about the credit of the city."
-        ]
+          "Our national coffers have seen a most welcome augmentation of {{gain}}, bringing the total holdings of {{terms.civilization}} to {{gold}}. Such fiscal stability provides the {{terms.civic.government}} with the necessary means to patronize the arts and ensure the continued refinement of our public institutions. It is a testament to the prudent stewardship of {{terms.civic.leaderTitle}} {{terms.leader}}."
+        ],
+        "settled": true
       },
       {
         "id": "treasury-milestone-crier",
         "voice": "crier",
         "stance": "ambitious",
         "genre": "notice",
-        "headline": "{{terms.civilization}} amasses a great fortune",
+        "headline": "Wealth fills the treasury",
         "body": [
-          "Hear me, {{terms.civic.people}}! The treasury overflows with {{gold}}! We have added {{gain}} to our stores. Now we build the greatest works the world has ever seen!"
-        ]
+          "Hear me, {{terms.civic.people}}! The {{terms.civic.government}} has added {{gain}} gold to our coffers! A fortune found, a fortune found! Now is the time to build monuments that will outshine every rival city!"
+        ],
+        "settled": true
       },
       {
         "id": "treasury-milestone-feed",
         "voice": "feed",
         "stance": "rationalist",
         "genre": "report",
-        "headline": "Treasury reserves hit {{gold}}",
+        "headline": "{{terms.civilization}} Treasury Hits {{gold}}",
         "body": [
-          "{{terms.civilization}} just added {{gain}} to the treasury. A significant increase in liquid assets that should accelerate our next technical phase. Let's see where the funds are allocated."
-        ]
+          "The {{terms.civic.government}} confirms a recent increase of {{gain}} gold in state reserves. This growth is consistent with current fiscal projections and ensures the liquidity required for imminent technical investments. Data indicates a healthy upward trend in national solvency."
+        ],
+        "settled": true
       }
     ]
   },

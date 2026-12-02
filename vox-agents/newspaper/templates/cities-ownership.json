@@ -336,10 +336,11 @@
         "stance": "populist",
         "genre": "anecdote",
         "when": "formerOwner !== null",
-        "headline": "The old loyalty runs deep in {{city}}",
+        "headline": "SPLATTERED BOOTS IN {{city}}!",
         "body": [
-          "In the market at {{city}}, a fishwife still gives her prices in {{formerOwner}}'s coin. Nobody in the queue corrects her, and the prefect's men walk past without a word. She says the city will need {{turns}} more of our rule before she learns the new money, and she does not sound hurried."
-        ]
+          "A street sweeper in {{city}} just spat right on a soldier's boot. The occupying forces can hold the square, but they can't stop the sneers. This kind of fire will burn for {{turns}} more."
+        ],
+        "settled": true
       },
       {
         "id": "occupied-city-resists-unrest",

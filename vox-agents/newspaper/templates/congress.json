@@ -8,13 +8,14 @@
       {
         "id": "congress-new-proposals-report",
         "when": "count > 1",
-        "headline": "New motions before the Congress",
+        "headline": "The Congress accepts {{count}} new motions",
         "body": [
-          "The Congress has listed sponsors for {{count|new proposal|new proposals}}, including {{proposer}} for {{proposal}}. Delegates collected the newly printed papers outside the chamber. Their next task is to learn where the other delegations stand."
+          "A total of {{count}} new proposals have been filed with the World Congress. These include the motion on {{proposal}}, sponsored by {{proposer}}. The delegates are expected to vote on these measures in the coming days."
         ],
         "weight": {
           "base": 1
-        }
+        },
+        "settled": true
       },
       {
         "id": "congress-new-proposals-single",
@@ -145,40 +146,56 @@
       {
         "id": "congress-resolution-passed-hegemony",
         "when": "diplomaticVictory && decision",
-        "headline": "{{decision}} wins a diplomatic victory",
+        "headline": "Diplomatic victory declared for {{decision}}",
         "body": [
-          "The World Congress has declared {{decision}} the diplomatic victor after its final vote."
-        ]
+          "A diplomatic victory has been officially declared for {{decision}} by the World Congress. The decision follows an extensive period of international debate. All participating civilizations are now bound by the result."
+        ],
+        "settled": true
       },
       {
         "id": "congress-resolution-passed-hegemony-brief",
         "when": "diplomaticVictory && !decision",
-        "headline": "Congress vote ends in diplomatic victory",
-        "body": ["The World Congress has confirmed a diplomatic victory in its final vote."]
+        "headline": "Diplomatic victory achieved in the Congress",
+        "body": [
+          "Through the deliberations of the World Congress, a diplomatic victory has been achieved. This outcome follows a series of complex votes among the member states. The global community now recognizes the new status of the victors."
+        ],
+        "settled": true
       },
       {
         "id": "congress-resolution-passed-host",
         "when": "!diplomaticVictory && isEnact && decision && resolution === 'Choose Host'",
-        "headline": "The Congress chooses {{decision}} as host",
-        "body": ["The Congress chose {{decision}} to host its sessions. A clerk entered the name at the head of the roll, and the delegation's neighbors were quick to offer congratulations. Delegations can start making arrangements for the next meeting."]
+        "headline": "Congress Names {{decision}} Host",
+        "body": [
+          "The Congress has selected {{decision}} as the host for the upcoming games. Officials are already coordinating the logistics for the international delegations. Travel arrangements for the visitors will be finalized soon."
+        ],
+        "settled": true
       },
       {
         "id": "congress-resolution-passed-sanction",
         "when": "isEnact && target && proposer",
-        "headline": "Congress sanctions {{target}}",
-        "body": ["The World Congress voted to impose sanctions on {{target}}. The delegation from {{proposer}} brought the motion before the chamber."]
+        "headline": "{{target}} Faces World Congress Sanctions",
+        "body": [
+          "A resolution brought forward by {{proposer}} has resulted in sanctions against {{target}}. Delegates cited recent geopolitical tensions as the reason for the vote. Local customs officers are now updating their lists of restricted goods."
+        ],
+        "settled": true
       },
       {
         "id": "congress-resolution-passed-sanction-brief",
         "when": "isEnact && target && !proposer",
-        "headline": "Congress sanctions {{target}}",
-        "body": ["The World Congress voted to impose sanctions on {{target}}. The restrictions now apply to its members' dealings with {{target}}."]
+        "headline": "Congress Imposes Sanctions on {{target}}",
+        "body": [
+          "The World Congress has passed a resolution to impose sanctions on {{target}}. This measure restricts the target's ability to trade with other member nations. The decree was announced to the delegates this afternoon."
+        ],
+        "settled": true
       },
       {
         "id": "congress-resolution-passed-sanction-repealed",
         "when": "!isEnact && target",
-        "headline": "Congress lifts sanctions on {{target}}",
-        "body": ["The World Congress voted to lift its sanctions on {{target}}. The restrictions imposed by that resolution are no longer in force."]
+        "headline": "Sanctions Against {{target}} Lifted",
+        "body": [
+          "The World Congress has voted to repeal the sanctions previously imposed on {{target}}. This decision restores standard trade and diplomatic protocols between the parties. Merchants are already preparing to reopen old routes."
+        ],
+        "settled": true
       },
       {
         "id": "congress-resolution-passed-report",
@@ -298,10 +315,11 @@
       {
         "id": "congress-session-approaching-report",
         "when": "turnsUntil >= 2",
-        "headline": "The World Congress sits in {{turnsUntil}}",
+        "headline": "{{league}} to Convene in {{turnsUntil}}",
         "body": [
-          "Delegates expect the Congress to sit again in {{turnsUntil}}. In the lodging houses, envoys are sorting their papers and counting the promises they can still collect. Down at the chamber, porters are hauling benches into the gallery, and the corridors smell of fresh ink."
-        ]
+          "The {{league}} is scheduled to meet in {{turnsUntil}}, with {{count}} proposals currently on the agenda. Delegates are preparing their positions on the pending motions. The session will begin with an opening address from the chair."
+        ],
+        "settled": true
       },
       {
         "id": "congress-session-approaching-notice",
@@ -309,10 +327,11 @@
         "stance": "neutral",
         "genre": "notice",
         "when": "league !== null && turnsUntil >= 2",
-        "headline": "Notice: {{league}} to convene",
+        "headline": "The {{league}} Announces Forthcoming Session",
         "body": [
-          "Delegations to {{league}} are reminded that the chamber sits in {{turnsUntil}}. Bring your instructions in writing, and settle among yourselves before you arrive. A delegation that cannot agree at the door has already lost the room."
-        ]
+          "Notice is hereby given that the {{league}} will assemble in {{turnsUntil}} to consider {{count}} items of business pertaining to the global order."
+        ],
+        "settled": true
       },
       {
         "id": "congress-session-approaching-ledger",
@@ -320,11 +339,14 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "turnsUntil >= 2 && count !== null",
-        "headline": "Countdown to the session",
+        "headline": "{{league}} Sets Agenda for Meeting",
         "body": [
-          "Sitting opens in {{turnsUntil}}.",
-          "Papers waiting for the clerk: {{count}}."
-        ]
+          "Hello. We go live to our diplomatic correspondent for the current tally.",
+          "Session start: {{turnsUntil}}",
+          "Total proposals: {{count}}",
+          "The volume of proposals suggests a more contentious session ahead."
+        ],
+        "settled": true
       },
       {
         "id": "congress-session-approaching-analysis",
@@ -357,10 +379,11 @@
       },
       {
         "id": "congress-session-approaching-at-hand",
-        "headline": "The World Congress Opens Tomorrow",
+        "headline": "{{league}} Meets Tomorrow",
         "body": [
-          "Word from the chamber: the Congress opens tomorrow. Porters are setting the last benches out while the delegates look for votes."
-        ]
+          "The {{league}} is set to convene tomorrow to discuss {{count}} proposals. Delegates have arrived and are settling into their quarters. The first vote is expected shortly after the opening ceremony."
+        ],
+        "settled": true
       },
       {
         "id": "congress-session-imminent-notice",
@@ -407,10 +430,11 @@
     "variants": [
       {
         "id": "congress-votes-changed-report",
-        "headline": "Our votes in the Congress change",
+        "headline": "Updated Vote Tally for {{terms.civilization}}",
         "body": [
-          "Our delegation now holds {{votes|vote|votes}} in the Congress, against {{previous|vote|votes}} at the last tally. The change has been entered in the delegation's book, in a hand that pressed harder than usual. The old figure is crossed out but still legible, which is how the clerk prefers it."
-        ]
+          "The official record now shows that {{terms.civilization}} holds {{votes}} votes in the World Congress. This follows a change of {{change}} votes since the last recording. The {{terms.civic.government}} is monitoring the impact on upcoming votes."
+        ],
+        "settled": true
       },
       {
         "id": "congress-votes-changed-gain",
@@ -535,10 +559,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "Which delegations clapped, and which didn't",
+        "headline": "WHAT IS {{choice}}?",
         "body": [
-          "When the clerk read {{resolution}}, half the gallery rose at once and the other half studied its boots. The doorkeeper, who has watched a hundred such votes, says the boots tell you more than the cheering. Down at the docks, the crane men judge a creed by who gets paid first."
-        ]
+          "A dockhand in {{terms.capital}} spent an hour staring at the new government notice. He doesn't care about the Congress, but he wants to know if {{choice}} means the price of bread goes up. The answer remains a mystery."
+        ],
+        "settled": true
       }
     ]
   },

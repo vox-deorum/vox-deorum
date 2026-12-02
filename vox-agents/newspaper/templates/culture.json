@@ -20,10 +20,11 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "In this year the voice of {{rival}} grew strong",
+        "headline": "The influence of {{rival}} reaches a new height",
         "body": [
-          "The record of this year puts the customs of {{rival}} at the Influential mark, at {{percentage}}. In the joiners' yard the apprentices now shape a foreign curve first, and the old square joint waits its turn. The guild keeps both patterns in the same chest."
-        ]
+          "In {{turn}}, the cultural reach of {{rival}} within {{terms.civilization}} rose from {{previousLevel}} to {{level}}. The foreign customs of {{rival}} now hold a {{percentage}} sway over our {{terms.civic.people}}. The {{terms.civic.government}} notes this change with a heavy heart, for as foreign ideas bloom, the old gardens of our ancestors are neglected."
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-becomes-influential-incoming-editorial",
@@ -145,11 +146,12 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "In this year the foreign fashion faded",
+        "headline": "The grip of {{rival}} weakens",
         "body": [
-          "The scribes of this year set down that the customs of {{rival}} loosened their hold on our town, falling from {{previousLevel}} to {{level}}. The school register shows more children learning the old songs than at any time in a generation. The elders have said nothing, which is their way of approving."
+          "The archives note a decline in the reach of {{rival}}, whose influence has dropped to {{level}}. This retreat from the height of {{previousLevel}} suggests a waning interest in foreign philosophies. The {{terms.civic.government}} views this as a recovery of the national spirit."
         ],
-        "links": []
+        "links": [],
+        "settled": true
       }
     ]
   },
@@ -286,11 +288,12 @@
         "stance": "ambitious",
         "genre": "report",
         "when": "turnsToInfluential !== null",
-        "headline": "{{terms.civilization}} gains ground in {{rival}}",
+        "headline": "{{terms.civilizationAdjective}} Culture Gains Ground in {{rival}}",
         "body": [
-          "In {{rival}}, the trend is moving. It is now {{trend}}, compared to {{previousTrend}}. Our influence is at {{percentage}}. We hit the influential mark in {{turnsToInfluential}}. Let's make our voice the only one they hear."
+          "Good evening. Our top story: {{terms.civilizationAdjective}} cultural influence in {{rival}} is now {{trend}}, up from {{previousTrend}}. We are currently {{level}}, but analysts say we will reach influential status in just {{turnsToInfluential}}. Let's keep building our wonders to ensure the world looks to us for inspiration."
         ],
-        "links": []
+        "links": [],
+        "settled": true
       },
       {
         "id": "cultural-influence-trend-turns-outgoing-letters",
@@ -310,10 +313,11 @@
         "stance": "traditional",
         "genre": "report",
         "when": "trend === 'Falling'",
-        "headline": "In this year our word carried less weight",
+        "headline": "{{terms.civilizationAdjective}} influence fades in {{rival}}",
         "body": [
-          "In this year the clerks marked our influence over {{rival}} as Falling and wrote the {{level}} grade in the next column. Fewer of their sons came to our schools, and the masters noted empty benches without comment. The page keeps a white space where the next entry will go."
-        ]
+          "In {{turn}}, the trend of our influence within {{rival}} shifted from {{previousTrend}} to {{trend}}. Our cultural standing there is currently {{level}}, but the appeal of our ways is diminishing. It is a sorrowful record of the world forgetting the virtues of {{terms.civilization}}."
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-trend-turns-outgoing-analysis",
@@ -348,10 +352,12 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "The {{wonder}} at {{city}} frees its masons for war",
+        "headline": "{{owner}} Completes the {{wonder}}",
         "body": [
-          "With the {{wonder}} at {{city}} finished, the crews that cut and set its stone are free for other work. A country at war has work for hands that can set a true course of masonry. Watch where those crews go next: a gate, a tower, or a wall will follow."
-        ]
+          "The {{wonder}} is now finished in {{city}}, casting a long shadow over our borders. While {{owner.civic.government}} calls it a gift to history, it is a statement of permanence and arrogance. This building is a signal that {{owner}} intends to dominate the region's prestige, and {{terms.civilization}} cannot allow itself to be overshadowed."
+        ],
+        "subheadline": "A strategic provocation in {{city}}",
+        "settled": true
       },
       {
         "id": "enemy-wonder-nearby-gazette",
@@ -482,10 +488,11 @@
         "stance": "traditional",
         "genre": "report",
         "when": "unit !== null",
-        "headline": "In this year a {{unit}} came to {{civilization}}",
+        "headline": "{{person}} is born into {{civilization}}",
         "body": [
-          "In this year {{civilization}} received the {{unit}} {{person}}, and the register gives the title in full. The clerk ruled a fresh line for the name and left the next one empty. The page was left open until the ink had dried."
-        ]
+          "On {{observedTurn}}, the birth of {{person}} was recorded in the city of {{city}}. This individual has emerged as a {{unit}}, bringing a rare talent to the service of the realm. {{terms.civic.leaderTitle}} {{event.player.leader}} has noted the arrival, yet the elders caution that such sudden brilliance must be tempered by the laws of the fathers."
+        ],
+        "settled": true
       },
       {
         "id": "great-person-born-analysis",
@@ -620,10 +627,11 @@
         "stance": "populist",
         "genre": "anecdote",
         "when": "!ours",
-        "headline": "The loaf in the window",
+        "headline": "THE MARK OF {{person}}",
         "body": [
-          "Word came that {{civilization}} had spent {{person}} in a single great act, and a baker there set a loaf aside for the hero and would sell it to no one. By the third day it was hard as a brick. He put it in the window anyway, and a sign beneath it says the shop remembers."
-        ]
+          "A group of children in {{city}} are playing in the shadow of a new monument. It was all built thanks to the genius of {{person}}. Now the name of {{civilization}} is etched in stone for everyone to see."
+        ],
+        "settled": true
       }
     ]
   },
@@ -821,10 +829,11 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} hits number one in tourism",
+        "headline": "{{civilization}} dominates the world's travel charts!",
         "body": [
-          "{{civilization}} is now at the top of the rankings with {{tourism}} tourism per turn. Let’s see how long they can hold the lead."
-        ]
+          "The latest figures are in: {{civilization}} is now the #1 destination for global travelers with {{tourism}} tourism output per turn. They've officially overtaken the previous leader. Let's see if they can keep the crown."
+        ],
+        "settled": true
       }
     ]
   }

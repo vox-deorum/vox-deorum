@@ -209,10 +209,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Agreement Reached with {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} reach comprehensive accord",
         "body": [
-          "Official delegates have concluded negotiations with {{partner}}, signing a comprehensive accord. {{dealTerms}}"
-        ]
+          "{{terms.civilization}} and {{partner}} have signed a wide-ranging agreement on {{observedTurn}}. {{dealTerms}} This package marks a significant realignment of interests between the two powers."
+        ],
+        "settled": true
       },
       {
         "id": "accord-deal-headline-report",
@@ -324,10 +325,11 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "A new shield forged with {{partner}}",
+        "headline": "A Covenant of Mutual Protection",
         "body": [
-          "We are gratified to announce a pact of mutual defense signed this day with {{partner}}. In an uncertain world, the friendship of a reliable neighbor is the greatest treasure a nation may possess. Together, our combined strength ensures a tranquil horizon for the {{terms.civic.people}} and their counterparts."
-        ]
+          "{{terms.civilization}} has entered into a formal defensive pact with {{partner}}, ensuring that any aggression visited upon one shall be met by the combined strength of both. {{extraTerms}} This accord serves as a testament to the enduring friendship between our two nations and promises a future of shared stability."
+        ],
+        "settled": true
       },
       {
         "id": "defensive-pact-deal-they-paid-report",
@@ -390,10 +392,11 @@
         "stance": "industrialist",
         "genre": "notice",
         "when": "!renewed && angle === 'gave'",
-        "headline": "Notice regarding entry for {{partner}}",
+        "headline": "Passage Granted to the People of {{partner}}",
         "body": [
-          "The {{terms.civic.government}} has granted {{partner}} permission to traverse our territories. We anticipate that this openness will invite new investment into our mines and mills, bringing further prosperity to {{terms.civic.people}}. {{extraTerms}}"
-        ]
+          "Be it known that {{terms.civic.people}} may now receive visitors from {{partner}} starting on {{turn}}. It is our hope that such freedom of movement encourages the exchange of industrial secrets and the sale of our finest forged goods."
+        ],
+        "settled": true
       },
       {
         "id": "open-borders-granted-analysis",
@@ -401,10 +404,12 @@
         "stance": "conciliatory",
         "genre": "analysis",
         "when": "!renewed && angle === 'gave'",
-        "headline": "{{terms.civic.leaderTitle}} Grants Entry to {{partner}}",
+        "headline": "{{partner}} Welcomed into {{terms.civilizationAdjective}} Lands",
         "body": [
-          "The granting of open borders to {{partner}} signals a strategic shift toward a more integrated world. While the move exposes our interior to foreign eyes, it also invites {{partner}} to witness the strength and stability of the {{terms.civilizationAdjective}} state. This gesture of goodwill likely transforms a mere neighbor into a true partner, setting a precedent for peace across all our frontiers. {{extraTerms}}"
-        ]
+          "{{terms.civilization}} has opened its gates to the people of {{partner}}. Though our customs may differ, the arrival of scholars and merchants from {{partner}} offers a rare chance to study a neighboring culture firsthand. Such an exchange proves that our shared curiosity is far stronger than any fence we might build."
+        ],
+        "subheadline": "Cultural and intellectual exchange begins",
+        "settled": true
       },
       {
         "id": "open-borders-deal-sold-report",
@@ -449,8 +454,9 @@
         "when": "!renewed && angle === 'received' && capital !== null",
         "headline": "{{partner}} opens borders to {{terms.civilization}}",
         "body": [
-          "{{partner}} has granted {{terms.civilization}} open access to its territories, creating a straight shot to {{capital}}. Our merchants can now bypass slow coastal routes, slashing delivery times for heavy machinery and textiles. This opens a vital new artery for our exporters. {{extraTerms}}"
-        ]
+          "{{partner}} has granted our {{terms.civic.people}} right of passage across their territories. This agreement streamlines the transit of raw materials and opens a direct line toward {{capital}}. Our logistics officers expect a significant reduction in transport overhead as goods begin to flow."
+        ],
+        "settled": true
       },
       {
         "id": "open-borders-received-anecdote",
@@ -458,10 +464,11 @@
         "stance": "populist",
         "genre": "anecdote",
         "when": "!renewed && angle === 'received'",
-        "headline": "One wagon, loaded by noon",
+        "headline": "THE GATES ARE OPEN!",
         "body": [
-          "The carter at the north gate loaded his wagon by noon, and not with goods for market. Word had reached him that {{partner}} had opened its border, so he packed a blanket and a loaf and pointed the horse at the gap. \"A man should see a country before he sells to it,\" he said. {{extraTerms}}"
-        ]
+          "A wagon driver just crossed into {{partner}} without a single bribe. For the first time in years, the road to {{capital}} is clear for honest folk. He says the air smells of opportunity and foreign spice."
+        ],
+        "settled": true
       },
       {
         "id": "open-borders-deal-bought-report",
@@ -533,10 +540,11 @@
         "stance": "national",
         "genre": "notice",
         "when": "direction === 'get'",
-        "headline": "{{partner}} agrees to release its vassals",
+        "headline": "{{terms.civilization}} Gains a New Vassal",
         "body": [
-          "At our request, {{partner}} has agreed to release all its vassals. {{extraTerms}}"
-        ]
+          "Hear it, {{terms.civic.people}}! We have secured a new vassal through a deal with {{partner}}! {{extraTerms}} A new addition to the realm! A new addition!"
+        ],
+        "settled": true
       }
     ]
   },

@@ -534,20 +534,23 @@
     "variants": [
       {
         "id": "foreign-major-wins-city-state-report",
-        "headline": "{{civilization}} wins the alliance of {{cityState}}",
+        "headline": "{{civilization}} wins alliance with {{cityState}}",
         "body": [
-          "{{cityState}} now follows {{civilization}} as its ally, and {{civilization}}'s colors fly beside the city's own. The city has gained a powerful friend, and every court that watches the balance of alliances will take note."
-        ]
+          "{{civilization}} has secured the loyalty of {{cityState}} over {{replaced}}. Observers say the shift reflects a change in the local balance of power."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-major-wins-city-state-analysis",
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "A new foothold for {{civilization}}",
+        "headline": "{{cityState}} Falls to {{civilization}}'s Diplomacy",
         "body": [
-          "{{civilization}} has won a friend in {{cityState}}. Such friendships are bought with patience and a full purse, and this one will take both to keep. A power does not pay for a stable unless it means to ride."
-        ]
+          "On {{observedTurn}}, {{cityState}} formally recognized {{civilization}} as its primary patron, casting aside its previous ties to {{replaced}}. This is a clear victory for {{civilization}}'s diplomatic machinery and a humiliation for the displaced power. Such fluidity in loyalty suggests that {{cityState}} is merely shopping for the strongest sword, and we must ensure ours is the longest."
+        ],
+        "subheadline": "{{replaced}} displaced as primary patron",
+        "settled": true
       },
       {
         "id": "foreign-major-wins-city-state-pamphlet",
@@ -566,10 +569,11 @@
         "stance": "neutral",
         "genre": "joke",
         "when": "replaced !== null",
-        "headline": "{{cityState}} SWAPS SIDES!",
+        "headline": "{{cityState}} FLIPS TO {{civilization}}!",
         "body": [
-          "{{cityState}} has ditched {{replaced}} for {{civilization}}. A local says he doesn't mind. The new gold spends just as well."
-        ]
+          "{{cityState}} has left {{replaced}} for {{civilization}}. A clerk from {{replaced}} says morale remains high in the capital. He didn't say whose morale."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-major-wins-city-state-agent",
@@ -596,20 +600,23 @@
     "variants": [
       {
         "id": "friendly-city-state-attacked-report",
-        "headline": "{{aggressor}} makes war on our friend {{cityState}}",
+        "headline": "{{cityState}} comes under assault by {{aggressor}}",
         "body": [
-          "{{aggressor}} is at war with {{cityState}}, a small power that counts {{terms.civilization}} its friend. Its traders have pulled their goods off the road, and not one of our soldiers has been called to its gate. In the market people keep their voices low and wonder how long a friend's word stays a promise."
-        ]
+          "{{cityState}} is currently under attack by the forces of {{aggressor}}. As a friendly city-state, the assault is a matter of concern for {{terms.civilization}}. No official response has been issued by the {{terms.civic.government}}."
+        ],
+        "settled": true
       },
       {
         "id": "friendly-city-state-attacked-analysis",
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "What the war on {{cityState}} reveals",
+        "headline": "{{aggressor}} Attacks {{cityState}}",
         "body": [
-          "The war on {{cityState}} is a lesson in what {{aggressor}} values. A small state with a market and a gate was still worth an army to {{aggressor}}, which tells every neighbor what to expect. Our own soldiers are spectators for now, and they should be taking note."
-        ]
+          "{{aggressor}} has launched an assault on {{cityState}} on {{observedTurn}}. Although not a formal ally, the city-state's stability has long benefited {{terms.civilization}}'s trade and security. The suddenness of this strike proves that {{aggressor}} no longer respects traditional boundaries, marking this as the start of a broader campaign of conquest."
+        ],
+        "subheadline": "Aggression in a neutral zone",
+        "settled": true
       },
       {
         "id": "friendly-city-state-attacked-spoken",
@@ -627,10 +634,11 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "War reaches {{cityState}}",
+        "headline": "{{aggressor}} declares war on {{cityState}}",
         "body": [
-          "Notice to traders: {{aggressor}} has opened a war on {{cityState}}, a small power that counts {{terms.civilization}} a friend. Drivers bound for that market should take the longer road until the fighting ends. Our {{terms.civic.government}} keeps its soldiers at home."
-        ]
+          "We are informed that {{cityState}} has been targeted by {{aggressor}}, whose military movements now threaten the stability of the region."
+        ],
+        "settled": true
       }
     ]
   },
@@ -642,10 +650,11 @@
     "variants": [
       {
         "id": "friendly-city-state-captured-report",
-        "headline": "Our friend {{cityState}} falls to {{captor}}",
+        "headline": "{{captor}} captures {{cityState}}",
         "body": [
-          "{{cityState}} has fallen to {{captor}}, and its gate now opens to a foreign watch. The city counted {{terms.civilization}} a friend, and the traders who once crowded its square will need a new road this season. The new watch will learn the road soon enough, and the road will not welcome it."
-        ]
+          "{{cityState}} has fallen to {{captor}} after a sustained assault. The loss of this ally leaves {{terms.civilization}} without a presence in the immediate area. The city now operates under the authority of {{captor}}."
+        ],
+        "settled": true
       },
       {
         "id": "friendly-city-state-captured-obituary",

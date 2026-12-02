@@ -71,10 +71,12 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "An attack on {{ally}} is their problem now",
+        "headline": "{{ally}} and {{terms.civilization}} Sever Ties",
         "body": [
-          "Staff officers who once wrote {{ally}}'s name into a war plan must now erase it. The pact is gone, and with it the certainty of a second army on the flank. A general can still win alone; he simply has less room to be wrong."
-        ]
+          "On {{turn}}, the formal military agreement with {{ally}} expired. This dissolution suggests a cooling of relations or a shift in {{ally}}'s strategic priorities. Without the guarantee of mutual support, the risk profile of our rest of the region has increased, and our army must now prepare for a more isolated defense."
+        ],
+        "subheadline": "The end of a shared defense",
+        "settled": true
       },
       {
         "id": "defensive-pact-ends-letter",
@@ -110,10 +112,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "The square heard it first",
+        "headline": "SHARPEN THE SWORDS!",
         "body": [
-          "The fishmonger heard it before the fish were sold: {{civilization}} has denounced us. From there the news ran stall to stall, gathering a regiment, a stolen cannon and a duchess along the way. By dusk the market had a better story than the ministry and was not inclined to give it up."
-        ]
+          "The guards at the frontier are doubling their watches tonight. After {{civilization}} spat on our name, no one is sleeping soundly. A single misplaced step at the border could start a fire."
+        ],
+        "settled": true
       },
       {
         "id": "denounced-by-major-editorial",
@@ -175,7 +178,8 @@
         "headline": "{{stranger}} arrives at {{city}}",
         "body": [
           "It is told that a man from {{stranger}} walked many days to reach {{city}}. He wore a cloak of a color our people have never seen. He sat by the fire and spoke a tongue that sounded like wind in the reeds."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "first-contact-gazette",
@@ -233,10 +237,12 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "The pact between {{first}} and {{second}} redraws the arithmetic",
+        "headline": "{{first}} and {{second}} Sign Mutual Defense Treaty",
         "body": [
-          "The pact between {{first}} and {{second}} has changed what a war on that frontier would cost. A campaign against either court must now expect a second army from an unexpected direction. That may keep the peace through fear, or gather several small quarrels into one great war; the answer will be written at a border."
-        ]
+          "{{first}} and {{second}} have officially entered into a defensive pact. By linking their armies, they have created a wall of steel that limits the movement of other powers. This is a predatory alignment; they have ensured their own security by making themselves too dangerous to attack, and we must now find the crack in their newfound unity."
+        ],
+        "subheadline": "Containment in progress",
+        "settled": true
       },
       {
         "id": "foreign-defensive-pact-gazette",
@@ -281,10 +287,11 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "proverb",
-        "headline": "The fence between two gardens",
+        "headline": "Defense treaty between {{first}} and {{second}} dissolves",
         "body": [
-          "Two farms shared one watchdog until each built a gate of its own. The dog now sleeps at whichever gate smells of supper."
-        ]
+          "Word comes that {{first}} and {{second}} no longer stand together. The ancients say a house divided against itself cannot stand."
+        ],
+        "settled": true
       }
     ]
   },
@@ -357,10 +364,11 @@
         "voice": "gazette",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "In memoriam: the friendship with {{friend}}",
+        "headline": "The Passing of the Amity between {{terms.civilization}} and {{friend}}",
         "body": [
-          "The friendship between our people and {{friend}} was once raised in toasts at every public dinner, the glasses lifted without a doubting word behind them. That declaration has now been withdrawn, and the toasts have fallen quiet. What remains between us and {{friend}} is an old habit of courtesy, which may yet outlast the paper that ended it."
-        ]
+          "We are informed that the formal bond of friendship with {{friend}} has reached its conclusion. For many years, this alliance provided a steady anchor in a tempestuous world, fostering a peace our fathers would have envied. Now, only the cold silence of formal diplomacy remains."
+        ],
+        "settled": true
       },
       {
         "id": "friendship-ends-analysis",
@@ -434,10 +442,11 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "editorial",
-        "headline": "Let the magistrates of {{vassal}} set out what they can pay",
+        "headline": "{{terms.civilization}} Elevates {{vassal}} Through Vassalage",
         "body": [
-          "Our {{terms.civic.government}} may now set a tribute on {{vassal}}, and the square is already spending it. A figure that pleases the crowd will empty the treasury twice: once when the tax cannot be paid, and again when the province must be held by force. Let the assessors count the harvest first, then take a share the land can carry."
-        ]
+          "Look to the horizon! {{vassal}} is now a vassal of {{terms.civilization}}. While the crowds may cheer for the mere size of our empire, we celebrate the triumph of {{terms.civilizationAdjective}} refinement. It is time to replace their crude customs with our elegant laws. Let the stewards of the realm begin the work of true cultivation immediately!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -460,10 +469,12 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "{{vassal}} walks free of us",
+        "headline": "Strategic Vacuum in {{vassal}}",
         "body": [
-          "{{vassal}} has slipped out of our protection, and the frontier garrison feels it before the capital does. A captain who counted their militia in his dispositions must now find those men elsewhere or do without. Every court that still pays us tribute is watching how we answer."
-        ]
+          "{{terms.civilization}} has lost its grip on {{vassal}}, ending a period of direct influence over the region. While the formal agreement has dissolved, the sudden departure of our administrative oversight creates a dangerous power void. If we do not move to secure new alliances, {{vassal}} will inevitably fall into the orbit of a more aggressive neighbor."
+        ],
+        "subheadline": "Loss of suzerainty leaves border exposed",
+        "settled": true
       },
       {
         "id": "loses-vassal-obituary",
@@ -487,10 +498,11 @@
     "variants": [
       {
         "id": "mutual-denunciation-report",
-        "headline": "Hostilities rise as {{terms.civilization}} and {{civilization}} trade insults",
+        "headline": "{{terms.civilization}} and {{civilization}} exchange formal denunciations",
         "body": [
-          "The {{terms.civic.government}} and the government of {{civilization}} have denounced each other. Each side claims the other has violated international norms. The envoys will have to decide what can still be said behind closed doors."
-        ]
+          "{{terms.civilization}} and {{civilization}} have entered a state of mutual hostility. Both governments issued statements this morning condemning the actions of the other. Diplomats from both capitals have since ceased official communications."
+        ],
+        "settled": true
       },
       {
         "id": "mutual-denunciation-press",
@@ -508,10 +520,11 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "proverb",
-        "headline": "Two houses, one quarrel",
+        "headline": "{{terms.civilization}} and {{civilization}} trade insults",
         "body": [
-          "Two farmers curse each other over the hedge. The hedge grows thicker, and neither field grows wider."
-        ]
+          "They say {{terms.civilization}} and {{civilization}} have cast insults at one another. The elders warn that he who sows wind shall reap the whirlwind."
+        ],
+        "settled": true
       },
       {
         "id": "mutual-denunciation-editorial",
@@ -535,10 +548,11 @@
       {
         "id": "third-party-peace-deal-report",
         "when": "!partnerTarget",
-        "headline": "{{actor}} agrees to peace with {{target}}",
+        "headline": "A peace deal for {{target}} is finalized",
         "body": [
-          "{{partner}} has secured a pledge from {{actor}} to stop fighting {{target}}. {{extraTerms}}"
-        ]
+          "{{actor}} has reached an agreement with {{partner}} to cease all military actions against {{target}}. The treaty was signed on {{observedTurn}} and removes the immediate threat of war. {{extraTerms}}"
+        ],
+        "settled": true
       },
       {
         "id": "third-party-peace-deal-ledger",
@@ -558,10 +572,12 @@
         "stance": "hawkish",
         "genre": "analysis",
         "when": "!partnerTarget && ours === false",
-        "headline": "{{partner}} wins a peace pledge from {{actor}}",
+        "headline": "{{actor}} and {{target}} Declare Peace",
         "body": [
-          "{{actor}} has agreed to end its war with {{target}}. For {{target}}, the telling detail is who holds that promise: {{actor}} gave it to {{partner}}."
-        ]
+          "{{actor}} and {{target}} have signed a peace treaty on {{observedTurn}}, a deal facilitated by {{partner}}. While the guns have fallen silent, such arrangements are rarely about harmony; they are about regrouping. "
+        ],
+        "subheadline": "{{partner}} brokers strategic ceasefire",
+        "settled": true
       }
     ]
   },
@@ -577,7 +593,8 @@
         "headline": "{{actor}} agrees to declare war on {{target}}",
         "body": [
           "Under an agreement with {{partner}}, {{actor}} has pledged to go to war against {{target}}. {{extraTerms}}"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "third-party-war-deal-broadcast",
@@ -625,40 +642,44 @@
     "variants": [
       {
         "id": "vassalage-ends-report",
-        "headline": "Our vassalage to {{master}} is over",
+        "headline": "{{terms.civilization}} ends vassalage under {{master}}",
         "body": [
-          "The vassalage to {{master}} is over, and the tribute rolls have been closed. Our {{terms.civic.government}} now issues its own orders without waiting for another court's seal. The first real test will come when a neighbor asks who speaks for us and expects a foreign name."
-        ]
+          "{{terms.civilization}} is no longer a vassal of {{master}}. The legal obligations tying the two governments have been dissolved, restoring full autonomy to our {{terms.civic.government}}. The transition of power was completed this morning."
+        ],
+        "settled": true
       },
       {
         "id": "vassalage-ends-notice",
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{terms.civilization}} is Now Sovereign",
+        "headline": "{{terms.civilization}} Casts Off Vassalage",
         "body": [
-          "Notice to the {{terms.civic.people}}! Our bonds of vassalage to {{master}} have ended. We stand alone and free. The {{terms.civic.government}} now holds full authority!"
-        ]
+          "Hear me, {{terms.civic.people}}! Our bonds to {{master}} are broken! {{terms.civilization}} is now independent! Independent at last!"
+        ],
+        "settled": true
       },
       {
         "id": "vassalage-ends-chronicle",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "In this year, the vassalage was dissolved",
+        "headline": "{{terms.civilization}} ceases its service to {{master}}",
         "body": [
-          "In this year our nation ceased to be a vassal of {{master}}, and the payments to that court stopped. The scribe has noted the return of our seal and the departure of their resident envoy. What use the court makes of that seal is left for a later hand to write."
-        ]
+          "The chronicles record that our state is no longer bound to {{master}}. The treaties of vassalage have been dissolved, and the {{terms.civic.government}} now stands alone in its diplomacy. We move forward into an uncertain independence, leaving behind the security of the old alliance."
+        ],
+        "settled": true
       },
       {
         "id": "vassalage-ends-editorial",
         "voice": "pamphlet",
         "stance": "national",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} breaks the chains of {{master}}!",
+        "headline": "No More Masters!",
         "body": [
-          "At last! We are no longer the servants of {{master}}. For too long, the {{terms.civic.people}} have bowed to a foreign will and paid tribute to a distant throne. Now that we are free, let us turn every coin and every sword toward our own glory. We shall never be a footstool for another power again!"
-        ]
+          "The yoke of {{master}} has been cast aside! Our {{terms.civic.government}} has secured our independence, restoring honor to every {{terms.civic.people}}. Who among you will help rebuild our glory? Let us turn our eyes toward the horizon and build a nation that never bows again!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -671,31 +692,34 @@
     "variants": [
       {
         "id": "we-denounce-major-report",
-        "headline": "We denounce {{civilization}}",
+        "headline": "{{terms.civilization}} denounces {{civilization}}",
         "body": [
-          "Our {{terms.civic.government}} has denounced {{civilization}}, and the words are now part of the public record. Clerks have copied the declaration into the day book, where any foreign court may read it. The anger may pass; the page will not."
-        ]
+          "The {{terms.civic.government}} has formally denounced {{civilization}} in a public statement. The announcement cites a fundamental disagreement with the policies of {{player.leader}}. Official diplomatic channels remain open but are now strictly limited."
+        ],
+        "settled": true
       },
       {
         "id": "we-denounce-major-editorial",
         "voice": "press",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "Said plainly, and none too soon",
+        "headline": "{{terms.civilization}} Cast Out From Grace",
         "body": [
-          "{{civilization}} has been denounced at last, and the declaration stands signed in our own hand. That is a firm word where too many careful ones were spent before it, and every court on the frontier has taken note. Now bring the garrisons up to the same pitch, so {{civilization}} weighs our spears as carefully as it has just read our resolve."
-        ]
+          "We have denounced {{civilization}} for their repeated diplomatic failures and blatant disregard for our interests. Such arrogance cannot be tolerated in a world where only the strong survive. By casting them as a pariah state, we signal to all that {{terms.civilizationAdjective}} honor is not for sale. It is time to strengthen our alliances and isolate this rival completely."
+        ],
+        "settled": true
       },
       {
         "id": "we-denounce-major-letter",
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "letter",
-        "byline": "A Shopkeeper",
-        "headline": "The Cost of Political Discord",
+        "byline": "A Concerned Attaché",
+        "headline": "A Plea for Diplomatic Patience",
         "body": [
-          "Madam, we are informed that our {{terms.civic.government}} has denounced {{civilization}}. I only pray that {{terms.civic.leaderAddress}} ensures this political disagreement does not sour the trade relations upon which so many of our honest {{terms.civic.people}} depend for their daily bread."
-        ]
+          "Madam, our {{terms.civic.government}} has seen fit to denounce {{civilization}}, an act which I fear may cast a long shadow over our shared interests. While disagreements are inevitable, it is my sincerest hope that we may soon find a path toward reconciliation, lest a momentary quarrel cost us a lifelong friendship."
+        ],
+        "settled": true
       },
       {
         "id": "we-denounce-major-chronicle",
@@ -717,20 +741,22 @@
     "variants": [
       {
         "id": "foreign-research-agreement-report",
-        "headline": "{{first}} and {{second}} sign a research agreement",
+        "headline": "Scientific cooperation begins between {{first}} and {{second}}",
         "body": [
-          "{{first}} and {{second}} have agreed to pool their scholars in a research agreement. Each court pays into the shared work and claims the discoveries that follow. Their academies may soon pull ahead of ours."
-        ]
+          "A research agreement was signed on {{observedTurn}} between {{first}} and {{second}}. The two governments intend to pool their academic resources to master new technologies more quickly. Diplomatic envoys facilitated the arrangement."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-research-agreement-gazette",
         "voice": "gazette",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The academies of {{first}} and {{second}} join hands",
+        "headline": "{{first}} and {{second}} Forge Intellectual Accord",
         "body": [
-          "We are informed that {{first}} and {{second}} have bound their academies together in a formal research agreement. Scholars of both nations are said to exchange letters by every post. The fruits of this union may be felt beyond their borders before long."
-        ]
+          "We are informed that {{first}} and {{second}} have entered into a formal agreement to share their scientific discoveries on {{observedTurn}}. It is believed that this cooperation shall accelerate the pursuit of knowledge for both parties, though the specific nature of their exchanged secrets remains unknown."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-research-agreement-analysis",
