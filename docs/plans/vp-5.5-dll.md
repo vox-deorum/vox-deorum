@@ -18,12 +18,10 @@ Use a `vox-deorum-5.5` branch cut from the current 5.2 source and merge the pinn
 
 ## Remaining merge conflicts
 
-The two source commits above produce **70 conflict blocks across 27 files**, down from 111 across 35 files at the original fork commit `e6fbba3f4`. All remaining conflicts are overlapping text edits. The table goes from the smallest fixes to the changes that need to be resolved and tested together.
+With the first two groups backported on top of the fork commit above, the merge leaves **61 conflict blocks across 22 files**. The committed fork alone leaves 70 blocks across 27 files, down from 111 across 35 files at the original fork commit `e6fbba3f4`. All remaining conflicts are overlapping text edits. The table goes from the smallest fixes to the changes that need to be resolved and tested together.
 
 | Area | Blocks | Conflicting files and how to resolve them |
 | --- | ---: | --- |
-| Cosmetic | 2 | Keep the VD log line in `CvGrandStrategyAI.cpp` and the diplomacy flavor override in `CvFlavorManager.cpp`. VP changes only whitespace and a comment, respectively. |
-| Straightforward code and build settings | 7 | In `CvAIOperation.cpp`, retain VD's split of army movement and take VP's null checks for merchant, diplomat and musician missions. Take VP's parallel build settings in `VoxPopuli.vcxproj`. Reconcile the shared gift flag in `CvUnit.h`, where the sides differ on whether callers must pass it explicitly. |
 | Observer UI and Lua registration | 3 | In EUI's `DiploCorner.lua`, use VP's spy point check on VD's strategist seat. In `NotificationPanel.lua`, keep VP's observer notification aging and VD's seat refresh after load; the newspaper click code already merges cleanly. Create VP's Lua method table before registering VD's newspaper method in `Lua/CvLuaGame.cpp`. |
 | Game rules and RL capture | 7 | Move the `CvCity.cpp` healing capture to the unit healing path and keep the `CvTeam.cpp` war hook after the state write. Carry VD's capture hooks onto VP's warmonger calculations in `CvDiplomacyAI.cpp` and attack requests in `CvMinorCivAI.cpp`; check election failure with and without a spy. In `CvProjectProductionAI.cpp`, reconcile VP's new scoring with VD's removal of the old minimum flavor gate and score conversion. |
 | Build workflow and crash handling | 7 | In `.github/workflows/build_vp.yml`, combine VP's VC9 setup and parallel jobs with VD's branch and installer artifact rules. In `CvGameCoreDLLPCH.h`, `CvGameCoreUtils.cpp` and `CvGlobals.cpp`, reconcile fatal check handling and keep crash logs and dumps without blocking unattended runs with a popup. |
@@ -33,7 +31,7 @@ The two source commits above produce **70 conflict blocks across 27 files**, dow
 
 C++ and project paths are relative to `civ5-dll/CvGameCoreDLL_Expansion2/`. The EUI files are in `civ5-dll/(3a) VP - EUI Compatibility Files/LUA/`. Also review files both sides touched that merge cleanly, such as `CvDealAI.cpp`, `CvPlot.h`, `CvUnitCombat.cpp` and `VoxPopuli.vcxproj.filters`.
 
-To reproduce the count, make a disposable clone of `civ5-dll` with `--no-checkout`, fetch the pinned upstream commit, and run `git -c merge.conflictStyle=merge merge-tree --write-tree --name-only --messages <fork-sha> <upstream-sha>`. The output lists the conflicted files; count opening conflict markers in the files from the resulting tree.
+To reproduce the count, use a disposable clone of `civ5-dll` with the backports applied, fetch the pinned upstream commit, and run `git -c merge.conflictStyle=merge merge-tree --write-tree --name-only --messages <fork-sha> <upstream-sha>`. The output lists the conflicted files; count opening conflict markers in the files from the resulting tree.
 
 ### Changes prepared on 5.2
 
@@ -44,6 +42,8 @@ The tactical backport brought the same merge down to 92 blocks across 35 files. 
 The companion RL simulator extracts the same tactical rules from the DLL checkout. Its plan checker now initializes support children after linking them, matching the new native call order. It passes a combat checkpoint when replay advances to the next attack.
 
 The next pass separated fork additions from nearby upstream edits without changing 5.2 behavior. For example, the worker planner's canal reset and upstream's worker-plan resets now merge independently. The same cleanup separates RL capture hooks, Lua bridge code and installer filters from upstream edits. Both passes are included in the fork commit in the target table.
+
+The first two groups now merge cleanly. The log matches VP's whitespace, and the diplomacy flavor override still runs before the default calculation. The operation code keeps VD's movement phases and checks for missing plots before merchant, diplomat and concert missions. Debug Win32 uses VP's parallel compiler settings. Native conversion callers pass the gift flag explicitly, and the RL extractor uses those call signatures. Remove the two-argument compatibility overload once the merged Lua caller passes the flag. Remove the upstream whitespace-only line in `CvGrandStrategyAI.cpp` after merging.
 
 ## Implementation order
 
