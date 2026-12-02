@@ -19,7 +19,7 @@ import {
   congressDiplomaticVictories, readCongressEvidence, withCongressVictory, withoutUnmetCongressNames
 } from './congress.js';
 import { projectCulturalInfluence, readCulturalInfluenceRows } from './cultural-influence.js';
-import { knowsPlayer } from './recorded-city.js';
+import { knowsPlayer, relatedSources, source } from './recorded-city.js';
 
 type ReceiverField = keyof KnowledgeDatabase['PlayerSummaries'] & `Player${number}`;
 type CityRow = Selectable<CityInformation>;
@@ -262,6 +262,7 @@ export async function queryNewspaperEvidence(
     const victory = diplomaticVictories.get(row.ID);
     if (projected) projectedEvents.push(victory ? withCongressVictory(projected, victory) : projected);
   }
+  await attachNamedCombatDeaths(db, projectedEvents, events);
   projectedEvents.sort((a, b) => eventReportTurn(a) - eventReportTurn(b) || a.source.id - b.source.id);
   const windowEvents: NewspaperEvent[] = [];
   for (const projected of projectedEvents) {
@@ -281,6 +282,47 @@ export async function queryNewspaperEvidence(
     result.history = history;
   }
   return result;
+}
+
+/** Name combat victims only when the lethal capture identifies a recorded unit creation. */
+async function attachNamedCombatDeaths(
+  db: Kysely<KnowledgeDatabase>, projected: NewspaperEvent[], events: Selectable<GameEvent>[],
+): Promise<void> {
+  const rows = new Map(events.map(row => [row.ID, row]));
+  const matches = projected.flatMap(event => {
+    // The kill projection withholds the owner ID when the receiver has not met them.
+    if (event.type !== 'UnitKilledInCombat' || typeof event.values.KilledPlayerID !== 'number') return [];
+    const kill = rows.get(event.source.id)!;
+    const capture = rows.get(kill.ID - 1);
+    if (capture?.Type !== 'UnitCaptured' || capture.Turn !== kill.Turn) return [];
+    const { WasKilled, CaptureType, OldOwnerID, NewOwnerID, CapturingUnitID, CapturedUnitID } = capture.Payload;
+    const { KilledPlayerID, KillerPlayerID, KillingUnitID, KilledUnitType } = kill.Payload;
+    if ((WasKilled !== true && WasKilled !== 1) || (CaptureType !== 'Combat' && CaptureType !== 0) ||
+      OldOwnerID !== KilledPlayerID || NewOwnerID !== KillerPlayerID ||
+      typeof KillingUnitID !== 'number' || KillingUnitID < 0 || CapturingUnitID !== KillingUnitID ||
+      (typeof KilledUnitType !== 'string' && typeof KilledUnitType !== 'number') ||
+      typeof CapturedUnitID !== 'number' || !Number.isSafeInteger(CapturedUnitID) || CapturedUnitID < 0) return [];
+    return [{ event, capture, unit: KilledUnitType, key: `${KilledPlayerID}/${CapturedUnitID}` }];
+  });
+  if (!matches.length) return;
+  // One read for the matching owner-local IDs, including creations before the replay window.
+  const keys = [...new Set(matches.map(match => match.key))];
+  const births = await db.selectFrom('GameEvents').select(['ID', 'Turn', 'CreatedAt', 'Payload'])
+    .where('Type', '=', 'UnitCreated').where('Turn', '<=', Math.max(...matches.map(match => match.capture.Turn)))
+    .where(sql<boolean>`json_extract(Payload, '$.PlayerID') || '/' || json_extract(Payload, '$.UnitID')
+      in (select value from json_each(${JSON.stringify(keys)}))`)
+    .orderBy('Turn', 'desc').orderBy('ID', 'desc').execute();
+  for (const { event, capture, unit, key } of matches) {
+    const birth = births.find(row => `${row.Payload.PlayerID}/${row.Payload.UnitID}` === key &&
+      (row.Turn < capture.Turn || (row.Turn === capture.Turn && row.ID < capture.ID)));
+    if (!birth || birth.Payload.UnitType !== unit) continue;
+    const name = (birth.Payload.Unit as Record<string, unknown> | undefined)?.GreatPerson;
+    if (typeof name !== 'string' || !name.trim() || name === 'None') continue;
+    event.values.Person = name;
+    event.relatedSources = relatedSources(event.source, [
+      ...event.relatedSources ?? [], source('GameEvents', capture), source('GameEvents', birth),
+    ]);
+  }
 }
 
 /**

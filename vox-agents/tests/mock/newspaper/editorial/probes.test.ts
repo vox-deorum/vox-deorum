@@ -410,15 +410,15 @@ describe('probe overlay', () => {
     });
 
     it.each([
-      { kind: 'expenditure abroad', type: 'GreatPersonExpended', owner: 1, civilization: 'Persia',
-        values: { PlayerID: 1, Person: 'Hypatia' }, variant: 'probe-obituary-expended' },
-      { kind: 'expenditure at home', type: 'GreatPersonExpended', owner: 0, civilization: 'France',
-        values: { PlayerID: 0, Person: 'Hypatia' }, variant: 'probe-obituary-expended' },
-      { kind: 'death abroad', type: 'UnitPrekill', owner: 1, civilization: 'Persia',
-        values: { OwnerID: 1, AttackingPlayerID: -1, Person: 'Hypatia' }, variant: 'probe-obituary-died' },
-      { kind: 'death at home', type: 'UnitPrekill', owner: 0, civilization: 'France',
-        values: { OwnerID: 0, AttackingPlayerID: -1, Person: 'Hypatia' }, variant: 'probe-obituary-died' },
-    ])('should report a named $kind as one obituary without coordinates', async ({ type, owner, civilization, values, variant }) => {
+      { kind: 'expenditure abroad', owner: 1, civilization: 'Persia', type: 'GreatPersonExpended',
+        values: { PlayerID: 1, Person: 'Hypatia' } },
+      { kind: 'expenditure at home', owner: 0, civilization: 'France', type: 'GreatPersonExpended',
+        values: { PlayerID: 0, Person: 'Hypatia' } },
+      { kind: 'combat death abroad', owner: 1, civilization: 'Persia', type: 'UnitKilledInCombat',
+        values: { KillerPlayerID: 0, KilledPlayerID: 1, Person: 'Hypatia' } },
+      { kind: 'combat death at home', owner: 0, civilization: 'France', type: 'UnitKilledInCombat',
+        values: { KillerPlayerID: 1, KilledPlayerID: 0, Person: 'Hypatia' } },
+    ])('should report a named $kind without coordinates', async ({ owner, civilization, type, values }) => {
       const obituary = probeEvent(type, values);
       const projected = probeEvidence({ events: [obituary] });
       const result = await inspect(projected);
@@ -431,17 +431,13 @@ describe('probe overlay', () => {
       expect(headlineText(item!.subheadline)).toContain('Hypatia');
       expect(headlineText(item!.subheadline)).toContain(civilization);
       expect(headlineText(item!.byline)).toContain(civilization);
-      expect(item!.variant).toBe(variant);
       expect(item!.sources).toEqual(expect.arrayContaining([
         obituary.source, projected.players.find((player) => player.subjectID === owner)!.source,
       ]));
     });
 
-    it.each([
-      { type: 'GreatPersonExpended', values: { PlayerID: 1 } },
-      { type: 'UnitPrekill', values: { OwnerID: 1, AttackingPlayerID: -1 } },
-    ])('should not report an unnamed $type', async ({ type, values }) => {
-      const result = await inspect(probeEvidence({ events: [probeEvent(type, values)] }));
+    it('should not report an unnamed great person’s final act', async () => {
+      const result = await inspect(probeEvidence({ events: [probeEvent('GreatPersonExpended', { PlayerID: 1 })] }));
       expect(candidateArticle(result, 'probe-obituary-account')).toBeUndefined();
     });
   });

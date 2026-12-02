@@ -7,7 +7,7 @@ import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/i
 import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
 import { matchTemplates, substitute } from '../../../../src/newspaper/editorial/selection/templates.js';
 
-const desk = ['units-lost-in-combat', 'enemy-units-lost-in-combat', 'units-built'];
+const desk = ['units-lost-in-combat', 'enemy-units-lost-in-combat', 'units-built', 'great-person-died'];
 type Event = NewspaperEvidence['events'][number];
 let config: EditorialConfig;
 
@@ -59,6 +59,18 @@ describe('stock unit reports', () => {
     expect(candidate.importance).toBe(57);
     const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values));
     expect(copy.some(text => text.includes('Explorer') && text.includes('Quebec City') && text.includes('turn 10'))).toBe(true);
+  });
+
+  it('should give a named Great Person a separate obituary and keep the combat total accurate', async () => {
+    const named = kill(2, 1, 0, 'Great Scientist');
+    named.values.Person = 'Hypatia';
+    const reports = await report([kill(1, 1, 0, 'Warrior'), named, kill(3, 1, 0, 'Great Admiral')]);
+
+    expect(reports['units-lost-in-combat'].values.count).toBe(3);
+    const obituary = reports['great-person-died'];
+    expect(obituary.templateIds).toContain('great-person-died-account');
+    expect(obituary.values).toMatchObject({ person: 'Hypatia', civilization: 'Siam', killer: 'France', ours: true });
+    expect(obituary.sources).toEqual(expect.arrayContaining([named.source]));
   });
 
   it('should group each side once and list a Great Person first in the roster of a mixed group', async () => {

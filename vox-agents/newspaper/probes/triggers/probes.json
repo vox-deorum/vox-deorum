@@ -53,12 +53,12 @@
   {
     "id": "probe-obituary",
     "subject": "event",
-    "event": ["GreatPersonExpended", "UnitPrekill"],
-    "when": "event.kind == 'expended' || event.kind == 'died'",
+    "event": ["GreatPersonExpended", "UnitKilledInCombat"],
+    "when": "event.kind === 'expended' || event.kind === 'died'",
     "values": {
       "person": "event.person",
       "kind": "event.kind",
-      "civilization": "event.get('player.name') ? event.player.name : 'their people'"
+      "civilization": "(kind === 'died' ? event.get('killedPlayer.name') : event.get('player.name')) || 'their people'"
     },
     "tier": "major"
   },

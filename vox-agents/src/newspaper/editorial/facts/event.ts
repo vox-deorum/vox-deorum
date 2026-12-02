@@ -22,7 +22,7 @@ const actingPlayerFields: Readonly<Record<string, string>> = {
 
 /** Named great person events and the development their recorded name reports. */
 const namedPersonKinds: Readonly<Record<string, string>> = {
-  UnitCreated: 'born', GreatPersonExpended: 'expended', UnitPrekill: 'died',
+  UnitCreated: 'born', GreatPersonExpended: 'expended', UnitKilledInCombat: 'died', UnitPrekill: 'died',
 };
 
 /** Printable verbs for the outcomes reported by the espionage desk. */

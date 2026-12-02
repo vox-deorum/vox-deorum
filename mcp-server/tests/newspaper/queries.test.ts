@@ -61,6 +61,49 @@ describe('historical evidence queries', () => {
     expect(lifeEvents[2].values).toMatchObject({ PlayerID: 1, Person: 'Euclid' });
   });
 
+  it('should name a combat death from the victim’s creation before the replay window', async () => {
+    await event(db, 201, 2, 'UnitCreated', {
+      PlayerID: 1, UnitID: 11, UnitType: 'Great Scientist', Unit: { GreatPerson: 'Hypatia' },
+    });
+    await event(db, 202, 3, 'UnitCreated', {
+      PlayerID: 0, UnitID: 11, UnitType: 'Great Scientist', Unit: { GreatPerson: 'Euclid' },
+    });
+    await event(db, 203, 8, 'UnitCaptured', {
+      OldOwnerID: 1, NewOwnerID: 0, CapturedUnitID: 11, CapturingUnitID: 31, WasKilled: true, CaptureType: 'Combat',
+    });
+    await event(db, 204, 8, 'UnitKilledInCombat', {
+      KilledPlayerID: 1, KillerPlayerID: 0, KilledUnitType: 'Great Scientist', KillingUnitID: 31,
+    });
+
+    const { events } = await queryNewspaperEvidence(db, request);
+    const kill = events.find(row => row.source.id === 204);
+    expect(kill?.values).toMatchObject({ Person: 'Hypatia', KilledPlayerID: 1, KillerPlayerID: 0 });
+    expect(kill?.relatedSources?.map(row => row.id)).toEqual(expect.arrayContaining([201, 203]));
+    expect(events.some(row => row.source.id === 201)).toBe(false);
+  });
+
+  it.each([
+    { scenario: 'a live capture', victim: 1, lethal: false, birthTurn: 2 },
+    { scenario: 'an unmet victim', victim: 2, lethal: true, birthTurn: 2 },
+    { scenario: 'a creation after the kill', victim: 1, lethal: true, birthTurn: 9 },
+  ])('should not name a combat death for $scenario', async ({ victim, lethal, birthTurn }) => {
+    await event(db, 203, 8, 'UnitCaptured', {
+      OldOwnerID: victim, NewOwnerID: 0, CapturedUnitID: 11, CapturingUnitID: 31, WasKilled: lethal, CaptureType: 0,
+    });
+    await event(db, 204, 8, 'UnitKilledInCombat', {
+      KilledPlayerID: victim, KillerPlayerID: 0, KilledUnitType: 'Great Scientist', KillingUnitID: 31,
+    });
+    await event(db, birthTurn === 9 ? 205 : 201, birthTurn, 'UnitCreated', {
+      PlayerID: victim, UnitID: 11, UnitType: 'Great Scientist', Unit: { GreatPerson: 'Hypatia' },
+    });
+
+    const { events } = await queryNewspaperEvidence(db, request);
+    const kill = events.find(row => row.source.id === 204);
+    if (lethal) expect(kill?.values).toMatchObject({ Unit: 'Great Scientist' });
+    else expect(kill).toBeUndefined();
+    expect(kill?.values.Person).toBeUndefined();
+  });
+
   it('should use the turn index for event windows and lifecycle reads and support recordings without it', async () => {
     const window = await sql<{ detail: string }>`explain query plan select * from GameEvents
       where Turn >= ${6} and Turn <= ${10} and Player0 >= ${1} order by ID`.execute(db);

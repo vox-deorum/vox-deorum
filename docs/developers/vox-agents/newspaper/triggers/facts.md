@@ -368,7 +368,8 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `DealMade` | `fromPlayer` and `toPlayer` when readable. Valid structured terms supply `deal.from`, `deal.to`, `deal.clauses`, and, for a readable deal, the classification described below. |
 | `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. |
 | `GreatPersonExpended` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'expended'`. |
-| `UnitPrekill` | `player` (the owner), `unit`, `plot`, `person`, `kind: 'died'` and `attackingPlayer` when the final removal records a known attacker |
+| `UnitKilledInCombat` | `killerPlayer`, `killedPlayer`, and the victim's unit type as `unit`. A lethal capture paired with the kill can identify the victim's earlier creation by owner, local unit ID and unit type. For a known victim, a recorded name adds `person` and `kind: 'died'`. |
+| `UnitPrekill` | If present in a recording, a named Great Person's final removal can supply `person` and `kind: 'died'`. The DLL does not forward this hook, so no stock or probe rule reads it. |
 | `ResolutionResult` | Public vote outcome: `isEnact` (true for enactment, false for repeal), `passed`, `resolutionType` (recorded name or numeric type), and raw `decision`. `decisionName` names an elected host, a confirmed diplomatic victor, or an identified target. `measure` gives the full name of a targeted measure when known. `diplomaticVictory` is true when the recording confirms that the ballot awarded one. `proposerName` and `proposerPlayerId` are available when recorded. `player` links to a proposer with the usual dated contact. |
 
 ### Deal classification

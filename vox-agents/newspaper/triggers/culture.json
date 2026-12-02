@@ -172,7 +172,7 @@
   {
     "id": "great-person-died",
     "subject": "event",
-    "event": "UnitPrekill",
+    "event": "UnitKilledInCombat",
     "when": [
       "event.person",
       "event.kind === 'died'"
@@ -180,12 +180,12 @@
     "values": {
       "person": "event.person",
       "unit": "event.get('unit') ?? null",
-      "civilization": "event.player.name",
-      "ours": "event.player.self",
-      "killer": "event.get('attackingPlayer.name') ?? null"
+      "civilization": "event.killedPlayer.name",
+      "ours": "event.killedPlayer.self",
+      "killer": "event.get('killerPlayer.name') ?? null"
     },
     "tier": "ours ? 'notable' : 'routine'",
-    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
+    "adjust": ["event.killedPlayer.stake.relation", "event.get('access.score') ?? 0"],
     "tags": ["politics", "military", "international"]
   },
   {

@@ -80,7 +80,7 @@ In [`enemy-front-posture-offensive`](../../../../../vox-agents/newspaper/trigger
 | `accord-deal` | Several headline clause types of equal rank. `headlineTerms` names them, and `dealTerms` prints both sides' full terms. |
 | `resource-deal` | The trade templates choose copy based on `resourceKind`: `luxury`, `strategic` or `null` when a headline resource is unclassified. |
 | `gold-deal` | A deal with only money clauses has no extras. Its `angle` is `even`, `gave` or `received`. |
-| [Named great people](../../../../../vox-agents/newspaper/triggers/culture.json) | A birth, use or death in a civilization we have met can name Hypatia and Persia without a witness. The death is based on a final removal without a same-turn use. A same-turn conversion, including a gift, supplies neither birth nor death. |
+| [Named great people](../../../../../vox-agents/newspaper/triggers/culture.json) | Births, final acts and combat deaths can name Great People from civilizations we have met. A death gets its own story when the kill and lethal capture identify the same unit and its creation records a name. Combat roundups still count the casualty by unit type. |
 
 See [event facts](facts.md#event) for the fields that supply this copy.
 
