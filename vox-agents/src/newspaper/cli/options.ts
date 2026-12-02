@@ -18,7 +18,7 @@ export const newspaperCliHelp = `Generate offline newspaper examples from a save
 Usage: npm run newspaper -w vox-agents -- --database <recording.sqlite> --output <directory> --player <0-21> --to <turn>
 
   --database <path>       Existing recording, opened read-only
-  --output <directory>    New or empty directory for replay.sqlite, JSON and index.html
+  --output <directory>    New or empty directory for the replay, audits and event frequency table
   --player <0-21>         Receiving player ID
   --from <turn>           First check, default 0
   --to <turn>             Final check (inclusive)
@@ -29,6 +29,7 @@ Usage: npm run newspaper -w vox-agents -- --database <recording.sqlite> --output
   --help                 Show this help
 
 Replay checks run sequentially from --from through --to, preserving editorial history.
+The report includes event frequency and coverage in index.html and event-frequency.csv.
 The command builds MCP queries and, for PNG capture, reader assets automatically.
 PNG capture requires installed Edge or Chrome.
 Relative paths resolve from the directory where npm was invoked.

@@ -5,6 +5,7 @@ import type { InlineText, IssueDocument, IssueItem } from '../contracts/issue.js
 import type { ReplayState } from '../contracts/replay.js';
 import { replaySourceIdentity } from '../replay/database.js';
 import { ReplaySession } from '../replay/session.js';
+import { EventFrequency, eventFrequencyCells, eventFrequencyColumns, eventFrequencyCsv, eventFrequencyFilename, type EventFrequencyRow } from './event-frequency.js';
 import type { NewspaperCliOptions } from './options.js';
 import { renderNewspaperExamples, type NewspaperPng } from './render.js';
 
@@ -33,6 +34,7 @@ export interface NewspaperRunManifest {
   checks: CheckSummary[];
   images: NewspaperPng[];
   missingRenderTurns: { turn: number; reason: string }[];
+  eventFrequency?: string;
   error?: string;
 }
 
@@ -127,6 +129,20 @@ ${manifest.configuration.ids.length ? `<p>Editorial configurations: ${manifest.c
 <ul>${manifest.checks.map(check => `<li>Turn ${check.turn}: ${check.issue ? `<a href="#turn-${check.turn}">${check.status}</a>` : check.status}${check.reason ? ` (${escapeHtml(check.reason)})` : ''} | <a href="${escapeHtml(check.audit)}">audit</a></li>`).join('')}</ul></div></details>`;
 }
 
+/** Explain how raw game frequency differs from news coverage for the selected player. */
+function eventFrequencyHtml(rows: EventFrequencyRow[], filename: string): string {
+  return `<details class="section" id="event-frequency"><summary>Event frequency and coverage (${rows.length} rows)</summary>
+<p>Recorded counts log rows across all players in the requested turn range. Evaluated rows reached a direct rule, fired rows passed one, and printed rows contributed to a published article through one. Cited counts rows in published article sources, including background evidence. Each column counts distinct rows.</p>
+<p>Great Person combat deaths are a subset of combat kills. The direct counts in that row describe the dedicated Great Person death rule.</p>
+<p><a href="${escapeHtml(filename)}">Download event frequency CSV</a></p>
+<div class="event-frequency"><table><thead><tr>${eventFrequencyColumns.map(label => `<th scope="col">${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>
+${rows.map(row => {
+    const [type, ...cells] = eventFrequencyCells(row);
+    return `<tr><th scope="row">${escapeHtml(String(type))}</th>${cells.map(value => `<td>${escapeHtml(String(value))}</td>`).join('')}</tr>`;
+  }).join('\n')}
+</tbody></table></div></details>`;
+}
+
 /** Open every collapsed section around a linked issue or article, including repeat clicks on the current link. */
 const revealLinkedScript = `<script>
 /* Decode a typed address fragment, keeping it unchanged when it is not valid percent encoding. */
@@ -151,7 +167,7 @@ revealLinked();
 </script>`;
 
 /** Build the report: rendered pages first, then collapsed run diagnostics and unrendered issue text. */
-export function newspaperReportHtml(manifest: NewspaperRunManifest, issues: ArchiveIssue[]): string {
+export function newspaperReportHtml(manifest: NewspaperRunManifest, issues: ArchiveIssue[], eventFrequency?: EventFrequencyRow[]): string {
   const imagesFor = (archive: ArchiveIssue) => manifest.images.filter(image => image.turn === archive.issue.cutoff.turn);
   const rendered = issues.filter(archive => imagesFor(archive).length > 0);
   const unrendered = issues.filter(archive => imagesFor(archive).length === 0);
@@ -181,13 +197,15 @@ article:target{outline:2px solid #d9a93f;outline-offset:6px}
 .vd-name{text-decoration-line:underline;text-decoration-thickness:1px;text-underline-offset:.17em}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
 table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:.4rem}
+.event-frequency{overflow-x:auto}.event-frequency th{text-align:left}
 a{color:#235789}
 </style></head>
 <body><header><h1>Vox Deorum newspaper replay</h1>
-<p class="meta"><span>Player ${options.player}</span><span>Turns ${options.from} to ${options.to}</span><span>Status: ${manifest.status}</span><span>${counts.published} issues, ${counts.articles} articles</span><a href="run.json">Run manifest</a><a href="replay.sqlite">Persistent replay database</a></p>
+<p class="meta"><span>Player ${options.player}</span><span>Turns ${options.from} to ${options.to}</span><span>Status: ${manifest.status}</span><span>${counts.published} issues, ${counts.articles} articles</span><a href="run.json">Run manifest</a><a href="replay.sqlite">Persistent replay database</a>${eventFrequency && manifest.eventFrequency ? '<a href="#event-frequency">Event frequency</a>' : ''}</p>
 ${manifest.error ? `<p class="error" role="alert">${escapeHtml(manifest.error)}</p>` : ''}</header>
 <main>${rendered.length ? rendered.map(archive => renderedIssueHtml(archive, imagesFor(archive))).join('\n') : '<p class="meta">No pages were rendered in this run.</p>'}
 ${missing}
+${eventFrequency && manifest.eventFrequency ? eventFrequencyHtml(eventFrequency, manifest.eventFrequency) : ''}
 ${diagnosticsHtml(manifest)}
 ${unrendered.length ? `<details class="section"><summary>Issues without rendered pages (${unrendered.length})</summary>${unrendered.map(unrenderedIssueHtml).join('\n')}</details>` : ''}</main>
 ${revealLinkedScript}</body></html>\n`;
@@ -213,6 +231,8 @@ export async function runNewspaperReplay(options: NewspaperCliOptions, signal?: 
   await saveJson(manifestPath, manifest, true);
   const session = new ReplaySession();
   const issues: ArchiveIssue[] = [];
+  const eventFrequency = new EventFrequency();
+  let eventRows: EventFrequencyRow[] | undefined;
   let failure: { cause: unknown } | undefined;
   /** Keep the original failure if session cleanup also fails. */
   function recordFailure(error: unknown): void {
@@ -251,6 +271,7 @@ export async function runNewspaperReplay(options: NewspaperCliOptions, signal?: 
         issues.push(archive);
       }
       await saveJson(path.join(options.output, summary.audit), { status: check.status, reason: check.reason, decision: check.decision, articles }, true);
+      eventFrequency.addCheck(check.decision, articles);
       manifest.checks.push(summary);
       manifest.counts.checks += 1;
       manifest.counts[check.status] += 1;
@@ -259,6 +280,9 @@ export async function runNewspaperReplay(options: NewspaperCliOptions, signal?: 
       await saveJson(manifestPath, manifest);
     }
     signal?.throwIfAborted();
+    eventRows = await eventFrequency.summarize(sourcePath, options.from, options.to, signal);
+    await writeFile(path.join(options.output, eventFrequencyFilename), eventFrequencyCsv(eventRows), { flag: 'wx' });
+    manifest.eventFrequency = eventFrequencyFilename;
     for (const turn of options.renderTurns) {
       const check = manifest.checks.find(entry => entry.turn === turn);
       if (!check?.issue) manifest.missingRenderTurns.push({ turn, reason: check ? check.reason ?? 'The editorial check was skipped.' : 'No check fell on this recorded turn at the resolved publication frequency.' });
@@ -277,7 +301,7 @@ export async function runNewspaperReplay(options: NewspaperCliOptions, signal?: 
       recordFailure(error);
     }
     await saveJson(manifestPath, manifest);
-    await writeFile(path.join(options.output, 'index.html'), newspaperReportHtml(manifest, issues));
+    await writeFile(path.join(options.output, 'index.html'), newspaperReportHtml(manifest, issues, eventRows));
   }
   if (failure) throw failure.cause;
   return manifest;

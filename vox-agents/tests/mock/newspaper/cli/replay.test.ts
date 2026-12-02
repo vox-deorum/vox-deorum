@@ -35,6 +35,15 @@ describe('newspaper replay command artifacts', () => {
     expect(manifest.counts.checks).toBe(manifest.counts.published + manifest.counts.skipped);
     expect(manifest.missingRenderTurns).toEqual([{ turn: 7, reason: expect.any(String) }]);
     expect(manifest.images).toEqual([]);
+    expect(manifest.eventFrequency).toBe('event-frequency.csv');
+    const frequency = await readFile(path.join(options.output, manifest.eventFrequency!), 'utf8');
+    expect(frequency).toMatch(/^"DeclareWar",1,1,1,1,1,/m);
+    expect(frequency).toMatch(/^"PlayerAdoptPolicyBranch",4,4,4,/m);
+    expect(frequency).toMatch(/^"PlayerAdoptPolicy",1,1,0,0,0,/m);
+    expect(frequency).toMatch(/^"TeamSetHasTech",1,"","","",0,/m);
+    const report = await readFile(path.join(options.output, 'index.html'), 'utf8');
+    expect(report).toContain(`href="${manifest.eventFrequency}"`);
+    expect(report).toContain('<th scope="row">DeclareWar</th><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td>');
     const session = new ReplaySession();
     try {
       const resumed = await session.configure({ ...manifest.session!.settings, mode: 'resume' });

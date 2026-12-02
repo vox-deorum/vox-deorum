@@ -89,6 +89,8 @@ Use `--help` for all options. Paths resolve from the directory where you invoked
 
 Open the output's `index.html` to read the issues and find the audit for each check. `audit-<turn>.json` records the editorial decision even when the check skips, including its template `coverage`. Each entry of its `articles` also records `accessLevel` (`exact`, `coarse` or `rumor`, the [level the story was told at](visibility.md)) and `rumorWrapper`, which is true when a generic rumor line opened the copy. `issue-<turn>.json` holds a published issue. `run.json` indexes the results, and `replay.sqlite` holds the editions, article sources, and checkpoint. If the CLI stops partway through, resume in the browser with run ID `examples` and `replay.sqlite` as the output path. A CLI rerun needs a fresh directory.
 
+After the checks finish, open **Event frequency and coverage** in `index.html` or use `event-frequency.csv`. The table counts distinct log rows per event type in the requested turn range. **Recorded** includes all players; **Evaluated**, **Fired**, and **Printed** follow direct newspaper rules for the selected player. **Cited** also includes rows used as background or in inferred stories. One roundup can cover several events. Great Person combat deaths have a separate row within combat kills, with direct counts for the dedicated obituary rule.
+
 ### Iterate on a rule or overlay
 
 An **overlay** is a folder that mirrors the stock catalogue. To change settler coverage, for example, put a rule with the existing ID under `triggers/cities-settlement.json` in that folder. Follow the [catalogue merge rules](editorial.md#catalogue-and-eligibility) and pass the folder with `--config` or **Recording > Advanced > Editorial config directory**.
