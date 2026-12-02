@@ -398,7 +398,7 @@ The technical design will define each source's facts and periods. Both editors r
 
 ### 6.2 Persistence and loading
 
-The first live version keeps the latest issue in memory. An icon announces a new issue, and the icon and top menu open it. The durable archive and save behavior below are a possible follow-up.
+The first live version stores every issue in the game's MCP database. A notification announces a new issue of the player's own paper, and the top menu opens the newest issue or the issue list. After loading an older save, issues from later turns are hidden until play reaches their turn. The save checkpoints below, which match the archive to each save's own timeline, are a possible follow-up.
 
 | Stored content | What to preserve |
 | --- | --- |

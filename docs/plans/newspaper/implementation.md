@@ -21,7 +21,7 @@ Success means both editors produce useful, evidence-backed issues with continuin
 | Game reader | A Lua/XML viewer displays bounded image strips and places controls at the exported rectangles. Scrolling, section switching, link activation, and vote indicators respond locally. |
 | Text interaction | Browser text remains selectable and accessible. The game reader uses rasterized text; browser text selection and accessibility parity are outside its requirements. |
 | Durable content | Store structured articles, links, editorial memory, and presentation choices. Images and interaction maps are derived cache entries. Retain a basic native text view for missing caches while rendering is unavailable. |
-| Runtime ownership | MCP records game data. Offline and live checks use the same historical query on MCP's per-game SQLite database. Vox Agents edits and renders, keeping the latest live issue in memory. Standalone evaluation writes publication output to a separate database. |
+| Runtime ownership | MCP records game data. Offline and live checks use the same historical query on MCP's per-game SQLite database. Vox Agents edits and renders. Plan 5 moves the issue store into MCP: live issues go into the game's database through MCP tools, and standalone evaluation uses the same store on a separate output database. |
 
 The [Playwright browser documentation](https://playwright.dev/docs/browsers#google-chrome--microsoft-edge) supports using installed Edge and Chrome. Its [screenshot](https://playwright.dev/docs/screenshots) and [page evaluation](https://playwright.dev/docs/evaluating) APIs provide the two export outputs. [DirectXTex's converter](https://github.com/microsoft/DirectXTex/wiki/Texconv) supports DDS output and legacy headers. VD's added footprint includes the browser library, fonts, art, the converter, and other runtime dependencies.
 
@@ -68,7 +68,7 @@ After implementing a work unit, fold its verified behavior, ownership, commands,
 | [4b. Story mining](implementation/04b-story-mining.md) | The archivist's stories mode has LLMs pitch stories from random turns of LLM-controlled players in saved games, one model per run; pitches are clustered and sorted into story types, then into trigger rules and template stubs. | The owner picks story types from the backlog, and the supported ones exist in the catalogue. |
 | [4c. Variant drafting](implementation/04c-variant-drafting.md) | LLM-drafted variants for chosen template and style combinations, checked automatically and sampled by the owner. Needs 4a and 4b. | Accepted variants are merged, with a coverage table per template. |
 | [7. LLM editors and offline comparison](implementation/07-llm-editors.md) | Add constrained model editing using the same evidence, styles, and series rules as authored editing. | Compare editors on the same inputs and demonstrate fallback and continuity when switching modes. |
-| [5. Live publication](implementation/05-live-integration.md) | Run the existing newspaper check every few completed turns in a human game. | A new issue shows an icon, and both the icon and the top menu open the latest issue in the game reader. |
+| [5. Live publication](implementation/05-live-integration.md) | Run the existing newspaper check every few completed turns for every living major, and keep the issues in the game's MCP database. | In an observed all-AI game, the top menu opens the newest issue, the issue list switches papers and issues, and earlier-report links open earlier issues. |
 
 The [trigger guide](../../developers/vox-agents/newspaper/triggers/overview.md) describes the rule engine and catalogue used in replay. Use generated issues for broader browser and game renderer acceptance before expanding the design catalogue. Plan 5 can use the authored editor; evaluate LLM editing offline before enabling it in live play.
 
@@ -103,17 +103,17 @@ Each folder groups a sustained responsibility. Move existing files and all consu
 | `vox-agents/src/newspaper/export/` | Browser worker, capture, DDS conversion, cache, server-mounted HTTP routes and export queue. |
 | `vox-agents/src/newspaper/editorial/` | Configuration, detection, selection, series, feedback, presentation and validation. Plan 4a adds styles; Plan 7 adds the constrained LLM adapter and fallback through `check.ts`. |
 | `vox-agents/src/newspaper/replay/` | Read-only recording connection, serialized publication session, archive and feedback routes, and transactional offline output storage. Plan 7 adds editorial comparisons. |
-| `vox-agents/src/newspaper/live/` | Periodic checks and the latest issue for the current game and seat in Plan 5. |
+| `vox-agents/src/newspaper/live/` | Plan 5's periodic checks for every living major, and answers to the mod's list and open requests. |
 | `vox-agents/src/newspaper/{application,game-delivery}.ts` | Lazy shared renderer, sample orchestration and acknowledged MCP delivery. The VD server owns startup and shutdown. |
 | `vox-agents/newspaper/src/reader/` and `src/app/` | Reader DOM/layout and the browser application respectively, including replay controls and source inspection. Plan 3 completes archive navigation. The export entry stays at `src/export-bridge.ts`. |
 | `vox-agents/newspaper/` | `constants.json`, `defaults.json`, `pages.json`, `styles.json`, and files in `designs/`, `templates/`, and `triggers/` supply runtime editorial choices. |
 | `vox-agents/src/archivist/` | Plan 4b adds the stories mode: turn sampling, pitch storage, clustering and backlog. A development tool, never shipped. |
 | `vox-agents/newspaper/probes/` | Optional overlay for validating new catalogue capabilities with synthetic evidence in Vox Agents' mock tests. |
-| `mcp-server/src/newspaper/` | Evidence contracts, queries and field projection in Plan 2; archive protocol types in Plan 3. `projection.ts` owns reporting policy. |
+| `mcp-server/src/newspaper/` | Evidence contracts, queries and field projection in Plan 2; archive protocol types in Plan 3. `projection.ts` owns reporting policy. Plan 5 adds the shared issue store, its tools and the rule for who may read which paper. |
 | `mcp-server/src/knowledge/` | Shared history reads in `history.ts`. |
-| `civ5-mod/UI/Newspaper/` | Viewer, XML, data helpers and mock. Plan 5 adds the unread icon and menu entry. |
+| `civ5-mod/UI/Newspaper/` | Viewer, XML, data helpers and mock. Plan 5 adds the menu entry, issue list, paper picker and notification. |
 
-Replay supplies evidence and state to the editorial check and persists its result through the offline store. Plan 5 runs the same check against MCP's active database and sends the latest issue through the existing game delivery path. Configurable design IDs select renderer families, with the chosen colors, fonts, and ornaments stored in the issue's presentation snapshot.
+Replay supplies evidence and state to the editorial check and persists its result through the offline store. Plan 5 runs the same check against MCP's active database, saves each issue there, and sends a requested issue through the existing game delivery path. Configurable design IDs select renderer families, with the chosen colors, fonts, and ornaments stored in the issue's presentation snapshot.
 
 ## Risks and decisions still requiring evidence
 
