@@ -64,6 +64,18 @@ export type EditorialCheckResult =
       decision: EditorialDecisionRecord;
     };
 
+const configurationCache = new WeakMap<EditorialConfig, { snapshot: EditorialConfig; hash: string }>();
+
+/** Keep a detached snapshot and hash for each loaded catalogue. A config object must not be changed in place after its first check. */
+function cachedConfiguration(config: EditorialConfig) {
+  let entry = configurationCache.get(config);
+  if (!entry) {
+    entry = { snapshot: structuredClone(config), hash: configurationHash(config) };
+    configurationCache.set(config, entry);
+  }
+  return entry;
+}
+
 /** Evaluate configured terms once per check and keep only printable values with their evidence. */
 export async function evaluateEditorialTerms(
   compiled: CompiledTriggerExpressions,
@@ -185,11 +197,12 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
   });
   const front = selection.pages[0].stories;
   const originalScores = new Map(selection.scores.map(({ id, score }) => [id, score]));
+  const { snapshot, hash } = cachedConfiguration(config);
   const decision: EditorialDecisionRecord = {
     checkId,
     cutoffTurn: turn,
-    configurationId: input.configurationId ?? configurationHash(config),
-    configurationSnapshot: structuredClone(config),
+    configurationId: input.configurationId ?? hash,
+    configurationSnapshot: snapshot,
     seed: identitySeed,
     editor: 'heuristic',
     ...(state.preferences.llmEnabled

@@ -31,8 +31,19 @@ export function nativeDiplomacySource(source: NewspaperSourceReference): boolean
   return source.table === 'GameEvents' && source.id % 1_000_000 < 900_000;
 }
 
+/** Find the latest qualifying row in a player's ordered history without copying it. */
+export function lastSnapshot(
+  rows: readonly NewspaperDiplomacySnapshot[],
+  matches: (row: NewspaperDiplomacySnapshot) => boolean,
+): NewspaperDiplomacySnapshot | undefined {
+  for (let index = rows.length - 1; index >= 0; index--)
+    if (matches(rows[index])) return rows[index];
+  return undefined;
+}
+
 export interface DiplomacyFacts {
   snapshots: NewspaperDiplomacySnapshot[];
+  playerSnapshots: (player: number) => readonly NewspaperDiplomacySnapshot[];
   causalFreshness: number;
   team: (player: number) => number | undefined;
   member: (team: number, turn?: number) => number | undefined;
@@ -97,7 +108,11 @@ export function diplomacyFacts(
       .map(([id, team]) => [Number(id), team])
   );
   const majors = new Map<number, boolean>(context.majorPlayerIds?.map((id) => [id, true]) ?? []);
+  const snapshotsByPlayer = new Map<number, NewspaperDiplomacySnapshot[]>();
   for (const row of snapshots) {
+    let rows = snapshotsByPlayer.get(row.subjectID);
+    if (!rows) snapshotsByPlayer.set(row.subjectID, rows = []);
+    rows.push(row);
     teams.set(row.subjectID, row.teamID);
     majors.set(row.subjectID, row.isMajor);
     for (const entry of row.relationships) teams.set(entry.targetPlayerID, entry.targetTeamID);
@@ -109,20 +124,25 @@ export function diplomacyFacts(
       ? context.standardTurnsPerGameTurn
       : 1;
   const playerGaps = evidence.history?.gaps.filter(gap => gap.table === 'PlayerSummaries') ?? [];
+  /** Keep each player's snapshots in the shared turn and row ID order. */
+  function playerSnapshots(player: number): readonly NewspaperDiplomacySnapshot[] {
+    return snapshotsByPlayer.get(player) ?? [];
+  }
   /** Prefer a prior row; same-turn rows can corroborate an obligation when no fresh prior survives. */
   function observation(
     player: number,
     turn: number,
     fresh = true
   ): NewspaperDiplomacySnapshot | undefined {
-    const rows = snapshots.filter(
-      (row) =>
-        row.subjectID === player &&
-        row.source.turn <= turn &&
-        !playerGaps.some(gap => gap.subjectID === player && gap.turn > row.source.turn && gap.turn <= turn) &&
-        (!fresh || (turn - row.source.turn) * rate <= causalFreshness)
-    );
-    return rows.filter((row) => row.source.turn < turn).at(-1) ?? rows.at(-1);
+    const rows = playerSnapshots(player);
+    return lastSnapshot(rows, row => row.source.turn < turn && usable(row)) ??
+      lastSnapshot(rows, row => row.source.turn === turn && usable(row));
+
+    /** Apply the freshness and observation gap checks at the requested turn. */
+    function usable(row: NewspaperDiplomacySnapshot): boolean {
+      return (!fresh || (turn - row.source.turn) * rate <= causalFreshness) &&
+        !playerGaps.some(gap => gap.subjectID === player && gap.turn > row.source.turn && gap.turn <= turn);
+    }
   }
   /** Return one already parsed and permitted directed relationship. */
   function relationship(
@@ -133,9 +153,7 @@ export function diplomacyFacts(
   ): NewspaperDiplomacyRelationship | undefined {
     return (
       observation(a, turn, fresh)?.relationships.find((entry) => entry.targetPlayerID === b) ??
-      snapshots
-        .filter((row) => row.subjectID === a && row.source.turn === turn)
-        .at(-1)
+      lastSnapshot(playerSnapshots(a), row => row.source.turn === turn)
         ?.relationships.find((entry) => entry.targetPlayerID === b)
     );
   }
@@ -189,9 +207,7 @@ export function diplomacyFacts(
         event.values.MinorPlayerID === minor &&
         event.source.turn === turn
     );
-    const current = snapshots
-      .filter((candidate) => candidate.subjectID === minor && candidate.source.turn === turn)
-      .at(-1);
+    const current = lastSnapshot(playerSnapshots(minor), candidate => candidate.source.turn === turn);
     const corroborated = current?.relationships.some(
       (entry) =>
         entry.state === 'war' && entry.targetPlayerID === (opponent ?? row?.majorAllyPlayerID)
@@ -208,9 +224,9 @@ export function diplomacyFacts(
   /** Resolve a prior explicit pair state; contradictory equally dated observations remain unknown. */
   function priorState(a: number, b: number, turn: number): 'war' | 'peace' | undefined {
     const rows = [a, b].flatMap(player => {
-      const row = snapshots.filter(candidate => candidate.subjectID === player && candidate.source.turn < turn &&
+      const row = lastSnapshot(playerSnapshots(player), candidate => candidate.source.turn < turn &&
         (turn - candidate.source.turn) * rate <= causalFreshness &&
-        !playerGaps.some(gap => gap.subjectID === player && gap.turn > candidate.source.turn && gap.turn <= turn)).at(-1);
+        !playerGaps.some(gap => gap.subjectID === player && gap.turn > candidate.source.turn && gap.turn <= turn));
       const state = row?.relationships.find(entry => entry.targetPlayerID === (player === a ? b : a))?.state;
       return row && state ? [{ turn: row.source.turn, state }] : [];
     });
@@ -247,14 +263,8 @@ export function diplomacyFacts(
     return target === undefined ||
       row?.relationships.some((entry) => entry.targetPlayerID === target)
       ? row?.source
-      : snapshots
-          .filter(
-            (current) =>
-              current.subjectID === player &&
-              current.source.turn === turn &&
-              current.relationships.some((entry) => entry.targetPlayerID === target)
-          )
-          .at(-1)?.source;
+      : lastSnapshot(playerSnapshots(player), current => current.source.turn === turn &&
+          current.relationships.some(entry => entry.targetPlayerID === target))?.source;
   }
   /** Convert recorded game turns into Standard-speed turns. */
   function standard(turns: number): number {
@@ -262,6 +272,7 @@ export function diplomacyFacts(
   }
   return {
     snapshots,
+    playerSnapshots,
     causalFreshness,
     team,
     member,

@@ -19,6 +19,7 @@ import { uniqueSources } from '../shared/sources.js';
 import {
   diplomacyFacts,
   diplomacyPairKey,
+  lastSnapshot,
   type DiplomacyFacts,
 } from './diplomacy-facts.js';
 import { reconstructDiplomaticIncidents } from './diplomacy-incidents.js';
@@ -39,22 +40,16 @@ function inheritedWar(
   enemy: number,
   turn: number
 ): { player: number; sources: NewspaperSourceReference[] } | undefined {
-  const rows = facts.snapshots.filter(
-    (row) =>
-      row.subjectID === player &&
-      row.source.turn <= turn &&
-      facts.standard(turn - row.source.turn) <= facts.causalFreshness
-  );
-  for (const row of rows)
+  const rows = facts.playerSnapshots(player);
+  for (const row of rows.filter(row => row.source.turn <= turn &&
+    facts.standard(turn - row.source.turn) <= facts.causalFreshness)) {
     for (const relation of row.relationships) {
       const voluntary =
         (isVassalOf(relation) && relation.master === 'voluntary') ||
         (isMasterOf(relation) && relation.vassal === 'voluntary');
       if (!voluntary || !isAtWar(facts.relationship(relation.targetPlayerID, enemy, turn)))
         continue;
-      const prior = facts.snapshots
-        .filter((before) => before.subjectID === player && before.source.turn < row.source.turn)
-        .at(-1);
+      const prior = lastSnapshot(rows, before => before.source.turn < row.source.turn);
       if (
         prior &&
         !prior.relationships.some(
@@ -66,6 +61,7 @@ function inheritedWar(
         return { player, sources: uniqueSources([prior.source, row.source, ...(supportingWar ? [supportingWar] : [])]) };
       }
     }
+  }
   return undefined;
 }
 
@@ -212,11 +208,7 @@ export function inferWarAndPeace(
   const allianceChanges = facts.snapshots.flatMap((row) => {
     if (row.isMajor || row.source.turn <= lastCheck) return [];
     const ally = row.majorAllyPlayerID;
-    const prior = facts.snapshots
-      .filter(
-        (before) => before.subjectID === row.subjectID && before.source.turn < row.source.turn
-      )
-      .at(-1);
+    const prior = lastSnapshot(facts.playerSnapshots(row.subjectID), before => before.source.turn < row.source.turn);
     if (
       !prior ||
       facts.standard(row.source.turn - prior.source.turn) > causalFreshness ||

@@ -178,6 +178,16 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     const currentSubjectsByKey = new Map();
     const resolutionViews = new WeakMap();
     const selectedEvents = model.events.filter(event => event.turn > from);
+    const eventIndicesByType = new Map();
+    for (let index = 0; index < selectedEvents.length; index++) {
+      // Index the public type used by expressions, in the same order as the window list.
+      const type = selectedEvents[index].fields.type;
+      if (readableField(type, model.turn) && typeof type.value === 'string') {
+        let indices = eventIndicesByType.get(type.value);
+        if (!indices) eventIndicesByType.set(type.value, indices = []);
+        indices.push(index);
+      }
+    }
     const has = (record, field) => Object.hasOwn(record, field);
 
     // Resolve only IDs and versions that the builders already established as readable.
@@ -196,19 +206,12 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         observation(series(ref.kind, ref.id), turn)?.segment !== undefined;
     }
 
-    // Array reads cite the entry; length also depends on every readable member.
-    function list(items, read, membership) {
+    // Resolve entries on access and keep the count free of citations.
+    function list(items, read) {
       const result = new Array(items.length);
       for (let index = 0; index < items.length; index++)
         Object.defineProperty(result, index, { enumerable: true, get: Object.freeze(() => read(items[index], index)) });
-      Object.freeze(result);
-      if (!membership) return result;
-      return new Proxy(result, {
-        get(target, key, receiver) {
-          if (key === 'length') for (const item of items) cite(membership(item));
-          return Reflect.get(target, key, receiver);
-        },
-      });
+      return Object.freeze(result);
     }
 
     // Move only public values into the rule, with references and window lists resolved lazily.
@@ -220,8 +223,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       if (value.$kind === 'anchoredPair') return subjectView('pair', value.id, value.turn, value.fields, false, undefined, true);
       if (value.$kind === 'window')
         return list(value.entries.filter(entry => entry.turn > from && entry.turn <= model.turn),
-          (entry, index) => read(entry.field, path + '[' + index + ']', date),
-          entry => entry.field.sources);
+          (entry, index) => read(entry.field, path + '[' + index + ']', date));
       // Keep active resolution entries identical whether read by index or through the helper.
       if (path.startsWith('game.congress.activeResolutions[')) {
         let resolution = resolutionViews.get(value);
@@ -393,7 +395,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
           return list(entries, candidate => {
             cite(candidate.sources);
             return subjectView(kind, id, candidate.turn, candidate.fields, false, candidate);
-          }, candidate => candidate.sources);
+          });
         });
       }
       const result = record(fields, kind, date, methods);
@@ -543,9 +545,9 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         const definitions = this.definitions(key);
         if (definitions) return this.namespace(key, definitions);
         const field = this.field(key);
-        if (readableField(field, model.turn)) return read(field, this.kind + '.' + key, model.turn);
+        if (readableField(field, model.turn)) return this.readField(key, field);
         if (key === 'toJSON') return undefined;
-        cite(field?.sources);
+        this.citeField(key, field);
         return missing(this.kind + '.' + key);
       },
       // Check the public field without reading its value and cite a positive result.
@@ -554,8 +556,21 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         if (this.definitions(key)) return true;
         const field = this.field(key);
         if (!readableField(field, model.turn)) return false;
-        cite(field.sources);
+        this.citeField(key, field);
         return true;
+      },
+      // Cite the row when a scan uses a fact beyond the event's identity.
+      citeField(key, field) {
+        if (this.kind === 'event') {
+          if (key === 'type' || key === 'turn' || key === 'id') return;
+          cite(this.item.sources);
+        }
+        cite(field?.sources);
+      },
+      // Expose the same value for direct and reflected reads.
+      readField(key, field) {
+        this.citeField(key, field);
+        return expose(field.value, this.kind + '.' + key, model.turn);
       },
       // Keep private metadata out of the public view.
       field(key) {
@@ -585,7 +600,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
           const field = fields[key];
           if (!readableField(field, model.turn)) continue;
           Object.defineProperty(this.object, key, {
-            enumerable: true, get: Object.freeze(() => read(field, this.kind + '.' + key, model.turn)),
+            enumerable: true, get: Object.freeze(() => this.readField(key, field)),
           });
         }
         for (const key of ['is', 'stake']) {
@@ -790,13 +805,21 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       return position ? [position] : [];
     }
 
+    // Return only the requested types in window order and cite every selected row.
+    const eventsOf = Object.freeze((...types) => {
+      const indices = types.length === 1 ? eventIndicesByType.get(types[0]) ?? [] :
+        [...new Set(types)].flatMap(type => eventIndicesByType.get(type) ?? []).sort((a, b) => a - b);
+      for (const index of indices) cite(selectedEvents[index].sources);
+      return list(indices, index => datedSubject('event', selectedEvents[index]));
+    });
+
     const globals = Object.create(null);
     Object.defineProperties(globals, {
       self: { get: Object.freeze(() => resolve({ kind: 'player', id: model.receiverId }, 'self', model.turn)) },
       players: { value: currentSubjects('player') },
       cities: { value: currentSubjects('city') },
-      events: { value: list(selectedEvents, event => resolve({ kind: 'event', id: event.id }, 'event', model.turn),
-        event => event.sources) },
+      events: { value: list(selectedEvents, event => datedSubject('event', event)) },
+      eventsOf: { value: eventsOf },
       turn: { value: model.turn },
       press: { value: press },
       printed: { value: Object.freeze((ruleId, subject) => printedArticles(ruleId, subject)) },
@@ -833,13 +856,12 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     });
     Object.freeze(Object.assign(globals, constants));
 
-    // Cite membership in the dated visible set even when a rule reads only the count.
+    // Cite the visible observation when a rule reads a list entry.
     function currentSubjects(kind) {
-      const membership = id => observation(series(kind, id), model.turn)?.sources;
       return list(model.subjects[kind], id => {
-        cite(membership(id));
+        cite(observation(series(kind, id), model.turn)?.sources);
         return resolve({ kind, id }, kind, model.turn);
-      }, membership);
+      });
     }
 
     // Give expression bindings the same lazy access to subject references inside match lists.

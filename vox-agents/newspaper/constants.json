@@ -162,7 +162,7 @@
       "forwardSettle": "event.get('player.name') && event.player.is.rival && event.get('city.name') && event.get('city.nearestOwn.name') && event.get('distance.own') <= adjacent",
       "ourOperation": "event.type === 'EspionageResult' && event.get('perspective') === 'source'",
       "foreignOperation": "event.type === 'EspionageResult' && event.get('perspective') === 'target'",
-      "preferredFounding": "event.type === 'PlayerCityFounded' || !event.get('plot') || !events.some(e => e.type === 'PlayerCityFounded' && e.turn === event.turn && e.get('player.id') === event.player.id && e.get('plot.x') === event.plot.x && e.get('plot.y') === event.plot.y && e.get('city.name'))",
+      "preferredFounding": "event.type === 'PlayerCityFounded' || !event.get('plot') || !eventsOf('PlayerCityFounded').some(e => e.turn === event.turn && e.get('player.id') === event.player.id && e.get('plot.x') === event.plot.x && e.get('plot.y') === event.plot.y && e.get('city.name'))",
       "courthouseIntegration": "event.get('building') && (event.building === 'Courthouse' || event.building === `Satrap's Court`) && event.get('city.isPuppet') === false && event.get('city.isOccupied')",
       "ourCity": "event.player.self && event.city.own && event.player.id === event.city.owner.id && !!event.city.name",
       "theirCity": "!event.player.self && event.city.foreign && event.player.id === event.city.owner.id && !!event.city.name && !!event.city.owner.name",
@@ -171,7 +171,7 @@
       "purchased": "event.isGoldPurchase || event.isFaithPurchase",
       "dealPartnerNamed": "event.get('fromPlayer') && event.get('toPlayer') && (event.fromPlayer.self ? event.get('toPlayer.name') : event.get('fromPlayer.name'))",
       "techGain": "event.get('tech') && !event.knows('coveredByDeal') && (event.get('changeAmount') === undefined || event.changeAmount > 0)",
-      "foundingFreebie": "events.some(e => (e.type === 'PlayerCityFounded' || e.type === 'UnitCityFounded') && e.turn === event.turn && event.get('plot') && e.get('plot.x') === event.plot.x && e.get('plot.y') === event.plot.y)"
+      "foundingFreebie": "eventsOf('PlayerCityFounded', 'UnitCityFounded').some(e => e.turn === event.turn && event.get('plot') && e.get('plot.x') === event.plot.x && e.get('plot.y') === event.plot.y)"
     },
     "player": {
       "neighbor": "!player.self && player.distance <= neighboring",

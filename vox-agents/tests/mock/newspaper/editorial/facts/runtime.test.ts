@@ -3,6 +3,7 @@ import type {
   NewspaperCongressObservation, NewspaperEvent, NewspaperEvidence, NewspaperSnapshot,
   NewspaperSourceReference, NewspaperTacticalZone,
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import { buildNewspaperFacts, type NewspaperFactModel } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { fact, reference, windowFacts, type FactObject } from '../../../../../src/newspaper/editorial/facts/model.js';
 import {
@@ -179,15 +180,100 @@ describe('newspaper fact runtime', () => {
         { value: 'CityTrained', sources: [player, recordedEvent] },
         { error: expect.objectContaining({ hidden: 'player.previous' }) },
         { value: name, sources: [earlier] },
-        { value: 1, sources: [recordedEvent] },
+        { value: 1 },
         { value: 'CityFounded', sources: [olderEvent] },
         { value: relationDetail, sources: [player] },
         { value: name },
         { value: true, sources: [player] },
       ]);
       expect(longWindow).toEqual([
-        { value: 2, sources: [olderEvent, recordedEvent] },
+        { value: 2 },
         { value: 'CityFounded', sources: [olderEvent] },
+      ]);
+    });
+  });
+
+  describe('event lists', () => {
+    it('should select and cite requested types in window order even when a scan stops early', async () => {
+      const older = { ...event(21, 18), type: 'UnitCityFounded' };
+      const first = { ...event(22, 19), type: 'UnitCityFounded' };
+      const unrelated = event(23, 19);
+      const later = { ...event(24, 20), type: 'PlayerCityFounded' };
+      const last = { ...event(25, 20), values: { ...later.values, Type: 'UnitCityFounded' } };
+      const runner = await compile([
+        '[...eventsOf("PlayerCityFounded", "UnitCityFounded", "UnitCityFounded", "Unknown")].map(e => e.id).join(",")',
+        'eventsOf("UnitCityFounded").some(e => e === events[0])',
+        'eventsOf("PlayerCityFounded").filter(e => e.id === 24)[0] === events[2]',
+        'eventsOf("Unknown").length + eventsOf().length',
+      ]);
+      const group = { subjects: [{}], expressions: [0, 1, 2, 3] };
+      const [[narrow], [[wide]]] = await runner.evaluate({
+        facts: buildNewspaperFacts(evidence([], [later, unrelated, last, older, first])),
+        groups: [group, { ...group, expressions: [0], windowFromTurn: 17 }],
+      });
+      expect(narrow).toEqual([
+        { value: '22,24,25', sources: [first.source, later.source, last.source] },
+        { value: true, sources: [first.source, last.source] },
+        { value: true, sources: [later.source] },
+        { value: 0 },
+      ]);
+      expect(wide).toEqual({ value: '21,22,24,25', sources: [older.source, first.source, later.source, last.source] });
+    });
+
+    it('should cite only reads beyond event identity or resolution of a bound event', async () => {
+      const first = event(21, 19);
+      first.values.Turn = 17;
+      const second = event(22, 20, 7);
+      const runner = await compile([
+        'events.some(e => e.type === "PlayerCityFounded")',
+        'events.length',
+        'events[0].is.expended',
+        `(() => {
+          const e = events[0];
+          return ['type', 'turn', 'id'].every(key => key in e && Object.keys(e).includes(key) &&
+            e.knows(key) && e.get(key) === Object.getOwnPropertyDescriptor(e, key).get()) && e.turn === 17;
+        })()`,
+        'events[1].get("plot.x")',
+        'events[1].knows("plot")',
+        'Object.getOwnPropertyDescriptor(events[1], "plot").get().x',
+        'event.turn',
+      ], { event: { expended: 'event.type === "GreatPersonExpended"' } });
+      const [[results]] = await runner.evaluate({
+        facts: buildNewspaperFacts(evidence([], [first, second])),
+        groups: [{ subjects: [{ event: reference('event', first.source.id) }], expressions: [0, 1, 2, 3, 4, 5, 6, 7] }],
+      });
+      expect(results).toEqual([
+        { value: false }, { value: 2 }, { value: true }, { value: true },
+        { value: 7, sources: [second.source] }, { value: true, sources: [second.source] },
+        { value: 7, sources: [second.source] }, { value: 17, sources: [first.source] },
+      ]);
+    });
+
+    it('should keep both stock founding decisions when a matching event falls outside the window', async () => {
+      const { constants } = await loadEditorialConfig();
+      const founding = constants.shortcuts.event!;
+      const outside = { ...event(21, 17), type: 'PlayerCityFounded' };
+      // Match the rule subject's public turn while staying outside the reporting window.
+      outside.values.Turn = 20;
+      const inside = { ...event(22, 20, 5), type: 'PlayerCityFounded' };
+      const unit = { ...event(23, 20, 9), type: 'UnitCityFounded' };
+      const subjects = [event(24, 20), event(25, 20, 5), event(26, 20, 9), event(27, 20, 12)];
+      const cities = [city(1, 20, 11, { Name: 'Rome' }), city(2, 20, 12, { X: 5, Name: 'Antium' })];
+      const runner = await compile([
+        'event.is.foundingFreebie', 'event.is.preferredFounding',
+      ], { event: {
+        foundingFreebie: founding.foundingFreebie,
+        preferredFounding: founding.preferredFounding,
+      } });
+      const group = { subjects: subjects.map(row => ({ event: reference('event', row.source.id) })), expressions: [0, 1] };
+      const [narrow, wide] = await runner.evaluate({
+        facts: buildNewspaperFacts(evidence(cities, [outside, inside, unit, ...subjects]), identity),
+        groups: [group, { ...group, windowFromTurn: 16 }],
+      });
+
+      expect([...narrow, ...wide].map(results => results.map(result => 'value' in result ? result.value : result.error))).toEqual([
+        [false, true], [true, false], [true, true], [false, true],
+        [true, false], [true, false], [true, true], [false, true],
       ]);
     });
   });
@@ -521,7 +607,7 @@ describe('newspaper fact runtime', () => {
   });
 
   describe('dated observations', () => {
-    it('should distinguish trigger windows from the previous check and cite the values and memberships read', async () => {
+    it('should distinguish trigger windows from the previous check and cite observed values', async () => {
       const baseline = city(1, 8, 18, { Population: 4, MajorityReligion: 'Buddhism', Wonders: ['Petra'] });
       const middle = city(1, 14, 19, { Population: 7, MajorityReligion: 'Buddhism', Wonders: ['Petra'] });
       const current = city(1, 20, 20, { Population: 10, MajorityReligion: null, Wonders: ['Petra'] });
@@ -559,8 +645,8 @@ describe('newspaper fact runtime', () => {
       expect(previous).toEqual({ value: 7, sources: [middle.source] });
       expect(at).toEqual(previous);
       expect(history).toEqual({ value: '7,10', sources: [middle.source, current.source] });
-      expect(events).toEqual({ value: 2, sources: [early.source, later.source] });
-      expect(cityEvents).toEqual({ value: 2, sources: [current.source, early.source, later.source] });
+      expect(events).toEqual({ value: 2 });
+      expect(cityEvents).toEqual({ value: 2, sources: [current.source] });
       expect(held).toEqual({ value: true, sources: [middle.source, current.source] });
       expect(crossed).toHaveProperty('value', true);
       expect(dropped).toHaveProperty('value', true);
@@ -569,7 +655,7 @@ describe('newspaper fact runtime', () => {
       expect(capped).toHaveProperty('error.hidden', 'city.at');
       expect(defaultGrowth).toEqual({ value: 3, sources: [current.source, middle.source] });
       expect(defaultHistory).toEqual({ value: '10', sources: [current.source] });
-      expect(defaultEvents).toEqual({ value: 1, sources: [later.source] });
+      expect(defaultEvents).toEqual({ value: 1 });
     });
 
     it('should stop carrying a city through gaps and keep reused IDs separate', async () => {
@@ -723,7 +809,7 @@ describe('newspaper fact runtime', () => {
       expect(nil).toEqual({ value: true, sources: [home.source] });
       expect(sorted).toHaveProperty('value', 2);
       expect(original).toHaveProperty('value', 1);
-      expect(count).toEqual({ value: 4, sources: [home.source, foreignCity.source, own.source, foreign.source] });
+      expect(count).toEqual({ value: 4 });
       expect(immutable).toEqual({ value: true });
     });
 

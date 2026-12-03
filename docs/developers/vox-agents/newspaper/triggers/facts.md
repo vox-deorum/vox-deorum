@@ -83,6 +83,7 @@ Every expression can read these, whatever its subject.
 | `players` | Every known player, including `self` |
 | `cities` | Every city the receiver can see |
 | `events` | Every permitted event in the trigger's window, oldest first |
+| `eventsOf(...types)` | Permitted events of the named types in the same window and order. Repeated names add no duplicates. Unknown types contribute no rows. |
 | `turn` | The check's last eligible game turn, called its cutoff |
 | `game` | `speed` (the recorded game speed name), `speedMultiplier`, `mapSize`, `startEra`, `maxTurns`, and `congress` when league observations exist |
 | `press` | Publication memory: `issues` (published issue count) and `lastIssueTurn` (turn of the latest issue, or `null`) |
@@ -91,7 +92,7 @@ Every expression can read these, whatever its subject.
 | `nameOf(subject)` | A subject's name, or a generic phrase for a civilization the receiver has not met. See [access grade facts](#access-grade-facts). |
 | `majorsWith(path)` | How many known majors have a readable number at that path, such as `majorsWith('score')` or `majorsWith('before.score')` |
 
-A trigger's **window** defaults to the [reporting period](../replay.md#set-the-reporting-window). A custom `window` changes comparisons and lists such as the global `events`; event and incident subjects still come from the reporting period.
+A trigger's **window** defaults to the [reporting period](../replay.md#set-the-reporting-window). A custom `window` changes comparisons and the events returned by both globals. Event and incident subjects still come from the reporting period.
 
 ## City
 
@@ -330,7 +331,11 @@ The presence facts `ourSpyPresent`, `ourDiplomatThere` and `theirDiplomatHere` d
 
 ## Event
 
-`event` is one permitted row of `GameEvents`.
+`event` is one permitted row of `GameEvents`. Reading a bound `event` or an entry from `player.events` or `city.events` cites its row. Reading a list's `length` does not by itself cite its entries.
+
+Taking an entry from the global `events` list adds no citation. Its `type`, `turn` and `id` are also free to read, including through `knows`, `get` and reflected getters. Other fields can cite the row and related evidence. A count or positive match that uses only those three fields leaves an article without evidence if it has no other sources.
+
+Use `eventsOf(...)` for counts and positive matches by type. It cites every row it returns as soon as you call it, so `eventsOf('PlayerCityFounded').length` cites the founding rows it counts. A later `.some()` can stop at the first match without changing those citations.
 
 ### Event fields
 
