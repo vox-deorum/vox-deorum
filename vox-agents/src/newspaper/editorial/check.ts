@@ -3,7 +3,6 @@ import type { NewspaperEvidence, NewspaperSourceReference } from '../../../../mc
 import type { IssueDocument, IssueReceiver } from '../contracts/issue.js';
 import type {
   PublicationState,
-  ChoiceExpressionError,
   EditorialDecisionRecord,
   PublishedItemRecord,
 } from '../contracts/publication.js';
@@ -150,7 +149,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
     standardTurnsPerGameTurn: 1 / input.speedMultiplier,
   }, input.state.diplomacy, ruleHistoryTurns(config.triggers, config.constants, input.speedMultiplier));
   const compiled = await getEditorialExpressions(config);
-  const choiceErrors = new Map<number, ChoiceExpressionError>();
+  const choiceErrors: ChoiceExpressionErrors = new Map();
   const batch = {
     facts: addPressFacts(addDiplomacyFacts(facts, diplomacy), buildPress(input.state)),
     constants: scaleEditorialConstants(config.constants, input.speedMultiplier),
@@ -160,6 +159,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
     compiled,
     facts: batch.facts,
     constants: config.constants,
+    scaledConstants: batch.constants,
     speedMultiplier: input.speedMultiplier,
     repeatState: input.state.triggerRepeats,
     identitySeed,

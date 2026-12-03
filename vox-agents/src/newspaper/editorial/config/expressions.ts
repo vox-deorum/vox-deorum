@@ -132,7 +132,7 @@ export async function prepareEditorialExpressions(config: EditorialConfig): Prom
   const terms = termSlots(config.constants.terms, expressions);
   const slots = triggerSlots(config.triggers, expressions);
 
-  /** Prepare one authored choice; omitted expressions need no sandbox work. */
+  /** Prepare one authored choice and register any expressions it defines for compilation. */
   function choice(path: string, entry: { when?: string; weight?: EditorialConfig['designs'][number]['weight'] }): ChoiceExpressions {
     return {
       when: entry.when === undefined ? undefined : addExpression(expressions, path, 'when', entry.when),

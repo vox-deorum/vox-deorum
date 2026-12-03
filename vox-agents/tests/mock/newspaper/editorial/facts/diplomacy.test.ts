@@ -39,7 +39,7 @@ function baseEvidence(): NewspaperEvidence {
   };
 }
 
-/** Use distinctly dated directional score rows to test transport and citation behavior. */
+/** Create a dated war observation to test score lookups and their citations. */
 function war(turn: number, warScore?: number): DiplomacyPairObservation {
   return { turn, state: 'war', since: 10, peaceAnchored: false, warScore, sources: [player(2, turn).source] };
 }
@@ -57,7 +57,7 @@ function facts(observations: DiplomacyPairObservation[], incidents: DiplomacyInc
   });
 }
 
-/** Exercise the real sandbox so dates, shortcuts, hidden reads and citations cross the wire. */
+/** Run expressions in the shared context to check dates, shortcuts, hidden reads and citations. */
 async function check(
   model: ReturnType<typeof facts>,
   expressions: string[],

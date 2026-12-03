@@ -21,6 +21,7 @@ interface EvaluateRulesInput {
   compiled: CompiledTriggerExpressions;
   facts: NewspaperFactModel;
   constants: EditorialConstants;
+  scaledConstants?: ReturnType<typeof scaleEditorialConstants>;
   speedMultiplier: number;
   repeatState?: TriggerRepeatState;
   /** Check identity used by optional chance draws; omitted callers keep the previous shape. */
@@ -109,12 +110,12 @@ function auditSteps(steps: readonly NamedStep[], results: readonly ExpressionRes
 /** Build a fresh repeat state, evaluating eligible subjects together before rating grouped matches. */
 export async function evaluateTriggerRules({
   rules, compiled, facts, constants, speedMultiplier, repeatState = {},
+  scaledConstants = scaleEditorialConstants(constants, speedMultiplier),
   identitySeed = '',
 }: EvaluateRulesInput): Promise<{
   developments: RuleDevelopment[]; audit: TriggerRuleAudit[]; repeatState: TriggerRepeatState;
 }> {
   const nextState: TriggerRepeatState = { ...repeatState };
-  const scaled = scaleEditorialConstants(constants, speedMultiplier);
   const plans = rules.filter(rule => rule.enabled !== false).map(rule => {
     const slots = compiled.slots.get(rule.id);
     if (!slots) throw new Error(`Missing compiled rule "${rule.id}".`);
@@ -159,7 +160,7 @@ export async function evaluateTriggerRules({
       guards, values, groupValues, rate, steps, batch, literalTier: slots.literalTier,
     };
   });
-  const checks = await compiled.runner.evaluate({ constants: scaled, facts, groups: plans.map(plan => plan.batch) });
+  const checks = await compiled.runner.evaluate({ constants: scaledConstants, facts, groups: plans.map(plan => plan.batch) });
   const pending: { batch: Group; complete(results: ExpressionResult[]): void }[] = [];
   const outcomes = plans.map((plan, planIndex) => {
     const { rule, subjects, conflictBySubject, policy, limit, keys, allowed, chanceFailed,
@@ -321,7 +322,7 @@ export async function evaluateTriggerRules({
     return { audit, developments };
   });
   if (pending.length) {
-    const ratings = await compiled.runner.evaluate({ constants: scaled, facts, groups: pending.map(task => task.batch) });
+    const ratings = await compiled.runner.evaluate({ constants: scaledConstants, facts, groups: pending.map(task => task.batch) });
     pending.forEach(({ complete }, index) => complete(ratings[index][0]));
   }
   return {

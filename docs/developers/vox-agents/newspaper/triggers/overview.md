@@ -113,7 +113,7 @@ Every expression can read the check's [globals](facts.md#globals). Its other ava
 
 See [authoring choices](../editorial.md#authoring-choices) for how these expressions control eligibility and weight.
 
-The runner validates expressions, including shortcuts and stakes, when the catalogue loads. Catalogue expressions are trusted code and run in a shared V8 context inside the check worker. The context has frozen globals and provides no clock or randomness. Each batch has a two-second limit; a timeout fails the whole check. Fact views preserve dates, gaps and citations, including for explicit reads outside the reporting window.
+The runner validates expressions, including shortcuts and stakes, when the catalogue loads. Catalogue expressions are trusted code and run in a shared V8 context. Live checks run on a worker thread. Replay, preview and `npm run newspaper` run checks on the main thread. The context has frozen globals and provides no clock or randomness. Each batch has a two-second limit; a timeout fails the whole check. Fact views preserve dates, gaps and citations, including for explicit reads outside the reporting window.
 
 ## Tiers, adjustments, and stakes
 

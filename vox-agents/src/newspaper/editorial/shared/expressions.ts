@@ -85,7 +85,7 @@ interface GuestOutput {
 interface GuestControl {
   /** Set the next batch without adding it to the global object. */
   setBatch(batch: GuestBatch): void;
-  /** Release input and return the last active slot after a failed batch. */
+  /** Release input and return the slot that was active when the batch failed. */
   clearBatch(): number | undefined;
 }
 
@@ -193,7 +193,7 @@ ${factGuestSource}
     pending = input;
   }
 
-  // Release any pending input and preserve the last slot for timeout diagnostics.
+  // Release any pending input and report which expression was running at timeout.
   function clearBatch() {
     pending = undefined;
     return activeSlot;
@@ -257,9 +257,10 @@ ${factGuestSource}
             continue;
           }
           const slot = slots[offset];
-          activeSlot = slot;
           facts?.reset();
+          activeSlot = slot;
           let result = evaluate(expressions[slot], bindings);
+          activeSlot = undefined;
           if (facts) result = facts.result(result);
           if (result.error === undefined && ordered?.numeric?.includes(offset) && !Number.isFinite(result.value)) {
             result = { ...result, error: 'Expected a finite number.' };
@@ -416,6 +417,7 @@ async function evaluateBatch(
     check = { model: adaptFacts(facts), runtimes: new Map() };
     checks.set(facts, check);
   }
+  // Batches in the same check must pass the same constants object to reuse the runtime.
   const runtime = check?.runtimes.get(constants);
   control.setBatch({
     catalogue, runtime, model: check?.model, wrap: facts && factModelWrap(facts),
@@ -430,9 +432,11 @@ async function evaluateBatch(
     const slot = control.clearBatch();
     // A timeout can interrupt cleanup inside a fact view or shortcut.
     if (facts) checks.delete(facts);
-    if (slot !== undefined && types.isNativeError(error) &&
-        (error as NodeJS.ErrnoException).code === 'ERR_SCRIPT_EXECUTION_TIMEOUT')
-      throw expressionError(expressions[slot], error);
+    if (types.isNativeError(error) && (error as NodeJS.ErrnoException).code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') {
+      const timing = slot === undefined ? ' between expressions' : '';
+      const message = `Editorial expression batch timed out${timing} (limit: ${batchTimeoutMs} ms).`;
+      throw slot === undefined ? new Error(message) : expressionError(expressions[slot], message);
+    }
     throw error;
   }
   if (output.runtime) check?.runtimes.set(constants, output.runtime);

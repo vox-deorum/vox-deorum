@@ -403,7 +403,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       registerPrintedSubject(result, kind, anchored && kind === 'pair' ? fields.id?.value : id);
       return result;
 
-      // Present native-looking immutable helper methods rather than wire-only descriptors.
+      // Register an immutable helper method on the fact view.
       function method(name, value, get = () => value) {
         methods[name] = { known: () => true, get };
       }

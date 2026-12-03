@@ -137,7 +137,7 @@ describe('newspaper expressions', () => {
       expect(settlers).toEqual(['Pioneer']);
     });
 
-    it('should omit undefined local fields as the JSON transport did', async () => {
+    it('should omit undefined local fields from expression bindings', async () => {
       const runner = await compileEditorialExpressions([
         { rule: 'growth', field: 'values.count', source: 'count' },
         { rule: 'growth', field: 'values.known', source: 'Object.hasOwn(story, "importance")' },
@@ -276,11 +276,13 @@ describe('newspaper expressions', () => {
         runaway,
       ]);
       const started = performance.now();
-      await expect(runner.evaluate({
+      const result = runner.evaluate({
         facts: facts(), groups: [{ expressions: [0, 1], subjects: [{ stalled: true }] }],
-      })).rejects.toMatchObject({
+      });
+      await expect(result).rejects.toMatchObject({
         message: expect.stringContaining(`Rule ${runaway.rule}, ${runaway.field} (${runaway.source})`),
       });
+      await expect(result).rejects.toThrow(/\b2000 ms\b/);
       expect(performance.now() - started).toBeLessThan(4_000);
     });
 

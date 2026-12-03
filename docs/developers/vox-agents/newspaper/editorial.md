@@ -23,7 +23,7 @@ To override stock entries, mirror the catalogue structure in an overlay and keep
 
 ## Authoring choices
 
-An optional `when` tests [permitted facts](triggers/overview.md#expressions-and-authored-choices). A false result, expression error, or hidden fact leaves the choice out. Weighted choices use `weight.base` (default 1) plus each true adjustment. False conditions and unavailable facts add nothing. If the check cannot finish an adjustment within its execution budget, it drops the choice. The final weight must be positive. Template weight adds to rank; other weights affect draws. Pages use their conditions and topic tags.
+An optional `when` tests [permitted facts](triggers/overview.md#expressions-and-authored-choices). A false result, expression error, or hidden fact leaves the choice out. Weighted choices use `weight.base` (default 1) plus each adjustment whose condition is true. An adjustment adds nothing if its condition is false, raises an error, or reads an unavailable fact. If an expression batch exceeds its two-second limit, the whole check fails. The final weight must be positive. Template weight adds to rank; other weights affect draws. Pages use their conditions and topic tags.
 
 When a template names several rules under the default `triggerMatch: "all"`, they must match the same subject with overlapping evidence periods. Groups must share a subject kind and group key. The candidate keeps the overlap, combined tags, strongest development's tier and score, and urgency from any match.
 
