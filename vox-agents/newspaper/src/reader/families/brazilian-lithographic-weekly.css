@@ -132,7 +132,7 @@
   }
   & .vd-story .vd-deck {
     margin: 0 0 9px;
-    font: 400 calc(clamp(19px, 2.25cqi, 26px) * var(--vd-text-scale)) / 1.23 var(--stone-hand);
+    font: 400 calc(clamp(15px, 1.5cqi, 18px) * var(--vd-text-scale)) / 1.23 var(--stone-hand);
     text-align: center;
   }
   & .vd-byline { text-align: center; }

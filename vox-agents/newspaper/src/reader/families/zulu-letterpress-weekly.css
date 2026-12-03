@@ -151,6 +151,7 @@
   & .vd-prose p { margin: 0; }
   & .vd-prose p + p { text-indent: 1.2em; }
   & .vd-number { color: inherit; }
+  & .vd-story--brief .vd-deck { font-size: calc(15px * var(--vd-text-scale)); }
   & .vd-story .vd-byline { text-align: center; }
   & .vd-story-footer { justify-content: flex-end; }
   & .vd-story-links { margin-inline-end: auto; }

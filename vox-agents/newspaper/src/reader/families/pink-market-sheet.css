@@ -160,6 +160,7 @@
     font: italic calc(clamp(15px, 2cqi, 20px) * var(--vd-text-scale)) / 1.35 var(--vd-font-body);
     text-align: center;
   }
+  & .vd-story--brief .vd-deck { font-size: calc(15px * var(--vd-text-scale)); }
   & .vd-storylist .vd-story--lead .vd-byline,
   & .vd-story--brief .vd-byline { margin: 0 0 7px; text-align: center; }
   & [data-layout="breaking"] .vd-story--lead .vd-story-content > :is(.vd-prose, .vd-story-footer) {

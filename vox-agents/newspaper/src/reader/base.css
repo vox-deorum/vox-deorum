@@ -206,6 +206,11 @@
 }
 
 .vd-deck {
+  margin: 0 0 8px;
+  font: italic calc(18px * var(--vd-text-scale)) / 1.35 var(--vd-font-body);
+}
+
+:where(.vd-story--lead) .vd-deck {
   margin: -5px 0 25px;
   font: italic calc(28px * var(--vd-text-scale)) / 1.25 var(--vd-font-display);
 }
@@ -217,7 +222,11 @@
 }
 
 .vd-deck + .vd-byline {
-  margin-top: -16px;
+  margin-block: 0 8px;
+}
+
+:where(.vd-story--lead) .vd-deck + .vd-byline {
+  margin-block: -16px 25px;
 }
 
 .vd-prose {
