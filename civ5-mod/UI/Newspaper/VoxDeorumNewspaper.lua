@@ -1499,10 +1499,11 @@ local function onNewspaperMenu()
 	if newest then requestOpen(newest.playerId, newest.issueId) else requestList() end
 end
 
--- Add the newspaper to EUI's Additional Information dropdown.
+-- Give EUI a top-bar icon for the newspaper's Additional Information entry.
 local function gatherDropdownEntries(entries)
 	entries[#entries + 1] = {
 		text = Locale.ConvertTextKey("TXT_KEY_VD_NEWSPAPER_TITLE"),
+		art = "DC45_VoxDeorumNewspaper.dds",
 		tip = "TXT_KEY_VD_NEWSPAPER_MENU_TT",
 		call = onNewspaperMenu,
 	}
