@@ -43,7 +43,9 @@ export function lastSnapshot(
 
 export interface DiplomacyFacts {
   snapshots: NewspaperDiplomacySnapshot[];
+  snapshotPlayers: readonly number[];
   playerSnapshots: (player: number) => readonly NewspaperDiplomacySnapshot[];
+  pairSnapshots: (a: number, b: number) => Iterable<NewspaperDiplomacySnapshot>;
   causalFreshness: number;
   team: (player: number) => number | undefined;
   member: (team: number, turn?: number) => number | undefined;
@@ -108,11 +110,12 @@ export function diplomacyFacts(
       .map(([id, team]) => [Number(id), team])
   );
   const majors = new Map<number, boolean>(context.majorPlayerIds?.map((id) => [id, true]) ?? []);
-  const snapshotsByPlayer = new Map<number, NewspaperDiplomacySnapshot[]>();
-  for (const row of snapshots) {
-    let rows = snapshotsByPlayer.get(row.subjectID);
-    if (!rows) snapshotsByPlayer.set(row.subjectID, rows = []);
-    rows.push(row);
+  const snapshotsByPlayer = new Map<number, { rows: NewspaperDiplomacySnapshot[]; positions: number[] }>();
+  for (const [position, row] of snapshots.entries()) {
+    let history = snapshotsByPlayer.get(row.subjectID);
+    if (!history) snapshotsByPlayer.set(row.subjectID, history = { rows: [], positions: [] });
+    history.rows.push(row);
+    history.positions.push(position);
     teams.set(row.subjectID, row.teamID);
     majors.set(row.subjectID, row.isMajor);
     for (const entry of row.relationships) teams.set(entry.targetPlayerID, entry.targetTeamID);
@@ -126,7 +129,18 @@ export function diplomacyFacts(
   const playerGaps = evidence.history?.gaps.filter(gap => gap.table === 'PlayerSummaries') ?? [];
   /** Keep each player's snapshots in the shared turn and row ID order. */
   function playerSnapshots(player: number): readonly NewspaperDiplomacySnapshot[] {
-    return snapshotsByPlayer.get(player) ?? [];
+    return snapshotsByPlayer.get(player)?.rows ?? [];
+  }
+  /** Read two players' snapshots in their original order, including rows with equal turn and ID. */
+  function* pairSnapshots(a: number, b: number): IterableIterator<NewspaperDiplomacySnapshot> {
+    const left = snapshotsByPlayer.get(a)?.positions ?? [];
+    const right = a === b ? [] : (snapshotsByPlayer.get(b)?.positions ?? []);
+    let i = 0;
+    let j = 0;
+    while (i < left.length || j < right.length) {
+      const position = (left[i] ?? Infinity) < (right[j] ?? Infinity) ? left[i++] : right[j++];
+      yield snapshots[position];
+    }
   }
   /** Prefer a prior row; same-turn rows can corroborate an obligation when no fresh prior survives. */
   function observation(
@@ -272,7 +286,9 @@ export function diplomacyFacts(
   }
   return {
     snapshots,
+    snapshotPlayers: [...snapshotsByPlayer.keys()],
     playerSnapshots,
+    pairSnapshots,
     causalFreshness,
     team,
     member,

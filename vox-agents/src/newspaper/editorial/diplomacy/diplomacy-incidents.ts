@@ -1,6 +1,7 @@
 /** Reconstruct likely local diplomatic incidents from native call order and observed obligations. */
 import type {
   NewspaperAccess,
+  NewspaperDiplomacySnapshot,
   NewspaperEvidence,
   NewspaperEvent,
   NewspaperSourceReference,
@@ -15,7 +16,7 @@ import type { DiplomacyInference } from '../../contracts/diplomacy.js';
 import { dealTerms, labeledClauses } from '../facts/deal.js';
 import { rowSources } from '../facts/model.js';
 import { uniqueSources } from '../shared/sources.js';
-import { nativeDiplomacySource, type DiplomacyFacts } from './diplomacy-facts.js';
+import { lastSnapshot, nativeDiplomacySource, type DiplomacyFacts } from './diplomacy-facts.js';
 
 export interface IncidentParticipant {
   id: number;
@@ -125,7 +126,23 @@ function sideOf(
     candidates[0]
   );
 }
-/** Corroborate a real acting pair without interpreting recursive origin/target payloads as complete pairs. */
+/** Yield every same-turn observation that corroborates the pair, in source order. */
+function* observedSources(
+  facts: DiplomacyFacts,
+  a: number,
+  b: number,
+  turn: number,
+  kind: 'war' | 'peace'
+): IterableIterator<NewspaperSourceReference> {
+  for (const row of facts.pairSnapshots(a, b)) {
+    if (row.source.turn > turn) break;
+    const opponent = row.subjectID === a ? b : a;
+    if (row.source.turn === turn &&
+      row.relationships.some(entry => entry.targetPlayerID === opponent && entry.state === kind))
+      yield row.source;
+  }
+}
+/** Corroborate a real acting pair without relying on recursive call payloads. */
 function observedState(
   facts: DiplomacyFacts,
   a: number,
@@ -133,14 +150,7 @@ function observedState(
   turn: number,
   kind: 'war' | 'peace'
 ): boolean {
-  return facts.snapshots.some(
-    (row) =>
-      row.source.turn === turn &&
-      ((row.subjectID === a &&
-        row.relationships.some((entry) => entry.targetPlayerID === b && entry.state === kind)) ||
-        (row.subjectID === b &&
-          row.relationships.some((entry) => entry.targetPlayerID === a && entry.state === kind)))
-  );
+  return !observedSources(facts, a, b, turn, kind).next().done;
 }
 /** Attach recursive calls using sides and obligations, never a shared origin or turn alone. */
 function attaches(
@@ -157,7 +167,7 @@ function attaches(
   if (originSide && targetSide && originSide.side !== targetSide.side) return true;
   if (origin === a && target === b) return true;
   if (origin === a && target === a) {
-    return [...new Set(facts.snapshots.map((row) => row.subjectID))].some(
+    return facts.snapshotPlayers.some(
       (player) =>
         player !== a &&
         player !== b &&
@@ -208,7 +218,7 @@ function absorb(
   // Repeated original payloads often belong to the origin's vassals; self targets often belong to defenders.
   if (origin === a && (target === a || (target === b && incident.events.length > 1))) {
     const side = target === a ? b : a;
-    const candidates = [...new Set(facts.snapshots.map((row) => row.subjectID))]
+    const candidates = facts.snapshotPlayers
       .filter((player) => player !== a && player !== b)
       .map((player) => ({ player, joined: sideOf(incident, player, facts, event.source.id) }))
       .filter(
@@ -316,23 +326,26 @@ function settlement(
     if (deal.access?.terms) incident.termsAccess = deal.access.terms;
   }
   const prior = [a, b].flatMap((player, index) => {
-    const row = facts.snapshots.filter(entry => entry.subjectID === player && entry.source.turn < incident.turn).at(-1);
+    const row = lastSnapshot(facts.playerSnapshots(player), entry => entry.source.turn < incident.turn);
     const relationship = row?.relationships.find(entry => entry.targetPlayerID === [b, a][index]);
     return row && relationship && relationship.state !== 'unknown' ? [{ row, relationship }] : [];
   });
   const canEstablishChange = prior.length > 0 && !prior.some(({ relationship }) =>
     relationship.master === 'capitulated' || relationship.vassal === 'capitulated');
-  const capitulation = canEstablishChange ? facts.snapshots.find(
-    (row) =>
-      row.source.turn >= incident.turn &&
-      facts.standard(row.source.turn - incident.turn) <= facts.causalFreshness &&
-      (row.subjectID === a || row.subjectID === b) &&
-      row.relationships.some(
-        (entry) =>
-          entry.targetPlayerID === (row.subjectID === a ? b : a) &&
-          (entry.master === 'capitulated' || entry.vassal === 'capitulated')
-      )
-  ) : undefined;
+  let capitulation: NewspaperDiplomacySnapshot | undefined;
+  if (canEstablishChange) {
+    for (const row of facts.pairSnapshots(a, b)) {
+      if (
+        row.source.turn >= incident.turn &&
+        facts.standard(row.source.turn - incident.turn) <= facts.causalFreshness &&
+        row.relationships.some(entry => entry.targetPlayerID === (row.subjectID === a ? b : a) &&
+          (entry.master === 'capitulated' || entry.vassal === 'capitulated'))
+      ) {
+        capitulation = row;
+        break;
+      }
+    }
+  }
   incident.capitulation = !!capitulation;
   if (capitulation) incident.stage = 'capitulation';
   else if (incident.concessions.length) incident.stage = 'concessions';
@@ -426,30 +439,11 @@ export function reconstructDiplomaticIncidents(
     // Pair state follows actual cross-side snapshot observations, separately from recursive event markers.
     for (const participant of incident.participants)
       for (const opponent of incident.participants) {
-        if (
-          participant.id >= opponent.id ||
-          participant.side === opponent.side ||
-          !observedState(facts, participant.id, opponent.id, incident.turn, incident.kind)
-        )
-          continue;
+        if (participant.id >= opponent.id || participant.side === opponent.side) continue;
+        const sources = [...observedSources(facts, participant.id, opponent.id, incident.turn, incident.kind)];
+        if (!sources.length) continue;
         incident.pairs.push({ players: [participant.id, opponent.id], confidence: 'corroborated' });
-        incident.sources.push(
-          ...facts.snapshots
-            .filter(
-              (row) =>
-                row.source.turn === incident.turn &&
-                ((row.subjectID === participant.id &&
-                  row.relationships.some(
-                    (entry) => entry.targetPlayerID === opponent.id && entry.state === incident.kind
-                  )) ||
-                  (row.subjectID === opponent.id &&
-                    row.relationships.some(
-                      (entry) =>
-                        entry.targetPlayerID === participant.id && entry.state === incident.kind
-                    )))
-            )
-            .map((row) => row.source)
-        );
+        incident.sources.push(...sources);
       }
     if (incident.kind === 'peace') settlement(incident, evidence, facts);
     incident.sources = uniqueSources(incident.sources);
