@@ -940,6 +940,10 @@
               "maximum": 9007199254740991,
               "description": "The issue article count"
             },
+            "LeadHeadline": {
+              "description": "The first story's headline on the front page",
+              "type": "string"
+            },
             "Document": {
               "type": "object",
               "propertyNames": {
