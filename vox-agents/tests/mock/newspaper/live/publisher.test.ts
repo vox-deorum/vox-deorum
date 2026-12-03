@@ -267,6 +267,7 @@ describe('live newspaper publisher', () => {
           Checkpoint: expect.objectContaining({ lastCheckTurn: 4, reportingThroughTurn: 4 }),
           Issue: {
             IssueID: `paper-${playerId}-4`, Title: createNewspaperIssue().publication.title, ItemCount: 2,
+            LeadHeadline: 'Front page report',
             Document: expect.objectContaining({ receiver: expect.objectContaining({ playerId }) }),
           },
         })),
@@ -320,7 +321,7 @@ describe('live newspaper publisher', () => {
       const request = { Kind: 'list', PlayerID: 63, Turn: 30, RequestID: 'list-request', PaperID: 1, AsObserver: true };
       mcp.respondWith('list-newspaper-issues', structuredResult({
         PaperID: 1, Papers: [{ PlayerID: 1, Name: 'Egypt', Own: false }],
-        Issues: [{ IssueID: 'report', CutoffTurn: 19, Title: 'News', ItemCount: 2 }],
+        Issues: [{ IssueID: 'report', CutoffTurn: 19, Title: 'News', ItemCount: 2, LeadHeadline: 'Harbor closed' }],
       }));
       await notify('NewspaperRequest', { data: request });
       expect(mcp.calls('list-newspaper-issues')).toContainEqual({
@@ -330,7 +331,7 @@ describe('live newspaper publisher', () => {
       expect(luaCalls()).toEqual([{
         Name: 'VoxDeorumNewspaperList', Args: ['list-request', {
           paperId: 1, papers: [{ playerId: 1, name: 'Egypt', own: false }],
-          issues: [{ issueId: 'report', cutoffTurn: 19, title: 'News', itemCount: 2 }],
+          issues: [{ issueId: 'report', cutoffTurn: 19, title: 'News', itemCount: 2, leadHeadline: 'Harbor closed' }],
         }],
       }]);
     });

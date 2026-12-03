@@ -108,7 +108,13 @@ local function runAtZoom(zoom)
 	function Controls.PaperPicker:ClearEntries() self.children = {} end
 	-- Expose the native paper selection callback for the harness.
 	function Controls.PaperPicker:RegisterSelectionCallback(fn) self.select = fn end
-	Locale = { ConvertTextKey = function(key) return key end }
+	-- Return the key, followed by its arguments when it has any, so formatted text stays checkable.
+	local function convertTextKey(key, ...)
+		local args = { ... }
+		for index = 1, select("#", ...) do args[index] = tostring(args[index]) end
+		return #args == 0 and key or key .. ":" .. table.concat(args, ",")
+	end
+	Locale = { ConvertTextKey = convertTextKey, ToUpper = string.upper }
 	UIManager = { GetScreenSizeVal = function() return screenWidth, screenHeight end }
 	Mouse = { eLClick = 1 }
 	KeyEvents = { KeyDown = 1 }
@@ -852,10 +858,19 @@ local function runAtZoom(zoom)
 		assert(#entries == 1, "EUI gathers one newspaper entry")
 		local openMenu = entries[1].call
 		local papers = { { playerId = 2, name = "First paper", own = false }, { playerId = 5, name = "Second paper", own = false } }
-		local foreign = { issueId = "foreign", cutoffTurn = 40, title = "A foreign issue", itemCount = 1 }
+		local foreign = { issueId = "foreign", cutoffTurn = 40, title = "A foreign issue", itemCount = 1, leadHeadline = "Riders cross the river" }
 		local older = { issueId = "older", cutoffTurn = 35, title = "An earlier issue", itemCount = 1 }
+		local oldest = { issueId = "oldest", cutoffTurn = 30, title = older.title, itemCount = 3 }
 		local emptyList = { papers = papers, paperId = 2, issues = {} }
-		local foreignList = { papers = papers, paperId = 5, issues = { foreign, older } }
+		local foreignList = { papers = papers, paperId = 5, issues = { foreign, older, oldest } }
+		-- Return the drawn instances of one kind in the issue list, in drawing order.
+		local function listed(name)
+			local found = {}
+			for _, child in ipairs(Controls.IssueListContent.children) do
+				if child.instanceName == name then found[#found + 1] = child end
+			end
+			return found
+		end
 		Events.SequenceGameInitComplete()
 		activeId, receiver, pureObserver = 62, 62, true
 		openMenu()
@@ -871,26 +886,48 @@ local function runAtZoom(zoom)
 		assert(published({ { playerId = 5, issueId = foreign.issueId, cutoffTurn = foreign.cutoffTurn, title = foreign.title } }).success)
 		assert(#notices == 0, "a pure observer gets unread marks without native notices")
 		assert(receiveList(selection.RequestID, foreignList).success and Controls.IssueListEmpty.hidden)
-		local rows = Controls.IssueListContent.children
-		assert(rows[1].Title.text == foreign.title and rows[2].Title.text == older.title)
-		assert(not rows[1].Unread.hidden and rows[2].Unread.hidden, "only the published issue starts unread")
+		local rows = listed("IssueListRow")
+		assert(#rows == 3 and rows[1].Headline.text == foreign.leadHeadline and rows[2].Headline.text == older.title,
+			"rows show the lead headline and fall back to the publication title")
+		local volumes = listed("IssueVolumeRow")
+		assert(#volumes == 2 and volumes[1].Volume.text == "TXT_KEY_VD_NEWSPAPER_VOLUME:II" and volumes[2].Title.text == older.title
+			and volumes[2].Range.text == "TXT_KEY_VD_NEWSPAPER_TURN_RANGE:30,35", "volumes split where the title changes and count from the oldest run")
+		assert(rows[3].Meta.text == "TXT_KEY_VD_NEWSPAPER_ISSUE_META:1,3", "issues are numbered from the oldest")
+		assert(Controls.IssueListPaperName.text == "SECOND PAPER" and Controls.IssueListDateline.text == "TXT_KEY_VD_NEWSPAPER_DATELINE_UNREAD:3,40,1")
+		assert(not rows[1].UnreadMark.hidden and rows[2].UnreadMark.hidden, "only the published issue starts unread")
+		assert(Controls.IssueListStrip.hidden, "the press strip is hidden while nothing is pending")
 		rows[1].Button.callback()
 		local opening = requests[#requests]
 		assert(opening.Kind == "open" and opening.PaperID == 5 and opening.IssueID == foreign.issueId and opening.AsObserver)
+		assert(not rows[1].PendingHL.hidden and rows[2].PendingHL.hidden and listed("IssueListRow")[1] == rows[1],
+			"the clicked row is marked as opening without rebuilding the list")
+		assert(not Controls.IssueListStrip.hidden and Controls.IssueListMessage.text == "TXT_KEY_VD_NEWSPAPER_STAGE_FETCH"
+			and rows[1].Meta.text == Controls.IssueListMessage.text, "the strip and the row show the first stage")
+		rows[1].Button.callback()
+		assert(requests[#requests] == opening, "clicking the issue that is already opening sends no new request")
+		ContextPtr.update(2.5)
+		assert(Controls.IssueListElapsed.text == "TXT_KEY_VD_NEWSPAPER_ELAPSED:2", "elapsed seconds count up while waiting")
 		assert(not prepare(opening.RequestID, 2).success, "preparation must match the paper requested")
 		local edition = payload(foreign.issueId, foreign.title, 5)
 		local earlierReport = { type = "article", issueId = older.issueId, itemId = "older-story" }
 		edition.issue.items[1].earlierReport = { target = earlierReport, label = "Earlier coverage",
 			summary = { { { type = "text", text = "Summary of earlier coverage" } } } }
-		assert(prepare(opening.RequestID, 5).receiver == 5 and deliver(opening.RequestID, edition).success)
+		assert(prepare(opening.RequestID, 5).receiver == 5)
+		ContextPtr.update(1)
+		assert(Controls.IssueListMessage.text == "TXT_KEY_VD_NEWSPAPER_STAGE_PRINT" and Controls.IssueListElapsed.text == "TXT_KEY_VD_NEWSPAPER_ELAPSED:3",
+			"an accepted preparation moves the strip to the printing stage")
+		assert(deliver(opening.RequestID, edition).success)
 		assert(not Controls.NewspaperGrid.hidden and Controls.IssueListGrid.hidden, "a pure observer can open the selected paper")
 		findInstance(Controls.PageContent, "LinkButtonInstance").Button.callback()
 		local earlier = requests[#requests]
 		assert(earlier.Kind == "open" and earlier.PaperID == 5 and earlier.IssueID == older.issueId and earlier.ItemID == earlierReport.itemId)
+		assert(Controls.StatusLabel.text == "TXT_KEY_VD_NEWSPAPER_STAGE_FETCH", "a reader link reports its stage beside Close")
 		ContextPtr.update(14)
 		assert(prepare(earlier.RequestID, 5).success)
 		ContextPtr.update(16)
 		assert(Controls.DetailOverlay.hidden, "accepted preparation replaces the short reply deadline")
+		assert(Controls.StatusLabel.text == "TXT_KEY_VD_NEWSPAPER_STAGE_PRINT  TXT_KEY_VD_NEWSPAPER_ELAPSED:30",
+			"the reader status keeps counting past the short status timer")
 		ContextPtr.update(74)
 		assert(not Controls.DetailOverlay.hidden and Controls.DetailTitle.text == edition.issue.items[1].earlierReport.label,
 			"a silent render eventually opens the embedded summary")
@@ -900,8 +937,8 @@ local function runAtZoom(zoom)
 		local back = requests[#requests]
 		assert(back.Kind == "list" and back.PaperID == 5 and not Controls.IssueListGrid.hidden
 			and receiveList(back.RequestID, foreignList).success, "closing a live issue returns to its paper's list")
-		assert(Controls.IssueListContent.children[1].Unread.hidden, "successful delivery clears the issue's unread mark")
-		Controls.IssueListContent.children[2].Button.callback()
+		assert(listed("IssueListRow")[1].UnreadMark.hidden, "successful delivery clears the issue's unread mark")
+		listed("IssueListRow")[2].Button.callback()
 		local abandoned = requests[#requests]
 		assert(prepare(abandoned.RequestID, 5).success)
 		Events.LoadScreenClose()

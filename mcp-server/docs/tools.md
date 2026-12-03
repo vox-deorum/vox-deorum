@@ -66,12 +66,12 @@ These tools use the active game's knowledge database. A pure observer can read e
 
 | Tool | Input | Result |
 | --- | --- | --- |
-| `save-newspaper-check` | Required `ExpectedGameID`, `PlayerID`, `CutoffTurn`, and `Checkpoint`; optional `Issue` with `IssueID`, `Title`, `ItemCount`, and `Document` | `Saved` is true after one transaction saves the checkpoint and optional issue. The tool rejects a game ID that no longer matches the active game or a second issue for the same paper and cutoff. |
+| `save-newspaper-check` | Required `ExpectedGameID`, `PlayerID`, `CutoffTurn`, and `Checkpoint`; optional `Issue` with `IssueID`, `Title`, `ItemCount`, optional `LeadHeadline`, and `Document` | `Saved` is true after one transaction saves the checkpoint and optional issue. The tool rejects a game ID that no longer matches the active game or a second issue for the same paper and cutoff. |
 | `get-newspaper-checkpoint` | `PlayerID` | `Checkpoint` and `LastCheckTurn` for the last saved check, even if the check skipped publication or the game has loaded an earlier save. Both are null when there is no saved check. |
-| `list-newspaper-issues` | `ReaderID`, optional `AsObserver` and `PaperID` | `Papers` lists each offered paper's `PlayerID`, `Name`, and `Own`, with the reader's paper first. `PaperID` selects the requested paper when offered, or the first offered paper, or null. `Issues` lists `IssueID`, `CutoffTurn`, `Title`, and `ItemCount`, newest first. |
+| `list-newspaper-issues` | `ReaderID`, optional `AsObserver` and `PaperID` | `Papers` lists each offered paper's `PlayerID`, `Name`, and `Own`, with the reader's paper first. `PaperID` selects the requested paper when offered, or the first offered paper, or null. `Issues` lists `IssueID`, `CutoffTurn`, `Title`, `ItemCount`, and `LeadHeadline`, the headline of the first story on the front page, newest first. `LeadHeadline` is null for issues saved before the headline was stored. |
 | `get-newspaper-issue` | `ReaderID`, `PaperID`, `IssueID`, optional `AsObserver` | `PaperID`, `IssueID`, `CutoffTurn`, and `Document`. An unreadable, hidden, or missing issue returns a tool error. |
 
-Paper and receiver IDs are major civilization slots, from 0 through 21. `ReaderID` can also be an observer slot. Only a pure observer supplies `AsObserver`, with the value true. MCP stores the checkpoint, issue document, and issue index. Vox Agents validates the editorial data.
+Paper and receiver IDs are major civilization slots, from 0 through 21. `ReaderID` can also be an observer slot. Only a pure observer supplies `AsObserver`, with the value true. MCP stores the checkpoint, issue document, and issue index, including the lead headline sent with the issue at save time. Vox Agents validates the editorial data.
 
 ## Action Tools (15)
 

@@ -30,7 +30,10 @@ function savedIssue(): ArchiveIssue {
   const issue = createNewspaperIssue();
   return {
     issue,
-    index: { issueId: issue.issueId, runId: 'run-1', receiverPlayerID: 0, cutoffTurn: 12, title: issue.publication.title, itemCount: issue.items.length },
+    index: {
+      issueId: issue.issueId, runId: 'run-1', receiverPlayerID: 0, cutoffTurn: 12,
+      title: issue.publication.title, itemCount: issue.items.length, leadHeadline: null,
+    },
     votes: {},
     articles: issue.items.map(item => ({
       id: item.id, issueId: issue.issueId, turn: 12, tags: item.tags, seriesKeys: item.seriesKeys, templateIds: ['controlled-template'], triggerIds: ['controlled-trigger'],

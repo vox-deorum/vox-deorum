@@ -31,7 +31,7 @@ async function recordAccess(id: number, turn: number, points: number, master: bo
 
 /** Build an issue with an opaque document for the live save tool. */
 function issueAt(cutoff: number) {
-  return { IssueID: `issue-${cutoff}`, Title: `Edition ${cutoff}`, ItemCount: 1,
+  return { IssueID: `issue-${cutoff}`, Title: `Edition ${cutoff}`, ItemCount: 1, LeadHeadline: `Headline ${cutoff}`,
     Document: { nested: { values: ['example', false, { someValue: 7 }] } } };
 }
 
@@ -72,7 +72,7 @@ describe('live newspaper publication', () => {
     await recordAccess(4, 30, 800, true);
     expect(await client.call(request)).toEqual({
       Papers: [{ PlayerID: 2, Name: 'Civ2', Own: true }, { PlayerID: 0, Name: 'Civ0', Own: false }, { PlayerID: 1, Name: 'Civ1', Own: false }],
-      PaperID: 0, Issues: [{ IssueID: issue.IssueID, CutoffTurn: 20, Title: issue.Title, ItemCount: 1 }],
+      PaperID: 0, Issues: [{ IssueID: issue.IssueID, CutoffTurn: 20, Title: issue.Title, ItemCount: 1, LeadHeadline: issue.LeadHeadline }],
     });
     expect(await client.call(fetch, 'get-newspaper-issue')).toEqual({ PaperID: 0, IssueID: issue.IssueID, CutoffTurn: 20, Document: issue.Document });
     expect((await client.call({ ReaderID: 2, PaperID: 1 })).PaperID).toBe(1);

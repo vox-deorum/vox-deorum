@@ -487,11 +487,20 @@
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_TITLE"><Text>Newspaper</Text></Row>
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_MENU_TT"><Text>Read the latest unread issue or browse past issues.</Text></Row>
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_CLOSE"><Text>Close</Text></Row>
-		<Row Tag="TXT_KEY_VD_NEWSPAPER_UNREAD"><Text>Unread</Text></Row>
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_ISSUE_TURN"><Text>Turn {1_Num}</Text></Row>
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_NO_ISSUES"><Text>No issues have been published yet.</Text></Row>
-		<Row Tag="TXT_KEY_VD_NEWSPAPER_LIST_LOADING"><Text>Loading issues...</Text></Row>
-		<Row Tag="TXT_KEY_VD_NEWSPAPER_OPEN_LOADING"><Text>Opening issue...</Text></Row>
+		<!-- Issue list masthead, dateline (issue count, latest turn, unread count), volume headings, and rows -->
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_BACK_ISSUES"><Text>Back Issues</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_DATELINE"><Text>{1_Num} {1_Num: plural 1?issue; other?issues;}  ·  latest turn {2_Num}</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_DATELINE_UNREAD"><Text>{1_Num} {1_Num: plural 1?issue; other?issues;}  ·  {3_Num} unread  ·  latest turn {2_Num}</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_VOLUME"><Text>Vol. {1_Str}</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_TURN_RANGE"><Text>Turns {1_Num}-{2_Num}</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_ISSUE_META"><Text>No. {1_Num}  ·  {2_Num} {2_Num: plural 1?story; other?stories;}</Text></Row>
+		<!-- Press strip and reader status while a request is pending; elapsed seconds follow the stage -->
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_STAGE_LIST"><Text>Gathering the back issues...</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_STAGE_FETCH"><Text>Pulling the issue from the archive...</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_STAGE_PRINT"><Text>Setting the type and running the press...</Text></Row>
+		<Row Tag="TXT_KEY_VD_NEWSPAPER_ELAPSED"><Text>{1_Num}s</Text></Row>
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_LIST_ERROR"><Text>The issue list could not be loaded.</Text></Row>
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_OPEN_ERROR"><Text>That issue could not be opened.</Text></Row>
 		<Row Tag="TXT_KEY_VD_NEWSPAPER_TIMEOUT"><Text>The newspaper did not respond in time.</Text></Row>

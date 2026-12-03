@@ -117,7 +117,7 @@ describe('replay browser API', () => {
   it('should scope generated issue listings by run and receiver', async () => {
     const fetchMock = stubJson({ issues: [{
       issueId: 'issue-1', runId: 'run-1', receiverPlayerID: 4,
-      cutoffTurn: 15, title: 'The Daily Deorum', itemCount: 1,
+      cutoffTurn: 15, title: 'The Daily Deorum', itemCount: 1, leadHeadline: null,
     }] });
     const result = await listReplayIssues('run-1', 4);
 
@@ -138,7 +138,7 @@ describe('replay browser API', () => {
     const fetchMock = stubJson({
       index: {
         issueId: issue.issueId, runId: 'run-1', receiverPlayerID: 4,
-        cutoffTurn: 12, title: 'The Daily Deorum', itemCount: 1,
+        cutoffTurn: 12, title: 'The Daily Deorum', itemCount: 1, leadHeadline: null,
       },
       issue,
       votes: { 'shared-item': -1 },

@@ -52,4 +52,47 @@ describe('newspaper checkpoint writes', () => {
       db.close();
     }
   });
+
+  it('lists and reads the lead headline saved with an issue', () => {
+    const db = new Database(':memory:');
+    try {
+      const store = LiveNewspaperStore.forGame(db);
+      store.saveCheck('live', 0, {
+        cutoffTurn: 10, checkpoint: { turn: 10 },
+        issue: {
+          issueId: 'issue-10', title: 'Edition 10', itemCount: 2,
+          leadHeadline: 'Front page report', document: { page: 'front' },
+        },
+      });
+
+      expect(store.list('live', 0)).toEqual([{
+        issueId: 'issue-10', cutoffTurn: 10, title: 'Edition 10', itemCount: 2, leadHeadline: 'Front page report',
+      }]);
+      expect(store.get('live', 0, 'issue-10')).toMatchObject({ leadHeadline: 'Front page report', document: { page: 'front' } });
+    } finally {
+      db.close();
+    }
+  });
+
+  it('adds the lead headline column to a database built without it', () => {
+    const db = new Database(':memory:');
+    try {
+      db.exec(`CREATE TABLE NewspaperIssues (
+        RunID TEXT NOT NULL, Receiver INTEGER NOT NULL, IssueID TEXT NOT NULL, CutoffTurn INTEGER NOT NULL,
+        Title TEXT NOT NULL, ItemCount INTEGER NOT NULL, Document TEXT NOT NULL,
+        PRIMARY KEY (RunID, Receiver, IssueID), UNIQUE (RunID, Receiver, CutoffTurn)
+      )`);
+      db.prepare('INSERT INTO NewspaperIssues VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run('live', 0, 'old-issue', 5, 'Old edition', 1, '{"page":"front"}');
+
+      const store = LiveNewspaperStore.forGame(db);
+
+      expect(store.list('live', 0)).toEqual([{
+        issueId: 'old-issue', cutoffTurn: 5, title: 'Old edition', itemCount: 1, leadHeadline: null,
+      }]);
+      expect(store.get('live', 0, 'old-issue')).toMatchObject({ leadHeadline: null });
+    } finally {
+      db.close();
+    }
+  });
 });

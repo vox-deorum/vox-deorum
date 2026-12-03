@@ -37,6 +37,7 @@ export const liveSaveCheckSchema = z.object({
     IssueID: issueIdSchema,
     Title: z.string(),
     ItemCount: z.number().int(),
+    LeadHeadline: z.string(),
     Document: issueDocumentSchema,
   }).optional(),
 });
@@ -47,7 +48,7 @@ export const liveIssueListSchema = z.object({
   Papers: z.array(z.object({ PlayerID: paperIdSchema, Name: z.string(), Own: z.boolean() })),
   PaperID: paperIdSchema.nullable(),
   Issues: z.array(z.object({
-    IssueID: issueIdSchema, CutoffTurn: cutoffSchema, Title: z.string(), ItemCount: z.number().int(),
+    IssueID: issueIdSchema, CutoffTurn: cutoffSchema, Title: z.string(), ItemCount: z.number().int(), LeadHeadline: z.string().nullable(),
   })),
 });
 

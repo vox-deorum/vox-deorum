@@ -7,6 +7,7 @@ import { archiveIssueSchema, type ArchiveIssue, type ArchiveList } from '../cont
 import { replayStateSchema } from '../contracts/replay.js';
 import { publicationStateSchema, type PublicationState } from '../contracts/publication.js';
 import { issueDocumentSchema, type IssueDocument } from '../contracts/issue.js';
+import { leadHeadline } from '../contracts/issue-text.js';
 import { checkCoverageSchema, type CheckCoverage } from '../contracts/coverage.js';
 
 export { NewspaperStoreConflictError as ReplayStoreConflictError };
@@ -88,7 +89,10 @@ export class ReplayStore {
     }
     this.store.saveCheck(runId, receiver, {
       cutoffTurn, checkpoint: next, coverage: coverage && checkCoverageSchema.parse(coverage),
-      issue: document && { issueId: document.issueId, title: document.publication.title, itemCount: document.items.length, document, evidence },
+      issue: document && {
+        issueId: document.issueId, title: document.publication.title, itemCount: document.items.length,
+        leadHeadline: leadHeadline(document), document, evidence,
+      },
     }, revision);
     this.revisions.set(key, revision + 1);
   }

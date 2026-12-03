@@ -21,13 +21,15 @@ const issueIndex = z.object({
   CutoffTurn: cutoffTurn,
   Title: z.string().describe('The issue title'),
   ItemCount: z.number().int().describe('The issue article count'),
+  LeadHeadline: z.string().nullable().describe("The first story's headline on the front page, or null for an issue saved before headlines were stored"),
 });
 
 const saveInput = receiver.extend({
   ExpectedGameID: z.string().describe('The active game ID for which the check was prepared'),
   CutoffTurn: cutoffTurn,
   Checkpoint: jsonObject.describe('The editorial state after the check'),
-  Issue: issueIndex.omit({ CutoffTurn: true }).extend({
+  Issue: issueIndex.omit({ CutoffTurn: true, LeadHeadline: true }).extend({
+    LeadHeadline: z.string().optional().describe("The first story's headline on the front page"),
     Document: jsonObject.describe('The published issue document'),
   }).optional().describe('The new issue, if the check published one'),
 });
@@ -45,7 +47,10 @@ class SaveNewspaperCheckTool extends ToolBase {
       assertExpectedGame(this.name, ExpectedGameID);
       store.saveCheck(liveRun, PlayerID, {
         cutoffTurn: CutoffTurn, checkpoint: Checkpoint,
-        issue: Issue && { issueId: Issue.IssueID, title: Issue.Title, itemCount: Issue.ItemCount, document: Issue.Document },
+        issue: Issue && {
+          issueId: Issue.IssueID, title: Issue.Title, itemCount: Issue.ItemCount,
+          leadHeadline: Issue.LeadHeadline, document: Issue.Document,
+        },
       });
     });
     return { Saved: true as const };
@@ -116,6 +121,7 @@ class ListNewspaperIssuesTool extends ToolBase {
     const selected = Papers.find(paper => paper.PlayerID === PaperID) ?? Papers[0];
     const Issues = selected ? knowledge.getNewspaperStore().list(liveRun, selected.PlayerID, turn).map(issue => ({
       IssueID: issue.issueId, CutoffTurn: issue.cutoffTurn, Title: issue.title, ItemCount: issue.itemCount,
+      LeadHeadline: issue.leadHeadline,
     })) : [];
     return { Papers, PaperID: selected?.PlayerID ?? null, Issues };
   }

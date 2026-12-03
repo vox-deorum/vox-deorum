@@ -12,6 +12,7 @@ export const newspaperArchiveIndexSchema = newspaperArchiveScopeSchema.extend({
   cutoffTurn: z.number().int().nonnegative().describe('Last covered turn.'),
   title: z.string().min(1).describe('Publication title.'),
   itemCount: z.number().int().positive().describe('Number of unique articles.'),
+  leadHeadline: z.string().nullable().describe("The first story's headline on the front page, or null when it was not stored."),
 });
 
 /** Optional archive selection; fuller filtering is added by the archive stage. */

@@ -24,8 +24,8 @@ export async function handleNewspaperRequest(
       reply = {
         papers: result.Papers.map(({ PlayerID, Name, Own }) => ({ playerId: PlayerID, name: Name, own: Own })),
         paperId: result.PaperID,
-        issues: result.Issues.map(({ IssueID, CutoffTurn, Title, ItemCount }) => ({
-          issueId: IssueID, cutoffTurn: CutoffTurn, title: Title, itemCount: ItemCount,
+        issues: result.Issues.map(({ IssueID, CutoffTurn, Title, ItemCount, LeadHeadline }) => ({
+          issueId: IssueID, cutoffTurn: CutoffTurn, title: Title, itemCount: ItemCount, leadHeadline: LeadHeadline,
         })),
       };
     } catch (error) {

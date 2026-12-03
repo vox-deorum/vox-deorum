@@ -5,6 +5,7 @@ import { resolveGameSpeedMultiplier } from '../../knowledge/game-speed.js';
 import { errorMessage } from '../../utils/errors.js';
 import { createLogger } from '../../utils/logger.js';
 import type { NewspaperApplication } from '../application.js';
+import { leadHeadline } from '../contracts/issue-text.js';
 import { createInitialPublicationState, publicationStateSchema, type PublicationState } from '../contracts/publication.js';
 import { runEditorialCheck } from '../editorial/check.js';
 import { resolveEditorialSpan } from '../editorial/config/constants.js';
@@ -293,7 +294,7 @@ export class LiveNewspaperPublisher {
     const save = liveSaveCheckSchema.parse({
       ExpectedGameID: game.gameId, PlayerID, CutoffTurn: cutoffTurn, Checkpoint: result.state,
       ...(issue && { Issue: {
-        IssueID: issue.issueId, Title: issue.publication.title, ItemCount: issue.items.length, Document: issue,
+        IssueID: issue.issueId, Title: issue.publication.title, ItemCount: issue.items.length, LeadHeadline: leadHeadline(issue), Document: issue,
       } }),
     });
     // If the reply is lost, read the stored checkpoint again before the next check.

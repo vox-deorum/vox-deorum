@@ -33,6 +33,13 @@ local RENDER_TIMEOUT_SECONDS = 90
 local REQUEST_PREFIX = "newspaper:" .. tostring(os.clock()) .. ":" .. tostring({}) .. ":"
 local OPEN_ERROR = "TXT_KEY_VD_NEWSPAPER_OPEN_ERROR"
 local LIST_ERROR = "TXT_KEY_VD_NEWSPAPER_LIST_ERROR"
+-- What a pending request is waiting on: the list, the archive lookup, or the
+-- backend rendering the issue after VoxDeorumNewspaperPrepare accepted it.
+local STAGE_KEYS = {
+	list = "TXT_KEY_VD_NEWSPAPER_STAGE_LIST",
+	fetch = "TXT_KEY_VD_NEWSPAPER_STAGE_FETCH",
+	print = "TXT_KEY_VD_NEWSPAPER_STAGE_PRINT",
+}
 local TAB_HEIGHT = 26
 local LINE_GAP = 6
 local WINDOW_MARGIN = 40
@@ -66,6 +73,8 @@ local m_readerLive = false
 local m_detailOpen = false
 local m_listOpen = false
 local m_list = nil
+-- Error or timeout key shown in the issue list's press strip in place of progress.
+local m_listMessage = nil
 local m_scope = nil
 local m_requestSerial = 0
 local m_request = nil
@@ -1211,9 +1220,35 @@ local function syncSeat()
 	return seat
 end
 
--- Open an issue clicked in the list if the list still belongs to the current seat.
+-- Return whether a request is already opening this paper's issue.
+local function openingIssue(paperId, issueId)
+	local request = m_request
+	return request ~= nil and request.kind == "open" and request.paperId == paperId and request.issueId == issueId
+end
+
+-- Open an issue clicked in the list if the list still belongs to the current seat and the issue is not already opening.
 local function openListedIssue(paperId, issueId)
-	if syncSeat() ~= nil and m_listOpen then requestOpen(paperId, issueId) end
+	if syncSeat() ~= nil and m_listOpen and not openingIssue(paperId, issueId) then requestOpen(paperId, issueId) end
+end
+
+-- Show the pending request's stage and whole seconds waited, redrawing only when either changes.
+local function showProgress(force)
+	local request = m_request
+	if request == nil then return end
+	local second = math.floor(request.elapsed)
+	if not force and second == request.shownSecond and request.stage == request.shownStage then return end
+	request.shownSecond, request.shownStage = second, request.stage
+	local stage = Locale.ConvertTextKey(STAGE_KEYS[request.stage])
+	local elapsed = second > 0 and Locale.ConvertTextKey("TXT_KEY_VD_NEWSPAPER_ELAPSED", second) or ""
+	if request.fallback ~= nil then
+		-- A reader link keeps the article on screen and reports progress beside Close.
+		if m_readerOpen then
+			Controls.StatusLabel:SetText(elapsed == "" and stage or stage .. "  " .. elapsed)
+			m_statusSeconds = 0
+		end
+	elseif m_listOpen and m_listMessage == nil then
+		VoxDeorumNewspaperArchive.ShowProgress(stage, elapsed)
+	end
 end
 
 -- Show the archive directly, keeping the context ticking while a reply is pending.
@@ -1222,8 +1257,13 @@ local function showIssueList(messageKey, showIssues)
 		saveScroll()
 		hideReaderControls()
 	end
-	VoxDeorumNewspaperArchive.DrawList(m_list, messageKey, showIssues, openListedIssue)
+	local request = m_request
+	local pendingId = request ~= nil and request.kind == "open" and request.fallback == nil
+		and m_list ~= nil and request.paperId == m_list.paperId and request.issueId or nil
+	m_listMessage = messageKey
+	VoxDeorumNewspaperArchive.DrawList(m_list, messageKey, showIssues, openListedIssue, pendingId)
 	m_listOpen = true
+	showProgress(true)
 	Controls.DialogDim:SetHide(false)
 	Controls.IssueListGrid:SetHide(false)
 	ContextPtr:SetHide(false)
@@ -1237,6 +1277,8 @@ local function sendRequest(seat, request)
 	m_requestSerial = m_requestSerial + 1
 	request.id = REQUEST_PREFIX .. tostring(m_requestSerial)
 	request.scope, request.seconds = seat.scope, REPLY_TIMEOUT_SECONDS
+	request.stage = request.kind == "list" and request.cutoffTurn == nil and "list" or "fetch"
+	request.elapsed = 0
 	m_request, m_debugDelivery = request, nil
 	local payload = {
 		PlayerID = seat.playerId, Turn = turn, RequestID = request.id, Kind = request.kind,
@@ -1251,9 +1293,10 @@ requestList = function(paperId, messageKey, cutoffTurn)
 	local seat = syncSeat()
 	if seat == nil then return end
 	m_request, m_debugDelivery = nil, nil
-	local loadingKey = cutoffTurn ~= nil and "TXT_KEY_VD_NEWSPAPER_OPEN_LOADING" or "TXT_KEY_VD_NEWSPAPER_LIST_LOADING"
-	showIssueList(messageKey or loadingKey, false)
-	if not sendRequest(seat, { kind = "list", paperId = paperId, messageKey = messageKey, cutoffTurn = cutoffTurn }) then
+	if sendRequest(seat, { kind = "list", paperId = paperId, messageKey = messageKey, cutoffTurn = cutoffTurn }) then
+		-- An error carried into the reload stays in the strip; otherwise the strip shows progress.
+		showIssueList(messageKey, false)
+	else
 		m_request = nil
 		showIssueList(messageKey or (cutoffTurn ~= nil and OPEN_ERROR or LIST_ERROR), false)
 	end
@@ -1278,12 +1321,21 @@ requestOpen = function(paperId, issueId, itemId, fallback)
 	local seat = syncSeat()
 	if seat == nil or (fallback ~= nil and not m_readerOpen) then return end
 	local request = { kind = "open", paperId = paperId, issueId = issueId, itemId = itemId, fallback = fallback }
-	if fallback ~= nil then
-		showStatus(Locale.ConvertTextKey("TXT_KEY_VD_NEWSPAPER_OPEN_LOADING"))
-	else
-		showIssueList("TXT_KEY_VD_NEWSPAPER_OPEN_LOADING", true)
+	if not sendRequest(seat, request) then
+		failRequest(request)
+		return
 	end
-	if not sendRequest(seat, request) then failRequest(request) end
+	if fallback == nil and m_listOpen and m_list ~= nil and m_list.paperId == paperId
+		and VoxDeorumNewspaperArchive.SetPending(issueId) then
+		-- Switching rows keeps the list and its scroll position; only the highlight moves.
+		m_listMessage = nil
+		showProgress(true)
+	elseif fallback == nil then
+		-- A cached list from another paper stays hidden while this paper's issue loads.
+		showIssueList(nil, m_list ~= nil and m_list.paperId == paperId)
+	else
+		showProgress(true)
+	end
 end
 
 -- Close debug samples directly and return live issues to their paper's list.
@@ -1374,6 +1426,8 @@ local function prepareDelivery(requestId, paperId)
 		request = pendingRequest(requestId, "open")
 		if request == nil or paperId ~= request.paperId then return reject("This newspaper open request is no longer current.") end
 		request.seconds = RENDER_TIMEOUT_SECONDS
+		-- A plain field write: the next UI frame shows the new stage.
+		request.stage = "print"
 	end
 	request.view = currentView()
 	local view = { width = request.view.width, height = request.view.height, zoom = request.view.zoom }
@@ -1477,7 +1531,12 @@ onUpdate = function(delta)
 	delta = delta or 0
 	if m_request ~= nil then
 		m_request.seconds = m_request.seconds - delta
-		if m_request.seconds <= 0 then failRequest(m_request, "TXT_KEY_VD_NEWSPAPER_TIMEOUT") end
+		m_request.elapsed = m_request.elapsed + delta
+		if m_request.seconds <= 0 then
+			failRequest(m_request, "TXT_KEY_VD_NEWSPAPER_TIMEOUT")
+		else
+			showProgress(false)
+		end
 	end
 	if not m_readerOpen then return end
 	if not VoxDeorumNewspaperData.SameView(currentView(), m_layoutView) then

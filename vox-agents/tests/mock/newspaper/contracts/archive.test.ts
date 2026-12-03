@@ -27,7 +27,7 @@ describe('offline archive contracts', () => {
     try {
       const contracts = await import('../../../../src/newspaper/contracts/archive.js');
       expect(contracts.archiveListSchema.parse({ issues: [] })).toEqual({ issues: [] });
-      expect(archiveListSchema.safeParse({ issues: [{ issueId: 'one', runId: 'a', receiverPlayerID: 0, cutoffTurn: 1, title: 'Paper', itemCount: 1 }] }).success).toBe(true);
+      expect(archiveListSchema.safeParse({ issues: [{ issueId: 'one', runId: 'a', receiverPlayerID: 0, cutoffTurn: 1, title: 'Paper', itemCount: 1, leadHeadline: null }] }).success).toBe(true);
     } finally {
       vi.doUnmock('better-sqlite3');
       vi.doUnmock('../../../../src/newspaper/replay/session.js');

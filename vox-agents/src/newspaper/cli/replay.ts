@@ -2,6 +2,7 @@ import { mkdir, readdir, realpath, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ArchiveIssue } from '../contracts/archive.js';
 import type { InlineText, IssueDocument, IssueItem } from '../contracts/issue.js';
+import { inlineText } from '../contracts/issue-text.js';
 import type { ReplayState } from '../contracts/replay.js';
 import { replaySourceIdentity } from '../replay/database.js';
 import { ReplaySession } from '../replay/session.js';
@@ -71,11 +72,6 @@ ${item.body.map(paragraph => `<p>${inlineHtml(paragraph)}</p>`).join('\n')}
 ${table ? `<table><caption>${escapeHtml(table.title)}: ${escapeHtml(table.description)}</caption><thead><tr>${table.columns.map(column => `<th>${escapeHtml(column)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row => `<tr><th>${escapeHtml(row.label)}</th>${row.values.map(value => `<td>${escapeHtml(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>${table.footnote ? `<p>${escapeHtml(table.footnote)}</p>` : ''}` : ''}
 ${item.earlierReport ? `<p><a href="#article-${encodeURIComponent(item.earlierReport.target.itemId)}">${escapeHtml(item.earlierReport.label)}</a></p>${item.earlierReport.summary.map(paragraph => `<p>${inlineHtml(paragraph)}</p>`).join('')}` : ''}
 ${record ? `<details><summary>Article evidence and editorial identity</summary><p>${escapeHtml(record.evidenceSummary)}</p><pre>${escapeHtml(JSON.stringify({ tags: record.tags, templateIds: record.templateIds, triggerIds: record.triggerIds, sources: record.sources }, null, 2))}</pre></details>` : ''}</article>`;
-}
-
-/** Join inline nodes into plain text for headings and labels. */
-function inlineText(nodes: InlineText): string {
-  return nodes.map(node => node.type === 'break' ? ' ' : node.text).join('');
 }
 
 /** Show an issue's receiver, size and saved JSON files on one line. */

@@ -111,39 +111,105 @@
 		<Box ID="Box" Anchor="L,T" Offset="0,0" Size="100,1" Color="204,170,90,120"/>
 	</Instance>
 
+	<!-- ===== One volume heading in the issue list ===== -->
+	<!-- A volume is a run of consecutive issues that share a publication title.
+	     The Lua numbers volumes from the oldest run and fills the turn range. -->
+	<Instance Name="IssueVolumeRow">
+		<Box ID="Box" Anchor="L,T" Offset="0,0" Size="628,36" Color="0,0,0,0">
+			<Label ID="Volume" Anchor="L,T" Offset="4,13" Font="TwCenMT14" FontStyle="Italic" Color0="214.180.100.255" Color1="0.0.0.160"/>
+			<Label ID="Title" Anchor="L,T" Offset="72,10" TruncateWidth="400" Font="TwCenMT18" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
+			<Label ID="Range" Anchor="R,T" Offset="6,13" Font="TwCenMT14" Color0="170.150.112.255" Color1="0.0.0.160"/>
+			<Box Anchor="L,B" Offset="0,0" Size="628,1" Color="204,170,90,150"/>
+		</Box>
+	</Instance>
+
 	<!-- ===== One issue in the archive ===== -->
+	<!-- The button has no texture: it only supplies the hit area and hover tint,
+	     so the row reads as a line of print rather than a button. Labels sit
+	     after the button so they draw above the tint. -->
 	<Instance Name="IssueListRow">
-		<GridButton ID="Button" Anchor="L,T" Size="548,30" Style="SmallButton" StateOffsetIncrement="0,0">
-			<Label ID="Title" Anchor="L,C" Offset="12,0" TruncateWidth="335" Font="TwCenMT16" ColorSet="Beige_Black_Alpha"/>
-			<Label ID="Unread" Anchor="R,C" Offset="105,0" String="TXT_KEY_VD_NEWSPAPER_UNREAD" Font="TwCenMT14" ColorSet="Beige_Black_Alpha"/>
-			<Label ID="Turn" Anchor="R,C" Offset="12,0" Font="TwCenMT14" ColorSet="Beige_Black_Alpha"/>
-		</GridButton>
+		<Box ID="Box" Anchor="L,T" Offset="0,0" Size="628,48" Color="0,0,0,0">
+			<Button ID="Button" Anchor="L,T" Offset="0,0" Size="628,48" StateOffsetIncrement="0,0" NoStateChange="1">
+				<ShowOnMouseOver>
+					<AlphaAnim Anchor="L,T" Size="628,48" Offset="0,0" Pause="0" Cycle="Bounce" Speed="1" AlphaStart="0.6" AlphaEnd="1">
+						<Box Anchor="L,T" Size="628,48" Offset="0,0" Color="204,170,90,28"/>
+					</AlphaAnim>
+				</ShowOnMouseOver>
+			</Button>
+			<!-- Shown on the issue whose open request is in flight. -->
+			<AlphaAnim ID="PendingHL" Hidden="1" Anchor="L,T" Size="628,48" Offset="0,0" Pause="0" Cycle="Bounce" Speed="1.5" AlphaStart="0.25" AlphaEnd="1">
+				<Box Anchor="L,T" Size="628,48" Offset="0,0" Color="204,170,90,55"/>
+				<Box Anchor="L,T" Size="3,48" Offset="0,0" Color="214,180,100,230"/>
+			</AlphaAnim>
+			<AlphaAnim ID="UnreadMark" Hidden="1" Anchor="L,T" Size="7,7" Offset="10,13" Pause="0" Cycle="Bounce" Speed="0.6" AlphaStart="0.35" AlphaEnd="1">
+				<Box Anchor="L,T" Size="7,7" Offset="0,0" Color="214,180,100,255"/>
+			</AlphaAnim>
+			<Label ID="Headline" Anchor="L,T" Offset="26,5" TruncateWidth="490" Font="TwCenMT18" ColorSet="Beige_Black_Alpha"/>
+			<Label ID="Meta" Anchor="L,T" Offset="26,27" TruncateWidth="490" Font="TwCenMT14" Color0="170.150.112.255" Color1="0.0.0.160"/>
+			<Label ID="Turn" Anchor="R,T" Offset="6,8" Font="TwCenMT14" Color0="170.150.112.255" Color1="0.0.0.160"/>
+			<Box Anchor="L,B" Offset="26,0" Size="602,1" Color="204,170,90,40"/>
+		</Box>
 	</Instance>
 
 	<!-- ===== Dim backdrop, toggled with the window ===== -->
 	<Box ID="DialogDim" Hidden="1" Style="BGBlock_ClearTopBar"/>
 
 	<!-- ===== Issue list ===== -->
-	<Grid ID="IssueListGrid" Hidden="1" Anchor="C,T" Offset="0,55" Size="620,450" Padding="0,0" Style="Grid9DetailFive140" ConsumeMouse="1">
-		<Label Anchor="L,T" Offset="24,15" String="TXT_KEY_VD_NEWSPAPER_TITLE" Font="TwCenMT24" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
-		<GridButton ID="IssueListClose" Anchor="R,T" Offset="24,14" Size="92,26" Style="SmallButton" StateOffsetIncrement="0,0">
-			<Label Anchor="C,C" String="TXT_KEY_VD_NEWSPAPER_CLOSE" Font="TwCenMT14" ColorSet="Beige_Black_Alpha"/>
-		</GridButton>
-		<Label ID="IssueListPaperName" Anchor="L,T" Offset="24,56" TruncateWidth="550" Font="TwCenMT18" ColorSet="Beige_Black_Alpha"/>
-		<Label ID="IssueListMessage" Anchor="L,T" Offset="24,90" WrapWidth="550" Font="TwCenMT16" ColorSet="Beige_Black_Alpha"/>
-		<ScrollPanel ID="IssueListScroll" Anchor="L,T" Offset="24,122" Size="552,302" Vertical="1" AutoScrollBar="1">
-			<Grid ID="IssueListContent" Anchor="L,T" Size="548,1"/>
-			<ScrollBar Anchor="R,C" AnchorSide="O,I" Offset="2,0" Style="VertSlider" Length="260"/>
+	<!-- A dark newsprint sheet: a near-black panel framed by two thin beige rules,
+	     the paper's name as a masthead, a dateline, and a table of contents grouped
+	     into volumes. The press strip under the dateline reports a pending request's
+	     stage and elapsed seconds, or an error, and is hidden otherwise. -->
+	<Box ID="IssueListGrid" Hidden="1" Anchor="C,T" Offset="0,55" Size="680,560" Color="20,18,15,250" ConsumeMouse="1">
+		<Box Anchor="L,T" Offset="0,0" Size="680,1" Color="204,170,90,160"/>
+		<Box Anchor="L,B" Offset="0,0" Size="680,1" Color="204,170,90,160"/>
+		<Box Anchor="L,T" Offset="0,0" Size="1,560" Color="204,170,90,160"/>
+		<Box Anchor="R,T" Offset="0,0" Size="1,560" Color="204,170,90,160"/>
+		<Box Anchor="L,T" Offset="5,5" Size="670,1" Color="204,170,90,60"/>
+		<Box Anchor="L,B" Offset="5,5" Size="670,1" Color="204,170,90,60"/>
+		<Box Anchor="L,T" Offset="5,5" Size="1,550" Color="204,170,90,60"/>
+		<Box Anchor="R,T" Offset="5,5" Size="1,550" Color="204,170,90,60"/>
+
+		<!-- Masthead -->
+		<Label Anchor="C,T" Offset="0,20" String="TXT_KEY_VD_NEWSPAPER_BACK_ISSUES" Font="TwCenMT14" FontStyle="Italic" Color0="170.150.112.255" Color1="0.0.0.160"/>
+		<Label ID="IssueListPaperName" Anchor="C,T" Offset="0,40" TruncateWidth="440" Font="TwCenMT24" ColorSet="Beige_Black_Alpha" FontStyle="Shadow"/>
+		<Box Anchor="L,T" Offset="20,74" Size="640,1" Color="204,170,90,200"/>
+		<Box Anchor="L,T" Offset="20,77" Size="640,1" Color="204,170,90,200"/>
+		<Label ID="IssueListDateline" Anchor="C,T" Offset="0,85" TruncateWidth="620" Font="TwCenMT14" Color0="170.150.112.255" Color1="0.0.0.160"/>
+		<Box Anchor="L,T" Offset="20,106" Size="640,1" Color="204,170,90,120"/>
+
+		<!-- Close as plain print with a hover underline. -->
+		<Button ID="IssueListClose" Anchor="R,T" Offset="20,16" Size="70,24" StateOffsetIncrement="0,0" NoStateChange="1">
+			<Label Anchor="R,C" Offset="4,0" String="TXT_KEY_VD_NEWSPAPER_CLOSE" Font="TwCenMT16" ColorSet="Beige_Black_Alpha"/>
+			<ShowOnMouseOver>
+				<Box Anchor="R,B" Offset="4,2" Size="40,1" Color="214,180,100,230"/>
+			</ShowOnMouseOver>
+		</Button>
+
+		<!-- Press strip -->
+		<Box ID="IssueListStrip" Hidden="1" Anchor="L,T" Offset="20,112" Size="640,26" Color="204,170,90,22">
+			<AlphaAnim ID="IssueListPulse" Anchor="L,C" Size="8,8" Offset="10,0" Pause="0" Cycle="Bounce" Speed="2" AlphaStart="0.15" AlphaEnd="1">
+				<Box Anchor="L,T" Size="8,8" Offset="0,0" Color="214,180,100,255"/>
+			</AlphaAnim>
+			<Label ID="IssueListMessage" Anchor="L,C" Offset="28,0" TruncateWidth="520" Font="TwCenMT16" ColorSet="Beige_Black_Alpha"/>
+			<Label ID="IssueListElapsed" Anchor="R,C" Offset="10,0" Font="TwCenMT14" Color0="170.150.112.255" Color1="0.0.0.160"/>
+		</Box>
+
+		<!-- Table of contents -->
+		<ScrollPanel ID="IssueListScroll" Anchor="L,T" Offset="20,144" Size="628,400" Vertical="1" AutoScrollBar="1">
+			<Grid ID="IssueListContent" Anchor="L,T" Size="628,1"/>
+			<ScrollBar Anchor="R,C" AnchorSide="O,I" Offset="2,0" Style="VertSlider" Length="364"/>
 			<UpButton Anchor="R,T" AnchorSide="O,I" Offset="2,0" Style="ScrollBarUp"/>
 			<DownButton Anchor="R,B" AnchorSide="O,I" Offset="2,0" Style="ScrollBarDown"/>
 		</ScrollPanel>
-		<Label ID="IssueListEmpty" Hidden="1" Anchor="L,T" Offset="24,132" String="TXT_KEY_VD_NEWSPAPER_NO_ISSUES" Font="TwCenMT16" ColorSet="Beige_Black_Alpha"/>
-		<PullDown ID="PaperPicker" Hidden="1" Anchor="L,T" Offset="24,51" Size="320,26" Style="GenericPullDown" ScrollThreshold="240">
+		<Label ID="IssueListEmpty" Hidden="1" Anchor="C,T" Offset="0,180" String="TXT_KEY_VD_NEWSPAPER_NO_ISSUES" Font="TwCenMT16" FontStyle="Italic" Color0="170.150.112.255" Color1="0.0.0.160"/>
+
+		<!-- The picker comes last so its open list draws over the rows. -->
+		<PullDown ID="PaperPicker" Hidden="1" Anchor="L,T" Offset="20,16" Size="200,24" Style="GenericPullDown" ScrollThreshold="240">
 			<InstanceData Name="PaperPickerEntry">
-				<GridButton ID="Button" Anchor="L,T" Size="306,24" Style="SmallButton" Font="TwCenMT16" ColorSet="Beige_Black_Alpha"/>
+				<GridButton ID="Button" Anchor="L,T" Size="186,24" Style="SmallButton" Font="TwCenMT14" ColorSet="Beige_Black_Alpha"/>
 			</InstanceData>
 		</PullDown>
-	</Grid>
+	</Box>
 
 	<!-- ===== Reader window ===== -->
 	<!-- Top anchoring reserves the EUI top bar and a small gap above Close. -->
