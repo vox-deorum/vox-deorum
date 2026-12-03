@@ -1,17 +1,20 @@
 /** Exercise real layout, scrolling, votes, and bounded DDS capture with installed browsers. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, copyFile, writeFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, readdir, rm, copyFile, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Page } from 'playwright-core';
 import { launchInstalledBrowser, NewspaperBrowser } from '../../../../src/newspaper/export/browser.js';
 import { startNewspaperHost, readerDirectory } from '../../../../src/newspaper/export/http.js';
+import { hashReaderAssets } from '../../../../src/newspaper/export/cache.js';
 import { renderIssue } from '../../../../src/newspaper/export/render.js';
 import { defaultRenderProfile } from '../../../../src/newspaper/renderer/layout.js';
-import { texconvExecutablePath, validateDds } from '../../../../src/newspaper/export/dds.js';
+import { convertBc1Dds, encodeBgraDds, texconvExecutablePath, validateDds } from '../../../../src/newspaper/export/dds.js';
+import { bundleTextures } from '../../../../src/newspaper/export/bundle-assets.js';
 import { parseIssueDocument } from '../../../../src/newspaper/renderer/validation.js';
 import { ReplaySession } from '../../../../src/newspaper/replay/session.js';
 import { mountReplayRoutes } from '../../../../src/newspaper/replay/http.js';
@@ -32,12 +35,14 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('newspape
   let unavailable: string | undefined;
   let host: Awaited<ReturnType<typeof startNewspaperHost>>;
   let directory: string;
+  let assetsHash: string;
 
   beforeAll(async () => {
     try { browser = await launchInstalledBrowser(); }
     catch (error) { unavailable = String(error); }
     host = await startNewspaperHost({ fixtureDirectory: fixtures });
     directory = await mkdtemp(path.join(tmpdir(), 'vd-newspaper-render-'));
+    assetsHash = await hashReaderAssets(readerDirectory);
   }, 60_000);
 
   afterAll(async () => {
@@ -354,34 +359,15 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('newspape
     } finally { await page.close(); }
   }, 60_000);
 
-  it.skipIf(!existsSync(texconvExecutablePath))('should reproduce the lossless browser pixels across fractional-width strips', async context => {
+  it('should reproduce the lossless browser pixels across fractional-width strips', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const issue = parseIssueDocument(JSON.parse(await readFile(path.join(fixtures, 'steam-press-broadsheet-ordinary.json'), 'utf8')));
     const profile = { ...defaultRenderProfile, paperWidth: 600.5, rasterScale: 2, maxTextureHeight: 512 };
-    const sources = new Map<string, Buffer>();
-    const worker = new NewspaperBrowser(async () => {
-      const captureBrowser = await launchInstalledBrowser();
-      const newContext = captureBrowser.newContext.bind(captureBrowser);
-      /** Keep the original screenshot bytes so conversion can be compared without repainting. */
-      captureBrowser.newContext = async options => {
-        const context = await newContext(options);
-        context.on('page', page => {
-          const screenshot = page.screenshot.bind(page);
-          /** Record each lossless source before the export worker removes its temporary file. */
-          page.screenshot = async options => {
-            const png = await screenshot(options);
-            if (options?.path) sources.set(path.basename(String(options.path)), png);
-            return png;
-          };
-        });
-        return context;
-      };
-      return captureBrowser;
-    });
+    const worker = new NewspaperBrowser();
     const started = performance.now();
-    const bundle = await renderIssue(worker, host.url, issue, profile, directory, 'B8G8R8A8_UNORM');
+    const bundle = await renderIssue(worker, host.url, issue, profile, directory, { assetsHash }).finally(() => worker.close());
+    expect(bundle.pages.some(page => page.strips.length > 1)).toBe(true);
     const durationMs = performance.now() - started;
-    await worker.close();
     const artifactDirectory = path.resolve('../.tmp/newspaper-responsive');
     await mkdir(artifactDirectory, { recursive: true });
     const page = await browser.newPage({ viewport: { width: profile.viewportWidth, height: profile.viewportHeight }, deviceScaleFactor: profile.rasterScale });
@@ -395,40 +381,21 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('newspape
           if (pageId) { await bridge.selectPage(pageId); return bridge.measurePage(); }
           return bridge.measureHeader();
         }, 'pageId' in region ? region.pageId : null);
-        expect(region.strips.length).toBeGreaterThan(1);
         const source = await page.screenshot({ type: 'png', fullPage: true, clip: {
           x: measured.capture.origin.x, y: measured.capture.origin.y,
           width: region.strips[0].pixelWidth / profile.rasterScale, height: measured.capture.size.height,
         } });
-        /** Decode PNG pixels through the browser's canvas implementation. */
-        const decodePng = async (png: Buffer): Promise<Buffer> => Buffer.from(await page.evaluate(async png => {
-          const response = await fetch(`data:image/png;base64,${png}`);
-          const image = await createImageBitmap(await response.blob());
-          const canvas = document.createElement('canvas');
-          canvas.width = image.width; canvas.height = image.height;
-          const context = canvas.getContext('2d')!;
-          context.drawImage(image, 0, 0);
-          const rgba = context.getImageData(0, 0, image.width, image.height).data;
-          let binary = '';
-          for (let offset = 0; offset < rgba.length; offset += 32768) binary += String.fromCharCode(...rgba.subarray(offset, offset + 32768));
-          return btoa(binary);
-        }, png.toString('base64')), 'base64');
         const stitched: Buffer[] = [];
         for (const strip of region.strips) {
           const bytes = await readFile(path.join(directory, strip.fileName));
           totalBytes += bytes.length;
           expect(validateDds(bytes, strip.pixelWidth, strip.pixelHeight).format).toBe('B8G8R8A8_UNORM');
-          const rgba = Buffer.from(bytes.subarray(128));
-          for (let index = 0; index < rgba.length; index += 4) {
-            const blue = rgba[index]; rgba[index] = rgba[index + 2]; rgba[index + 2] = blue;
-          }
-          const inputPixels = await decodePng(sources.get(strip.fileName.replace(/\.dds$/, '.png'))!);
-          expect(createHash('sha256').update(rgba).digest('hex')).toBe(createHash('sha256').update(inputPixels).digest('hex'));
           const visibleRows = Math.round(strip.visibleHeight * profile.rasterScale);
-          stitched.push(rgba.subarray(0, strip.pixelWidth * visibleRows * 4));
+          stitched.push(bytes.subarray(128, 128 + strip.pixelWidth * visibleRows * 4));
           await copyFile(path.join(directory, strip.fileName), path.join(artifactDirectory, strip.fileName));
         }
-        const expectedPixels = await decodePng(source);
+        const expectedPixels = (await encodeBgraDds(source, region.strips[0].pixelWidth,
+          Math.round(measured.capture.size.height * profile.rasterScale))).subarray(128);
         const actualPixels = Buffer.concat(stitched);
         expect(actualPixels.length).toBe(expectedPixels.length);
         // Independent Chromium paints can vary image interpolation by one channel value.
@@ -445,22 +412,105 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('newspape
     } finally { await page.close(); }
   }, 120_000);
 
-  it.skipIf(!existsSync(texconvExecutablePath))('should export bounded complete textures at both raster scales', async context => {
+  it.skipIf(!existsSync(texconvExecutablePath))('should match Playwright capture pixels and the texconv BGRA file', async context => {
+    if (!browser) { context.skip(unavailable); return; }
+    const profile = defaultRenderProfile;
+    const issue = JSON.parse(await readFile(path.join(readerDirectory, 'sample.json'), 'utf8'));
+    const page = await browser.newPage({ viewport: { width: profile.viewportWidth, height: profile.viewportHeight }, deviceScaleFactor: profile.rasterScale });
+    try {
+      await page.goto(`${host.url}/newspaper/export.html`);
+      const clip = await page.evaluate(async ({ issue, profile }) => {
+        const bridge = (window as any).voxDeorumNewspaperExport;
+        await bridge.mount(issue, profile);
+        const { capture } = await bridge.measurePage();
+        const { clip } = capture.strips[0];
+        return { x: capture.origin.x + clip.x, y: capture.origin.y + clip.y, width: clip.width, height: clip.height };
+      }, { issue, profile });
+      const cdp = await page.context().newCDPSession(page);
+      const css = await cdp.send('Page.captureScreenshot', {
+        format: 'png', optimizeForSpeed: true, captureBeyondViewport: true, clip: { ...clip, scale: 1 },
+      });
+      const cssPng = Buffer.from(css.data, 'base64');
+      expect([cssPng.readUInt32BE(16), cssPng.readUInt32BE(20)]).toEqual([Math.round(clip.width), Math.round(clip.height)]);
+      const capture = await cdp.send('Page.captureScreenshot', {
+        format: 'png', optimizeForSpeed: true, captureBeyondViewport: true, clip: { ...clip, scale: profile.rasterScale },
+      });
+      const png = Buffer.from(capture.data, 'base64');
+      const expected = await page.screenshot({ type: 'png', fullPage: true, clip });
+      const width = Math.round(clip.width * profile.rasterScale);
+      const height = Math.round(clip.height * profile.rasterScale);
+      const dds = await encodeBgraDds(png, width, height);
+      expect(dds.equals(await encodeBgraDds(expected, width, height))).toBe(true);
+
+      const pngPath = path.join(directory, 'texconv-reference.png');
+      await writeFile(pngPath, png);
+      await promisify(execFile)(texconvExecutablePath, ['-nologo', '-y', '-dx9', '-m', '1', '-f', 'B8G8R8A8_UNORM', '-o', directory, pngPath]);
+      expect(dds.equals(await readFile(path.join(directory, 'texconv-reference.dds')))).toBe(true);
+
+      const bc1Path = path.join(directory, 'compressed-strip.dds');
+      const bc1 = await convertBc1Dds(png, bc1Path, width, height);
+      expect(validateDds(bc1, width, height).format).toBe('BC1_UNORM');
+      expect(await readFile(bc1Path)).toEqual(bc1);
+      expect(await readdir(directory)).not.toContain('compressed-strip.png');
+    } finally {
+      await page.close();
+    }
+  }, 60_000);
+
+  it('should reuse vote icons in a second bundle and capture them again when the paper color changes', async context => {
+    if (!browser) { context.skip(unavailable); return; }
+    const profile = { ...defaultRenderProfile, rasterScale: 1 };
+    const issue = parseIssueDocument(JSON.parse(await readFile(path.join(readerDirectory, 'sample.json'), 'utf8')));
+    const worker = new NewspaperBrowser();
+    try {
+      const page = await worker.runPage(host.url, profile, async ({ page }) => page);
+      await page.evaluate(() => {
+        const bridge = (window as any).voxDeorumNewspaperExport;
+        const mountVoteIcon = bridge.mountVoteIcon;
+        bridge.iconCaptures = 0;
+        /** Count standalone icon mounts without changing captured pixels. */
+        bridge.mountVoteIcon = (id: string) => { bridge.iconCaptures++; return mountVoteIcon(id); };
+      });
+      const first = path.join(directory, 'icons-first');
+      const second = path.join(directory, 'icons-second');
+      const recolored = path.join(directory, 'icons-recolored');
+      const bundle = await renderIssue(worker, host.url, issue, profile, first, { assetsHash });
+      await renderIssue(worker, host.url, { ...issue, issueId: 'next-issue' }, profile, second, { assetsHash });
+      const icons = [...bundleTextures(bundle).keys()].filter(name => name.startsWith('vote-'));
+      expect(icons.length).toBeGreaterThan(0);
+      for (const icon of icons) {
+        expect((await readFile(path.join(second, icon))).equals(await readFile(path.join(first, icon)))).toBe(true);
+      }
+      expect(await page.evaluate(() => (window as any).voxDeorumNewspaperExport.iconCaptures)).toBe(icons.length);
+      issue.publication.presentation.tokens = { paperColor: '#bbbbff' };
+      await renderIssue(worker, host.url, issue, profile, recolored, { assetsHash });
+      expect(await page.evaluate(() => (window as any).voxDeorumNewspaperExport.iconCaptures)).toBe(2 * icons.length);
+      expect((await readFile(path.join(recolored, icons[0]))).equals(await readFile(path.join(first, icons[0])))).toBe(false);
+    } finally {
+      await worker.close();
+    }
+  }, 60_000);
+
+  it('should export bounded complete textures at both raster scales', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const issue = parseIssueDocument(JSON.parse(await readFile(path.join(fixtures, 'steam-press-broadsheet-ordinary.json'), 'utf8')));
     const worker = new NewspaperBrowser();
-    for (const rasterScale of [1, 2]) {
-      const bundle = await renderIssue(worker, host.url, issue, { ...defaultRenderProfile, rasterScale, maxTextureHeight: 512 }, directory);
-      expect(bundle.pages).toHaveLength(issue.pages.length);
-      for (const region of [bundle.header, ...bundle.pages]) {
-        for (const strip of region.strips) {
-          const bytes = await readFile(path.join(directory, strip.fileName));
-          expect(validateDds(bytes, strip.pixelWidth, strip.pixelHeight).format).toBe('B8G8R8A8_UNORM');
-          expect(strip.pixelWidth).toBeLessThanOrEqual(bundle.profile.maxTextureWidth);
-          expect(strip.pixelHeight).toBeLessThanOrEqual(bundle.profile.maxTextureHeight);
+    try {
+      for (const rasterScale of [1, 2]) {
+        const output = path.join(directory, `scale-${rasterScale}`);
+        const bundle = await renderIssue(worker, host.url, issue, { ...defaultRenderProfile, rasterScale, maxTextureHeight: 512 }, output, { assetsHash });
+        expect(bundle.pages).toHaveLength(issue.pages.length);
+        const textures = bundleTextures(bundle);
+        expect((await readdir(output)).sort()).toEqual([...textures.keys()].sort());
+        for (const [name, { width, height }] of textures) {
+          const bytes = await readFile(path.join(output, name));
+          expect(validateDds(bytes, width, height).format).toBe('B8G8R8A8_UNORM');
+          expect(width).toBeLessThanOrEqual(bundle.profile.maxTextureWidth);
+          expect(height).toBeLessThanOrEqual(bundle.profile.maxTextureHeight);
         }
       }
+    } finally {
+      await worker.close();
     }
-    await worker.close();
   }, 120_000);
 });

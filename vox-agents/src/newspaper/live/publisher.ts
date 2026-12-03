@@ -68,7 +68,7 @@ export class LiveNewspaperPublisher {
 
   /** Share the web application's in-game texture exporter. */
   constructor(
-    private readonly app: Pick<NewspaperApplication, 'exportIssue'>,
+    private readonly app: Pick<NewspaperApplication, 'exportIssue' | 'warm'>,
     private readonly checks: LiveCheckRunner = createWorkerCheckRunner(),
   ) {}
 

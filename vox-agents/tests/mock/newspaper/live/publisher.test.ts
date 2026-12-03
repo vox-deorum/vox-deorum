@@ -65,6 +65,7 @@ describe('live newspaper publisher', () => {
   };
   const unsubscribe = vi.fn();
   const cached = { key: 'a'.repeat(64), directory: 'cache/bundle', bundle: createNewspaperBundle() };
+  const warm = vi.fn(async () => undefined as void);
   const render = vi.fn(async (input: unknown, deliver?: NewspaperDelivery) => {
     if (deliver) await deliver(input as ReturnType<typeof createNewspaperIssue>, cached);
     return cached;
@@ -103,6 +104,7 @@ describe('live newspaper publisher', () => {
     checks.run.mockReset();
     checks.close.mockReset();
     render.mockClear();
+    warm.mockClear();
     check.mockReset().mockImplementation(async input => editorialResult(input, 'skipped'));
     mcp.respondWith('get-players', structuredResult({
       0: firstPlayer, 1: secondPlayer, 2: 'Defeated Major Civilization Greece',
@@ -131,7 +133,7 @@ describe('live newspaper publisher', () => {
     });
     app = new NewspaperApplication({
       url: () => 'http://localhost:7865',
-      createRenderer: async () => ({ cacheRoot: 'cache', service: { exportIssue: render } as unknown as NewspaperExportService }),
+      createRenderer: async () => ({ cacheRoot: 'cache', service: { exportIssue: render, warm } as unknown as NewspaperExportService }),
     });
     publisher = new LiveNewspaperPublisher(app, checks);
     publisher.start();
@@ -344,13 +346,21 @@ describe('live newspaper publisher', () => {
       return document;
     }
 
-    it('should forward a pure observer list request and return camelCase data to its request ID', async () => {
+    it('should reply to a pure observer list while warmup is still pending and without rendering an issue', async () => {
       const request = { Kind: 'list', PlayerID: 63, Turn: 30, RequestID: 'list-request', PaperID: 1, AsObserver: true };
       mcp.respondWith('list-newspaper-issues', structuredResult({
         PaperID: 1, Papers: [{ PlayerID: 1, Name: 'Egypt', Own: false }],
         Issues: [{ IssueID: 'report', CutoffTurn: 19, Title: 'News', ItemCount: 2, LeadHeadline: 'Harbor closed' }],
       }));
-      await notify('NewspaperRequest', { data: request });
+      const warming = deferred();
+      warm.mockReturnValueOnce(warming.promise);
+      try {
+        await notify('NewspaperRequest', { data: request });
+        expect(warm).toHaveBeenCalledOnce();
+        expect(render).not.toHaveBeenCalled();
+      } finally {
+        warming.resolve();
+      }
       expect(mcp.calls('list-newspaper-issues')).toContainEqual({
         name: 'list-newspaper-issues', args: { ReaderID: 63, PaperID: 1, AsObserver: true },
       });

@@ -2,14 +2,15 @@
  * @module newspaper/export/dds
  *
  * Converts rendered newspaper images into the legacy DDS textures the game viewer loads.
- * The converter binary is vendored, so source runs and installed builds resolve the same path.
+ * The converter for BC1 is vendored, so source runs and installed builds resolve the same path.
  */
 
 import { execFile } from 'node:child_process';
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createLogger } from '../../utils/logger.js';
+import { decodeScreenshotPng } from './png.js';
 
 const logger = createLogger('NewspaperDds');
 
@@ -22,14 +23,6 @@ export interface DdsInfo {
   height: number;
   format: DdsFormat;
   payloadBytes: number;
-}
-
-/** Result of converting one image into a DDS texture. */
-export interface DdsConversion {
-  path: string;
-  width: number;
-  height: number;
-  bytes: number;
 }
 
 /**
@@ -65,7 +58,42 @@ const ddpfRgb = 0x40;
 const fourCcDxt1 = 0x31545844;
 const fourCcDx10 = 0x30315844;
 
-/** Reads a two-letter pixel-format tag from a DDS header for error messages. */
+/** Encode a Chromium capture as a single-mip legacy DDS with texconv's BGRA layout. */
+export async function encodeBgraDds(png: Buffer, width: number, height: number): Promise<Buffer> {
+  const { channels, rows } = await decodeScreenshotPng(png, width, height);
+  const pitch = width * 4;
+  const dds = Buffer.allocUnsafe(ddsHeaderBytes + pitch * height);
+  dds.fill(0, 0, ddsHeaderBytes);
+  dds.writeUInt32LE(ddsMagic, 0);
+  dds.writeUInt32LE(ddsHeaderSize, 4);
+  dds.writeUInt32LE(ddsFlagCaps | ddsFlagHeight | ddsFlagWidth | ddsFlagPitch | ddsFlagPixelFormat | ddsFlagMipMapCount, 8);
+  dds.writeUInt32LE(height, 12);
+  dds.writeUInt32LE(width, 16);
+  dds.writeUInt32LE(pitch, 20);
+  dds.writeUInt32LE(1, 24);
+  dds.writeUInt32LE(1, 28);
+  dds.writeUInt32LE(ddsPixelFormatSize, 76);
+  dds.writeUInt32LE(ddpfRgb | ddpfAlphaPixels, 80);
+  dds.writeUInt32LE(32, 88);
+  dds.writeUInt32LE(0x00ff0000, 92);
+  dds.writeUInt32LE(0x0000ff00, 96);
+  dds.writeUInt32LE(0x000000ff, 100);
+  dds.writeUInt32LE(0xff000000, 104);
+  dds.writeUInt32LE(ddsCapsTexture, 108);
+
+  let pixel = ddsHeaderBytes;
+  for (const row of rows) {
+    for (let i = 0; i < row.length; i += channels) {
+      dds[pixel++] = row[i + 2];
+      dds[pixel++] = row[i + 1];
+      dds[pixel++] = row[i];
+      dds[pixel++] = channels === 4 ? row[i + 3] : 255;
+    }
+  }
+  return dds;
+}
+
+/** Read a FourCC pixel format tag from a DDS header for error messages. */
 function fourCcText(value: number): string {
   return Buffer.from([value & 0xff, (value >> 8) & 0xff, (value >> 16) & 0xff, (value >> 24) & 0xff])
     .toString('ascii')
@@ -224,35 +252,19 @@ function runTexconv(executablePath: string, args: string[]): Promise<void> {
   });
 }
 
-/**
- * Converts one image into a single-mip legacy DDS texture in `outputDir`.
- * `executablePath` overrides the vendored converter for diagnostics and tests.
- */
-export async function convertDds(
-  inputPng: string,
-  outputDir: string,
-  format: DdsFormat,
-  executablePath: string = texconvExecutablePath,
-): Promise<DdsConversion> {
-  const absoluteInput = path.resolve(inputPng);
-  const absoluteOutputDir = path.resolve(outputDir);
-  const outputPath = path.join(
-    absoluteOutputDir,
-    `${path.basename(absoluteInput, path.extname(absoluteInput))}.dds`,
-  );
-
-  await mkdir(absoluteOutputDir, { recursive: true });
-  await rm(outputPath, { force: true });
-
-  logger.debug(`Converting ${absoluteInput} to ${format}`, { outputPath });
-  await runTexconv(executablePath, ['-nologo', '-y', '-dx9', '-m', '1', '-f', format, '-o', absoluteOutputDir, absoluteInput]);
-
-  const buffer = await readFile(outputPath);
-  const info = validateDds(buffer);
-  if (info.format !== format) {
-    throw new Error(`texconv produced ${info.format}, expected ${format}.`);
+/** Convert PNG bytes to legacy BC1 DDS using a temporary PNG with the output's basename. */
+export async function convertBc1Dds(png: Buffer, outputPath: string, width: number, height: number): Promise<Buffer> {
+  const { dir, name } = path.parse(path.resolve(outputPath));
+  const inputPng = path.join(dir, `${name}.png`);
+  logger.debug(`Converting ${inputPng} to BC1_UNORM`, { outputPath });
+  try {
+    await writeFile(inputPng, png);
+    await runTexconv(texconvExecutablePath, ['-nologo', '-y', '-dx9', '-m', '1', '-f', 'BC1_UNORM', '-o', dir, inputPng]);
+    const bytes = await readFile(outputPath);
+    const info = validateDds(bytes, width, height);
+    if (info.format !== 'BC1_UNORM') throw new Error(`texconv produced ${info.format}, expected BC1_UNORM.`);
+    return bytes;
+  } finally {
+    await rm(inputPng, { force: true });
   }
-
-  logger.debug(`Converted ${outputPath}`, { width: info.width, height: info.height, bytes: buffer.length });
-  return { path: outputPath, width: info.width, height: info.height, bytes: buffer.length };
 }

@@ -10,7 +10,7 @@ export async function handleNewspaperRequest(
   request: NewspaperRequest,
   scope: NewspaperGameScope,
   game: NewspaperGameDelivery,
-  app: Pick<NewspaperApplication, 'exportIssue'>,
+  app: Pick<NewspaperApplication, 'exportIssue' | 'warm'>,
 ): Promise<void> {
   const args = {
     ReaderID: request.PlayerID,
@@ -18,6 +18,7 @@ export async function handleNewspaperRequest(
     ...(request.PaperID !== undefined ? { PaperID: request.PaperID } : {}),
   };
   if (request.Kind === 'list') {
+    if (scope.isCurrent()) void app.warm();
     let reply;
     try {
       const result = liveIssueListSchema.parse(await callLiveTool('list-newspaper-issues', args));

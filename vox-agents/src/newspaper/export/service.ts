@@ -48,6 +48,12 @@ export class NewspaperExportService {
     return result;
   }
 
+  /** Warm the browser independently of disk cache lookups and delivery. */
+  async warm(profile: RenderProfile = this.profile): Promise<void> {
+    if (this.closing) return;
+    await this.worker.warm(this.options.url(), profile);
+  }
+
   /** Stop accepting work, drain accepted requests, and release the browser exactly once. */
   close(): Promise<void> {
     this.closing ??= this.pending.then(() => this.worker.close());
@@ -59,7 +65,7 @@ export class NewspaperExportService {
     const { cache, assetsHash, format, url } = this.options;
     const key = renderCacheKey(issue, profile, assetsHash, format);
     const cached = await cache.getOrCreate(key,
-      directory => renderIssue(this.worker, url(), issue, profile, directory, format), {
+      directory => renderIssue(this.worker, url(), issue, profile, directory, { format, assetsHash }), {
         issueId: issue.issueId, campaignId: issue.campaignId, timelineId: issue.timelineId,
         designId: issue.publication.presentation.rendererFamily, designVersion: issue.publication.designVersion,
         profile,

@@ -10,6 +10,10 @@ import { computeRenderProfileForView, defaultRenderProfile } from './renderer/la
 import { parseIssueDocument } from './renderer/validation.js';
 import { NewspaperGameDelivery, type PreparedNewspaper } from './game-delivery.js';
 import type { ShowNewspaperResponse } from '../types/index.js';
+import { createLogger } from '../utils/logger.js';
+import { errorMessage } from '../utils/errors.js';
+
+const logger = createLogger('NewspaperApplication');
 
 export interface NewspaperRenderer { service: NewspaperExportService; cacheRoot: string }
 export interface NewspaperApplicationOptions {
@@ -28,7 +32,7 @@ async function readRuntimeSample(): Promise<unknown> {
   }
 }
 
-/** Resolve compiled assets and the disposable cache only when an export actually needs them. */
+/** Resolve compiled assets and the disposable cache on first warmup or export. */
 async function createRuntimeRenderer(url: () => string): Promise<NewspaperRenderer> {
   let assetsHash: string;
   try {
@@ -50,6 +54,7 @@ export class NewspaperApplication {
   private renderer?: NewspaperRenderer;
   private readonly jobs = new Set<Promise<unknown>>();
   private closing?: Promise<void>;
+  private warmupFailed = false;
   private readonly game: Pick<NewspaperGameDelivery, 'prepare' | 'deliver'>;
 
   /** Accept small lifecycle dependencies so orchestration tests do not launch games or browsers. */
@@ -60,6 +65,24 @@ export class NewspaperApplication {
   /** Export publication data, with the game's render profile when given a prepared reader. */
   exportIssue(input: unknown, delivery?: PreparedNewspaper | NewspaperDelivery) {
     return this.run(() => this.renderIssue(input, delivery));
+  }
+
+  /** Prepare the shared exporter in the background while the player views the issue list. */
+  warm(): Promise<void> {
+    if (this.closing) return Promise.resolve();
+    return this.run(async () => {
+      try {
+        const { service } = await this.getRenderer();
+        // The list does not include the reader's view. Start with a full-width game capture.
+        await service.warm(computeRenderProfileForView({
+          width: defaultRenderProfile.paperWidth, height: defaultRenderProfile.viewportHeight, zoom: 1,
+        }));
+        this.warmupFailed = false;
+      } catch (error) {
+        logger[this.warmupFailed ? 'debug' : 'warn']('Could not warm the newspaper exporter', { error: errorMessage(error) });
+        this.warmupFailed = true;
+      }
+    });
   }
 
   /** Prepare the active seat, render the packaged sample, then deliver within the shared export queue. */

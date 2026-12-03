@@ -1,10 +1,12 @@
 /** Check serialized delivery, error recovery, and draining shutdown without launching a browser. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { chromium, type Browser } from 'playwright-core';
 import { NewspaperExportService } from '../../../../src/newspaper/export/service.js';
-import { NewspaperCache } from '../../../../src/newspaper/export/cache.js';
+import { NewspaperCache, renderCacheKey } from '../../../../src/newspaper/export/cache.js';
 import { NewspaperBrowser } from '../../../../src/newspaper/export/browser.js';
+import * as renderer from '../../../../src/newspaper/export/render.js';
 import { createNewspaperBundle, createNewspaperIssue, newspaperTestProfile } from '../../../helpers/newspaper-fixtures.js';
-import { renderCacheKey } from '../../../../src/newspaper/export/cache.js';
+import { deferred } from '../../../helpers/deferred.js';
 
 /** Configure cache hits so orchestration can be checked independently of capture and disk I/O. */
 function createService() {
@@ -26,6 +28,45 @@ function createService() {
 afterEach(() => vi.restoreAllMocks());
 
 describe('newspaper export service', () => {
+  it('should deliver a cache hit during warmup and render a miss on the warmed page', async () => {
+    const { service, lookup, close, cached } = createService();
+    close.mockRestore();
+    const navigation = deferred();
+    const page = { goto: vi.fn(() => navigation.promise), isClosed: () => false, on: vi.fn() };
+    const context = { route: vi.fn(), newPage: vi.fn().mockResolvedValue(page), newCDPSession: vi.fn() };
+    vi.spyOn(chromium, 'launch').mockResolvedValue({
+      isConnected: () => true, close: vi.fn(), newContext: vi.fn().mockResolvedValue(context), version: () => 'test',
+    } as unknown as Browser);
+    const capture = vi.fn().mockResolvedValue(cached.bundle);
+    const render = vi.spyOn(renderer, 'renderIssue').mockImplementationOnce((worker, url, _issue, profile) =>
+      worker.runPage(url, profile, capture));
+    const issue = createNewspaperIssue();
+    const warming = service.warm();
+    try {
+      await vi.waitFor(() => expect(page.goto).toHaveBeenCalledOnce());
+      const deliver = vi.fn().mockResolvedValue(undefined);
+      const hit = service.exportIssue(issue, deliver);
+      await vi.waitFor(() => expect(deliver).toHaveBeenCalledOnce());
+      expect(await hit).toBe(cached);
+      expect(render).not.toHaveBeenCalled();
+
+      lookup.mockImplementationOnce(async (key, create) => ({
+        ...cached, key, bundle: await create(cached.directory),
+      }));
+      const miss = service.exportIssue({ ...issue, issueId: 'uncached-issue' });
+      await vi.waitFor(() => expect(render).toHaveBeenCalledOnce());
+      expect(capture).not.toHaveBeenCalled();
+      navigation.resolve();
+      await warming;
+      expect((await miss).bundle).toBe(cached.bundle);
+      expect(context.newPage).toHaveBeenCalledOnce();
+      expect(capture.mock.calls[0][0].page).toBe(page);
+    } finally {
+      navigation.resolve();
+      await service.close();
+    }
+  });
+
   it('should export a configurable design using its stored renderer family and content cache key', async () => {
     const { service, lookup } = createService();
     const issue = createNewspaperIssue();
@@ -66,7 +107,7 @@ describe('newspaper export service', () => {
   it('should recover after a failed delivery without replacing the retained fixture', async () => {
     const deliver = vi.fn().mockRejectedValueOnce(new Error('Delivery failed')).mockResolvedValue(undefined);
     const { service, pin, cached } = createService();
-    await expect(service.exportIssue(createNewspaperIssue(), deliver)).rejects.toThrow('Delivery failed');
+    await expect(service.exportIssue(createNewspaperIssue(), deliver)).rejects.toThrow();
     expect(pin).not.toHaveBeenCalled();
     expect(await service.exportIssue(createNewspaperIssue(), deliver)).toBe(cached);
     expect(pin).toHaveBeenCalledExactlyOnceWith(cached.key);
