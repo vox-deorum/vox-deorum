@@ -9,7 +9,9 @@
     ],
     "values": {
       "formerOwner": "event.get('oldOwner.name') ?? null",
+      "formerOwnerId": "event.get('oldOwner.id') ?? null",
       "captor": "event.get('newOwner.name') ?? null",
+      "captorId": "event.get('newOwner.id') ?? null",
       "place": "event.get('cityName') ?? event.get('city.name') ?? null",
       "gained": "event.get('newOwner.self') === true",
       "capital": "event.get('isCapital') ?? null",
@@ -31,7 +33,9 @@
     ],
     "values": {
       "formerOwner": "event.oldOwner.name",
+      "formerOwnerId": "event.oldOwner.id",
       "newOwner": "event.newOwner.name",
+      "newOwnerId": "event.newOwner.id",
       "gained": "event.newOwner.self"
     },
     "tier": "gained ? 'major' : 'crisis'",
@@ -46,7 +50,9 @@
     ],
     "values": {
       "liberator": "event.player.name",
+      "liberatorId": "event.player.id",
       "liberated": "event.liberatedPlayer.name",
+      "liberatedId": "event.liberatedPlayer.id",
       "returned": "event.liberatedPlayer.self"
     },
     "tier": "returned ? 'major' : 'notable'",
@@ -80,7 +86,9 @@
     ],
     "values": {
       "newOwner": "event.newOwner.name",
-      "oldOwner": "event.oldOwner.name"
+      "newOwnerId": "event.newOwner.id",
+      "oldOwner": "event.oldOwner.name",
+      "oldOwnerId": "event.oldOwner.id"
     },
     "tier": "notable",
     "adjust": "event.city.stake.place",
@@ -96,7 +104,9 @@
     ],
     "values": {
       "owner": "event.player.name",
-      "liberated": "event.liberatedPlayer.name"
+      "ownerCivId": "event.player.id",
+      "liberated": "event.liberatedPlayer.name",
+      "liberatedId": "event.liberatedPlayer.id"
     },
     "tier": "notable",
     "adjust": "event.get('access.score') ?? 0",
@@ -150,6 +160,7 @@
       "turns": "city.resistanceTurns",
       "population": "city.get('population') ?? null",
       "formerOwner": "city.get('formerOwner.name') ?? null",
+      "formerOwnerId": "city.get('formerOwner.id') ?? null",
       "unrestPoints": "city.get('happinessDelta') ?? null"
     },
     "tier": "notable",

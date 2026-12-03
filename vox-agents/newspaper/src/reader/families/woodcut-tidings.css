@@ -177,7 +177,6 @@
     color: #843925;
     font-size: calc(clamp(18px, 2.1cqi, 24px) * var(--vd-text-scale));
   }
-  & .vd-deck a { color: var(--vd-ink); }
   & .vd-storylist[data-layout="analysis"] .vd-story--lead .vd-headline {
     max-width: 27ch;
     font-size: calc(clamp(30px, 4.65cqi, 55px) * var(--vd-text-scale));

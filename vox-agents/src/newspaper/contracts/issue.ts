@@ -97,6 +97,13 @@ export const linkTargetSchema = z.discriminatedUnion("type", [
     /** Screen to open. */
     screen: newspaperScreenSchema,
   }),
+  /** Open an entry in the Civilopedia. */
+  z.object({
+    /** Identifies the destination kind. */
+    type: z.literal("pedia"),
+    /** Printed display name to search for. */
+    entry: z.string().min(1),
+  }),
   /** Open an article from a published issue. */
   articleLinkTargetSchema,
 ]);

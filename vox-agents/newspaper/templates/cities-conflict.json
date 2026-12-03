@@ -5,6 +5,10 @@
     "tags": ["cities", "military", "international"],
     "names": ["city", "civilization"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "city-being-razed-report",

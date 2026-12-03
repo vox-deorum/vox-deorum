@@ -6,6 +6,9 @@
     "tags": ["economy", "trade", "international"],
     "names": ["partner"],
     "when": "weGive !== null && weGet !== null",
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "trade-deal-account-report",
@@ -93,6 +96,9 @@
     "tags": ["economy", "trade", "international"],
     "names": ["partner"],
     "when": "weGive === null || weGet === null",
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "trade-gift-account-incoming",
@@ -141,6 +147,13 @@
     "triggers": ["incoming-trade-route-plundered"],
     "tags": ["economy", "trade"],
     "names": ["originCity", "originCiv", "destinationCity", "destinationCiv", "plunderer"],
+    "links": [
+      { "placeholder": "originCity", "label": "{{originCity}}", "target": { "type": "city", "cityId": "{{originCityId}}" } },
+      { "placeholder": "originCiv", "label": "{{originCiv}}", "target": { "type": "civilization", "civilizationId": "{{originCivId}}" } },
+      { "placeholder": "destinationCity", "label": "{{destinationCity}}", "target": { "type": "city", "cityId": "{{destinationCityId}}" } },
+      { "placeholder": "destinationCiv", "label": "{{destinationCiv}}", "target": { "type": "civilization", "civilizationId": "{{destinationCivId}}" } },
+      { "placeholder": "plunderer", "label": "{{plunderer}}", "target": { "type": "civilization", "civilizationId": "{{plundererId}}" } }
+    ],
     "variants": [
       {
         "id": "incoming-trade-route-plundered-account-report",
@@ -250,6 +263,12 @@
     "triggers": ["long-trade-route-completed"],
     "tags": ["trade"],
     "names": ["originCity", "originCiv", "destinationCity", "destinationCiv"],
+    "links": [
+      { "placeholder": "originCity", "label": "{{originCity}}", "target": { "type": "city", "cityId": "{{originCityId}}" } },
+      { "placeholder": "originCiv", "label": "{{originCiv}}", "target": { "type": "civilization", "civilizationId": "{{originCivId}}" } },
+      { "placeholder": "destinationCity", "label": "{{destinationCity}}", "target": { "type": "city", "cityId": "{{destinationCityId}}" } },
+      { "placeholder": "destinationCiv", "label": "{{destinationCiv}}", "target": { "type": "civilization", "civilizationId": "{{destinationCivId}}" } }
+    ],
     "variants": [
       {
         "id": "long-trade-route-completed-account-report",
@@ -308,6 +327,13 @@
     "triggers": ["our-trade-route-plundered"],
     "tags": ["economy", "trade"],
     "names": ["originCity", "originCiv", "destinationCity", "destinationCiv", "plunderer"],
+    "links": [
+      { "placeholder": "originCity", "label": "{{originCity}}", "target": { "type": "city", "cityId": "{{originCityId}}" } },
+      { "placeholder": "originCiv", "label": "{{originCiv}}", "target": { "type": "civilization", "civilizationId": "{{originCivId}}" } },
+      { "placeholder": "destinationCity", "label": "{{destinationCity}}", "target": { "type": "city", "cityId": "{{destinationCityId}}" } },
+      { "placeholder": "destinationCiv", "label": "{{destinationCiv}}", "target": { "type": "civilization", "civilizationId": "{{destinationCivId}}" } },
+      { "placeholder": "plunderer", "label": "{{plunderer}}", "target": { "type": "civilization", "civilizationId": "{{plundererId}}" } }
+    ],
     "variants": [
       {
         "id": "our-trade-route-plundered-account-report",
@@ -429,6 +455,12 @@
     "triggers": ["we-plunder-foreign-trade-route"],
     "tags": ["economy", "trade"],
     "names": ["originCity", "originCiv", "destinationCity", "destinationCiv"],
+    "links": [
+      { "placeholder": "originCity", "label": "{{originCity}}", "target": { "type": "city", "cityId": "{{originCityId}}" } },
+      { "placeholder": "originCiv", "label": "{{originCiv}}", "target": { "type": "civilization", "civilizationId": "{{originCivId}}" } },
+      { "placeholder": "destinationCity", "label": "{{destinationCity}}", "target": { "type": "city", "cityId": "{{destinationCityId}}" } },
+      { "placeholder": "destinationCiv", "label": "{{destinationCiv}}", "target": { "type": "civilization", "civilizationId": "{{destinationCivId}}" } }
+    ],
     "variants": [
       {
         "id": "we-plunder-foreign-trade-route-account-report",

@@ -194,7 +194,6 @@
   & .vd-prose a, & .vd-headline a {
     color: inherit;
     text-decoration-color: var(--comic-red);
-    text-decoration-thickness: 2px;
   }
   & .vd-prose a:hover, & .vd-headline a:hover { background: #ebbd4550; }
   & .vd-storylist[data-layout] .vd-story--lead .vd-story-content > .vd-prose,

@@ -42,7 +42,7 @@ async function catalogue() {
         },
         { id: 'plain', headline: 'Plain report', body: ['No terms here.'], weight: { base: 1 } },
         {
-          id: 'emptyLink', headline: 'Empty link', body: ['Nothing to read.'],
+          id: 'emptyLink', headline: 'Empty link', body: ['See {{terms.empty}}.'],
           links: [{ placeholder: 'terms.empty', label: '{{terms.empty}}', target: { type: 'screen', screen: 'map' } }],
           weight: { base: 1 },
         },
@@ -114,7 +114,7 @@ describe('printable terms', () => {
       'terms.civilizationAdjective': 'French',
       'terms.ruler': 'the Party', 'terms.capital': 'Paris', 'terms.zero': 0,
     });
-    // The empty-link variant is omitted because resolved link text must be nonempty.
+    // A link printed in the body needs a nonempty label.
     expect(candidates[0].variants.map((variant) => variant.id)).toEqual(['printed', 'plain']);
     expect(candidates[0].variantSources.printed).toEqual(expect.arrayContaining([citySource]));
     expect(candidates[0].variantSources.plain).toEqual([]);

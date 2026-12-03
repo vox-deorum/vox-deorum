@@ -81,11 +81,21 @@ describe("newspaper issue contracts", () => {
     expect(parsed.publication.presentation.assets).toEqual(issue.publication.presentation.assets);
   });
 
+  it("should require a non-empty Civilopedia entry in an inline link", () => {
+    const issue = createNewspaperIssue();
+    const target = { type: "pedia" as const, entry: "Mining" };
+    issue.items[0].body = [[{ type: "link", text: "Mining", target }]];
+    expect(issueDocumentSchema.parse(issue).items[0].body).toEqual(issue.items[0].body);
+    target.entry = "";
+    expect(issueDocumentSchema.safeParse(issue).success).toBe(false);
+  });
+
   it.each([
     { type: "city", cityId: "city-1" },
     { type: "civilization", civilizationId: "civilization-1" },
     { type: "trade-relationship", partnerCivilizationId: "civilization-1", direction: "both" },
     { type: "screen", screen: "map" },
+    { type: "pedia", entry: "Mining" },
     { type: "article", issueId: "issue-0" },
   ])("should reject an earlier report without a complete article destination: %j", (target) => {
     const issue = createNewspaperIssue();

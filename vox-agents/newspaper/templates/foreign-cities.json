@@ -5,6 +5,10 @@
     "tags": ["cities", "international"],
     "names": ["city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-city-growth-milestone-report",
@@ -33,6 +37,10 @@
     "tags": ["cities", "international"],
     "names": ["city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-city-hardship-famine-report",
@@ -106,6 +114,10 @@
     "tags": ["cities", "military", "international"],
     "names": ["city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-city-takes-heavy-damage-report",
@@ -155,6 +167,11 @@
     "tags": ["cities", "international"],
     "names": ["building", "city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerCivId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-building-completed-report",
@@ -204,6 +221,11 @@
     "tags": ["cities", "international"],
     "names": ["building", "city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerCivId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-building-purchased-report",
@@ -251,6 +273,11 @@
     "tags": ["cities", "international"],
     "names": ["building", "city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerCivId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-building-investment-made-report",
@@ -277,6 +304,11 @@
     "tags": ["cities", "military", "international"],
     "names": ["building", "city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerCivId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-city-defense-completed-report",
@@ -303,6 +335,11 @@
     "tags": ["cities", "politics", "international"],
     "names": ["city", "newOwner", "oldOwner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "newOwner", "label": "{{newOwner}}", "target": { "type": "civilization", "civilizationId": "{{newOwnerId}}" } },
+      { "placeholder": "oldOwner", "label": "{{oldOwner}}", "target": { "type": "civilization", "civilizationId": "{{oldOwnerId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-city-flips-report",
@@ -329,6 +366,10 @@
     "triggers": ["foreign-city-liberated"],
     "tags": ["cities", "politics", "international"],
     "names": ["owner", "liberated"],
+    "links": [
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerCivId}}" } },
+      { "placeholder": "liberated", "label": "{{liberated}}", "target": { "type": "civilization", "civilizationId": "{{liberatedId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-city-liberated-report",
@@ -355,6 +396,10 @@
     "tags": ["cities", "politics", "international"],
     "names": ["city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-occupied-city-resists-report",
@@ -381,6 +426,10 @@
     "tags": ["cities", "international"],
     "names": ["city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerCivId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-city-founded-report",
@@ -407,6 +456,10 @@
     "tags": ["cities", "international"],
     "names": ["city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-city-raises-settlers-report",
@@ -433,6 +486,11 @@
     "tags": ["cities", "international"],
     "names": ["building", "city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerCivId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-city-courthouse-completed-report",
@@ -459,6 +517,10 @@
     "tags": ["cities", "international"],
     "names": ["city", "owner"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerCivId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-city-celebration-begins-report",

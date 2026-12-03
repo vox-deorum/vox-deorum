@@ -29,7 +29,7 @@
       "self.is.hasFoundedReligion && self.foundedReligion === city.majorityReligion",
       "city.is.convertedToMajority"
     ],
-    "values": { "cityState": "city.owner.name", "religion": "city.majorityReligion" },
+    "values": { "cityState": "city.owner.name", "cityStateId": "city.owner.id", "religion": "city.majorityReligion" },
     "tier": "notable",
     "adjust": "city.owner.stake.cityState",
     "tags": ["politics", "international"]
@@ -51,6 +51,7 @@
     ],
     "values": {
       "civilization": "city.owner.name",
+      "civilizationId": "city.owner.id",
       "religion": "city.majorityReligion",
       "distance": "city.distance.own"
     },
@@ -68,6 +69,7 @@
     ],
     "values": {
       "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
       "religion": "event.religion",
       "stage": "event.type === 'ReligionReformed' ? 'reformed' : 'enhanced'"
     },
@@ -105,8 +107,10 @@
     ],
     "values": {
       "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
       "religion": "event.religion",
-      "holyCity": "event.holyCity.name"
+      "holyCity": "event.holyCity.name",
+      "holyCityId": "event.holyCity.id"
     },
     "tier": "notable",
     "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
@@ -230,6 +234,7 @@
     ],
     "values": {
       "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
       "ours": "event.player.self",
       "belief": "typeof event.get('beliefName') === 'string' ? event.beliefName.trim() || null : null"
     },
@@ -261,6 +266,7 @@
     ],
     "values": {
       "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
       "religion": "event.newReligion",
       "former": "event.get('oldReligion') ?? null",
       "ours": "event.player.self"

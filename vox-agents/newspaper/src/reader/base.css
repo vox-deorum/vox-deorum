@@ -191,25 +191,17 @@
   text-wrap: balance;
 }
 
-.vd-name {
+.vd-headline a,
+.vd-deck a,
+.vd-byline a,
+.vd-prose a {
+  color: inherit;
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.17em;
 }
 
-.vd-headline a,
-.vd-deck a,
-.vd-byline a,
-.vd-prose a {
-  color: var(--vd-accent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.17em;
-}
-
-.vd-headline a:hover,
-.vd-deck a:hover,
-.vd-byline a:hover,
-.vd-prose a:hover {
+:is(.vd-headline, .vd-deck, .vd-byline, .vd-prose) a:is(:hover, :focus) {
   text-decoration-thickness: 2px;
 }
 

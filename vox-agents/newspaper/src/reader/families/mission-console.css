@@ -218,12 +218,13 @@
   & .vd-story--lead .vd-story-content > :is(.vd-prose, .vd-story-footer) {
     max-inline-size: calc(40 * var(--console-copy-size));
   }
+  & .vd-page :is(a:not(.vd-inline-link), .vd-text-link) { color: var(--vd-ink); }
   & .vd-page :is(a, .vd-text-link) {
-    color: var(--vd-ink);
     text-decoration-color: var(--vd-rule);
     text-underline-offset: .2em;
   }
-  & .vd-page :is(a, .vd-text-link):hover { color: var(--vd-accent); text-decoration-color: var(--vd-ink); }
+  & .vd-page :is(a:not(.vd-inline-link), .vd-text-link):hover { color: var(--vd-accent); }
+  & .vd-page :is(a, .vd-text-link):hover { text-decoration-color: var(--vd-ink); }
   & .vd-text-link { font-style: normal; }
   & .vd-vote {
     border-color: var(--vd-rule);

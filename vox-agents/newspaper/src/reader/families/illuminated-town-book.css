@@ -247,8 +247,8 @@
     font: 400 3.25em/1 var(--vd-font-masthead);
   }
 
+  & :is(.vd-story, .vd-motto) :is(a:not(.vd-inline-link), .vd-text-link) { color: var(--vd-ink); }
   & :is(.vd-story, .vd-motto) :is(a, .vd-text-link) {
-    color: var(--vd-ink);
     text-decoration-color: rgb(70 48 34 / 65%);
     text-underline-offset: .17em;
   }

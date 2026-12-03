@@ -4,6 +4,9 @@
     "triggers": ["ally-joins-our-war"],
     "tags": ["politics", "military", "international"],
     "names": ["allies", "opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
     "variants": [
       {
         "id": "ally-joins-our-war-report",
@@ -49,6 +52,11 @@
     "triggers": ["foreign-peace-nearby"],
     "tags": ["politics", "military", "international"],
     "names": ["initiator", "target", "nearestParticipant"],
+    "links": [
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } },
+      { "placeholder": "nearestParticipant", "label": "{{nearestParticipant}}", "target": { "type": "civilization", "civilizationId": "{{nearestParticipantId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-peace-nearby-report",
@@ -97,6 +105,11 @@
     "triggers": ["foreign-war-nearby"],
     "tags": ["politics", "military", "international"],
     "names": ["initiator", "target", "nearestParticipant"],
+    "links": [
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } },
+      { "placeholder": "nearestParticipant", "label": "{{nearestParticipant}}", "target": { "type": "civilization", "civilizationId": "{{nearestParticipantId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-war-nearby-report",
@@ -158,6 +171,10 @@
     "triggers": ["peace-capitulation"],
     "tags": ["politics", "military", "international"],
     "names": ["initiator", "target"],
+    "links": [
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } }
+    ],
     "variants": [
       {
         "id": "peace-capitulation-report",
@@ -215,6 +232,12 @@
     "triggers": ["peace-concessions"],
     "tags": ["politics", "military", "international"],
     "names": ["initiator", "target", "conceder", "recipient"],
+    "links": [
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } },
+      { "placeholder": "conceder", "label": "{{conceder}}", "target": { "type": "civilization", "civilizationId": "{{concederId}}" } },
+      { "placeholder": "recipient", "label": "{{recipient}}", "target": { "type": "civilization", "civilizationId": "{{recipientId}}" } }
+    ],
     "variants": [
       {
         "id": "peace-concessions-report",
@@ -295,6 +318,9 @@
     "triggers": ["peace-on-one-front"],
     "tags": ["politics", "military", "international"],
     "names": ["settled", "remaining"],
+    "links": [
+      { "placeholder": "settled", "label": "{{settled}}", "target": { "type": "civilization", "civilizationId": "{{settledId}}" } }
+    ],
     "variants": [
       {
         "id": "peace-on-one-front-report",
@@ -396,6 +422,10 @@
     "triggers": ["vassals-join-war"],
     "tags": ["military"],
     "names": ["initiator", "target", "vassals", "initiatorVassals", "targetVassals"],
+    "links": [
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } }
+    ],
     "variants": [
       {
         "id": "vassals-join-war-report",
@@ -442,6 +472,9 @@
     "triggers": ["war-advantage-stalls"],
     "tags": ["military"],
     "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
     "variants": [
       {
         "id": "war-advantage-stalls-report",
@@ -488,6 +521,10 @@
     "triggers": ["war-between-friends"],
     "tags": ["politics", "military", "international"],
     "names": ["first", "second"],
+    "links": [
+      { "placeholder": "first", "label": "{{first}}", "target": { "type": "civilization", "civilizationId": "{{firstId}}" } },
+      { "placeholder": "second", "label": "{{second}}", "target": { "type": "civilization", "civilizationId": "{{secondId}}" } }
+    ],
     "variants": [
       {
         "id": "war-between-friends-report",
@@ -533,6 +570,9 @@
     "triggers": ["war-duration-milestone"],
     "tags": ["politics", "military"],
     "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
     "variants": [
       {
         "id": "war-duration-milestone-report",
@@ -579,6 +619,11 @@
     "triggers": ["war-involving-us"],
     "tags": ["politics", "military"],
     "names": ["initiator", "target", "sideName", "opponent"],
+    "links": [
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } },
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
     "variants": [
       {
         "id": "war-involving-us-report",
@@ -741,6 +786,9 @@
     "triggers": ["war-turns-against-us"],
     "tags": ["politics", "military"],
     "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
     "variants": [
       {
         "id": "war-turns-against-us-report",
@@ -787,6 +835,9 @@
     "triggers": ["war-turns-our-way"],
     "tags": ["politics", "military"],
     "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
     "variants": [
       {
         "id": "war-turns-our-way-report",
@@ -834,6 +885,9 @@
     "triggers": ["war-weariness-eases"],
     "tags": ["politics", "military"],
     "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
     "variants": [
       {
         "id": "war-weariness-eases-report",
@@ -879,6 +933,9 @@
     "triggers": ["war-weariness-sets-in"],
     "tags": ["politics", "military"],
     "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
     "variants": [
       {
         "id": "war-weariness-sets-in-report",

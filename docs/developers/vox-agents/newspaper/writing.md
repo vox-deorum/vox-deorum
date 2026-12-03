@@ -4,9 +4,11 @@ Use this guide to write or revise a [stock variant](editorial.md#catalogue-and-e
 
 ## Use placeholders
 
-Use only the [placeholders listed for your task](editorial.md#placeholders-and-facts). An unknown placeholder makes the story unprintable.
+Use only the [placeholders listed for your task](editorial.md#placeholders-and-facts). A missing value makes the variant unprintable if its copy uses that placeholder. A shared link's label only needs a value when the variant uses the link's placeholder. A link without a destination prints as plain text.
 
 A placeholder prints its own unit. Write `on {{observedTurn}}` for the date of an event. `{{turn}}` is the issue's current turn, `{{turnsLeft}}` prints `3 turns`, and `{{distance}}` prints `4 tiles`. Add a noun to a plain count with `{{count|regiment|regiments}}`.
+
+Use a [Civilopedia link](editorial.md#sharing-links) for a single game concept, such as Mining. The `pedia` target uses the concept's printed name as its `entry`. In the paper, an underline marks a link. Names without a single destination print as plain text.
 
 ## Keep the body to one short paragraph
 

@@ -177,7 +177,7 @@
   & .vd-storylist[data-layout] .vd-story .vd-byline { font-size: calc(15px * var(--vd-text-scale)); }
   & .vd-prose { font-size: calc(clamp(16.5px, 1.5cqi, 17.5px) * var(--vd-text-scale)); line-height: 1.57; }
   & .vd-prose p { margin-bottom: .62em; }
-  & .vd-story a { color: var(--vd-ink); }
+  & .vd-story a:not(.vd-inline-link) { color: var(--vd-ink); }
   & .vd-text-link { color: var(--ink-soft); font: 400 calc(18px * var(--vd-text-scale)) / 1.25 var(--vd-font-display); }
   & .vd-story-footer {
     position: relative;

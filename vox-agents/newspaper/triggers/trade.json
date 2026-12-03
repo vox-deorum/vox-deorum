@@ -10,10 +10,15 @@
     ],
     "values": {
       "originCity": "event.get('originCityName') ?? event.get('originCity.name') ?? null",
+      "originCityId": "event.get('originCity.id') ?? null",
       "originCiv": "event.get('originOwner.name') ?? null",
+      "originCivId": "event.get('originOwner.id') ?? null",
       "destinationCity": "event.get('destinationCityName') ?? event.get('destinationCity.name') ?? null",
+      "destinationCityId": "event.get('destinationCity.id') ?? null",
       "destinationCiv": "event.get('destinationOwner.name') ?? null",
+      "destinationCivId": "event.get('destinationOwner.id') ?? null",
       "plunderer": "event.get('plunderingPlayer.name') ?? null",
+      "plundererId": "event.get('plunderingPlayer.id') ?? null",
       "raiders": "plunderer ?? 'Raiders'",
       "shipment": "originCity || originCiv ? 'a shipment from ' + (originCity ?? originCiv) : 'a shipment'",
       "gold": "event.get('plunderGoldValue') ?? null"
@@ -47,9 +52,13 @@
     ],
     "values": {
       "originCity": "event.get('originCityName') ?? event.get('originCity.name') ?? null",
+      "originCityId": "event.get('originCity.id') ?? null",
       "originCiv": "event.get('originPlayer.name') ?? null",
+      "originCivId": "event.get('originPlayer.id') ?? null",
       "destinationCity": "event.get('destinationCityName') ?? event.get('destinationCity.name') ?? null",
+      "destinationCityId": "event.get('destinationCity.id') ?? null",
       "destinationCiv": "event.get('destinationPlayer.name') ?? null",
+      "destinationCivId": "event.get('destinationPlayer.id') ?? null",
       "routeDistance": "event.routeDistance",
       "outgoing": "event.originPlayer.self"
     },
@@ -67,10 +76,15 @@
     ],
     "values": {
       "originCity": "event.get('originCityName') ?? event.get('originCity.name') ?? null",
+      "originCityId": "event.get('originCity.id') ?? null",
       "originCiv": "event.get('originOwner.name') ?? null",
+      "originCivId": "event.get('originOwner.id') ?? null",
       "destinationCity": "event.get('destinationCityName') ?? event.get('destinationCity.name') ?? null",
+      "destinationCityId": "event.get('destinationCity.id') ?? null",
       "destinationCiv": "event.get('destinationOwner.name') ?? null",
+      "destinationCivId": "event.get('destinationOwner.id') ?? null",
       "plunderer": "event.get('plunderingPlayer.name') ?? null",
+      "plundererId": "event.get('plunderingPlayer.id') ?? null",
       "raiders": "plunderer ?? 'Raiders'",
       "gold": "event.get('plunderGoldValue') ?? null"
     },
@@ -101,9 +115,13 @@
     ],
     "values": {
       "originCity": "event.get('originCityName') ?? event.get('originCity.name') ?? null",
+      "originCityId": "event.get('originCity.id') ?? null",
       "originCiv": "event.get('originOwner.name') ?? null",
+      "originCivId": "event.get('originOwner.id') ?? null",
       "destinationCity": "event.get('destinationCityName') ?? event.get('destinationCity.name') ?? null",
+      "destinationCityId": "event.get('destinationCity.id') ?? null",
       "destinationCiv": "event.get('destinationOwner.name') ?? null",
+      "destinationCivId": "event.get('destinationOwner.id') ?? null",
       "gold": "event.get('plunderGoldValue') ?? null"
     },
     "tier": "notable",

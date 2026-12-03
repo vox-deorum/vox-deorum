@@ -9,7 +9,7 @@
       "incident.target.knows('at') && turn - incident.turn < long",
       "incident.target.at(turn - incident.turn + 1).is.alliedCityState"
     ],
-    "values": { "ally": "incident.target.name", "aggressor": "incident.initiator.name" },
+    "values": { "ally": "incident.target.name", "allyId": "incident.target.id", "aggressor": "incident.initiator.name", "aggressorId": "incident.initiator.id" },
     "tier": "major",
     "adjust": "incident.target.stake.cityState",
     "tags": ["politics", "military"]
@@ -28,6 +28,7 @@
     "values": {
       "cityState": "event.oldOwner.name",
       "captor": "event.newOwner.name",
+      "captorId": "event.newOwner.id",
       "distance": "event.knows('distance') ? event.distance.own : null"
     },
     "tier": "crisis",
@@ -43,7 +44,7 @@
       "event.oldAllyPlayer.self",
       "event.newAllyPlayer.get('anonymous') === true || event.newAllyPlayer.is.rival"
     ],
-    "values": { "cityState": "event.minorPlayer.name", "rival": "nameOf(event.newAllyPlayer)" },
+    "values": { "cityState": "event.minorPlayer.name", "cityStateId": "event.minorPlayer.id", "rival": "nameOf(event.newAllyPlayer)" },
     "tier": "major",
     "adjust": ["event.newAllyPlayer.stake.relation", "event.minorPlayer.stake.cityState"]
   },
@@ -55,7 +56,7 @@
       "event.newAllyPlayer.self",
       "!event.get('oldAllyPlayer.self')"
     ],
-    "values": { "cityState": "event.minorPlayer.name", "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null", "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null" },
+    "values": { "cityState": "event.minorPlayer.name", "cityStateId": "event.minorPlayer.id", "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null", "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null", "replacedId": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.id : null" },
     "tier": "notable",
     "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]
@@ -70,6 +71,7 @@
     ],
     "values": {
       "cityState": "event.minorPlayer.name",
+      "cityStateId": "event.minorPlayer.id",
       "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null"
     },
     "tier": "notable",
@@ -87,7 +89,9 @@
     ],
     "values": {
       "cityState": "event.minorPlayer.name",
+      "cityStateId": "event.minorPlayer.id",
       "friend": "event.newAllyPlayer.name",
+      "friendId": "event.newAllyPlayer.id",
       "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null"
     },
     "tier": "notable",
@@ -104,6 +108,7 @@
     ],
     "values": {
       "cityState": "event.minorPlayer.name",
+      "cityStateId": "event.minorPlayer.id",
       "began": "event.isNowFriend",
       "friendship": "event.knows('newFriendship') ? event.newFriendship : null"
     },
@@ -190,9 +195,12 @@
     ],
     "values": {
       "cityState": "event.minorPlayer.name",
+      "cityStateId": "event.minorPlayer.id",
       "civilization": "event.newAllyPlayer.name",
+      "civilizationId": "event.newAllyPlayer.id",
       "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null",
-      "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null"
+      "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null",
+      "replacedId": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.id : null"
     },
     "tier": "routine",
     "adjust": "event.minorPlayer.stake.cityState",
@@ -210,7 +218,9 @@
     ],
     "values": {
       "cityState": "incident.target.name",
-      "aggressor": "incident.initiator.name"
+      "cityStateId": "incident.target.id",
+      "aggressor": "incident.initiator.name",
+      "aggressorId": "incident.initiator.id"
     },
     "tier": "notable",
     "adjust": "incident.target.stake.cityState",
@@ -230,6 +240,7 @@
     "values": {
       "cityState": "event.oldOwner.name",
       "captor": "event.newOwner.name",
+      "captorId": "event.newOwner.id",
       "distance": "event.knows('distance') ? event.distance.own : null"
     },
     "tier": "major",

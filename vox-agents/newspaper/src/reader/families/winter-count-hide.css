@@ -200,11 +200,10 @@
   & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-story-content > .vd-prose { max-width: 70ch; }
   & .vd-story-art img { height: auto; max-height: 350px; object-fit: contain; }
   & :is(.vd-headline, .vd-deck, .vd-byline, .vd-prose) a, & .vd-text-link {
-    color: var(--hide-link);
-    text-decoration-thickness: 1.5px;
     text-decoration-color: #1d2c459e;
     text-underline-offset: 3px;
   }
+  & .vd-text-link { color: var(--hide-link); text-decoration-thickness: 1.5px; }
   & .vd-text-link { font: 500 calc(18.5px * var(--vd-text-scale)) / 1.3 var(--vd-font-display); }
 
   & .vd-story-content .vd-story-footer {

@@ -7,7 +7,7 @@ import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } fr
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { renderAuthoredText } from '../../../../../src/newspaper/editorial/presentation/issue.js';
 import { evaluateTriggerRules } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
-import { matchTemplates, substitute } from '../../../../../src/newspaper/editorial/selection/templates.js';
+import { matchTemplates, printable, substitute } from '../../../../../src/newspaper/editorial/selection/templates.js';
 
 const standard = {
   id: 'report', tags: [], weight: { base: 1 },
@@ -174,7 +174,7 @@ describe('newspaper template matching', () => {
       }
     });
 
-  it('should skip variants with invalid link destinations or direct reads of an unavailable subject name', async () => {
+  it('should skip direct reads of an unavailable subject name but keep a variant whose link destination is unavailable', async () => {
     const selected = await candidates(0, [
       { id: 'generic', subject: 'world', tier: 'filler', when: 'true', values: { empty: '""' } },
     ], {
@@ -191,7 +191,7 @@ describe('newspaper template matching', () => {
       ],
     });
     expect(selected).toHaveLength(1);
-    expect(selected[0].variants.map((variant) => variant.id)).toEqual(['valid']);
+    expect(selected[0].variants.map((variant) => variant.id)).toEqual(['valid', 'invalid-link']);
   });
 
   it('should give each grouped rule its own membership and suppress ambiguous group placeholders', async () => {
@@ -249,6 +249,44 @@ describe('newspaper template matching', () => {
 });
 
 describe('newspaper placeholder printing', () => {
+  it('should resolve a Civilopedia link to the printed entry name', () => {
+    const variant = {
+      ...standard.variants[0],
+      links: [{ placeholder: 'tech', label: '{{tech}}', target: { type: 'pedia' as const, entry: '{{tech}}' } }],
+    };
+    const nodes = renderAuthoredText('Researchers discovered {{tech}}.', { tech: 'Mining' }, variant);
+    expect(inlineTextSchema.parse(nodes)).toContainEqual({
+      type: 'link', text: 'Mining', target: { type: 'pedia', entry: 'Mining' },
+    });
+  });
+
+  it('should require a link label value only when the variant prints the link', () => {
+    const variant = {
+      ...standard.variants[0],
+      headline: 'Research update', body: ['The academy has sent word.'],
+      links: [{ placeholder: 'tech', label: '{{tech}}', target: { type: 'pedia' as const, entry: '{{tech}}' } }],
+    };
+    const linked = { ...variant, byline: 'Details on {{tech}}' };
+    expect(printable(variant, {})).toBe(true);
+    expect(printable(linked, {})).toBe(false);
+    expect(printable(linked, { tech: 'Mining' })).toBe(true);
+  });
+
+  it('should print a name as plain text when its link destination has no value', () => {
+    const variant = {
+      ...standard.variants[0],
+      body: ['{{city}} was razed.'],
+      links: [{ placeholder: 'city', label: '{{city}}', target: { type: 'city' as const, cityId: '{{cityId}}' } }],
+    };
+    const values = { city: 'Mecca' };
+    expect(printable(variant, values)).toBe(true);
+    const nodes = renderAuthoredText('{{city}} was razed.', values, variant, ['city']);
+    expect(nodes.some(node => node.type === 'link')).toBe(false);
+    expect(nodes).toContainEqual({ type: 'text', text: 'Mecca', isName: true });
+    expect(renderAuthoredText('{{city}} was razed.', { ...values, cityId: 7 }, variant, ['city']))
+      .toContainEqual({ type: 'link', text: 'Mecca', target: { type: 'city', cityId: '7' }, isName: true });
+  });
+
   it('should capitalize terms according to where they print in the sentence', () => {
     const body = '“{{terms.civic.people}} greet their {{office}}.” {{office}} makes an announcement.';
     const variant = {

@@ -4,6 +4,10 @@
     "triggers": ["ally-city-state-attacked"],
     "tags": ["politics", "military"],
     "names": ["aggressor", "ally"],
+    "links": [
+      { "placeholder": "aggressor", "label": "{{aggressor}}", "target": { "type": "civilization", "civilizationId": "{{aggressorId}}" } },
+      { "placeholder": "ally", "label": "{{ally}}", "target": { "type": "civilization", "civilizationId": "{{allyId}}" } }
+    ],
     "variants": [
       {
         "id": "ally-city-state-attacked-report",
@@ -54,6 +58,9 @@
     "triggers": ["ally-city-state-captured"],
     "tags": ["politics", "military", "international"],
     "names": ["captor", "cityState"],
+    "links": [
+      { "placeholder": "captor", "label": "{{captor}}", "target": { "type": "civilization", "civilizationId": "{{captorId}}" } }
+    ],
     "variants": [
       {
         "id": "ally-city-state-captured-report",
@@ -118,6 +125,9 @@
     "triggers": ["city-state-ally-defects"],
     "tags": ["politics", "international"],
     "names": ["cityState", "rival"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } }
+    ],
     "variants": [
       {
         "id": "city-state-ally-defects-report",
@@ -169,6 +179,10 @@
     "triggers": ["city-state-ally-gained"],
     "tags": ["politics", "international"],
     "names": ["cityState", "replaced"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } },
+      { "placeholder": "replaced", "label": "{{replaced}}", "target": { "type": "civilization", "civilizationId": "{{replacedId}}" } }
+    ],
     "variants": [
       {
         "id": "city-state-ally-gained-report",
@@ -221,6 +235,9 @@
     "triggers": ["city-state-ally-lost"],
     "tags": ["politics", "international"],
     "names": ["cityState"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } }
+    ],
     "variants": [
       {
         "id": "city-state-ally-lost-report",
@@ -287,6 +304,10 @@
     "triggers": ["city-state-ally-switches-to-friend"],
     "tags": ["politics", "international"],
     "names": ["cityState", "friend"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } },
+      { "placeholder": "friend", "label": "{{friend}}", "target": { "type": "civilization", "civilizationId": "{{friendId}}" } }
+    ],
     "variants": [
       {
         "id": "city-state-ally-switches-to-friend-report",
@@ -336,6 +357,9 @@
     "triggers": ["city-state-friendship-changes"],
     "tags": ["politics", "international"],
     "names": ["cityState"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } }
+    ],
     "variants": [
       {
         "id": "city-state-friendship-changes-report",
@@ -406,7 +430,6 @@
         "body": [
           "A request from {{cityState}} has been removed from the official records. {{questTermsLine}} The opportunity to fulfill these terms before {{previousDeadline}} is no longer available."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -447,7 +470,6 @@
         "body": [
           "Only {{turnsLeft}} remains to fulfill the request issued by {{cityState}}. {{questTermsLine}} Envoys are awaiting word on whether {{terms.civilization}} will accept the challenge."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -457,7 +479,6 @@
         "body": [
           "Time has run out for the request from {{cityState}}. {{questTermsLine}} This is the final opportunity for {{terms.civilization}} to complete the task."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -499,7 +520,6 @@
         "body": [
           "{{cityState}} has issued a new request with a deadline in {{turnsLeft}}. {{questTermsLine}} Diplomats are currently evaluating the cost of the task against the potential reward."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -531,6 +551,11 @@
     "triggers": ["foreign-major-wins-city-state"],
     "tags": ["politics", "international"],
     "names": ["cityState", "civilization", "replaced"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "replaced", "label": "{{replaced}}", "target": { "type": "civilization", "civilizationId": "{{replacedId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-major-wins-city-state-report",
@@ -597,6 +622,10 @@
     "triggers": ["friendly-city-state-attacked"],
     "tags": ["politics", "military", "international"],
     "names": ["aggressor", "cityState"],
+    "links": [
+      { "placeholder": "aggressor", "label": "{{aggressor}}", "target": { "type": "civilization", "civilizationId": "{{aggressorId}}" } },
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } }
+    ],
     "variants": [
       {
         "id": "friendly-city-state-attacked-report",
@@ -647,6 +676,9 @@
     "triggers": ["friendly-city-state-captured"],
     "tags": ["politics", "military", "international"],
     "names": ["captor", "cityState"],
+    "links": [
+      { "placeholder": "captor", "label": "{{captor}}", "target": { "type": "civilization", "civilizationId": "{{captorId}}" } }
+    ],
     "variants": [
       {
         "id": "friendly-city-state-captured-report",

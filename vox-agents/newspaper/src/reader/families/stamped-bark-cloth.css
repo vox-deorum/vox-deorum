@@ -218,11 +218,10 @@
   & .vd-story-art img { height: auto; max-height: 340px; object-fit: contain; object-position: left; }
   & :is(.vd-prose, .vd-headline, .vd-deck, .vd-byline) a,
   & .vd-text-link {
-    color: #2a170d;
     text-decoration-color: #3c22129e;
-    text-decoration-thickness: 1.5px;
     text-underline-offset: .2em;
   }
+  & .vd-text-link { color: #2a170d; text-decoration-thickness: 1.5px; }
   & .vd-number, & .vd-prose strong { color: var(--cloth-soot); font-weight: 750; }
 
   & .vd-analysis-columns {

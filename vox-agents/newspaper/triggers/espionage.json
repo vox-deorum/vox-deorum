@@ -46,6 +46,7 @@
     ],
     "values": {
       "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
       "policy": "event.policy",
       "envoy": "event.player.get('ourDiplomatThere') === true"
     },
@@ -67,7 +68,9 @@
     ],
     "values": {
       "from": "event.fromPlayer.name",
+      "fromId": "event.fromPlayer.id",
       "to": "event.toPlayer.name",
+      "toId": "event.toPlayer.id",
       "fromGives": "event.fromGives.join(', ') || null",
       "toGives": "event.toGives.join(', ') || null"
     },
@@ -86,7 +89,8 @@
     ],
     "values": {
       "civilization": "player.name",
-      "capital": "player.get('capital.name') ?? null"
+      "capital": "player.get('capital.name') ?? null",
+      "capitalId": "player.get('capital.id') ?? null"
     },
     "tier": "printed('our-diplomat-abroad') === null ? 'notable' : 'routine'",
     "adjust": "player.stake.relation",
@@ -140,6 +144,7 @@
     "values": {
       "result": "event.spyResultWord",
       "target": "event.get('targetPlayer.name') ?? null",
+      "targetId": "event.get('targetPlayer.id') ?? null",
       "possibleTechnology": "event.get('tech') ?? null"
     },
     "tier": "possibleTechnology ? 'notable' : 'routine'",
@@ -175,6 +180,7 @@
     ],
     "values": {
       "civilization": "city.owner.name",
+      "civilizationId": "city.owner.id",
       "production": "city.get('currentProduction') ?? null",
       "turnsLeft": "(city.get('productionTurnsLeft') ?? 0) > 0 ? city.productionTurnsLeft : null",
       "unrest": "city.get('unhappiness.top') ?? null",
@@ -196,6 +202,7 @@
     "values": {
       "result": "event.spyResultWord",
       "target": "event.get('targetPlayer.name') ?? null",
+      "targetId": "event.get('targetPlayer.id') ?? null",
       "possibleTechnology": "event.get('tech') ?? null"
     },
     "tier": "event.spyResult === 'Identified' ? 'notable' : 'major'",
@@ -214,7 +221,8 @@
     ],
     "values": {
       "possibleTechnology": "event.tech",
-      "target": "event.get('targetPlayer.name') ?? null"
+      "target": "event.get('targetPlayer.name') ?? null",
+      "targetId": "event.get('targetPlayer.id') ?? null"
     },
     "tier": "notable",
     "adjust": "event.stake.espionage",
@@ -231,7 +239,8 @@
       "city.owner.major && city.get('before.owner.id') === city.owner.id"
     ],
     "values": {
-      "civilization": "city.owner.name"
+      "civilization": "city.owner.name",
+      "civilizationId": "city.owner.id"
     },
     "tier": "city.get('isCapital') ? 'notable' : 'routine'",
     "adjust": "city.stake.place",

@@ -5,6 +5,10 @@
     "tags": ["cities", "domestic"],
     "names": ["building", "city"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } }
+    ],
     "variants": [
       {
         "id": "building-completed-report",
@@ -67,6 +71,10 @@
     "tags": ["cities", "domestic"],
     "names": ["building", "city"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } }
+    ],
     "variants": [
       {
         "id": "building-investment-report",
@@ -127,6 +135,10 @@
     "tags": ["cities", "domestic"],
     "names": ["building", "city"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } }
+    ],
     "variants": [
       {
         "id": "building-purchased-report",
@@ -179,6 +191,10 @@
     "tags": ["cities", "military", "domestic"],
     "names": ["building", "city"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } }
+    ],
     "variants": [
       {
         "id": "city-defense-completed-report",
@@ -229,6 +245,10 @@
     "tags": ["cities", "domestic"],
     "names": ["building", "city"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } }
+    ],
     "variants": [
       {
         "id": "city-courthouse-completed-report",

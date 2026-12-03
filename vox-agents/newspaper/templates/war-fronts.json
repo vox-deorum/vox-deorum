@@ -149,6 +149,10 @@
     "tags": ["cities", "military", "international"],
     "names": ["city", "civilization"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "enemy-city-takes-heavy-damage-report",
@@ -198,6 +202,10 @@
     "tags": ["cities", "military", "international"],
     "names": ["city", "civilization"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "enemy-front-posture-offensive-report",
@@ -262,6 +270,10 @@
     "tags": ["cities", "military", "international"],
     "names": ["city", "civilization"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "enemy-front-posture-regroup-report",
@@ -312,6 +324,10 @@
     "tags": ["cities", "military", "international"],
     "names": ["city", "civilization"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "enemy-front-posture-withdraw-report",
@@ -490,7 +506,10 @@
         "when": "count >= 5 && typeof opponent === 'string'"
       }
     ],
-    "names": ["opponent"]
+    "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ]
   },
   {
     "id": "foreign-capital-falls-account",
@@ -1054,7 +1073,10 @@
         "when": "count >= 3 && typeof opponent === 'string'"
       }
     ],
-    "names": ["opponent"]
+    "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ]
   },
   {
     "id": "units-built-account",
@@ -1116,6 +1138,10 @@
     "triggers": ["foreign-unit-captured"],
     "tags": ["military", "international"],
     "names": ["captor", "formerOwner"],
+    "links": [
+      { "placeholder": "captor", "label": "{{captor}}", "target": { "type": "civilization", "civilizationId": "{{captorId}}" } },
+      { "placeholder": "formerOwner", "label": "{{formerOwner}}", "target": { "type": "civilization", "civilizationId": "{{formerOwnerId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-unit-captured-parties",

@@ -11,8 +11,7 @@
         "headline": "A friend in the {{era}}: {{civilization}}",
         "body": [
           "Word from {{civilization}} says the {{former}} is behind it and the {{era}} has begun. Its envoy in our capital spent the morning answering the same question from every merchant: what will the new workshops sell, and when? Our guilds should send a buyer before the first crates are spoken for."
-        ],
-        "links": []
+        ]
       },
       {
         "id": "friend-enters-new-era-gazette",
@@ -32,8 +31,7 @@
         "headline": "{{civilization}} leaves the {{former}} behind",
         "body": [
           "They say a gift arrived from {{civilization}} that shows they have entered the {{era}}. The jewelry is finer than anything we have seen in the {{former}}. A jeweler held it to the light and wept."
-        ],
-        "links": []
+        ]
       },
       {
         "id": "friend-enters-new-era-chronicle",
@@ -44,8 +42,7 @@
         "headline": "{{civilization}} ascends to the {{era}}",
         "body": [
           "It is recorded in the annals that {{civilization}} has transitioned from the {{former}} to the {{era}}. This progression was observed while the civilization remained {{distance}} away."
-        ],
-        "links": []
+        ]
       },
       {
         "id": "friend-enters-new-era-analysis",
@@ -55,8 +52,7 @@
         "headline": "What a friend's new era means",
         "body": [
           "The {{era}} has reached {{civilization}}'s workshops, and the {{former}} is now a thing its apprentices study from old drawings. The ceremony matters less than what follows it: our professors have begun asking for places at its schools, and its scholars have begun asking for ours. A friendship that trades students as well as goods will outlast any treaty signed in a hall."
-        ],
-        "links": []
+        ]
       }
     ]
   },
@@ -65,6 +61,9 @@
     "triggers": ["nearby-team-gains-technology"],
     "tags": ["science", "international"],
     "names": ["team", "tech"],
+    "links": [
+      { "placeholder": "tech", "label": "{{tech}}", "target": { "type": "pedia", "entry": "{{tech}}" } }
+    ],
     "variants": [
       {
         "id": "nearby-team-gains-technology-report",
@@ -132,6 +131,9 @@
     "triggers": ["nearby-team-gains-known-technology"],
     "tags": ["science", "international"],
     "names": ["team", "tech"],
+    "links": [
+      { "placeholder": "tech", "label": "{{tech}}", "target": { "type": "pedia", "entry": "{{tech}}" } }
+    ],
     "variants": [
       {
         "id": "nearby-team-gains-known-technology-report",
@@ -254,6 +256,9 @@
     "triggers": ["our-team-gains-technology"],
     "tags": ["science", "domestic"],
     "names": ["era", "tech"],
+    "links": [
+      { "placeholder": "tech", "label": "{{tech}}", "target": { "type": "pedia", "entry": "{{tech}}" } }
+    ],
     "variants": [
       {
         "id": "our-team-gains-technology-report",
@@ -317,8 +322,7 @@
         "headline": "{{civilization}} crosses into the {{era}}",
         "body": [
           "{{civilization}} has put the {{former}} behind it and entered the {{era}}, and the first sign here was a price list. A cloth merchant found that her agent there had raised his rates before the proclamation was even dry. She has kept the old list pinned above the new one, she says, to remind herself what caution costs."
-        ],
-        "links": []
+        ]
       },
       {
         "id": "rival-enters-new-era-gazette",
@@ -340,8 +344,7 @@
         "subheadline": "New era, new threats",
         "body": [
           "{{civilization}} has left the {{former}} behind and entered the {{era}}. They are only {{distance}} from our borders, and their factories are humming. A soldier in the border camp says the enemy's gear looks sharper. We need more steel on the walls today."
-        ],
-        "links": []
+        ]
       },
       {
         "id": "rival-enters-new-era-spoken",
@@ -351,8 +354,7 @@
         "headline": "The New Face of {{civilization}}",
         "body": [
           "It is told that {{civilization}} has stepped into the {{era}}. A sailor saw their ships and said they no longer sail as they did in the {{former}} days. Change is a hungry wind, and it has swept through their lands."
-        ],
-        "links": []
+        ]
       },
       {
         "id": "rival-enters-new-era-editorial",
@@ -362,8 +364,7 @@
         "headline": "The {{era}} has arrived for {{civilization}}!",
         "body": [
           "Our spies report wonders we cannot imagine and weapons we cannot stop. Where are our own scholars, and why are they ignored by the {{terms.civic.government}}? The {{terms.civic.people}} deserve better than to be outpaced by every neighbor on the map!"
-        ],
-        "links": []
+        ]
       }
     ]
   },
@@ -379,8 +380,7 @@
         "headline": "First in learning: {{civilization}}",
         "body": [
           "{{civilization}} now stands first in learning, with {{count|known technology|known technologies}} to its name. A bookseller here has cleared a shelf for the leading country's newest journals and put a card in the window before a single volume arrived. First place is a loan, and the shelf remembers who earned it."
-        ],
-        "links": []
+        ]
       },
       {
         "id": "technology-leader-changes-ledger",
@@ -402,8 +402,7 @@
         "headline": "Tech Lead Secured",
         "body": [
           "{{civilization}} is now a technology leader with {{count}} discoveries. They’d celebrate being number one, but they’re sharing the trophy."
-        ],
-        "links": []
+        ]
       },
       {
         "id": "technology-leader-changes-analysis",
@@ -413,8 +412,7 @@
         "headline": "{{civilization}} Attains a New Height of Learning",
         "body": [
           "In the current season, the records of {{civilization}} grew to contain {{count}} distinct technologies, putting its scholars among the world’s leaders."
-        ],
-        "links": []
+        ]
       }
     ]
   },

@@ -5,6 +5,9 @@
     "tags": ["culture", "international"],
     "names": ["rival"],
     "extends": "rival",
+    "links": [
+      { "placeholder": "rival", "label": "{{rival}}", "target": { "type": "civilization", "civilizationId": "{{rivalId}}" } }
+    ],
     "variants": [
       {
         "id": "cultural-influence-becomes-influential-incoming-report",
@@ -12,7 +15,6 @@
         "body": [
           "The influence of {{rival}} has increased to a {{level}} level. From the city squares to rural markets, the style and ideas of {{rival}} are increasingly visible. This growth marks a significant change from when the influence was merely {{previousLevel}}."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -46,7 +48,6 @@
         "body": [
           "The numbers are clear: {{rival}} is now {{level}}, holding a {{percentage}} sway over our people. This transition from {{previousLevel}} to {{level}} was faster than our scholars predicted. To counter this, the {{terms.civic.government}} must prioritize the construction of new monuments to reclaim the narrative."
         ],
-        "links": [],
         "settled": true
       }
     ]
@@ -57,6 +58,9 @@
     "tags": ["culture", "international"],
     "names": ["rival"],
     "extends": "rival",
+    "links": [
+      { "placeholder": "rival", "label": "{{rival}}", "target": { "type": "civilization", "civilizationId": "{{rivalId}}" } }
+    ],
     "variants": [
       {
         "id": "cultural-influence-becomes-influential-outgoing-report",
@@ -64,7 +68,6 @@
         "body": [
           "The cultural reach of {{terms.civilization}} has become influential in {{rival}}. From the cities of {{rival}} to their rural heartlands, {{terms.civilizationAdjective}} ideas are taking root. Our global prestige continues to grow."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -98,7 +101,6 @@
         "body": [
           "We are told that {{terms.civilization}}'s cultural influence has reached a height of prominence in {{rival}}. A young scholar in a library of {{rival}} was seen underlining a passage of our poetry with a look of sudden, breathless revelation. The spirit of {{rival}} yields to the beauty of our word."
         ],
-        "links": [],
         "settled": true
       }
     ]
@@ -109,6 +111,9 @@
     "tags": ["culture", "international"],
     "names": ["rival"],
     "extends": "rival",
+    "links": [
+      { "placeholder": "rival", "label": "{{rival}}", "target": { "type": "civilization", "civilizationId": "{{rivalId}}" } }
+    ],
     "variants": [
       {
         "id": "cultural-influence-loses-influential-incoming-report",
@@ -116,7 +121,6 @@
         "body": [
           "The cultural hold {{rival}} once held over {{terms.civilization}} has weakened. After being {{previousLevel}}, the foreign influence is now considered {{level}}. The impact of {{rival}}'s artists and thinkers is less apparent in the daily life of {{terms.civic.people}}. Local scholars are monitoring the trend to see if it continues."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -150,7 +154,6 @@
         "body": [
           "The archives note a decline in the reach of {{rival}}, whose influence has dropped to {{level}}. This retreat from the height of {{previousLevel}} suggests a waning interest in foreign philosophies. The {{terms.civic.government}} views this as a recovery of the national spirit."
         ],
-        "links": [],
         "settled": true
       }
     ]
@@ -161,6 +164,9 @@
     "tags": ["culture", "international"],
     "names": ["rival"],
     "extends": "rival",
+    "links": [
+      { "placeholder": "rival", "label": "{{rival}}", "target": { "type": "civilization", "civilizationId": "{{rivalId}}" } }
+    ],
     "variants": [
       {
         "id": "cultural-influence-loses-influential-outgoing-report",
@@ -168,7 +174,6 @@
         "body": [
           "{{terms.civilization}} has seen its influence in {{rival}} fall to {{level}}. {{rival}} is becoming less receptive to {{terms.civilizationAdjective}} arts and philosophy. Analysts believe the decline in tourism and mutual trade may have been a cause."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -201,8 +206,7 @@
         "headline": "They've stopped singing our songs",
         "body": [
           "A fiddler who played the border towns of {{rival}} came home with a purse of their coin and a complaint. 'They clap for our tunes,' he said, 'then ask for something of their own.' Our pull abroad is down to {{level}}."
-        ],
-        "links": []
+        ]
       }
     ]
   },
@@ -212,6 +216,9 @@
     "tags": ["culture", "international"],
     "names": ["rival"],
     "extends": "rival",
+    "links": [
+      { "placeholder": "rival", "label": "{{rival}}", "target": { "type": "civilization", "civilizationId": "{{rivalId}}" } }
+    ],
     "variants": [
       {
         "id": "cultural-influence-trend-turns-incoming-report",
@@ -219,7 +226,6 @@
         "body": [
           "Observers have noted a change in how the culture of {{rival}} is spreading through {{terms.civilization}}. The trend has moved from {{previousTrend}} to {{trend}}. Scholars are watching to see if this change will lead to a more significant cultural shift."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -232,7 +238,6 @@
         "body": [
           "The influence of {{rival}} in {{terms.civilization}} has moved from {{previousTrend}} to {{trend}}, now reaching {{percentage}} of the population. This change reflects a growing fascination with {{rival}}'s customs and arts. Scholars project that this trajectory will lead to a significant cultural shift in {{turnsToInfluential}}, challenging the traditional values of the {{terms.civic.people}}."
         ],
-        "links": [],
         "subheadline": "Influence is now {{trend}}",
         "settled": true
       },
@@ -261,7 +266,6 @@
           "Previous Trend: {{previousTrend}}",
           "The rate of penetration has shifted, altering our cultural projections."
         ],
-        "links": [],
         "settled": true
       }
     ]
@@ -272,6 +276,9 @@
     "tags": ["culture", "international"],
     "names": ["rival"],
     "extends": "rival",
+    "links": [
+      { "placeholder": "rival", "label": "{{rival}}", "target": { "type": "civilization", "civilizationId": "{{rivalId}}" } }
+    ],
     "variants": [
       {
         "id": "cultural-influence-trend-turns-outgoing-report",
@@ -279,7 +286,6 @@
         "body": [
           "The trend of {{terms.civilizationAdjective}} cultural influence in {{rival}} has changed. It was previously {{previousTrend}}, but it is now {{trend}}. For now, the change marks a pivot in our cultural relationship with {{rival}}."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -292,7 +298,6 @@
         "body": [
           "Good evening. Our top story: {{terms.civilizationAdjective}} cultural influence in {{rival}} is now {{trend}}, up from {{previousTrend}}. We are currently {{level}}, but analysts say we will reach influential status in just {{turnsToInfluential}}. Let's keep building our wonders to ensure the world looks to us for inspiration."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -327,8 +332,7 @@
         "headline": "Culture is a front line too",
         "body": [
           "The {{level}} grade marks how far our speech now carries in {{rival}}, and the trend has swung {{trend}}. A mapmaker in the capital has begun marking the roads where our words are understood, and the marks stop well short of the frontier. Where the marks stop, a scout walks blind, and a blind scout costs a column."
-        ],
-        "links": []
+        ]
       }
     ]
   },
@@ -338,6 +342,12 @@
     "tags": ["culture"],
     "names": ["city", "wonder"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "wonder", "label": "{{wonder}}", "target": { "type": "pedia", "entry": "{{wonder}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerId}}" } },
+      { "placeholder": "city.owner.leader", "label": "{{city.owner.leader}}", "target": { "type": "pedia", "entry": "{{city.owner.leader}}" } }
+    ],
     "variants": [
       {
         "id": "enemy-wonder-nearby-report",
@@ -404,6 +414,11 @@
     "tags": ["culture", "international"],
     "names": ["city", "civilization", "wonder"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "wonder", "label": "{{wonder}}", "target": { "type": "pedia", "entry": "{{wonder}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-wonder-completed-report",
@@ -425,7 +440,6 @@
         "body": [
           "{{civilization}} has completed the {{wonder}} in {{city}}, a feat of engineering that draws the world's eye. It is an impressive structure, certainly, but it marks a static achievement. {{terms.civilization}} can and will build a monument that dwarfs this effort. Let this be a signal to our architects to push the boundaries of the possible."
         ],
-        "links": [],
         "settled": true
       },
       {
@@ -472,6 +486,12 @@
     "triggers": ["great-person-born"],
     "tags": ["politics", "domestic"],
     "names": ["civilization", "person", "unit"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "unit", "label": "{{unit}}", "target": { "type": "pedia", "entry": "{{unit}}" } },
+      { "placeholder": "event.player.leader", "label": "{{event.player.leader}}", "target": { "type": "pedia", "entry": "{{event.player.leader}}" } }
+    ],
     "variants": [
       {
         "id": "great-person-born-report",
@@ -525,6 +545,11 @@
     "triggers": ["great-person-died"],
     "tags": ["politics", "military", "international"],
     "names": ["civilization", "killer", "person"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "killer", "label": "{{killer}}", "target": { "type": "civilization", "civilizationId": "{{killerId}}" } },
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } }
+    ],
     "variants": [
       {
         "id": "great-person-died-report",
@@ -589,6 +614,10 @@
     "triggers": ["great-person-expended"],
     "tags": ["politics", "culture"],
     "names": ["civilization", "person"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } }
+    ],
     "variants": [
       {
         "id": "great-person-expended-report",
@@ -741,6 +770,10 @@
     "tags": ["cities", "domestic"],
     "names": ["city", "wonder"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "wonder", "label": "{{wonder}}", "target": { "type": "pedia", "entry": "{{wonder}}" } }
+    ],
     "variants": [
       {
         "id": "our-wonder-completed-report",

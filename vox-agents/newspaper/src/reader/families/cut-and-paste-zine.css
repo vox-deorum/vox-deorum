@@ -361,7 +361,8 @@
   & :is(.vd-prose, .vd-deck, .vd-byline, .vd-evidence, .vd-motto) a,
   & .vd-text-link,
   & .vd-number { color: inherit; }
-  & :is(.vd-prose, .vd-deck) a, & .vd-text-link { text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  & :is(.vd-prose, .vd-deck) a, & .vd-text-link { text-underline-offset: 3px; }
+  & .vd-text-link { text-decoration-thickness: 1.5px; }
   & .vd-number { font-weight: 700; font-variant-numeric: normal; }
 
   & .vd-story-footer {

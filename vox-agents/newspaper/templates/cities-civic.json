@@ -4,6 +4,9 @@
     "triggers": ["capital-outgrown"],
     "tags": ["cities", "domestic"],
     "names": ["capital", "largest"],
+    "links": [
+      { "placeholder": "capital", "label": "{{capital}}", "target": { "type": "city", "cityId": "{{capitalId}}" } }
+    ],
     "variants": [
       {
         "id": "capital-outgrown-report",

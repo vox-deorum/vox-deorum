@@ -57,6 +57,9 @@
     "triggers": ["defensive-pact-ends"],
     "tags": ["politics", "international"],
     "names": ["ally"],
+    "links": [
+      { "placeholder": "ally", "label": "{{ally}}", "target": { "type": "civilization", "civilizationId": "{{allyId}}" } }
+    ],
     "variants": [
       {
         "id": "defensive-pact-ends-report",
@@ -98,6 +101,10 @@
     "tags": ["politics", "international"],
     "names": ["civilization", "player.leader"],
     "extends": "civilization",
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{playerId}}" } },
+      { "placeholder": "player.leader", "label": "{{player.leader}}", "target": { "type": "pedia", "entry": "{{player.leader}}" } }
+    ],
     "variants": [
       {
         "id": "denounced-by-major-report",
@@ -223,6 +230,10 @@
     "triggerMatch": "any",
     "tags": ["politics", "international"],
     "names": ["first", "second"],
+    "links": [
+      { "placeholder": "first", "label": "{{first}}", "target": { "type": "civilization", "civilizationId": "{{firstId}}" } },
+      { "placeholder": "second", "label": "{{second}}", "target": { "type": "civilization", "civilizationId": "{{secondId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-defensive-pact-report",
@@ -262,6 +273,10 @@
     "triggers": ["foreign-defensive-pact-ends"],
     "tags": ["politics", "international"],
     "names": ["first", "second"],
+    "links": [
+      { "placeholder": "first", "label": "{{first}}", "target": { "type": "civilization", "civilizationId": "{{firstId}}" } },
+      { "placeholder": "second", "label": "{{second}}", "target": { "type": "civilization", "civilizationId": "{{secondId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-defensive-pact-ends-report",
@@ -300,6 +315,9 @@
     "triggers": ["friendship-begins"],
     "tags": ["politics", "international"],
     "names": ["friend"],
+    "links": [
+      { "placeholder": "friend", "label": "{{friend}}", "target": { "type": "civilization", "civilizationId": "{{friendId}}" } }
+    ],
     "variants": [
       {
         "id": "friendship-begins-report",
@@ -350,6 +368,9 @@
     "triggers": ["friendship-ends"],
     "tags": ["politics", "international"],
     "names": ["friend"],
+    "links": [
+      { "placeholder": "friend", "label": "{{friend}}", "target": { "type": "civilization", "civilizationId": "{{friendId}}" } }
+    ],
     "variants": [
       {
         "id": "friendship-ends-report",
@@ -455,6 +476,9 @@
     "triggers": ["loses-vassal"],
     "tags": ["politics", "international"],
     "names": ["vassal"],
+    "links": [
+      { "placeholder": "vassal", "label": "{{vassal}}", "target": { "type": "civilization", "civilizationId": "{{playerId}}" } }
+    ],
     "variants": [
       {
         "id": "loses-vassal-report",
@@ -544,6 +568,10 @@
     "triggers": ["third-party-peace-deal"],
     "tags": ["politics", "military", "international"],
     "names": ["actor", "partner", "target", "partnerTarget"],
+    "links": [
+      { "placeholder": "actor", "label": "{{actor}}", "target": { "type": "civilization", "civilizationId": "{{actorId}}" } },
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "third-party-peace-deal-report",
@@ -586,6 +614,10 @@
     "triggers": ["third-party-war-deal"],
     "tags": ["politics", "military", "international"],
     "names": ["actor", "partner", "target", "partnerTarget"],
+    "links": [
+      { "placeholder": "actor", "label": "{{actor}}", "target": { "type": "civilization", "civilizationId": "{{actorId}}" } },
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "third-party-war-deal-report",
@@ -639,6 +671,9 @@
     "triggers": ["vassalage-ends"],
     "tags": ["politics", "international"],
     "names": ["master"],
+    "links": [
+      { "placeholder": "master", "label": "{{master}}", "target": { "type": "civilization", "civilizationId": "{{playerId}}" } }
+    ],
     "variants": [
       {
         "id": "vassalage-ends-report",
@@ -738,6 +773,10 @@
     "triggers": ["foreign-research-agreement"],
     "tags": ["science", "international"],
     "names": ["first", "second"],
+    "links": [
+      { "placeholder": "first", "label": "{{first}}", "target": { "type": "civilization", "civilizationId": "{{firstId}}" } },
+      { "placeholder": "second", "label": "{{second}}", "target": { "type": "civilization", "civilizationId": "{{secondId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-research-agreement-report",

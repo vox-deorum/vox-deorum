@@ -111,7 +111,7 @@
     text-align: left;
   }
   & .vd-story--lead :is(.vd-prose, .vd-story-footer) { max-width: 780px; }
-  & .vd-story :is(a, .vd-name) {
+  & .vd-story :is(a:not(.vd-inline-link), span.vd-name) {
     color: var(--vd-ink);
     text-decoration-color: currentColor;
   }

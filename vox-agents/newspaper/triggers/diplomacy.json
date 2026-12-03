@@ -2,7 +2,9 @@
   "valueGroups": {
     "third-party-pledge": {
       "actor": "event.commitment.actor.name",
+      "actorId": "event.commitment.actor.id",
       "partner": "event.commitment.partner.name",
+      "partnerId": "event.commitment.partner.id",
       "target": "event.commitment.targets.map(p => p.name).join(' and ')",
       "partnerTarget": "event.commitment.partnerTargets.map(p => p.name).join(' and ') || null",
       "ours": "event.commitment.actor.self || event.commitment.partner.self",
@@ -33,7 +35,8 @@
         "pair.get('before.pact')"
       ],
       "values": {
-        "ally": "pair.other.name"
+        "ally": "pair.other.name",
+        "allyId": "pair.other.id"
       },
       "tier": "notable",
       "adjust": "pair.stake.relation",
@@ -52,6 +55,7 @@
       ],
       "values": {
         "partner": "pair.other.name",
+        "partnerId": "pair.other.id",
         "renewed": "false",
         "angle": "'even'",
         "extraTerms": "''",
@@ -102,7 +106,9 @@
       ],
       "values": {
         "first": "pair.a.name",
+        "firstId": "pair.a.id",
         "second": "pair.b.name",
+        "secondId": "pair.b.id",
         "withFriend": "!!pair.a.get('friend') || !!pair.b.get('friend')",
         "withEnemy": "!!pair.a.get('enemy') || !!pair.b.get('enemy')"
       },
@@ -122,7 +128,9 @@
       ],
       "values": {
         "first": "event.fromPlayer.name",
-        "second": "event.toPlayer.name"
+        "firstId": "event.fromPlayer.id",
+        "second": "event.toPlayer.name",
+        "secondId": "event.toPlayer.id"
       },
       "tier": "notable",
       "adjust": ["Math.max(event.fromPlayer.stake.relation, event.toPlayer.stake.relation)", "event.get('access.score') ?? 0"],
@@ -137,7 +145,9 @@
       ],
       "values": {
         "first": "pair.a.name",
+        "firstId": "pair.a.id",
         "second": "pair.b.name",
+        "secondId": "pair.b.id",
         "withFriend": "!!pair.a.get('friend') || !!pair.b.get('friend')",
         "withEnemy": "!!pair.a.get('enemy') || !!pair.b.get('enemy')"
       },
@@ -157,7 +167,9 @@
       ],
       "values": {
         "first": "event.fromPlayer.name",
-        "second": "event.toPlayer.name"
+        "firstId": "event.fromPlayer.id",
+        "second": "event.toPlayer.name",
+        "secondId": "event.toPlayer.id"
       },
       "tier": "routine",
       "adjust": ["Math.max(event.fromPlayer.stake.relation, event.toPlayer.stake.relation)", "event.get('access.score') ?? 0"],
@@ -177,7 +189,8 @@
         "!(pair.get('pact') && pair.get('before.pact') === false)"
       ],
       "values": {
-        "friend": "pair.other.name"
+        "friend": "pair.other.name",
+        "friendId": "pair.other.id"
       },
       "tier": "notable",
       "adjust": "pair.stake.relation",
@@ -192,7 +205,8 @@
         "pair.get('before.friends')"
       ],
       "values": {
-        "friend": "pair.other.name"
+        "friend": "pair.other.name",
+        "friendId": "pair.other.id"
       },
       "tier": "notable",
       "adjust": "pair.stake.relation",
@@ -261,6 +275,7 @@
       ],
       "values": {
         "partner": "player.name",
+        "partnerId": "player.id",
         "renewed": "false",
         "direction": "'give'",
         "angle": "'gave'",
@@ -287,12 +302,14 @@
       ],
       "values": {
         "partner": "player.name",
+        "partnerId": "player.id",
         "renewed": "false",
         "direction": "'get'",
         "angle": "'received'",
         "extraTerms": "''",
         "bundled": "false",
-        "capital": "player.knows('capital') && player.capital.knows('name') ? player.capital.name : null"
+        "capital": "player.knows('capital') && player.capital.knows('name') ? player.capital.name : null",
+        "capitalId": "player.knows('capital') && player.capital.knows('id') ? player.capital.id : null"
       },
       "tier": "routine",
       "adjust": "player.stake.relation",

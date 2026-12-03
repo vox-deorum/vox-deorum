@@ -80,6 +80,7 @@
       ],
       "values": {
         "civilization": "city.owner.name",
+        "civilizationId": "city.owner.id",
         "damage": "city.damage",
         "wallStrength": "city.hitPoints",
         "maxWallStrength": "city.maxHitPoints"
@@ -100,6 +101,7 @@
       "values": {
         "changeIndex": "city.tacticalPostureChanges.map(c => (c.get('posture') === 'Steamroll' || c.get('posture') === 'Surgical City Strike') && typeof c.get('previousPosture') === 'string' && c.previousPosture !== 'Steamroll' && c.previousPosture !== 'Surgical City Strike' && c.get('owner') && c.get('receiver') && (r => r.get('war'))(c.owner.relation(c.receiver))).lastIndexOf(true)",
         "civilization": "city.owner.name",
+        "civilizationId": "city.owner.id",
         "observedTurn": "city.tacticalPostureChanges[changeIndex].turn",
         "domain": "city.tacticalPostureChanges[changeIndex].domain",
         "previousPosture": "city.tacticalPostureChanges[changeIndex].previousPosture",
@@ -123,6 +125,7 @@
       "values": {
         "changeIndex": "city.tacticalPostureChanges.map(c => (c.get('posture') === 'Attrition' || c.get('posture') === 'Exploit Flanks') && c.get('previousPosture') === 'Withdraw' && c.get('owner') && c.get('receiver') && (r => r.get('war'))(c.owner.relation(c.receiver))).lastIndexOf(true)",
         "civilization": "city.owner.name",
+        "civilizationId": "city.owner.id",
         "observedTurn": "city.tacticalPostureChanges[changeIndex].turn",
         "domain": "city.tacticalPostureChanges[changeIndex].domain",
         "previousPosture": "city.tacticalPostureChanges[changeIndex].previousPosture",
@@ -146,6 +149,7 @@
       "values": {
         "changeIndex": "city.tacticalPostureChanges.map(c => c.get('posture') === 'Withdraw' && c.knows('previousPosture') && c.previousPosture !== 'NONE' && c.previousPosture !== 'Withdraw' && c.get('owner') && c.get('receiver') && (r => r.get('war'))(c.owner.relation(c.receiver))).lastIndexOf(true)",
         "civilization": "city.owner.name",
+        "civilizationId": "city.owner.id",
         "observedTurn": "city.tacticalPostureChanges[changeIndex].turn",
         "domain": "city.tacticalPostureChanges[changeIndex].domain",
         "previousPosture": "city.tacticalPostureChanges[changeIndex].previousPosture",
@@ -183,6 +187,7 @@
       "useValues": "combatUnit",
       "values": {
         "opponent": "(event.type === 'UnitKilledInCombat' ? event.get('killedPlayer.name') : event.get('oldOwner.name')) ?? null",
+        "opponentId": "(event.type === 'UnitKilledInCombat' ? event.get('killedPlayer.id') : event.get('oldOwner.id')) ?? null",
         "opponentPhrase": "opponent ? (capture ? ' from ' : ' belonging to ') + opponent : ''"
       },
       "group": {
@@ -361,6 +366,7 @@
       "useValues": "combatUnit",
       "values": {
         "opponent": "(event.type === 'UnitKilledInCombat' ? event.get('killerPlayer.name') : event.get('newOwner.name')) ?? null",
+        "opponentId": "(event.type === 'UnitKilledInCombat' ? event.get('killerPlayer.id') : event.get('newOwner.id')) ?? null",
         "opponentPhrase": "opponent ? (capture ? ' by ' : ' to ') + opponent : ''"
       },
       "group": {
@@ -397,7 +403,9 @@
       "useValues": "combatUnit",
       "values": {
         "captor": "event.get('newOwner.name') ?? null",
-        "formerOwner": "event.get('oldOwner.name') ?? null"
+        "captorId": "event.get('newOwner.id') ?? null",
+        "formerOwner": "event.get('oldOwner.name') ?? null",
+        "formerOwnerId": "event.get('oldOwner.id') ?? null"
       },
       "tier": "routine",
       "adjust": ["5", "event.get('access.score') ?? 0"],

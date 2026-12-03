@@ -615,6 +615,21 @@ local function openTradeRelationship()
 	openScreen("trade")
 end
 
+-- Open the Civilopedia by the entry's display name.
+local function openPedia(entry)
+	if type(entry) ~= "string" or entry == "" or Events == nil or Events.SearchForPediaEntry == nil then
+		unavailableTarget()
+		return
+	end
+	hideForGameScreen()
+	pcall(Events.SearchForPediaEntry, entry)
+	-- A frozen human strategist turn queues the popup without showing it; the
+	-- human trigger refreshes popups only when its frozen-turn gate allows.
+	if LuaEvents ~= nil and LuaEvents.VoxDeorumHumanRequestFlush ~= nil then
+		pcall(LuaEvents.VoxDeorumHumanRequestFlush, false)
+	end
+end
+
 -- Dispatch one typed link target emitted by the renderer.
 followLink = function(target)
 	if type(target) ~= "table" then unavailableTarget(); return end
@@ -632,6 +647,8 @@ followLink = function(target)
 		openTradeRelationship()
 	elseif target.type == "screen" then
 		openScreen(target.screen)
+	elseif target.type == "pedia" then
+		openPedia(target.entry)
 	else
 		unavailableTarget()
 	end

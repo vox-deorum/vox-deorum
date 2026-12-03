@@ -155,8 +155,8 @@
     line-height: 1.48;
   }
   & .vd-story .vd-prose p { margin-block-end: .6em; }
-  & .vd-story :is(.vd-name, a, .vd-text-link) {
-    color: var(--vd-ink);
+  & .vd-story :is(span.vd-name, a:not(.vd-inline-link), .vd-text-link) { color: var(--vd-ink); }
+  & .vd-story :is(a, .vd-text-link) {
     text-decoration-style: dashed;
     text-decoration-color: var(--frieze-green);
   }

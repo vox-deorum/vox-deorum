@@ -55,6 +55,11 @@
     "tags": ["cities", "international"],
     "names": ["city", "ours", "player"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "ours", "label": "{{ours}}", "target": { "type": "city", "cityId": "{{oursId}}" } },
+      { "placeholder": "player", "label": "{{player}}", "target": { "type": "civilization", "civilizationId": "{{playerId}}" } }
+    ],
     "variants": [
       {
         "id": "forward-settle-named",

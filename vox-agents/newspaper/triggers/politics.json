@@ -10,6 +10,7 @@
     ],
     "values": {
       "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
       "ours": "event.player.self",
       "turns": "Number.isInteger(event.get('duration')) && event.duration > 0 ? event.duration : null"
     },
@@ -43,7 +44,8 @@
       "event.starting"
     ],
     "values": {
-      "civilization": "event.player.name"
+      "civilization": "event.player.name",
+      "civilizationId": "event.player.id"
     },
     "tier": "notable",
     "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
@@ -58,7 +60,8 @@
       "event.starting === false"
     ],
     "values": {
-      "civilization": "event.player.name"
+      "civilization": "event.player.name",
+      "civilizationId": "event.player.id"
     },
     "tier": "routine",
     "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
@@ -76,6 +79,7 @@
     ],
     "values": {
       "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
       "branch": "event.branch"
     },
     "tier": "routine",
@@ -158,6 +162,7 @@
     ],
     "values": {
       "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
       "formerIdeology": "event.oldBranch",
       "ideology": "event.newBranch",
       "ours": "event.player.self"

@@ -49,6 +49,9 @@
     "triggers": ["foreign-golden-age-begins"],
     "tags": ["politics", "international"],
     "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-golden-age-report",
@@ -109,6 +112,9 @@
     "triggers": ["foreign-golden-age-ends"],
     "tags": ["politics", "international"],
     "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-golden-age-end-report",
@@ -370,6 +376,9 @@
     "triggers": ["ideology-switched"],
     "tags": ["politics", "international"],
     "names": ["civilization", "formerIdeology", "ideology"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "ideology-switched-report",
@@ -688,8 +697,7 @@
         "headline": "{{civilization}} outpaces the world",
         "body": [
           "{{civilization}} has officially become the world's premier power. We must now accelerate our efforts to ensure this lead remains permanent."
-        ],
-        "links": []
+        ]
       }
     ]
   },
@@ -743,6 +751,9 @@
     "tags": ["politics", "international"],
     "names": ["civilization", "branch"],
     "extends": "civilization",
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-policy-branch-opened-report",
@@ -779,6 +790,9 @@
     "tags": ["politics", "international"],
     "names": ["civilization"],
     "extends": "civilization",
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "anarchy-begins-report",

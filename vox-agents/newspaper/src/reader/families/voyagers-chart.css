@@ -199,10 +199,9 @@
 
   & :is(.vd-headline, .vd-deck, .vd-byline, .vd-prose) a,
   & :is(.vd-text-link, .vd-number) {
-    color: var(--vd-ink);
-    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
+  & :is(.vd-text-link, .vd-number) { color: var(--vd-ink); text-decoration-thickness: 1px; }
 
   & .vd-text-link { font-style: normal; }
   & .vd-text-link:hover { text-decoration-thickness: 2px; }
@@ -238,9 +237,6 @@
   & .vd-evidence caption strong {
     color: var(--chart-dark);
     font: 400 calc(23px * var(--vd-text-scale)) / 1.2 var(--vd-font-display);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 5px;
   }
 
   & .vd-evidence-description { font-style: italic; line-height: 1.35; }

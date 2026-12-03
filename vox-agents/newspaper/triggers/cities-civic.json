@@ -7,7 +7,8 @@
       "largestPopulation": "Math.max(...self.cities.filter(c => c.get('population') !== undefined).map(c => c.population))",
       "largest": "(() => { const names = self.cities.filter(c => c.get('population') === largestPopulation).map(c => c.name); return names.length <= 2 ? names.join(' and ') : names.slice(0, -1).join(', ') + ', and ' + names[names.length - 1]; })()",
       "tied": "self.cities.filter(c => c.get('population') === largestPopulation).length > 1",
-      "capital": "self.capital.name"
+      "capital": "self.capital.name",
+      "capitalId": "self.capital.id"
     },
     "tier": "routine"
   },
@@ -75,7 +76,8 @@
       "event.is.theirCity"
     ],
     "values": {
-      "owner": "event.city.owner.name"
+      "owner": "event.city.owner.name",
+      "ownerCivId": "event.city.owner.id"
     },
     "tier": "filler",
     "adjust": "event.city.stake.place",

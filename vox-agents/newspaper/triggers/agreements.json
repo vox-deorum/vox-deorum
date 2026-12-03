@@ -2,6 +2,7 @@
   "valueGroups": {
     "deal": {
       "partner": "event.fromPlayer.self ? event.toPlayer.name : event.fromPlayer.name",
+      "partnerId": "event.fromPlayer.self ? event.toPlayer.id : event.fromPlayer.id",
       "weGive": "event.deal.weGive",
       "weGet": "event.deal.weGet",
       "dealTerms": "(weGive === null ? '' : 'We provide ' + weGive + '.') + (weGet === null ? '' : (weGive === null ? '' : ' ') + partner + ' provides ' + weGet + '.')",
@@ -134,7 +135,8 @@
       "useValues": "deal",
       "values": {
         "renewed": "(direction === 'get' || event.get('dealRelationBefore.openBordersTo') === true) && (direction === 'give' || event.get('dealRelationBefore.openBordersFrom') === true)",
-        "capital": "(event.fromPlayer.self ? event.toPlayer.get('capital.name') : event.fromPlayer.get('capital.name')) ?? null"
+        "capital": "(event.fromPlayer.self ? event.toPlayer.get('capital.name') : event.fromPlayer.get('capital.name')) ?? null",
+        "capitalId": "(event.fromPlayer.self ? event.toPlayer.get('capital.id') : event.fromPlayer.get('capital.id')) ?? null"
       },
       "tier": "event.deal.importance",
       "adjust": "event.stake.partner",

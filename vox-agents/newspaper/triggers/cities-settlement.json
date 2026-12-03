@@ -28,7 +28,8 @@
       "event.is.preferredFounding"
     ],
     "values": {
-      "owner": "event.player.name"
+      "owner": "event.player.name",
+      "ownerCivId": "event.player.id"
     },
     "tier": "routine",
     "adjust": "event.stake.place",
@@ -63,6 +64,7 @@
     ],
     "values": {
       "ours": "event.city.nearestOwn.name",
+      "oursId": "event.city.nearestOwn.id",
       "distance": "event.distance.own"
     },
     "tier": "notable",

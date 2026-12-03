@@ -121,7 +121,7 @@ Identity placeholders follow one reference from a subject. For example, an event
 
 For a single group, print `{{key}}`, `{{count}}`, or a [group value](triggers/overview.md#grouping) such as `{{roster}}`. Other values print when every member has the same value. For example, `{{opponent}}` can name a common opponent in a combat roundup. Use `{{example.unit}}` for the first available unit name in a mixed group; a variant condition can read it as `example.unit`. Expressions can also read `group.matches`. If several rules supply the same value, qualify it: `{{triggerValues.conversions.count}}` names the group from the `conversions` rule. Its members are available in `triggerValues.conversions.matches`. Ambiguous bare values leave the variant out.
 
-List name placeholders without braces in `names`, such as `terms.leader`. The reader underlines them using `vd-name` and keeps declared links clickable.
+List name placeholders without braces in `names`, such as `terms.leader`. This lets designs style them as names. A name without a single link destination prints as plain text. The underline marks a link.
 
 The editor matches unit patterns against the placeholder name, ignoring case.
 
@@ -139,7 +139,9 @@ Set `extends` to `city` to inherit the root link from `{{city}}` to `{{cityId}}`
 
 A template inherits its root's links, and ordinary, companion, and merge variants inherit the template's links. A supplied list replaces the inherited list; `[]` disables it. An omitted overlay field keeps the stock setting. Use `links: null` to clear a stock list and inherit again, or `extends: null` to clear the root reference.
 
-Each link needs a prose placeholder, printable display label, and typed destination. The effective links must resolve for the variant to print. The Writing Desk validates against the same lists.
+Each link names a prose placeholder, a display label, and a typed destination. Use a `pedia` target for a single technology, building, wonder, unit, religion, belief, or other concept with its own Civilopedia article. Set `entry` to its printed display name, such as `Mining`, or to a placeholder that supplies it, such as `{{tech}}`. These links open the Civilopedia in Civilization V, which matches the article title exactly and otherwise opens its Game Concepts page. Era names, policies and ideology tenets have no reliable article under their printed name, and an ideology name such as Order can match another article first, so leave those unlinked. Unique buildings and units are indexed with a civilization prefix, so their links currently open Game Concepts.
+
+A variant can print only if the placeholders it uses resolve, including the label of any link whose placeholder appears in the headline, subheadline, byline, or body. A link's destination is optional: when a destination value such as a city ID is missing for a story, the label prints as plain text and the variant still prints.
 
 ### Civic vocabulary
 

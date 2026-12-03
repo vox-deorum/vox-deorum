@@ -233,27 +233,29 @@ function substituteTarget(
   ));
 }
 
-/** Resolve a validated link for the publication. */
+/** Resolve a link's destination, or nothing when a destination field has no value for this story. */
 export function resolveLinkTarget(
   target: AuthoredVariant['links'][number]['target'],
   values: TemplateValues
-): AuthoredVariant['links'][number]['target'] {
-  return linkTargetSchema.parse(substituteTarget(target, values));
+): AuthoredVariant['links'][number]['target'] | undefined {
+  const parsed = linkTargetSchema.safeParse(substituteTarget(target, values));
+  return parsed.success && !JSON.stringify(parsed.data).match(placeholderPattern) ? parsed.data : undefined;
 }
 
-/** Check that every prose and link placeholder has a visible scalar value. */
+/** Check that the variant's prose and the labels of the links it prints have visible values. */
 export function printable(variant: AuthoredVariant, values: TemplateValues): boolean {
+  const prose = variantText(variant);
+  const proseKeys = new Set(prose.flatMap(textPlaceholders));
+  const links = variant.links.filter((link) => proseKeys.has(link.placeholder));
   const augmented = {
     ...values,
-    ...Object.fromEntries(variant.links.map((link) => [link.placeholder, substitute(link.label, values)])),
+    ...Object.fromEntries(links.map((link) => [link.placeholder, substitute(link.label, values)])),
   };
-  if (variantText(variant).some((source) => substitute(source, augmented).match(placeholderPattern)))
+  if (prose.some((source) => substitute(source, augmented).match(placeholderPattern)))
     return false;
-  return variant.links.every((link) => {
+  return links.every((link) => {
     const label = substitute(link.label, values);
-    if (!label || label.match(placeholderPattern)) return false;
-    const target = linkTargetSchema.safeParse(substituteTarget(link.target, values));
-    return target.success && !JSON.stringify(target.data).match(placeholderPattern);
+    return !!label && !label.match(placeholderPattern);
   });
 }
 

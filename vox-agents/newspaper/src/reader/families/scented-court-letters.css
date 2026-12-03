@@ -124,10 +124,9 @@
   & .vd-prose p:not(:last-child) { margin-bottom: .65em; }
   & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-prose { max-width: 36em; }
   & :is(.vd-prose, .vd-headline, .vd-deck, .vd-byline) a, & .vd-text-link {
-    color: var(--vd-ink);
     text-decoration-color: #1c191699;
   }
-  & .vd-text-link { font-style: normal; }
+  & .vd-text-link { color: var(--vd-ink); font-style: normal; }
   & .vd-number { color: var(--vd-ink); }
   & .vd-story-footer { margin-top: auto; padding-top: 6px; }
   & .vd-story-links { margin-inline-end: auto; }

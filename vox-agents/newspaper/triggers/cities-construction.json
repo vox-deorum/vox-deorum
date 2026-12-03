@@ -92,7 +92,8 @@
     ],
     "values": {
       "building": "event.building",
-      "owner": "event.city.owner.name"
+      "owner": "event.city.owner.name",
+      "ownerCivId": "event.city.owner.id"
     },
     "tier": "filler",
     "adjust": ["event.city.owner.stake.relation", "event.get('access.score') ?? 0"],
@@ -110,7 +111,8 @@
     ],
     "values": {
       "building": "event.building",
-      "owner": "event.city.owner.name"
+      "owner": "event.city.owner.name",
+      "ownerCivId": "event.city.owner.id"
     },
     "tier": "filler",
     "adjust": "event.stake.place",
@@ -128,6 +130,7 @@
     "values": {
       "building": "event.building",
       "owner": "event.city.owner.name",
+      "ownerCivId": "event.city.owner.id",
       "currency": "event.isGoldPurchase ? 'gold' : 'faith'"
     },
     "tier": "filler",
@@ -144,7 +147,8 @@
     ],
     "values": {
       "building": "event.building",
-      "owner": "event.city.owner.name"
+      "owner": "event.city.owner.name",
+      "ownerCivId": "event.city.owner.id"
     },
     "tier": "notable",
     "adjust": "event.city.stake.place",
@@ -161,7 +165,8 @@
     ],
     "values": {
       "building": "event.building",
-      "owner": "event.city.owner.name"
+      "owner": "event.city.owner.name",
+      "ownerCivId": "event.city.owner.id"
     },
     "tier": "routine",
     "adjust": "event.stake.place",

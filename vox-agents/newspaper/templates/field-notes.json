@@ -4,6 +4,10 @@
     "triggers": ["nuclear-detonation"],
     "tags": ["military", "international"],
     "names": ["attacker", "city"],
+    "links": [
+      { "placeholder": "attacker", "label": "{{attacker}}", "target": { "type": "civilization", "civilizationId": "{{attackerId}}" } },
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } }
+    ],
     "variants": [
       {
         "id": "nuclear-detonation-city",
@@ -30,6 +34,9 @@
     "triggers": ["city-razed"],
     "tags": ["military", "international"],
     "names": ["actor", "city"],
+    "links": [
+      { "placeholder": "actor", "label": "{{actor}}", "target": { "type": "civilization", "civilizationId": "{{actorId}}" } }
+    ],
     "variants": [
       {
         "id": "city-razed-report",
@@ -56,6 +63,10 @@
     "triggers": ["city-project-completed"],
     "tags": ["science", "domestic"],
     "names": ["city", "project"],
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "project", "label": "{{project}}", "target": { "type": "pedia", "entry": "{{project}}" } }
+    ],
     "variants": [
       {
         "id": "city-project-completed-city",
@@ -82,6 +93,9 @@
     "triggers": ["natural-wonder-discovered"],
     "tags": ["science", "domestic"],
     "names": ["feature"],
+    "links": [
+      { "placeholder": "feature", "label": "{{feature}}", "target": { "type": "pedia", "entry": "{{feature}}" } }
+    ],
     "variants": [
       {
         "id": "natural-wonder-discovered-report",
@@ -107,6 +121,10 @@
     "triggers": ["city-state-unit-gift"],
     "tags": ["military", "international"],
     "names": ["cityState", "unit"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } },
+      { "placeholder": "unit", "label": "{{unit}}", "target": { "type": "pedia", "entry": "{{unit}}" } }
+    ],
     "variants": [
       {
         "id": "city-state-unit-gift-report",
@@ -127,6 +145,10 @@
     "triggers": ["city-state-tribute"],
     "tags": ["economy", "international"],
     "names": ["cityState", "collector", "targetName"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } },
+      { "placeholder": "collector", "label": "{{collector}}", "target": { "type": "civilization", "civilizationId": "{{collectorId}}" } }
+    ],
     "variants": [
       {
         "id": "city-state-tribute-gold",
@@ -165,6 +187,9 @@
     "triggers": ["distant-wonder-rumor"],
     "tags": ["culture", "international"],
     "names": ["wonder"],
+    "links": [
+      { "placeholder": "wonder", "label": "{{wonder}}", "target": { "type": "pedia", "entry": "{{wonder}}" } }
+    ],
     "variants": [
       {
         "id": "distant-wonder-rumor-report",
@@ -203,6 +228,9 @@
     "triggers": ["distant-religion-rumor"],
     "tags": ["religion", "international"],
     "names": ["religion"],
+    "links": [
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "distant-religion-rumor-report",

@@ -207,21 +207,6 @@
   margin-bottom: 0;
 }
 
-.vd-newspaper[data-design="feed"] .vd-headline a,
-.vd-newspaper[data-design="feed"] .vd-deck a,
-.vd-newspaper[data-design="feed"] .vd-byline a,
-.vd-newspaper[data-design="feed"] .vd-prose a {
-  color: var(--vd-feed-tint-text);
-}
-
-.vd-newspaper[data-design="feed"] .vd-inline-link:not(.vd-name) {
-  text-decoration: none;
-}
-
-.vd-newspaper[data-design="feed"][data-mode="reader"] .vd-prose a:hover {
-  text-decoration: underline;
-}
-
 .vd-newspaper[data-design="feed"] .vd-number {
   font-variant-numeric: tabular-nums;
 }

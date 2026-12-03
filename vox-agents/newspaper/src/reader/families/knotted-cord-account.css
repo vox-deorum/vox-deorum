@@ -110,10 +110,11 @@
   & .vd-story-footer { margin: 7px 0 0; gap: 5px 12px; }
   & .vd-prose + .vd-story-footer:not(:has(.vd-text-link)) { margin-top: 7px; }
   & .vd-story-links:empty { display: none; }
-  & :is(.vd-story-links a, .vd-prose a, .vd-prose .vd-name) {
-    text-decoration: underline dotted;
+  & :is(.vd-story-links a, .vd-prose a) {
+    text-decoration-style: dotted;
     text-underline-offset: .16em;
   }
+  & .vd-story-links a { text-decoration: underline dotted; }
   & .vd-number { color: var(--cord-ochre); font-weight: 700; }
   & .vd-votes { margin-inline-start: auto; gap: 5px; }
   & .vd-vote {

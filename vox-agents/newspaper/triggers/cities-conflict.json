@@ -7,6 +7,7 @@
     ],
     "values": {
       "civilization": "city.owner.name",
+      "civilizationId": "city.owner.id",
       "population": "city.get('population') ?? null",
       "turns": "city.razingTurns",
       "distance": "city.get('distance.own') ?? null"

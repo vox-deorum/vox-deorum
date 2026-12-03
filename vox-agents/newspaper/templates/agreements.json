@@ -4,6 +4,9 @@
     "triggers": ["embassy-agreement"],
     "tags": ["politics", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "embassy-agreement-exchange-report",
@@ -51,6 +54,9 @@
     "triggers": ["research-agreement"],
     "tags": ["science", "politics", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "research-agreement-report",
@@ -85,6 +91,9 @@
     "triggers": ["technology-deal"],
     "tags": ["science", "economy", "trade", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "technology-deal-buy-report",
@@ -133,6 +142,9 @@
     "triggers": ["map-deal"],
     "tags": ["economy", "trade", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "map-deal-buy-report",
@@ -184,6 +196,9 @@
     "triggers": ["accord-deal"],
     "tags": ["politics", "economy", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "triggerSummary": "We signed a deal with several distinct commitments. The package can contain terms from one or both sides.",
     "variants": [
       {
@@ -241,6 +256,9 @@
     "triggers": ["vote-deal"],
     "tags": ["politics", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "other-diplomatic-deal-report",
@@ -276,6 +294,9 @@
     "triggerMatch": "any",
     "tags": ["politics", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "defensive-pact-renewal-report",
@@ -367,6 +388,9 @@
     "when": "direction === 'give'",
     "tags": ["politics", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "open-borders-give-renewal-report",
@@ -429,6 +453,10 @@
     "when": "direction === 'get'",
     "tags": ["politics", "international"],
     "names": ["capital", "partner"],
+    "links": [
+      { "placeholder": "capital", "label": "{{capital}}", "target": { "type": "city", "cityId": "{{capitalId}}" } },
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "open-borders-get-renewal-report",
@@ -485,6 +513,9 @@
     "triggers": ["vassalage-deal"],
     "tags": ["politics", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "vassalage-deal-report",
@@ -517,6 +548,9 @@
     "triggers": ["vassal-release-deal"],
     "tags": ["politics", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "vassal-release-deal-report",
@@ -553,6 +587,9 @@
     "triggers": ["city-deal"],
     "tags": ["politics", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "city-deal-report",
@@ -608,6 +645,9 @@
     "triggers": ["friendship-deal"],
     "tags": ["politics", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "variants": [
       {
         "id": "friendship-renewal-report",
@@ -661,6 +701,9 @@
     "triggers": ["open-borders-deal"],
     "tags": ["politics", "international"],
     "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
     "when": "direction === 'exchange'",
     "variants": [
       {

@@ -237,7 +237,7 @@
   & .vd-story--lead :is(.vd-prose, .vd-deck, .vd-byline) { max-width: 70ch; }
   & .vd-prose p { margin-block-end: .62em; }
   & .vd-number { color: inherit; font-weight: 700; }
-  & .vd-story :is(a, .vd-name) { color: var(--cable-print); text-decoration-color: currentColor; }
+  & .vd-story :is(a:not(.vd-inline-link), span.vd-name) { color: var(--cable-print); text-decoration-color: currentColor; }
   & .vd-story a:hover { text-decoration-thickness: 2px; }
   & .vd-story a:focus-visible { outline-color: var(--cable-print); }
   & .vd-story-art { margin-block: 10px; }

@@ -6,6 +6,7 @@
     "when": "event.get('access.source') !== 'unmet'",
     "values": {
       "attacker": "event.get('player.name') ?? null",
+      "attackerId": "event.get('player.id') ?? null",
       "place": "event.get('cityName') ?? event.get('city.name') ?? null"
     },
     "tier": "crisis",
@@ -20,7 +21,8 @@
     "when": "true",
     "values": {
       "place": "event.get('cityName') ?? event.get('city.name') ?? null",
-      "actor": "event.get('player.name') ?? null"
+      "actor": "event.get('player.name') ?? null",
+      "actorId": "event.get('player.id') ?? null"
     },
     "tier": "major",
     "adjust": "event.get('access.score') ?? 0",
@@ -72,6 +74,7 @@
     "when": ["event.get('majorPlayer.self') === true"],
     "values": {
       "cityState": "event.get('minorPlayer.name') ?? null",
+      "cityStateId": "event.get('minorPlayer.id') ?? null",
       "unit": "event.get('unit') ?? null"
     },
     "tier": "routine",
@@ -86,7 +89,9 @@
     "values": {
       "ours": "event.get('bullyingPlayer.self') === true",
       "collector": "event.get('bullyingPlayer.name') ?? null",
+      "collectorId": "event.get('bullyingPlayer.id') ?? null",
       "cityState": "event.get('minorPlayer.name') ?? null",
+      "cityStateId": "event.get('minorPlayer.id') ?? null",
       "gold": "event.get('yieldType') === 'Gold' && event.get('amount') > 0 ? event.amount : null",
       "targetName": "cityState ?? 'a city-state'"
     },

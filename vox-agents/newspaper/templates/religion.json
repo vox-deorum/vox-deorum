@@ -4,6 +4,10 @@
     "triggers": ["faith-drifts"],
     "tags": ["politics", "domestic"],
     "names": ["founded", "majorityFaith"],
+    "links": [
+      { "placeholder": "founded", "label": "{{founded}}", "target": { "type": "pedia", "entry": "{{founded}}" } },
+      { "placeholder": "majorityFaith", "label": "{{majorityFaith}}", "target": { "type": "pedia", "entry": "{{majorityFaith}}" } }
+    ],
     "variants": [
       {
         "id": "faith-drifts-report",
@@ -51,6 +55,11 @@
     "tags": ["politics", "international"],
     "names": ["city", "cityState", "religion"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "faith-reaches-city-state-report",
@@ -97,14 +106,18 @@
     "tags": ["religion", "international"],
     "names": ["city", "civilization", "religion"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "faith-reaches-distant-city-report",
         "headline": "{{religion}} reaches the city of {{city}}",
         "body": [
           "The faith of {{religion}} has established a majority in {{city}}, located {{distance}} from the heart of {{terms.civilization}}. This far-reaching conversion shows the growing influence of {{terms.civilizationAdjective}} beliefs. The local population of {{civilization}} has embraced the new faith."
-        ],
-        "links": []
+        ]
       },
       {
         "id": "faith-reaches-distant-city-analysis",
@@ -124,8 +137,7 @@
         "headline": "A SACRED STONE AT {{city}}",
         "body": [
           "It is told that in {{city}}, the people now bow to {{religion}}. A merchant says they carved a shrine of polished stone to match our own. Even across {{distance}}, the grace of our faith finds a home."
-        ],
-        "links": []
+        ]
       }
     ]
   },
@@ -134,6 +146,10 @@
     "triggers": ["foreign-faith-deepens"],
     "tags": ["religion", "international"],
     "names": ["civilization", "religion"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-faith-deepens-report",
@@ -172,6 +188,10 @@
     "tags": ["politics", "international", "religion"],
     "names": ["civilization", "religion"],
     "extends": "civilization",
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{playerId}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-major-adopts-our-faith-report",
@@ -208,6 +228,11 @@
     "triggers": ["foreign-religion-founded"],
     "tags": ["politics", "international"],
     "names": ["civilization", "holyCity", "religion"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "holyCity", "label": "{{holyCity}}", "target": { "type": "city", "cityId": "{{holyCityId}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "foreign-religion-founded-report",
@@ -246,6 +271,10 @@
     "triggers": ["national-majority-faith-changed"],
     "tags": ["politics", "domestic", "religion"],
     "names": ["former", "religion"],
+    "links": [
+      { "placeholder": "former", "label": "{{former}}", "target": { "type": "pedia", "entry": "{{former}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "national-majority-faith-changed-report",
@@ -294,6 +323,11 @@
     "tags": ["politics", "international", "religion"],
     "names": ["civilization", "former", "religion"],
     "extends": "civilization",
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{playerId}}" } },
+      { "placeholder": "former", "label": "{{former}}", "target": { "type": "pedia", "entry": "{{former}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "neighbor-majority-faith-changed-report",
@@ -320,8 +354,7 @@
         "headline": "Trading towns: ask after the feast days",
         "body": [
           "Trading towns, take note: {{religion}} now leads in most cities of {{civilization}}, where {{former}} held the count. The feast has moved, and the fair has moved with it. Load your cart for the new day, or sell to empty benches."
-        ],
-        "links": []
+        ]
       }
     ]
   },
@@ -330,6 +363,9 @@
     "triggers": ["neighbors-convert"],
     "tags": ["religion"],
     "names": ["key"],
+    "links": [
+      { "placeholder": "key", "label": "{{key}}", "target": { "type": "pedia", "entry": "{{key}}" } }
+    ],
     "variants": [
       {
         "id": "neighbors-convert-report",
@@ -376,6 +412,9 @@
     "triggers": ["our-faith-deepens"],
     "tags": ["religion", "domestic"],
     "names": ["religion"],
+    "links": [
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "our-faith-deepens-report",
@@ -423,6 +462,9 @@
     "triggers": ["own-cities-divided-by-faith"],
     "tags": ["politics", "domestic", "religion"],
     "names": ["founded", "others"],
+    "links": [
+      { "placeholder": "founded", "label": "{{founded}}", "target": { "type": "pedia", "entry": "{{founded}}" } }
+    ],
     "variants": [
       {
         "id": "own-cities-divided-by-faith-report",
@@ -472,6 +514,10 @@
     "tags": ["cities", "domestic"],
     "names": ["city", "religion"],
     "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "own-city-converts-report",
@@ -521,6 +567,10 @@
     "triggers": ["pantheon-founded"],
     "tags": ["religion", "international"],
     "names": ["belief", "city", "civilization"],
+    "links": [
+      { "placeholder": "belief", "label": "{{belief}}", "target": { "type": "pedia", "entry": "{{belief}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
     "variants": [
       {
         "id": "pantheon-founded-report",
@@ -576,6 +626,9 @@
     "triggers": ["religion-founded"],
     "tags": ["politics", "domestic"],
     "names": ["religion"],
+    "links": [
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
     "variants": [
       {
         "id": "religion-founded-report",
@@ -623,6 +676,11 @@
     "tags": ["religion", "international"],
     "names": ["civilization", "religion", "former"],
     "extends": "civilization",
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } },
+      { "placeholder": "former", "label": "{{former}}", "target": { "type": "pedia", "entry": "{{former}}" } }
+    ],
     "variants": [
       {
         "id": "state-religion-adopted-report",

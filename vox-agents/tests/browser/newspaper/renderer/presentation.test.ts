@@ -92,13 +92,15 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('stored newspaper
     }
   }, 60_000);
 
-  it('should underline named body text and named links in the exported paper', async context => {
+  it('should underline inline links and keep the surrounding text color in the exported paper', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const issue = createNewspaperIssue();
     issue.items[0].body = [[
       { type: 'text', text: 'Napoleon', isName: true },
       { type: 'text', text: ' visits ' },
       { type: 'link', text: 'Paris', isName: true, target: { type: 'city', cityId: '1' } },
+      { type: 'text', text: ' to discuss ' },
+      { type: 'link', text: 'Mining', target: { type: 'pedia', entry: 'Mining' } },
       { type: 'text', text: ' on turn 12.' },
     ]];
     const page = await browser.newPage();
@@ -109,12 +111,21 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('stored newspaper
         textScale: 1, rasterScale: 1, maxTextureWidth: 4096, maxTextureHeight: 2048, scrollbarGutter: 16,
       }), issue);
       const body = page.locator('.vd-prose').first();
-      expect(await body.locator('.vd-name').evaluateAll(names => names.map(name => ({
-        label: name.textContent, tag: name.tagName, decoration: getComputedStyle(name).textDecorationLine,
-      })))).toEqual([
-        { label: 'Napoleon', tag: 'SPAN', decoration: 'underline' },
-        { label: 'Paris', tag: 'A', decoration: 'underline' },
+      const paragraph = body.locator('p').first();
+      const color = await paragraph.evaluate(element => getComputedStyle(element).color);
+      expect(await paragraph.locator('span.vd-name').evaluate(element => getComputedStyle(element).textDecorationLine))
+        .toBe('none');
+      expect(await paragraph.locator('a').evaluateAll(links => links.map(link => {
+        const style = getComputedStyle(link);
+        return { named: link.classList.contains('vd-name'), color: style.color,
+          decoration: style.textDecorationLine, thickness: style.textDecorationThickness };
+      }))).toEqual([
+        { named: true, color, decoration: 'underline', thickness: '1px' },
+        { named: false, color, decoration: 'underline', thickness: '1px' },
       ]);
+      const namedLink = paragraph.locator('a.vd-name');
+      await namedLink.focus();
+      expect(await namedLink.evaluate(element => getComputedStyle(element).textDecorationThickness)).toBe('2px');
       expect(await body.locator('.vd-number').textContent()).toBe('12');
     } finally {
       await page.close();

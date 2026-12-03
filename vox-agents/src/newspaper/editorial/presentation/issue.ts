@@ -50,11 +50,13 @@ export function renderAuthoredText(
     const link = variant.links.find((entry) => entry.placeholder === key);
     const name = names?.includes(key) && values[key] !== anonymousName ? { isName: true as const } : {};
     const printed = substitute(link?.label ?? match[0], values, precedingText, style);
-    if (link)
+    // A name whose destination is unavailable for this story prints as plain text.
+    const target = link && resolveLinkTarget(link.target, values);
+    if (target)
       nodes.push({
         type: 'link',
         text: printed,
-        target: resolveLinkTarget(link.target, values),
+        target,
         ...name,
       });
     else

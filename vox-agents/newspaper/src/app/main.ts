@@ -164,6 +164,7 @@ function gameDestination(target: Exclude<LinkTarget, { type: 'article' }>): stri
   if (target.type === 'city') return `City ${target.cityId}`;
   if (target.type === 'civilization') return `Civilization ${target.civilizationId}`;
   if (target.type === 'trade-relationship') return `Trade with civilization ${target.partnerCivilizationId}`;
+  if (target.type === 'pedia') return `Civilopedia: ${target.entry}`;
   return newspaperScreenLabels[target.screen];
 }
 
