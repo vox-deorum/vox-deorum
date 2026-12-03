@@ -1,8 +1,8 @@
 /** Evaluate pages, designs and layouts against the same visible facts used by the editor. */
 import type { EditorialConfig, EditorialDesign, EditorialLayout } from '../config/schema.js';
 import type { CompiledEditorialExpressions, EditorialTerms } from '../config/expressions.js';
-import { evaluateChoices, type ChoiceEvaluation } from '../shared/eligibility.js';
-import type { ExpressionBatch, ExpressionCheckBudget } from '../shared/expressions.js';
+import { evaluateChoices, type ChoiceEvaluation, type ChoiceExpressionErrors } from '../shared/eligibility.js';
+import type { ExpressionBatch } from '../shared/expressions.js';
 import { resolveMasthead } from './masthead.js';
 
 type PresentationOption = EditorialConfig['pages'][number] | EditorialDesign | EditorialDesign['layouts'][number];
@@ -42,7 +42,7 @@ export async function evaluatePresentation(
   config: EditorialConfig,
   compiled: CompiledEditorialExpressions,
   batch: Pick<ExpressionBatch, 'constants' | 'facts'>,
-  budget?: ExpressionCheckBudget,
+  choiceErrors?: ChoiceExpressionErrors,
 ): Promise<PresentationWeights> {
   const entries: { option: PresentationOption; request: ChoiceEvaluation }[] = [];
   for (const page of config.pages)
@@ -53,6 +53,6 @@ export async function evaluatePresentation(
     for (const layout of design.layouts)
       entries.push({ option: layout, request: { choice: choice.layouts.get(layout.id)! } });
   }
-  const weights = await evaluateChoices(compiled.runner, batch, entries.map(({ request }) => request), budget);
+  const weights = await evaluateChoices(compiled.runner, batch, entries.map(({ request }) => request), choiceErrors);
   return new Map(entries.map(({ option }, index) => [option, weights[index].weight]));
 }

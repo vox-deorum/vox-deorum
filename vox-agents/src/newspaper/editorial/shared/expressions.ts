@@ -1,18 +1,16 @@
-/** Compile editorial expressions once and evaluate each check in a fresh QuickJS sandbox. */
-import { readFile } from 'node:fs/promises';
+/** Compile each catalogue once and run its expressions in a shared V8 context. */
+import { types } from 'node:util';
+import { constants, createContext, Script, type Context } from 'node:vm';
 import { parse } from 'acorn';
-import { Intrinsics, QuickJS, type JSValueHandle, type QuickJSOptions } from 'quickjs-wasi';
 import { errorMessage } from '../../../utils/errors.js';
 import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
-import type { ChoiceExpressionError } from '../../contracts/publication.js';
 import { factGuestSource } from '../facts/guest.js';
 import { factModelWrap, type NewspaperFactModel } from '../facts/index.js';
-import { packNewspaperFacts, stringifySandboxInput, unpackFactSource, type PackedNewspaperFacts } from '../facts/transport.js';
 
 type FactValue = null | boolean | number | string | readonly FactValue[] | ExpressionBindings;
-/** Only JSON data crosses from the fact builders into the sandbox. */
+/** Plain data or trusted subject references supplied to an expression. */
 export interface ExpressionBindings {
-  readonly [name: string]: FactValue;
+  readonly [name: string]: FactValue | undefined;
 }
 
 export const editorialShortcutSubjects = ['city', 'player', 'event', 'pair', 'incident'] as const;
@@ -57,82 +55,53 @@ export interface ExpressionBatch {
 
 type ExpressionValue = undefined | null | boolean | number | string;
 export type ExpressionResult =
-  ({ value: ExpressionValue } | { error: EditorialExpression & { message: string; interrupted?: true; skipped?: true; budgetExhausted?: true; unreached?: true; hidden?: string } }) &
+  ({ value: ExpressionValue } | { error: EditorialExpression & { message: string; unreached?: true; hidden?: string } }) &
   { sources?: NewspaperSourceReference[] };
-
-/** Share interruption accounting when a check needs several dependent batches. */
-export interface ExpressionCheckBudget {
-  interruptedSlots: Set<number>;
-  choiceErrors?: Map<number, ChoiceExpressionError>;
-  /** At least one choice expression could not be attempted within the check's shared limit. */
-  choiceEvaluationIncomplete?: true;
-}
 
 export interface ExpressionRunner {
   /** Evaluate results in group, subject and expression order. */
-  evaluate(batch: ExpressionBatch, budget?: ExpressionCheckBudget): Promise<ExpressionResult[][][]>;
+  evaluate(batch: ExpressionBatch): Promise<ExpressionResult[][][]>;
+}
+
+type RawResult = { value?: ExpressionValue; error?: string; unreached?: true; hidden?: string; sources?: NewspaperSourceReference[] };
+type GuestCatalogue = object;
+type GuestRuntime = object;
+
+interface GuestBatch {
+  catalogue: GuestCatalogue;
+  groups: ExpressionBatch['groups'] | string;
+  globalsJson?: string;
+  constantsJson?: string;
+  model?: NewspaperFactModel;
+  wrap?: ReturnType<typeof factModelWrap>;
+  runtime?: GuestRuntime;
+}
+
+interface GuestOutput {
+  runtime?: GuestRuntime;
+  results: RawResult[][][];
+}
+
+interface GuestControl {
+  /** Set the next batch without adding it to the global object. */
+  setBatch(batch: GuestBatch): void;
+  /** Release input and return the last active slot after a failed batch. */
+  clearBatch(): number | undefined;
+}
+
+interface CheckRuntimes {
+  model: NewspaperFactModel;
+  runtimes: Map<ExpressionBatch['constants'], GuestRuntime>;
 }
 
 const filename = 'newspaper-expressions.js';
-const memoryLimit = 128 * 1024 * 1024;
-const stackLimit = 256 * 1024;
-const interruptLimit = 2_000;
-const interruptionRecoveryLimit = 8;
-const collectionInterval = 4_000;
-type ResumedBinding = { name: string; value?: ExpressionValue };
-
-type RawResult = { value?: ExpressionValue; error?: string; interrupted?: true; skipped?: true; budgetExhausted?: true; unreached?: true; hidden?: string; sources?: NewspaperSourceReference[] };
-type SandboxWasm = NonNullable<QuickJSOptions['wasm']>;
-// Node provides WebAssembly, but this package's TypeScript config excludes browser types.
-declare const WebAssembly: { compile(bytes: Uint8Array): Promise<SandboxWasm> };
-let wasmModule: Promise<SandboxWasm> | undefined;
-const packedChecks = new WeakMap<ExpressionCheckBudget, { model: NewspaperFactModel; packed: PackedNewspaperFacts }>();
-
-/** Load and compile the engine once per process; guest code has no filesystem bindings. */
-function loadEngine(): Promise<SandboxWasm> {
-  return (wasmModule ??= readFile(new URL(import.meta.resolve('quickjs-wasi/quickjs.wasm'))).then(
-    (bytes) => WebAssembly.compile(bytes)
-  ));
-}
-
-/** Send no clock, randomness, or output through the WASI shim. */
-function unavailable(): number {
-  return 52; // WASI ENOSYS
-}
-
-/** Reuse serialized facts across batches that share a model and check budget. */
-function packedFacts(model: NewspaperFactModel, budget: ExpressionCheckBudget): PackedNewspaperFacts {
-  const cached = packedChecks.get(budget);
-  if (cached?.model === model) return cached.packed;
-  const packed = packNewspaperFacts(model);
-  packedChecks.set(budget, { model, packed });
-  return packed;
-}
-
-/** Compile or run without host APIs, dynamic code, asynchronous jobs or nondeterministic intrinsics. */
-async function createSandbox(
-  mode: 'compile' | 'run',
-  interruptHandler?: () => boolean
-): Promise<QuickJS> {
-  return QuickJS.create({
-    wasm: await loadEngine(),
-    memoryLimit,
-    maxStackSize: stackLimit,
-    intrinsics:
-      Intrinsics.JSON |
-      Intrinsics.REGEXP |
-      Intrinsics.MAP_SET |
-      Intrinsics.PROXY |
-      (mode === 'compile' ? Intrinsics.EVAL : 0),
-    interruptHandler,
-    wasi: () => ({ clock_time_get: unavailable, random_get: unavailable, fd_write: unavailable }),
-  });
-}
+const batchTimeoutMs = 2_000;
+let sharedContext: { context: Context; control: GuestControl; trampoline: Script } | undefined;
 
 /** Attach the catalogue location and original source to a compiler or batch failure. */
 function expressionError(expression: EditorialExpression, error: unknown): Error {
   return new Error(
-    `Rule ${expression.rule}, ${expression.field} (${expression.source}): ${errorMessage(error)}`
+    `Rule ${expression.rule}, ${expression.field} (${expression.source}): ${types.isNativeError(error) ? error.message : errorMessage(error)}`
   );
 }
 
@@ -158,42 +127,41 @@ function validateExpression(expression: EditorialExpression): void {
   }
 }
 
-// Kept as guest source so host compilation cannot rewrite the sandbox program.
-const startBatch = `
-// Evaluate the supplied expressions for each subject, group by group and in catalogue order.
-(function run(expressions, factDefinitions, batch) {
+const setupSource = `
+const { registerCatalogue, runEditorialBatch } = (() => {
   'use strict';
-  delete globalThis.editorialBatch;
-  delete globalThis.queueMicrotask;
-  delete Math.random;
-  const input = JSON.parse(batch.input);
-  delete batch.input;
-  const factIndex = batch.factIndex === undefined ? undefined : JSON.parse(batch.factIndex);
-  delete batch.factIndex;
-  const disabled = new Set(JSON.parse(batch.disabled));
-  const { begin, results } = batch;
-  const resumedBindings = JSON.parse(batch.resumedBindings);
-  let skip = batch.skip;
+  const isNativeError = globalThis.initializeEditorial({ setBatch, clearBatch });
+  delete globalThis.initializeEditorial;
 
-  const frozen = new Set();
-  // Freeze bindings and built-ins so expressions cannot change what other subjects read.
-  function freeze(value) {
+  for (const name of [
+    'Date', 'Intl', 'performance', 'queueMicrotask', 'setTimeout', 'clearTimeout',
+    'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'WeakRef',
+    'FinalizationRegistry', 'Atomics', 'SharedArrayBuffer', 'WebAssembly', 'console', 'eval',
+    'Promise',
+  ]) delete globalThis[name];
+  delete Math.random;
+  // V8's legacy regular expression accessors retain state between batches.
+  for (const key of ['input', '$_', 'lastMatch', '$&', 'lastParen', '$+', 'leftContext', '$\`',
+    'rightContext', "$'", '$1', '$2', '$3', '$4', '$5', '$6', '$7', '$8', '$9']) delete RegExp[key];
+
+  // Recursively freeze only objects created in this context.
+  function freeze(value, frozen = new Set()) {
     if (
       value === null || (typeof value !== 'object' && typeof value !== 'function') ||
       frozen.has(value)
-    ) return;
+    ) return value;
     frozen.add(value);
     for (const key of Reflect.ownKeys(value)) {
       const property = Object.getOwnPropertyDescriptor(value, key);
-      freeze(property.value);
-      freeze(property.get);
-      freeze(property.set);
+      freeze(property.value, frozen);
+      freeze(property.get, frozen);
+      freeze(property.set, frozen);
     }
-    freeze(Object.getPrototypeOf(value));
-    Object.freeze(value);
+    freeze(Object.getPrototypeOf(value), frozen);
+    return Object.freeze(value);
   }
   freeze(globalThis);
-  // Several shared prototypes are only reachable through instances, not the globals.
+  // Some shared prototypes are reachable only through instances.
   const arrayIterator = [][Symbol.iterator]();
   for (const iterator of [
     arrayIterator,
@@ -207,99 +175,153 @@ const startBatch = `
   freeze(function* () {});
   freeze(async function () {});
   freeze(async function* () {});
-  // Raw fact rows and wrapping stay within the dispatcher and need no recursive traversal.
-  freeze(input.globals);
-  freeze(input.constants);
-  freeze(input.groups);
+  // Async functions still use the intrinsic Promise even without a global binding.
+  freeze(Object.getPrototypeOf((async () => {})()));
 
-${unpackFactSource}
 ${factGuestSource}
-  const facts = factIndex && factRuntime(
-    unpackFacts(factIndex, batch.readFact), input.wrap ?? { x: 0, y: 0 }, input.constants, factDefinitions
-  );
 
-  // Authored expressions return scalars so results can be retrieved safely if the VM interrupts.
-  function evaluate(slot, bindings) {
+  let pending, activeSlot;
+
+  // Keep a catalogue's functions and definitions together for all its batches.
+  function registerCatalogue(expressions, factDefinitions) {
+    return { expressions, factDefinitions };
+  }
+
+  // Hold batch input in this closure until the timed trampoline consumes it.
+  function setBatch(input) {
+    activeSlot = undefined;
+    pending = input;
+  }
+
+  // Release any pending input and preserve the last slot for timeout diagnostics.
+  function clearBatch() {
+    pending = undefined;
+    return activeSlot;
+  }
+
+  // Consume the batch before invoking rules, so a rule cannot reenter it.
+  function runEditorialBatch() {
+    if (!pending) return;
+    const input = pending;
+    pending = undefined;
+    return dispatch(input);
+  }
+
+  // Run one expression and keep only scalar values and safe error text.
+  function evaluate(expression, bindings) {
     try {
-      const value = expressions[slot](bindings);
+      const value = expression(bindings);
       if (
         value !== undefined && value !== null &&
         typeof value !== 'boolean' && typeof value !== 'string' && !Number.isFinite(value)
       ) return { error: 'Expected a finite number, string, boolean, null, or undefined.' };
       return { value: value === 0 ? 0 : value };
     } catch (error) {
-      // A direct error brand check and data descriptor do not call user getters or Proxy traps.
-      const message = Error.isError(error)
+      // The brand check and data descriptor do not call user getters or Proxy traps.
+      const message = isNativeError(error)
         ? Object.getOwnPropertyDescriptor(error, 'message')?.value
         : error;
       return { error: typeof message === 'string' ? message : 'Expression threw a value.' };
     }
   }
 
-  for (const { expressions: slots, subjects, windowFromTurn, ordered } of input.groups) {
-    const size = slots.length * subjects.length;
-    if (skip >= size) {
-      skip -= size;
-      continue;
+  // Evaluate the supplied groups, subjects and steps in order.
+  function dispatch(input) {
+    const { expressions, factDefinitions } = input.catalogue;
+    const constants = parseBindings(input.constantsJson);
+    const groups = typeof input.groups === 'string' ? freeze(JSON.parse(input.groups)) : input.groups;
+    const runtime = input.runtime ?? (input.model && {
+      facts: factRuntime(input.model, input.wrap ?? { x: 0, y: 0 }, constants, factDefinitions),
+    });
+    const facts = runtime?.facts;
+    const globals = readGlobals(runtime, input.globalsJson);
+    const results = [];
+    for (const { expressions: slots, subjects, windowFromTurn, ordered } of groups) {
+      const group = [];
+      results.push(group);
+      if (!slots.length) {
+        for (let index = 0; index < subjects.length; index++) group.push([]);
+        continue;
+      }
+      const view = facts?.view(windowFromTurn ?? input.model.previous);
+      for (let index = 0; index < subjects.length; index++) {
+        const row = [];
+        group.push(row);
+        let bindings = view
+          ? view.bindings(globals, subjects[index])
+          : Object.freeze(Object.assign(Object.create(null), globals, subjects[index], constants));
+        let stopped = false;
+        for (let offset = 0; offset < slots.length; offset++) {
+          if (stopped || offset >= (ordered?.limits?.[index] ?? slots.length)) {
+            row.push({ error: 'Expression was not reached.', unreached: true });
+            continue;
+          }
+          const slot = slots[offset];
+          activeSlot = slot;
+          facts?.reset();
+          let result = evaluate(expressions[slot], bindings);
+          if (facts) result = facts.result(result);
+          if (result.error === undefined && ordered?.numeric?.includes(offset) && !Number.isFinite(result.value)) {
+            result = { ...result, error: 'Expected a finite number.' };
+          }
+          row.push(result);
+          if (!ordered) continue;
+          if (result.error !== undefined) {
+            if (!ordered.optional?.includes(offset)) stopped = true;
+          } else if (offset < ordered.guardCount && !result.value) {
+            stopped = true;
+          } else {
+            const name = ordered.bind?.[offset];
+            if (name !== undefined)
+              bindings = Object.freeze(Object.defineProperty(Object.create(bindings), name, { value: result.value }));
+          }
+        }
+      }
     }
-    const view = facts?.view(windowFromTurn ?? factIndex.previous);
-    for (let index = Math.floor(skip / slots.length); index < subjects.length; index++) {
-      const base = view
-        ? view.bindings(input.globals, subjects[index])
-        : Object.freeze(Object.assign(Object.create(null), input.globals, subjects[index], input.constants));
-      let bindings = base;
-      const first = skip % slots.length;
-      // Only an interrupted optional step can resume an ordered subject.
-      let stopped = !!ordered && first > 0 && resumedBindings === null;
-      // Restore earlier values if an independent adjustment was interrupted.
-      if (first > 0 && resumedBindings)
-        for (const { name, value } of resumedBindings) bind(name, value);
-      // Bind each successful scalar result for subsequent expressions.
-      function bind(name, value) {
-        bindings = Object.freeze(Object.defineProperty(Object.create(bindings), name, { value }));
-      }
-      // Stop at a failed required step and bind successful results for later steps.
-      function step(offset, result) {
-        if (!ordered) return;
-        if (result.error !== undefined) {
-          if (!ordered.optional?.includes(offset)) stopped = true;
-          return;
-        }
-        if (offset < ordered.guardCount && !result.value) {
-          stopped = true;
-          return;
-        }
-        const name = ordered.bind?.[offset];
-        if (name !== undefined) bind(name, result.value);
-      }
-      for (let offset = first; offset < slots.length; offset++) {
-        const slot = slots[offset];
-        begin();
-        if (stopped || offset >= (ordered?.limits?.[index] ?? slots.length)) {
-          results.push({ error: 'Expression was not reached.', unreached: true });
-          continue;
-        }
-        facts?.reset();
-        let result = disabled.has(slot)
-          ? { error: 'Expression exceeded its allowance earlier in this check.', skipped: true }
-          : facts ? facts.result(evaluate(slot, bindings)) : evaluate(slot, bindings);
-        if (result.error === undefined && ordered?.numeric?.includes(offset) && !Number.isFinite(result.value)) {
-          result = { ...result, error: 'Expected a finite number.' };
-        }
-        results.push(result);
-        step(offset, result);
-      }
-      skip = 0;
-    }
+    return { runtime, results };
   }
-})([
+
+  // Parse data in the guest before freezing it.
+  function parseBindings(json) {
+    return json === undefined ? undefined : freeze(JSON.parse(json));
+  }
+
+  // Reuse the same guest copy when a later batch supplies the same globals.
+  function readGlobals(runtime, json) {
+    if (json === undefined || !runtime) return parseBindings(json);
+    if (runtime.globalsJson !== json) {
+      runtime.globals = parseBindings(json);
+      runtime.globalsJson = json;
+    }
+    return runtime.globals;
+  }
+
+  return { registerCatalogue: Object.freeze(registerCatalogue), runEditorialBatch: Object.freeze(runEditorialBatch) };
+})();
 `;
-const endBatch = `], globalThis.editorialBatch);`;
+
+/** Initialize and freeze the context once, returning its private batch controls. */
+function editorialContext(): NonNullable<typeof sharedContext> {
+  if (sharedContext) return sharedContext;
+  const context = createContext(constants.DONT_CONTEXTIFY, {
+    codeGeneration: { strings: false, wasm: false },
+    microtaskMode: 'afterEvaluate',
+  });
+  let control!: GuestControl;
+  // Pass the native error brand check during setup only, outside the recursive freeze.
+  context.initializeEditorial = (guest: GuestControl) => {
+    control = guest;
+    return types.isNativeError;
+  };
+  new Script(setupSource, { filename: 'newspaper-expression-setup.js' }).runInContext(context);
+  const trampoline = new Script('runEditorialBatch()', { filename });
+  return sharedContext = { context, control, trampoline };
+}
 
 /** Build a strict expression function with named bindings and truthy objects in conditions. */
 function expressionFunction({ field, source }: EditorialExpression): string {
   const condition = /^(?:match|when(?:\[\d+\])?|weight\.adjustments\[\d+\]\.when)$/.test(field);
-  // Keep object results inside the sandbox while preserving scalar results for the audit.
+  // Keep object results inside the context while preserving scalar results for the audit.
   const normalize = condition ? "(value => value !== null && typeof value === 'object' ? true : value)" : '';
   return `function (bindings) {
   with (bindings) return (function () {
@@ -311,12 +333,12 @@ ${source}
 }`;
 }
 
-/** Compile the whole program, locating a QuickJS parser failure by its expression. */
-function compileBatch(
-  vm: QuickJS,
+/** Compile rule functions and definitions at script scope, away from the batch closure. */
+function compileCatalogue(
+  context: Context,
   expressions: readonly EditorialExpression[],
-  definitions: FactDefinitions
-): Uint8Array {
+  definitions: FactDefinitions,
+): GuestCatalogue {
   const facts = (['shortcuts', 'stakes'] as const).flatMap(group =>
     editorialShortcutSubjects.flatMap(kind => Object.entries(definitions[group]?.[kind] ?? {}).map(
       ([name, source]) => ({ group, kind, name, expression: { rule: 'constants', field: `${group}.${kind}.${name}`, source } }),
@@ -329,120 +351,54 @@ function compileBatch(
   const getters = facts.map(({ group, kind, name }, index) =>
     `[...${JSON.stringify([group, kind, name])}, ${functions[expressions.length + index]}]`
   );
+  let script: Script;
   try {
-    return vm.compile(startBatch + rules.join(',\n') + '], [\n' + getters.join(',\n') + endBatch, filename);
+    script = new Script(`registerCatalogue([\n${rules.join(',\n')}\n], [\n${getters.join(',\n')}\n]);`, { filename });
   } catch (error) {
-    // QuickJS may reject syntax newer than its engine supports. Report the individual expression.
+    // Locate V8 syntax errors that passed the Acorn expression check.
     for (let index = 0; index < functions.length; index++) {
       try {
-        vm.compile(`(${functions[index]})`, filename);
+        new Script(`(${functions[index]})`, { filename });
       } catch (syntaxError) {
         throw expressionError(sources[index], syntaxError);
       }
     }
     throw error;
   }
+  return script.runInContext(context) as GuestCatalogue;
 }
 
-/** Run the remaining batch, retaining completed values if an expression exhausts its allowance. */
-async function evaluateRemaining(
-  input: string,
-  facts: PackedNewspaperFacts | undefined,
-  bytecode: Uint8Array,
-  skip: number,
-  disabled: ReadonlySet<number>,
-  resumedBindings: ResumedBinding[] | null,
-): Promise<{ results: RawResult[]; interrupted?: true }> {
-  let started = 0;
-  let remaining = interruptLimit * 16; // Allow the check to parse and freeze its input.
-  let interrupted = false;
-  using vm = await createSandbox('run', () => (interrupted = --remaining < 0));
-  // The trusted dispatcher captures the control data and removes its global before running rules.
-  using begin = vm.newFunction('beginExpression', () => {
-    if (started > 0 && started % collectionInterval === 0) vm.runGC();
-    started++;
-    remaining = interruptLimit;
-    return vm.undefined;
-  });
-  using results = vm.newArray();
-  using batch = vm.newObject();
-  // Let the dispatcher release the encoded input as soon as it parses it.
-  {
-    using payload = vm.newString(input);
-    vm.setProp(batch, 'input', payload);
-  }
-  let piece: JSValueHandle | undefined;
-  if (facts) {
-    // Only the dispatcher can read these indexed pieces. Authored rules see the fact views.
-    using readFact = vm.newFunction('readFactPiece', address => {
-      // QuickJS duplicates the return value after this callback exits.
-      piece?.dispose();
-      piece = undefined;
-      return piece = vm.newString(facts.pieces[address.toNumber()]);
-    });
-    using index = vm.newString(facts.index);
-    vm.setProp(batch, 'factIndex', index);
-    vm.setProp(batch, 'readFact', readFact);
-  }
-  using skipCount = vm.newNumber(skip);
-  using disabledSlots = vm.newString(JSON.stringify([...disabled]));
-  using resumed = vm.newString(stringifySandboxInput(resumedBindings));
-  vm.setProp(batch, 'skip', skipCount);
-  vm.setProp(batch, 'disabled', disabledSlots);
-  vm.setProp(batch, 'resumedBindings', resumed);
-  vm.setProp(batch, 'begin', begin);
-  vm.setProp(batch, 'results', results);
-  vm.setProp(vm.global, 'editorialBatch', batch);
-  try {
-    try {
-      vm.evalBytecode(bytecode).dispose();
-    } finally {
-      piece?.dispose();
-    }
-  } catch (error) {
-    if (!interrupted || !started) throw error;
-    const completed = vm.dump(results) as RawResult[];
-    // If the active expression had completed, the interruption happened in the batch machinery.
-    if (completed.length !== started - 1) throw error;
-    completed.push({ error: 'Expression exceeded its execution allowance.', interrupted: true });
-    return { results: completed, interrupted: true };
-  }
-  // Transfer the results without allocating a second copy as JSON inside the sandbox.
-  return { results: vm.dump(results) as RawResult[] };
+/** Keep live rows and add the deal marker used by agreement lookups. */
+function adaptFacts(model: NewspaperFactModel): NewspaperFactModel {
+  return {
+    ...model,
+    events: model.events.map(event => event.fields.deal?.value ? { ...event, hasDeal: true } : event),
+  };
 }
 
-/** Resolve an interruption and recover prior bindings when the step was optional. */
-function interruptionAt(batch: ExpressionBatch, results: readonly RawResult[]) {
-  let ordinal = results.length - 1;
-  for (const { expressions, subjects, ordered } of batch.groups) {
-    const size = expressions.length * subjects.length;
-    if (ordinal < size) {
-      const offset = ordinal % expressions.length;
-      const resume = ordered?.optional?.includes(offset) && offset + 1 < expressions.length;
-      const prior = resume ? results.slice(results.length - 1 - offset, -1) : [];
-      return {
-        slot: expressions[offset],
-        bindings: resume ? prior.flatMap(({ value, error }, index) => {
-          const name = ordered?.bind?.[index];
-          return name === undefined || error !== undefined ? [] : [{ name, value }];
-        }) : null,
+/** Copy the result containers while retaining source rows in first-use order. */
+function copyResult(result: RawResult, expression: EditorialExpression): ExpressionResult {
+  const sources = result.sources?.length ? { sources: Array.from(result.sources) } : {};
+  return result.error === undefined
+    ? { value: result.value, ...sources }
+    : {
+        error: {
+          ...expression, message: result.error,
+          ...(result.unreached ? { unreached: true } : {}),
+          ...(result.hidden === undefined ? {} : { hidden: result.hidden }),
+        },
+        ...sources,
       };
-    }
-    ordinal -= size;
-  }
-  throw new RangeError('Interrupted expression is outside the check.');
 }
 
-/** Evaluate a complete check, restarting only the suffix after any interrupted expression. */
+/** Validate the batch, then run it with the check's existing fact runtime if available. */
 async function evaluateBatch(
   batch: ExpressionBatch,
   expressions: readonly EditorialExpression[],
-  bytecode: Uint8Array,
-  budget: ExpressionCheckBudget
+  catalogue: GuestCatalogue,
+  checks: WeakMap<NewspaperFactModel, CheckRuntimes>,
 ): Promise<ExpressionResult[][][]> {
-  let size = 0;
   for (const group of batch.groups) {
-    size += group.expressions.length * group.subjects.length;
     const from = group.windowFromTurn;
     if (from !== undefined && (!batch.facts || !Number.isSafeInteger(from) || from < -1 || from > batch.facts.turn))
       throw new RangeError('Invalid editorial fact window start.');
@@ -452,62 +408,49 @@ async function evaluateBatch(
       if (!Number.isInteger(index) || index < 0 || index >= expressions.length)
         throw new RangeError(`Unknown editorial expression index ${index}.`);
   }
-  const input = stringifySandboxInput({
-    globals: batch.globals, constants: batch.constants, groups: batch.groups,
-    wrap: batch.facts && factModelWrap(batch.facts),
-  });
-  const facts = batch.facts && packedFacts(batch.facts, budget);
-  const output: RawResult[] = [];
-  const disabled = budget.interruptedSlots;
-  let resumedBindings: ResumedBinding[] | null = null;
-  while (output.length < size && disabled.size < interruptionRecoveryLimit) {
-    const chunk = await evaluateRemaining(input, facts, bytecode, output.length, disabled, resumedBindings);
-    for (const result of chunk.results) output.push(result);
-    if (!chunk.interrupted) break;
-    const interruption = interruptionAt(batch, output);
-    resumedBindings = interruption.bindings;
-    disabled.add(interruption.slot);
+
+  const { context, control, trampoline } = editorialContext();
+  const { facts, constants, globals } = batch;
+  let check = facts && checks.get(facts);
+  if (facts && !check) {
+    check = { model: adaptFacts(facts), runtimes: new Map() };
+    checks.set(facts, check);
   }
-  let cursor = 0;
-  return batch.groups.map(({ subjects, expressions: slots, ordered }) =>
-    subjects.map(() => {
-      let stopped = false;
-      return slots.map((slot, offset) => {
-        const result: RawResult = output[cursor++] ?? (stopped ? {
-          error: 'Expression was not reached.', unreached: true,
-        } : {
-          error: 'Expression skipped because the check reached its interruption limit.',
-          skipped: true,
-          budgetExhausted: true,
-        });
-        if (ordered && ((result.error !== undefined && !ordered.optional?.includes(offset)) ||
-            (offset < ordered.guardCount && !result.value))) stopped = true;
-        const sources = result.sources?.length ? { sources: result.sources } : {};
-        return result.error === undefined
-          ? { value: result.value, ...sources }
-          : {
-              error: {
-                ...expressions[slot],
-                message: result.error,
-                ...(result.interrupted ? { interrupted: true } : {}),
-                ...(result.skipped ? { skipped: true } : {}),
-                ...(result.budgetExhausted ? { budgetExhausted: true } : {}),
-                ...(result.unreached ? { unreached: true } : {}),
-                ...(result.hidden === undefined ? {} : { hidden: result.hidden }),
-              },
-              ...sources,
-            };
-      });
-    })
-  );
+  const runtime = check?.runtimes.get(constants);
+  control.setBatch({
+    catalogue, runtime, model: check?.model, wrap: facts && factModelWrap(facts),
+    groups: facts ? batch.groups : JSON.stringify(batch.groups),
+    constantsJson: runtime ? undefined : JSON.stringify(constants),
+    globalsJson: JSON.stringify(globals),
+  });
+  let output: GuestOutput;
+  try {
+    output = trampoline.runInContext(context, { timeout: batchTimeoutMs }) as GuestOutput;
+  } catch (error) {
+    const slot = control.clearBatch();
+    // A timeout can interrupt cleanup inside a fact view or shortcut.
+    if (facts) checks.delete(facts);
+    if (slot !== undefined && types.isNativeError(error) &&
+        (error as NodeJS.ErrnoException).code === 'ERR_SCRIPT_EXECUTION_TIMEOUT')
+      throw expressionError(expressions[slot], error);
+    throw error;
+  }
+  if (output.runtime) check?.runtimes.set(constants, output.runtime);
+  return batch.groups.map(({ subjects, expressions: slots }, group) =>
+    subjects.map((_, subject) => slots.map((slot, offset) =>
+      copyResult(output.results[group][subject][offset], expressions[slot]))));
 }
-/** Prepare one catalogue's expressions, retaining only bytecode and source locations between checks. */
+
+/** Prepare one catalogue's expressions and reuse its fact runtimes across batches. */
 export async function compileEditorialExpressions(
   definitions: readonly EditorialExpression[],
-  options: FactDefinitions = {}
+  options: FactDefinitions = {},
 ): Promise<ExpressionRunner> {
-  const expressions = definitions.map((definition) => ({ ...definition }));
-  using vm = await createSandbox('compile');
-  const bytecode = compileBatch(vm, expressions, options);
-  return { evaluate: (batch, budget = { interruptedSlots: new Set() }) => evaluateBatch(batch, expressions, bytecode, budget) };
+  const expressions = definitions.map(definition => ({ ...definition }));
+  const catalogue = compileCatalogue(editorialContext().context, expressions, options);
+  const checks = new WeakMap<NewspaperFactModel, CheckRuntimes>();
+  return {
+    /** Run the batch synchronously inside the context and expose its result as a promise. */
+    evaluate: batch => evaluateBatch(batch, expressions, catalogue, checks),
+  };
 }

@@ -8,7 +8,7 @@ import type { CompiledTriggerExpressions, TriggerExpressionSlots } from '../conf
 import type { EditorialTriggerRule } from '../config/schema.js';
 import type { NewspaperFactModel } from '../facts/index.js';
 import { stableDraw } from '../shared/determinism.js';
-import type { ExpressionBatch, ExpressionCheckBudget, ExpressionResult } from '../shared/expressions.js';
+import type { ExpressionBatch, ExpressionResult } from '../shared/expressions.js';
 import { uniqueSources } from '../shared/sources.js';
 import { auditExpressions, expressionSources } from './audit.js';
 import { canRepeat, repeatPolicy } from './repeat.js';
@@ -23,7 +23,6 @@ interface EvaluateRulesInput {
   constants: EditorialConstants;
   speedMultiplier: number;
   repeatState?: TriggerRepeatState;
-  budget?: ExpressionCheckBudget;
   /** Check identity used by optional chance draws; omitted callers keep the previous shape. */
   identitySeed?: string;
 }
@@ -54,7 +53,7 @@ export function ruleHistoryTurns(
   return longest;
 }
 
-/** Map rating fields to compiled steps; literal tiers need no sandbox work. */
+/** Map rating fields to compiled steps; literal tiers need no evaluation. */
 function ratingSteps(rule: EditorialTriggerRule, slots: TriggerExpressionSlots): NamedStep[] {
   const steps: NamedStep[] = [];
   if (slots.tier !== undefined)
@@ -109,7 +108,7 @@ function auditSteps(steps: readonly NamedStep[], results: readonly ExpressionRes
 
 /** Build a fresh repeat state, evaluating eligible subjects together before rating grouped matches. */
 export async function evaluateTriggerRules({
-  rules, compiled, facts, constants, speedMultiplier, repeatState = {}, budget = { interruptedSlots: new Set() },
+  rules, compiled, facts, constants, speedMultiplier, repeatState = {},
   identitySeed = '',
 }: EvaluateRulesInput): Promise<{
   developments: RuleDevelopment[]; audit: TriggerRuleAudit[]; repeatState: TriggerRepeatState;
@@ -160,7 +159,7 @@ export async function evaluateTriggerRules({
       guards, values, groupValues, rate, steps, batch, literalTier: slots.literalTier,
     };
   });
-  const checks = await compiled.runner.evaluate({ constants: scaled, facts, groups: plans.map(plan => plan.batch) }, budget);
+  const checks = await compiled.runner.evaluate({ constants: scaled, facts, groups: plans.map(plan => plan.batch) });
   const pending: { batch: Group; complete(results: ExpressionResult[]): void }[] = [];
   const outcomes = plans.map((plan, planIndex) => {
     const { rule, subjects, conflictBySubject, policy, limit, keys, allowed, chanceFailed,
@@ -322,7 +321,7 @@ export async function evaluateTriggerRules({
     return { audit, developments };
   });
   if (pending.length) {
-    const ratings = await compiled.runner.evaluate({ constants: scaled, facts, groups: pending.map(task => task.batch) }, budget);
+    const ratings = await compiled.runner.evaluate({ constants: scaled, facts, groups: pending.map(task => task.batch) });
     pending.forEach(({ complete }, index) => complete(ratings[index][0]));
   }
   return {

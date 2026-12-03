@@ -1,9 +1,25 @@
+import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
+import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
 import { prepareTriggerExpressions } from '../../../../src/newspaper/editorial/config/expressions.js';
 import {
   compileEditorialExpressions,
   type ExpressionBatch,
 } from '../../../../src/newspaper/editorial/shared/expressions.js';
+
+const runaway = {
+  rule: 'growth',
+  field: 'values.population',
+  source: 'stalled ? (() => { while (true) {} })() : game.maxTurns',
+};
+
+/** Build a fact model to exercise the live bindings path. */
+function facts() {
+  return buildNewspaperFacts({
+    request: { receiverPlayerID: 0, previousCheckTurn: 4, cutoffTurn: 5 },
+    cities: [], players: [], events: [], comparisons: { cities: [], players: [] },
+  }, { maxTurns: 300 });
+}
 
 describe('newspaper expressions', () => {
   describe('catalogue preparation', () => {
@@ -102,20 +118,37 @@ describe('newspaper expressions', () => {
       expect(match).toEqual({ value: true });
     });
 
-    it.each([NaN, Infinity, -Infinity])(
-      'should reject the nonfinite fact %s without treating it as null',
-      async (value) => {
-        const runner = await compileEditorialExpressions([
-          { rule: 'growth', field: 'when', source: 'city.history[0].population === null' },
-        ]);
-        const check = (population: number | null) =>
-          runner.evaluate({
-            groups: [{ expressions: [0], subjects: [{ city: { history: [{ population }] } }] }],
-          });
-        await expect(check(value)).rejects.toThrow('population');
-        await expect(check(null)).resolves.toEqual([[[{ value: true }]]]);
-      }
-    );
+    it('should freeze a guest copy of nested constants across fact batches', async () => {
+      const settlers = ['Pioneer'];
+      const constants = { rules: { settlers } };
+      const runner = await compileEditorialExpressions([
+        { rule: 'departure', field: 'values.mutation', source: 'rules.settlers.push("Warrior")' },
+        { rule: 'departure', field: 'values.count', source: 'rules.settlers.length' },
+      ]);
+      const batch = { facts: facts(), constants };
+      const [[[mutation]]] = await runner.evaluate({
+        ...batch, groups: [{ expressions: [0], subjects: [{}] }],
+      });
+      expect(mutation).toHaveProperty('error.source');
+      await expect(runner.evaluate({
+        ...batch, groups: [{ expressions: [1], subjects: [{}] }],
+      })).resolves.toEqual([[[{ value: 1 }]]]);
+      expect(Object.isFrozen(settlers)).toBe(false);
+      expect(settlers).toEqual(['Pioneer']);
+    });
+
+    it('should omit undefined local fields as the JSON transport did', async () => {
+      const runner = await compileEditorialExpressions([
+        { rule: 'growth', field: 'values.count', source: 'count' },
+        { rule: 'growth', field: 'values.known', source: 'Object.hasOwn(story, "importance")' },
+        { rule: 'growth', field: 'values.recorded', source: 'Object.hasOwn(story, "rating")' },
+      ]);
+      await expect(runner.evaluate({
+        facts: facts(),
+        globals: { count: 4 },
+        groups: [{ expressions: [0, 1, 2], subjects: [{ count: undefined, story: { importance: undefined, rating: null } }] }],
+      })).resolves.toEqual([[[{ value: 4 }, { value: false }, { value: true }]]]);
+    });
 
     it('should report a failed expression with its source and keep the other results', async () => {
       const missing = { rule: 'annexation', field: 'when[0]', source: 'city.before.isPuppet' };
@@ -144,9 +177,9 @@ describe('newspaper expressions', () => {
 
     it('should expose only the supplied facts and deterministic JavaScript operations', async () => {
       const sources = [
-        '[typeof Date, typeof performance, typeof Math.random, typeof fetch, typeof require, ' +
+        'Object.isFrozen(globalThis) && [typeof Date, typeof Intl, typeof performance, typeof Math.random, typeof fetch, typeof require, ' +
           'typeof process, typeof WeakRef, typeof setTimeout, typeof queueMicrotask, ' +
-          'typeof editorialBatch, typeof beginExpression]' +
+          'typeof editorialBatch, typeof beginExpression, typeof setBatch, typeof initializeEditorial]' +
           '.every(type => type === "undefined")',
         'city.population = 99',
         'Math.abs = () => 99',
@@ -237,50 +270,31 @@ describe('newspaper expressions', () => {
       ]);
     });
 
-    it('should skip a runaway expression for later subjects while continuing healthy work', async () => {
-      const runaway = {
-        rule: 'growth',
-        field: 'values.population',
-        source: 'city.stalled ? (() => { while (true) {} })() : city.population',
-      };
+    it('should reject a looping batch within the timeout and name the active expression', async () => {
       const runner = await compileEditorialExpressions([
-        { rule: 'growth', field: 'when', source: 'city.population > 0' },
+        { rule: 'growth', field: 'when', source: 'turn > 0' },
         runaway,
-        { rule: 'growth', field: 'importance', source: 'city.population + 40' },
       ]);
-      const result = await runner.evaluate({
-        groups: [
-          {
-            expressions: [0, 1, 2],
-            subjects: Array.from({ length: 25 }, (_, index) => ({
-              city: { stalled: index > 0, population: index + 5 },
-            })),
-          },
-          {
-            expressions: [1, 2],
-            subjects: [{ city: { stalled: false, population: 8 } }],
-          },
-        ],
+      const started = performance.now();
+      await expect(runner.evaluate({
+        facts: facts(), groups: [{ expressions: [0, 1], subjects: [{ stalled: true }] }],
+      })).rejects.toMatchObject({
+        message: expect.stringContaining(`Rule ${runaway.rule}, ${runaway.field} (${runaway.source})`),
       });
-      const interruption = { error: { ...runaway, message: expect.any(String), interrupted: true } };
-      const skipped = { error: { ...runaway, message: expect.any(String), skipped: true } };
-      expect(result).toEqual([
-        [
-          [{ value: true }, { value: 5 }, { value: 45 }],
-          [{ value: true }, interruption, { value: 46 }],
-          ...Array.from({ length: 23 }, (_, index) => [
-            { value: true },
-            skipped,
-            { value: 47 + index },
-          ]),
-        ],
-        [[skipped, { value: 48 }]],
-      ]);
-      await expect(
-        runner.evaluate({
-          groups: [{ expressions: [1], subjects: [{ city: { stalled: false, population: 8 } }] }],
-        })
-      ).resolves.toEqual([[[{ value: 8 }]]]);
+      expect(performance.now() - started).toBeLessThan(4_000);
+    });
+
+    it('should run a healthy batch on the same runner after a timeout', async () => {
+      const runner = await compileEditorialExpressions([runaway]);
+      const model = facts();
+      const constants = {};
+      /** Check a subject with the same fact model and constants across batches. */
+      const check = (stalled: boolean) => runner.evaluate({
+        facts: model, constants, groups: [{ expressions: [0], subjects: [{ stalled }] }],
+      });
+      await expect(check(false)).resolves.toEqual([[[{ value: 300 }]]]);
+      await expect(check(true)).rejects.toThrow(/timed out/);
+      await expect(check(false)).resolves.toEqual([[[{ value: 300 }]]]);
     });
   });
 });

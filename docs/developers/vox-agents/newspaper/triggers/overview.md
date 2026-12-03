@@ -113,14 +113,7 @@ Every expression can read the check's [globals](facts.md#globals). Its other ava
 
 See [authoring choices](../editorial.md#authoring-choices) for how these expressions control eligibility and weight.
 
-The QuickJS runner validates expressions, including shortcuts and stakes, when the catalogue loads.
-
-- It cannot access the filesystem or network, tell the time or use randomness.
-- It skips an expression that exceeds its budget for the rest of the check.
-- Once eight distinct expressions overrun, it skips the remaining evaluations.
-- Each batch has a 128 MiB memory limit.
-- Facts cross into QuickJS as ASCII JSON. The runner sends an index first, then fetches rows and shared values as expressions read them; the guest keeps a bounded cache of each.
-- Dates, gaps and citations stay intact, including for explicit reads outside the reporting window.
+The runner validates expressions, including shortcuts and stakes, when the catalogue loads. Catalogue expressions are trusted code and run in a shared V8 context inside the check worker. The context has frozen globals and provides no clock or randomness. Each batch has a two-second limit; a timeout fails the whole check. Fact views preserve dates, gaps and citations, including for explicit reads outside the reporting window.
 
 ## Tiers, adjustments, and stakes
 

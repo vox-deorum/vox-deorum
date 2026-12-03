@@ -3,8 +3,8 @@ import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/ne
 import { variantStyleKinds, type VariantStyle } from '../../contracts/style.js';
 import type { CompiledEditorialExpressions } from '../config/expressions.js';
 import { resolveVariantStyle, styleMatchTags, type StyleMatch } from '../config/styles.js';
-import { recordChoiceError } from '../shared/eligibility.js';
-import type { ExpressionBatch, ExpressionCheckBudget } from '../shared/expressions.js';
+import { recordChoiceError, type ChoiceExpressionErrors } from '../shared/eligibility.js';
+import type { ExpressionBatch } from '../shared/expressions.js';
 import type { EditorialCandidate } from './templates.js';
 
 /** A preference applies only when every kind it names includes the variant's tag. */
@@ -20,7 +20,7 @@ export async function applyStylePreferences(
   selected: EditorialCandidate[],
   compiled: CompiledEditorialExpressions,
   batch: Pick<ExpressionBatch, 'facts' | 'constants'>,
-  budget: ExpressionCheckBudget,
+  choiceErrors: ChoiceExpressionErrors,
 ): Promise<{ selected: EditorialCandidate[]; sources: Map<string, NewspaperSourceReference[]> }> {
   const sources = new Map<string, NewspaperSourceReference[]>();
   if (!compiled.styleRules.length) return { selected, sources };
@@ -49,12 +49,12 @@ export async function applyStylePreferences(
       },
     }],
   }));
-  const results = await compiled.runner.evaluate({ ...batch, groups }, budget);
+  const results = await compiled.runner.evaluate({ ...batch, groups });
   const adjusted = selected.slice();
   for (const [index, { candidate, index: selectedIndex, rules, variants }] of plans.entries()) {
     const active = rules.flatMap((rule, offset) => {
       const result = results[index][0][offset];
-      recordChoiceError(result, rule.slot, budget);
+      recordChoiceError(result, rule.slot, choiceErrors);
       return 'value' in result && result.value ? [{ rule, sources: result.sources ?? [] }] : [];
     });
     if (!active.length) continue;

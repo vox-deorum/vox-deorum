@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { ReceiverQuestTerm } from '../../../../../../mcp-server/dist/newspaper/evidence/quest-deadlines.js';
+import { evaluateEditorialTerms } from '../../../../../src/newspaper/editorial/check.js';
 import { scaleEditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';
 import { getEditorialExpressions, loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
@@ -92,8 +93,10 @@ function development(result: CheckResult, rule: string) {
 
 /** Render each eligible version of a story with its recorded quest details. */
 async function stories(result: Awaited<ReturnType<typeof run>>, rule: string): Promise<string[]> {
+  const batch = { facts: result.facts, constants: scaleEditorialConstants(config.constants, 1) };
+  const terms = await evaluateEditorialTerms(compiled, batch);
   const candidates = await matchTemplates(result.developments.filter(entry => entry.definitionId === rule),
-    config, compiled, { facts: result.facts, constants: scaleEditorialConstants(config.constants, 1) });
+    config, compiled, batch, undefined, terms);
   return candidates.flatMap(candidate => candidate.variants.map(variant =>
     [variant.headline, ...variant.body].map(passage =>
       renderAuthoredText(passage, candidate.values, variant, candidate.names).map(node => node.text).join('')).join('\n')));
@@ -127,7 +130,7 @@ describe('stock city-state quest deadlines', () => {
       .toContainEqual(expect.objectContaining({ subject: 'player/0', outcome: 'false' }));
   });
 
-  it('should print the type, objective and reward together for the nearest approaching quest', async () => {
+  it('should select the nearest quest terms and print the objective and reward together', async () => {
     const result = await run({
       deadlines: [22, 23], terms: [
         { deadline: 22, type: 'Build a wonder', condition: 'Build Pyramids.' },
@@ -135,10 +138,10 @@ describe('stock city-state quest deadlines', () => {
         { deadline: 23, type: 'Build a wonder', condition: 'Build Stonehenge.', reward: '300 Faith' },
       ],
     });
+    expect(development(result, approaching)?.values.questType).toBe(resourceQuest.type);
     const articles = await stories(result, approaching);
     expect(articles.length).toBeGreaterThan(0);
     for (const article of articles) {
-      expect(article).toContain(resourceQuest.type);
       expect(article).toContain(resourceQuest.condition);
       expect(article).toContain('27 Influence');
       expect(article).toContain('114 Gold');
@@ -149,10 +152,10 @@ describe('stock city-state quest deadlines', () => {
   it('should print an objective without implying a reward when a new quest has none recorded', async () => {
     const { reward, ...objective } = resourceQuest;
     const result = await run({ deadlines: [30], terms: [{ ...objective, deadline: 30 }], priorDeadlines: [] });
+    expect(development(result, observed)?.values).toMatchObject({ questType: objective.type, questReward: '' });
     const articles = await stories(result, observed);
     expect(articles.length).toBeGreaterThan(0);
     for (const article of articles) {
-      expect(article).toContain(resourceQuest.type);
       expect(article).toContain(resourceQuest.condition);
       expect(article).not.toContain('Potential reward:');
     }
@@ -163,10 +166,10 @@ describe('stock city-state quest deadlines', () => {
       deadlines: [30], terms: [{ deadline: 30, type: 'Build a wonder', condition: 'Build Pyramids.', reward: '70 Faith' }],
       priorDeadlines: [25], priorTerms: [{ ...resourceQuest, deadline: 25 }],
     });
+    expect(development(result, disappeared)?.values.questType).toBe(resourceQuest.type);
     const articles = await stories(result, disappeared);
     expect(articles.length).toBeGreaterThan(0);
     for (const article of articles) {
-      expect(article).toContain(resourceQuest.type);
       expect(article).toContain(resourceQuest.condition);
       expect(article).toContain('114 Gold');
       expect(article).not.toMatch(/Pyramids|70 Faith/);

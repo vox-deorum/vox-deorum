@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type {
-  NewspaperCongressObservation, NewspaperEvent, NewspaperEvidence, NewspaperSnapshot, NewspaperTacticalZone,
+  NewspaperCongressObservation, NewspaperEvent, NewspaperEvidence, NewspaperSnapshot,
+  NewspaperSourceReference, NewspaperTacticalZone,
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
-import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
-import { reference } from '../../../../../src/newspaper/editorial/facts/model.js';
+import { buildNewspaperFacts, type NewspaperFactModel } from '../../../../../src/newspaper/editorial/facts/index.js';
+import { fact, reference, windowFacts, type FactObject } from '../../../../../src/newspaper/editorial/facts/model.js';
 import {
   compileEditorialExpressions, type EditorialShortcutDefinitions,
 } from '../../../../../src/newspaper/editorial/shared/expressions.js';
@@ -59,7 +60,7 @@ function evidence(cities: NewspaperSnapshot[], events: NewspaperEvent[] = []): N
   };
 }
 
-/** Compile controlled rules in order, retaining the production QuickJS boundary. */
+/** Compile controlled rules in the production expression runner. */
 function compile(sources: string[], shortcuts?: EditorialShortcutDefinitions, stakes?: EditorialShortcutDefinitions) {
   return compileEditorialExpressions(sources.map((source, index) => ({
     rule: 'fact-runtime', field: `when[${index}]`, source,
@@ -67,6 +68,130 @@ function compile(sources: string[], shortcuts?: EditorialShortcutDefinitions, st
 }
 
 describe('newspaper fact runtime', () => {
+
+  describe('source order across windows', () => {
+    const player = { table: 'PlayerSummaries', id: 3, turn: 4, createdAt: 779 } as const;
+    const earlier = { table: 'PlayerSummaries', id: 2, turn: 1, createdAt: 775 } as const;
+    const recordedEvent = { table: 'GameEvents', id: 4500001, turn: 4, createdAt: 780 } as const;
+    const olderEvent = { table: 'GameEvents', id: 1500001, turn: 1, createdAt: 776 } as const;
+    const agreement = { table: 'GameEvents', id: 3500001, turn: 3, createdAt: 778 } as const;
+    const name = 'Jacques Cœur 📰';
+    const relationDetail = 'Recorded diplomatic proximity';
+
+    /** Keep names and notes unchanged across snapshots while their citations change. */
+    function playerFields(source: NewspaperSourceReference): FactObject {
+      return {
+        id: fact(7, [{ ...source }]),
+        name: fact(name, [{ ...source }]),
+        score: fact(20, [{ ...source }]),
+        sources: fact(['Recorded', { sources: fact(4, [{ ...source }]) }], [{ ...source }]),
+        notes: fact({
+          ['label\uD800']: fact('\uDC00'),
+          ['label\uDC00']: fact('\uD800'),
+        }, [source]),
+      };
+    }
+
+    /** Build a visible timeline with a gap and event citations. */
+    function model(): NewspaperFactModel {
+      const directed = { state: fact('peace', [player]), proximity: fact(relationDetail, [player]) };
+      return {
+        turn: 4, previous: 2, earliestWindowTurn: 0, earliestSnapshotTurn: 0, longTurns: 4,
+        receiverId: 7, game: {}, subjects: { player: [7], event: [olderEvent.id, recordedEvent.id], city: [], pair: [], incident: [] },
+        players: {
+          7: {
+            current: {
+              ...playerFields(player),
+              events: windowFacts([{ turn: 4, field: fact(reference('event', recordedEvent.id), [recordedEvent, player]) }], [player]),
+              relationships: fact([{ ...directed, player: fact(reference('player', 8), [player]), ally: fact(true, [player]) }], [player]),
+              relations: fact({ 8: fact(directed, [player]) }),
+            },
+            history: [
+              { turn: 1, segment: 0, fields: playerFields(earlier), sources: [earlier] },
+              { turn: 2 },
+              { turn: 4, segment: 0, fields: playerFields(player), sources: [player] },
+            ],
+          },
+        },
+        cities: {},
+        pairs: {},
+        incidents: [],
+        events: [
+          { id: olderEvent.id, turn: 1, fields: { type: fact('CityFounded', [olderEvent]) }, sources: [olderEvent] },
+          { id: recordedEvent.id, turn: 4, fields: { type: fact('CityTrained', [recordedEvent]) }, sources: [recordedEvent] },
+        ],
+      };
+    }
+
+    it('should attribute a defensive pact to the recorded agreement that started it', async () => {
+      const base = model();
+      const pairId = '7/8';
+      const parties = { a: fact(reference('player', 7)), b: fact(reference('player', 8)) };
+      const facts: NewspaperFactModel = {
+        ...base,
+        subjects: { ...base.subjects, pair: [pairId], event: [olderEvent.id, agreement.id, recordedEvent.id] },
+        pairs: {
+          [pairId]: {
+            current: { ...parties, pact: fact(true, [player]) },
+            history: [{ turn: 1, segment: 0, fields: { ...parties, pact: fact(false, [earlier]) }, sources: [earlier] }],
+          },
+        },
+        events: [base.events[0], {
+          id: agreement.id, turn: agreement.turn, sources: [agreement],
+          fields: {
+            deal: fact({
+              from: fact(7),
+              to: fact(8),
+              kind: fact('defensive-pact-deal'),
+              clauses: fact([{ type: fact('DefensivePact'), giver: fact(7) }]),
+            }, [agreement]),
+          },
+        }, base.events[1]],
+      };
+      const runner = await compileEditorialExpressions([{
+        rule: 'fact-runtime', field: 'values.fact', source: 'pair.coveredByAgreement("pact", pair.previous)',
+      }]);
+      const [[results]] = await runner.evaluate({
+        facts, groups: [{ subjects: [{ pair: reference('pair', pairId) }], expressions: [0] }],
+      });
+
+      expect(results).toEqual([{ value: true, sources: [earlier, agreement, player] }]);
+    });
+
+    it('should keep recorded field names, source order and hidden gaps through lazy reads', async () => {
+      const expressions = [
+        'self.sources[1].sources', 'self.events[0].type', 'self.previous.score',
+        'self.at(age).name', 'events.length', 'oldEvent.type', 'self.relationships[0].proximity', 'heading',
+        'self.notes["label\\ud800"].charCodeAt(0) === 0xdc00 && self.notes["label\\udc00"].charCodeAt(0) === 0xd800',
+      ];
+      const runner = await compileEditorialExpressions(expressions.map(source => ({ rule: 'fact-runtime', field: 'values.fact', source })));
+      const subjects = [{ age: 3, oldEvent: reference('event', olderEvent.id), heading: name }];
+      const [[results], [longWindow]] = await runner.evaluate({
+        facts: model(),
+        groups: [
+          { subjects, expressions: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+          { subjects, windowFromTurn: 0, expressions: [4, 5] },
+        ],
+      });
+
+      expect(results).toEqual([
+        { value: 4, sources: [player] },
+        { value: 'CityTrained', sources: [player, recordedEvent] },
+        { error: expect.objectContaining({ hidden: 'player.previous' }) },
+        { value: name, sources: [earlier] },
+        { value: 1, sources: [recordedEvent] },
+        { value: 'CityFounded', sources: [olderEvent] },
+        { value: relationDetail, sources: [player] },
+        { value: name },
+        { value: true, sources: [player] },
+      ]);
+      expect(longWindow).toEqual([
+        { value: 2, sources: [olderEvent, recordedEvent] },
+        { value: 'CityFounded', sources: [olderEvent] },
+      ]);
+    });
+  });
+
   describe('condition helpers', () => {
     it('should distinguish a recorded empty trade network from an unknown one at either date', async () => {
       const current = {

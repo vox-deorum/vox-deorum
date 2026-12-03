@@ -3,8 +3,8 @@ import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/ne
 import type { RuleScalar } from '../../contracts/triggers.js';
 import type { CompiledEditorialExpressions, EditorialTerms } from '../config/expressions.js';
 import type { EditorialConfig } from '../config/schema.js';
-import { evaluateChoices, recordChoiceError } from '../shared/eligibility.js';
-import type { ExpressionBatch, ExpressionBindings, ExpressionCheckBudget } from '../shared/expressions.js';
+import { evaluateChoices, recordChoiceError, type ChoiceExpressionErrors } from '../shared/eligibility.js';
+import type { ExpressionBatch, ExpressionBindings } from '../shared/expressions.js';
 import { uniqueSources } from '../shared/sources.js';
 import { combinedAccess, placeholderSources, printable, voicedVariants, type EditorialCandidate } from './templates.js';
 
@@ -29,7 +29,7 @@ async function mergeCandidate(
   config: EditorialConfig,
   compiled: CompiledEditorialExpressions,
   batch: MergeBatch,
-  budget: ExpressionCheckBudget,
+  choiceErrors: ChoiceExpressionErrors,
   terms?: EditorialTerms,
 ): Promise<EditorialCandidate | undefined> {
   const prepared = compiled.templates.get(anchor.templateIds[0])!.merge!;
@@ -45,10 +45,10 @@ async function mergeCandidate(
     const [[results]] = await compiled.runner.evaluate({
       ...batch,
       groups: [{ expressions: entries.map(([, slot]) => slot), windowFromTurn, subjects: [bindings] }],
-    }, budget);
+    });
     for (const [index, [name, slot]] of entries.entries()) {
       const result = results[index];
-      recordChoiceError(result, slot, budget);
+      recordChoiceError(result, slot, choiceErrors);
       if ('value' in result && result.value !== undefined) values[name] = result.value;
       sources.push(...(result.sources ?? []));
     }
@@ -61,7 +61,7 @@ async function mergeCandidate(
   const printableVariants = definition.variants.filter(variant => printable(variant, placeholders));
   const ratings = await evaluateChoices(compiled.runner, batch, printableVariants.map(variant => ({
     choice: prepared.variants.get(variant.id)!, bindings, windowFromTurn,
-  })), budget);
+  })), choiceErrors);
   const variantWeights: EditorialCandidate['variantWeights'] = Object.create(null);
   const variantSources: EditorialCandidate['variantSources'] = Object.create(null);
   const weighted = printableVariants.filter((variant, index) => {
@@ -134,7 +134,7 @@ export function createStoryMerger(
   config: EditorialConfig,
   compiled: CompiledEditorialExpressions,
   batch: MergeBatch,
-  budget: ExpressionCheckBudget,
+  choiceErrors: ChoiceExpressionErrors,
   published: ReadonlySet<string>,
   terms?: EditorialTerms,
 ): StoryMerger | undefined {
@@ -162,9 +162,9 @@ export function createStoryMerger(
           expressions: [prepared.match], windowFromTurn: anchor.period.from,
           subjects: fresh.map(member => ({ lead, member: memberBindings(member) })),
         }],
-      }, budget);
+      });
       for (const [index, [result]] of results.entries()) {
-        recordChoiceError(result, prepared.match, budget);
+        recordChoiceError(result, prepared.match, choiceErrors);
         const value = 'value' in result && Boolean(result.value);
         matches.set(pairKey(anchor, fresh[index]), {
           value,
@@ -191,7 +191,7 @@ export function createStoryMerger(
       const key = JSON.stringify([anchor.id, members.map(member => member.id), anchorPlaced]);
       if (!built.has(key)) {
         const sources = results.flatMap(result => result.sources);
-        built.set(key, mergeCandidate(anchor, members, sources, anchorPlaced, definition, config, compiled, batch, budget, terms));
+        built.set(key, mergeCandidate(anchor, members, sources, anchorPlaced, definition, config, compiled, batch, choiceErrors, terms));
       }
       const story = await built.get(key)!;
       if (!story || !allow(story)) continue;

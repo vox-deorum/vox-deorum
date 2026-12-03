@@ -1,4 +1,4 @@
-/** Trusted QuickJS program for materializing editor facts inside a single check. */
+/** Trusted JavaScript for exposing editor facts inside a single check. */
 import { anonymousName } from './access.js';
 import { hexDistance, nearestPlotPair, plot } from './distance.js';
 
@@ -188,7 +188,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       return ref.turn === undefined && turn === model.turn ? subject?.current : observation(subject, turn)?.fields;
     }
 
-    // Availability can be checked from the timeline without unpacking a referenced row.
+    // Availability can be checked from the timeline without resolving a reference.
     function visibleTarget(ref, date) {
       if (datedFacts[ref.kind]) return datedFacts[ref.kind].has(ref.id);
       const turn = ref.turn ?? date;
@@ -479,8 +479,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       return state.knowsField ??= Object.freeze(name => state.known(name));
     }
 
-    // Finish the target before forwarding reflective operations to it. Let QuickJS return
-    // the native descriptor, since its descriptor trap loses accessors.
+    // Finish the target before forwarding reflection to it, so native descriptors keep their accessors.
     const lazyReflection = Object.create(null);
     for (const operation of ['ownKeys', 'getOwnPropertyDescriptor', 'isExtensible', 'preventExtensions',
       'defineProperty', 'deleteProperty', 'set', 'setPrototypeOf', 'has']) {
@@ -521,7 +520,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       // Keep reflected getters bound to the same subject even when called on their own.
       populate() {
         for (const [name, test] of this.definitions) {
-          // A failed earlier attempt, such as running out of memory, may have defined some keys.
+          // A failed earlier attempt may have defined some keys.
           if (has(this.object, name)) continue;
           Object.defineProperty(this.object, name, { get: Object.freeze(() => readShortcut(this, name, test)) });
         }
@@ -558,13 +557,13 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         cite(field.sources);
         return true;
       },
-      // Keep transport fields and private metadata out of the public view.
+      // Keep private metadata out of the public view.
       field(key) {
         if (internalFields.has(key)) return undefined;
         const fields = this.rowFields();
         return has(fields, key) ? fields[key] : undefined;
       },
-      // Decode the row once per view, so a rescan within the expression does not decode it again.
+      // Keep the same row for repeated reads through this view.
       rowFields() {
         return this.fields ??= this.item.fields;
       },
@@ -598,7 +597,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       },
     };
 
-    // Reuse each dated subject within the expression. Its row is decoded once, on first read.
+    // Reuse each dated subject within the expression and read its row only when needed.
     function datedSubject(kind, item) {
       const key = kind + '/' + item.id + '/' + model.turn;
       const cached = expressionSubjects.get(key);
@@ -858,15 +857,18 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         registerPrintedSubject(subject, value.ref?.kind, value.ref?.id);
         return subject;
       }
-      if (Array.isArray(value)) return list(value, (item, index) => bindingValue(item, path + '[' + index + ']'));
+      if (Array.isArray(value)) return list(value, (item, index) => bindingValue(item === undefined ? null : item, path + '[' + index + ']'));
       return bindingRecord(value, path);
     }
 
-    // Bindings carry trusted references alongside plain, immutable expression data.
+    // Bindings carry trusted references alongside plain data. Omit undefined keys as JSON did.
     function bindingRecord(values, path) {
       const properties = Object.create(null);
-      for (const key of Object.keys(values))
-        properties[key] = { enumerable: true, get: Object.freeze(() => bindingValue(values[key], path + '.' + key)) };
+      for (const key of Object.keys(values)) {
+        const value = values[key];
+        if (value !== undefined)
+          properties[key] = { enumerable: true, get: Object.freeze(() => bindingValue(value, path + '.' + key)) };
+      }
       return Object.freeze(Object.defineProperties(Object.create(null), properties));
     }
 
@@ -876,7 +878,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       for (const values of [globalsInput, local]) if (values) for (const key of Object.keys(values)) {
         if (constantNames.has(key)) continue;
         const value = values[key];
-        descriptors[key] = { get: Object.freeze(() => bindingValue(value, key)) };
+        if (value !== undefined) descriptors[key] = { get: Object.freeze(() => bindingValue(value, key)) };
       }
       return Object.freeze(Object.defineProperties(Object.create(globals), descriptors));
     }

@@ -187,8 +187,7 @@ describe('rumor variants and the wrapper', () => {
       const batch = { facts, constants: scaleEditorialConstants(config.constants, 1) };
       const rules = await evaluateTriggerRules({ rules: config.triggers, compiled, facts, constants: config.constants, speedMultiplier: 1 });
       const candidates = await matchTemplates(rules.developments, config, compiled, batch);
-      const budget = { interruptedSlots: new Set<number>() };
-      const merger = createStoryMerger(candidates, config, compiled, batch, budget, new Set())!;
+      const merger = createStoryMerger(candidates, config, compiled, batch, new Map(), new Set())!;
       const [story] = await merger(candidates, () => true);
       return { story, config };
     };

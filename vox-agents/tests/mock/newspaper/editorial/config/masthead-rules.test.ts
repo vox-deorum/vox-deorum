@@ -138,9 +138,8 @@ describe('masthead rule catalogue', () => {
     });
     const failingPrepared = await getEditorialExpressions(failing);
     const choiceErrors = new Map<number, ChoiceExpressionError>();
-    const budget = { interruptedSlots: new Set<number>(), choiceErrors };
     await evaluateChoices(
-      failingPrepared.runner, {}, [{ choice: failingPrepared.mastheadRules.get('broken-rule')! }], budget,
+      failingPrepared.runner, {}, [{ choice: failingPrepared.mastheadRules.get('broken-rule')! }], choiceErrors,
     );
     expect([...choiceErrors.values()]).toEqual([
       { choice: 'masthead rule broken-rule', field: 'when', message: 'masthead failure' },

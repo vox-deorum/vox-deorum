@@ -17,7 +17,6 @@ import {
 } from '../../../../../src/newspaper/editorial/presentation/masthead-rules.js';
 import type { FilledPage } from '../../../../../src/newspaper/editorial/selection/fill.js';
 import type { EditorialCandidate } from '../../../../../src/newspaper/editorial/selection/templates.js';
-import type { ExpressionCheckBudget } from '../../../../../src/newspaper/editorial/shared/expressions.js';
 
 /** Build a small catalogue with one front page, one section and two designs. */
 function createConfig(): EditorialConfig {
@@ -156,11 +155,10 @@ describe('masthead rule selection', () => {
       ['civilization', { value: 'France', sources: [] }],
     ]);
     const errors = new Map();
-    const budget: ExpressionCheckBudget = { interruptedSlots: new Set(), choiceErrors: errors };
     const endlessScroll = await selectMastheadRule({
       campaignId: 'campaign', receiverPlayerId: 0, design: config.designs[0],
       rules: config.mastheadRules!, compiled, batch: { facts: factsFor({ Order: [] }).facts, constants: {} },
-      budget, terms,
+      choiceErrors: errors, terms,
     });
     expect(endlessScroll?.rule.id).toBe('wire-order');
     expect(errors.size).toBe(0);
@@ -168,7 +166,7 @@ describe('masthead rule selection', () => {
     const unknownPolicy = await selectMastheadRule({
       campaignId: 'campaign', receiverPlayerId: 0, design: config.designs[1],
       rules: config.mastheadRules!, compiled, batch: { facts: factsFor({ Order: [] }).facts, constants: {} },
-      budget: { interruptedSlots: new Set() }, terms,
+      terms,
     });
     expect(unknownPolicy).toBeUndefined();
 
@@ -176,7 +174,7 @@ describe('masthead rule selection', () => {
       campaignId: 'campaign', receiverPlayerId: 0, design: config.designs[1],
       rules: config.mastheadRules!, compiled,
       batch: { facts: factsFor({ Order: ['Five-Year Plan'] }).facts, constants: {} },
-      budget: { interruptedSlots: new Set() }, terms,
+      terms,
     });
     expect(knownPolicy?.rule.id).toBe('victorian-policy');
   });

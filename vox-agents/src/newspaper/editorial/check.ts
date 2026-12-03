@@ -28,8 +28,8 @@ import { advanceSeries, decaySeries } from './selection/series.js';
 import { matchTemplates, type EditorialCandidate } from './selection/templates.js';
 import { applyStylePreferences } from './selection/styles.js';
 import type { EditorialContext } from './shared/context.js';
-import type { ExpressionBatch, ExpressionCheckBudget } from './shared/expressions.js';
-import { recordChoiceError } from './shared/eligibility.js';
+import type { ExpressionBatch } from './shared/expressions.js';
+import { recordChoiceError, type ChoiceExpressionErrors } from './shared/eligibility.js';
 import { configurationHash, createProseDraw } from './shared/determinism.js';
 import { summarizeSources, uniqueSources } from './shared/sources.js';
 import { developmentObservationTurns, presentIssue } from './presentation/issue.js';
@@ -69,19 +69,19 @@ export type EditorialCheckResult =
 export async function evaluateEditorialTerms(
   compiled: CompiledTriggerExpressions,
   batch: Pick<ExpressionBatch, 'facts' | 'constants'>,
-  budget?: ExpressionCheckBudget
+  choiceErrors?: ChoiceExpressionErrors
 ): Promise<EditorialTerms> {
   const entries = [...compiled.terms.entries()];
   if (!entries.length) return new Map();
   const [[results]] = await compiled.runner.evaluate({
     ...batch,
     groups: [{ expressions: entries.map(([, slot]) => slot), subjects: [{}] }],
-  }, budget);
+  });
   const terms = new Map<string, EditorialTerm>();
   entries.forEach(([name, slot], index) => {
     const result = results[index];
     if ('error' in result) {
-      recordChoiceError(result, slot, budget);
+      recordChoiceError(result, slot, choiceErrors);
       return;
     }
     const value = result.value;
@@ -151,7 +151,6 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
   }, input.state.diplomacy, ruleHistoryTurns(config.triggers, config.constants, input.speedMultiplier));
   const compiled = await getEditorialExpressions(config);
   const choiceErrors = new Map<number, ChoiceExpressionError>();
-  const budget: ExpressionCheckBudget = { interruptedSlots: new Set(), choiceErrors };
   const batch = {
     facts: addPressFacts(addDiplomacyFacts(facts, diplomacy), buildPress(input.state)),
     constants: scaleEditorialConstants(config.constants, input.speedMultiplier),
@@ -163,10 +162,9 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
     constants: config.constants,
     speedMultiplier: input.speedMultiplier,
     repeatState: input.state.triggerRepeats,
-    budget,
     identitySeed,
   });
-  const terms = new Map(await evaluateEditorialTerms(compiled, batch, budget));
+  const terms = new Map(await evaluateEditorialTerms(compiled, batch, choiceErrors));
   if (config.civicTerms)
     for (const [slot, term] of resolveCivicVocabulary(
       facts.players[input.receiver.playerId]?.current,
@@ -175,15 +173,15 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
       terms.set(`civic.${slot}`, term);
   const triggers = rules.developments;
   const funnel = new Map<string, TemplateFunnel>();
-  const candidates = (await matchTemplates(triggers, config, compiled, batch, budget, terms, funnel)).map((candidate) => ({
+  const candidates = (await matchTemplates(triggers, config, compiled, batch, choiceErrors, terms, funnel)).map((candidate) => ({
     ...candidate,
     seriesKeys: candidate.seriesKeys.map((key) => `${scope}/${key}`),
   }));
-  const weights = await evaluatePresentation(config, compiled, batch, budget);
+  const weights = await evaluatePresentation(config, compiled, batch, choiceErrors);
   const selection = await fillPages({
     candidates, state, config, feedback, turn,
     sections: config.pages.filter(page => !page.front && (weights.get(page) ?? 0) > 0),
-    merge: createStoryMerger(candidates, config, compiled, batch, budget, publishedFingerprints(state), terms),
+    merge: createStoryMerger(candidates, config, compiled, batch, choiceErrors, publishedFingerprints(state), terms),
   });
   const front = selection.pages[0].stories;
   const originalScores = new Map(selection.scores.map(({ id, score }) => [id, score]));
@@ -208,12 +206,9 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
     triggerAudit: rules.audit,
     evidenceRequest: { ...evidence.request },
   };
-  const choiceLimitMessage = 'Some editorial choices could not run because the check reached its expression interruption limit.';
   /** Archive choice failures only when authoring diagnostics exist. */
   const recordChoiceErrors = () => {
     const errors = [...choiceErrors.values()];
-    if (budget.choiceEvaluationIncomplete)
-      errors.push({ choice: 'editorial choices', field: 'evaluation', message: choiceLimitMessage });
     if (errors.length) decision.choiceErrors = errors;
   };
   /** Commit observed resets and spend repeats only for series that actually printed. */
@@ -236,7 +231,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
   /** Leave matches and diplomacy available for the next check. */
   const skip = (reason: string): EditorialCheckResult => {
     commitRepeats([]);
-    decision.reason = budget.choiceEvaluationIncomplete ? `${reason} ${choiceLimitMessage}` : reason;
+    decision.reason = reason;
     recordChoiceErrors();
     recordCoverage(new Set(), new Map());
     return { status: 'skipped', reason: decision.reason, state, decision };
@@ -261,7 +256,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
     proseRandom: createProseDraw(identitySeed, config),
     fittingFronts,
     prepareProse: async (candidates) => {
-      const { selected, sources } = await applyStylePreferences(candidates, compiled, batch, budget);
+      const { selected, sources } = await applyStylePreferences(candidates, compiled, batch, choiceErrors);
       styleSources = sources;
       return selected;
     },
@@ -274,7 +269,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
       rules: config.mastheadRules ?? [],
       compiled,
       batch,
-      budget,
+      choiceErrors,
       terms,
     }),
   });

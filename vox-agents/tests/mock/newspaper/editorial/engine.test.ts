@@ -109,7 +109,7 @@ function styleCatalogue(
 async function applyRules(catalogue: EditorialConfig, candidates: EditorialCandidate[]) {
   const compiled = await getEditorialExpressions(catalogue);
   return applyStylePreferences(candidates, compiled,
-    { constants: {}, facts: buildNewspaperFacts(fixture()) }, { interruptedSlots: new Set() });
+    { constants: {}, facts: buildNewspaperFacts(fixture()) });
 }
 
 describe('editorial engine', () => {
@@ -796,38 +796,6 @@ describe('editorial engine', () => {
       expect(result.decision.choiceErrors).toEqual([
         { choice: `design ${design.id}`, field: 'when', message: 'design failure' },
       ]);
-    });
-
-    it('should explain when exhausting the shared rule budget prevented presentation choices', async () => {
-      const runawayRules = Array.from({ length: 8 }, (_, index) => ({
-        id: `runaway-${index}`, subject: 'world' as const, tier: 'filler', when: '(() => { while (true) {} })()',
-      }));
-      const oneRunaway = editorialConfigSchema.parse({ ...config, triggers: [...config.triggers, runawayRules[0]] });
-      const complete = await check(fixture(), createInitialPublicationState(), oneRunaway);
-      expect(complete.status).toBe('published');
-      expect(complete.decision).not.toHaveProperty('choiceErrors');
-
-      const exhausted = editorialConfigSchema.parse({ ...config, triggers: [...config.triggers, ...runawayRules] });
-      const result = await check(fixture(), createInitialPublicationState(), exhausted);
-      expect(result.status).toBe('skipped');
-      expect(result.decision.triggerAudit.find(rule => rule.rule === 'ledger')?.subjects)
-        .toContainEqual(expect.objectContaining({ outcome: 'fired' }));
-      expect(result.decision.reason).toMatch(/choices could not run.*interruption limit/);
-      expect(result.decision.choiceErrors).toEqual([
-        { choice: 'editorial choices', field: 'evaluation', message: expect.stringContaining('interruption limit') },
-      ]);
-
-      const fallback = editorialConfigSchema.parse({
-        ...exhausted,
-        designs: [...exhausted.designs, {
-          ...exhausted.designs[0], id: 'constant-fallback', when: undefined, weight: { base: 1 },
-        }],
-      });
-      const partial = await check(fixture(), createInitialPublicationState(), fallback);
-      if (partial.status !== 'published') throw new Error(partial.reason);
-      expect(partial.issue.publication.designId).toBe('constant-fallback');
-      expect(partial.decision.choiceErrors).toEqual(result.decision.choiceErrors);
-      expect(JSON.stringify(partial.issue)).not.toContain('interruption limit');
     });
 
     it('should keep the reporting window and trigger state open if no breaking front is eligible', async () => {

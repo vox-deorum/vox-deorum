@@ -36,7 +36,7 @@ export function plot(x: unknown, y: unknown): Plot | undefined {
   return undefined;
 }
 
-/** Count hex steps using the nearest periodic image. Also called inside QuickJS. */
+/** Count hex steps using the nearest periodic image. Also called in the expression context. */
 export function hexDistance(a: Plot, b: Plot, wrap: MapWrap): number {
   const dq = b.x - Math.floor(b.y / 2) - (a.x - Math.floor(a.y / 2));
   const dr = b.y - a.y;

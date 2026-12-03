@@ -308,40 +308,6 @@ describe('newspaper trigger rules', () => {
       });
     });
 
-    it('should keep derived bindings for adjustments after one adjustment times out', async () => {
-      const run = await prepare([{
-        id: 'interrupted', subject: 'world', tier: 'filler', when: 'true',
-        values: { bonus: 'turn / 2' },
-        adjust: ['(() => { while (true) {} })()', 'bonus'], tags: [],
-      }]);
-      const result = await run(facts());
-      expect(result.developments[0].importance).toBe(constants.tiers.filler + 10);
-      expect(result.audit[0].subjects[0].adjustments).toMatchObject([
-        { points: 0, error: expect.any(String) }, { points: 10 },
-      ]);
-    });
-
-    it('should share the interruption cap across subject and grouped ratings', async () => {
-      const timedOut: EditorialTriggerRule[] = Array.from({ length: 7 }, (_, index) => ({
-        id: `timeout-${index}`, subject: 'world', tier: 'filler', when: '(() => { while (true) {} })()', tags: [],
-      }));
-      const group: EditorialTriggerRule = {
-        id: 'group', subject: 'world', tier: '(() => { while (true) {} })()', when: 'true', group: { by: '"group"', min: 1 }, urgent: 'true', tags: [],
-      };
-      const earlier: EditorialTriggerRule = {
-        ...group, id: 'valid', tier: 'count > 0 ? "notable" : "filler"',
-      };
-      const later: EditorialTriggerRule = {
-        ...group, id: 'skipped', tier: 'count > 0 ? "notable" : "filler"',
-      };
-      const run = await prepare([...timedOut, earlier, group, later]);
-      const result = await run(facts());
-      expect(result.developments.map(development => development.definitionId)).toEqual(['valid']);
-      expect(result.audit.at(-2)?.groups[0].expressions.map(expression => expression.field)).toEqual(['tier']);
-      expect(result.audit.at(-1)?.groups[0]).toMatchObject({ outcome: 'error', expressions: [
-        { field: 'tier', error: expect.stringContaining('interruption limit') },
-      ] });
-    });
     it('should stop at execution failures without evaluating later fields or exposing map metadata', async () => {
       const run = await prepare([
         { id: 'invalid', subject: 'world', tier: 'turn > 0 ? "unknownTier" : "filler"', when: 'true', tags: [] },

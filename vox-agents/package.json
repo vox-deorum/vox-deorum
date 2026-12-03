@@ -52,7 +52,6 @@
     "mustache": "^4.2.0",
     "open": "^11.0.0",
     "openai": "^6.35.0",
-    "quickjs-wasi": "^3.7.0",
     "uuid": "^13.0.0"
   },
   "devDependencies": {

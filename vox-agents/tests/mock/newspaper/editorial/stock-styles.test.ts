@@ -8,7 +8,7 @@ import type { AuthoredVariant, EditorialConfig } from '../../../../src/newspaper
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
 import { applyStylePreferences } from '../../../../src/newspaper/editorial/selection/styles.js';
 import type { EditorialCandidate } from '../../../../src/newspaper/editorial/selection/templates.js';
-import type { ExpressionCheckBudget } from '../../../../src/newspaper/editorial/shared/expressions.js';
+import type { ChoiceExpressionErrors } from '../../../../src/newspaper/editorial/shared/eligibility.js';
 import { relationship } from '../../../helpers/newspaper-diplomacy.js';
 
 type Relationship = NewspaperDiplomacySnapshot['relationships'][number];
@@ -124,15 +124,15 @@ async function applyStock(
   candidates: EditorialCandidate[], era: string, values: Record<string, unknown> = {}, extra: FixtureExtra = {},
 ) {
   const compiled = await getEditorialExpressions(config);
-  const budget: ExpressionCheckBudget = { interruptedSlots: new Set(), choiceErrors: new Map() };
+  const choiceErrors: ChoiceExpressionErrors = new Map();
   const metadata = extra.name ? { playerIdentities: { 0: { name: extra.name } } } : {};
   const result = await applyStylePreferences(candidates, compiled, {
     constants: {},
     facts: buildNewspaperFacts(fixture(era, values, extra), metadata, {
       ideologies: config.constants.types.ideologies,
     }),
-  }, budget);
-  return { ...result, budget };
+  }, choiceErrors);
+  return { ...result, choiceErrors };
 }
 
 describe('stock newspaper styles', () => {
@@ -874,8 +874,7 @@ describe('stock newspaper styles', () => {
       };
       // The settled receiver has no visible cities, so the city rules still run with an empty list.
       const settled = await applyStock([voices, stances, genres], 'Ancient Era', values);
-      expect(settled.budget.choiceErrors?.size ?? 0).toBe(0);
-      expect(settled.budget.choiceEvaluationIncomplete).toBeUndefined();
+      expect(settled.choiceErrors.size).toBe(0);
 
       // A readable breakdown in every city exercises the city rules with matching top causes.
       const detailed = await applyStock([voices, stances, genres], 'Ancient Era', values, {
@@ -892,15 +891,13 @@ describe('stock newspaper styles', () => {
           { name: 'Brest', unhappiness: { PillagedTiles: 2 } },
         ],
       });
-      expect(detailed.budget.choiceErrors?.size ?? 0).toBe(0);
-      expect(detailed.budget.choiceEvaluationIncomplete).toBeUndefined();
+      expect(detailed.choiceErrors.size).toBe(0);
 
       // A missing breakdown and an empty breakdown must leave the city rules unchanged.
       const hidden = await applyStock([voices, stances, genres], 'Ancient Era', values, {
         cities: [{ name: 'Paris' }, { name: 'Orleans', unhappiness: {} }],
       });
-      expect(hidden.budget.choiceErrors?.size ?? 0).toBe(0);
-      expect(hidden.budget.choiceEvaluationIncomplete).toBeUndefined();
+      expect(hidden.choiceErrors.size).toBe(0);
 
       // A second receiver is at war with a neighbor, so the pair and relation rules evaluate too.
       const conflict = await applyStock([voices, stances, genres], 'Ancient Era', values, {
@@ -910,8 +907,7 @@ describe('stock newspaper styles', () => {
           relationship(2, 'peace', { denouncedByThem: true }),
         ],
       });
-      expect(conflict.budget.choiceErrors?.size ?? 0).toBe(0);
-      expect(conflict.budget.choiceEvaluationIncomplete).toBeUndefined();
+      expect(conflict.choiceErrors.size).toBe(0);
 
       // A recorded Congress exercises every resolution, proposal, session and project rule.
       const agenda = congressEvidence({
@@ -947,8 +943,7 @@ describe('stock newspaper styles', () => {
       const congress = await applyStock([voices, stances, genres], 'Ancient Era', values, {
         name: 'Receiver', congress: agenda,
       });
-      expect(congress.budget.choiceErrors?.size ?? 0).toBe(0);
-      expect(congress.budget.choiceEvaluationIncomplete).toBeUndefined();
+      expect(congress.choiceErrors.size).toBe(0);
 
       // An unavailable league keeps its recorded agenda out of every Congress rule.
       const locked = await applyStock([voices, stances, genres], 'Ancient Era', values, {
@@ -958,8 +953,7 @@ describe('stock newspaper styles', () => {
           proposals: [{ name: 'Endowment for the Arts', isEnact: true, proposer: 'Receiver' }],
         }),
       });
-      expect(locked.budget.choiceErrors?.size ?? 0).toBe(0);
-      expect(locked.budget.choiceEvaluationIncomplete).toBeUndefined();
+      expect(locked.choiceErrors.size).toBe(0);
 
       // An available league without an agenda field exercises the guarded session rules.
       const bare = await applyStock([voices, stances, genres], 'Ancient Era', values, {
@@ -970,8 +964,7 @@ describe('stock newspaper styles', () => {
           proposals: undefined,
         }),
       });
-      expect(bare.budget.choiceErrors?.size ?? 0).toBe(0);
-      expect(bare.budget.choiceEvaluationIncomplete).toBeUndefined();
+      expect(bare.choiceErrors.size).toBe(0);
     });
   });
 });

@@ -3,8 +3,8 @@ import type { NewspaperSourceReference } from '../../../../../mcp-server/dist/ne
 import type { CompiledEditorialExpressions, EditorialTerms } from '../config/expressions.js';
 import type { EditorialDesign, EditorialMastheadRule } from '../config/schema.js';
 import { stableDraw } from '../shared/determinism.js';
-import { evaluateChoices, type ChoiceExpressions } from '../shared/eligibility.js';
-import type { ExpressionBatch, ExpressionCheckBudget } from '../shared/expressions.js';
+import { evaluateChoices, type ChoiceExpressions, type ChoiceExpressionErrors } from '../shared/eligibility.js';
+import type { ExpressionBatch } from '../shared/expressions.js';
 import { uniqueSources } from '../shared/sources.js';
 import { resolvePrintableTermText, termTextSources } from './masthead.js';
 
@@ -23,7 +23,7 @@ export interface MastheadRuleInput {
   rules: readonly EditorialMastheadRule[];
   compiled: CompiledEditorialExpressions;
   batch: Pick<ExpressionBatch, 'facts' | 'constants'>;
-  budget?: ExpressionCheckBudget;
+  choiceErrors?: ChoiceExpressionErrors;
   terms?: EditorialTerms;
 }
 
@@ -80,7 +80,7 @@ export async function selectMastheadRule(
     input.compiled.runner,
     input.batch,
     candidates.map(({ choice }) => ({ choice })),
-    input.budget
+    input.choiceErrors
   );
   const winner = candidates
     .flatMap((candidate, index) => {

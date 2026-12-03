@@ -611,7 +611,6 @@ describe('editorial catalogue files', () => {
         makeTemplate('error', 'city.name()'),
         makeTemplate('hidden', 'city.missing'),
         makeTemplate('false', 'false'),
-        makeTemplate('overrun', '(() => { while (true) {} })()'),
       ],
     });
     const facts = buildNewspaperFacts({
@@ -628,38 +627,12 @@ describe('editorial catalogue files', () => {
       [0, 1].map(id => ({ choice, bindings: { city: reference('city', id) } }))
     );
     const choiceErrors = new Map<number, ChoiceExpressionError>();
-    const budget = { interruptedSlots: new Set<number>(), choiceErrors };
     for (let i = 0; i < 2; i++) {
-      const results = await evaluateChoices(prepared.runner, { facts }, choices, budget);
+      const results = await evaluateChoices(prepared.runner, { facts }, choices, choiceErrors);
       expect(results.every(result => result.weight === 0)).toBe(true);
     }
     expect([...choiceErrors.values()]).toEqual([
       { choice: 'template error', field: 'when', message: expect.any(String) },
-      { choice: 'template overrun', field: 'when', message: expect.any(String) },
     ]);
-  });
-
-  it('should exclude choices with interrupted or skipped adjustments and retain constant choices', async () => {
-    const base = await loadEditorialConfig();
-    const template = { triggers: [base.triggers[0].id], tags: [], variants: [] };
-    const config = await parseEditorialConfig({
-      ...base,
-      templates: [
-        { ...template, id: 'constant', weight: { base: 1 } },
-        { ...template, id: 'conditional', weight: { base: 3, adjustments: [{ when: 'isLate', add: -3 }] } },
-        { ...template, id: 'overrun', weight: { base: 5, adjustments: [{ when: '(() => { while (true) {} })()', add: -5 }] } },
-      ],
-    });
-    const prepared = await getEditorialExpressions(config);
-    const choices = [...prepared.templates.values()].map(choice => ({ choice }));
-    const budget = { interruptedSlots: new Set<number>() };
-    const known = { globals: { isLate: false } };
-    for (let i = 0; i < 2; i++) {
-      const results = await evaluateChoices(prepared.runner, known, choices, budget);
-      expect(results.map(result => result.weight)).toEqual([1, 3, 0]);
-    }
-    const exhausted = { interruptedSlots: new Set(Array.from({ length: 100 }, (_, i) => i + 100)) };
-    const results = await evaluateChoices(prepared.runner, known, choices, exhausted);
-    expect(results.map(result => result.weight)).toEqual([1, 0, 0]);
   });
 });

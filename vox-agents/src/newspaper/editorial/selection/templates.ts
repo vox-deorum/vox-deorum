@@ -14,8 +14,8 @@ import { anonymousName } from '../facts/access.js';
 import type { NewspaperFactModel } from '../facts/index.js';
 import type { FactObject } from '../facts/model.js';
 import { storyIdentity, storySubject } from '../facts/story.js';
-import { evaluateChoices } from '../shared/eligibility.js';
-import type { ExpressionBatch, ExpressionBindings, ExpressionCheckBudget } from '../shared/expressions.js';
+import { evaluateChoices, type ChoiceExpressionErrors } from '../shared/eligibility.js';
+import type { ExpressionBatch, ExpressionBindings } from '../shared/expressions.js';
 import { uniqueSources } from '../shared/sources.js';
 
 type TemplateValues = Record<string, RuleScalar>;
@@ -472,7 +472,7 @@ export async function matchTemplates(
   config: EditorialConfig,
   compiled: CompiledEditorialExpressions,
   batch: BatchFacts,
-  budget?: ExpressionCheckBudget,
+  choiceErrors?: ChoiceExpressionErrors,
   terms?: EditorialTerms,
   funnel?: Map<string, TemplateFunnel>
 ): Promise<EditorialCandidate[]> {
@@ -505,7 +505,7 @@ export async function matchTemplates(
   }
   const templateWeights = await evaluateChoices(compiled.runner, batch, plans.map((plan) => ({
     choice: plan.prepared, bindings: plan.choice.bindings, windowFromTurn: plan.period.from,
-  })), budget);
+  })), choiceErrors);
   const active = plans.flatMap((plan, index) => {
     if (templateWeights[index].weight > 0) return [{ ...plan, rating: templateWeights[index] }];
     if (funnel) funnelFor(funnel, plan.template.id)[templateWeights[index].ineligible ? 'ineligible' : 'zeroWeight']++;
@@ -516,7 +516,7 @@ export async function matchTemplates(
       choice: plan.prepared.variants.get(variant.id)!,
       bindings: plan.choice.bindings, windowFromTurn: plan.period.from,
     }))
-  ), budget);
+  ), choiceErrors);
   let offset = 0;
   return active.flatMap(({ template, parts, period, choice, variants, rating }) => {
     const weights: Record<string, number> = Object.create(null);
