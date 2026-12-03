@@ -211,16 +211,16 @@ export function packNewspaperFacts(model: NewspaperFactModel): PackedNewspaperFa
 export const unpackFactSource = `
 function unpackFacts(wire, readPiece) {
   const lists = wire.sourceLists.map(list => list.map(id => wire.sources[id]));
+  // Each sandbox decodes a row at most once. A bounded cache thrashed on scans such as events.some(),
+  // which visit hundreds of rows per subject; one check's rows fit well within the sandbox memory limit.
   const records = new Map();
   const sharedValues = new Map();
-  const cacheLimit = 256;
 
-  // Keep recently loaded values packed so that each row can restore its own citations.
+  // Keep loaded values packed so that each row can restore its own citations.
   function readShared(id) {
     const cached = sharedValues.get(id);
     if (cached !== undefined) return cached;
     const value = JSON.parse(readPiece(id));
-    if (sharedValues.size >= cacheLimit) sharedValues.delete(sharedValues.keys().next().value);
     sharedValues.set(id, value);
     return value;
   }
@@ -255,7 +255,7 @@ function unpackFacts(wire, readPiece) {
     return Object.fromEntries(Object.keys(fields).map(key => [key, unpackField(fields[key], inherited)]));
   }
 
-  // Keep hot rows for repeated snapshot and rank lookups without inflating the entire archive.
+  // Decode a row on its first read, so unread rows never leave their packed form.
   function unpackFields(key) {
     if (key === undefined) return undefined;
     const cached = records.get(key);
@@ -268,7 +268,6 @@ function unpackFacts(wire, readPiece) {
         field[2] ? [readShared(field[0]), field[1]] : field;
       return [name, unpackField(expanded, common)];
     }));
-    if (records.size >= cacheLimit) records.delete(records.keys().next().value);
     records.set(key, fields);
     return fields;
   }

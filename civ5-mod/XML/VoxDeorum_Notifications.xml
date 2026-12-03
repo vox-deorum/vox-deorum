@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Vox Deorum notices use EUI's generic notification instance. -->
+<!-- Vox Deorum notification types for EUI's right-side stack. -->
 <GameData>
 	<Notifications>
 		<Row>

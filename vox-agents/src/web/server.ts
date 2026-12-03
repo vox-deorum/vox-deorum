@@ -96,11 +96,11 @@ async function closeWebServer(): Promise<void> {
   }
 
   const server = activeServer;
-  liveNewspaper?.stop();
+  const stoppedPublisher = liveNewspaper?.stop();
   liveNewspaper = undefined;
   stopDeskJob();
   try {
-    const drained = await Promise.allSettled([replay.close(), newspaper.close()]);
+    const drained = await Promise.allSettled([stoppedPublisher, replay.close(), newspaper.close()]);
     const failure = drained.find(result => result.status === 'rejected');
     if (failure?.status === 'rejected') throw failure.reason;
   } finally {

@@ -50,12 +50,13 @@
     <File md5="52712F89098D8C4D33603FCC31E4BEF8" import="1">UI/Newspaper/VoxDeorumNewspaperData.lua</File>
     <File md5="CBE3328CBD44B94F412496C3C8EB1F06" import="1">UI/Newspaper/VoxDeorumNewspaperArchive.lua</File>
     <File md5="EB8937D1EBEAECC3FD557F0E1CFE7B46" import="1">UI/Newspaper/DC45_VoxDeorumNewspaper.dds</File>
+    <File md5="A3A0ADD358F0BE4FBBFD568066448956" import="1">UI/Newspaper/VoxDeorumNewspaperNotification80.dds</File>
     <File md5="D808E04A81C1115BAD4CE6611A929C58" import="1">UI/Shared/VoxDeorumDealUtils.lua</File>
     <File md5="EC48B14766F3D2F6DC0EC6DA97B3808A" import="1">UI/Deals/VoxDeorumDealScreen.lua</File>
     <File md5="8681F1C34A43277397BBB7603232AF64" import="1">UI/Deals/VoxDeorumDealTransport.lua</File>
     <File md5="995979724D9E901B0674C10123FA5C48" import="1">UI/Deals/VoxDeorumDealScreenMock.lua</File>
     <File md5="AF58EE013D739E6E59222F0BEBD0C46E" import="0">UI/Deals/VoxDeorumDealScreen.xml</File>
-    <File md5="F80FB412C93821E5E56FE7C0023CC085" import="0">XML/VoxDeorum_Notifications.xml</File>
+    <File md5="D974FD68BBC18E6D73334C7DE22A5735" import="0">XML/VoxDeorum_Notifications.xml</File>
   </Files>
   <Actions>
     <OnModActivated>

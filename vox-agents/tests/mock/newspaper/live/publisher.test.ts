@@ -4,6 +4,7 @@ import { NewspaperApplication } from '../../../../src/newspaper/application.js';
 import { createInitialPublicationState } from '../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck, type EditorialCheckInput, type EditorialCheckResult } from '../../../../src/newspaper/editorial/check.js';
 import type { NewspaperDelivery, NewspaperExportService } from '../../../../src/newspaper/export/service.js';
+import { runLiveCheck } from '../../../../src/newspaper/live/check-job.js';
 import { LiveNewspaperPublisher } from '../../../../src/newspaper/live/publisher.js';
 import { computeRenderProfileForView } from '../../../../src/newspaper/renderer/layout.js';
 import { deferred } from '../../../helpers/deferred.js';
@@ -57,6 +58,11 @@ describe('live newspaper publisher', () => {
   let publisher: LiveNewspaperPublisher;
   let app: NewspaperApplication;
   let listener: (params: GameEventNotification) => void;
+  const checks = {
+    run: vi.fn(runLiveCheck),
+    /** Allow checks to finish in process unless the test supplies cancellation. */
+    close: vi.fn(async () => {}),
+  };
   const unsubscribe = vi.fn();
   const cached = { key: 'a'.repeat(64), directory: 'cache/bundle', bundle: createNewspaperBundle() };
   const render = vi.fn(async (input: unknown, deliver?: NewspaperDelivery) => {
@@ -94,6 +100,8 @@ describe('live newspaper publisher', () => {
       return unsubscribe;
     });
     unsubscribe.mockClear();
+    checks.run.mockReset();
+    checks.close.mockReset();
     render.mockClear();
     check.mockReset().mockImplementation(async input => editorialResult(input, 'skipped'));
     mcp.respondWith('get-players', structuredResult({
@@ -125,13 +133,11 @@ describe('live newspaper publisher', () => {
       url: () => 'http://localhost:7865',
       createRenderer: async () => ({ cacheRoot: 'cache', service: { exportIssue: render } as unknown as NewspaperExportService }),
     });
-    publisher = new LiveNewspaperPublisher(app);
+    publisher = new LiveNewspaperPublisher(app, checks);
     publisher.start();
   });
 
-  afterEach(() => {
-    publisher.stop();
-  });
+  afterEach(() => publisher.stop());
 
   describe('rounds', () => {
     it('should check only due majors at the previous turn, using Epic game speed', async () => {
@@ -301,6 +307,27 @@ describe('live newspaper publisher', () => {
       expect(mcp.calls('save-newspaper-check')).toEqual([]);
       expect(luaCalls()).toEqual([]);
     });
+
+    it('should cancel the old check so a due check can start for the new game', async () => {
+      mcp.respondWith('get-players', structuredResult({ 0: firstPlayer }));
+      const cancelled = deferred();
+      checks.run.mockImplementationOnce(async () => {
+        await cancelled.promise;
+        throw new Error('Cancelled fixture check');
+      });
+      await notify('GameSwitched', { gameID: 'old-game' });
+      checks.close.mockClear().mockImplementationOnce(async () => { cancelled.resolve(); });
+      const oldRound = round(5);
+      await vi.waitFor(() => expect(checks.run).toHaveBeenCalledTimes(1));
+
+      await notify('GameSwitched', { gameID: 'new-game' });
+      expect(checks.close).toHaveBeenCalledOnce();
+      await Promise.all([oldRound, round(10)]);
+      expect(checks.run).toHaveBeenNthCalledWith(2, expect.objectContaining({ gameId: 'new-game' }), expect.any(Object));
+      expect(mcp.calls('save-newspaper-check').map(({ args }) => args)).toEqual([
+        expect.objectContaining({ ExpectedGameID: 'new-game', CutoffTurn: 9 }),
+      ]);
+    });
   });
 
   describe('reader requests', () => {
@@ -399,16 +426,30 @@ describe('live newspaper publisher', () => {
   });
 
   describe('lifecycle', () => {
-    it('should subscribe without waiting for MCP and stop without disconnecting the shared client', () => {
-      publisher.stop();
+    it('should subscribe without waiting for MCP and stop without disconnecting the shared client', async () => {
+      await publisher.stop();
       mcp.connected = false;
       mcp.connect.mockReturnValueOnce(deferred().promise);
       publisher.start();
       expect(mcp.onNotification).toHaveBeenCalledTimes(2);
       expect(mcp.connect).toHaveBeenCalledOnce();
-      publisher.stop();
+      await publisher.stop();
       expect(unsubscribe).toHaveBeenCalledTimes(2);
       expect(mcp.disconnect).not.toHaveBeenCalled();
+    });
+
+    it('should wait for the check runner to close before finishing stop', async () => {
+      const closed = deferred();
+      checks.close.mockReturnValueOnce(closed.promise);
+      const stopped = vi.fn();
+      const stopping = publisher.stop().then(stopped);
+
+      await Promise.resolve();
+      expect(checks.close).toHaveBeenCalledOnce();
+      expect(stopped).not.toHaveBeenCalled();
+      closed.resolve();
+      await stopping;
+      expect(stopped).toHaveBeenCalledOnce();
     });
   });
 });
