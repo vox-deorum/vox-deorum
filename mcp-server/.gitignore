@@ -35,7 +35,7 @@ Thumbs.db
 # Logs
 logs/
 data/
-archive/
+/archive/
 *.log
 
 # Coverage
