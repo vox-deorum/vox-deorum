@@ -16,8 +16,8 @@ Releases are made by a GitHub Actions workflow, not by hand. This page explains 
 
 The job runs on `windows-latest` and checks out the repository with submodules and Git LFS. From there it:
 
-1. **Bumps the version** in `version.json`, then rewrites the same number into `release.txt`, the `MyAppVersion` define in `scripts/installer.iss`, the version line in `README.md`, and the default tag in `scripts/bootstrap.cmd`.
-2. **Commits those five files** locally as `Release v<version>`, without pushing yet.
+1. **Bumps the version** in `version.json`, then updates `release.txt`, the `MyAppVersion` define in `scripts/installer.iss`, and the version line in `README.md`.
+2. **Commits the version updates** locally as `Release v<version>`, without pushing yet.
 3. **Installs Inno Setup 6** and runs `scripts/packaging/build-installer.cmd`, then verifies that `scripts/dist/VoxDeorum-<version>.exe` exists. A missing installer fails the run before anything is published.
 4. **Pushes the commit to `main`**, creates an annotated tag `v<version>`, and pushes it.
 5. **Publishes the GitHub release** with the installer attached.
@@ -40,17 +40,17 @@ Review and commit the updated pin together with the default line's submodule git
 
 ## Versioning
 
-The version of record is `version.json` at the repo root: three integer fields (`major`, `minor`, `revision`) that compose into the familiar `MAJOR.MINOR.REVISION`. `release.txt` holds the last shipped tag on one line, as `vMAJOR.MINOR.REVISION`. The build and release-notes tooling reads it to know where the previous release ended.
+The version of record is `version.json` at the repo root. Its `major`, `minor`, and `revision` fields form `MAJOR.MINOR.REVISION`.
 
-The same number appears in three more places, all of which the release workflow rewrites for you:
+The version also appears in these files:
 
 | File | Form it takes |
 | --- | --- |
+| `release.txt` | the latest published tag, which `scripts/bootstrap.cmd` reads when no tag is given |
 | `scripts/installer.iss` | `#define MyAppVersion "MAJOR.MINOR.REVISION"`, which names the installer and its wizard |
 | `README.md` | the `**Version MAJOR.MINOR.REVISION - Beta**` line near the top |
-| `scripts/bootstrap.cmd` | the tag it falls back to when none is given |
 
-The workflow finds each of those by regular expression, so keep their exact shape when editing around them, and prefer letting the workflow do the bump rather than editing the five files by hand.
+The workflow matches the installer define and README version line by regular expression, so keep their formats when editing nearby text. Use the workflow to bump the version files together.
 
 Releases are tagged `vMAJOR.MINOR.REVISION`. The DLL is a submodule with its own upstream history, so it tracks its own Vox Populi base version independently of the project version. The release notes call that out when it changes.
 

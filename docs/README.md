@@ -6,7 +6,7 @@ Vox Deorum lets you play Civilization V against opponents powered by large langu
 
 Start with **[Getting Started](players/getting-started.md)** for prerequisites, the installer, and your first launch. From there:
 
-- **[Playing](players/playing.md)** covers what the AI does, chatting with spokespersons, and what to expect in-game
+- **[Playing](players/playing.md)** covers what the AI does, chatting with spokespersons, and reading the newspaper
 - **[Configuration](players/configuration.md)** covers API keys, choosing LLM providers and models, and local models
 - **[Replay](players/replay.md)** covers reviewing your finished games with the Vox Deorum Replayer
 - **[Troubleshooting](players/troubleshooting.md)** covers common problems and fixes

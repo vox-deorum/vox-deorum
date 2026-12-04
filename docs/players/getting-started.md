@@ -13,6 +13,8 @@ Vox Deorum lets you play Civilization V against opponents powered by language mo
 1. Download the installer from the [releases page](https://github.com/CIVITAS-John/vox-deorum/releases).
 2. Run it and confirm your Civilization V folder when asked. The installer sets up the mods and AI services for you.
 
+If you're finishing a campaign on Vox Populi 5.2, stay on [Vox Deorum v0.15.0](https://github.com/vox-deorum/vox-deorum/releases/tag/v0.15.0). It is the last release to support Vox Populi 5.2. Later releases won't load those saves.
+
 If the installer cannot find your game, see [Troubleshooting](troubleshooting.md).
 
 ## First launch

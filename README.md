@@ -4,6 +4,8 @@ Play Civilization V with AI-enhanced opponents powered by GPT, Claude, and other
 
 **Version 0.15.0 - Beta**
 
+[Release notes](docs/versions/)
+
 ![Replay](https://github.com/vox-deorum/vox-deorum-replay/blob/gh-pages/examples/replay-demo.gif)
 
 **Vox Deorum** is a modmod for Vox Populi that lets LLMs play Civilization V alongside or against you. The LLM takes care of the grand strategy, and Vox Populi's AI takes care of the rest. Therefore, you won't go broke just by playing one more turn.
@@ -16,6 +18,7 @@ Play Civilization V with AI-enhanced opponents powered by GPT, Claude, and other
 | --- | --- |
 | Play against or with LLM leaders | [Getting Started](docs/players/getting-started.md) |
 | Chat with leaders and barter deals | [Interactive diplomacy](docs/players/playing.md#using-interactive-diplomacy) |
+| Read illustrated reports from your campaign | [Newspapers](docs/players/playing.md#reading-the-newspaper) |
 | See which models play best | [CivBench](#can-they-play-well) |
 | Rewatch any game | [Replayer](docs/players/replay.md) |
 
@@ -26,6 +29,14 @@ Play Civilization V with AI-enhanced opponents powered by GPT, Claude, and other
 Yes. Diplomacy should feel like a back-and-forth exchange, and deal-making more like bartering. You can even convince models to trade promises (for example, "don't settle near me") or change their strategies, which works best when they are your teammates.
 - You can chat with **any** leader, not just LLM-controlled ones. With a non-LLM leader, only the chat itself costs tokens, so you won't lose a kidney for that.
 - Only when an LLM controls a civilization can you shift its **strategies**.
+
+## Can I read about my campaign?
+
+Your civilization's newspaper turns events such as wars, elections, and scientific advances into illustrated stories. In Civilization V, open **Additional Information → Newspaper** to read the latest issue or browse earlier ones.
+
+![The Morning Ledger of Poland, turn 296, with four front-page stories including Poland's declaration of war on Rome](docs/images/newspaper.png)
+
+*The Morning Ledger of Poland, rendered from a recorded Civilization V game.*
 
 ## Can they play well?
 
