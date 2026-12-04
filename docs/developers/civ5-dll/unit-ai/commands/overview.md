@@ -1,6 +1,6 @@
 # Unit AI: Commands
 
-The **operational loop** coordinates combat, reinforcement, withdrawal and combat army movement across the map during a player's turn. It replaces the zone-by-zone combat pass of [military tactics](../tactics/overview.md) and shares units across battlefields, so higher-priority work recruits them first. With Army March enabled, the loop also takes over the native movement pass for land, naval and combined combat armies. This developer guide covers the DLL (dynamic-link library) implementation. `VOX_TACTICAL_OPERATIONAL_LOOP` (0, off by default) enables it for non-barbarian players.
+The **operational loop** is the default [tactical scheduler](../tactics/overview.md) for non-barbarian AI players. It coordinates combat, reinforcement, withdrawal and combat army movement across the map, so higher-priority battlefields recruit shared units first. [Army March](march.md) advances prepared land, naval and combined combat armies. Set `VOX_TACTICAL_OPERATIONAL_LOOP` to 0 in `NewCustomModOptions.xml` to restore zone-by-zone scheduling.
 
 ```mermaid
 flowchart TD
@@ -56,7 +56,7 @@ The simulator can plug in an **operational provider** through host callbacks. `C
 | --- | --- | --- |
 | Command choice | Before each readiness check, including after a failed check | Highest ready priority, with the [queue tie breaks](#command-loop). |
 | Participant admission | After readiness, before recruits act | The checked participants for the command, including the single recruit for a camp claim. A provider can retain the selection or request a candidate subset. See [admission and refusal](execution.md#participant-admission). |
-| Search flavors | After spotting and greedy air, using the final geometry | Geographic flavor blend plus the [command offset](execution.md#command-offset). See [search preferences](execution.md#geographic-blend). |
+| Search flavors | After spotting and any separate air passes, using the final geometry | Geographic flavor blend plus the [command offset](execution.md#command-offset). See [search preferences](execution.md#geographic-blend). |
 
 The supplied simulator adapter builds a separate menu from the acting player's permitted knowledge:
 
@@ -353,7 +353,7 @@ These offers are exempt:
 | Fight trigger | Only after a search with a nonempty group, whether or not the search found or completed a plan. |
 | Reinforce trigger | On movement. |
 | Withdraw trigger | Closes its own peers on movement. |
-| No retirement | A command that ends after city fire, visibility failure or greedy air retires no fights. |
+| No retirement | A command that ends before search retires no fights. This can happen after city fire, a failed spotter move, or a kill by the separate air passes when air search is off. |
 
 **Reinforce retirement.**
 

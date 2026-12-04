@@ -38,7 +38,7 @@ echo Usage: !SCRIPT_NAME! [--line X.Y] [--debug]
 exit /b 1
 
 :line_value_required
-echo Error: --line requires a value such as 5.2.
+echo Error: --line requires a value such as 5.5.
 echo Usage: !SCRIPT_NAME! [--line X.Y] [--debug]
 exit /b 1
 
@@ -78,7 +78,7 @@ if "!LINE_LISTED!"=="0" (
 
 echo(%SELECTED_LINE%| findstr /r /x /c:"[0-9][0-9]*\.[0-9][0-9]*" >nul
 if errorlevel 1 (
-    echo Error: Invalid VP line "!SELECTED_LINE!". Use X.Y, for example 5.2.
+    echo Error: Invalid VP line "!SELECTED_LINE!". Use X.Y, for example 5.5.
     exit /b 1
 )
 

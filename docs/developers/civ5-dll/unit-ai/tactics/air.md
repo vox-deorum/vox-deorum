@@ -1,6 +1,6 @@
 # Unit AI: Conventional Air Operations
 
-This page traces how the DLL controls conventional aircraft (fighters, bombers, and missiles) with `VOX_TACTICAL_AIR_SEARCH` off (0), the default. ICBMs follow the [operational nuclear path](../operations/campaign.md#nuclear-campaigns).
+The [operational loop](../commands/overview.md) uses [tactical air search](../simulation/air.md) by default to plan fighter, bomber, and missile actions alongside ground and naval moves. A reconnaissance sweep can still spot a hidden target before search. With air search off, enemy fights run separate sweep and strike passes first. ICBMs follow the [nuclear campaign path](../operations/campaign.md#nuclear-campaigns).
 
 Air work splits between three owners:
 
@@ -10,7 +10,7 @@ Air work splits between three owners:
 | Tactical AI | Executes operation movement, including carrier movement, and runs strikes, sweeps, and patrols. |
 | Homeland AI | Rebases aircraft to a safer or more useful base. |
 
-Aircraft aboard a carrier are assigned independently, even when the carrier belongs to an operation army, so the army can stay deployed while its aircraft join a zone attack.
+Aircraft aboard a carrier are assigned independently, even when the carrier belongs to an operation army, so its aircraft can join a fight while its army remains deployed. Air search can also recruit the carrier when launching an aircraft requires moving the ship.
 
 The relevant code is split by concern:
 
@@ -24,7 +24,7 @@ The relevant code is split by concern:
 | Enemy air counts | `CvMilitaryAI.cpp` |
 | Zone strength from aircraft | `CvTacticalAnalysisMap.cpp` |
 
-These files live under `civ5-dll/CvGameCoreDLL_Expansion2`. See the [tactics overview](overview.md) for turn order and [air search](../simulation/air.md) for the default-off coordinated aircraft option.
+These files live under `civ5-dll/CvGameCoreDLL_Expansion2`. See the [tactics overview](overview.md) for turn order.
 
 ## Turn pool and ownership
 
@@ -34,12 +34,12 @@ These files live under `civ5-dll/CvGameCoreDLL_Expansion2`. See the [tactics ove
 flowchart TD
     U["CvTacticalAI::Update"] --> F[Refresh tactical targets]
     F --> R[RecruitUnits once<br/>build current-turn pool]
-    R --> P[ProcessDominanceZones<br/>operation and zone work]
+    R --> P[ProcessDominanceZones<br/>operation and tactical work]
     R -. aircraft ownership .-> Q{ShouldRebase?}
     Q -- no --> T[Tactical AI<br/>current-turn pool]
     Q -- yes --> H[Homeland AI<br/>choose a base and rebase]
     C[Military AI<br/>operation goal] --> P
-    P --> Z[Zone target selection]
+    P --> Z[Operational fights or zone attacks]
     T -. available aircraft .-> Z
     T -. mid-priority .-> A[Air patrol]
     N[ICBM] --> NC[Operational nuclear path]
@@ -58,23 +58,25 @@ Ownership decides which AI considers the aircraft. The sections below decide whe
 
 ## Zone attacks and target selection
 
-A **zone attack** is an attack on a target chosen by the zone's posture during `ProcessDominanceZones`. The collector draws from the current-turn pool, so an aircraft can strike a reachable target in another zone. An air strike can select an enemy combat unit or city within three plots of the requested zone target.
+When the operational loop is off, a **zone attack** picks its target from the zone's posture. Aircraft still come from the turn's shared pool and can strike a reachable target in another zone. With air search on, aircraft join the combat plan after spotting. The separate sweep and strike sequence below applies only with air search off.
 
 ```mermaid
 flowchart TD
     A[Posture-selected<br/>zone attack] --> C[FindUnitsWithinStrikingDistance<br/>collect attackers and sweep fighters]
     C --> S[ExecuteSpotterMove]
     S -- failure --> X[Abort attack]
-    S -- success --> SW[ExecuteAirSweep]
+    S -- success --> R{Air search on?}
+    R -- yes --> J[Search with aircraft]
+    R -- no --> SW[ExecuteAirSweep]
     SW --> SA[ExecuteAirAttack]
     SA --> K{Original non-city target<br/>has no defender?}
     K -- yes --> D[Finish attack]
-    K -- no --> U[FindAndExecuteBestUnitAssignments]
-    O[Operation army<br/>enemy contact] --> B[CheckForEnemiesNearArmy]
-    B --> U
+    K -- no --> U[Search with ground and naval units]
 ```
 
 ### Attack sequence
+
+With air search off, a strike can select an enemy combat unit or city within three plots of the requested target.
 
 | Step | Rule |
 | --- | --- |
@@ -89,19 +91,19 @@ flowchart TD
 
 An operation army's contact battle (`CheckForEnemiesNearArmy`) bypasses `ExecuteAttackWithUnits`. It sends gathered attackers and nearby allies straight to `FindAndExecuteBestUnitAssignments`, the combat search described in the [simulation overview](../simulation/overview.md).
 
-With air search off, that search skips aircraft, so this branch launches no sweep or strike missions. A campaign can bring a carrier into an operation, but the contact battle does not use its aircraft.
+With air search on, any eligible aircraft already in the contact group can join that search. This caller does not separately recruit aircraft from the army's carriers. With air search off, the search skips aircraft.
 
 ### Zone work after deployment
 
 [Operation completion and cleanup](../operations/lifecycle.md#completion-abort-and-cleanup) release deployed army members for independent zone work. Aircraft are recruited independently of army membership, so they can join zone attacks while their carrier's army remains deployed.
 
-A bomber or missile can carry out a zone attack even when no independent ground unit joins it, subject to range, target, damage, and visibility checks. With air search off, strike collection leaves defense fighters out and reserves them for interception, sweeps, and patrol. An attack needs a bomber, missile, or other attacker; fighters alone do not qualify.
+A bomber or missile can carry out a zone attack even when no independent ground unit joins it, subject to range, target, damage, and visibility checks. A fighter can also qualify on its own with air search on. With air search off, defense fighters remain available for interception, sweeps, and patrol.
 
 Air strikes alone cannot capture a city.
 
 ### Sweep quota
 
-When the collector adds an attacking aircraft, `FindAirUnitsToAirSweep` recruits sweep-capable aircraft from the current-turn pool.
+With air search off, `FindAirUnitsToAirSweep` recruits sweep-capable aircraft from the current-turn pool when an attacking aircraft is selected. With air search on, it recruits every eligible sweeper and leaves the choice to search.
 
 | Item | Rule |
 | --- | --- |
@@ -111,7 +113,7 @@ When the collector adds an attacking aircraft, `FindAirUnitsToAirSweep` recruits
 
 ### Strike scoring
 
-`FindAirTargetNearTarget` scores expected damage, distance, defensive retaliation, and visible interception risk. It skips a city with less than 10 hit points left.
+The separate strike pass uses `FindAirTargetNearTarget` to score expected damage, distance, defensive retaliation, and visible interception risk. It skips a city with less than 10 hit points left.
 
 Missiles follow their own rules:
 
@@ -123,7 +125,7 @@ Missiles follow their own rules:
 
 ### Simulator and dominance map
 
-In the zone-attack path, the land and naval simulator starts from the real damage and survivors left by earlier air missions. It plans only land and naval actions.
+With air search off, the simulator plans ground and naval actions from the damage and survivors left by the separate air passes.
 
 The dominance map uses aircraft more coarsely. `CvTacticalAnalysisMap` adds their ranged strength to a zone's land or naval ranged strength, based on whether the base plot is land or water. Aircraft add no unit count, which can change a zone's posture.
 
@@ -135,8 +137,8 @@ Interception protects a plot, while patrol puts fighters on duty where enemy air
 | --- | --- |
 | Nearby enemy aircraft | `GetNumEnemyAirUnitsInRange` counts enemy aircraft without requiring visibility. The distance limit is `min(enemy aircraft range, 12) + floor(querying aircraft range / 2)`. Sweep-capable or air-defense aircraft count as fighters; other aircraft count as bombers. |
 | Eligible interceptor | `CvPlot::GetBestInterceptor` filters by war status, attacker stealth, neutral airspace, range, intercept capability, and remaining allowance. It ranks by attack strength with interception modifiers, times intercept chance and health (health counts twice for aircraft), then breaks ties by distance. Planning uses visible interceptors only; actual combat can select one that is not visible. |
-| Air cover | `CvPlot::HasAirCover` is true when one of the player's interceptors is in range with remaining allowance. `CvTacticalPlot` captures that flag when the plot enters the simulation, so the bonus does not change as allowances are spent. With air search off, the simulator does not plan aircraft; it adds three points to a land or naval combat unit's candidate plot score. |
-| Base patrol | In the mid-priority pass after zone combat, `PlotAirPatrolMoves` sets a patrol quota per base: `floor(bombers / 2) + floor(fighters / 4)`. A lone bomber counts as two, so a single bomber sets a quota of one. Both counts refer to nearby enemy aircraft; a quota of zero selects no patrol. |
+| Air cover | `CvPlot::HasAirCover` is true when one of the player's interceptors is in range with remaining allowance. `CvTacticalPlot` captures that flag when the plot enters the simulation, so the bonus does not change as allowances are spent. The simulator adds three points to a land or naval combat unit's candidate plot score when the flag is set. |
+| Base patrol | In the mid-priority pass after the battlefield queue or zone combat, `PlotAirPatrolMoves` sets a patrol quota per base: `floor(bombers / 2) + floor(fighters / 4)`. A lone bomber counts as two, so a single bomber sets a quota of one. Both counts refer to nearby enemy aircraft; a quota of zero selects no patrol. |
 
 ### Patrol selection
 

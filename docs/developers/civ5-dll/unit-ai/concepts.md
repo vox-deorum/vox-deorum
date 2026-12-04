@@ -1,6 +1,6 @@
 # Unit AI: Shared Concepts
 
-Unit AI decisions share a small vocabulary: **flavors**, **strategy flags**, **UnitAI roles**, **supply**, **war states**, **danger**, and **dominance zones**. This page defines each term for contributors working on the **Vox Populi 5.2.7** baseline. The other unit AI guides use these terms in the decisions they own.
+Unit AI decisions share a small vocabulary: **flavors**, **strategy flags**, **UnitAI roles**, **supply**, **war states**, **danger**, and **dominance zones**. This page defines each term for contributors working on the **Vox Populi 5.5.0** baseline. The other unit AI guides use these terms in the decisions they own.
 
 The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvFlavorManager.cpp`, `CvEconomicAI.cpp`, `CvMilitaryAI.cpp`, `CvDiplomacyAI.cpp`, `CvPlayer.cpp`, `CvUnit.cpp`, `CvCity.cpp`, `CvDangerPlots.cpp`, `CvTacticalAnalysisMap.cpp`, `CvTacticalAI.cpp`, and `Lua/CvLuaPlayer.cpp`.
 
@@ -113,7 +113,7 @@ Vox Deorum adds five military tactical flavors.
 | HOLD_CITY | `FLAVOR_HOLD_CITY` | 50 |
 | HOLD_GROUND | `FLAVOR_HOLD_GROUND` | 50 |
 
-Tactical search builds a five-slot vector. It starts from each slot's default and applies active strategy changes, custom flavors, per-civ, per-operation, and per-zone modifiers, then optional per-intent defaults. [Military tactical flavors](flavors/overview.md) explains the resolution order and fallbacks.
+Tactical search builds a five-slot vector. It starts from each slot's default and applies active strategy changes, custom flavors, per-civ, per-operation, and per-zone modifiers, then optional per-intent defaults. The default operational loop blends the vector across the zones a search covers and adds a command offset. [Military tactical flavors](flavors/overview.md) explains the resolution order and fallbacks.
 
 Read the owning guide for a decision's specific flavor effect: [production weights](production/overview.md#candidate-sources-and-base-weights), [force sizing](production/military.md), [civilian demand](production/civilian.md), or [Tactical AI risk and scoring](flavors/scoring.md).
 
@@ -179,7 +179,7 @@ The **hard supply cap** is the number of military units supported without penalt
 | --- | --- |
 | Composition | Handicap and start-era supply, city and population supply, and expended Great People, adjusted by era, city count, handicap, and war weariness |
 | Counted units | Military-support units count; no-supply and contract units are free |
-| Over the cap | Food and production penalties, each capped at 70 percent; AI city production rejects supply-consuming combat units at the cap |
+| Over the cap | Food and production penalties, each capped at 70 percent |
 | Build block | A separate check refuses supply-consuming combat units for non-barbarian players at fourteen or more units over the cap (70 percent maximum penalty divided by 5 percent per unit) |
 
 ### Soft cap
@@ -297,4 +297,4 @@ Dominance uses the `AI_TACTICAL_MAP_DOMINANCE_PERCENTAGE` setting (70). Enemy te
 | Enemy | An enemy strength advantage above 70 percent. |
 | No units visible | No friendly or enemy strength. |
 
-Tactical AI uses dominance zones to choose a **posture** and order local combat. See [postures and local combat](tactics/targets-and-postures.md#postures-and-local-combat).
+Tactical AI uses dominance zones to choose a **posture**. By default, the operational loop uses those postures to shape commands and ranks battlefield offers in one queue. See [postures and local combat](tactics/targets-and-postures.md#postures-and-local-combat).

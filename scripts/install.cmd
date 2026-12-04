@@ -361,6 +361,7 @@ set "VD_PATH=%MODS_DIR%\(5) Vox Deorum"
 set "LEGACY_VD_PATH=%MODS_DIR%\(1b) Vox Deorum"
 set "VP_PATH=%MODS_DIR%\(2) Vox Populi"
 set "EUI_PATH=%MODS_DIR%\(3a) VP - EUI Compatibility Files"
+set "MODPACK_MAKER_PATH=%MODS_DIR%\(5) Modpack Maker for VP"
 
 if exist "%CP_PATH%" (
     if exist "%VP_PATH%" (
@@ -377,14 +378,15 @@ if "%VP_INSTALLED%"=="1" (
 )
 
 if "%VP_INSTALLED%"=="0" (
-    :: Copy full Community Patch, Vox Deorum, Vox Populi, and EUI Compatibility Files
-    echo   Installing Community Patch, Vox Deorum, Vox Populi, and EUI Compatibility Files...
+    :: Copy the Vox Populi mods and Vox Deorum together.
+    echo   Installing Community Patch, Vox Deorum, Vox Populi, EUI Compatibility Files, and Modpack Maker...
 
     :: Check if source folders exist
     set "SOURCE_CP=%SCRIPT_DIR%\..\civ5-dll\(1) Community Patch"
     set "SOURCE_VD=%SCRIPT_DIR%\..\civ5-mod"
     set "SOURCE_VP=%SCRIPT_DIR%\..\civ5-dll\(2) Vox Populi"
     set "SOURCE_EUI=%SCRIPT_DIR%\..\civ5-dll\(3a) VP - EUI Compatibility Files"
+    set "SOURCE_MODPACK_MAKER=%SCRIPT_DIR%\..\civ5-dll\(5) Modpack Maker for VP"
 
     if exist "!SOURCE_CP!" (
         echo   Removing old mod folders if they exist...
@@ -394,9 +396,13 @@ if "%VP_INSTALLED%"=="0" (
         if exist "!LEGACY_VD_PATH!" rmdir /S /Q "!LEGACY_VD_PATH!" 2>nul
         if exist "!VP_PATH!" rmdir /S /Q "!VP_PATH!" 2>nul
         if exist "!EUI_PATH!" rmdir /S /Q "!EUI_PATH!" 2>nul
+        if exist "!MODPACK_MAKER_PATH!" rmdir /S /Q "!MODPACK_MAKER_PATH!" 2>nul
 
         echo   Copying ^(1^) Community Patch...
         xcopy /E /I /Y "!SOURCE_CP!" "!CP_PATH!" >nul 2>&1
+
+        :: Remove the 5.2 modinfo if it survived the folder replacement.
+        if exist "!CP_PATH!\(1) Community Patch (v 149).modinfo" del /Q "!CP_PATH!\(1) Community Patch (v 149).modinfo"
 
         :: Copy the pre-built DLL
         echo   Copying pre-built DLL...
@@ -436,6 +442,12 @@ if "%VP_INSTALLED%"=="0" (
             xcopy /E /I /Y "!SOURCE_EUI!" "!EUI_PATH!" >nul 2>&1
         )
 
+        :: Copy Modpack Maker alongside the other mods.
+        if exist "!SOURCE_MODPACK_MAKER!" (
+            echo   Copying ^(5^) Modpack Maker for VP...
+            xcopy /E /I /Y "!SOURCE_MODPACK_MAKER!" "!MODPACK_MAKER_PATH!" >nul 2>&1
+        )
+
         :: Delete cached localization database to force regeneration
         if exist "!DOCUMENTS!\My Games\Sid Meier's Civilization 5\cache\Localization-Merged.db" (
             del "!DOCUMENTS!\My Games\Sid Meier's Civilization 5\cache\Localization-Merged.db" >nul 2>&1
@@ -451,6 +463,7 @@ if "%VP_INSTALLED%"=="0" (
         echo     - ^(5^) Vox Deorum folder to !VD_PATH!
         echo     - ^(2^) Vox Populi folder to !VP_PATH!
         echo     - ^(3a^) EUI Compatibility Files folder to !EUI_PATH!
+        echo     - ^(5^) Modpack Maker for VP folder to !MODPACK_MAKER_PATH!
         echo     - CvGameCore_Expansion2.dll to !CP_PATH!\
     )
 )
@@ -730,6 +743,13 @@ if exist "%EUI_PATH%" (
     echo   [OK] ^(3a^) EUI Compatibility Files installed
 ) else (
     echo   [WARN] ^(3a^) EUI Compatibility Files not found
+)
+
+:: Check Modpack Maker
+if exist "%MODPACK_MAKER_PATH%" (
+    echo   [OK] ^(5^) Modpack Maker for VP installed
+) else (
+    echo   [WARN] ^(5^) Modpack Maker for VP not found
 )
 
 :: Check VPUI in DLC

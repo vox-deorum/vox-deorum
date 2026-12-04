@@ -71,7 +71,7 @@ A nuclear attack pairs owned nuclear units with enemy cities in range. It avoids
 
 Initialization stores target and muster, then sets the army goal. Recruiting and gathering use muster; movement follows the goal. See [operation stages](stages.md#lifecycle-overview) for the stage sequence and [completion and abort](lifecycle.md#completion-abort-and-cleanup) for terminal handling.
 
-With `march.enabled` on, a prepared land, naval or combined combat army has its order rechecked before the March runs and after every command:
+The default [Army March](../commands/march.md) path rechecks each prepared combat army's order before its March runs and after every command:
 
 | Point | Prepared order check |
 | --- | --- |

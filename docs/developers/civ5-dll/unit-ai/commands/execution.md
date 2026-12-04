@@ -11,7 +11,7 @@ flowchart TD
     C -->|Fight passes| F["Fight: city fire first<br/>enemy unit targets only"]
     F --> A{"Participant admission"}
     A -->|Refusal| R["Slot consumed<br/>no retirement"]
-    A -->|Admitted| P["Prepare recruits<br/>spotting and air where applicable"]
+    A -->|Admitted| P["Prepare recruits<br/>spotting and any separate air passes"]
     P --> S["Final geometry and flavors"]
     S --> E["Search and execute<br/>up to four attempts"]
     E --> M["Follow-up<br/>city landing, Reinforce or Withdraw paths"]
@@ -49,8 +49,8 @@ The diagram shows the common path; city fire can end a fight before admission.
 
 **Native recruits** come from `FindUnitsWithinStrikingDistance`. The **damage test**, used again during [execution](#fight-execution), requires positive damage from `ComputeTotalExpectedDamage`; a city fight also accepts its separately reported garrison damage from counted attacks.
 
-- With tactical air search on, fighters are strike recruits and sweepers, so a fighter alone in reach can make a target attack ready in a native attack or an operational fight.
-- With air search off, fighters stay out of the recruit list and remain available for interceptions.
+- By default, air search recruits fighters to strike and sweep, so a fighter alone in reach can make a target ready for a zone attack or an operational fight.
+- With air search off, fighters are reserved for sweeps, interception and patrol.
 
 **Availability and reach.** Native recruitment reads the current tactical roster and its eligibility rules.
 
@@ -94,7 +94,7 @@ Each check records `passed` or a failed condition, and fight checks stop at the 
 
 | Command | Proposed group | Admission effect |
 | --- | --- | --- |
-| Fight | Offensive recruits, endangered recruits, recruited sweepers, available carriers of recruited aircraft under air search, and embarked recruits within 4 plots of an enemy city with March on. | Admitted recruits restrict spotting, greedy air, search, landing and marching. |
+| Fight | Offensive recruits, endangered recruits, recruited sweepers, available carriers of recruited aircraft under air search, and embarked recruits within 4 plots of an enemy city with March on. | Admitted recruits restrict spotting, air actions, search, landing and marching. |
 | Reinforce | Checked selection, plus any candidates a provider adds. An added candidate must pass the same flood, alternative-target, safe embark and first-stop danger checks as the checked proposal. | Admission runs before the single spotter pass and the path moves. Failed additions are excluded. The admitted group supplies strength, discounted help, swing, turns to contact and any missing capture role. The command keeps its checked priority. |
 | Withdraw | Recruits with a legal first-turn stop. | The command records and scores the admitted group before moving it. Recruits omitted by admission hold their original tiles for this comparison. |
 | Army March | Members that can still act. | Admission keeps the selection or a subset, and an empty subset refuses the command. The March never adds candidates, and a member omitted by a subset is not moved by the command. |
@@ -107,7 +107,7 @@ Each check records `passed` or a failed condition, and fight checks stop at the 
 | Host or reply | Effective recruits | Effect |
 | --- | --- | --- |
 | DLL, absent admission capability, or explicit native admission | Native recruits or checked Reinforce selection | Preserve gathered air-sweep units for native's last-resort spotting. |
-| Valid candidate subset | Only admitted recruits | Restricts spotting, greedy air, search, landing and marching. |
+| Valid candidate subset | Only admitted recruits | Restricts spotting, air actions, search, landing and marching. |
 | Explicit empty subset with eligible candidates | None | Refused for the turn; consumes the command slot and retires no other offer. |
 | No eligible candidates | None | Records `NO_ELIGIBLE`; closes as executed, including when the reply was empty. |
 | Invalid membership | Native selection | Records an invalid reply and preserves native air-sweep recon. |
@@ -131,7 +131,7 @@ Own-city fights then continue in [city defense](#city-defense). Enemy fights fol
 3. **Endangered recruitment.** Add available units from the target's threat map that are outside armies or belong to a prepared army the fight borrows. A city fight includes units threatened by the city and its garrison. Deduplicate the endangered list and the combined search candidates. Units that native's offensive estimate marks unnecessary start outside the candidate list; an eligible endangered unit can still enter through its threat entry.
 4. **Admission.** Add recruited sweepers, available carriers of recruited aircraft under air search, and embarked recruits within 4 plots of an enemy city with March on, then apply [participant admission](#participant-admission). End if no admitted recruit remains.
 5. **Spotter move.** Try to improve visibility with admitted offensive and endangered recruits, excluding held garrisons. Native admission also preserves sweepers for last-resort recon. If the target stays unseen, skip search.
-6. **Aircraft.** Under air search, plan aircraft with the other units. Otherwise run native greedy sweeps and air strikes first. An air kill of a unit target skips search.
+6. **Aircraft.** Plan aircraft with the other units. With air search off, run separate greedy sweeps and strikes first. If those strikes kill a unit target, skip search.
 7. **Final search group and flavors.** Keep candidates still available after the spotter and air actions, with aircraft included only under air search. A nonempty group runs `ExecuteEngagement`: gather geometry, blend flavors with the unit-fight or city-fight row, derive aggression, then search and execute with up to four attempts. Empty groups end without search.
 8. **City follow-up.** After reaching the attack path for a city, delete its focus area if captured, then find embarked recruits within 4 plots and run the native landing operation when any are found.
 
@@ -367,7 +367,7 @@ The situation offsets add to the kind row unrounded; the blend rounds the final 
 | 60 to 89 | High |
 | 90 and above | Braveheart |
 
-Final search geometry is rebuilt after spotting and greedy air from the units still able to act.
+The loop builds its flavor geometry from the units still able to act after spotting and any separate air passes.
 
 - A Withdraw skips those steps and builds one geometry per destination from the admitted recruits heading there, even if they come from different domains.
 - The search-flavor callback receives that geometry and the native geographic blend with the command offset already included.
@@ -385,9 +385,9 @@ Final search geometry is rebuilt after spotting and greedy air from the units st
 
 - The native row counter includes a row whose precondition passed even when its outcome stopped replay.
 - A unit omitted by the search or cut by its participant cap remains free under this rule.
-- The native cap is 13, or 19 with air search enabled.
+- The participant cap is 19 with air search on, counting each aircraft group once, and 13 with it off.
 - Disposition records search placement; `canUseNow` independently determines whether a later command can recruit the unit.
-- Spotter and greedy air effects precede search-row accounting.
+- Spotter actions and any separate air passes happen before search-row accounting. Sweeps and strikes chosen by search count as search rows.
 
 **Disposition examples.** Supplied plans and execution outcomes:
 

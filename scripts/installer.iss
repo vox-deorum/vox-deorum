@@ -2,7 +2,11 @@
 ; This script bundles all necessary files including portable Node.js
 
 #define MyAppVersion "0.15.0"
-#define VoxPopuliVersion "5.2.7"
+
+; build-installer.cmd supplies the version from the pinned Release DLL's version.txt.
+#ifndef VoxPopuliVersion
+  #error "Run packaging\build-installer.cmd to verify and supply the Vox Populi version."
+#endif
 
 #define MyAppName "Vox Deorum"
 #define MyAppPublisher "John Chen"
@@ -44,7 +48,6 @@ BeveledLabel={#MyAppName} {#MyAppVersion} - LLM-Enhanced AI for Civilization V (
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "launchvoxdeorum"; Description: "Launch Vox Deorum after installation"; GroupDescription: "General Options:"
-Name: "skipvoxpopuli"; Description: "Skip Vox Populi mod update (WARNING: May cause compatibility issues)"; GroupDescription: "Advanced Options:"; Flags: unchecked
 
 [Files]
 ; Root-level package.json for centralized dependencies
@@ -73,20 +76,25 @@ Source: "..\vox-agents\newspaper\triggers\*.json"; DestDir: "{app}\vox-agents\ne
 
 ; Civ5 mod files
 Source: "..\civ5-mod\*"; DestDir: "{app}\civ5-mod"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\civ5-dll\(1) Community Patch\*"; DestDir: "{app}\civ5-dll\(1) Community Patch"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "CvGameCore_Expansion2.*"
+Source: "..\civ5-dll\(1) Community Patch\*"; DestDir: "{app}\civ5-dll\(1) Community Patch"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "CvGameCore_Expansion2.*,(1) Community Patch (v 149).modinfo"
 Source: "..\civ5-dll\(2) Vox Populi\*"; DestDir: "{app}\civ5-dll\(2) Vox Populi"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\civ5-dll\(3a) VP - EUI Compatibility Files\*"; DestDir: "{app}\civ5-dll\(3a) VP - EUI Compatibility Files"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\civ5-dll\(5) Modpack Maker for VP\*"; DestDir: "{app}\civ5-dll\(5) Modpack Maker for VP"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.civ5proj,*.civ5sln,*.civ5suo"
 Source: "..\civ5-dll\VPUI\*"; DestDir: "{app}\civ5-dll\VPUI"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\civ5-dll\UI_bc1\*"; DestDir: "{app}\civ5-dll\UI_bc1"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Pre-built DLLs (with both release and debug versions)
+; Pinned Release DLL and bundled Lua runtime, with symbols if present
 Source: "release\CvGameCore_Expansion2.dll"; DestDir: "{app}\scripts\release"; Flags: ignoreversion
 Source: "release\CvGameCore_Expansion2.pdb"; DestDir: "{app}\scripts\release"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "release\lua51_win32.dll"; DestDir: "{app}\scripts\release"; Flags: ignoreversion
 Source: "release\lua51_win32.pdb"; DestDir: "{app}\scripts\release"; Flags: ignoreversion skipifsourcedoesntexist
 
-; Scripts and configuration (excluding installer files)
-Source: "*"; DestDir: "{app}\scripts"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "installer.iss,packaging\build-installer.cmd,post-install.cmd,\dist\*,\release\*,\debug\*"
+; Keep the bundled DLL's version and tag without including cached builds.
+Source: ".dll-cache\version.txt"; DestDir: "{app}\scripts\.dll-cache"; Flags: ignoreversion
+Source: ".dll-cache\release-tag.txt"; DestDir: "{app}\scripts\.dll-cache"; Flags: ignoreversion
+
+; Scripts and configuration (excluding installer files and local build caches)
+Source: "*"; DestDir: "{app}\scripts"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "installer.iss,packaging\build-installer.cmd,post-install.cmd,\dist\*,\release\*,\debug\*,\.dll-cache,\.dll-cache\*"
 Source: "..\release.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -137,6 +145,7 @@ var
   Civ5Path: String;
   ModsPath: String;
 
+// Look for Civilization V in common Steam libraries.
 function FindCiv5Installation(): String;
 var
   PossiblePaths: array[0..10] of String;
@@ -195,6 +204,7 @@ begin
   end;
 end;
 
+// Set up the introduction and game folder selection.
 procedure InitializeWizard;
 var
   DetectedPath: String;
@@ -264,27 +274,12 @@ begin
   end;
 end;
 
+// Validate the game folder before leaving the selection page.
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
 
-  if CurPageID = wpSelectTasks then
-  begin
-    // Warn user if they're skipping Vox Populi update
-    if IsTaskSelected('skipvoxpopuli') then
-    begin
-      Result := MsgBox('WARNING: You have chosen to skip the Vox Populi mod update.' + #13#10#13#10 +
-                       'For now, Vox Deorum needs a customized Vox Populi version {#VoxPopuliVersion}' + #13#10#13#10 +
-                       'This option is ONLY for advanced users who:' + #13#10 +
-                       '• Already installed Vox Deorum at least once' + #13#10 +
-                       '• Understand the risk of version incompatibilities' + #13#10 +
-                       '• Can manually resolve any conflicts that arise' + #13#10#13#10 +
-                       'Should issues happen, you can always install again.' + #13#10#13#10 +
-                       'Are you sure you want to skip the Vox Populi update?',
-                       mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
-    end;
-  end
-  else if CurPageID = Civ5DirPage.ID then
+  if CurPageID = Civ5DirPage.ID then
   begin
     // Validate the selected Civilization V path
     Civ5Path := Trim(Civ5DirPage.Values[0]);
@@ -322,6 +317,7 @@ begin
   end;
 end;
 
+// Keep the game folder selection and the other wizard pages visible.
 function ShouldSkipPage(PageID: Integer): Boolean;
 begin
   // Never skip any pages - Civ5 installation is required
@@ -330,6 +326,7 @@ end;
 
 // NeedsAddPath function removed - no longer modifying PATH
 
+// Install game settings, mods and runtime files after extracting the bundle.
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
@@ -375,60 +372,41 @@ begin
       if not DirExists(ModsPath) then
         CreateDir(ModsPath);
 
-      // Only update Vox Populi mods if not skipped by user
-      if not IsTaskSelected('skipvoxpopuli') then
-      begin
-        // Always delete and update Community Patch and Vox Deorum (required for functionality)
-        DelTree(ModsPath + '\(1) Community Patch', True, True, True);
-        DelTree(ModsPath + '\(1b) Vox Deorum', True, True, True);
-        DelTree(ModsPath + '\(5) Vox Deorum', True, True, True);
+      // Remove old mod folders and any 5.2 modinfo left behind by folder removal.
+      DelTree(ModsPath + '\(1) Community Patch', True, True, True);
+      DeleteFile(ModsPath + '\(1) Community Patch\(1) Community Patch (v 149).modinfo');
+      DelTree(ModsPath + '\(1b) Vox Deorum', True, True, True);
+      DelTree(ModsPath + '\(5) Vox Deorum', True, True, True);
+      DelTree(ModsPath + '\(2) Vox Populi', True, True, True);
+      DelTree(ModsPath + '\(3a) VP - EUI Compatibility Files', True, True, True);
+      DelTree(ModsPath + '\(5) Modpack Maker for VP', True, True, True);
 
-        // Copy Community Patch and Vox Deorum mods (always required)
-        Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(1) Community Patch') + '" "' + ModsPath + '\(1) Community Patch"',
-            '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-        Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-mod') + '" "' + ModsPath + '\(5) Vox Deorum"',
-            '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      // Copy the Vox Populi mods and Vox Deorum together.
+      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(1) Community Patch') + '" "' + ModsPath + '\(1) Community Patch"',
+           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-mod') + '" "' + ModsPath + '\(5) Vox Deorum"',
+           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(2) Vox Populi') + '" "' + ModsPath + '\(2) Vox Populi"',
+           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(3a) VP - EUI Compatibility Files') + '" "' + ModsPath + '\(3a) VP - EUI Compatibility Files"',
+           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(5) Modpack Maker for VP') + '" "' + ModsPath + '\(5) Modpack Maker for VP"',
+           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
-        // Copy DLL to Community Patch folder
-        CopyFile(ExpandConstant('{app}\scripts\release\CvGameCore_Expansion2.dll'),
-                ModsPath + '\(1) Community Patch\CvGameCore_Expansion2.dll', False);
+      // Install the pinned DLL and its debug symbols if available.
+      CopyFile(ExpandConstant('{app}\scripts\release\CvGameCore_Expansion2.dll'),
+               ModsPath + '\(1) Community Patch\CvGameCore_Expansion2.dll', False);
+      if FileExists(ExpandConstant('{app}\scripts\release\CvGameCore_Expansion2.pdb')) then
+        CopyFile(ExpandConstant('{app}\scripts\release\CvGameCore_Expansion2.pdb'),
+                 ModsPath + '\(1) Community Patch\CvGameCore_Expansion2.pdb', False);
 
-        // Copy debug symbols if present
-        if FileExists(ExpandConstant('{app}\scripts\release\CvGameCore_Expansion2.pdb')) then
-          CopyFile(ExpandConstant('{app}\scripts\release\CvGameCore_Expansion2.pdb'),
-                  ModsPath + '\(1) Community Patch\CvGameCore_Expansion2.pdb', False);
-
-        // Delete existing Vox Populi mod folders first
-        DelTree(ModsPath + '\(2) Vox Populi', True, True, True);
-        DelTree(ModsPath + '\(3a) VP - EUI Compatibility Files', True, True, True);
-
-        // Copy Vox Populi mods
-        Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(2) Vox Populi') + '" "' + ModsPath + '\(2) Vox Populi"',
-             '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-        Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(3a) VP - EUI Compatibility Files') + '" "' + ModsPath + '\(3a) VP - EUI Compatibility Files"',
-             '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-        
-        // Delete existing UI mods first (similar to robocopy /mir), but continue even if deletion fails
-        DelTree(Civ5Path + '\Assets\DLC\VPUI', True, True, True);
-        DelTree(Civ5Path + '\Assets\DLC\UI_bc1', True, True, True);
-
-        // Copy UI mods to DLC folder
-        Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\VPUI') + '" "' + Civ5Path + '\Assets\DLC\VPUI"',
-             '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-        Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\UI_bc1') + '" "' + Civ5Path + '\Assets\DLC\UI_bc1"',
-             '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      end
-      else
-      begin
-        // User chose to skip Vox Populi update - check if it exists
-        if not DirExists(ModsPath + '\(2) Vox Populi') then
-        begin
-          MsgBox('WARNING: Vox Populi mod was not found and you chose to skip its installation.' + #13#10#13#10 +
-                 'Vox Deorum REQUIRES Vox Populi to function. The system will likely not work correctly.' + #13#10#13#10 +
-                 'Please install Vox Populi manually or re-run the installer without skipping the update.',
-                 mbError, MB_OK);
-        end;
-      end;
+      // Replace the UI mods in the game's DLC folder.
+      DelTree(Civ5Path + '\Assets\DLC\VPUI', True, True, True);
+      DelTree(Civ5Path + '\Assets\DLC\UI_bc1', True, True, True);
+      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\VPUI') + '" "' + Civ5Path + '\Assets\DLC\VPUI"',
+           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\UI_bc1') + '" "' + Civ5Path + '\Assets\DLC\UI_bc1"',
+           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 
       // Delete cached localization database to force regeneration
       DeleteFile(GameSettingsPath + '\cache\Localization-Merged.db');
@@ -448,6 +426,7 @@ begin
   end;
 end;
 
+// Offer to remove the game mods when uninstalling Vox Deorum.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DocsPath: String;
@@ -467,6 +446,7 @@ begin
       DelTree(ModsPath + '\(5) Vox Deorum', True, True, True);
       DelTree(ModsPath + '\(2) Vox Populi', True, True, True);
       DelTree(ModsPath + '\(3a) VP - EUI Compatibility Files', True, True, True);
+      DelTree(ModsPath + '\(5) Modpack Maker for VP', True, True, True);
 
       // Try to find Civ5 installation to remove UI mods
       Civ5Path := FindCiv5Installation();

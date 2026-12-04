@@ -2,7 +2,7 @@
 
 A **search engagement** is one call to the [coordinated combat search](../simulation/overview.md#coordinated-combat-search) with a list of units, a target plot, and an aggression level. Tactical AI never plans all of its units together. Each engagement starts from a target that one pass has already chosen, and only the units that pass collected for that target take part. Later passes can reuse units that still have movement and remain unprocessed; processed or exhausted units are unavailable.
 
-The callers and recruitment rules live in `civ5-dll/CvGameCoreDLL_Expansion2/CvTacticalAI.cpp`. See the [tactics overview](overview.md) for the complete turn order.
+This page covers shared searches and the zone attack and reinforcement routines used when the loop is off. Their callers and recruitment rules live in `CvTacticalAI.cpp`. For the default scheduler, see [command recruitment](../commands/recruitment.md) and [execution](../commands/execution.md); the [tactics overview](overview.md) shows the full turn order.
 
 ## When an engagement runs
 
@@ -74,7 +74,7 @@ These units are in the pool but are skipped by [striking-distance recruitment](#
 | Unit processed by an earlier pass | Healing, an earlier engagement, or another move already used its turn. | Only the ones that ran before. |
 | Unit with nothing in reach | No target-driven pass selects it. | Reinforcement positioning, ranged opportunity searches, and Homeland AI's opportunity attacks. |
 | Ranged unit not expected to deal meaningful damage | The damage check leaves it out. | Positioning and ranged opportunity searches. |
-| Defense fighter: an aircraft whose unit type's default UnitAI role is air defense, such as a fighter | With air search off, it is reserved for interception and sweeps, so it is not recruited as a striker. | Sweep recruitment picks sweep-capable fighters for the same attack. In stock play they sweep greedily before the search. Under the air search they join it as strike recruits as well as sweepers. |
+| Defense fighter: an aircraft whose unit type's default UnitAI role is air defense, such as a fighter | With air search off, it is reserved for interception and sweeps, so it is not recruited as a striker. | Sweep recruitment picks sweep-capable fighters for the same attack. By default, they join the search as strike recruits and sweepers. With air search off, they sweep before the search. |
 | Unit covering a friendly civilian | It stays with the civilian. | None while it covers. |
 
 Land garrisons left unprocessed by the early pass can join zone attacks and city capture. [Garrison timing](#garrisons) controls that choice.

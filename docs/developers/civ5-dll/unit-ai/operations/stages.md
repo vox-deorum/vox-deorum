@@ -33,7 +33,7 @@ flowchart LR
 
 Recruiting ends when the formation has enough strength, even if required slots remain open. Gathering ends when every member is within the operation's muster tolerance. Standard military operations finish at deployment range. They do not use the operation's At Target stage.
 
-With `march.enabled` on, a prepared land, naval or combined combat army advances through the [command loop](../commands/overview.md) instead of `DoTurn`. Its stage sequence and deployment condition are unchanged. At loop exit, `FinishPreparedArmies` runs `FinishMove` and `FinishTurn`, so a prepared army still leaves Moving only when the deployment condition is met.
+By default, prepared land, naval and combined combat armies advance through [Army March](../commands/march.md). They follow the same stage sequence and deployment condition as ordinary operation movement through `DoTurn`. At loop exit, `FinishPreparedArmies` runs `FinishMove` and `FinishTurn`, so a prepared army still leaves Moving only when the deployment condition is met.
 
 ### Escorted civilian operations
 

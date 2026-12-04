@@ -10,6 +10,8 @@ set "MODS_DIR=%DOCUMENTS%\My Games\Sid Meier's Civilization 5\MODS"
 
 :: Remove mod folders if they exist
 if exist "%MODS_DIR%\(1) Community Patch" (
+    :: Remove the old modinfo even if other files prevent removing the folder.
+    if exist "%MODS_DIR%\(1) Community Patch\(1) Community Patch (v 149).modinfo" del /Q "%MODS_DIR%\(1) Community Patch\(1) Community Patch (v 149).modinfo"
     rmdir /S /Q "%MODS_DIR%\(1) Community Patch" 2>nul
 )
 
@@ -27,6 +29,10 @@ if exist "%MODS_DIR%\(2) Vox Populi" (
 
 if exist "%MODS_DIR%\(3a) VP - EUI Compatibility Files" (
     rmdir /S /Q "%MODS_DIR%\(3a) VP - EUI Compatibility Files" 2>nul
+)
+
+if exist "%MODS_DIR%\(5) Modpack Maker for VP" (
+    rmdir /S /Q "%MODS_DIR%\(5) Modpack Maker for VP" 2>nul
 )
 
 :: Try to remove UI mods from common Civ5 locations

@@ -14,6 +14,46 @@ echo.
 
 set "PROJECT_ROOT=%~dp0..\.."
 
+:: Check that the default DLL pin matches the mod source before preparing the bundle.
+set "SCRIPTS_DIR=%PROJECT_ROOT%\scripts"
+set "DLL_SOURCE_DIR=%PROJECT_ROOT%\civ5-dll"
+set "VP_LINE="
+for /f "usebackq eol=; tokens=1,* delims==" %%A in ("%SCRIPTS_DIR%\vp-lines.txt") do (
+    if "%%A"=="DEFAULT_LINE" set "VP_LINE=%%B"
+)
+if not defined VP_LINE (
+    echo   [ERROR] scripts\vp-lines.txt must define DEFAULT_LINE.
+    exit /b 1
+)
+set "PIN_FILE=%SCRIPTS_DIR%\dll-release-info-!VP_LINE!.txt"
+set "PIN_COMMIT="
+set "PIN_TAG="
+for /f "usebackq eol=; tokens=1,* delims==" %%A in ("!PIN_FILE!") do (
+    if "%%A"=="COMMIT" set "PIN_COMMIT=%%B"
+    if "%%A"=="RELEASE_TAG" set "PIN_TAG=%%B"
+)
+if not defined PIN_COMMIT (
+    echo   [ERROR] !PIN_FILE! must define COMMIT.
+    exit /b 1
+)
+set "DLL_HEAD="
+if exist "!DLL_SOURCE_DIR!\.git" (
+    for /f "usebackq delims=" %%H in (`git -C "!DLL_SOURCE_DIR!" rev-parse HEAD 2^>nul`) do set "DLL_HEAD=%%H"
+)
+if /i not "!PIN_COMMIT!"=="!DLL_HEAD!" (
+    echo   [ERROR] civ5-dll must be checked out at the pinned commit !PIN_COMMIT!.
+    if defined DLL_HEAD echo   Current checkout: !DLL_HEAD!
+    exit /b 1
+)
+if not defined PIN_TAG (
+    echo   [ERROR] !PIN_FILE! must define RELEASE_TAG.
+    exit /b 1
+)
+if "!PIN_TAG!"=="PENDING" (
+    echo   [ERROR] The VP !VP_LINE! DLL build is pending. Set RELEASE_TAG after it is published.
+    exit /b 1
+)
+
 :: Step 1: Download portable Node.js if missing or not the pinned version
 set "NODE_VERSION=22.23.3"
 echo [1/7] Checking for portable Node.js...
@@ -118,20 +158,25 @@ call npm prune --omit=dev
 echo   [OK] Production dependencies ready
 popd
 
-:: Step 5: Download pre-built DLLs if needed
+:: Step 5: Materialize the pinned Release DLL and verify its version metadata.
 echo.
-echo [5/7] Checking pre-built DLLs...
-if not exist "%PROJECT_ROOT%\scripts\release\CvGameCore_Expansion2.dll" (
-    echo   Downloading pre-built DLLs...
-    call "%PROJECT_ROOT%\scripts\install\download-dll.cmd"
-    if not exist "%PROJECT_ROOT%\scripts\release\CvGameCore_Expansion2.dll" (
-        echo   [ERROR] Pre-built DLL is missing and could not be downloaded.
-        echo   The installer requires scripts\release\CvGameCore_Expansion2.dll.
-        exit /b 1
-    )
-    echo   [OK] Pre-built DLLs ready
-) else (
-    echo   [OK] Pre-built DLLs found
+echo [5/7] Preparing the pinned Release DLL...
+call "%SCRIPTS_DIR%\install\download-dll.cmd" --line "!VP_LINE!"
+if errorlevel 1 (
+    echo   [ERROR] Could not materialize the pinned Release DLL.
+    exit /b 1
+)
+set "VP_VERSION="
+set /p "VP_VERSION="<"%SCRIPTS_DIR%\.dll-cache\version.txt"
+set "PIN_VERSION="
+for /f "tokens=2 delims=-" %%V in ("!PIN_TAG!") do set "PIN_VERSION=%%V"
+if not defined VP_VERSION (
+    echo   [ERROR] Could not read the pinned Release DLL's version.txt.
+    exit /b 1
+)
+if not "!VP_VERSION!"=="!PIN_VERSION!" (
+    echo   [ERROR] version.txt reports !VP_VERSION!, but the pinned tag is !PIN_TAG!.
+    exit /b 1
 )
 
 :: Step 6: Create dist directory
@@ -170,7 +215,7 @@ if "!ISCC!"=="" (
 
 echo   Found Inno Setup at: !ISCC!
 echo   Compiling installer...
-"!ISCC!" "%PROJECT_ROOT%\scripts\installer.iss"
+"!ISCC!" "/DVoxPopuliVersion=!VP_VERSION!" "%SCRIPTS_DIR%\installer.iss"
 
 if !errorlevel! equ 0 (
     echo   [OK] Installer built successfully!

@@ -37,7 +37,7 @@ The **connection service** is the heart of the modification: a singleton in `CvC
 | Addition | What it does | Guide |
 | --- | --- | --- |
 | **Connection service** | Runs Lua and function calls in the game, returns answers, forwards the event stream, and paces the game. | [connection.md](connection.md) |
-| **Unit AI steering** | Five military tactical **flavors** (numeric preferences for AI decisions) and an optional operational loop (`VOX_TACTICAL_OPERATIONAL_LOOP`, off by default) that change how the built-in AI chooses and uses units. | [unit-ai/overview.md](unit-ai/overview.md) |
+| **Unit AI steering** | Five military tactical **flavors** (numeric preferences for AI decisions) steer unit choices. The operational loop (`VOX_TACTICAL_OPERATIONAL_LOOP`, default 1) schedules combat and movement for non-barbarian AI players. | [unit-ai/overview.md](unit-ai/overview.md) |
 | **RL capture** | Optional recording of game state and actions for reinforcement learning. | [building.md](building.md#rl-capture-and-header-compatibility) |
 
 **Activation gate:** the channel is compiled into the gamecore but dormant until the gamecore option `IPC_CHANNEL` (`NewCustomModOptions.xml`, default 0) is on. The [(5) Vox Deorum mod](../civ5-mod/overview.md#what-the-mod-adds) sets it in `SQL/VoxDeorum_Options.sql`; without that option, `Setup` never runs and the channel stays closed.
@@ -67,3 +67,4 @@ One exception: the engine stops ticking `CvGame::update` while the **leaderhead 
 3. **The unit AI and Vox Deorum's steering of it:** [unit-ai/overview.md](unit-ai/overview.md).
 4. **Building and deploying:** [building.md](building.md).
 5. **Contributing back upstream:** [upstream-contributions.md](upstream-contributions.md).
+6. **Rules that differ from Vox Populi:** [vp-differences.md](vp-differences.md).

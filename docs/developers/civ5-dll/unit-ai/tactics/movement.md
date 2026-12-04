@@ -1,10 +1,10 @@
 # Unit AI: Tactical Movement
 
-Tactical AI moves operation armies, redistributes available units around city zones, and pulls units out of Withdraw zones. Army movement and reinforcement use `PositionUnitsAroundTarget` in `civ5-dll/CvGameCoreDLL_Expansion2/CvTacticalAI.cpp`; zone withdrawal uses plain path moves, while the operational [Withdraw](../commands/withdrawal.md) command uses the loop's copy of the same routine. See the [tactics overview](overview.md) for their place in the turn and [operation stages](../operations/stages.md) for persistent army progress.
+By default, the [operational loop](../commands/overview.md) handles [Army March](../commands/march.md), [reinforcement](../commands/reinforcement.md) and [withdrawal](../commands/withdrawal.md). This page covers the fallback movement in `CvTacticalAI.cpp`: operation movement for armies outside Army March, plus zone reinforcement and withdrawal when the loop is off. See the [tactics overview](overview.md) for turn order and [operation stages](../operations/stages.md) for army progress.
 
 ## Operation army movement
 
-`PlotOperationalArmyMoves` calls each persistent operation's `DoTurn` during the global high-priority pass of `ProcessDominanceZones`, after frontline healing and before garrison work and the per-zone posture loop. Land, naval, and combined armies use `PlotArmyMovesCombat`; escorted civilian armies use the escort path. Recruiting and gathering armies move around their muster point, while moving armies follow their army goal.
+`PlotOperationalArmyMoves` runs after frontline healing and before garrison work. It prepares eligible combat armies for Army March and calls `DoTurn` for operations that use ordinary movement. In that path, land, naval and combined combat armies use `PlotArmyMovesCombat`, and escorted civilians use the escort path. Recruiting and gathering armies move around their muster point; moving armies follow their army goal.
 
 Operation state and the current turn target control army behavior; [zone posture](targets-and-postures.md#postures-and-local-combat) controls independent-unit behavior. The table below records the routine, behavior, and simulation aggression for army movement. `PositionUnitsAroundTarget` is also used by non-army positioning passes.
 

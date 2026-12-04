@@ -1,6 +1,6 @@
 # Civilization V Unit AI: Overview
 
-This guide orients contributors to the non-strategic unit AI in the **Vox Populi 5.2.7** baseline. The implementation is primarily in `civ5-dll/CvGameCoreDLL_Expansion2`.
+This guide orients contributors to the non-strategic unit AI in the **Vox Populi 5.5.0** baseline. The implementation is primarily in `civ5-dll/CvGameCoreDLL_Expansion2`.
 
 ## Relationships
 
@@ -57,7 +57,7 @@ flowchart LR
 | Military AI | Updates state and persistent operations, attempts final-slot purchases, and runs [military disband](cleanup.md#military-disband) | Uses gold that remains after Economic AI. |
 | Religion and player AI | `CvReligionAI::DoFaithPurchases` and related work | Faith uses a separate currency path. |
 | Cities | `CheckForOperationUnits`, then `doProduction` | A city can buy or queue an operation unit before normal production completes. Units completed here can act later that turn. |
-| Tactical AI | Recruits units, moves armies, considers emergency purchases, and handles zone combat | Claims eligible movement first. Purchased units usually arrive without movement unless their type can move after purchase. |
+| Tactical AI | Recruits units, considers emergency purchases, and runs the operational loop for combat and movement by default | Claims eligible movement first. Purchased units usually arrive without movement unless their type can move after purchase. |
 | Homeland AI | Starts with first-turn settler moves, then [city-state gifting](cleanup.md#city-state-gifting), uses remaining eligible units, and runs `PlotUpgradeMoves` late in `AssignHomelandMoves` | Upgrade savings protect future gold, while immediate upgrades use current gold. |
 
 Tactical and Homeland AI rebuild separate `m_CurrentTurnUnits` lists. Army membership, remaining movement, and `TurnProcessed` coordinate their claims.

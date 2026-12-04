@@ -1,6 +1,6 @@
 # Unit AI: Production Overview
 
-**City production** selects the next order for one city. In the **Vox Populi 5.2.7** baseline, `CvCityStrategyAI::ChooseProduction` compares legal units, buildings, projects, and processes using flavor preferences and current demand. The result becomes a train, construct, create, or maintain order.
+**City production** selects the next order for one city. In the **Vox Populi 5.5.0** baseline, `CvCityStrategyAI::ChooseProduction` compares legal units, buildings, projects, and processes using flavor preferences and current demand. The result becomes a train, construct, create, or maintain order.
 
 This page defines the shared comparison. [Military production](military.md) and [civilian production](civilian.md) define the demand and suitability rules that supply unit candidates. The parent [Unit AI overview](../overview.md) places production among the other unit AI responsibilities.
 

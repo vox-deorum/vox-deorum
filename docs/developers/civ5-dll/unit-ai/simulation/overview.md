@@ -13,7 +13,7 @@ flowchart TD
     I -->|interrupted or new enemy| B
 ```
 
-[Coordinated combat search](#coordinated-combat-search) covers this process. [Scoring](scoring.md) explains how plans are ranked, and [air search](air.md) adds aircraft when enabled. [Pathfinding](../pathfinding.md) explains how the shared pathfinder supplies reachable plots and controls movement risk, both inside and outside combat search. Return to the [unit AI overview](../overview.md) for the surrounding systems.
+[Coordinated combat search](#coordinated-combat-search) covers this process. [Scoring](scoring.md) explains how plans are ranked, including how they protect or intercept trade routes. [Air search](air.md) explains how aircraft join the plan. [Pathfinding](../pathfinding.md) explains how the shared pathfinder supplies reachable plots and controls movement risk, both inside and outside combat search. Return to the [unit AI overview](../overview.md) for the surrounding systems.
 
 The source files are under `civ5-dll/CvGameCoreDLL_Expansion2`:
 
@@ -27,7 +27,7 @@ The source files are under `civ5-dll/CvGameCoreDLL_Expansion2`:
 
 A **position** (`CvTacticalPosition`) is a hypothetical battle state. It records unit locations, remaining moves, expected damage, killed enemies, freed plots, and the actions taken so far. An **assignment** (`STacticalAssignment`) records one unit's move, attack, special action, or decision to stop acting.
 
-The search builds a tree of positions by adding assignments. Child positions reuse unchanged state from their parents, and a preallocated pool holds up to 6,000 positions per search. A unit committed by the selected plan becomes processed under the shared [operation lifecycle control state](../operations/lifecycle.md#control-state). A unit assigned a blocked fallback remains available to later Tactical passes.
+The search builds a tree of positions by adding assignments. Child positions reuse unchanged state from their parents, and a preallocated pool allows up to 10,000 positions per search (6,000 with air search off). A unit committed by the selected plan becomes processed under the shared [operation lifecycle control state](../operations/lifecycle.md#control-state). A unit assigned a blocked fallback remains available to later Tactical passes.
 
 ### Search procedure
 
@@ -35,7 +35,7 @@ The search builds a tree of positions by adding assignments. Child positions reu
 | --- | --- |
 | Build initial position | Collect the target area, nearby enemies, and participating units. Remove duplicates, inactive units, and wrong-domain stacks outside cities. |
 | Assign movement strategy | Default [UnitAI role](../concepts.md#unitai-roles) and attack range select first line, second line, third line, support, or embarked, defining preferred enemy distance. |
-| Limit participants | Keep at most 13 units, ranked by their best single moves; block the rest for later passes. [Air search](air.md) raises this cap and the position-pool limit. |
+| Limit participants | Keep up to 19 participants, ranked by their best single moves, with each [aircraft group](air.md#aircraft-groups-and-limits) counting once. With air search off, keep up to 13 land and naval units. Block excess units for later passes. |
 | Propose actions | Query [reachable plots](../pathfinding.md#reachable-plots) and ranged targets. Try moving, staying, attacking, pillaging, other valid special actions, and a blocked fallback. Scores and provisional safety narrow choices; friendly blockers can trigger a limited swap or one-step chain. |
 | Expand and prune | Start broad and best-first, then follow promising lines more deeply with fewer choices. Difficulty bounds branches, choices per unit, and complete positions. Discard equivalent siblings to avoid action permutations. |
 | Reveal a new enemy | End that branch with a restart marker. |

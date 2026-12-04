@@ -18,6 +18,8 @@ Every flavor is neutral at 50. A search with all five at 50 and RISK unset keeps
 
 ## Where a search's flavors come from
 
+The diagram shows searches outside the [operational loop](#the-operational-loop), which resolves its own flavors.
+
 ```mermaid
 flowchart TD
     L[Leader personality<br/>FLAVOR_RISK and the other four] --> G[General vector]
@@ -129,7 +131,7 @@ Flavors are on the search's hot path, so the neutral case stays close to free:
 
 ## The operational loop
 
-Under `VOX_TACTICAL_OPERATIONAL_LOOP`, engagements resolve flavors differently: mapped VP flavors blended by the zones a search covers, plus a command offset from the engagement's local situation, with aggression taken from RISK. A fight that can capture a city this turn raises OCCUPATION, one that can kill units raises ATTRITION, a fight against units threatening our city raises HOLD_CITY, and an exposed group on our land trades RISK for HOLD_GROUND. Withdraw and Army March use a fixed kind row. **Withdraw** also names a zone posture. An enemy battlefield centered in a Withdraw posture zone keeps its fight and Withdraw offers, but its Reinforce does not recruit. Priority weights and search flavor values resolve separately; the [command reference](../commands/reference.md#posture-rows-and-kind-rows) lists the posture and kind rows, and the [operational loop](../commands/execution.md#command-offset) explains the command offset.
+The operational loop, on by default, blends mapped VP flavors across the zones a search covers and adds a command offset from the local situation. It resolves aggression separately from a RISK blend. A fight that can capture a city this turn raises OCCUPATION, one that can kill units raises ATTRITION, a fight against units threatening our city raises HOLD_CITY, and an exposed group on our land trades RISK for HOLD_GROUND. Withdraw and Army March use a fixed kind row. **Withdraw** also names a zone posture. An enemy battlefield centered in a Withdraw posture zone keeps its fight and Withdraw offers, but its Reinforce does not recruit. Priority weights and search flavor values resolve separately; the [command reference](../commands/reference.md#posture-rows-and-kind-rows) lists the posture and kind rows, and the [operational loop](../commands/execution.md#command-offset) explains the command offset.
 
 ## The simulator
 

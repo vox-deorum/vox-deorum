@@ -1,6 +1,6 @@
 # Unit AI: Tactical Targets and Postures
 
-Tactical AI collects plots worth acting on and chooses a **posture**, the local strategy for each [dominance zone](../concepts.md#dominance-zones). This guide follows target collection, posture selection, and zone ordering in `CvTacticalAI.cpp` and `CvTacticalAnalysisMap.cpp`, under `civ5-dll/CvGameCoreDLL_Expansion2`. See the [tactics overview](overview.md) for turn order.
+Tactical AI collects plots worth acting on and chooses a **posture**, the local strategy for each [dominance zone](../concepts.md#dominance-zones). This guide follows target collection, posture selection, and zone ordering in `CvTacticalAI.cpp` and `CvTacticalAnalysisMap.cpp`. The default [operational loop](../commands/overview.md) keeps a separate target snapshot and uses zone postures to shape commands. The zone attack routines below run when the loop is off. See the [tactics overview](overview.md) for turn order.
 
 ## Tactical targets
 

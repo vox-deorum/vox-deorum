@@ -23,7 +23,7 @@ flowchart TD
     A --> O
 ```
 
-For a normal AI player, `CvPlayerAI::AI_unitUpdate` runs Tactical AI before Homeland AI. Tactical AI refreshes targets, recruits combat and support units, heals urgent frontline units, advances persistent-operation armies through `CvAIOperation::DoTurn`, and completes its combat priorities. With `march.enabled` on, land, naval and combined combat armies are handed to the [command loop](../commands/overview.md) instead. Homeland AI then rebuilds its candidate list from eligible units, refreshes role targets, and runs its ordered passes. The resulting missions change the state seen by later passes and by the next turn.
+`CvPlayerAI::AI_unitUpdate` runs Tactical AI before Homeland AI. For a non-barbarian AI player, Tactical AI refreshes targets, recruits combat and support units, and heals urgent frontline units. Under the default settings, it prepares eligible land, naval and combined combat armies for [Army March](../commands/march.md) and moves other operations through `CvAIOperation::DoTurn`. After tactical work, Homeland AI rebuilds its list from eligible units and runs its role passes. The resulting missions change the state seen by later passes and by the next turn.
 
 `CvAIOperation::DoTurn` maintains reserve membership, target validity, movement progress, army and operation state, and abort reason. Cleanup releases Army IDs and removes obsolete armies or operations. A prepared army skips `DoTurn`: the command loop moves it, and `FinishPreparedArmies` runs its safety move and native finish at loop exit. See [operation stages](stages.md) for stage sequences, [military organization](organization.md) for formation membership and release, and [civilian operation](civilian.md) for civilian-specific ownership.
 

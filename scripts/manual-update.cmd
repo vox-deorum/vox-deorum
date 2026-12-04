@@ -48,7 +48,12 @@ set "PATH=%VD_PROJECT_ROOT%\node;%PATH%"
 
     git pull
 
+    rem Stop if the mod source could not be updated to match the DLL pin.
     git submodule update
+    if errorlevel 1 (
+        echo Error: Could not update the civ5-dll submodule.
+        exit /b 1
+    )
 
     cd scripts
 

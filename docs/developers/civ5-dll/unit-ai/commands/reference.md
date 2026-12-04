@@ -18,7 +18,9 @@ flowchart TD
 
 | Setting | Default | Source |
 | --- | --- | --- |
-| `VOX_TACTICAL_OPERATIONAL_LOOP` | 0 | `NewCustomModOptions.xml` |
+| `VOX_TACTICAL_OPERATIONAL_LOOP` | 1 (on for non-barbarian AI) | `NewCustomModOptions.xml` |
+| `VOX_TACTICAL_AIR_SEARCH` | 1 (plan sweeps, strikes and carrier launches in combat search) | `NewCustomModOptions.xml` |
+| `VOX_TACTICAL_TRADE_SEARCH` | 1 (score positions that intercept or guard trade routes) | `NewCustomModOptions.xml` |
 | Command cap, `iMaxCommands` | 256 | `VOX_OPERATIONAL_MAX_COMMANDS` |
 | Medium, High, Braveheart aggression RISK (score choosing search aggression) thresholds | 40, 60, 90 | `VOX_OPERATIONAL_AGGRESSION_MEDIUM_RISK`, `VOX_OPERATIONAL_AGGRESSION_HIGH_RISK`, `VOX_OPERATIONAL_AGGRESSION_BRAVEHEART_RISK` |
 | Posture and kind offsets | Tables below | `CvTacticalOperationalLoop.cpp` |
@@ -26,7 +28,7 @@ flowchart TD
 | `march.enabled` | 1 when the operational loop is on | `CvTacticalOperationalWeights.cpp` |
 | `march.readyUnits` | 2 | `CvTacticalOperationalWeights.cpp` |
 
-The game defines are in `(1) Community Patch/Database Changes/Defines/CoreDefineChanges.sql`. The mod option is in `(1) Community Patch/Database Changes/NewCustomModOptions.xml`, both under `civ5-dll/`.
+The game defines are in `(1) Community Patch/Database Changes/Defines/CoreDefineChanges.sql`. The mod options are in `(1) Community Patch/Database Changes/NewCustomModOptions.xml`, also under `civ5-dll/`. Set either search option's `Value` to 0 to turn it off independently.
 
 ## Posture rows and kind rows
 
@@ -157,7 +159,7 @@ The loop's `ClockNs` host seam reads the performance counter used by `cvStopWatc
 | Step | Estimate, readiness and execution time, including partial stages when an exception stops the pass. |
 | Estimates | Force-tally and danger-read counts and time. `dangerReads` and `dangerReadNs` count actual unit danger evaluations and city cache misses; city cache hits do not count. |
 | Readiness | Reinforce reach checks and Army March order and roster checks. The latter is timed by `armyMarchCheckNs`. |
-| Execution | Commands, provider admission/flavor time, city fire, spotting, greedy air, marching and search time. Army March positioning is timed by `armyMarchMoveNs`. Nested subtotals belong to their parent stage. |
+| Execution | Commands, provider admission/flavor time, city fire, spotting, separate air passes (air search off), marching and search time. Army March positioning is timed by `armyMarchMoveNs`. Nested subtotals belong to their parent stage. |
 | Engagement | Counted once even with retries. Host-specific attempts and search time are described below. |
 | Tactical log | With game and AI logging enabled and no supplied record, `RunCommandLoop` logs step messages and a final pass summary. A Reinforce check line prints `L`, `T`, the ratio, need, selected strength, help, shares and swing, then total and potential stake, turns to contact and potential weight. |
 

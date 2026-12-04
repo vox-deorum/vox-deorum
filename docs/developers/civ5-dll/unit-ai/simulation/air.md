@@ -1,6 +1,6 @@
 # Unit AI: Tactical Air Search
 
-The default-off `VOX_TACTICAL_AIR_SEARCH` mod option lets bombers, fighters, and missiles join the coordinated search. This allows a plan to move a carrier, sweep an interceptor, and strike with aircraft in sequence with ground and naval attacks. With the option off, `ExecuteAttackWithUnits` uses the greedy `ExecuteAirSweep` and `ExecuteAirAttack` passes before combat search.
+Tactical air search (`VOX_TACTICAL_AIR_SEARCH`, default 1) plans aircraft actions alongside ground and naval moves. A single plan can move a carrier, sweep an interceptor, and follow an air strike with a ground attack. Set the option to 0 in `NewCustomModOptions.xml` to make the [operational loop](../commands/overview.md) and zone attacks run `ExecuteAirSweep` and `ExecuteAirAttack` before combat search.
 
 See the [simulation overview](overview.md) for the shared combat search and [conventional air operations](../tactics/air.md) for aircraft ownership and the option-off path.
 
@@ -19,7 +19,7 @@ Aircraft use the `MS_AIR` strategy. They act from a base and have no end-of-turn
 
 Recruitment considers both the current base and eligible plots the carrying ship can reach this turn. If an aircraft needs that ship to move, the search recruits the ship too. Launch plots must fit the search area and its approach-to-target restrictions (`GetCargoLaunchPlots`). Once the ship moves in a simulated plan, its aircraft launch from the new plot, including for source-dependent combat modifiers.
 
-`GetAirTargetPlots` uses the game's strike-validity check from the assumed launch plot through `CanAirUnitStrikeFrom`. With tactical air search on, fighters are strike recruits as well as sweepers, so a fighter alone in reach can make a target attack ready in a native attack or an operational fight. With air search off, fighters stay out of the recruit list and remain available for interceptions. If an unseen target first needs a fighter sweep for reconnaissance, `ExecuteSpotterMove` performs it before search; the fighter has then spent its attack and stays out of the plan.
+`GetAirTargetPlots` uses the game's strike-validity check from the assumed launch plot through `CanAirUnitStrikeFrom`. Fighters can strike as well as sweep, so a fighter alone in reach can make a target ready for a zone attack or an operational fight. With air search off, fighters are reserved for sweeps, interception and patrol. If an unseen target first needs a fighter sweep for reconnaissance, `ExecuteSpotterMove` performs it before search; the fighter has then spent its attack and stays out of the plan.
 
 ## Interception and uncertain damage
 

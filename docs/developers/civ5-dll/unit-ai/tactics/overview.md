@@ -1,6 +1,6 @@
 # Unit AI: Military Tactics
 
-**Military tactics** turns the visible map into this turn's military missions. It moves persistent-operation armies first, assigns local combat and support to **independent units**, then leaves eligible units for Homeland AI. An independent unit is a movable, unprocessed combat-capable unit with no Army ID.
+**Military tactics** turns the visible map into this turn's military missions. Non-barbarian AI players use the [operational loop](../commands/overview.md) by default to schedule fights and positioning across battlefields. The work draws on **independent units** (movable, unprocessed combat-capable units with no Army ID), and eligible units left over pass to Homeland AI.
 
 For persistent state, see [campaign targets and muster](../operations/campaign.md), [army membership](../operations/organization.md), and [operation stages](../operations/stages.md). [Operation lifecycle](../operations/lifecycle.md) owns shared claims and the Tactical-to-Homeland handoff; [shared concepts](../concepts.md#dominance-zones) defines dominance zones.
 
@@ -12,7 +12,7 @@ The relevant code is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvTactic
 | [Movement](movement.md) | Operation army movement, tactical reinforcement, and withdrawal. |
 | [Engagements](engagements.md) | When combat searches run, who joins, and garrison and opportunity searches. |
 | [Air operations](air.md) | Aircraft ownership, conventional strikes, interception, patrol, and rebasing. |
-| [Operational loop](../commands/overview.md) | The flagged command loop for combat, reinforcement and withdrawal, with guides to value, recruitment, reinforcement, withdrawal, execution and settings. |
+| [Operational loop](../commands/overview.md) | The default command queue for fights, reinforcement, withdrawal and Army March. |
 | [Simulation](../simulation/overview.md) | Coordinated plans, scoring, acceptance, and replay. |
 | [Pathfinding](../pathfinding.md) | Reachable plots, movement policy, and danger costs. |
 
@@ -27,7 +27,12 @@ sequenceDiagram
     T->>T: Refresh visibility, focus areas, targets, then recruit
     alt Barbarian
         T->>T: One global target list and priority ladder
-    else Other AI player
+    else Operational loop on (default)
+        T->>T: Global high: heal, prepare or move armies, garrisons
+        T->>T: Emergency purchases in every zone
+        T->>T: Run battlefield commands, then hold deferred garrisons
+        T->>T: Global middle, then global low priorities
+    else Operational loop off
         T->>T: Global high: heal, move armies, garrisons
         T->>T: Each zone: emergency purchase, then posture work
         T->>T: Hold deferred garrisons, then reinforce zones
@@ -37,7 +42,7 @@ sequenceDiagram
     Note over H: Rebuild eligible-unit list<br/>after Tactical AI
 ```
 
-Hedgehog also reinforces during its own posture work, before the regular reinforcement pass. See [tactical reinforcement](movement.md#tactical-reinforcement).
+With the loop off, Hedgehog also reinforces during its posture work. See [zone reinforcement](movement.md#tactical-reinforcement).
 
 ## Independent units and priorities
 
@@ -45,12 +50,13 @@ Routine Tactical recruitment accepts movable, unprocessed combat, ranged, air, a
 
 | Priority | Main work |
 | --- | --- |
-| Global high | In order: heal frontline units, move operation armies, then [garrison work](engagements.md#garrisons) in threatened cities. |
-| Zone combat | Emergency purchase, then posture-directed local work. |
-| Reinforcement | Hold deferred garrisons, then [reinforce eligible city zones](movement.md#tactical-reinforcement) with remaining units. |
-| Global middle | Air patrol, camps and goody huts, civilian attacks, bastions, safety, healing, pillage, trade plunder, and blockade. |
+| Global high | Heal frontline units, prepare or move operation armies, then handle [garrisons](engagements.md#garrisons) in threatened cities. |
+| Combat and positioning | Buy emergency units by zone, then run the [battlefield queue](../commands/overview.md#command-loop) and hold deferred garrisons. With the loop off, each zone runs its posture work after purchases, and [zone reinforcement](movement.md#tactical-reinforcement) follows deferred garrisons. |
+| Global middle | Air patrol, goody huts, civilian attacks, bastions, safety, healing, pillage, trade plunder, and blockade. The loop handles camps when it is on; otherwise this pass handles them. |
 | Global low | Guard improvements, escort embarked units, and move exposed remaining units. |
 | Review | Final safety move. Every city that has not fired yet shoots at a target it picks itself. Then eligible units pass to Homeland AI. |
+
+By default, combat searches plan [aircraft actions](../simulation/air.md) alongside ground and naval moves and score positions that can intercept or guard [trade routes](../simulation/scoring.md#trade-routes). Both options apply with either scheduler.
 
 ## Barbarian priorities
 
