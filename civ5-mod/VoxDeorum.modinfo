@@ -30,7 +30,7 @@
     <File md5="4BC7A08E88BA22D79F8AD615AC00F891" import="0">SQL/VoxDeorum_Options.sql</File>
     <File md5="C671864FB70D3D368722CFDE69948CF5" import="0">Text/VoxDeorum_Text.xml</File>
     <File md5="33CA4604421E8178D0D7591CC340CB11" import="0">Text/VoxDeorum_Text.sql</File>
-    <File md5="3A42737A457702DFE8A466F6C000BC18" import="1">Mapscripts/Vox_Deorum.lua</File>
+    <File md5="2E5C11012134666DD54196310F214A4A" import="1">Mapscripts/Vox_Deorum.lua</File>
     <File md5="3FA079BC0DAF46A51730AF10F05A8892" import="0">Lua/VoxDeorumTest.lua</File>
     <File md5="F0B6A6B9470640315AED43F1256FBA91" import="1">Lua/VoxDeorumReference.lua</File>
     <File md5="9C7CAAB0E8FB817E9FB26A29AD4555F1" import="1">UI/HumanControl/VoxDeorumHumanPanel.lua</File>
