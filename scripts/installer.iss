@@ -2,7 +2,7 @@
 ; This script bundles all necessary files including portable Node.js
 
 #define MyAppVersion "0.14.0"
-#define VoxPopuliVersion "5.0.1"
+#define VoxPopuliVersion "5.2.7"
 
 #define MyAppName "Vox Deorum"
 #define MyAppPublisher "John Chen"
@@ -114,7 +114,7 @@ Name: "{app}\node"
 Type: filesandordirs; Name: "{app}\node_modules"
 ; Delete civ5-dll directory on reinstall to ensure clean installation
 Type: filesandordirs; Name: "{app}\civ5-dll"
-s
+
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\scripts\vox-deorum.cmd"; IconFilename: "{app}\scripts\install\vox-deorum.ico"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\scripts\vox-deorum.cmd"; IconFilename: "{app}\scripts\install\vox-deorum.ico"; Tasks: desktopicon
