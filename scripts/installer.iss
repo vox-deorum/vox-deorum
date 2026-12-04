@@ -1,7 +1,7 @@
 ; Vox Deorum Installer Script for Inno Setup
 ; This script bundles all necessary files including portable Node.js
 
-#define MyAppVersion "0.14.0"
+#define MyAppVersion "0.15.0"
 #define VoxPopuliVersion "5.2.7"
 
 #define MyAppName "Vox Deorum"
