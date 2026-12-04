@@ -6,11 +6,11 @@ Move the existing Vox Deorum fork to the current 5.5 upstream code, keep the for
 
 | Item | Commit or version |
 | --- | --- |
-| Vox Deorum source, `civ5-dll` gitlink | `6c7b197d9598300f05e1460943611aa1daff3d11` |
+| Vox Deorum source, `civ5-dll` gitlink | `0dcdedcc9cfaf120167bb34ed8fe710cb3606fac` |
 | DLL checkout before the invisibility and blast backports | `22378fc8f43d5c7cda4bc19033cdd1878538ae2d` |
 | Currently pinned installer DLL, `scripts/dll-release-info-5.2.txt` | `7e1bf1f79277e91d7feac887f127e2abbbecdf6c` (VP 5.2.7) |
 | Upstream [5.5 release tag](https://github.com/LoneGazebo/Community-Patch-DLL/releases/tag/Release-5.5) | `b0bce8c2f23c865cf5b0779986654366c88cef62` |
-| Upstream [master HEAD on Dec 2, 2026](https://github.com/LoneGazebo/Community-Patch-DLL/commit/8cbddf877f5c9d289cf8d1559005a06d7c197732) | `8cbddf877f5c9d289cf8d1559005a06d7c197732`, 22 commits after the tag; the Vox Populi `.civ5proj` and `.modinfo` both have a `<Teaser>` starting with `(5.5.0)` |
+| Reviewed upstream [5.5 pin](https://github.com/LoneGazebo/Community-Patch-DLL/commit/8f0e709b8315c5f7bf53844b3a49195a1b5ea56c) | `8f0e709b8315c5f7bf53844b3a49195a1b5ea56c`, 28 commits after the tag; the Vox Populi `.civ5proj` and `.modinfo` both have a `<Teaser>` starting with `(5.5.0)` |
 | Common ancestor of the fork and the target | `76a576152f00a8780ced6c6721d3cd46c51d151b` |
 
 Upstream has no separate 5.5 branch. Use the verified `master` commit above for the draft. At implementation, check the live HEAD again. If it has moved within 5.5, record the new SHA and rerun the preview. If `master` has moved on to a different VP version, keep the reviewed SHA until a new 5.5 target is agreed.
@@ -19,7 +19,7 @@ Use a `vox-deorum-5.5` branch cut from the current 5.2 source and merge the pinn
 
 ## Remaining merge conflicts
 
-The preview of fork commit `4fa00500f` with the CI and crash backports against upstream `8f0e709b8` (5.5.0) has **63 conflict blocks across 21 files**, compared with 111 across 35 files at the original fork commit `e6fbba3f4`. Taking the fork side of the 11 prepared build and crash blocks leaves **52 blocks across 17 files** to reconcile. The aura list rebuild and 5.5 cache replacement still conflict in a single block in `CvPlayer.cpp`.
+The preview of fork commit `0dcdedcc9` with the deal renewal fix and upgrade floor against upstream `8f0e709b8` has **62 conflict blocks across 21 files**, compared with 111 across 35 files at the original fork commit `e6fbba3f4`. The build, crash, observer and deal finalization fixes settle 13 blocks. Taking VP's side of the one remaining upgrade-price block settles another. That leaves **48 blocks across 16 files** to reconcile, including 35 in tactical search and combat.
 
 | Area | Blocks | Conflicting files and how to resolve them |
 | --- | ---: | --- |
@@ -27,13 +27,25 @@ The preview of fork commit `4fa00500f` with the CI and crash backports against u
 | Game rules and RL capture | 7 | Move the `CvCity.cpp` healing capture to the unit healing path and keep the `CvTeam.cpp` war hook after the state write. Carry VD's capture hooks onto VP's warmonger calculations in `CvDiplomacyAI.cpp` and attack requests in `CvMinorCivAI.cpp`; check election failure with and without a spy. In `CvProjectProductionAI.cpp`, reconcile VP's new scoring with VD's removal of the old minimum flavor gate and score conversion. |
 | Build workflow | 3 | Keep the prepared `.github/workflows/build_vp.yml` in full. The remaining blocks cover the installer change filter and two Clang validation checks. The prepared file already includes VP's toolchain setup and Lua checks. |
 | Crash handling | 8 | Take the fork side of each conflict in `CvGameCoreDLLPCH.h`, `CvGameCoreUtils.cpp` and `CvGlobals.cpp`, and keep the rest of Git's merged files. This preserves ordinary assertions for preconditions, multiplayer diagnostics, the shared popup check and the crash log fixes. Remove the two trailing spaces Git takes from VP in `CvGlobals.cpp` at `if( fWineGetHostInfo )` and `_snprintf_s(szCrashInfo, ...)`. |
-| Trade rules and finalization | 4 | In EUI's `TradeLogic.lua`, preserve VP's teammate restriction in VD's trade wrapper. In `Lua/CvLuaPlayer.cpp`, use VP's deal lookup and forward VD's optional human-to-human flag. In `CvDealClasses.cpp`, finalize the accepted deal once, with the flag, before refreshing notifications; keep RL capture around the revised brokered attack request. |
+| Trade rules and finalization | 4 | In EUI's `TradeLogic.lua`, preserve VP's teammate restriction in VD's trade wrapper. In `Lua/CvLuaPlayer.cpp`, use VP's deal lookup and forward VD's optional human-to-human flag. Take the prepared `CvDealClasses.cpp` finalization hunk: it calls finalization once, clears renewal state and refreshes notifications. Keep RL capture around the brokered attack request. |
 | Game loop and replaced data | 3 | Fit the bridge message pump around VP's game-thread and deferred layout setup in `CvGame.cpp`. Use VP's new area effect cache in `CvPlayer.cpp` and adapt RL interceptor capture to its rebuild, insert and removal paths. Replace the city connection reader that depends on the removed list in `CvPlayer.h`. |
-| Tactical search and combat | 37 | Resolve `CvTacticalAI.cpp` (21), `CvTacticalAI.h` (2), `CvPlot.cpp` (5), `CvUnit.cpp` (7) and `CvUnitCombat.cpp` (2) together with the RL simulator. Carry VP's interception, flanking and damage rules into VD's planned board positions. Preserve carrier launch positions, attack order, support timing, and fallout from blasts with no victims. |
+| Tactical search and combat | 36 | Resolve `CvTacticalAI.cpp` (21), `CvTacticalAI.h` (2), `CvPlot.cpp` (5), `CvUnit.cpp` (6) and `CvUnitCombat.cpp` (2) together with the RL simulator. One `CvUnit.cpp` block is the settled upgrade-price choice. Carry VP's interception, flanking and damage rules into VD's planned board positions. Preserve carrier launch positions, attack order, support timing, and fallout from blasts with no victims. |
 
 C++ and project paths are relative to `civ5-dll/CvGameCoreDLL_Expansion2/`. The EUI files are in `civ5-dll/(3a) VP - EUI Compatibility Files/LUA/`. Also review files both sides touched that merge cleanly, such as `CvDealAI.cpp`, `CvPlot.h` and `VoxPopuli.vcxproj.filters`.
 
 To reproduce the count, use a disposable clone of `civ5-dll` with the backports applied, fetch the pinned upstream commit, and run `git -c merge.conflictStyle=merge merge-tree --write-tree --name-only --messages <fork-sha> <upstream-sha>`. The output lists the conflicted files; count opening conflict markers in the files from the resulting tree.
+
+### Gameplay choices for approval
+
+Use VP 5.5's rules as the baseline, including its recon and healing changes, warmonger calculations, flanking and air interception. Keep the fork's documented integrations and tactical decisions. The direct overlaps that need a rule are:
+
+| Choice | Recommendation and example |
+| --- | --- |
+| Project priorities | Keep VD's flavor calculation and add VP's new scoring for project effects. For a flavor weight of 100 and a project rated 2 for that flavor, VD gives a base score of 62 and VP gives 44. VP's old cutoff can also discard a project before its benefits are scored. |
+| Friendship in peace treaties | Keep VD's peace treaty restriction and add VP's teammate restriction. Two players using VD's human-to-human trade mode cannot end a war and sign a Declaration of Friendship in the same deal. |
+| Paid war deals | Use VP's dangerous-war check and keep VD's capture hooks. An AI already in a dangerous war refuses a bribe to start another one, and a paid attack uses the cautious setup even if the AI had already been preparing a joint war on the target. |
+
+VP's unit upgrade pricing is approved. The 5.2 backport takes the minimum paid price of 5 gold by default, while a full promotion discount stays free. In the 5.5 merge, take VP's hunk in `CvUnit::upgradePrice` to switch to the new purchase-price difference. Update the RL extractor and capture inputs for `CvPlayer::GetUpgradeCost` and the underlying helpers at the same time. The simulator needs the same rule setting, gold conversion and hurry speed as Civ V to reproduce upgrade charges.
 
 ### Changes prepared on 5.2
 
@@ -61,7 +73,7 @@ The next pass uses VP's read lookup for tactical plots and derives the slot from
 - Preserve the restored [surprise ranged kill rule (#13473)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13473). Live execution and the simulator's native executor can continue after a plain surface ranged attack unexpectedly kills. They replan when a later row targets that tile or when the plan called for a kill and the defender survives. The simulator still checks provider plans strictly.
 - Keep the backported [ranged terrain bonuses (#13668)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13668) in combat, forecasts and the combat preview. Ordinary open and rough attack bonuses stack with their ranged counterparts on the target tile.
 - Carry the backported enemy aura behavior onto VP's new cache. Live and planned combat use the smallest active nonzero enemy modifier, even if every applicable modifier is positive. For example, `-15` beats `+10`, and `+10` applies on its own once the negative provider is removed.
-- Keep the signed plan cutoff described in [#13578](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13578) for both the chosen plan and the ranked alternatives. A nonnegative score sets a cutoff at 80%; a negative score sets the cutoff at that score. The [upstream fix (#13761)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13761) brings the shipped 5.5 code into line with that rule.
+- Keep the signed plan cutoff described in [#13578](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13578) for both the chosen plan and the ranked alternatives. A nonnegative score sets a cutoff at 80%; a negative score sets the cutoff at that score. The reviewed upstream pin still applies 80% to negative scores.
 - Keep the backported fixes for [invisibility on promotion loss (#13646)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13646) and [nuclear blast damage (#13640)](https://github.com/LoneGazebo/Community-Patch-DLL/pull/13640). Losing a promotion removes its invisibility or detection unless another active promotion still provides it. All eligible blast victims take damage, including those beyond the engine's display list.
 
 ## Implementation order

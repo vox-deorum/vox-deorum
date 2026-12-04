@@ -68,7 +68,7 @@ flowchart LR
 | Army membership | Homeland removes the old unit from its formation slot before upgrade and restores the replacement when the army still exists. [Membership and release](operations/organization.md#membership-and-release) covers the mechanics. |
 | Turn ownership | Homeland processes the old unit ID and marks the replacement `TurnProcessed`, stopping another controller from claiming it that turn. |
 
-`CvUnit::upgradePrice` returns zero for a 100% promotion discount, allowing an upgrade with zero gold. Other eligibility, resource, territory, and supply rules still apply. Paid prices account for base cost, positive production difference, era, handicap, AI and player modifiers, discounts, exponent, and display rounding, with a minimum of one gold.
+`CvUnit::upgradePrice` returns zero for a 100% promotion discount, allowing an upgrade with zero gold. Other eligibility, resource, territory, and supply rules still apply. Paid prices account for base cost, positive production difference, era, handicap, AI and player modifiers, discounts, and exponent. The result rounds down to the configured gold step, which also sets the minimum paid price (five gold by default).
 
 ## Caller-specific policies
 
