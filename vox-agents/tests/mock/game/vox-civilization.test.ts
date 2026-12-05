@@ -375,11 +375,13 @@ describe('VoxCivilization (mock tier)', () => {
   describe('launch environment forwarding', () => {
     afterEach(() => {
       delete process.env.VOX_RL_CAPTURE;
+      delete process.env.VOX_RL_DANGER_TRACE;
       delete process.env.VOX_TEST_SECRET;
     });
 
-    it('carries VOX_RL_CAPTURE into the launch script child and drops the rest of our env', async () => {
+    it('carries the capture switches into the launch script child and drops the rest of our env', async () => {
       process.env.VOX_RL_CAPTURE = '1';
+      process.env.VOX_RL_DANGER_TRACE = '1';
       // Stand-in for the secrets our environment can carry (API keys and friends).
       process.env.VOX_TEST_SECRET = 'do-not-leak';
       // The pre-launch round finds no running game under either image name.
@@ -399,10 +401,11 @@ describe('VoxCivilization (mock tier)', () => {
       const options = mSpawn.mock.calls[0][2];
       // The capture opt-in rides along with the Windows system baseline...
       expect(options?.env?.VOX_RL_CAPTURE).toBe('1');
+      expect(options?.env?.VOX_RL_DANGER_TRACE).toBe('1');
       expect(options?.env?.SystemRoot).toBe(process.env.SystemRoot);
       // ...and nothing else from our environment does.
       expect(options?.env?.VOX_TEST_SECRET).toBeUndefined();
-      const allowed = ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir', 'VOX_RL_CAPTURE', 'VOX_RL_CAPTURE_TIMINGS'];
+      const allowed = ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir', 'VOX_RL_CAPTURE', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE'];
       expect(Object.keys(options?.env ?? {}).every((key) => allowed.includes(key))).toBe(true);
 
       civ.destroy();

@@ -40,6 +40,8 @@ const launchTimeoutMs = 30000;
 // Windows system variables the launch chain still needs on the minimal
 // environment startGame builds: machine plumbing only, nothing user-specific.
 const systemEnvNames = ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir'];
+// Vox Deorum RL capture switches the game DLL reads at load.
+const captureEnvNames = ['VOX_RL_CAPTURE', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE'];
 type ExitCallback = (code: number | null) => void;
 type BoundCallback = (imageName: string) => void;
 
@@ -507,21 +509,15 @@ export class VoxCivilization {
       // Run the launch chain on a minimal environment rather than a copy of
       // ours, so secrets like API keys never reach the game process. The
       // carried set is the Windows system baseline (systemEnvNames) plus the
-      // VOX_RL_CAPTURE opt-in the game DLL reads at load, when it is set. The
+      // capture switches the game DLL reads at load, when they are set. The
       // steam_appid.txt written by the launch script keeps CivilizationV.exe
       // from re-parenting through Steam, which would drop this environment.
       const launchEnv: NodeJS.ProcessEnv = {};
-      for (const name of systemEnvNames) {
+      for (const name of [...systemEnvNames, ...captureEnvNames]) {
         const value = process.env[name];
         if (value !== undefined) {
           launchEnv[name] = value;
         }
-      }
-      if (process.env.VOX_RL_CAPTURE !== undefined) {
-        launchEnv.VOX_RL_CAPTURE = process.env.VOX_RL_CAPTURE;
-      }
-      if (process.env.VOX_RL_CAPTURE_TIMINGS !== undefined) {
-        launchEnv.VOX_RL_CAPTURE_TIMINGS = process.env.VOX_RL_CAPTURE_TIMINGS;
       }
 
       const cmdProcess = spawn('cmd', args, {
