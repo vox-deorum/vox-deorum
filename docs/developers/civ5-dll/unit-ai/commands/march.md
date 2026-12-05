@@ -31,7 +31,7 @@ flowchart TD
 
 A prepared operation does not call `CvAIOperation::DoTurn` in the native pass. `PrepareArmy` runs the operation's prepare step, records the waypoint and corridor, and removes the army's units from the independent tactical roster. The command loop then owns the army's movement until the loop ends.
 
-An operation that is not prepared follows the native path. That includes escorts, every operation when `march.enabled` is 0, and armies that already moved. With March off, no army battlefields exist, no formation members join Fight or Withdraw recruitment, and discovery stays on the opening tactical snapshot, so behavior is unchanged from the native pass. When March is on, a matching operation whose `PrepareArmy` fails gets no native pass: it is reported and killed.
+An operation that is not prepared follows the native path. That includes escorts, every operation when `march.enabled` is 0, and armies that already moved. With March off, no army battlefields exist, no army members join Fight or Withdraw recruitment, and discovery stays on the opening tactical snapshot, so behavior is unchanged from the native pass. When March is on, a matching operation whose `PrepareArmy` fails gets no native pass: it is reported and killed.
 
 At the end of the loop, `FinishPreparedArmies` handles every prepared army that remains:
 
@@ -135,21 +135,11 @@ The March command issues no safety move of its own. `FinishPreparedArmies` runs 
 
 ## Fighting and withdrawing with armies
 
-A prepared army is not removed from every other command.
+Prepared army members can join a Fight or Withdraw before their own March runs.
 
-**Fights borrow members.** `BuildThreats` keeps two threat layouts. The Fight layout includes enrolled army members, while the Withdraw layout leaves them out. `UpdateFightArmies` marks a prepared formation for a battlefield when the battle is the operation's objective, such as its target-zone city, its own city, or a rapid-response cluster, or when the enemy threatens that formation. `FindFightRecruits` then offers those members alongside the ordinary tactical roster. Spent members still count as threats, but only a member that can act can join the search. A borrowed member uses its moves in the fight and keeps only its remaining movement for Gather.
+**Fight borrows members.** `UpdateFightArmies` links a prepared army to a battlefield if the battle serves the operation's objective or the enemy threatens the army. Threats to members in friendly cities and members that have spent their moves can count for this link. `FindFightRecruits` offers only members who can still act alongside the ordinary tactical roster.
 
-**Withdraw can take a threatened formation.** When a prepared army is among the units threatened at a battlefield, `GatherWithdrawRecruits` adds every living member of that army to the candidates. The offer then becomes a **formation Withdraw**, which retreats the group with the formation rules instead of pulling single units:
-
-| Rule | Formation Withdraw |
-| --- | --- |
-| Order | Lowest health share first, civilians last. |
-| Stop | `FormationPathStop` keeps the group's shape. A stop above the first-stop danger limit is rejected when it is at least as dangerous as holding or as the member's current hit points. |
-| Exposure | `ExposureSaved` compares the whole occupied board, so a retreat that exposes a neighbor is priced. |
-| After moving | A moved formation member is marked processed, keeping its stop for the rest of the turn. Independent recruits are added to `withdrawnUnits` and may join a later Withdraw. |
-| Admission | If the provider omits members, the remaining group re-checks its stops and the omitted members hold. |
-
-The [Withdraw guide](withdrawal.md#formation-retreat) gives the full stop and exposure rules. An independent unit can still be pulled back on its own. As soon as one recruit belongs to a prepared army, the retreat is a formation move for that army.
+**Withdraw recruits individual members.** For example, if a knight threatens one swordsman, that swordsman can join the [Withdraw](withdrawal.md#recruits). The rest of the army stays with its own orders. The recruit follows the ordinary retreat rules and keeps its army assignment. Gather can move it later only if it still has movement and is unprocessed.
 
 ## Shared target discovery
 

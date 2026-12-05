@@ -338,7 +338,7 @@ A search centered on one enemy can attack surrounding enemies. Once an enemy-uni
 
 These offers are exempt:
 
-- A fight whose target has positive threat damage against our units. The Fight threat layout includes enrolled army members, while the Withdraw layout leaves them out, and the fight's own search can recruit those endangered units. Spent units still sustain this exemption.
+- A fight whose target has positive threat damage against our units. The Fight threat layout counts enrolled army members, including those in friendly cities. The fight can recruit endangered units that can still act. Spent units still sustain this exemption.
 - A fight that borrows members of a prepared army, meaning its `fightArmies` set is not empty.
 - A fight marked near our city at build time, using the [native city-distance rule](#battlefields).
 - Every enemy-city and own-city fight. These commands also retire no unit fights.
@@ -371,7 +371,6 @@ These offers are exempt:
 | --- | --- |
 | Local offers | A moving Withdraw retires its battlefield's fight and Reinforce; a moving Reinforce retires its battlefield's Withdraw. |
 | Exemptions | Own-city and disabled-switch cases follow the [Withdraw closing rules](withdrawal.md#closing-the-battlefield). |
-| Formation Withdraw | Follows the same rule at its own battlefield. |
 | Other battlefields | Not retired directly. Their offers can change when the loop re-estimates them. |
 
 Apart from these local closures, retiring an offer leaves its battlefield's other offers intact:

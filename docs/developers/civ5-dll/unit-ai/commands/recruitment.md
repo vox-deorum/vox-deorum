@@ -17,7 +17,7 @@ flowchart TD
     H --> T
     M --> F["Fight stake<br/>local damage"]
     SEL --> R["Reinforce<br/>help, swing and priority"]
-    L --> W["Withdraw recruits<br/>victims, local units and threatened armies that can leave"]
+    L --> W["Withdraw recruits<br/>victims, local units and threatened army members that can leave"]
     W --> WD["Withdraw<br/>removable exposure and priority"]
 ```
 
@@ -27,7 +27,7 @@ flowchart TD
 | Tally | `LocalStrength`, `LocalCityStrength`, `EnemyCenterStrength`, `EnemyCityStrength` | Local friendly strength `L` and enemy strength `T`. | [Theater](value.md#theater-multiplier), Reinforce and Withdraw. |
 | Candidates | `GatherReinforceCandidates` | Incoming units with travel and join turns. | Selection. |
 | Selection | `SelectReinforcement` | `need`, the selection, help and the capture role. | [Reinforce priority](reinforcement.md#reinforce-priority). |
-| Withdraw recruits | `GatherWithdrawRecruits` | Our combat units at the battlefield that can leave, plus a threatened prepared army's members. | [Withdraw priority](withdrawal.md#withdraw-priority). |
+| Withdraw recruits | `GatherWithdrawRecruits` | Our combat units at the battlefield that can leave, including individually threatened members of prepared armies. | [Withdraw priority](withdrawal.md#withdraw-priority). |
 
 ## Battlefield estimate
 
@@ -151,12 +151,13 @@ Counted enemies feed [Reinforce retirement](overview.md#overlapping-offers): an 
 
 | Rule | Detail |
 | --- | --- |
-| Source pool | The target's threat victims in the Withdraw exposure layout, the [local strength set](#battlefield-estimate), eligible combat units sharing their plots, and a threatened prepared army's living members. At an enemy city, the garrison's victims also join. |
-| Threatened army | An army is threatened when one of its members is a victim in the Fight threat layout. Every living member of that army then joins the candidates. |
-| Eligibility | A living land or sea combat unit able to move, outside a friendly city, not a held garrison and not already in `withdrawnUnits`. A unit outside an army must also be on the turn's starting roster; an army unit is admitted only when its own army is threatened here. |
+| Candidates | The target's victims in the [Withdraw threat layout](value.md#exposure), the [local strength set](#battlefield-estimate), and eligible combat units sharing their plots. At an enemy city, the garrison's victims also qualify. |
+| Independent units | Must be on the turn's starting tactical roster. |
+| Army members | Must belong to a prepared army and be a victim of the target or its garrison here. Each member qualifies on its own. |
+| Shared filters | A living land or sea combat unit with movement left, outside a friendly city, without a held garrison assignment, and not already withdrawn this turn. |
 | Order | Ascending unit ID, without duplicates. |
 
-An endangered recruit starts the offer. Other recruits can join if they have a legal first-turn stop. The [Withdraw readiness check](withdrawal.md#readiness-and-execution) scores those stops together before admission. Any admitted recruit with an army ID makes the offer a [formation Withdraw](withdrawal.md#formation-retreat), which plans the group's stops with the formation rules.
+An endangered recruit starts the offer. Recruits need a legal first-turn stop to be offered for admission. The [Withdraw readiness check](withdrawal.md#readiness-and-execution) scores the stops before admission.
 
 ## Candidates and selection
 

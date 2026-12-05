@@ -318,7 +318,7 @@ With forecast readiness enabled, a checked fight scores **realizable damage + âˆ
 | `d`, `d_t` | The loop's copy of native per-threat danger to the unit (`GetDangerByThreat`), in HP, at the [enemy roll](#damage-rolls). `d` sums the threats, and `d_t` is one threat's part. |
 | `E_t` | A threat's kept allocations, summed. |
 | `E_c` | Same for a city: bombardment counts as one attack, plus the garrison's kept allocations. |
-| Scanned units | `BuildThreats`: our living, non-air combat units outside friendly cities and armies, spent and processed units included. With March on, members of prepared armies are also scanned, including inside a friendly city, and only in the Fight layout. |
+| Scanned units | `BuildThreats` scans our living, non-air combat units outside friendly cities and armies, including spent and processed units. With March on, both layouts also scan prepared army members. The **Withdraw threat layout** supplies victim lists for Withdraw recruitment. Only the Fight threat layout counts prepared army members inside friendly cities and skips stack adjustment on city plots. |
 | **Endangered units** | Scanned units with a positive threat entry. They exempt the attacker's fight from overlap retirement, stay endangered when the attack cap drops their allocation, and are filtered for availability at execution. |
 
 **Exposure examples.** Archers worth 400, `M = 100`.
