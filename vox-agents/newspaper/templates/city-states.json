@@ -264,10 +264,11 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The alliance with {{cityState}} ends",
+        "headline": "{{cityState}}'s alliance with {{terms.civilization}} ends",
         "body": [
-          "In this season the council of {{cityState}} ended its alliance with {{terms.civilization}}, and no other power was named in our place. The city remains among the small powers, owing its friendship to none. It keeps its own counsel on the reason, and this record keeps only the fact."
-        ]
+          "On {{observedTurn}}, the alliance between {{terms.civilization}} and {{cityState}} came to an end. The reasons for this diplomatic severance remain unrecorded in the official annals."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-ally-lost-ledger",

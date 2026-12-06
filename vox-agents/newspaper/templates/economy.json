@@ -17,22 +17,22 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "A Deficiency in the Treasury",
+        "headline": "A Report on the National Treasury",
         "body": [
-          "The accountants of the {{terms.civic.government}} report a shortfall in the national coffers.",
-          "Current Deficit: {{deficit}}",
-          "The state's expenditures now exceed its revenues."
-        ]
+          "The national coffers have entered a state of decline.",
+          "Current Deficit: {{deficit}} per turn"
+        ],
+        "settled": true
       },
       {
         "id": "treasury-falls-into-deficit-analysis",
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "Fiscal Failure",
-        "subheadline": "A deficit of {{deficit}} revealed",
+        "headline": "The {{terms.civic.government}} fails the ledger",
+        "subheadline": "A deficit of {{deficit}} per turn",
         "body": [
-          "{{terms.civilization}} has fallen into a deficit of {{deficit}} per turn. This fiscal disaster is the inevitable result of a {{terms.civic.government}} that spends as if the gold wells will never run dry. {{terms.civic.leaderAddress}}, will you cut your luxuries, or will you cut the rations of the {{terms.civic.people}}?"
+          "The national treasury is now bleeding {{deficit}} every turn. While the {{terms.civic.government}} continues to fund vanity projects in {{terms.capital}}, the basic infrastructure of the provinces is crumbling. This deficit is not a mathematical error; it is a choice to prioritize prestige over solvency. {{terms.civic.leaderAddress}}, who will pay the bill when the coin finally runs out?"
         ]
       },
       {
@@ -114,10 +114,11 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "Reserves Buffer the National Budget",
+        "headline": "{{terms.civilization}} gains time to close its deficit",
         "body": [
-          "With {{gold}} now in the treasury, the {{terms.civic.government}} has extended our financial viability to {{turnsLeft}}, despite a recurring deficit of {{deficit}}. The foresight of {{terms.civic.leaderTitle}} {{terms.leader}} in accumulating these funds prevents a crisis of confidence among {{terms.civic.people}}. By managing the burn rate, the government is buying time to optimize our economy. The wider world sees a nation that knows how to weather a storm."
-        ]
+          "With {{gold}} now in the vaults, {{terms.civilization}} can sustain its current spending pace for {{turnsLeft}}. The persistent deficit of {{deficit}} is a calculated investment in the future, steered carefully by the {{terms.civic.government}}. By maintaining this reserve, the state avoids the panic of insolvency. The focus now shifts to narrowing the gap without sacrificing growth."
+        ],
+        "settled": true
       },
       {
         "id": "treasury-reserve-recovers-anecdote",
@@ -175,10 +176,11 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "Our gold vanishes into thin air!",
+        "headline": "Who Will Pay the Price?",
         "body": [
-          "The {{terms.civic.government}} spends {{deficit}} every turn, leaving us with a mere {{gold}} in the vault. Our fathers taught us to save for the lean years, not to gamble the future on debts! At this rate, we are empty in {{turnsLeft}}. {{terms.civic.leaderAddress}}, stop the wasting and return to thrift!"
-        ]
+          "The national coffers are nearly empty, and {{terms.civic.leaderTitle}} {{terms.leader}} is spending {{deficit}} more than we earn! At this rate, the treasury fails in {{turnsLeft}}. Do the {{terms.civic.people}} not remember the stability of the old laws? Cut the waste and restore our financial honor before we are reduced to beggars!"
+        ],
+        "settled": true
       }
     ]
   },

@@ -42,9 +42,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "distance !== null",
-        "headline": "{{civilization}} ascends to the {{era}}",
+        "headline": "{{civilization}} Enters the {{era}}",
         "body": [
-          "It is recorded in the annals that {{civilization}} has transitioned from the {{former}} to the {{era}}. This progression was observed while the civilization remained {{distance}} away."
+          "It was recorded that {{civilization}} has entered the {{era}}, having passed from the {{former}}. The change marks a distinct transition in the region."
         ]
       },
       {
@@ -52,10 +52,11 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "What a friend's new era means",
+        "headline": "The {{era}} Dawn in {{civilization}}",
         "body": [
-          "The {{era}} has reached {{civilization}}'s workshops, and the {{former}} is now a thing its apprentices study from old drawings. The ceremony matters less than what follows it: our professors have begun asking for places at its schools, and its scholars have begun asking for ours. A friendship that trades students as well as goods will outlast any treaty signed in a hall."
-        ]
+          "{{civilization}} has entered the {{era}}. Their scholars may soon have knowledge to share, but we should take care that the traffic goes both ways. Let our own scholars keep pace so that we have something to offer when their envoys come."
+        ],
+        "subheadline": "Our friends leave the {{former}} behind"
       }
     ]
   },
@@ -114,10 +115,11 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "{{team}} HAS BEATEN US!",
+        "headline": "{{team}} GETS SMARTER, WE GET NOTHING",
         "body": [
-          "A visitor from {{team}} showed off a piece of {{tech}} at the coffee house. The locals crowded around, scratching their heads in confusion. Our own scholars looked away in shame."
-        ]
+          "Young Leo spent all day trying to copy a diagram of {{tech}} from a traveler's book. He says {{team}} has it all figured out. We're still using hammers and hope."
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-proverb",
@@ -143,10 +145,11 @@
     "variants": [
       {
         "id": "nearby-team-gains-known-technology-report",
-        "headline": "{{tech}} is now known here and in {{team}}",
+        "headline": "{{team}} Masters {{tech}}",
         "body": [
-          "{{tech}} is now known to {{team}} as well as to us. Our scholars may soon have another account of the work to compare with their own."
-        ]
+          "On {{observedTurn}}, {{team}} achieved mastery of {{tech}}. Our own scholars had already developed this knowledge."
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-feed",
@@ -213,10 +216,11 @@
     "variants": [
       {
         "id": "new-era-report",
-        "headline": "Our nation enters the {{era}}",
+        "headline": "{{terms.civilization}} enters the {{era}}",
         "body": [
-          "{{terms.civilization}} is in the {{era}} now, and the change shows first in small rooms rather than great halls. At the land office, a clerk has been copying the same map for years, and this week he was told the old sheet will no longer do. He has not thrown it away."
-        ]
+          "{{terms.civilization}} has officially entered the {{era}}. The {{terms.civic.government}} is now adapting national policies to meet the needs of this new age. These changes are expected to affect all {{terms.civic.people}} across the realm."
+        ],
+        "settled": true
       },
       {
         "id": "new-era-crier",
@@ -245,10 +249,11 @@
         "voice": "chronicle",
         "stance": "devout",
         "genre": "report",
-        "headline": "The record of our passage into the {{era}}",
+        "headline": "{{terms.civilization}} Crosses Into the {{era}}",
         "body": [
-          "In this year {{terms.civilization}} entered the {{era}}, and the bells were rung at every shrine before the proclamation was read. The keeper of the chief shrine gave thanks for our scholars who labored unseen and asked the congregation to remember them in prayer. The scribes set down the date twice, so that no later hand might shorten it."
-        ]
+          "The records mark the beginning of the {{era}} for {{terms.civilization}}. As the world transforms, the {{terms.civic.government}} remains steadfast in its devotion to the shrines. May the faith of the ancestors sustain us through the changes of this new age."
+        ],
+        "settled": true
       },
       {
         "id": "new-era-letter",
@@ -275,10 +280,11 @@
     "variants": [
       {
         "id": "our-team-gains-technology-report",
-        "headline": "The scholars finish {{tech}}",
+        "headline": "{{terms.civilization}} masters {{tech}}",
         "body": [
-          "Our scholars have finished {{tech}}, and the {{terms.civic.government}} had the first written account on its table before noon. A second copy went to the printer, and a third has gone missing between the lecture hall and the archive. The archivist has pinned a note to the door, though she has not named the borrower."
-        ]
+          "{{terms.civilization}} mastered {{tech}} on {{observedTurn}}. This discovery is expected to bring significant improvements to the daily lives of {{terms.civic.people}}. The {{terms.civic.government}} is now overseeing the implementation of this knowledge."
+        ],
+        "settled": true
       },
       {
         "id": "our-team-gains-technology-analysis",
@@ -318,10 +324,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "{{tech}} CHANGES EVERYTHING!",
+        "headline": "{{tech}} IS HERE!",
         "body": [
-          "A young apprentice in {{terms.capital}} just saw the first {{tech}} prototype. The scholars are cheering in their towers, but the workers are wondering who will actually run it."
-        ]
+          "A clerk in {{terms.capital}} spent his entire lunch hour staring at the new {{tech}} diagrams. He cannot read the fancy language of the academy, but he knows it means more work for the poor. The professors are cheering; the laborers are sweating."
+        ],
+        "settled": true
       }
     ]
   },
@@ -334,10 +341,12 @@
     "variants": [
       {
         "id": "rival-enters-new-era-report",
-        "headline": "{{civilization}} crosses into the {{era}}",
+        "headline": "{{civilization}} enters the {{era}}",
         "body": [
-          "{{civilization}} has put the {{former}} behind it and entered the {{era}}, and the first sign here was a price list. A cloth merchant found that her agent there had raised his rates before the proclamation was even dry. She has kept the old list pinned above the new one, she says, to remind herself what caution costs."
-        ]
+          "{{civilization}} has officially entered the {{era}}, marking a new stage of development for their people. This transition suggests an increase in their technical and social capabilities. Observers in {{terms.capital}} are analyzing the impact on regional stability."
+        ],
+        "subheadline": "Nation leaves the {{former}} behind",
+        "settled": true
       },
       {
         "id": "rival-enters-new-era-gazette",
@@ -356,10 +365,12 @@
         "stance": "hawkish",
         "genre": "report",
         "when": "distance !== null",
-        "headline": "NEW POWER AT THE DOOR!",
+        "headline": "{{civilization}} HITS THE {{era}}!",
         "body": [
-          "{{civilization}} has entered the {{era}}, trading the {{former}} for the weapons of tomorrow. They sit just {{distance}} away, waiting for a moment of weakness. Our walls better be high."
-        ]
+          "{{civilization}} has finally left the {{former}} for the {{era}}. New toys make for a dangerous neighbor."
+        ],
+        "subheadline": "Menace only {{distance}} away",
+        "settled": true
       },
       {
         "id": "rival-enters-new-era-spoken",
@@ -377,9 +388,9 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "The Shame of Our Stagnation!",
+        "headline": "{{civilization}} Enters the {{era}}. Where Are Our Scholars?",
         "body": [
-          "{{civilization}} has reached the {{era}}! How can we compete if we give our scholars nothing to work with? Our libraries are empty and our thinkers are ignored! Who is to blame for this intellectual collapse? We need a revolution of the mind now!"
+          "While we sleep, {{civilization}} has entered the {{era}}! Do we intend to be a museum of old ideas? {{terms.civic.leaderAddress}}, fund our universities now, before our rivals decide what knowledge they can charge us for."
         ]
       }
     ]
@@ -393,10 +404,11 @@
     "variants": [
       {
         "id": "technology-leader-changes-report",
-        "headline": "First in learning: {{civilization}}",
+        "headline": "{{civilization}} reaches top rank in technology",
         "body": [
-          "{{civilization}} now stands first in learning, with {{count|known technology|known technologies}} to its name. A bookseller here has cleared a shelf for the leading country's newest journals and put a card in the window before a single volume arrived. First place is a loan, and the shelf remembers who earned it."
-        ]
+          "{{civilization}} has achieved first place in the global technology standings. They have mastered {{count}} technologies to reach this milestone. The {{terms.civic.government}} notes that this period of innovation may alter the global balance."
+        ],
+        "settled": true
       },
       {
         "id": "technology-leader-changes-ledger",
@@ -416,9 +428,9 @@
         "stance": "neutral",
         "genre": "joke",
         "when": "tied",
-        "headline": "{{civilization}} ties for first in technology",
+        "headline": "{{civilization}} tied for technology lead",
         "body": [
-          "{{civilization}} has tied for first in technology. Our top scientist claims the tie for first place is irrelevant, then forgot where he put the data."
+          "UPDATE: {{civilization}} has hit first place in technology, tied with another power. The academy is printing its victory banner. It ran out of room after the words ‘joint first’."
         ]
       },
       {
@@ -426,9 +438,9 @@
         "voice": "chronicle",
         "stance": "elitist",
         "genre": "analysis",
-        "headline": "{{civilization}} rises to the first rank of learning",
+        "headline": "{{civilization}} reaches first place in learning",
         "body": [
-          "In {{turn}}, the archives of {{civilization}} now record {{count}} mastered secrets, placing its scholars in the world's first rank. This ascent was not without the slow, arduous toil of its most refined minds, whose patience far exceeded that of the impulsive masses."
+          "The scholars of {{civilization}} brought their total discoveries to {{count}}, putting the state in first place in the known world. It is noted that such progress often brings restlessness to the unwashed masses, yet the {{player.civic.government}} has managed this growth with proper restraint."
         ]
       }
     ]
@@ -442,9 +454,9 @@
       {
         "id": "globe-circumnavigated-report",
         "when": "!ours",
-        "headline": "{{civilization}} charts the whole circle of the world",
+        "headline": "{{civilization}} charts the first route around the world",
         "body": [
-          "The explorers of {{civilization}} have mapped the world from one edge to the other, the first to prove that it closes on itself. Their charts will be worth a fortune to any court that can buy them."
+          "{{civilization}} was first to chart a continuous path around the world, completing the map on {{observedTurn}}. Scholars in {{terms.capital}} are now studying the resulting maps."
         ]
       },
       {
@@ -453,9 +465,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!ours",
-        "headline": "{{civilization}} is first to chart a route around the globe",
+        "headline": "{{civilization}} charts a path around the world",
         "body": [
-          "We are informed that explorers of {{civilization}} have been the first to chart a path all the way around the world. This achievement opens a new era of discovery."
+          "We are informed that {{civilization}} charted a continuous path around the world on {{observedTurn}}. Scholars now debate whether the maps will open new trade routes or merely confirm what they already suspected."
         ]
       },
       {
@@ -464,11 +476,10 @@
         "stance": "national",
         "genre": "report",
         "when": "ours",
-        "headline": "Our explorers chart a route around the globe",
+        "headline": "{{terms.civilization}} maps the first path around the globe",
         "body": [
-          "Explorers of {{civilization}} have charted the first continuous route around the globe. {{terms.civic.leaderTitle}} {{terms.leader}} has declared this a victory for the curiosity and courage of the {{terms.civilizationAdjective}} spirit."
-        ],
-        "subheadline": "First path around the world revealed on {{observedTurn}}"
+          "On {{observedTurn}}, our explorers finished charting a continuous route around the world before any other civilization. The {{terms.civic.government}} now turns its attention to what the maps could mean for navigation and trade."
+        ]
       }
     ]
   }

@@ -13,7 +13,9 @@
         "id": "nuclear-detonation-city",
         "when": "attacker && place",
         "headline": "{{attacker}} detonates a nuclear weapon at {{city}}",
-        "body": ["{{attacker}} detonated a nuclear weapon at {{city}} on {{observedTurn}}. People in the neighboring towns watched the horizon for word from the city."]
+        "body": [
+          "{{attacker}} detonated a nuclear weapon at {{city}} on {{observedTurn}}. Neighboring regions are now monitoring the area for fallout."
+        ]
       },
       {
         "id": "nuclear-detonation-report",
@@ -47,14 +49,20 @@
       {
         "id": "city-razed-report",
         "when": "actor && place",
-        "headline": "{{actor}} destroys {{city}}",
-        "body": ["{{actor}} finished razing {{city}} on {{observedTurn}}. Travelers will have to find another stop where the city once stood."]
+        "headline": "{{actor}} razes {{place}}",
+        "body": [
+          "Forces from {{actor}} completely razed the city of {{place}} on {{observedTurn}}. All buildings and fortifications have been demolished."
+        ],
+        "settled": true
       },
       {
         "id": "city-razed-named",
         "when": "place && !actor",
-        "headline": "{{city}} is gone",
-        "body": ["The razing of {{city}} ended on {{observedTurn}}. Travelers will have to find another stop where the city once stood."]
+        "headline": "The city of {{place}} has been razed",
+        "body": [
+          "Reports confirm that {{place}} was razed on {{observedTurn}}. All structures within the city have been destroyed, leaving the site vacant. The identity of the party responsible has not been officially confirmed."
+        ],
+        "settled": true
       },
       {
         "id": "city-razed-brief",
@@ -80,20 +88,26 @@
       {
         "id": "city-project-completed-city",
         "when": "place && project === 'Public Works'",
-        "headline": "{{city}} finishes its public works",
-        "body": ["{{city}} has completed its public works. The crews are already asking what comes next."]
+        "headline": "{{city}} completes its Public Works project",
+        "body": [
+          "{{city}} completed its Public Works project on {{observedTurn}}."
+        ]
       },
       {
         "id": "city-project-completed-report",
         "when": "place && project !== 'Public Works'",
-        "headline": "{{city}} completes the {{project}}",
-        "body": ["The team at {{city}} completed the {{project}}. The workshops kept their lamps burning late to finish it."]
+        "headline": "{{city}} completes {{project}}",
+        "body": [
+          "{{city}} completed {{project}} on {{observedTurn}}."
+        ]
       },
       {
         "id": "city-project-completed-brief",
         "when": "!place",
-        "headline": "Work on {{project}} is complete",
-        "body": ["The work on {{project}} is complete. Word reached the workshops before the morning bell."]
+        "headline": "{{project}} is complete",
+        "body": [
+          "On {{observedTurn}}, the {{project}} was brought to completion."
+        ]
       }
     ]
   },
@@ -267,20 +281,22 @@
         "stance": "devout",
         "genre": "report",
         "when": "!religion",
-        "headline": "A new faith rises beyond our maps",
+        "headline": "A Strange Creed Arises",
         "body": [
-          "Pilgrims bring word that {{founder}} has founded a new religion. They could not tell us its name, only that its hymns are sung in a tongue none of us knows. Our priests ask the faithful to stay close to their own altars."
-        ]
+          "A caravan driver reports that a faith has arisen in a land far away. He says the followers of the faith founded by {{founder}} are fervent, though their rituals are alien to our ways. Let us hold fast to our ancestral prayers lest these distant winds bring confusion to our souls."
+        ],
+        "settled": true
       },
       {
         "id": "distant-religion-rumor-anecdote",
         "voice": "rumor",
         "stance": "pluralist",
         "genre": "anecdote",
-        "headline": "A stranger's prayer at the market well",
+        "headline": "A Merchant Brings News of a New Faith",
         "body": [
-          "A traveler at the market well prayed aloud to {{religion}}, a faith he said was founded by {{founder}}. Nobody here had heard the name before. By evening, two children were repeating his prayer as a game."
-        ]
+          "A spice merchant claims that {{founder}} has founded a faith called {{religion}} in a distant empire. He describes a marketplace where people of all beliefs trade in peace. He remembers a young child laughing while offering a flower to a foreign idol."
+        ],
+        "settled": true
       }
     ]
   },
@@ -305,9 +321,9 @@
         "voice": "rumor",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "A distant change of capitals should wake our generals",
+        "headline": "Travelers say {{conqueror}} seized a foreign capital",
         "body": [
-          "If the rumor is true, a whole capital now answers to {{conqueror}}. We know nothing of its armies or its aims, but a power that gains a neighbor's seat of government rarely stops at one. Our generals should ask what lies past the edge of our maps."
+          "A traveling merchant speaks of a great capital falling to {{conqueror}}. If the news is true, the rulers of {{loser}} will have to govern from somewhere else. {{terms.civilization}} should send envoys to find out how far the fighting has spread."
         ]
       },
       {
@@ -355,9 +371,9 @@
         "voice": "rumor",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "{{attacker}} Unleashes a Great Fire",
+        "headline": "Word reaches us of a nuclear blast abroad",
         "body": [
-          "A terrified refugee speaks of a flash that blinded the horizon, claiming {{attacker}} has unleashed a weapon of unthinkable power. If such a force exists in a distant empire, our current walls are merely toys and we must find a way to match this terror."
+          "Travelers say {{attacker}} unleashed a great fire on {{observedTurn}}. We have no account of what the blast destroyed. The {{terms.civic.government}} should ask every envoy bound for those parts to find out what happened."
         ]
       }
     ]

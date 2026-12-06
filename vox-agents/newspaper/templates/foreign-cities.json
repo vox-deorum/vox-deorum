@@ -134,9 +134,9 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "knownWar",
-        "headline": "Strategic Viability of {{city}} in Question",
+        "headline": "{{city}} takes heavy damage during the war",
         "body": [
-          "Recent reports confirm that {{city}} has been severely damaged, registering {{damage}} in total losses. While {{owner}} continues to claim the city is secure, the destruction of key fortifications suggests a failing defense. This vulnerability creates a window for any opposing force to seize the city with minimal resistance."
+          "{{city}} has taken heavy damage. If {{owner}} cannot secure the perimeter, the city may struggle to support its forces in the region."
         ]
       },
       {
@@ -242,11 +242,11 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "{{owner}} Buys {{building}} in {{city}}",
+        "headline": "{{owner}} purchases {{building}} in {{city}}",
         "body": [
-          "Using a surge of {{currency}}, {{owner}} has bypassed the usual construction delays to plant a {{building}} in {{city}}. This rapid acquisition shows a desperate need to shore up their infrastructure. We must watch to see if this building supports a future offensive."
+          "On {{observedTurn}}, {{owner}} spent {{currency}} to complete a {{building}} in {{city}}. This bypass of traditional construction suggests a push for rapid strategic expansion. Our observers warn that such financial agility allows a rival to fortify their position overnight."
         ],
-        "subheadline": "Gold used to bypass time"
+        "settled": true
       },
       {
         "id": "foreign-building-purchased-anecdote",
@@ -297,10 +297,11 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "What {{owner}}'s payment at {{city}} tells us",
+        "headline": "Industrial Expansion in {{city}}",
         "body": [
-          "{{city}}'s {{building}} has enough backing from {{owner}} to draw a payment in advance. A treasury can call many projects urgent, but the money it puts down tells us which ones matter. That is the figure worth following in {{owner}}."
-        ]
+          "{{owner}} has committed resources to a {{building}} in {{city}}. If the investment expands the city's capacity to supply its troops, it could help {{owner}} sustain a longer campaign. We must monitor this site closely to determine if this is a civilian project or a thinly veiled military mobilization."
+        ],
+        "subheadline": "{{owner}} invests in a {{building}}"
       }
     ]
   },
@@ -488,10 +489,11 @@
     "variants": [
       {
         "id": "foreign-city-raises-settlers-report",
-        "headline": "Population dips as {{city}} raises settlers",
+        "headline": "{{city}} raises settlers for expansion",
         "body": [
-          "{{owner}} has raised a new settler team from {{city}}. The city's population has fallen by {{lost}}. Construction on the city's infrastructure continues despite the loss of manpower."
-        ]
+          "{{city}} has produced a group of settlers, resulting in a population loss of {{lost}}. The new colonists are preparing to leave the city under the orders of {{owner}}. This move suggests that {{owner}} intends to establish new settlements elsewhere."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-raises-settlers-analysis",

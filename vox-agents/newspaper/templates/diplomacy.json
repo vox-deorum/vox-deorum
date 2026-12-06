@@ -588,10 +588,11 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "!!partnerTarget",
-        "headline": "{{actor}} and {{partner}} name their terms for peace",
+        "headline": "{{actor}} and {{partner}} agree to make peace with third parties",
         "body": [
+          "We are informed of a treaty signed on {{observedTurn}} between {{actor}} and {{partner}}.",
           "{{actor}} agrees to make peace with {{target}}.",
-          "{{partner}} agrees to make peace with {{partnerTarget}}. {{extraTerms}}"
+          "{{partner}} agrees to make peace with {{partnerTarget}}."
         ]
       },
       {
@@ -634,9 +635,9 @@
         "stance": "national",
         "genre": "report",
         "when": "!partnerTarget && ours === false",
-        "headline": "New war pact targets {{target}}",
+        "headline": "{{actor}} agrees to declare war on {{target}}",
         "body": [
-          "Good evening. In international news, {{actor}} has agreed with {{partner}} to declare war on {{target}}. Our analysts say this shift in power threatens regional stability, and the {{terms.civic.government}} is currently reviewing our own defensive posture to ensure the nation remains secure. Stay with us for more updates."
+          "Breaking news this hour. {{actor}} has agreed to declare war on {{target}} under a deal with {{partner}}. We'll have more on what the agreement means for {{target}} after the break."
         ]
       },
       {
@@ -645,10 +646,11 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "!partnerTarget && ours === false",
-        "headline": "{{partner}} gets a war pledge from {{actor}}",
+        "headline": "{{actor}} pledges war on {{target}}",
         "body": [
-          "{{actor}} has promised {{partner}} a declaration of war against {{target}}. The diplomats who signed can call that a bargain. What will the soldiers ordered to fight {{target}} call it?"
-        ]
+          "{{actor}} has agreed to go to war with {{target}} under a deal with {{partner}}. The terms serve {{partner}}'s interests, but {{actor}} has to pay for the fighting. This gamble may leave {{actor}}'s borders exposed and its resources strained."
+        ],
+        "subheadline": "A dangerous pact with {{partner}}"
       },
       {
         "id": "third-party-war-deal-envoy",
@@ -659,9 +661,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "{{actor}} signs war pact with {{partner}} targeting {{target}}",
+        "headline": "{{actor}} and {{partner}} make a deal to declare war",
         "body": [
-          "Under an agreement between {{actor}} and {{partner}}, {{actor}} has pledged to declare war on {{target}}, and {{partner}} has pledged to declare war on {{partnerTarget}}. {{extraTerms}}"
+          "{{actor}} has agreed to declare war on {{target}} under a deal with {{partner}}, who in turn has agreed to declare war on {{partnerTarget}}. {{extraTerms}}"
         ]
       }
     ]
@@ -761,10 +763,11 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "In this year, we spoke against {{civilization}}",
+        "headline": "{{terms.civilization}} Denounces {{civilization}}",
         "body": [
-          "In this year the {{terms.civic.government}} spoke against {{civilization}} in the hearing of foreign courts. The scribe has copied the declaration word for word and dated it. No judgment is entered beside it, for the consequences are not yet known."
-        ]
+          "{{terms.civilization}} formally denounced {{civilization}}. The decree was read before the assembly to signal a break in diplomatic trust."
+        ],
+        "settled": true
       }
     ]
   },

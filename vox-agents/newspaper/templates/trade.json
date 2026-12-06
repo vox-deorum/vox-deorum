@@ -68,13 +68,14 @@
       {
         "id": "trade-deal-account-luxury-report",
         "when": "resourceKind === 'luxury'",
-        "headline": "{{terms.civilization}} and {{partner}} agree a luxury trade in {{headlineTerms}}",
+        "headline": "{{terms.civilization}} and {{partner}} exchange luxuries",
         "body": [
-          "{{terms.civilization}} and {{partner}} have completed a luxury trade, and merchants are loading the first shipments under the new terms. {{dealTerms}}"
+          "{{terms.civilization}} and {{partner}} have agreed to a mutual exchange of luxury goods. {{dealTerms}} Officials are now coordinating the transport of these items to their respective destinations."
         ],
         "weight": {
           "base": 1
-        }
+        },
+        "settled": true
       },
       {
         "id": "trade-deal-account-strategic-report",
@@ -122,9 +123,9 @@
       {
         "id": "trade-gift-account-luxury-report",
         "when": "resourceKind === 'luxury'",
-        "headline": "A gift of {{headlineTerms}} between {{terms.civilization}} and {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} record a gift of luxuries",
         "body": [
-          "{{terms.civilization}} and {{partner}} have settled a gift of luxury goods, and no payment was asked on either side. {{dealTerms}}"
+          "A gift of luxury goods has been recorded in our trade with {{partner}}. {{dealTerms}}"
         ],
         "weight": {
           "base": 1
@@ -133,9 +134,9 @@
       {
         "id": "trade-gift-account-strategic-report",
         "when": "resourceKind === 'strategic'",
-        "headline": "A gift of {{headlineTerms}} between {{terms.civilization}} and {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} record a gift of strategic goods",
         "body": [
-          "{{terms.civilization}} and {{partner}} have settled a gift of strategic materials, and no payment was asked on either side. {{dealTerms}}"
+          "A gift of strategic goods has been recorded in our trade with {{partner}}. {{dealTerms}}"
         ],
         "weight": {
           "base": 1
@@ -178,9 +179,9 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "{{plunderer}} Strips Trade Route to {{destinationCity}}",
+        "headline": "{{plunderer}} plunders trade route to {{destinationCity}}",
         "body": [
-          "Agents of {{plunderer}} have intercepted a shipment from {{originCity}}, stealing {{gold}} in a brazen raid. This is not mere banditry, but a calculated strike against our economic interests. Our regiments must secure the roads or the markets of {{destinationCiv}} will starve."
+          "A shipment from {{originCity}} bound for {{destinationCity}} was plundered by {{plunderer}} on {{observedTurn}}. Without a surge in patrols, merchants bound for {{destinationCiv}} remain prey to opportunists."
         ]
       },
       {
@@ -189,9 +190,9 @@
         "stance": "local",
         "genre": "anecdote",
         "when": "gold !== null",
-        "headline": "EMPTY CARTS AT THE GATE!",
+        "headline": "{{plunderer}} TAKES THE CAKE",
         "body": [
-          "We expected a shipment from {{originCiv}}, but {{plunderer}} got to it first. A dockhand found a single broken wheel in the mud. The gold is long gone."
+          "A shipment from {{originCiv}} never reached our market. {{plunderer}} took {{gold}} in the raid. The baker says the raiders might as well have helped themselves to his oven: he's nothing to put in it tonight."
         ]
       },
       {
@@ -210,9 +211,9 @@
         "voice": "spoken",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{plunderer}} plunders trade from {{originCity}}",
+        "headline": "{{plunderer}} strikes shipment to {{destinationCity}}",
         "body": [
-          "They say a caravan from {{originCity}} in {{originCiv}} never reached {{destinationCity}}. It is told that {{plunderer}} took {{gold}} from the merchants. Some say the attackers waited for three days in the brush before striking."
+          "They say a shipment from {{originCity}} in {{originCiv}} was headed for {{destinationCity}} on {{observedTurn}} when {{plunderer}} plundered it."
         ]
       }
     ]
@@ -236,9 +237,9 @@
         "stance": "traditional",
         "genre": "obituary",
         "when": "routes === 1",
-        "headline": "The Passing of the {{terms.civilizationAdjective}} Trade",
+        "headline": "The End of Outward Commerce",
         "body": [
-          "On {{turn}}, the last trade route out of {{terms.civilization}} came to an end. Now the road-houses stand empty, and only the dust of forgotten journeys remains."
+          "The final outgoing trade route of {{terms.civilization}} has ceased. There was a time when it brought goods to our markets. Now the merchants wait for the next cargo."
         ]
       },
       {
@@ -247,9 +248,9 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "routes > 1",
-        "headline": "Small exporters have less room to wait",
+        "headline": "The last trade routes collapse",
         "body": [
-          "At the last count {{routes}} roads of ours ran to foreign markets; this week the number is none. A merchant with goods already crated has nowhere to send them, and the workshop that cannot store a season of work will be first to let a hand go. Whoever let the final road close owes those shops an account of the cause and a date when another opens."
+          "The last of our {{routes}} outgoing trade routes have vanished. The {{terms.civic.government}} has yet to say where our merchants will sell their goods now. Our traders will need new routes before the next cargo is ready."
         ]
       },
       {
@@ -257,10 +258,11 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "Notice: Our outgoing trade routes have ended",
+        "headline": "Notice Concerning Our Outgoing Trade Routes",
         "body": [
-          "We are informed that our outgoing trade routes have all ended. Without the steady flow of foreign coin, our laborers may find their wages threatened and our furnaces cooled."
-        ]
+          "We hereby inform the {{terms.civic.people}} that we have no outgoing trade routes left. Let every mill and foundry now focus its energy upon orders from {{terms.capital}} and the state."
+        ],
+        "settled": true
       }
     ]
   },
@@ -278,9 +280,9 @@
     "variants": [
       {
         "id": "long-trade-route-completed-account-report",
-        "headline": "Long trade route from {{originCity}} to {{destinationCity}} ends",
+        "headline": "Traders reach {{destinationCity}} after long journey",
         "body": [
-          "A trade route from {{originCity}} to {{destinationCity}}, spanning {{routeDistance}}, ended on {{observedTurn}}."
+          "Traders from {{originCity}} have completed their journey to {{destinationCity}} on {{observedTurn}}. The route spans {{routeDistance}}."
         ]
       },
       {
@@ -301,20 +303,22 @@
         "stance": "conciliatory",
         "genre": "report",
         "when": "!outgoing",
-        "headline": "A long trade route from {{originCiv}} ends",
+        "headline": "Traders arrive from {{originCity}}",
         "body": [
-          "We are informed that the trade route from {{originCity}} to {{destinationCity}}, spanning {{routeDistance}}, has run its course. The goods it carried from {{originCiv}} bound our markets together and brought the fruits of distant labors to our residents."
-        ]
+          "We are informed that merchants from {{originCiv}} have completed a journey of {{routeDistance}}, arriving at last in {{destinationCity}}. We welcome our guests with open arms and an eagerness for commerce."
+        ],
+        "settled": true
       },
       {
         "id": "long-trade-route-completed-account-chronicle",
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "A Trade Run of {{routeDistance}}",
+        "headline": "The Long Run from {{originCiv}} to {{destinationCiv}}",
         "body": [
-          "The chronicles record the completion of the trade run from {{originCity}} in {{originCiv}} to {{destinationCity}} in {{destinationCiv}}, a distance of {{routeDistance}}. The traders will have much to tell before they set out again."
-        ]
+          "On {{observedTurn}}, merchants from {{originCity}} completed a journey of {{routeDistance}} to reach {{destinationCity}}. The archives record the completion of the route between {{originCiv}} and {{destinationCiv}}."
+        ],
+        "settled": true
       },
       {
         "id": "long-trade-route-completed-account-feed",
@@ -356,8 +360,10 @@
       {
         "id": "our-trade-route-plundered-account-brief",
         "when": "!originCity || !destinationCity || !plunderer",
-        "headline": "Raiders seize one of our shipments",
-        "body": ["{{raiders}} plundered one of our outbound shipments. The merchants who sent the goods will have to decide whether to risk another run."]
+        "headline": "{{raiders}} strike trade route on {{observedTurn}}",
+        "body": [
+          "Reports confirm that {{raiders}} plundered one of our trade routes. Merchants are asking whether guards can accompany the next shipment."
+        ]
       },
       {
         "id": "our-trade-route-plundered-account-robber",
@@ -376,12 +382,11 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "gold !== null",
-        "headline": "Commercial loss on the road to {{destinationCity}}",
+        "headline": "{{raiders}} seize trade shipment from {{originCity}}",
         "body": [
-          "Origin: {{originCity}}",
-          "Destination: {{destinationCity}}",
-          "Gold seized: {{gold}}",
-          "{{plunderer}} plundered the route on {{observedTurn}}."
+          "Route: {{originCity}} to {{destinationCity}}",
+          "Attacker: {{plunderer}}",
+          "Gold taken: {{gold}}"
         ]
       },
       {
@@ -400,9 +405,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "The price of weakness!",
+        "headline": "OUR WEALTH STOLEN BY {{plunderer}}!",
         "body": [
-          "{{plunderer}} has plundered our trade route to {{destinationCity}}! Our merchants have lost their cargo. Do we wish to be a nation of victims or a power that commands respect? {{terms.civic.leaderAddress}}, mobilize the army immediately to strike back and secure our borders!"
+          "Look to the roads! {{plunderer}} has plundered our cargo bound for {{destinationCity}}, exposing gaps in our guards' coverage. Who will protect the merchants when the next cargo leaves? The {{terms.civic.government}} ought to have an answer before it lets another shipment go."
         ]
       }
     ]
@@ -442,9 +447,9 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} opens new trade routes",
+        "headline": "{{terms.civilization}} opens {{routes|trade route|trade routes}}",
         "body": [
-          "The establishment of {{routes}} outgoing trade routes marks a new opportunity for {{terms.civilization}}. With these new connections, the {{terms.civic.government}} has opened a stream of trade for our cities."
+          "The {{terms.civic.government}} has opened {{routes|outgoing trade route|outgoing trade routes}}. Merchants who have had no route of their own can now send goods to another market. The next test is whether they can keep those shipments going."
         ]
       },
       {
@@ -485,8 +490,10 @@
       {
         "id": "we-plunder-foreign-trade-route-account-brief",
         "when": "!originCiv || !destinationCiv",
-        "headline": "Our forces seize a foreign shipment",
-        "body": ["Our forces intercepted a foreign shipment and took its cargo. The merchants waiting at the other end will have to find another supplier."]
+        "headline": "{{terms.civic.government}} reports gain from plundered trade",
+        "body": [
+          "Our forces plundered a foreign trade route on {{observedTurn}}."
+        ]
       },
       {
         "id": "we-plunder-foreign-trade-route-account-gold",
@@ -505,10 +512,11 @@
         "voice": "gazette",
         "stance": "elitist",
         "genre": "report",
-        "headline": "{{terms.civilization}} Diverts Trade from {{originCiv}}",
+        "headline": "{{terms.civilization}} intercepts a shipment from {{originCiv}}",
         "body": [
-          "Reports reach us that our regiments have seized a shipment from {{originCiv}} bound for {{destinationCiv}}. This fortuitous acquisition highlights the precarious nature of foreign commerce when faced with the disciplined resolve of our regiments."
-        ]
+          "The {{terms.civic.government}} is pleased to announce the acquisition of a shipment from {{originCiv}}, which had been intended for the markets of {{destinationCiv}}. Such measures are a necessary component of maintaining the prestige and stability of {{terms.civilization}}."
+        ],
+        "settled": true
       },
       {
         "id": "we-plunder-foreign-trade-route-account-joke",
@@ -526,10 +534,11 @@
         "voice": "general",
         "stance": "conciliatory",
         "genre": "letter",
-        "headline": "The Cost of Seized Cargo",
+        "headline": "A Worrying Interruption of Trade",
         "body": [
-          "Dear Editor, our soldiers have seized a shipment from {{originCiv}} bound for {{destinationCiv}}. While the gold is welcome, such actions only breed mistrust among our neighbors. Trade is the blood of prosperity; let us not bleed those we should be befriending. — A Merchant of the Valley"
-        ]
+          "Dear Editor, the news that we plundered a shipment from {{originCiv}} to {{destinationCiv}} fills me with dread. Trade is the lifeblood of our cities, and such aggression only invites retaliation against our own caravans. Let us find a way to apologize before our markets suffer. — A Concerned Merchant"
+        ],
+        "settled": true
       }
     ]
   }

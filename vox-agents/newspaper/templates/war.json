@@ -10,9 +10,9 @@
     "variants": [
       {
         "id": "ally-joins-our-war-report",
-        "headline": "{{allies}} join the war against {{opponent}}",
+        "headline": "{{allies}} join war against {{opponent}}",
         "body": [
-          "{{allies}} entered the conflict against {{opponent}} on {{observedTurn}} as allies of {{terms.civilization}}. Coordination between the forces is currently underway."
+          "{{allies}} have formally joined {{terms.civilization}} in the conflict against {{opponent}}. They entered the war under our defensive pact."
         ]
       },
       {
@@ -86,9 +86,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Calculating the Impact of the {{initiator}}-{{target}} Peace",
+        "headline": "Regional Stabilization Following {{initiator}}-{{target}} Peace",
         "body": [
-          "Peace has been declared between {{initiator}} and {{target}}, yet the absence of concessions suggests a truce of convenience rather than a resolution. We must calculate whether this peace makes our neighbors more stable or simply more dangerous by allowing them to consolidate."
+          "{{initiator}} and {{target}} have made peace. With neither side listed as granting concessions, traders will be watching to see whether roads between the two countries reopen."
         ]
       },
       {
@@ -120,8 +120,9 @@
         "when": "near && direct",
         "headline": "{{initiator}} declares war on {{target}}",
         "body": [
-          "{{initiator}} issued a direct declaration of war against {{target}} on {{observedTurn}}. The cities of {{nearestParticipant}} lie as close as {{nearestDistance}} to ours."
-        ]
+          "{{initiator}} has declared war on {{target}} on {{observedTurn}}. The conflict has erupted close to our borders, with {{nearestParticipant}} located only {{nearestDistance}} away. The {{terms.civic.government}} is monitoring the movements of both armies."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-war-nearby-analysis",
@@ -164,9 +165,9 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{initiator}} and {{target}} enter war",
+        "headline": "The Outbreak of War Between {{initiator}} and {{target}}",
         "body": [
-          "The year's record sets down that {{initiator}} and {{target}} went to war on {{observedTurn}}. The scribe leaves the next line open for what follows."
+          "{{initiator}} declared war upon {{target}}. Scribes have entered the declaration in the record of our dealings with both powers."
         ]
       }
     ]
@@ -184,9 +185,9 @@
       {
         "id": "peace-capitulation-report",
         "when": "count === 0",
-        "headline": "Capitulation ends the war between {{initiator}} and {{target}}",
+        "headline": "{{initiator}} and {{target}} end war by capitulation",
         "body": [
-          "The war between {{initiator}} and {{target}} ended in capitulation on {{observedTurn}}. No additional concessions were listed in the peace agreement."
+          "The war between {{initiator}} and {{target}} ended on {{observedTurn}} after one side capitulated. No further concessions were recorded."
         ]
       },
       {
@@ -207,9 +208,9 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "count === 0",
-        "headline": "A Silent Peace: {{initiator}} and {{target}}",
+        "headline": "{{initiator}} and {{target}} end their war in capitulation",
         "body": [
-          "{{initiator}} and {{target}} ended their war in capitulation on {{observedTurn}}. The agreement lists no further concessions. One side has had to yield, and its officials will now have less freedom to deal with other powers."
+          "{{initiator}} and {{target}} signed a treaty of capitulation on {{observedTurn}}. No additional concessions were reported. What matters now is how the losing side will answer to the victor."
         ]
       },
       {
@@ -218,18 +219,19 @@
         "stance": "conciliatory",
         "genre": "report",
         "when": "count === 0 && (role === 'initiator' || role === 'target')",
-        "headline": "Peace at Last",
+        "headline": "Harmony restored to the lands of {{initiator}} and {{target}}",
         "body": [
-          "The war has ended in capitulation. It is our hope that the peace will let the {{terms.civic.people}} and their neighbors rebuild their lives in harmony."
+          "We are informed that the war between {{initiator}} and {{target}} has ended after one side capitulated. We trust the peace will give families on both sides a chance to hear from their soldiers."
         ]
       },
       {
         "id": "peace-capitulation-terms-report",
         "when": "count > 0",
-        "headline": "Capitulation ends the war between {{initiator}} and {{target}}",
+        "headline": "Capitulation terms set for {{initiator}} and {{target}}",
         "body": [
-          "The war between {{initiator}} and {{target}} ended in capitulation on {{observedTurn}}. {{termsSentence}}"
-        ]
+          "The war between {{initiator}} and {{target}} has concluded with a formal capitulation. {{termsSentence}}"
+        ],
+        "settled": true
       }
     ]
   },
@@ -258,12 +260,12 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "{{initiator}} and {{target}} agree to a cessation of arms",
+        "headline": "{{initiator}} and {{target}} conclude a peace treaty",
         "body": [
-          "We are informed that {{initiator}} and {{target}} have agreed to peace.",
-          "Concessions: {{concessions}}",
-          "Total: {{count}}"
-        ]
+          "We are informed that a formal treaty of peace was concluded on {{observedTurn}}.",
+          "Concessions: {{concessions}}"
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-editorial",
@@ -271,9 +273,9 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "role === 'initiator'",
-        "headline": "The Price of a Fragile Peace",
+        "headline": "Buying a Fragile Peace",
         "body": [
-          "{{terms.civilization}} has made peace with {{target}}. The treaty lists {{concessions}}. {{terms.civic.leaderAddress}}, tell the {{terms.civic.people}} what we gave and what we received before calling this a victory."
+          "We made peace with {{target}} on {{observedTurn}}. The terms include {{concessions}}. {{terms.civic.leaderAddress}}, tell us what these terms will cost us and how long you expect them to hold."
         ],
         "subheadline": "Peace with {{target}} includes {{count|concession|concessions}}"
       },
@@ -282,10 +284,11 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{initiator}} and {{target}} end hostilities",
+        "headline": "{{initiator}} and {{target}} sign peace treaty",
         "body": [
-          "Hello. War has finally come to an end between {{initiator}} and {{target}}. We'll return to the story with a live interview from a diplomatic envoy shortly."
-        ]
+          "Good evening. {{initiator}} and {{target}} have signed a peace treaty on {{observedTurn}}. The agreement includes {{count}} concessions: {{concessions}}. We go live to the diplomatic corps for a reaction to these terms."
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-they-paid-report",
@@ -308,10 +311,11 @@
       {
         "id": "peace-concessions-traded-report",
         "when": "angle === 'traded'",
-        "headline": "{{initiator}} and {{target}} exchange concessions for peace",
+        "headline": "{{initiator}} and {{target}} conclude peace treaty",
         "body": [
-          "{{initiator}} and {{target}} signed a peace treaty on {{observedTurn}}. As part of the agreement, {{initiator}} promised {{initiatorGives}} to {{target}}, and {{target}} promised {{targetGives}} to {{initiator}}."
-        ]
+          "On {{observedTurn}}, {{initiator}} and {{target}} ended their war through a trade of concessions. The final agreement includes {{concessions}}. Officials from both nations describe the result as a necessary compromise."
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-conceded-report",
@@ -346,9 +350,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "The Strategic Reallocation from {{settled}}",
+        "headline": "Strategic Reallocation Following Peace with {{settled}}",
         "body": [
-          "{{terms.civilization}} has reached peace with {{settled}}, allowing the {{terms.civic.government}} to redirect resources toward the conflicts with {{remaining}}. While the diplomats celebrate, the generals are looking at the maps with a cold eye. The efficiency of our war machine now depends on how quickly we can pivot our regiments from one front to the other."
+          "The peace treaty signed with {{settled}} on {{observedTurn}} closes one front. The {{terms.civic.government}} can now decide which forces to bring home and which to send to the fighting that continues against {{remaining}}."
         ]
       },
       {
@@ -393,10 +397,11 @@
         "voice": "chronicle",
         "stance": "devout",
         "genre": "report",
-        "headline": "The record of rest",
+        "headline": "Peace Restored to {{terms.civilization}}",
         "body": [
-          "The record notes that the war has ended. The muster rolls were closed, the frontier companies were released to their homes, and the bells were rung in every town that had one. The scribe adds no praise and no blame, only the date."
-        ]
+          "The wars of {{terms.civilization}} have ended. The divine mercy has stayed the hand of the destroyer and brought an end to the slaughter. The {{terms.civic.people}} return to their prayers in gratitude."
+        ],
+        "settled": true
       },
       {
         "id": "peace-returns-anecdote",
@@ -425,11 +430,12 @@
         "voice": "gazette",
         "stance": "local",
         "genre": "letter",
-        "byline": "A Grieving Mother",
-        "headline": "The Long Road Home",
+        "byline": "A Village Miller",
+        "headline": "The Debt of Peace",
         "body": [
-          "Madam, the news that peace has returned to {{terms.civilization}} brings a joy that is tempered by a heavy heart. I ask {{terms.civic.leaderAddress}} for word on when the regiments shall be discharged and our sons returned to their hearths. We have paid the price of war; let us now have our children."
-        ]
+          "Sir, the thunder of the cannons has at last ceased, yet my granaries remain hollowed by the requisitions of the marching host. Now that peace returns to {{terms.civilization}}, will the {{terms.civic.government}} compensate the villages that bled their stores to feed the army?"
+        ],
+        "settled": true
       }
     ]
   },
@@ -457,9 +463,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "The Burden of Loyalty: {{vassals}} Enter the Fray",
+        "headline": "Conflict Widens as {{vassals}} Enter the Fray",
         "body": [
-          "Vassalage has brought {{vassals}} into the fighting. The increased scale of the war now threatens to destabilize the continent."
+          "On {{observedTurn}}, the entry of {{vassals}} widened the war. The new combatants were drawn in by their obligations. Their rulers will now have to tell their own people why they must fight another country's war."
         ]
       },
       {
@@ -467,10 +473,11 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "The record of vassalage honored",
+        "headline": "Vassals enter the war between {{initiator}} and {{target}}",
         "body": [
-          "The book of oaths sets down that {{vassals}} joined the war between {{initiator}} and {{target}} under the bond of vassalage. Their banners went where their masters' went, as they have in earlier reigns. The scribe records that the oath was kept and enters no price beside it.{{hostileAllies}}"
-        ]
+          "On {{observedTurn}}, the conflict between {{initiator}} and {{target}} expanded as {{vassals}} joined the fray. The bonds of fealty have pulled smaller houses into a great storm. The cost of loyalty is now paid in the blood of the small."
+        ],
+        "settled": true
       },
       {
         "id": "vassals-join-war-editorial",
@@ -496,19 +503,20 @@
     "variants": [
       {
         "id": "war-advantage-stalls-report",
-        "headline": "Our momentum stalls against {{opponent}}",
+        "headline": "Military progress stalls against {{opponent}}",
         "body": [
-          "The war between {{terms.civilization}} and {{opponent}} has stalled. Our earlier advantage has stopped growing. The {{terms.civic.government}} is weighing its next move."
-        ]
+          "The campaign against {{opponent}} has reached a standstill. Despite earlier gains, recent reports indicate that neither side is making significant progress on the front. The {{terms.civic.government}} is reviewing the current strategy."
+        ],
+        "settled": true
       },
       {
         "id": "war-advantage-stalls-analysis",
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "The Stalemate Against {{opponent}}",
+        "headline": "Analysis of Attrition in the {{opponent}} Campaign",
         "body": [
-          "The war with {{opponent}} has entered a phase of stagnation, with war scores remaining flat for several cycles. We are no longer gaining ground, nor are we losing it; we are simply spending lives and gold to maintain the status quo. Without a fundamental shift in technology or tactics, this conflict has become a contest of who starves first."
+          "Recent reports show that the advantage {{terms.civilization}} once held over {{opponent}} has ceased to grow. The {{terms.civic.government}} must decide how long it can keep troops at the front without a breakthrough."
         ]
       },
       {
@@ -516,20 +524,21 @@
         "voice": "gazette",
         "stance": "local",
         "genre": "letter",
-        "byline": "A Concerned Taxpayer",
-        "headline": "The Futility of the Front",
+        "byline": "A Master Tanner",
+        "headline": "A Stalemate of Blood",
         "body": [
-          "Sir, we are informed that the conflict with {{opponent}} has reached a stalemate, yet the levies for the war effort continue to bleed us dry. I ask {{terms.civic.leaderAddress}}, why must we continue to fund a struggle that yields no ground? It is time to seek a peace that spares our purses and our lives."
-        ]
+          "Madam, we are informed that our struggle against {{opponent}} has reached a tedious standstill, yet the taxes on my hides continue to climb. Why must the {{terms.civic.people}} suffer the costs of a war that the {{terms.civic.government}} can neither win nor end?"
+        ],
+        "settled": true
       },
       {
         "id": "war-advantage-stalls-feed",
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Military momentum stalls against {{opponent}}",
+        "headline": "Conflict with {{opponent}} reaches stalemate",
         "body": [
-          "The {{terms.civic.government}} notes that our earlier gains against {{opponent}} have stalled. Strategic reviews are underway. New orders are expected by dawn."
+          "UPDATE: Our progress in the war with {{opponent}} has stalled. Commanders are still waiting for a breakthrough."
         ]
       }
     ]
@@ -546,9 +555,9 @@
     "variants": [
       {
         "id": "war-between-friends-report",
-        "headline": "{{first}} and {{second}} go to war",
+        "headline": "{{first}} declares war on {{second}}",
         "body": [
-          "{{first}} and {{second}} began hostilities on {{observedTurn}}. Both civilizations were friends of {{terms.civilization}} when the war began. The {{terms.civic.government}} is monitoring the situation closely."
+          "{{first}} declared war on {{second}} on {{observedTurn}}. Both countries were on friendly terms with {{terms.civilization}} before the declaration. Our diplomats are deciding how to keep in contact with both."
         ]
       },
       {
@@ -556,20 +565,19 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{first}} and {{second}} go to war",
+        "headline": "War puts two friends of {{terms.civilization}} at odds",
         "body": [
-          "{{first}} and {{second}} went to war on {{observedTurn}}, leaving {{terms.civic.leaderTitle}} in a delicate position. Both powers were friends of {{terms.civilization}} when hostilities began. The conflict threatens to polarize the neighborhood and force neutrals to choose a side."
-        ],
-        "subheadline": "Diplomatic shockwaves reach {{terms.capital}}"
+          "On {{observedTurn}}, {{first}} declared war on {{second}}. Both had been friends of {{terms.civilization}}. If either asks for our help, the {{terms.civic.government}} will have to weigh what it owes the other."
+        ]
       },
       {
         "id": "war-between-friends-editorial",
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "A Sorrowful Strife Between Friends",
+        "headline": "{{first}} and {{second}}, let our envoys help you make peace",
         "body": [
-          "We are deeply saddened to learn that {{first}} and {{second}}, both cherished friends of our own nation, have fallen into open conflict. It is a tragedy when two powers of such merit forget their shared interests in favor of temporary grievances. We call upon the leadership of both realms to seek an immediate cessation of hostilities for the sake of lasting peace."
+          "We are informed that {{first}} declared war on {{second}} on {{observedTurn}}. Both countries were our friends before this war. Let us send an envoy welcome at both courts to ask what it would take to end the fighting."
         ]
       },
       {
@@ -607,21 +615,21 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{opponent}} and {{terms.civilization}} reach {{turns}} of war",
+        "headline": "War with {{opponent}} Reaches {{turns}}",
         "body": [
-          "The conflict between {{terms.civilization}} and {{opponent}} has now persisted for {{turns}}, with neither side securing a decisive victory. Records show heavy casualties and a steady depletion of reserves on both fronts. While the {{terms.civic.government}} maintains that the objective remains unchanged, critics argue the war has become a cycle of attrition. The question now is whether a breakthrough is possible or if peace is the only logical exit."
-        ],
-        "subheadline": "Attrition defines a prolonged struggle"
+          "The conflict with {{opponent}} has now persisted for {{turns}}. Every extension puts another demand on the {{terms.civic.government}}: to keep the army supplied or explain how it means to bring the soldiers home."
+        ]
       },
       {
         "id": "war-duration-milestone-chronicle",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "The record of a long war",
+        "headline": "The war with {{opponent}} persists for {{turns}}",
         "body": [
-          "The town book sets down the length of the war with {{opponent}} at {{turns}}. In the muster yard, the sergeant now writes down recruits who were not born when the fighting began. The record offers no judgment, only the count."
-        ]
+          "On {{turn}}, the conflict between {{terms.civilization}} and {{opponent}} reached the milestone of {{turns}}. This long war has drained the vitality of the state. We pray the wisdom of the fathers returns to guide us to an end."
+        ],
+        "settled": true
       },
       {
         "id": "war-duration-milestone-tabloid",
@@ -673,17 +681,18 @@
         "stance": "pro-government",
         "genre": "report",
         "when": "role === 'initiator' && !!target",
-        "headline": "The Realm Takes Up Arms Against {{target}}",
+        "headline": "{{terms.civilization}} Commences Necessary Hostilities against {{target}}",
         "body": [
-          "The {{terms.civic.government}} has carefully weighed the risks and concluded that the security of the {{terms.civic.people}} demands this action. Let us offer our full support to the army as they march to secure our national interests."
-        ]
+          "On {{observedTurn}}, {{terms.civilization}} declared war upon {{target}} to ensure the long-term security of our borders. {{terms.civic.leaderTitle}} {{terms.leader}} has acted with necessary firmness, for the {{terms.civic.government}} believes that only a decisive action can prevent future incursions and preserve the peace of the {{terms.civic.people}}."
+        ],
+        "settled": true
       },
       {
         "id": "war-involving-us-indirect-target",
         "when": "role === 'target' && !direct && !!initiator && !!target",
-        "headline": "{{initiator}} and {{terms.civilization}} go to war",
+        "headline": "{{initiator}} begins hostilities against {{terms.civilization}}",
         "body": [
-          "Conflict has broken out between {{terms.civilization}} and {{initiator}}. Army commanders are reorganizing the defense of the frontier."
+          "{{initiator}} entered a state of war with {{terms.civilization}} on {{observedTurn}}. The two powers are now at war without a direct declaration between them."
         ]
       },
       {
@@ -700,9 +709,9 @@
       },
       {
         "id": "war-involving-us-vassal",
-        "headline": "{{terms.civilization}} joins {{sideName}} in war against {{opponent}}",
+        "headline": "{{terms.civilization}} joins {{sideName}} in war",
         "body": [
-          "Under a vassalage obligation, {{terms.civilization}} has joined {{sideName}} in the war against {{opponent}}. Regiments are currently marching to join the main effort."
+          "On {{observedTurn}}, {{terms.civilization}} joined the fighting against {{opponent}} on the side of {{sideName}}. Our obligations as a vassal drew us into the conflict."
         ],
         "when": "role === 'joined' && reason === 'vassal' && !!sideName && !!opponent"
       },
@@ -769,21 +778,23 @@
     "variants": [
       {
         "id": "war-on-three-fronts-report",
-        "headline": "{{terms.civilization}} is at war with {{count|power|powers}}",
+        "headline": "Multi-front war strains {{terms.civilization}}",
         "body": [
-          "{{terms.civilization}} is currently at war with {{enemies}}. The {{terms.civic.government}} is prioritizing the defense of {{terms.capital}}."
-        ]
+          "{{terms.civilization}} is currently at war with {{count}} different powers: {{enemies}}. The {{terms.civic.government}} must decide how to divide its reserves among those conflicts."
+        ],
+        "subheadline": "Hostilities ongoing with {{enemies}}"
       },
       {
         "id": "war-on-three-fronts-analysis",
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "A War of Attrition",
-        "subheadline": "Divided forces face {{enemies}}",
+        "headline": "A nation besieged by {{count}} enemies",
+        "subheadline": "Strategic overextension in the face of {{enemies}}",
         "body": [
-          "With {{count}} enemies at war with us, the {{terms.civilizationAdjective}} military is effectively paralyzed. Splitting our regiments across so many borders has turned our defense into a sieve. The {{terms.civic.leaderTitle}} has led us into a conflict we cannot win through force alone. How many more {{terms.civic.people}} must die for this diplomatic failure?"
-        ]
+          "{{terms.civilization}} is now engaged in war with {{count}} different nations: {{enemies}}. The army is stretched to the breaking point, with regiments shuffled from one disaster to the next. This is not a grand strategy; it is a desperate scramble. If the {{terms.civic.government}} does not find a way to end these conflicts, the army will simply vanish."
+        ],
+        "settled": true
       },
       {
         "id": "war-on-three-fronts-crier",
@@ -801,10 +812,11 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "report",
-        "headline": "WE ARE AT WAR WITH {{count|POWER|POWERS}}",
+        "headline": "{{count}} wars and counting for {{terms.civilization}}",
         "body": [
-          "JUST IN: We are at war with {{enemies}} all at once. The {{terms.civic.government}} can afford the losses, but the {{terms.civic.people}} are feeling it in the price of bread and the lack of work in the cities."
-        ]
+          "JUST IN: We are now fighting {{enemies}} all at the same time. The {{terms.civic.people}} are being stretched thin while the palaces stay quiet. How many more borders must we defend before the {{terms.civic.government}} realizes we can't feed an army on promises?"
+        ],
+        "settled": true
       }
     ]
   },
@@ -821,7 +833,7 @@
         "id": "war-turns-against-us-report",
         "headline": "{{terms.civilization}} suffers setbacks against {{opponent}}",
         "body": [
-          "The tide of war has turned in favor of {{opponent}}. The {{terms.civic.government}} is seeking ways to stabilize the front."
+          "The war with {{opponent}} has turned against {{terms.civilization}}. At home, families are waiting for word of what the generals intend to do next."
         ]
       },
       {
@@ -829,10 +841,9 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "The Disaster Against {{opponent}}",
-        "subheadline": "War score plummets to {{score}}",
+        "headline": "{{terms.civilization}} loses ground in the war with {{opponent}}",
         "body": [
-          "Our conflict with {{opponent}} has become a slaughter, with a war score of {{score}} marking a complete failure of our military objectives. The {{terms.civic.government}} promised a swift victory, but we have instead delivered a series of defeats. {{terms.civic.leaderAddress}}, why are we continuing this campaign when the facts show we have already lost?"
+          "The war with {{opponent}} has turned against us. The {{terms.civic.government}} should tell the {{terms.civic.people}} what it is asking the army to accomplish now, and what terms it would accept to end the fighting."
         ]
       },
       {
@@ -851,10 +862,11 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "The record of a hard season",
+        "headline": "The struggle against {{opponent}} falters",
         "body": [
-          "The campaign book enters the count against {{opponent}} at {{score}}. The hospital has more wounded than beds, and the cloister has been given over to cots. The book records such seasons without complaint, as it recorded them for our fathers."
-        ]
+          "The struggle against {{opponent}} has turned against {{terms.civilization}}. We have strayed from the paths of victory that our ancestors walked. The annals record a season of failure."
+        ],
+        "settled": true
       }
     ]
   },
@@ -869,10 +881,11 @@
     "variants": [
       {
         "id": "war-turns-our-way-report",
-        "headline": "{{terms.civilization}} gains advantage over {{opponent}}",
+        "headline": "{{terms.civilization}} secures upper hand against {{opponent}}",
         "body": [
-          "{{terms.civilization}} has gained the advantage in the war against {{opponent}}. The {{terms.civic.people}} are celebrating the news of our progress."
-        ]
+          "{{terms.civilization}} has gained the upper hand in the war with {{opponent}}. The {{terms.civic.people}} have noted the improved reports from the front."
+        ],
+        "settled": true
       },
       {
         "id": "war-turns-our-way-analysis",
@@ -918,9 +931,9 @@
     "variants": [
       {
         "id": "war-weariness-eases-report",
-        "headline": "Resolve to fight {{opponent}} renewed",
+        "headline": "Weariness eases in the war with {{opponent}}",
         "body": [
-          "War weariness has dropped to {{wearinessPercent}}, showing a new willingness among the {{terms.civic.people}} to persevere. Recruitment centers report an increase in volunteers. The campaign continues."
+          "Weariness from the war with {{opponent}} has eased to {{wearinessPercent}}. The fighting continues."
         ]
       },
       {
@@ -968,10 +981,11 @@
     "variants": [
       {
         "id": "war-weariness-sets-in-report",
-        "headline": "The war begins to wear us down",
+        "headline": "Domestic support for war with {{opponent}} declines",
         "body": [
-          "The war against {{opponent}} now weighs on the country at {{wearinessPercent}}. The cobbler on the east street no longer asks after customers' families; he reads their news in the state of their boots. These days the war is paid for one small repair at a time."
-        ]
+          "The spirit of the {{terms.civic.people}} is flagging, with war weariness now measured at {{wearinessPercent}}. This level of discontent threatens the stability of the war effort against {{opponent}}. The {{terms.civic.government}} has not yet commented on the trend."
+        ],
+        "settled": true
       },
       {
         "id": "war-weariness-sets-in-gazette",
@@ -989,20 +1003,22 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "Tired of the war? Say it plainly",
+        "headline": "Enough Blood and Hunger!",
         "body": [
-          "The war against {{opponent}} now weighs on the country at {{wearinessPercent}}. That figure is a vote cast in kitchens and workshops long before any clerk writes it down. Let the {{terms.civic.government}} answer it in plain words, before the streets choose louder ones."
-        ]
+          "War weariness against {{opponent}} has hit {{wearinessPercent}}. While the {{terms.civic.government}} argues over maps in their gilded halls, the price of bread climbs and our larders empty! Who among you still believes this war is for the people? {{terms.civic.leaderAddress}}, stop the slaughter and let us eat!"
+        ],
+        "settled": true
       },
       {
         "id": "war-weariness-sets-in-chronicle",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "The record of a weary nation",
+        "headline": "Weariness settles upon the people",
         "body": [
-          "The almshouse book enters the nation's weariness with the war against {{opponent}} at {{wearinessPercent}}. The line forms before daylight now, and the butcher's hand is heavier on the scale. Patience is not the same as endurance."
-        ]
+          "It is recorded that weariness of the war with {{opponent}} has reached {{wearinessPercent}}. At the hearths of {{terms.civilization}}, families keep watch for word from the front."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1051,9 +1067,9 @@
       {
         "id": "war-with-unknown-power-declared",
         "when": "declarer === 'known'",
-        "headline": "{{known}} goes to war with {{unknown}}",
+        "headline": "{{known}} opens hostilities against {{unknown}}",
         "body": [
-          "{{known}} has declared war on {{unknown}}. Our envoys have never met the other side and cannot say where the armies will meet. Traders on the border roads are already asking for escorts."
+          "On {{observedTurn}}, {{known}} issued a formal declaration of war against {{unknown}}. No word from the front has reached us."
         ]
       },
       {
@@ -1061,15 +1077,15 @@
         "when": "declarer === 'unknown'",
         "headline": "{{unknown}} declares war on {{known}}",
         "body": [
-          "{{unknown}} has declared war on {{known}}. None of our envoys has met the attackers, and their aims are a mystery. {{known}} is calling its regiments to the frontier."
+          "On {{observedTurn}}, {{unknown}} declared war on {{known}}. We have no word yet of any fighting."
         ]
       },
       {
         "id": "war-with-unknown-power-joined",
         "when": "declarer === 'none'",
-        "headline": "{{known}} is at war with {{unknown}}",
+        "headline": "{{known}} and {{unknown}} are at war",
         "body": [
-          "{{known}} is now at war with {{unknown}}. Our envoys have never met the other side, and the dispatch does not say who started the fighting. Merchants who trade on that frontier are holding their caravans at home."
+          "{{known}} and {{unknown}} entered a state of war on {{observedTurn}}. No direct declaration between them is known to us."
         ]
       },
       {
@@ -1093,9 +1109,9 @@
     "variants": [
       {
         "id": "peace-with-unknown-power-report",
-        "headline": "{{known}} makes peace with {{unknown}}",
+        "headline": "{{known}} and {{unknown}} cease hostilities",
         "body": [
-          "{{known}} has made peace with {{unknown}}. The terms are unknown to us, as is the other court. Soldiers on that frontier may be home before the harvest."
+          "{{known}} and {{unknown}} have agreed to a peace settlement on {{observedTurn}}. The terms of their agreement have not reached us."
         ]
       },
       {
