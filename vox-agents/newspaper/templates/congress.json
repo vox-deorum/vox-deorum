@@ -639,10 +639,11 @@
         "stance": "devout",
         "genre": "report",
         "when": "ours",
-        "headline": "The World Congress recognizes {{choice}} as the world religion",
+        "headline": "World Congress Names {{choice}} the Global Faith",
         "body": [
-          "The World Congress has adopted {{resolution}}, naming {{choice}} as the world religion. Our scholars and priests report a surge of fervor among the {{terms.civic.people}}, who see this as the dawn of a new spiritual era."
-        ]
+          "The World Congress has recognized {{choice}} as the world's guiding faith. From the cathedrals of {{terms.capital}} to the furthest border shrines, {{terms.civic.people}} are hailing this as a divine victory. The truth we have long championed will finally illuminate every corner of the earth."
+        ],
+        "settled": true
       },
       {
         "id": "congress-world-religion-editorial",

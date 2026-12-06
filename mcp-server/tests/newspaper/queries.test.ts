@@ -12,6 +12,47 @@ beforeEach(async () => { db = await createEvidenceDatabase(); await seedEvidence
 afterEach(async () => { await db.destroy(); });
 
 describe('historical evidence queries', () => {
+  it.each(['known', 'unmet at conquest', 'missing handover ID', 'intervening transfer'])(
+    'should name a liberation’s prior occupier only with dated evidence (%s)', async scenario => {
+      await summary(db, 30, 1, 4, 1);
+      await summary(db, 31, 2, 7, 1);
+      await summary(db, 32, 3, scenario === 'unmet at conquest' ? 8 : 4, 1);
+      // The conquest predates this edition. The closer conquest was of a different city.
+      await event(db, 201, 4, 'CityCaptureComplete', {
+        OldOwnerID: 3, NewOwnerID: 1, CityX: 5, CityY: 8, IsConquest: true, City: { CityID: 7 },
+      });
+      await event(db, 202, 9, 'CityCaptureComplete', {
+        OldOwnerID: 0, NewOwnerID: 1, CityX: 6, CityY: 8, IsConquest: true, City: { CityID: 20 },
+      });
+      if (scenario === 'intervening transfer') {
+        await event(db, 203, 9, 'CityCaptureComplete', {
+          OldOwnerID: 2, NewOwnerID: 1, CityX: 5, CityY: 8, IsConquest: false, City: { CityID: 7 },
+        });
+      }
+      await event(db, 204, 9, 'CityCaptureComplete', {
+        OldOwnerID: 1, NewOwnerID: 2, CityX: 5, CityY: 8, IsConquest: false,
+        City: { CityID: scenario === 'missing handover ID' ? undefined : 20 },
+      });
+      await event(db, 205, 9, 'PlayerLiberated', {
+        LiberatingPlayerID: 1, LiberatedPlayerID: 2, CityID: 20,
+      });
+
+      const result = await queryNewspaperEvidence(db, request);
+      expect(result.events.some(entry => entry.source.id === 201)).toBe(false);
+      const liberation = result.events.find(entry => entry.source.id === 205)!;
+      if (scenario === 'known') {
+        expect(liberation.values.FormerOwnerID).toBe(3);
+        expect(liberation.relatedSources).toEqual(expect.arrayContaining([
+          expect.objectContaining({ table: 'GameEvents', id: 201 }),
+          expect.objectContaining({ table: 'GameEvents', id: 204 }),
+        ]));
+      } else {
+        expect(liberation.values).not.toHaveProperty('FormerOwnerID');
+        expect(liberation.relatedSources?.some(row => row.id === 201 || row.id === 204)).toBeFalsy();
+      }
+    }
+  );
+
   it('should keep the receiving team’s last named technology changes through the cutoff', async () => {
     await event(db, 200, 2, 'TeamTechResearched', { TeamID: 0, TechID: 'Printing Press', ChangeAmount: 1 }, 0);
     await event(db, 201, 4, 'TeamTechResearched', { TeamID: 0, TechID: 'Writing', ChangeAmount: 1 });
