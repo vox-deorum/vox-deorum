@@ -10,6 +10,7 @@ import {
   StrategyChange,
   PolicyChange,
   ResearchChange,
+  IdeologyChange,
   RelationshipChange,
   PlayerSummary,
   PlayerOpinions,
@@ -20,8 +21,8 @@ import {
   VictoryProgress,
   TacticalZones,
   DiplomaticMessage
-} from './timed';
-import { PlayerInformation } from './public';
+} from './timed.js';
+import { PlayerInformation } from './public.js';
 
 /**
  * The maximum number of major civilizations.
@@ -143,6 +144,7 @@ export interface KnowledgeDatabase {
   StrategyChanges: StrategyChange;
   PolicyChanges: PolicyChange;
   ResearchChanges: ResearchChange;
+  IdeologyChanges: IdeologyChange;
   VictoryProgress: VictoryProgress;
   // Public Knowledge
   PlayerInformations: PlayerInformation;

@@ -173,7 +173,7 @@ There are four abstract bases in `src/tools/abstract/`. Extending `ToolBase` dir
 - Check game identity on each significant operation
 - Compare current gameId with stored gameId
 - Switch context when game changes
-- **Each game gets its own SQLite database**. Tables are created if absent and there are no migrations, since the data is ephemeral and rebuilt from the game
+- **Each game gets its own SQLite database**, which is reused when the game resumes. Setup creates missing tables and uses `ensureTextColumns` in `knowledge/schema/setup.ts` to add nullable text columns to older tables while preserving existing rows
 
 ### Knowledge Persistence
 
@@ -313,9 +313,9 @@ When adding a new field to an existing knowledge table (e.g., PlayerSummary):
 
 1. **Update TypeScript Schema** - Add field to interface with proper type and documentation
 2. **Update Lua Data Collection** - Modify corresponding Lua script to collect the new field
-3. **Update Database Schema** - Add column to table creation (no migration needed - data is ephemeral)
+3. **Update Database Schema** - Add the column to table creation and make sure writable setup adds it to existing game databases. For nullable text columns, use `ensureTextColumns`
 4. **Update Related Tools** - Add field to Zod schemas in tools that expose this data
-5. **Test the Changes** - Run type-check and verify in new game session
+5. **Test the Changes** - Run type-check and verify both new and resumed game databases
 
 ### Common Pitfalls
 

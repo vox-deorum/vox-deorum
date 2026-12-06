@@ -27,7 +27,7 @@ All strategists extend `Strategist` (`src/strategist/strategist.ts`) and registe
 | Strategist | Role |
 | --- | --- |
 | `none-strategist` | Leaves the seat unmarked and makes no strategic decisions. It measures what the game's own AI achieves. |
-| `null-strategist` | Resets the in-game AI to a neutral baseline every decision: clears strategies or balances flavors, and sets persona values to the midpoint. This separates the effect of steering at all from the effect of good steering. |
+| `null-strategist` | Resets the in-game AI to a neutral baseline every decision: clears strategies or balances flavors, sets persona values to the midpoint, and fills empty research, policy, and first tenet slots with independent random picks. This separates the effect of steering at all from the effect of good steering. |
 | `simple-strategist` | The main strategist. It reads the game state and decides directly. |
 | `simple-strategist-briefed` | Adds a [briefer](../support-agents.md#briefers) that condenses the reports first, so the strategist's context stays small when the event history is long. |
 | `simple-strategist-staffed` | Uses the simple briefer for small event windows or turn 1 and earlier; otherwise combines three specialized briefings in parallel. See [Briefers](../support-agents.md#briefers). |
@@ -37,7 +37,7 @@ All strategists extend `Strategist` (`src/strategist/strategist.ts`) and registe
 
 ### The simple strategist
 
-`simple-strategist` receives the formatted game state: players, cities, military, victory progress, events, and the options from `get-options`. It finishes with `set-strategy` (or `set-flavors` in Flavor mode) or `keep-status-quo`, and can adjust research, policy, persona, and relationships along the way.
+`simple-strategist` receives the formatted game state: players, cities, military, victory progress, events, and the options from `get-options`. It finishes with `set-strategy` (or `set-flavors` in Flavor mode) or `keep-status-quo`, and can adjust research, policy, ideology, persona, and relationships along the way.
 
 ### Briefings come first
 

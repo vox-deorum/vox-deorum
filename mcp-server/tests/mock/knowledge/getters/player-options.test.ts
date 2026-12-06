@@ -22,8 +22,8 @@ beforeEach(async () => {
   enumMappings.EconomicStrategy = { 10: 'Growth', 11: 'Trade' };
   enumMappings.MilitaryStrategy = { 20: 'War', 21: 'Defense' };
   enumMappings.TechID = { 100: 'Pottery', 101: 'Writing' };
-  enumMappings.PolicyID = { 200: 'Tradition', 201: 'Liberty' };
-  enumMappings.BranchType = { 300: 'Honor', 301: 'Piety' };
+  enumMappings.PolicyID = { 200: 'Tradition', 201: 'Liberty', 202: 'Hero of the People', 203: 'Avant Garde' };
+  enumMappings.BranchType = { 300: 'Honor', 301: 'Piety', 302: 'Order' };
 });
 
 afterEach(async () => {
@@ -37,6 +37,7 @@ function mockLua(result: unknown, success = true) {
   vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success, result } as any);
 }
 
+/** A player with one queued and one available choice in each normal queue. */
 const samplePlayer = (playerId: number) => ({
   PlayerID: playerId,
   EconomicStrategies: [11, 10],
@@ -112,6 +113,24 @@ describe('getPlayerOptions', () => {
       NextResearch: null,
       NextPolicy: null,
     });
+  });
+
+  it('maps first-tenet and ideology IDs and saves private snapshots', async () => {
+    mockLua([
+      { PlayerID: 0, FirstTenetWindowOpen: true, FirstTenets: [202, 203], FirstTenet: 202, Ideology: -1 },
+      { PlayerID: 1, FirstTenetWindowOpen: false, FirstTenets: {}, FirstTenet: -1, Ideology: 302 },
+    ]);
+
+    expect(await getPlayerOptions()).toMatchObject([
+      { FirstTenetWindowOpen: true, FirstTenets: ['Hero of the People', 'Avant Garde'], FirstTenet: 'Hero of the People', Ideology: null },
+      { FirstTenetWindowOpen: false, FirstTenets: [], FirstTenet: null, Ideology: 'Order' },
+    ]);
+    const saved = await store.getDatabase().selectFrom('PlayerOptions').selectAll()
+      .where('Player0', '>', 0).execute();
+    expect(saved).toMatchObject([
+      { PlayerID: 0, FirstTenets: ['Hero of the People', 'Avant Garde'], FirstTenet: 'Hero of the People', Ideology: null },
+    ]);
+    expect(saved[0]).not.toHaveProperty('FirstTenetWindowOpen');
   });
 
   it('does not write to the store when saving=false', async () => {

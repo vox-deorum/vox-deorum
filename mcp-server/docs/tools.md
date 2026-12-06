@@ -47,7 +47,7 @@ All extend `DatabaseQueryTool`. Common input: `Search?`: string (fuzzy match), `
 | `get-cities` | City info from a player's perspective with visibility filtering | `PlayerID?` (0-21), `Owner?` |
 | `get-game-settings` | Static game settings (speed, map, difficulty, victory types, etc.). A nonnegative `PlayerID` also requests that player's `YouAre` identity | `PlayerID?` |
 | `get-metadata` | Read a metadata value by key from the knowledge store | `Key`: string |
-| `get-options` | Available strategic options, current selections, the live `IsStrategist` flag, and `Waiting` (a list of choices the game is holding for the strategist: `Research`, `Policy`, or `Ideology`; omitted when none wait) | `PlayerID` (0-21), `Mode?`: "Flavor" or "Strategy" |
+| [`get-options`](#get-options) | Available strategic options, current selections, and live strategist state | `PlayerID` (0-21), `Mode?`: "Flavor" or "Strategy" |
 | `summarize-units` | Unit overview grouped by civilization and AI type, with military stats | `PlayerID` |
 | `get-military-report` | Military report with units by AI type and tactical zones. Counts nukes and support units (generals, admirals, siege towers) alongside combat units | `PlayerID` (0-21) |
 | `get-victory-progress` | Victory progress for all players, filtered by diplomatic visibility | `PlayerID?` (0-21) |
@@ -59,6 +59,18 @@ For paged `read-transcript` calls, `hasMore` and `NextBeforeID` describe the raw
 The optional numeric `GameSpeedMultiplier` is the current game speed's `TrainPercent` divided by 100. Agents use it to scale past-briefing lookback and retain it in recordings for replay. Older metadata without a valid positive multiplier uses the English speed-name lookup, then `1.0`.
 
 Map grid dimensions and wrapping are stored internally for distance calculations. Neither `get-game-settings` nor `get-metadata` exposes them; `MapSize` remains public.
+
+### get-options
+
+`IsStrategist` reports the live strategist mark. `Waiting` lists the choices the game is holding, drawn from `Research`, `Policy`, and `Ideology`. The report omits `Waiting` when no choice is held.
+
+Before the ideology unlock, available first tenets appear in `Options.Policies` with labels such as `Hero of the People (First Tenet of Ideology Order)`. The `Ideology` block appears when the [choice window](influence/forced-choices.md#first-tenet) opens or a first tenet is queued, and after the player adopts an ideology.
+
+| Field | When shown | Value |
+| --- | --- | --- |
+| `Current` | Whenever `Ideology` is present | The adopted ideology, or `None` before adoption. |
+| `FirstTenet` | Before adoption | The tenet queued in the game, or `None`. |
+| `Rationale` | Before adoption, when the recorded choice matches the game's queued first tenet | The reason given when the matching tenet was queued. |
 
 ## Newspaper Publication Tools (4)
 
@@ -86,7 +98,7 @@ Lua-backed steering tools and `post-notification` return `Success`, optional `Re
 | `unset-flavors` | Clear custom flavors and revert to defaults | `PlayerID` |
 | `set-metadata` | Set a metadata key-value pair | `Key`, `Value`: strings |
 | `set-research` | Set the next technology by name; `None` clears it | `PlayerID`, `Technology`, `Rationale` |
-| `set-policy` | Set the next policy or branch by name; `None` clears it | `PlayerID`, `Policy`, `Rationale` |
+| [`set-policy`](#set-policy) | Queue a policy, branch, or tenet by name. A first tenet chooses an ideology through a separate queue. | `PlayerID`, `Policy`, `Rationale` |
 | `keep-status-quo` | Reapply strategy or flavors with a rationale | `PlayerID`, `Mode?`: "Flavor" or "Strategy" (default), `Rationale` |
 | [`relay-message`](#relay-message) | Store a report for a leader | Source, recipient, report, memo |
 | [`append-message`](#append-message) | Archive a transcript message | Endpoints, speaker, type, content |
@@ -96,6 +108,10 @@ Lua-backed steering tools and `post-notification` return `Success`, optional `Re
 | [`present-decision`](#present-decision) | Deliver options to the human-control panel | Player, optional turn |
 
 `Public` and `Private` default to zero. Their documented range is -100 to 100; the tool accepts numbers without enforcing that range. See [diplomatic influence](influence/diplomacy.md) for persona fields and the current `DiplomaticBalance` setter mismatch.
+
+### set-policy
+
+Pass a name from `get-options` as `Policy`. A first-tenet pick selects its ideology when the game unlocks it and leaves the next policy queued. `None` clears the normal policy slot. To replace a queued first tenet, choose a different one. Once the player has an ideology, submit its tenets as normal policy choices using the current options.
 
 ### relay-message
 

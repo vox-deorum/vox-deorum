@@ -1,7 +1,7 @@
 /**
  * Tests for the set-policy action tool. The Lua boundary is stubbed (no bridge); the
  * enum name<->id resolution (BranchType / PolicyID), validation-failure handling, the
- * PolicyChanges store write, and the replay push run for real against an in-memory
+ * choice history writes and the replay push run for real against an in-memory
  * KnowledgeStore. The game enum maps are injected since the mock tier has no DB.
  */
 
@@ -20,7 +20,7 @@ let client: Awaited<ReturnType<typeof connectToolClient>>;
 beforeEach(async () => {
   store = await setupStore(10);
   enumMappings.BranchType = { 1: 'Tradition', 2: 'Liberty' };
-  enumMappings.PolicyID = { 10: 'Aristocracy', 11: 'Legalism' };
+  enumMappings.PolicyID = { 10: 'Aristocracy', 11: 'Legalism', 20: 'Hero of the People', 21: 'Workers’ Faculties' };
   client = await connectToolClient(tool);
 });
 
@@ -32,9 +32,9 @@ afterEach(async () => {
   await store.close();
 });
 
-/** Stub the Lua boundary so super.call() returns canned previous policy/branch ids. */
+/** Stub the Lua boundary with a queue result or a validation failure. */
 function mockLua(result: Record<string, number>) {
-  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({
+  return vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({
     success: true,
     result,
   } as any);
@@ -62,13 +62,15 @@ describe('set-policy', () => {
   });
 
   it('resolves an individual policy name and stores it as a non-branch', async () => {
-    mockLua({ PreviousPolicy: -1, PreviousBranch: -1 });
+    const lua = mockLua({ PreviousPolicy: -1, PreviousBranch: -1 });
 
     await client.call({ PlayerID: 0, Policy: 'Aristocracy', Rationale: 'tall' });
 
     const row = (await store.getMutableKnowledge('PolicyChanges', 0))!;
+    expect(lua).toHaveBeenCalledWith(0, 10, -1, false);
     expect(row.Policy).toBe('Aristocracy');
     expect(row.IsBranch).toBe(0);
+    expect(await store.getMutableKnowledgeHistory('IdeologyChanges', 0)).toHaveLength(0);
   });
 
   it('resolves the previous branch id back to a name in the replay summary', async () => {
@@ -100,5 +102,61 @@ describe('set-policy', () => {
     expect(result.Success).toBe(false);
     expect(await store.getMutableKnowledgeHistory('PolicyChanges', 0)).toHaveLength(0);
     expect(actionPushes()).toHaveLength(0);
+  });
+
+  it('records a changed first tenet separately from the queued policy', async () => {
+    const lua = mockLua({ PreviousFirstTenet: 20 });
+    await store.storeMutableKnowledge('PolicyChanges', 0, { Policy: 'Aristocracy', IsBranch: 0, Rationale: 'tall' });
+
+    await client.call({ PlayerID: 0, Policy: 'Workers’ Faculties (First Tenet of Ideology Order)', Rationale: 'build factories', Turn: 8 });
+
+    expect(lua).toHaveBeenCalledWith(0, 21, -1, true);
+    expect(await store.getMutableKnowledge('IdeologyChanges', 0)).toMatchObject({
+      Tenet: 'Workers’ Faculties', Rationale: 'build factories', Turn: 8,
+    });
+    expect(await store.getMutableKnowledgeHistory('PolicyChanges', 0)).toMatchObject([{ Policy: 'Aristocracy' }]);
+    const pushes = actionPushes();
+    expect(pushes).toHaveLength(1);
+    expect(pushes[0].summary).toContain('Hero of the People');
+    expect(pushes[0].summary).toContain('Workers’ Faculties');
+    expect(pushes[0].turn).toBe(8);
+  });
+
+  it('accepts an available first tenet by name with an empty previous slot', async () => {
+    const lua = mockLua({ PreviousFirstTenet: -1 });
+
+    await client.call({ PlayerID: 0, Policy: 'Hero of the People', Rationale: 'earn great people' });
+
+    expect(lua).toHaveBeenCalledWith(0, 20, -1, false);
+    expect(await store.getMutableKnowledge('IdeologyChanges', 0)).toMatchObject({ Tenet: 'Hero of the People' });
+    expect(await store.getMutableKnowledgeHistory('PolicyChanges', 0)).toHaveLength(0);
+  });
+
+  it.each([
+    { scenario: 'outside the valid list', failure: -1 },
+    { scenario: 'submitted after adopting an ideology', failure: -3 },
+  ])('rejects a labeled first tenet $scenario', async ({ failure }) => {
+    const lua = mockLua({ Next: failure });
+
+    await expect(client.call({ PlayerID: 0, Policy: 'Hero of the People (First Tenet of Ideology Order)', Rationale: 'r' })).rejects.toThrow();
+
+    expect(lua).toHaveBeenCalledWith(0, 20, -1, true);
+    expect(await store.getMutableKnowledgeHistory('PolicyChanges', 0)).toHaveLength(0);
+    expect(await store.getMutableKnowledgeHistory('IdeologyChanges', 0)).toHaveLength(0);
+    expect(actionPushes()).toHaveLength(0);
+  });
+
+  it('clears the normal policy while preserving the first-tenet choice and rationale', async () => {
+    const lua = mockLua({ PreviousPolicy: 10, PreviousBranch: -1 });
+    await store.storeMutableKnowledge('PolicyChanges', 0, { Policy: 'Aristocracy', IsBranch: 0, Rationale: 'tall' });
+    await store.storeMutableKnowledge('IdeologyChanges', 0, { Tenet: 'Hero of the People', Rationale: 'earn great people' });
+
+    await client.call({ PlayerID: 0, Policy: 'None', Rationale: 'reconsider' });
+
+    expect(lua).toHaveBeenCalledWith(0, -1, -1, false);
+    expect(await store.getMutableKnowledge('PolicyChanges', 0)).toMatchObject({ Policy: 'None' });
+    expect(await store.getMutableKnowledgeHistory('IdeologyChanges', 0)).toMatchObject([
+      { Tenet: 'Hero of the People', Rationale: 'earn great people' },
+    ]);
   });
 });

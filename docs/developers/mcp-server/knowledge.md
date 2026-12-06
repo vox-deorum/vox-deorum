@@ -43,7 +43,7 @@ Different kinds of game data need different handling, so the store keeps four ti
 
 The example tables are representative. `mcp-server/docs/knowledge.md` summarizes the tables and their tiers, and `knowledge/schema/setup.ts` is the authority for the schema. Two tables are covered elsewhere in the developer docs: `DiplomaticMessages` carries the durable agent-to-agent negotiation transcripts described in [diplomacy.md](../diplomacy.md), and `RelationshipChanges` records the diplomatic modifiers that [influence.md](influence.md) covers.
 
-The `*Changes` suffix does not determine the tier: `RelationshipChanges` is a Timed table of plain time-stamped rows with no versioning, while `StrategyChanges`, `PolicyChanges`, `ResearchChanges`, `PersonaChanges`, and `FlavorChanges` are Mutable. Check `setup.ts` for a table's tier.
+The `*Changes` suffix does not determine the tier: `RelationshipChanges` is a Timed table of plain time-stamped rows with no versioning, while `StrategyChanges`, `PolicyChanges`, `ResearchChanges`, `IdeologyChanges`, `PersonaChanges`, and `FlavorChanges` are Mutable. Check `setup.ts` for a table's tier.
 
 ### How versioning works
 

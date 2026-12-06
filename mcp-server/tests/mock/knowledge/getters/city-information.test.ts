@@ -149,4 +149,25 @@ describe('getCityInformations', () => {
     ]);
   });
 
+  it('keeps old player options and records ideology choices after writable setup upgrades the schema', async () => {
+    const db = store.getDatabase();
+    for (const column of ['FirstTenets', 'FirstTenet', 'Ideology']) {
+      await db.schema.alterTable('PlayerOptions').dropColumn(column).execute();
+    }
+    await store.storeTimedKnowledge('PlayerOptions', { data: { PlayerID: 0, NextPolicy: 'Aristocracy' }, turn: 9 });
+
+    await setupKnowledgeDatabase(db);
+    await store.storeTimedKnowledge('PlayerOptions', {
+      data: { PlayerID: 0, FirstTenets: ['Hero of the People'], FirstTenet: 'Hero of the People', Ideology: null },
+      turn: 10,
+    });
+    await store.storeTimedKnowledge('PlayerOptions', { data: { PlayerID: 0, Ideology: 'Order' }, turn: 11 });
+
+    expect(await db.selectFrom('PlayerOptions').selectAll().orderBy('Turn').execute()).toMatchObject([
+      { Turn: 9, NextPolicy: 'Aristocracy', FirstTenets: null, FirstTenet: null, Ideology: null },
+      { Turn: 10, FirstTenets: ['Hero of the People'], FirstTenet: 'Hero of the People', Ideology: null },
+      { Turn: 11, Ideology: 'Order' },
+    ]);
+  });
+
 });

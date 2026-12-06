@@ -105,9 +105,8 @@ local function personaDescFor(key)
 end
 
 -- Short policy label without the parenthetical display suffix; get-options
--- decorates option keys ("(Continuing X Branch)" / "(New Branch)") and the
--- current selection ("(Policy)" / "(New Branch)") differently, so comparisons
--- and compact labels both go through this.
+-- labels each option by kind and branch, while the stored selections use a
+-- shorter label or a bare name.
 local function stripSuffix(name)
 	if name == nil then return nil end
 	return (string.gsub(name, "%s*%(.-%)%s*$", ""))
@@ -139,6 +138,11 @@ end
 local function continuingBranchLabel(name)
 	if name == nil then return nil end
 	return string.match(name, "%(Continuing%s+(.+)%s+Branch%)")
+end
+
+-- Extract the ideology of an option that chooses its first tenet.
+local function firstTenetIdeology(name)
+	return string.match(name, "%(First Tenet of Ideology%s+(.+)%)%s*$")
 end
 
 -- True when a policy option represents opening a whole branch rather than
@@ -174,6 +178,24 @@ local function currentPolicy()
 	local policy = m_options and m_options.Policy and m_options.Policy.Next
 	if policy == nil or policy == "None" then return nil end
 	return policy
+end
+
+-- Return the stored first tenet before ideology adoption, if any.
+local function currentFirstTenet()
+	local tenet = m_options and m_options.Ideology and m_options.Ideology.FirstTenet
+	if tenet == "None" then return nil end
+	return tenet
+end
+
+-- Compare a staged option with the slot it will update.
+local function policyChangeSummary(name)
+	local current
+	if firstTenetIdeology(name) ~= nil then
+		current = currentFirstTenet()
+	else
+		current = stripSuffix(currentPolicy())
+	end
+	return (current or "None") .. " -> " .. stripSuffix(name)
 end
 
 local function currentPersona(key)
@@ -284,7 +306,7 @@ local function listChanges()
 	end
 	if s.Policy ~= nil then
 		table.insert(changes, Locale.ConvertTextKey("TXT_KEY_VD_HUMAN_CAT_POLICY") .. ": "
-			.. (stripSuffix(currentPolicy()) or "None") .. " -> " .. (stripSuffix(s.Policy) or s.Policy))
+			.. policyChangeSummary(s.Policy))
 	end
 	for _, group in ipairs(PERSONA_GROUPS) do
 		for _, key in ipairs(group.keys) do
@@ -384,9 +406,8 @@ local function categorySummary(id)
 		if s.Technology ~= nil then return (currentTech() or "None") .. " -> " .. s.Technology end
 		return cur
 	elseif id == "policy" then
-		local cur = stripSuffix(currentPolicy())
-		if s.Policy ~= nil then return (cur or "None") .. " -> " .. (stripSuffix(s.Policy) or s.Policy) end
-		return cur or Locale.ConvertTextKey("TXT_KEY_VD_HUMAN_SUM_NONE_QUEUED")
+		if s.Policy ~= nil then return policyChangeSummary(s.Policy) end
+		return stripSuffix(currentPolicy()) or Locale.ConvertTextKey("TXT_KEY_VD_HUMAN_SUM_NONE_QUEUED")
 	elseif id == "persona" then
 		local n = countKeys(s.Persona)
 		if n > 0 then return Locale.ConvertTextKey("TXT_KEY_VD_HUMAN_SUM_CHANGES", n) end
@@ -517,9 +538,9 @@ local function addText(text)
 end
 
 -- Single-select option list (grand strategy / research / policy). `entries` is
--- an ordered array of { key, name, help, hookIcon }; selecting the current key
--- unstages, anything else stages it via setStaged. Mirrors stage 6's research
--- list, generalized.
+-- an ordered array of options. currentKey is the default highlight; entries
+-- can mark additional stored picks with isCurrent. Selecting any stored pick
+-- clears the staged choice.
 local function addOptionList(entries, currentKey, stagedKey, setStaged)
 	local rows = {}
 	local selected = stagedKey ~= nil and stagedKey or currentKey
@@ -544,7 +565,8 @@ local function addOptionList(entries, currentKey, stagedKey, setStaged)
 
 		-- Name, with a "current" tag on the player's current selection.
 		local nameText = entry.name
-		if entry.key == currentKey then
+		local isCurrent = entry.isCurrent or entry.key == currentKey
+		if isCurrent then
 			nameText = nameText .. " " .. Locale.Lookup("TXT_KEY_VD_HUMAN_CURRENT_TAG")
 		end
 		ctrl.Name:SetText(nameText)
@@ -565,8 +587,8 @@ local function addOptionList(entries, currentKey, stagedKey, setStaged)
 
 		local key = entry.key
 		ctrl.Button:RegisterCallback(Mouse.eLClick, function()
-			setStaged(key ~= currentKey and key or nil)
-			applySelection(key)
+			setStaged(not isCurrent and key or nil)
+			applySelection(isCurrent and currentKey or key)
 			updateShell()
 		end)
 
@@ -1093,25 +1115,32 @@ local function renderPolicyPane()
 		return
 	end
 
-	-- Continuing-a-branch options first, then new branches; alphabetical inside.
+	-- Continuing policies first, then new branches, then first tenets by ideology.
 	table.sort(names, function(a, b)
+		local ia, ib = firstTenetIdeology(a), firstTenetIdeology(b)
+		if ia ~= ib then
+			if ia == nil then return true end
+			if ib == nil then return false end
+			return ia < ib
+		end
 		local na, nb = isNewBranchOption(a), isNewBranchOption(b)
 		if na ~= nb then return nb end
 		return a < b
 	end)
 
-	-- The current selection's display suffix differs between the option keys and
-	-- Policy.Next ("(Continuing X Branch)" vs "(Policy)"), so match suffix-free.
-	local current = currentPolicy()
-	local currentBase = stripSuffix(current)
-	local currentKey = nil
-	for _, name in ipairs(names) do
-		if currentBase ~= nil and stripSuffix(name) == currentBase then currentKey = name end
-	end
-
-	local currentRationale = m_options and m_options.Policy and m_options.Policy.Rationale
+	local nextPolicy = stripSuffix(currentPolicy())
+	local firstTenet = currentFirstTenet()
+	local currentKey, firstTenetKey
 	local entries = {}
 	for _, name in ipairs(names) do
+		local current, report = nextPolicy, m_options.Policy
+		local isFirstTenet = firstTenetIdeology(name) ~= nil
+		if isFirstTenet then current, report = firstTenet, m_options.Ideology end
+		local isCurrent = stripSuffix(name) == current
+		if isCurrent then
+			if isFirstTenet then firstTenetKey = name else currentKey = name end
+		end
+
 		-- Help may arrive as a single string or an array of paragraphs.
 		local helpValue = policies[name]
 		if type(helpValue) == "table" then
@@ -1120,13 +1149,17 @@ local function renderPolicyPane()
 			helpValue = table.concat(parts, "\n")
 		end
 		local help = toMarkup(helpValue)
-		if name == currentKey and currentRationale ~= nil and currentRationale ~= "" then
+		local currentRationale = report and report.Rationale
+		if isCurrent and currentRationale ~= nil and currentRationale ~= "" then
 			help = Locale.Lookup("TXT_KEY_VD_HUMAN_EARLIER_RATIONALE", currentRationale)
 				.. "[NEWLINE]" .. help
 		end
-		table.insert(entries, { key = name, name = name, help = help, hookIcon = policyIconHook(name), pediaName = policyPediaName(name) })
+		table.insert(entries, {
+			key = name, name = name, help = help, isCurrent = isCurrent,
+			hookIcon = policyIconHook(name), pediaName = policyPediaName(name)
+		})
 	end
-	addOptionList(entries, currentKey, m_staged.Policy, function(key)
+	addOptionList(entries, currentKey or firstTenetKey, m_staged.Policy, function(key)
 		m_staged.Policy = key
 	end)
 end

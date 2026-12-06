@@ -55,6 +55,12 @@ export interface ResearchChange extends MutableKnowledge {
   Rationale: string; // Explanation for why this technology was chosen
 }
 
+/** First-tenet choices and their rationale, visible only to the player. */
+export interface IdeologyChange extends MutableKnowledge {
+  Tenet: string;
+  Rationale: string;
+}
+
 /**
  * Trade route details for a specific route
  */
@@ -147,6 +153,9 @@ export interface PlayerOptions extends TimedKnowledge {
   PolicyBranches: JSONColumnType<string[]>; // Possible policy branch names
   NextPolicy: string | null; // Next policy to be selected (LLM forced)
   NextBranch: string | null; // Next policy branch to be selected (LLM forced)
+  FirstTenets: JSONColumnType<string[] | null>; // First tenets available in the first-tenet window
+  FirstTenet: string | null; // Queued first tenet
+  Ideology: string | null; // Adopted ideology
 }
 
 /**

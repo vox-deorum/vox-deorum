@@ -1,6 +1,6 @@
 # Evaluator strategist
 
-The evaluator strategist plays a seat without a conversation. Each decision is one [evaluation](../../models/evaluators.md) call: it shows the model the game state, asks a fixed list of questions (which grand strategy, how much of each flavor, which technology next, and so on), and turns the answers straight into action tool calls.
+The evaluator strategist plays a seat without a conversation. Each decision is one [evaluation](../../models/evaluators.md) call: it shows the model the game state, asks about the choices available that turn, and turns the answers into action tool calls.
 
 ```mermaid
 flowchart TD
@@ -38,7 +38,8 @@ The shared [trim ladder](evaluator-trimming.md) shortens oversized state to the 
 | `grand_strategy` | choice | Decision | The offered grand strategies |
 | `flavor_<Name>` | score | Offered flavor | The `set-flavors` scale: 0 forbid, 30 enough, 50 balanced, 70 prioritize, 100 emergency focus |
 | `research` | choice | Decision | The offered technologies |
-| `policy` | choice | Decision | The offered policies and branches |
+| `policy` | choice | Decision | The offered policies, branches, and tenets of an adopted ideology |
+| `first_tenet` | choice | Decision | First tenets offered before adoption. Each choice selects an ideology and its first tenet. |
 | `persona_<Axis>` | score | Axis in the `set-persona` schema | 1 minimal, 3 low, 5 balanced, 7 high, 10 extreme |
 | `relationship_public_<ID>` | score | Met major civilization | -100 coldest, -50 cold, 0 neutral, 50 warm, 100 warmest |
 | `relationship_private_<ID>` | score | Met major civilization | -100 deep enmity, -50 enmity, 0 indifferent, 50 goodwill, 100 a lot of goodwill |
@@ -59,13 +60,14 @@ It fails with a clear error if the MCP server does not provide the `set-flavors`
 | Persona | It differs at all (values are whole numbers). |
 | Grand strategy, research | The choice differs from the game's. |
 | Policy | The name differs, ignoring the kind in parentheses, so `Sovereignty (Policy)` matches `Sovereignty (Continuing Tradition Branch)`. |
+| First tenet | The name differs from the stored first tenet in the Ideology block. The next policy has its own slot. |
 
 **Calls, in order:**
 
 1. `set-flavors` with only the changed flavors, plus the grand strategy if it changed. If neither changed, `keep-status-quo` instead, which re-applies the current flavors so the in-game AI does not take over.
 2. `set-persona` with only the changed axes, or nothing.
 3. `set-relationship` for each civilization with a changed side. Both sides are sent, and a side that did not change keeps its current value.
-4. `set-research` and `set-policy`, each only if the choice changed.
+4. `set-research` if research changed, then one `set-policy` call for each changed policy or first tenet choice.
 
 Every call carries the same fixed rationale, without probabilities, because `get-options` feeds rationales back into later decisions. Calls go through `context.callTool`. A failed call is logged and skipped, so one rejected action does not cancel the rest.
 

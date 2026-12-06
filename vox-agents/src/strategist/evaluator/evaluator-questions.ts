@@ -21,6 +21,7 @@ import { countTokens } from "../../agents/models/token-counter.js";
 import { evaluatorTrimConfig } from "./evaluator-trim-config.js";
 import { trimToFit, type TrimmableReports } from "./evaluator-trimming.js";
 import { renderStrategistReports, type GameState, type StrategistParameters } from "../strategy-parameters.js";
+import { splitPolicyOptions } from "../policy-options.js";
 import type { StrategistDecision, StrategistTrim } from "../../types/evaluation.js";
 
 /**
@@ -81,6 +82,8 @@ export interface StrategistCurrentValues {
   technology?: string;
   /** The next policy as `get-options` names it, such as "Sovereignty (Policy)" or "Tradition (New Branch)". */
   policy?: string;
+  /** The stored first tenet's name, or "None" before adoption with nothing stored. */
+  firstTenet?: string;
 }
 
 /** The questions for one decision, plus the game names behind each generated question id. */
@@ -161,6 +164,7 @@ function currentValues(state: GameState): StrategistCurrentValues {
     persona: Object.fromEntries(persona),
     technology: report?.Technology?.Next,
     policy: report?.Policy?.Next,
+    firstTenet: report?.Ideology?.FirstTenet,
   };
 }
 
@@ -255,7 +259,7 @@ export async function evaluateStrategistState<TQuestions extends Record<string, 
 
 /**
  * Build the question set for one decision: the grand strategy, one score per flavor, research,
- * policy, one score per persona axis, and public and private stance scores per met major civilization.
+ * policy, first tenet when offered, one score per persona axis, and public and private stance scores per met major civilization.
  *
  * @param state - The game state for this turn (its `options` report drives the action space)
  * @param playerID - The deciding player, left out of the relationship questions
@@ -284,8 +288,11 @@ export function buildStrategistQuestions(
 
   const research = choiceQuestion("Which technology should be researched next?", optionNames(options?.Technologies));
   if (research) set.questions.research = research;
-  const policy = choiceQuestion("Which policy or policy branch should be adopted next?", optionNames(options?.Policies));
+  const { policies, firstTenets } = splitPolicyOptions(options?.Policies);
+  const policy = choiceQuestion("Which policy or policy branch should be adopted next?", policies);
   if (policy) set.questions.policy = policy;
+  const firstTenet = choiceQuestion("Which first tenet should decide the ideology when it unlocks?", firstTenets);
+  if (firstTenet) set.questions.first_tenet = firstTenet;
 
   for (const [axis, description] of Object.entries(toolArguments(tools, "set-persona"))) {
     const id = `persona_${axis}`;
@@ -345,7 +352,7 @@ function policyBase(name: string | undefined): string | undefined {
  *    changed. When neither changed, `keep-status-quo` instead, which re-applies the current flavors.
  * 2. `set-persona` with the axes that changed.
  * 3. `set-relationship` for each civilization with a side past the deadband, holding the other side.
- * 4. `set-research` and `set-policy` when the choice differs from the game's.
+ * 4. `set-research` and `set-policy` for each changed choice, including the first tenet.
  *
  * Score answers become the probability-weighted average of the level values. The decision records,
  * for each question, the current and proposed values and whether the proposed value was sent, and
@@ -428,6 +435,12 @@ export function strategistActionsFromAnswers(
     const sent = policy !== undefined && policyBase(policy) !== policyBase(current.policy);
     record("policy", policy, current.policy, sent);
     if (policy !== undefined) plan("set-policy", sent ? { Policy: policy } : undefined);
+  }
+  const firstTenet = answers.first_tenet?.choice;
+  if ("first_tenet" in set.questions) {
+    const sent = firstTenet !== undefined && policyBase(firstTenet) !== current.firstTenet;
+    record("first_tenet", firstTenet, current.firstTenet, sent);
+    if (firstTenet !== undefined) plan("set-policy", sent ? { Policy: firstTenet } : undefined);
   }
 
   return { actions, decision };

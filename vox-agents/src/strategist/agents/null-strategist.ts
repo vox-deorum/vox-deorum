@@ -5,20 +5,20 @@
  * In Strategy mode: clears all economic/military strategies.
  * In Flavor mode: sets all flavors to 50 (balanced).
  * Grand strategy is not overridden in either mode, letting VPAI decide.
- * Additionally picks a random tech/policy when none is selected,
- * and resets all persona values to baseline (5) every turn.
+ * Fills empty research, policy, and first tenet slots with random picks
+ * when options are available, and resets persona values to 5 every turn.
  */
 
 import { Strategist } from "../strategist.js";
 import { VoxContext } from "../../agents/runtime/vox-context.js";
 import { StrategistParameters, ensureGameState } from "../strategy-parameters.js";
+import { splitPolicyOptions } from "../policy-options.js";
 import { seededIndex } from "../../utils/random.js";
 
 /**
  * A strategist that forces VPAI back to neutral baseline defaults each turn.
  * Unlike NoneStrategist (which does nothing), this actively clears overrides
- * so the in-game AI runs on its own decision-making. Also picks random
- * tech/policy when none is queued and resets persona to midpoint baseline.
+ * so the in-game AI runs on neutral settings between queued choices.
  */
 export class NullStrategist extends Strategist {
   readonly name = "null-strategist";
@@ -32,7 +32,7 @@ export class NullStrategist extends Strategist {
    * string to skip the LLM execution loop entirely.
    */
   public async getSystem(parameters: StrategistParameters, _input: unknown, context: VoxContext<StrategistParameters>): Promise<string> {
-    const rationale = "Null agent baseline — letting VPAI decide on its own";
+    const rationale = "Null agent baseline: neutral settings and random picks for empty slots";
     const gameState = await ensureGameState(context, parameters);
     const syncSeed = parameters.syncSeed ?? null;
 
@@ -76,24 +76,23 @@ export class NullStrategist extends Strategist {
       }
     }
 
-    // Pick a random policy if none is queued
-    if (gameState.options?.Policy?.Next.startsWith("None")) {
-      const policies = gameState.options?.Options?.Policies;
-      if (policies && typeof policies === "object") {
-        const policyDisplayNames = Object.keys(policies as Record<string, unknown>);
-        if (policyDisplayNames.length > 0) {
-          const randomDisplay = policyDisplayNames[this.pickIndex(syncSeed, parameters, "policy", policyDisplayNames.length)];
-          // Extract base name before parenthetical suffix (set-policy strips it internally)
-          const baseName = randomDisplay.includes(" (")
-            ? randomDisplay.substring(0, randomDisplay.indexOf(" ("))
-            : randomDisplay;
-          await context.callTool("set-policy", {
-            PlayerID: parameters.playerID,
-            Policy: baseName,
-            Rationale: rationale
-          }, parameters);
-        }
-      }
+    const { policies, firstTenets } = splitPolicyOptions(gameState.options?.Options?.Policies);
+    const nextPolicy = gameState.options?.Policy?.Next;
+    if (policies.length > 0 && (!nextPolicy || nextPolicy === "None")) {
+      await context.callTool("set-policy", {
+        PlayerID: parameters.playerID,
+        Policy: policies[this.pickIndex(syncSeed, parameters, "policy", policies.length)],
+        Rationale: rationale
+      }, parameters);
+    }
+
+    const firstTenet = gameState.options?.Ideology?.FirstTenet;
+    if (firstTenets.length > 0 && (!firstTenet || firstTenet === "None")) {
+      await context.callTool("set-policy", {
+        PlayerID: parameters.playerID,
+        Policy: firstTenets[this.pickIndex(syncSeed, parameters, "first-tenet", firstTenets.length)],
+        Rationale: rationale
+      }, parameters);
     }
 
     // Reset all persona values to baseline (5 = midpoint of 1-10 scale)

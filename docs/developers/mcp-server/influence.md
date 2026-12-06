@@ -28,7 +28,7 @@ flowchart TD
 | --- | --- | --- | --- | --- | --- | --- |
 | **Flavors and strategies** | `set-flavors`, `unset-flavors`, `set-strategy`, `keep-status-quo` | Flavor values (preference weights) or strategy settings on the caller | At once for preference reads; the next AI decision for new orders | About 10 turns after the last call, unless cleared sooner | Only `FLAVOR_USE_NUKE` crosses | [flavors.md](../../../mcp-server/docs/influence/flavors.md) |
 | **Diplomacy** | `set-persona`, `set-relationship` | Personality fields, or public (visible) and private (hidden) relationship modifiers | Next diplomacy calculation or opinion refresh | Persona until overwritten; modifiers until changed | Through `Estimate*` helpers and cached opinion | [diplomacy.md](../../../mcp-server/docs/influence/diplomacy.md) |
-| **Forced choices** | `set-research`, `set-policy` | One queued technology or policy | Next eligible selection. Players with a strategist mark wait one turn if no usable pick is queued. | Cleared on use | No cross-civ getter | [forced-choices.md](../../../mcp-server/docs/influence/forced-choices.md) |
+| **Forced choices** | `set-research`, `set-policy` | Separate queues for technology, policy, and first ideology tenet | Next eligible selection. Players with a strategist mark wait one turn if no usable pick is queued. | Cleared on use | No cross-civ getter | [forced choices](../../../mcp-server/docs/influence/forced-choices.md) |
 | **Pacing** | `pause-game`, `resume-game`, `set-production-mode`, `set-strategist` | A per-player turn pause, the AI-turn cooldown, or the strategist mark | Next turn or AI-turn check | Until reversed | No preference change | [bridge.md](bridge.md) |
 | **Escape hatch** | `lua-executor` | Arbitrary game state | Immediately | Until the script's effects are reversed | Script dependent | [tools.md](tools.md) |
 | **Store-only** | `relay-message`; `set-metadata` except `model-{N}` | A knowledge-store record | Immediately for store readers | Stored for the game session | Other agents only | [events.md](events.md) |
@@ -62,12 +62,13 @@ The steering tools share `ActionTool` (`mcp-server/src/tools/abstract/action.ts`
 | `set-persona` | Personality fields on the caller, each clamped 1 to 10. The 26 fields include `DiplomaticBalance`, which the setter currently ignores. | Approach selection, war and peace tendencies, friendship, denouncement, deal pricing, victory-pursuit scoring | Next diplomacy reevaluation; values persist until overwritten |
 | `set-relationship` | Public and private modifiers toward one target | Peace scoring, approach scores, and cooperative-war desire first, then the opinion cascade into deals, voting, trade, settlement, and tactical decisions | Direct readers on their next calculation; opinion bands on the next `DoUpdateOpinions` |
 
-**Forced choices** let a strategist queue the AI's next technology or policy. If a marked player has no usable pick when a choice comes due, `get-options` reports the live wait in `Waiting`. The game uses a pick queued during that turn or chooses on its own next turn.
+**Forced choices** let a strategist queue the AI's next technology, policy, and first tenet. If a marked player has no usable pick when a choice comes due, `get-options` reports the live wait in `Waiting`. The game uses a pick queued during that turn or chooses on its own next turn.
 
 | Tool | Queues | When the choice is due |
 | --- | --- | --- |
 | `set-research` | A technology | When current research finishes or the turn starts with no active research. Science carries over during a marked player's one-turn wait. |
 | `set-policy` | A branch, policy, or tenet | When an adoption slot opens. For a marked player, a queued branch or unaffordable normal policy stays queued while a free tenet is pending. |
+| `set-policy` | A [first tenet](../../../mcp-server/docs/influence/forced-choices.md#first-tenet), in its own slot | When ideology unlocks. The game adopts the tenet's ideology and spends the first free tenet on the pick. |
 
 ## Pacing and escape hatches
 

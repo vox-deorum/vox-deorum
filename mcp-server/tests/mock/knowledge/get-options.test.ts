@@ -4,9 +4,7 @@
  * game-DB summary tools and the persona/strategy fallback fetches are stubbed to empty
  * results, and the GrandStrategy enum is injected since the mock tier has no game DB.
  *
- * Focus: the Policy.Next framing from the stored PolicyChanges selection, including the
- * cleared ("None") case, which must render as plain None without a (Policy)/(New Branch)
- * suffix, and pending selections, which keep their framing and rationale.
+ * Covers live strategist status, policy and ideology selections, and strategy and flavor modes.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -24,6 +22,8 @@ import { connectToolClient } from '../tool-client.js';
 const tool = createGetOptionsTool();
 const originalEconomicStrategy = enumMappings.EconomicStrategy;
 const originalMilitaryStrategy = enumMappings.MilitaryStrategy;
+const originalPolicyID = enumMappings.PolicyID;
+const originalBranchType = enumMappings.BranchType;
 let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
 
@@ -69,6 +69,10 @@ afterEach(async () => {
   else delete enumMappings.EconomicStrategy;
   if (originalMilitaryStrategy) enumMappings.MilitaryStrategy = originalMilitaryStrategy;
   else delete enumMappings.MilitaryStrategy;
+  if (originalPolicyID) enumMappings.PolicyID = originalPolicyID;
+  else delete enumMappings.PolicyID;
+  if (originalBranchType) enumMappings.BranchType = originalBranchType;
+  else delete enumMappings.BranchType;
   await store.close();
 });
 
@@ -104,6 +108,61 @@ describe('get-options: live strategist waits', () => {
       .where('PlayerID', '=', 0).executeTakeFirstOrThrow();
     expect(saved).not.toHaveProperty('Waiting');
     expect(await client.call({ PlayerID: 0 })).not.toHaveProperty('Waiting');
+  });
+});
+
+describe('get-options: first tenets and ideology', () => {
+  beforeEach(() => {
+    enumMappings.PolicyID = { 10: 'Aristocracy', 20: 'Hero of the People', 21: 'Avant Garde' };
+    enumMappings.BranchType = { 1: 'Order' };
+    vi.mocked(getTool('getPolicy')!.getSummaries).mockResolvedValue([
+      { Type: 'POLICY_ARISTOCRACY', Name: 'Aristocracy', Branch: 'Tradition', Level: null, Help: 'Build wonders faster' },
+      { Type: 'POLICY_HERO_OF_THE_PEOPLE', Name: 'Hero of the People', Branch: 'Order', Level: 1, Help: 'Hero of the People\nEarn great people faster' },
+      { Type: 'POLICY_AVANT_GARDE', Name: 'Avant Garde', Branch: 'Freedom', Level: 1, Help: 'Earn more great people' },
+    ]);
+  });
+
+  it('shows labeled first tenets with their policy help when the window opens', async () => {
+    vi.mocked(LuaFunction.prototype.execute).mockResolvedValue({ success: true, result: [
+      { PlayerID: 0, Ideology: -1, FirstTenet: -1, FirstTenetWindowOpen: true, FirstTenets: [20, 21], Policies: [10] },
+    ] });
+
+    const result = await client.call({ PlayerID: 0 });
+    expect(result.Ideology).toEqual({ Current: 'None', FirstTenet: 'None' });
+    expect(result.Options.Policies).toEqual({
+      'Aristocracy (Continuing Tradition Branch)': 'Build wonders faster',
+      'Hero of the People (First Tenet of Ideology Order)': 'Earn great people faster',
+      'Avant Garde (First Tenet of Ideology Freedom)': 'Earn more great people',
+    });
+  });
+
+  it('omits ideology before the window and reports an open window even with no valid tenets', async () => {
+    vi.mocked(LuaFunction.prototype.execute)
+      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, Ideology: -1, FirstTenet: -1, FirstTenets: {} }] })
+      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, Ideology: -1, FirstTenet: -1, FirstTenetWindowOpen: true, FirstTenets: {} }] });
+
+    expect(await client.call({ PlayerID: 0 })).not.toHaveProperty('Ideology');
+    expect((await client.call({ PlayerID: 0 })).Ideology).toEqual({ Current: 'None', FirstTenet: 'None' });
+  });
+
+  it('shows both queued picks and uses the live slot to decide whether to show the first-tenet rationale', async () => {
+    await seedPolicy('Aristocracy', 0, 'build wonders');
+    await store.storeMutableKnowledge('IdeologyChanges', 0, { Tenet: 'Hero of the People', Rationale: 'earn great people' });
+    vi.mocked(LuaFunction.prototype.execute)
+      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, FirstTenetWindowOpen: true, FirstTenet: 20, NextPolicy: 10, Ideology: -1 }] })
+      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, FirstTenetWindowOpen: true, FirstTenet: 21, Ideology: -1 }] })
+      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, FirstTenetWindowOpen: true, FirstTenet: -1, Ideology: -1 }] })
+      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, FirstTenet: 20, Ideology: 1, Policies: [20] }] });
+
+    const pending = await client.call({ PlayerID: 0 });
+    expect(pending.Policy).toEqual({ Next: 'Aristocracy (Policy)', Rationale: 'build wonders' });
+    expect(pending.Ideology).toEqual({ Current: 'None', FirstTenet: 'Hero of the People', Rationale: 'earn great people' });
+    expect((await client.call({ PlayerID: 0 })).Ideology).toEqual({ Current: 'None', FirstTenet: 'Avant Garde' });
+    expect((await client.call({ PlayerID: 0 })).Ideology).toEqual({ Current: 'None', FirstTenet: 'None' });
+
+    const adopted = await client.call({ PlayerID: 0 });
+    expect(adopted.Ideology).toEqual({ Current: 'Order' });
+    expect(adopted.Options.Policies).toEqual({ 'Hero of the People (Level 1 Tenet of Ideology Order)': 'Earn great people faster' });
   });
 });
 

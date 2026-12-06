@@ -18,6 +18,7 @@ import { getPlayerRelationships } from "../../knowledge/getters/player-relations
 import { enumMappings } from "../../knowledge/helpers/enum.js";
 import { getTool } from "../index.js";
 import { formatPolicyHelp } from "../../database/helpers/format.js";
+import { knowledgeManager } from "../../server.js";
 import { loadGrandStrategyDescriptions, loadFlavorDescriptions } from "../../utils/strategies/loader.js";
 
 /**
@@ -65,6 +66,11 @@ const GetOptionsOutputSchema = z.object({
     Next: z.string(),
     Rationale: z.string().optional()
   }),
+  Ideology: z.object({
+    Current: z.string().describe("Adopted ideology, or None"),
+    FirstTenet: z.string().optional().describe("Before adoption, the queued first tenet, or None"),
+    Rationale: z.string().optional().describe("Rationale for the first tenet currently queued")
+  }).optional().describe("Ideology selection once the first tenet window opens, and after adoption"),
   // Relationships - diplomatic relationship modifiers set by the player
   Relationships: z.record(z.string(), z.object({
     Public: z.number().describe("Public relationship modifier - visible diplomatic stance"),
@@ -182,6 +188,29 @@ class GetOptionsTool extends ToolBase {
 
     // Strip metadata from the options
     const cleanOptions = stripTimedKnowledgeMetadata<PlayerOptions>(playerOptions);
+    const firstTenets = cleanOptions.FirstTenets ?? [];
+    // Label a first tenet with its ideology branch, the same way the summary path does.
+    const firstTenetLabel = (tenetName: string): string => {
+      const tenet = Array.isArray(policies) ? policies.find((s) => s.Name === tenetName) : undefined;
+      if (!tenet?.Branch) {
+        if (Array.isArray(policies)) throw new Error(`Failed to retrieve the first tenet's ideology: ${tenetName}`);
+        // Without policy summaries the branch is unknown; the label still marks a first tenet.
+        return `${tenetName} (First Tenet of Ideology ${cleanOptions.Ideology ?? "Unknown"})`;
+      }
+      return `${tenetName} (First Tenet of Ideology ${tenet.Branch})`;
+    };
+    const currentIdeology = cleanOptions.Ideology;
+    const firstTenet = cleanOptions.FirstTenet;
+    let ideology: OptionsReport["Ideology"];
+    if (currentIdeology) {
+      ideology = { Current: currentIdeology };
+    } else if (playerOptions.FirstTenetWindowOpen || firstTenet) {
+      ideology = { Current: "None", FirstTenet: firstTenet ?? "None" };
+      if (firstTenet) {
+        const choice = await knowledgeManager.getStore().getMutableKnowledge('IdeologyChanges', args.PlayerID);
+        if (choice?.Tenet === firstTenet) ideology.Rationale = choice.Rationale;
+      }
+    }
 
     // Build Options object based on mode
     // Built incrementally based on mode; fields added in mode-specific branches below
@@ -234,8 +263,15 @@ class GetOptionsTool extends ToolBase {
               policyName + " (New Branch)",
               Help.length > 1 ? Help : Help[0]
             ];
+          }), firstTenets.map(tenetName => {
+            const tenet = policies.find(s => s.Name === tenetName);
+            const help = formatPolicyHelp(tenet?.Help, tenetName);
+            return [
+              firstTenetLabel(tenetName),
+              help.length > 1 ? help : help[0]
+            ];
           }))
-        ) : cleanOptions.Policies.concat(cleanOptions.PolicyBranches)
+        ) : cleanOptions.Policies.concat(cleanOptions.PolicyBranches, firstTenets.map(firstTenetLabel))
     };
 
     // Build result object
@@ -255,6 +291,7 @@ class GetOptionsTool extends ToolBase {
         Next: policy?.Policy && policy.Policy !== "None" ? `${policy.Policy} (${policy.IsBranch ? "New Branch" : "Policy"})` : "None",
         Rationale: policy?.Rationale
       },
+      Ideology: ideology,
       Relationships: Object.keys(relationships).length > 0 ? relationships : undefined
     };
 

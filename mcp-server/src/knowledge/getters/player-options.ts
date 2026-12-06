@@ -13,10 +13,11 @@ import { composeVisibility } from '../helpers/visibility.js';
 /** Choices the game can defer for a marked player. */
 export const waitingChoiceKinds = ["Research", "Policy", "Ideology"] as const;
 
-/** Live options include the DLL's mark and waits alongside fields that can be saved. */
+/** Live options include the strategist state and first-tenet window alongside fields that can be saved. */
 type LivePlayerOptions = Partial<Selectable<PlayerOptions>> & {
   IsStrategist?: boolean;
   Waiting?: (typeof waitingChoiceKinds)[number][];
+  FirstTenetWindowOpen?: boolean;
 };
 
 /**
@@ -81,14 +82,18 @@ export async function getPlayerOptions(saving: boolean = true): Promise<LivePlay
       Policies: convertToNames(options.Policies, "PolicyID"),
       PolicyBranches: convertToNames(options.PolicyBranches, "BranchType"),
       NextPolicy: convertToName(options.NextPolicy, "PolicyID"),
-      NextBranch: convertToName(options.NextBranch, "BranchType")
+      NextBranch: convertToName(options.NextBranch, "BranchType"),
+      FirstTenetWindowOpen: options.FirstTenetWindowOpen === true,
+      FirstTenets: convertToNames(options.FirstTenets, "PolicyID"),
+      FirstTenet: options.FirstTenet === -1 ? null : convertToName(options.FirstTenet, "PolicyID"),
+      Ideology: options.Ideology === -1 ? null : convertToName(options.Ideology, "BranchType")
     };
   });
 
-  // Save the strategic options without the live mark and waits.
+  // Save each player's choices and selections without the live flags.
   if (saving) await knowledgeManager.getStore().storeTimedKnowledgeBatch(
     'PlayerOptions',
-    processedResults.map(({ IsStrategist: _mark, Waiting: _waiting, ...data }) => ({
+    processedResults.map(({ IsStrategist: _mark, Waiting: _waiting, FirstTenetWindowOpen: _window, ...data }) => ({
       data,
       visibilityFlags: composeVisibility([data.PlayerID])
     }))

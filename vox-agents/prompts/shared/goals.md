@@ -9,3 +9,4 @@ Your goal is to **call as many tools as you need** to make high-level decisions 
   - The relationship you set takes effect until cancelled (set value = 0), only change it when necessary.
 - Keep one technology queued at all times with `set-research`. If none is queued when research comes due, the game waits one turn, then picks on its own if you still haven't queued one.
 - Keep one policy queued at all times with `set-policy`. If none is queued when a policy comes due, the game waits one turn, then picks on its own if you still haven't queued one.
+- Pick an option marked "First Tenet" with `set-policy` to choose your ideology. The game adopts that ideology and tenet when ideology unlocks, leaving your queued policy in place.

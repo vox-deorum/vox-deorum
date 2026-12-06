@@ -1,5 +1,5 @@
 /**
- * Tool for setting a player's next policy selection in Civilization V
+ * Tool for queuing a player's next policy or first ideology tenet in Civilization V
  */
 
 import { ActionTool, sourceTurnField } from "../abstract/action.js";
@@ -13,6 +13,7 @@ import { retrieveEnumValue, retrieveEnumName } from "../../knowledge/helpers/enu
 const SetPolicyResultSchema = z.object({
   PreviousPolicy: z.number().optional(),
   PreviousBranch: z.number().optional(),
+  PreviousFirstTenet: z.number().optional().describe("Previous first-tenet ID when queuing a first tenet (-1 if empty)"),
   Next: z.number().optional(), // Used for validation failures
   // These properties are added by the execute method
   Previous: z.string().optional(),
@@ -34,14 +35,14 @@ class SetPolicyTool extends ActionTool<SetPolicyResultType> {
   /**
    * Human-readable description of the tool
    */
-  readonly description = "Set a player's next policy selection by name. The in-game AI will be forced to select this policy or policy branch when making its next policy choice.";
+  readonly description = "Queue the player's next policy, branch, or tenet by name. A first tenet chooses the ideology when it unlocks and is stored separately from the next policy. None clears only the next policy.";
 
   /**
    * Input schema for the set-policy tool
    */
   inputSchema = z.object({
     PlayerID: z.number().min(0).max(MaxMajorCivs - 1).describe("ID of the player"),
-    Policy: z.string().describe("Policy name or branch name to adopt next (None to clear)"),
+    Policy: z.string().describe("Policy, branch, or tenet name from get-options (None clears the normal queue)"),
     Rationale: z.string().describe("Briefly explain your rationale for selecting this policy")
   }).extend(sourceTurnField);
 
@@ -53,13 +54,28 @@ class SetPolicyTool extends ActionTool<SetPolicyResultType> {
   /**
    * The Lua function arguments
    */
-  protected arguments = ["playerID", "policyID", "branchID"];
+  protected arguments = ["playerID", "policyID", "branchID", "isFirstTenetOption"];
 
   /**
    * The Lua script to execute
    */
   protected script = `
     local activePlayer = Players[playerID]
+    local hasIdeology = activePlayer:GetLateGamePolicyTree() ~= -1
+
+    if isFirstTenetOption and hasIdeology then return { Next = -3 } end
+
+    -- Before adoption, first tenets use their own queue and available choices.
+    if policyID ~= -1 and not hasIdeology then
+      for _, id in ipairs(activePlayer:GetPossibleFirstTenets()) do
+        if id == policyID then
+          local previous = activePlayer:GetFirstTenet()
+          activePlayer:SetFirstTenet(policyID)
+          return { PreviousFirstTenet = previous }
+        end
+      end
+    end
+    if isFirstTenetOption then return { Next = -1 } end
 
     -- Validate that the policy/branch is available if not clearing
     if not (policyID == -1 and branchID == -1) then
@@ -112,25 +128,23 @@ class SetPolicyTool extends ActionTool<SetPolicyResultType> {
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
     // Extract the arguments and trim rationale
     const { PlayerID, Rationale: rawRationale, Turn: _sourceTurn } = args;
-    let Policy = args.Policy;
     const Rationale = this.trimRationale(rawRationale);
     const turn = this.resolveSourceTurn(args);
 
+    // Keep the label's intent so a stale first-tenet option cannot become a normal pick.
+    const firstTenetSuffix = /\s*\(First Tenet of Ideology .+\)\s*$/i;
+    const isFirstTenetOption = firstTenetSuffix.test(args.Policy);
     // Remove parenthetical content for better matching (e.g., "Authority (New Branch)" -> "Authority")
-    Policy = Policy.replace(/\s*\([^)]*\)/g, '').trim();
+    const Policy = args.Policy.replace(isFirstTenetOption ? firstTenetSuffix : /\s*\([^)]*\)/g, '').trim();
 
     // Convert policy name to ID - first try as a branch, then as a policy
     let policyID = -1;
     let branchID = -1;
     let isBranch = false;
 
-    if (Policy.toLowerCase() === "none") {
-      // Clear both
-      policyID = -1;
-      branchID = -1;
-    } else {
-      // Try as a branch first
-      branchID = retrieveEnumValue("BranchType", Policy);
+    if (Policy.toLowerCase() !== "none" || isFirstTenetOption) {
+      // A labeled first tenet is always a policy. Otherwise try as a branch first.
+      if (!isFirstTenetOption) branchID = retrieveEnumValue("BranchType", Policy);
       if (branchID !== -1) {
         isBranch = true;
       } else {
@@ -141,8 +155,7 @@ class SetPolicyTool extends ActionTool<SetPolicyResultType> {
       }
     }
 
-    // Call the parent execute with policyID and branchID
-    const result = await super.call(PlayerID, policyID, branchID);
+    const result = await super.call(PlayerID, policyID, branchID, isFirstTenetOption);
 
     if (result.Success) {
       // Check for validation failures
@@ -150,6 +163,21 @@ class SetPolicyTool extends ActionTool<SetPolicyResultType> {
         throw new Error(`The policy "${Policy}" is not currently available for this player. Please check available options using get-options.`);
       if (result.Result?.Next === -2)
         throw new Error(`Policy "${Policy}" has already been adopted. Please check your availability list.`);
+      if (result.Result?.Next === -3)
+        throw new Error(`Cannot queue "${Policy}" as a first tenet because the player already has an ideology.`);
+
+      const previousFirstTenet = result.Result?.PreviousFirstTenet;
+      if (previousFirstTenet !== undefined) {
+        const previous = retrieveEnumName("PolicyID", previousFirstTenet) ?? "None";
+        await this.getStore().storeMutableKnowledge('IdeologyChanges', PlayerID, {
+          Tenet: Policy,
+          Rationale
+        }, undefined, undefined, turn);
+        if (previous !== Policy) {
+          await this.pushAction(PlayerID, "policy", `${previous} → ${Policy}`, Rationale, "Changed first tenet", turn);
+        }
+        return { Success: true };
+      }
 
       // Convert the previous policy/branch IDs back to names
       if (result.Result) {

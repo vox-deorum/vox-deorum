@@ -83,6 +83,7 @@ Versioned data with change tracking. Used for:
 - **StrategyChanges**: Grand/economic/military strategy selections
 - **PolicyChanges**: Policy branch and policy selections
 - **ResearchChanges**: Technology research decisions
+- **IdeologyChanges**: First-tenet picks and their reasons, written by `set-policy`
 - **PersonaChanges**: 22 AI personality trait values
 - **FlavorChanges**: 34 flavor preferences (offense, defense, growth, etc.)
 - **VictoryProgress**: Domination, science, culture, diplomatic victory tracking
@@ -160,6 +161,7 @@ Created in schema/setup.ts. Tables are created if they don't exist (no migration
 | StrategyChanges     | MutableKnowledge | Strategy decisions           |
 | PolicyChanges       | MutableKnowledge | Policy selections            |
 | ResearchChanges     | MutableKnowledge | Research decisions           |
+| IdeologyChanges     | MutableKnowledge | First-tenet picks            |
 | PersonaChanges      | MutableKnowledge | Personality trait changes    |
 | FlavorChanges       | MutableKnowledge | Flavor preference changes    |
 | RelationshipChanges | TimedKnowledge   | Diplomatic modifier changes  |

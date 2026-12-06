@@ -164,6 +164,29 @@ describe("EvaluatorStrategist", () => {
     expect(run.fake.calls("set-relationship")[0].args).toMatchObject({ TargetID: 2, Public: 0, Private: 100 });
   });
 
+  describe("first tenet", () => {
+    const firstTenet = "Hero of the People (First Tenet of Ideology Order)";
+    const policy = "Tradition (New Branch)";
+
+    it.each([
+      { stored: "Hero of the People", expected: [policy] },
+      { stored: "None", expected: [policy, firstTenet] },
+    ])("should send only changed picks when the stored first tenet is $stored", async ({ stored, expected }) => {
+      const run = setup({
+        report: {
+          ...matchingReport,
+          Options: { ...gameOptions.Options, Policies: { [policy]: "Branch help", [firstTenet]: "Tenet help" } },
+          Ideology: { Current: "None", FirstTenet: stored },
+        },
+        answers: { ...matchingAnswers, policy: { choice: policy }, first_tenet: { choice: firstTenet } },
+      });
+
+      await decide(run);
+
+      expect(run.fake.calls("set-policy").map(call => call.args.Policy)).toEqual(expected);
+    });
+  });
+
   it("should skip a failed action, issue the ones after it, and record each status", async () => {
     const setAttribute = recordSpanAttributes();
     const run = setup();

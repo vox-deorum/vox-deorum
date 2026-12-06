@@ -14,14 +14,15 @@ import {
   createMutableKnowledgeIndexes
 } from './table-utils.js';
 
-/**
- * Add the newspaper unhappiness column to a writable database created before it existed.
- * Live game files are reopened across sessions, so creation alone would leave old tables without the column.
- */
-async function ensureCityUnhappinessSourcesColumn(db: Kysely<KnowledgeDatabase>): Promise<void> {
-  const table = (await db.introspection.getTables()).find(entry => entry.name === 'CityInformations');
-  if (table && !table.columns.some(column => column.name === 'UnhappinessSources')) {
-    await db.schema.alterTable('CityInformations').addColumn('UnhappinessSources', 'text').execute();
+/** Add missing text columns to an existing table, leaving old rows untouched. */
+async function ensureTextColumns(
+  db: Kysely<KnowledgeDatabase>, tableName: keyof KnowledgeDatabase, columns: string[]
+): Promise<void> {
+  const table = (await db.introspection.getTables()).find(entry => entry.name === tableName);
+  for (const name of columns) {
+    if (table && !table.columns.some(column => column.name === name)) {
+      await db.schema.alterTable(tableName).addColumn(name, 'text').execute();
+    }
   }
 }
 
@@ -99,6 +100,12 @@ export async function setupKnowledgeDatabase(
   // Create indexes for ResearchChanges table
   await createMutableKnowledgeIndexes(db, 'ResearchChanges');
 
+  await createMutableKnowledgeTable(db, 'IdeologyChanges')
+    .addColumn('Tenet', 'text', (col) => col.notNull())
+    .addColumn('Rationale', 'text', (col) => col.notNull())
+    .execute();
+  await createMutableKnowledgeIndexes(db, 'IdeologyChanges');
+
   // Create RelationshipChanges table (TimedKnowledge implementation)
   await createTimedKnowledgeTable(db, 'RelationshipChanges')
     .addColumn('PlayerID', 'integer', (col) => col.notNull())
@@ -128,9 +135,13 @@ export async function setupKnowledgeDatabase(
     .addColumn('PolicyBranches', 'text') // JSON array
     .addColumn('NextPolicy', 'text') // Next policy to select (nullable)
     .addColumn('NextBranch', 'text') // Next policy branch to select (nullable)
+    .addColumn('FirstTenets', 'text') // JSON array
+    .addColumn('FirstTenet', 'text')
+    .addColumn('Ideology', 'text')
     .execute();
   // Create indexes for PlayerOptions table
   await createTimedKnowledgeIndexes(db, 'PlayerOptions', 'PlayerID');
+  await ensureTextColumns(db, 'PlayerOptions', ['FirstTenets', 'FirstTenet', 'Ideology']);
 
   // Create PersonaChanges table (MutableKnowledge implementation)
   await createMutableKnowledgeTable(db, 'PersonaChanges')
@@ -314,8 +325,7 @@ export async function setupKnowledgeDatabase(
     .execute();
   // Create indexes for CityInformations table
   await createMutableKnowledgeIndexes(db, 'CityInformations');
-  // Reuse an existing game file by adding the column a previous schema version lacked.
-  await ensureCityUnhappinessSourcesColumn(db);
+  await ensureTextColumns(db, 'CityInformations', ['UnhappinessSources']);
 
   // Create PlayerInformation table (PublicKnowledge implementation)
   await createPublicKnowledgeTable(db, 'PlayerInformations')

@@ -128,7 +128,22 @@ describe('buildStrategistQuestions', () => {
 
     const ids = Object.keys(buildStrategistQuestions(makeState(options), playerID, tools).questions);
 
-    expect(ids.some(id => ['grand_strategy', 'research', 'policy'].includes(id) || id.startsWith('flavor_'))).toBe(false);
+    expect(ids.some(id => ['grand_strategy', 'research', 'policy', 'first_tenet'].includes(id) || id.startsWith('flavor_'))).toBe(false);
+  });
+
+  it('should offer first tenets separately from policies and later tenets', () => {
+    const branch = 'Honor (New Branch)';
+    const laterTenet = 'Five-Year Plan (Level 2 Tenet of Ideology Order)';
+    const firstTenet = 'Hero of the People (First Tenet of Ideology Order)';
+    const options = makeOptions({
+      Options: { Policies: { [branch]: 'Branch help', [laterTenet]: 'Tenet help', [firstTenet]: 'First tenet help' } },
+      Ideology: { Current: 'None', FirstTenet: 'None' },
+    });
+
+    const { questions } = buildStrategistQuestions(makeState(options), playerID, tools);
+
+    expect(Object.keys(questions.policy.criteria!)).toEqual([branch, laterTenet]);
+    expect(Object.keys(questions.first_tenet.criteria!)).toEqual([firstTenet]);
   });
 
   it('should throw when a tool schema is missing', () => {
