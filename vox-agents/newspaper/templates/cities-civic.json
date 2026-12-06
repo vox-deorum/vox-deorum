@@ -95,7 +95,7 @@
         "body": [
           "Why is {{key}} suddenly the primary grievance in {{count}} of our cities? The {{terms.civic.government}} claims these are isolated incidents of unrest, but the numbers suggest a systemic failure. When so many {{terms.civic.people}} share the same hardship, it is no longer a local issue; it is a national crisis. {{terms.civic.leaderAddress}}, who is paying the price for this administrative blindness?"
         ],
-        "subheadline": "{{key}} spreads across {{count}} cities",
+        "subheadline": "{{key}} discontent spreads across {{count}} cities",
         "settled": true
       },
       {

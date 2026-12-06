@@ -338,5 +338,16 @@ describe('stock foreign city desk', () => {
       expect(nodes.some(node => node.type === 'link' && node.target.type === 'city')).toBe(false);
       expect(JSON.stringify(story.item)).not.toContain('Utica');
     });
+
+    it('should name and link the recorded occupier in a foreign liberation report', async () => {
+      const liberated = gameEvent(113, 'PlayerLiberated', 9, {
+        LiberatingPlayerID: 1, LiberatedPlayerID: 2, CityID: 20, FormerOwnerID: 0,
+      });
+      const result = await check(fixture([home], [], [liberated]));
+      const story = expectStory(result, 'foreign-city-liberated', ['Brazil', 'India', 'France']);
+      expect(story.item.body.flat()).toContainEqual(expect.objectContaining({
+        type: 'link', target: { type: 'civilization', civilizationId: '0' },
+      }));
+    });
   });
 });

@@ -10,6 +10,9 @@ import { knowledgeManager } from '../../server.js';
 import { retrieveEnumName } from '../helpers/enum.js';
 import { composeVisibility } from '../helpers/visibility.js';
 
+/** Live options include the DLL's mark alongside fields that can be saved. */
+type LivePlayerOptions = Partial<Selectable<PlayerOptions>> & { IsStrategist?: boolean };
+
 /**
  * Lua function that extracts player options information from the game
  */
@@ -46,14 +49,12 @@ function convertToName(id: number | null | undefined, enumType: string): string 
  * Get all player options from the current game
  * Returns strategic options for all active players (technologies, policies, strategies)
  * Note: Each player can only see their own options due to visibility constraints
- * @returns Array of PlayerOptions objects for all active players
+ * @returns Live options for all active players
  */
-export async function getPlayerOptions(saving: boolean = true): Promise<Partial<Selectable<PlayerOptions>>[]> {
+export async function getPlayerOptions(saving: boolean = true): Promise<LivePlayerOptions[]> {
   const response = await luaFunc().execute();
   if (!response.success)
     return [];
-  const store = knowledgeManager.getStore();
-
   // Process and convert numeric IDs to names for all options
   // Note: Strategy blacklisting is now handled in CvLuaPlayer.cpp
   // An empty Lua table serializes to a JSON object ({}), not an array, so
@@ -62,6 +63,7 @@ export async function getPlayerOptions(saving: boolean = true): Promise<Partial<
   const processedResults = (rawOptions as any[]).map((options: any) => {
     return {
       PlayerID: options.PlayerID,
+      IsStrategist: typeof options.IsStrategist === "boolean" ? options.IsStrategist : undefined,
       EconomicStrategies: convertToNames(options.EconomicStrategies, "EconomicStrategy", "MilitaryStrategy"),
       MilitaryStrategies: convertToNames(options.MilitaryStrategies, "MilitaryStrategy", "EconomicStrategy"),
       Technologies: convertToNames(options.Technologies, "TechID"),
@@ -73,15 +75,13 @@ export async function getPlayerOptions(saving: boolean = true): Promise<Partial<
     };
   });
 
-  // Store all options in batch if saving is enabled
-  if (saving) await store.storeTimedKnowledgeBatch(
+  // Save the strategic options without the live DLL mark.
+  if (saving) await knowledgeManager.getStore().storeTimedKnowledgeBatch(
     'PlayerOptions',
-    processedResults.map((options: any) => {
-      return { 
-        data: options,
-        visibilityFlags: composeVisibility([options.PlayerID])
-      };
-    })
+    processedResults.map(({ IsStrategist: _mark, ...data }) => ({
+      data,
+      visibilityFlags: composeVisibility([data.PlayerID])
+    }))
   );
 
   return processedResults;

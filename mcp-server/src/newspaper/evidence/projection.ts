@@ -12,7 +12,8 @@ import {
   type NewspaperTacticalZone
 } from '../contracts/evidence.js';
 import {
-  cityAtEvent, citiesAtTurn, cityOwner, knowsPlayer, relatedSources, source, visibility, type NewspaperCityObservation
+  cityAtEvent, citiesAtTurn, cityOwner, knowsPlayer, liberationOccupierEvidence, relatedSources, source, visibility,
+  type NewspaperCityObservation
 } from './recorded-city.js';
 import { diplomatAtCapital, ownSpyAtCity, type RecordedRoster } from '../visibility/espionage.js';
 import {
@@ -33,8 +34,8 @@ export interface NewspaperCityProjectionContext {
   cityHistory?: readonly NewspaperCityObservation[];
   /** Recorded founding, capture, flip and razing events, whoever saw them. */
   cityLifecycle?: readonly Selectable<GameEvent>[];
-  /** Dated contact for ownership anchors from earlier turns. */
-  knowsLifecyclePlayer?: (event: Selectable<GameEvent>, playerID: number) => boolean;
+  /** Whether the receiver knew the parties on the lifecycle event's own turn. */
+  canReadLifecycle?: (event: Selectable<GameEvent>) => boolean;
   /** Roster observations held internally for the newspaper's dated checks. */
   espionage?: {
     turn: number;
@@ -776,6 +777,13 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
     values.IsNowAlly = values.IsNowAlly !== false && values.IsNowAlly !== 0;
   }
   const mainCity = config.cityIDs ? copyCityPositions(config, row, values, context, related) : undefined;
+  if (row.Type === 'PlayerLiberated') {
+    const ownership = liberationOccupierEvidence(row, context);
+    if (ownership) {
+      values.FormerOwnerID = ownership.capture.Payload.OldOwnerID;
+      related.push(source('GameEvents', ownership.handover), source('GameEvents', ownership.capture));
+    }
+  }
   if (row.Type === 'CityTrained') {
     // Generic visibility may reflect another owner's unit or city with the same local ID.
     const port = payload.PlayerID === context.receiverPlayerID &&

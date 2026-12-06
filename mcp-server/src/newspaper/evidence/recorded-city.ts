@@ -1,7 +1,7 @@
 import type { Selectable } from 'kysely';
 import type { CityInformation, GameEvent } from '../../knowledge/schema/timed.js';
 import type { NewspaperSourceReference } from '../contracts/evidence.js';
-import type { NewspaperCityProjectionContext } from './projection.js';
+import type { NewspaperCityProjectionContext, NewspaperProjectionContext } from './projection.js';
 
 type CityRecord = Selectable<CityInformation>;
 /** Fields a city join needs, allowing the query to omit full snapshots and other receivers' access flags. */
@@ -156,13 +156,43 @@ export function cityOwner(row: CityRow, context: NewspaperCityProjectionContext)
   if (anchor && (!boundary || compareDates(anchor, boundary) > 0)) {
     if (compareDates(anchor, row) === 0 || anchor.Type === 'CityRazed') return undefined;
     const id = anchor.Type === 'CityCaptureComplete' ? anchor.Payload.NewOwnerID : anchor.Payload.PlayerID;
-    if (typeof id !== 'number' || id === 63 || !knowsPlayer(id, context) || !context.knowsLifecyclePlayer?.(anchor, id) ||
+    if (typeof id !== 'number' || id === 63 || !knowsPlayer(id, context) || !context.canReadLifecycle?.(anchor) ||
       !context.players.some(player => player.Key === id && player.IsMajor === 0)) return undefined;
     return { id, event: anchor };
   }
   if (boundary) return undefined;
   const names = context.players.filter(player => player.IsMajor === 0 && player.Key !== 63 && player.Civilization === row.Name);
   return names.length === 1 && knowsPlayer(names[0].Key, context) ? { id: names[0].Key } : undefined;
+}
+
+/** Find the conquest that gave the liberator the city, using its recorded handover to identify the plot. */
+export function liberationOccupierEvidence(liberation: EventRow, context: NewspaperProjectionContext) {
+  const { CityID, LiberatingPlayerID, LiberatedPlayerID } = liberation.Payload;
+  if (typeof CityID !== 'number' || CityID < 0 || !knowsPlayer(LiberatingPlayerID, context) ||
+    !knowsPlayer(LiberatedPlayerID, context)) return undefined;
+
+  // The handover hook runs after the city receives its new owner and ID. Its plot metadata
+  // records that ID, unlike the liberation's generic lookup of a local ID across all players.
+  const matches = context.turnEvents?.filter(event => {
+    const { OldOwnerID, NewOwnerID, IsConquest, City } = event.Payload;
+    return event.Type === 'CityCaptureComplete' && event.Turn === liberation.Turn && compareRows(event, liberation) < 0 &&
+      OldOwnerID === LiberatingPlayerID && NewOwnerID === LiberatedPlayerID && (IsConquest === false || IsConquest === 0) &&
+      (City as { CityID?: unknown } | undefined)?.CityID === CityID;
+  });
+  if (matches?.length !== 1) return undefined;
+  const handover = matches[0];
+  const plot = plotKey(handover.Payload.CityX, handover.Payload.CityY);
+  if (plot === undefined) return undefined;
+
+  // Stop at the last change, even if it was hidden. An intervening transfer, razing, or founding
+  // makes an older conquest insufficient evidence for the city that was handed back.
+  const capture = lifecycleIndex(context.cityLifecycle)?.byPlot.get(plot)?.find(event => compareRows(event, handover) < 0);
+  if (capture?.Type !== 'CityCaptureComplete') return undefined;
+  const { OldOwnerID, NewOwnerID, IsConquest } = capture.Payload;
+  if (NewOwnerID !== LiberatingPlayerID || (IsConquest !== true && IsConquest !== 1) ||
+    OldOwnerID === LiberatingPlayerID || OldOwnerID === LiberatedPlayerID || !context.canReadLifecycle?.(capture) ||
+    !knowsPlayer(OldOwnerID, context)) return undefined;
+  return { handover, capture };
 }
 
 /** Join a city within its recorded owner, date and lifetime. Leave simultaneous or competing observations unresolved. */

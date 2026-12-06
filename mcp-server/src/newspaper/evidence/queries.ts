@@ -161,11 +161,10 @@ export async function queryNewspaperEvidence(
   const latest = new Map(baseSummaries.map(row => [row.Key, row]));
   const orderedTurns = [...turns].sort((a, b) => a - b);
   /** Resolve contact on the lifecycle event's own turn, including anchors predating the window. */
-  function knowsLifecyclePlayer(event: Selectable<GameEvent>, playerID: number): boolean {
-    return permittedLifecycleIDs.has(event.ID) &&
-      (event.Type === 'CityCaptureComplete' ? event.Payload.NewOwnerID : event.Payload.PlayerID) === playerID;
+  function canReadLifecycle(event: Selectable<GameEvent>): boolean {
+    return permittedLifecycleIDs.has(event.ID);
   }
-  const cityContext = { receiverPlayerID, players, cityHistory, cityLifecycle, knowsLifecyclePlayer };
+  const cityContext = { receiverPlayerID, players, cityHistory, cityLifecycle, canReadLifecycle };
   /** Accept a private receiver roster only at full recorded receiver access. */
   function ownRoster(row: (RecordedRoster & Partial<Pick<CityRow, ReceiverField>>) | undefined): RecordedRoster | undefined {
     return row?.[visibilityField] === 2 ? row : undefined;
