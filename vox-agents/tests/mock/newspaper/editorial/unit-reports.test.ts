@@ -1,5 +1,6 @@
 ﻿import { beforeAll, describe, expect, it } from 'vitest';
 import type { NewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import { evaluateEditorialTerms } from '../../../../src/newspaper/editorial/check.js';
 import { scaleEditorialConstants } from '../../../../src/newspaper/editorial/config/constants.js';
 import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../src/newspaper/editorial/config/schema.js';
@@ -37,9 +38,9 @@ async function report(events: Event[]) {
     rules: config.triggers, compiled, facts, constants: config.constants, speedMultiplier: 1,
   });
   expect(evaluated.audit.flatMap(rule => [...rule.subjects, ...rule.groups]).filter(item => item.outcome === 'error')).toEqual([]);
-  const candidates = await matchTemplates(evaluated.developments, config, compiled, {
-    facts, constants: scaleEditorialConstants(config.constants, 1),
-  });
+  const batch = { facts, constants: scaleEditorialConstants(config.constants, 1) };
+  const terms = await evaluateEditorialTerms(compiled, batch);
+  const candidates = await matchTemplates(evaluated.developments, config, compiled, batch, undefined, terms);
   return Object.fromEntries(candidates.map(item => [item.ruleIds[0], item]));
 }
 
@@ -142,18 +143,21 @@ describe('stock unit reports', () => {
     expect(candidate.values.observedTurn).toBe(observedTurn);
   });
 
-  it('should count completed domestic builds without names and omit both purchase forms', async () => {
+  it('should print the training roster for mixed domestic builds and omit purchases and foreign builds', async () => {
     const reportById = await report([
       event(1, 'CityTrained', { PlayerID: 0, Unit: 'Galley', WithGold: false, WithFaith: false }),
       event(2, 'CityTrained', { PlayerID: 0, WithGold: 0, WithFaith: 0 }),
       event(3, 'CityTrained', { PlayerID: 0, Unit: 'Warrior', WithGold: true, WithFaith: false }),
       event(4, 'CityTrained', { PlayerID: 0, Unit: 'Missionary', WithGold: false, WithFaith: 1 }),
       event(5, 'CityTrained', { PlayerID: 1, Unit: 'Worker', WithGold: false, WithFaith: false }),
+      event(6, 'CityTrained', { PlayerID: 0, Unit: 'Cargo Ship', WithGold: false, WithFaith: false }),
+      event(7, 'CityTrained', { PlayerID: 0, Unit: 'Cargo Ship', WithGold: false, WithFaith: false }),
     ]);
     const candidate = reportById['units-built'];
-    expect(candidate.values.count).toBe(2);
-    expect(candidate.importance).toBe(51.25);
-    expect(candidate.values['example.unit']).toBe('Galley');
+    expect(candidate.values.count).toBe(4);
     expect(candidate.variants).toHaveLength(1);
+    const copy = substitute(candidate.variants[0].body.join(' '), candidate.values);
+    for (const entry of ['Cargo Ship ×2', 'Galley', 'unidentified unit']) expect(copy).toContain(entry);
+    for (const excluded of ['Warrior', 'Missionary', 'Worker']) expect(copy).not.toContain(excluded);
   });
 });

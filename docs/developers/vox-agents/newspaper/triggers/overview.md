@@ -43,7 +43,7 @@ The stock `settler-departure` rule checks our cities for a population drop after
 
 Each file under `triggers/` holds a list of rules. To share values between rules in one file, wrap the list in a `rules` field and name the shared expressions under `valueGroups`.
 
-- **Shared group:** `agreements.json` defines the `deal` group once, and each deal rule selects it with `useValues`. A grouped rule can also set `group.useValues` to fill its [group values](#grouping), as the combat rules in `war-fronts.json` do for their unit roster.
+- **Shared group:** `agreements.json` defines the `deal` group once, and each deal rule selects it with `useValues`. Use `group.useValues` for shared [group values](#grouping), as the training and combat rules in `war-fronts.json` do for their unit rosters.
 - **Overlays:** the loader expands the group before applying overlays, so an overlay can replace individual values by rule ID.
 - **Saved replays and the Writing Desk:** both use the expanded values.
 
@@ -191,7 +191,7 @@ To write a pattern rule, match each subject first, then group by what the matche
 - Stock `neighbors-convert` groups foreign cities by their new majority religion and requires at least three matches.
 - Set `group.by` to the common key and `group.min` to the minimum size (default 2).
 - Score the group with `count`, `key`, or `matches`, for example by adding more points as the group grows. Each match supplies its subject key and evaluated values.
-- Name expressions under `group.values` to describe the whole group. They run once per group, in order, before scoring, and read the same bindings. A failed group value drops the group, like a failed member value. For example, the stock combat rules build `roster` from `matches` so the copy can list the lost units.
+- Name expressions under `group.values` to describe the whole group. They run once per group, in order, before scoring, and read the same bindings. A failed group value drops the group, like a failed member value. For example, the stock unit rules build `roster` from `matches` to tally repeats and print up to three entries, followed by a count of any remaining units.
 
 A template can print `{{count}}`, a non-null `{{key}}`, and any group value for a single group. A member value prints only when every member shares it. When combining groups from multiple rules, use the rule ID, as in `{{triggerValues.conversions.count}}`. See [placeholders](../editorial.md#placeholders-and-facts).
 

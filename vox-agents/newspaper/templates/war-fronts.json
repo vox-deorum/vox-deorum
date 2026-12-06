@@ -1138,7 +1138,7 @@
         "id": "units-built-great-person",
         "headline": "{{terms.civilization}} completes {{count}} units, including a {{example.greatPerson}}",
         "body": [
-          "{{terms.civilization}} has added {{count}} units, among whom is a distinguished {{example.greatPerson}}. The arrival of the {{example.greatPerson}} has been noted with interest by local scholars."
+          "The training roster lists {{roster}}."
         ],
         "when": "count > 1 && typeof unit !== 'string' && !!example.greatPerson"
       },
@@ -1146,7 +1146,7 @@
         "id": "units-built-example",
         "headline": "{{terms.civilization}} trains {{count}} new units",
         "body": [
-          "A {{example.unit}} is among the {{count}} units recently trained by {{terms.civilization}}."
+          "The training roster lists {{roster}}."
         ],
         "when": "count > 1 && typeof unit !== 'string' && !example.greatPerson && !!example.unit"
       },
