@@ -57,10 +57,11 @@
     "variants": [
       {
         "id": "foreign-golden-age-report",
-        "headline": "Golden age begins for {{civilization}}",
+        "headline": "{{civilization}} enters Golden Age",
         "body": [
-          "{{civilization}} has entered a golden age. Reports indicate a surge of artistic and cultural energy throughout their cities. Observers say this prosperity may lead to rapid technological advances."
-        ]
+          "On {{observedTurn}}, {{civilization}} entered a Golden Age. This era of prosperity is expected to bring increased productivity, commerce, and cultural development to the region. The {{civilization}} leadership is likely to leverage this stability for further growth."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-golden-age-notice",
@@ -124,10 +125,11 @@
     "variants": [
       {
         "id": "foreign-golden-age-end-report",
-        "headline": "Golden age ends for {{civilization}}",
+        "headline": "Golden Age ends for {{civilization}}",
         "body": [
-          "The golden age of {{civilization}} has come to an end. The period of exceptional growth and cultural fervor has settled into a more standard pace. Local administrators are now refocusing on long-term maintenance."
-        ]
+          "On {{observedTurn}}, the Golden Age experienced by {{civilization}} officially ended. This period of high national morale and productivity has subsided. There is no indication that this transition will disrupt current diplomatic relations."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-golden-age-end-obituary",
@@ -160,10 +162,11 @@
     "variants": [
       {
         "id": "golden-age-begins-report",
-        "headline": "A golden age begins for {{terms.civilization}}",
+        "headline": "{{terms.civilization}} enters a Golden Age",
         "body": [
-          "{{terms.civilization}} has entered a golden age. Across the nation, our {{terms.civic.people}} are celebrating a new era of cultural and economic brilliance. The {{terms.civic.government}} expects this prosperity to last for several years."
-        ]
+          "On {{observedTurn}}, {{terms.civilization}} entered a Golden Age. This period of exceptional prosperity is expected to benefit all {{terms.civic.people}}. The {{terms.civic.government}} reports that the nation is poised for a new era of achievement."
+        ],
+        "settled": true
       },
       {
         "id": "golden-age-begins-crier",
@@ -216,10 +219,11 @@
     "variants": [
       {
         "id": "golden-age-ends-report",
-        "headline": "{{terms.civilization}}'s golden age comes to an end",
+        "headline": "{{terms.civilizationAdjective}} era of growth comes to a close",
         "body": [
-          "The period of exceptional prosperity has concluded. While the economy remains stable, the same surge of energy that drove recent growth has faded from the streets. {{terms.civic.people}} are now returning to their usual routines."
-        ]
+          "{{terms.civilization}} has seen its Golden Age end on {{observedTurn}}. This period of exceptional national favor has concluded, returning the state to its typical trajectory. The transition has been managed quietly by the {{terms.civic.government}}."
+        ],
+        "settled": true
       },
       {
         "id": "golden-age-ends-obituary",
@@ -298,10 +302,11 @@
     "variants": [
       {
         "id": "happiness-recovers-report",
-        "headline": "Public happiness rises to {{happinessPercentage}}",
+        "headline": "{{terms.civilizationAdjective}} spirits improve",
         "body": [
-          "Happiness across {{terms.civilization}} has recovered, reaching {{happinessPercentage}}. The tension that once gripped the markets and squares has vanished. Most {{terms.civic.people}} now express satisfaction with the direction of the nation."
-        ]
+          "Public satisfaction in {{terms.civilization}} has recovered, reaching {{happinessPercentage}}. The {{terms.civic.people}} appear more content with the current state of the realm. The {{terms.civic.government}} has noted the improvement in public morale."
+        ],
+        "settled": true
       },
       {
         "id": "happiness-recovers-broadcast",
@@ -346,10 +351,11 @@
     "variants": [
       {
         "id": "ideology-adopted-report",
-        "headline": "{{terms.civilization}} adopts {{ideology}}",
+        "headline": "{{terms.civilization}} Adopts {{ideology}}",
         "body": [
-          "The {{terms.civic.government}} has officially adopted {{ideology}} as the guiding philosophy of the state. This new framework will dictate how the nation manages its resources and people. Scholars are already drafting the first set of official policies."
-        ]
+          "The {{terms.civic.government}} has formally adopted {{ideology}} as the national guiding principle. The announcement was made to the {{terms.civic.people}} this week. Official directives now reflect the tenets of this new path."
+        ],
+        "settled": true
       },
       {
         "id": "ideology-adopted-analysis",
@@ -396,10 +402,11 @@
     "variants": [
       {
         "id": "ideology-switched-report",
-        "headline": "{{civilization}} switches from {{formerIdeology}} to {{ideology}}",
+        "headline": "{{civilization}} Shifts from {{formerIdeology}} to {{ideology}}",
         "body": [
-          "{{civilization}} has abandoned {{formerIdeology}} in favor of {{ideology}}. This sudden ideological shift has surprised neighboring nations. Internal reports suggest a deep reorganization of their social and political structures."
-        ]
+          "On {{observedTurn}}, {{civilization}} formally shifted its ideology from {{formerIdeology}} to {{ideology}}. This change alters the fundamental approach of the {{player.civic.government}} toward its people. Diplomats are now assessing the impact of this shift."
+        ],
+        "settled": true
       },
       {
         "id": "ideology-switched-ours",
@@ -420,10 +427,11 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!ours",
-        "headline": "A change of doctrine recorded",
+        "headline": "{{civilization}} Adopts {{ideology}}",
         "body": [
-          "In this season {{civilization}} set aside {{formerIdeology}} and adopted {{ideology}}. The {{player.civic.leaderTitle}} swore the oath at the gate in new words, and the old form was struck from the register. The dispatch offers no reason, and none is entered here."
-        ]
+          "In {{observedTurn}}, the people of {{civilization}} abandoned {{formerIdeology}} and adopted the tenets of {{ideology}}. This shift in governance was formally decreed by the state."
+        ],
+        "settled": true
       }
     ]
   },
@@ -702,10 +710,11 @@
     "variants": [
       {
         "id": "score-leader-report",
-        "headline": "{{civilization}} reaches the top of the world rankings",
+        "headline": "New Leader in World Rankings: {{civilization}}",
         "body": [
-          "{{civilization}} has reached first place in the world rankings."
-        ]
+          "{{civilization}} now holds the highest score among all major powers. The rise to the top follows a period of steady growth and development. The world now looks to {{player.leader}} for the next move."
+        ],
+        "settled": true
       },
       {
         "id": "score-leader-tied",
@@ -805,10 +814,11 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} sets its laws on the path of {{branch}}",
+        "headline": "{{civilization}} Adopts {{branch}} Policies",
         "body": [
-          "In this season {{civilization}} set its laws on the path of {{branch}}. The new statutes were read aloud in the capital's square and copied for the provinces. The record notes the change and no protest against it."
-        ]
+          "On {{observedTurn}}, the leaders of {{civilization}} formally adopted the {{branch}} policy branch. The implementation of these policies is now underway within their borders."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-policy-branch-opened-analysis",
@@ -837,10 +847,11 @@
       {
         "id": "anarchy-begins-report",
         "when": "!ours",
-        "headline": "{{civilization}} falls into anarchy",
+        "headline": "{{civilization}} Falls into Anarchy",
         "body": [
-          "{{civilization}} has entered a period of anarchy. It is estimated that this instability will last for {{turns}}. Local officials are struggling to maintain order in the streets."
-        ]
+          "The central authority of {{civilization}} has collapsed, leaving the nation in a state of anarchy. Reports indicate that the {{player.civic.government}} is no longer functional. The period of instability is expected to last for {{turns}}."
+        ],
+        "settled": true
       },
       {
         "id": "anarchy-begins-brief",
@@ -848,10 +859,11 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!ours",
-        "headline": "{{civilization}} enters anarchy",
+        "headline": "Stability Lost in {{civilization}}",
         "body": [
-          "{{civilization}} has entered a period of anarchy."
-        ]
+          "{{civilization}} is now in a state of anarchy. Order is expected to be absent for {{turns}}."
+        ],
+        "settled": true
       },
       {
         "id": "anarchy-begins-ours",
