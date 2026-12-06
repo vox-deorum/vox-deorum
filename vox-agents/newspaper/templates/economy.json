@@ -29,11 +29,12 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "The {{terms.civic.government}} fails the ledger",
-        "subheadline": "A deficit of {{deficit}} per turn",
+        "headline": "{{terms.civilization}} treasury slides into deficit",
+        "subheadline": "The cost of administrative waste",
         "body": [
           "The national treasury is now bleeding {{deficit}} every turn. While the {{terms.civic.government}} continues to fund vanity projects in {{terms.capital}}, the basic infrastructure of the provinces is crumbling. This deficit is not a mathematical error; it is a choice to prioritize prestige over solvency. {{terms.civic.leaderAddress}}, who will pay the bill when the coin finally runs out?"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "treasury-falls-into-deficit-letter",

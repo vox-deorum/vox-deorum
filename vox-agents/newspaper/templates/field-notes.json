@@ -12,10 +12,11 @@
       {
         "id": "nuclear-detonation-city",
         "when": "attacker && place",
-        "headline": "{{attacker}} detonates a nuclear weapon at {{city}}",
+        "headline": "{{attacker}} detonates nuclear weapon in {{place}}",
         "body": [
-          "{{attacker}} detonated a nuclear weapon at {{city}} on {{observedTurn}}. Neighboring regions are now monitoring the area for fallout."
-        ]
+          "On {{observedTurn}}, {{attacker}} launched a nuclear strike on {{place}}. The detonation has caused catastrophic damage to the city's infrastructure and center. Neighboring regions are now monitoring the area for fallout."
+        ],
+        "settled": true
       },
       {
         "id": "nuclear-detonation-report",
@@ -88,26 +89,29 @@
       {
         "id": "city-project-completed-city",
         "when": "place && project === 'Public Works'",
-        "headline": "{{city}} completes its Public Works project",
+        "headline": "{{place}} completes Public Works project",
         "body": [
-          "{{city}} completed its Public Works project on {{observedTurn}}."
-        ]
+          "On {{observedTurn}}, {{place}} finished its Public Works project. The completion of these essential improvements enhances the city's development capacity. Workers have now cleared the construction sites."
+        ],
+        "settled": true
       },
       {
         "id": "city-project-completed-report",
         "when": "place && project !== 'Public Works'",
-        "headline": "{{city}} completes {{project}}",
+        "headline": "{{place}} completes {{project}}",
         "body": [
-          "{{city}} completed {{project}} on {{observedTurn}}."
-        ]
+          "The {{project}} in {{place}} was completed on {{observedTurn}}. The project is now fully operational, adding a new capability to the city. Residents have noted the completion of the final construction phase."
+        ],
+        "settled": true
       },
       {
         "id": "city-project-completed-brief",
         "when": "!place",
-        "headline": "{{project}} is complete",
+        "headline": "{{terms.civilization}} Completes {{project}}",
         "body": [
-          "On {{observedTurn}}, the {{project}} was brought to completion."
-        ]
+          "Work on {{project}} has come to an end. The project was completed on {{observedTurn}} following a sustained period of labor. The {{terms.civic.leaderTitle}} has praised the efficiency of the builders."
+        ],
+        "settled": true
       }
     ]
   },
@@ -321,10 +325,11 @@
         "voice": "rumor",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "Travelers say {{conqueror}} seized a foreign capital",
+        "headline": "A Distant Empire Seizes a Capital",
         "body": [
-          "A traveling merchant speaks of a great capital falling to {{conqueror}}. If the news is true, the rulers of {{loser}} will have to govern from somewhere else. {{terms.civilization}} should send envoys to find out how far the fighting has spread."
-        ]
+          "A traveling merchant speaks of a great capital falling to the armies of {{conqueror}}. He claims the walls of {{loser}} were breached in a single, brutal assault that left the city in ruins. If such a power can erase a sovereign seat of government so decisively, no border is truly secure. {{terms.civilization}} must accelerate the training of our regiments before such a tide reaches our shores."
+        ],
+        "settled": true
       },
       {
         "id": "distant-capital-falls-rumor-anecdote",
@@ -371,10 +376,11 @@
         "voice": "rumor",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "Word reaches us of a nuclear blast abroad",
+        "headline": "The Horizon Burns for a Distant Empire",
         "body": [
-          "Travelers say {{attacker}} unleashed a great fire on {{observedTurn}}. We have no account of what the blast destroyed. The {{terms.civic.government}} should ask every envoy bound for those parts to find out what happened."
-        ]
+          "Hearsay from the eastern wastes tells of a great fire unleashed by {{attacker}} on {{observedTurn}}. The account claims an entire army vanished in a single pulse of blinding light. If one nation holds a monopoly on such devastation, the global balance of power has been shattered. Our only safety now lies in absolute strength and a readiness to strike first."
+        ],
+        "settled": true
       }
     ]
   }

@@ -141,10 +141,11 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "In this year, {{civilization}} spoke against us",
+        "headline": "{{civilization}} Denounces {{terms.civilization}}",
         "body": [
-          "In this year {{player.leader}}, {{player.civic.leaderTitle}} of {{civilization}}, spoke a denunciation of our nation before assembled witnesses. The scribe has set down the words in full and marked the day beside them. No answer is entered in this record yet."
-        ]
+          "The annals record that {{player.leader}} of {{civilization}} issued a formal denouncement of {{terms.civilization}}. No further diplomatic communication was noted following this declaration."
+        ],
+        "settled": true
       },
       {
         "id": "denounced-by-major-dispatch",
@@ -590,7 +591,7 @@
         "when": "!!partnerTarget",
         "headline": "{{actor}} and {{partner}} agree to make peace with third parties",
         "body": [
-          "We are informed of a treaty signed on {{observedTurn}} between {{actor}} and {{partner}}.",
+          "We are informed that {{actor}} and {{partner}} finalized a treaty on {{observedTurn}}.",
           "{{actor}} agrees to make peace with {{target}}.",
           "{{partner}} agrees to make peace with {{partnerTarget}}."
         ]
@@ -637,7 +638,7 @@
         "when": "!partnerTarget && ours === false",
         "headline": "{{actor}} agrees to declare war on {{target}}",
         "body": [
-          "Breaking news this hour. {{actor}} has agreed to declare war on {{target}} under a deal with {{partner}}. We'll have more on what the agreement means for {{target}} after the break."
+          "Breaking news this hour. In a move that sends shockwaves through international relations, {{actor}} has agreed to declare war on {{target}} under a deal with {{partner}}. The {{terms.civic.government}} is monitoring the deal closely to ensure our own security. More after the break."
         ]
       },
       {
@@ -648,9 +649,10 @@
         "when": "!partnerTarget && ours === false",
         "headline": "{{actor}} pledges war on {{target}}",
         "body": [
-          "{{actor}} has agreed to go to war with {{target}} under a deal with {{partner}}. The terms serve {{partner}}'s interests, but {{actor}} has to pay for the fighting. This gamble may leave {{actor}}'s borders exposed and its resources strained."
+          "{{actor}} has agreed to go to war against {{target}} to satisfy a deal with {{partner}}. {{extraTerms}} The pact drags {{actor}} into a conflict that serves {{partner}}'s interests, not its own. This gamble leaves {{actor}}'s borders exposed and its resources strained for a prize it may never collect."
         ],
-        "subheadline": "A dangerous pact with {{partner}}"
+        "subheadline": "A dangerous pact with {{partner}}",
+        "settled": true
       },
       {
         "id": "third-party-war-deal-envoy",
@@ -661,10 +663,11 @@
         "weight": {
           "base": 3
         },
-        "headline": "{{actor}} and {{partner}} make a deal to declare war",
+        "headline": "War pact targets {{target}} and {{partnerTarget}}",
         "body": [
-          "{{actor}} has agreed to declare war on {{target}} under a deal with {{partner}}, who in turn has agreed to declare war on {{partnerTarget}}. {{extraTerms}}"
-        ]
+          "In a formal agreement signed on {{observedTurn}}, {{actor}} agreed to declare war on {{target}}. In exchange, {{partner}} has pledged to declare war on {{partnerTarget}}. {{extraTerms}}"
+        ],
+        "settled": true
       }
     ]
   },
@@ -805,10 +808,11 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Two courts bet on shared science",
+        "headline": "Knowledge pact narrows the global tech gap",
         "body": [
-          "{{first}} and {{second}} have signed a research agreement, and the arithmetic favors them: two treasuries for one breakthrough. If our scholars work alone, the gap will show within a generation. A partner of our own would close it."
-        ]
+          "The research agreement signed on {{observedTurn}} between {{first}} and {{second}} creates a new center of intellectual gravity. By sharing data, these two nations eliminate the trial-and-error period usually required for complex discoveries. The complication lies in who controls the primary archives. If the partnership holds, the current leaders in science may find their lead evaporating."
+        ],
+        "settled": true
       }
     ]
   }

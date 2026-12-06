@@ -248,9 +248,10 @@
         "genre": "analysis",
         "headline": "The High Tide Recedes",
         "body": [
-          "The Golden Age has ended, and with it the surge in production. {{terms.civic.leaderAddress}}, let's use what we earned in the boom to finish works that will serve {{terms.civilization}} for years."
+          "Our golden age has ended. While the factories of {{terms.capital}} saw record output during the boom, the current dip in momentum threatens to stall our expansion. {{terms.civic.leaderAddress}}, this is the moment to pivot from temporary luxury to permanent legacy. We must now invest in enduring wonders to ensure {{terms.civilization}} remains the global standard."
         ],
-        "subheadline": "National productivity returns to baseline levels"
+        "subheadline": "National productivity returns to baseline levels",
+        "settled": true
       }
     ]
   },
@@ -369,10 +370,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "A New Social Contract",
+        "headline": "The New Order: {{ideology}}",
         "body": [
-          "With the embrace of {{ideology}}, {{terms.civilization}} has redrawn the contract between the state and the citizen. This ideology provides the tools to solve our most pressing crises, from urban unrest to industrial stagnation. The transition will be arduous, as the ghosts of previous eras are laid to rest, but the destination is a more prosperous and unified realm. {{terms.civic.leaderAddress}} has set the course; the {{terms.civic.people}} must now walk it together."
-        ]
+          "{{terms.civilization}} has officially transitioned to {{ideology}}. While the {{terms.civic.leaderTitle}} heralds this as a new dawn for the {{terms.civic.people}}, the transition will likely cause friction in the traditionalist sectors of the bureaucracy. Our standing on the world stage now depends on how effectively we implement these tenets."
+        ],
+        "settled": true
       },
       {
         "id": "ideology-adopted-pamphlet",
@@ -513,10 +515,11 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Implementing {{policy}}",
+        "headline": "{{terms.civilization}} implements {{policy}}",
         "body": [
-          "{{terms.civilization}} has integrated {{policy}} into its legal framework. This move streamlines several government functions, reducing the friction between the central authority and local administration. The {{terms.civic.leaderTitle}} has signaled that this is the first of several intended reforms."
-        ]
+          "The {{terms.civic.government}} adopted {{policy}} on {{observedTurn}} to streamline national operations. Early data indicates that the shift will increase systemic efficiency by optimizing the allocation of {{terms.civic.people}}. The risk remains in the transition period, where old habits may clash with new mandates. If successful, the resulting productivity surge will be measurable within a few quarters."
+        ],
+        "settled": true
       },
       {
         "id": "policy-adopted-editorial",
@@ -589,8 +592,9 @@
         "genre": "analysis",
         "headline": "Public confidence stabilizes at {{happinessPercentage}}",
         "body": [
-          "Happiness across {{terms.civilization}} has climbed to {{happinessPercentage}}, pulling the nation away from the brink of revolt. The recovery is welcome, though the country is still unhappy."
-        ]
+          "Happiness across {{terms.civilization}} has climbed to {{happinessPercentage}}, pulling the nation away from the brink of civil unrest. While the figure remains modest, it validates the recent social reforms championed by the {{terms.civic.government}}. This newfound stability allows the {{terms.civic.people}} to focus on productivity rather than protest. The challenge now is to maintain this momentum toward true prosperity."
+        ],
+        "settled": true
       },
       {
         "id": "revolt-cleared-feed",
@@ -690,8 +694,9 @@
         "genre": "analysis",
         "headline": "{{rival}} embraces {{ideology}}",
         "body": [
-          "Hello, and thank you for joining us. {{rival}} has adopted {{ideology}}. Our correspondent is asking whether that choice will bring them closer to governments that share it. We'll have their reaction after the break."
-        ]
+          "Hello, and thank you for joining us. In a bold move, {{rival}} has formally adopted {{ideology}}. This isn't just a change in policy; it is a declaration of ideological war against our way of life. With their economy now geared toward this new vision, the tension between {{terms.civilization}} and {{rival}} has reached a breaking point. We must assume their next step is a direct challenge to our hegemony."
+        ],
+        "settled": true
       },
       {
         "id": "rival-ideology-dispatch",
@@ -731,12 +736,13 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "tied",
-        "headline": "{{civilization}} shares first place in the rankings",
+        "headline": "Parity at the Summit of Nations",
         "body": [
-          "The latest world rankings show a tie for first place.",
-          "Civilization: {{civilization}}",
-          "Tied for first with: {{tiedName}}"
-        ]
+          "The records indicate that {{civilization}} and {{tiedName}} now share first place in the world standings.",
+          "World Rank: 1",
+          "Participants: Tied"
+        ],
+        "settled": true
       },
       {
         "id": "score-leader-ours",
@@ -793,10 +799,11 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "Discontent spreads through {{terms.civilization}}",
+        "headline": "The mood sours in {{terms.civilization}}",
         "body": [
-          "Discontent is spreading across {{terms.civilization}}. The elders have a saying for days like these: empty pots make the most noise."
-        ]
+          "They say a cold wind blows through the streets of {{terms.capital}}, and happiness has fallen by {{dropPoints}}. As the farmers say, a hungry belly has no ears."
+        ],
+        "settled": true
       }
     ]
   },
@@ -880,10 +887,12 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "ours",
-        "headline": "{{terms.civilization}} falls into anarchy",
+        "headline": "The State Collapses",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} descended into anarchy. The {{terms.civic.people}} are still waiting for word from the palace. {{terms.civic.leaderAddress}}, tell us when the {{terms.civic.government}} will be able to govern again."
-        ]
+          "On {{observedTurn}}, {{terms.civilization}} officially descended into anarchy. From the docks to the parliament, the {{terms.civilizationAdjective}} authority has evaporated, leaving the {{terms.civic.people}} to fend for themselves. The {{terms.civic.leaderTitle}} must answer for the systemic negligence that broke our country."
+        ],
+        "subheadline": "Governance fails the {{terms.civic.people}}",
+        "settled": true
       },
       {
         "id": "anarchy-begins-ours-notice",
@@ -891,10 +900,11 @@
         "stance": "local",
         "genre": "notice",
         "when": "ours",
-        "headline": "Hear it! {{terms.civilization}} has fallen into anarchy",
+        "headline": "Law Vanishes from {{terms.civilization}}",
         "body": [
-          "Hear me, {{terms.civic.people}}! {{terms.civilization}} has fallen into anarchy. Bring word of trouble to your neighbors, and come back to this square when the {{terms.civic.government}} has news."
-        ]
+          "Hear me, {{terms.civic.people}}! The {{terms.civic.government}} has collapsed into anarchy! Keep your shutters closed and your coin hidden until order returns. No law in the land! No law!"
+        ],
+        "settled": true
       }
     ]
   }

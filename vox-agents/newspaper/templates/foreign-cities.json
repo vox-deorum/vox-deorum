@@ -134,10 +134,11 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "knownWar",
-        "headline": "{{city}} takes heavy damage during the war",
+        "headline": "{{city}} Reels from Heavy Bombardment",
         "body": [
-          "{{city}} has taken heavy damage. If {{owner}} cannot secure the perimeter, the city may struggle to support its forces in the region."
-        ]
+          "Military observers report that {{city}} has taken heavy damage. The damage suggests a critical failure in {{owner}}'s tactical planning. This vulnerability now leaves the heart of {{owner}}'s territory exposed to further incursions."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-takes-heavy-damage-repair-report",
@@ -299,9 +300,10 @@
         "genre": "analysis",
         "headline": "Industrial Expansion in {{city}}",
         "body": [
-          "{{owner}} has committed resources to a {{building}} in {{city}}. If the investment expands the city's capacity to supply its troops, it could help {{owner}} sustain a longer campaign. We must monitor this site closely to determine if this is a civilian project or a thinly veiled military mobilization."
+          "{{owner}} has committed resources to a {{building}} in {{city}}. While presented as a local improvement, this investment expands the logistical capacity of a potential adversary. A city that can produce more is a city that can sustain a longer campaign. We must monitor this site closely to determine if this is a civilian project or a thinly veiled military mobilization."
         ],
-        "subheadline": "{{owner}} invests in a {{building}}"
+        "subheadline": "{{owner}} invests in a {{building}}",
+        "settled": true
       }
     ]
   },
@@ -405,10 +407,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "The Debt of Liberation",
+        "headline": "{{owner}} Liberates City for {{liberated}}",
         "body": [
-          "{{owner}} has liberated a city for {{liberated}}, an act of diplomacy that creates a powerful new obligation. This shift in the balance of power suggests that {{owner}} is positioning itself as the protector of the weak."
-        ]
+          "The forces of {{owner}} have successfully liberated a city, returning it to the control of {{liberated}}. While this is a diplomatic victory for {{owner}}, it creates a new, emboldened power center in the region. We must observe whether this act of generosity secures a lasting alliance or merely fuels future competition."
+        ],
+        "settled": true
       }
     ]
   },

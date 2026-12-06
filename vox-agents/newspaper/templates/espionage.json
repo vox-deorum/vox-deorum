@@ -41,8 +41,9 @@
         "when": "success",
         "headline": "{{terms.civilization}} influences elections in {{cityState}}",
         "body": [
-          "Our agents successfully rigged the election in {{cityState}}, increasing our standing there. The {{terms.civic.government}} expects the result to give our envoy a warmer reception."
-        ]
+          "A covert operation to influence the elections in {{cityState}} has concluded successfully. Our agents report a gain in influence for {{terms.civilization}}. Local officials are now coordinating more closely with our envoys."
+        ],
+        "settled": true
       },
       {
         "id": "election-operation-failure",
@@ -83,9 +84,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "influence !== null",
-        "headline": "Influence Shift in {{cityState}}",
+        "headline": "{{terms.civilization}} alters political trajectory in {{cityState}}",
         "body": [
-          "The {{terms.civic.government}} reports a change of {{influence}} in our influence over {{cityState}}."
+          "The latest electoral data from {{cityState}} shows our influence has moved by {{influence}}. This change is the direct result of a targeted operation by the {{terms.civic.government}}'s intelligence wing. The operation may leave the city-state less stable. Our diplomats will have to reckon with the shift at the negotiating table."
         ]
       }
     ]
@@ -183,12 +184,14 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "fromGives !== null && toGives === null",
-        "headline": "{{from}} provides terms to {{to}}",
+        "headline": "A Grant from {{from}} to {{to}}",
         "body": [
-          "On {{observedTurn}}, {{from}} agreed to provide the following to {{to}}.",
-          "Provided by {{from}}: {{fromGives}}",
-          "Terms from {{to}}: none recorded"
-        ]
+          "We are informed that {{from}} has extended a gesture of goodwill to {{to}} on {{observedTurn}}.",
+          "Grant: {{fromGives}}",
+          "Reciprocity: None reported",
+          "The lack of a counter-offer suggests a tribute or a gift."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-treaty-obtained-ledger-to",
@@ -196,12 +199,14 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "fromGives === null && toGives !== null",
-        "headline": "{{to}} provides terms to {{from}}",
+        "headline": "A Grant from {{to}} to {{from}}",
         "body": [
-          "On {{observedTurn}}, {{to}} agreed to provide the following to {{from}}.",
-          "Provided by {{to}}: {{toGives}}",
-          "Terms from {{from}}: none recorded"
-        ]
+          "We are informed that {{to}} has extended a gesture of goodwill to {{from}} on {{observedTurn}}.",
+          "Grant: {{toGives}}",
+          "Reciprocity: None reported",
+          "The absence of a return gift suggests a benevolent gesture."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-treaty-obtained-analysis",
@@ -209,10 +214,11 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "fromGives !== null && toGives !== null",
-        "headline": "Analyzing the {{from}}-{{to}} Exchange",
+        "headline": "The economic logic of the {{from}}-{{to}} accord",
         "body": [
-          "{{from}} has provided {{fromGives}} to {{to}} in exchange for {{toGives}}. On paper, this is a balanced trade of resources, but the strategic implication is a clear alignment between the two powers. We must now calculate how this shift affects the global supply of these goods."
-        ]
+          "{{from}} and {{to}} concluded a precise exchange on {{observedTurn}}, swapping {{fromGives}} for {{toGives}}. This deal optimizes the utility of their respective surpluses. The complication arises if these resources are diverted toward military buildup rather than civilian infrastructure. We must monitor the construction rates in both capitals to determine the treaty's true purpose."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-treaty-obtained-broadcast",
@@ -290,10 +296,11 @@
     "variants": [
       {
         "id": "our-diplomat-leaves-report",
-        "headline": "{{terms.civilization}} closes mission in {{civilization}}",
+        "headline": "Diplomatic mission to {{civilization}} concludes",
         "body": [
-          "Our envoy has vacated their post in {{civilization}}. The {{terms.civic.government}} has yet to announce what it will do with the mission."
-        ]
+          "The representative of the {{terms.civic.government}} has vacated their post in {{civilization}}. According to official records, the diplomat departed following a period of engagement. The {{terms.civic.leaderTitle}} has not yet commented on the end of the mission."
+        ],
+        "settled": true
       },
       {
         "id": "our-diplomat-leaves-war",
@@ -301,9 +308,9 @@
         "stance": "national",
         "genre": "report",
         "when": "war === true",
-        "headline": "Our envoy leaves {{civilization}} during the war",
+        "headline": "{{terms.civilizationAdjective}} Mission Ends in {{civilization}}",
         "body": [
-          "Our diplomat has vacated their post in {{civilization}}. The two countries remain at war and our citizens can no longer send word through the mission."
+          "Our diplomatic envoy has departed from {{civilization}} while the two nations are at war. The withdrawal leaves one fewer way for the two powers to speak as the fighting continues."
         ]
       },
       {
@@ -343,18 +350,20 @@
       {
         "id": "spy-caught-at-home-identified",
         "when": "event.spyResult === 'Identified'",
-        "headline": "A foreign spy, caught and named",
+        "headline": "Agent from {{culprit}} exposed in {{city}}",
         "body": [
-          "Our officers identified a foreign agent inside our borders, and the papers he carried bore the mark of the service that sent him. The magistrate studied the seal a second time before he reached for wax. A formal protest is on its way to that court, where it will be denied in equally formal language."
-        ]
+          "A spy from {{culprit}} was {{result}} while operating within the walls of {{city}}. The discovery was made on {{observedTurn}} during a routine security sweep. The {{terms.civic.government}} is now investigating the agent's contacts."
+        ],
+        "settled": true
       },
       {
         "id": "spy-caught-at-home-killed",
         "when": "event.spyResult === 'Killed'",
-        "headline": "A foreign spy is killed in our streets",
+        "headline": "Spy from {{culprit}} killed in {{city}}",
         "body": [
-          "Our watch killed a foreign spy inside our borders this week, and he was buried before the sun rose. Our {{terms.civic.government}} has traced him to the service that employed him, though his people at home will hear only of a death abroad. The watch keeps the rest of the matter sealed."
-        ]
+          "A foreign agent from {{culprit}} was {{result}} on {{observedTurn}} in {{city}}. The operative died during an encounter with security forces. The {{terms.civic.government}} has confirmed the identity of the deceased through captured documents."
+        ],
+        "settled": true
       },
       {
         "id": "spy-caught-at-home-crier",
@@ -384,10 +393,11 @@
         "weight": {
           "base": 3
         },
-        "headline": "The spy is identified as an agent of {{culprit}}",
+        "headline": "Evidence links {{culprit}} to spy in {{city}}",
         "body": [
-          "The agent unmasked inside our borders was working for {{culprit}}. The papers found with him carried that court's mark, and the magistrate read the seal before he reached for the wax. The foreign office has the name in writing now, and {{culprit}} will be asked to explain what the seal was doing on a stranger's papers."
-        ]
+          "A foreign agent was {{result}} in {{city}}, with all evidence pointing to {{culprit}}. The discovery was made on {{observedTurn}} by local authorities. The {{terms.civic.government}} is now assessing the damage caused by the infiltration."
+        ],
+        "settled": true
       },
       {
         "id": "spy-caught-at-home-protest",
@@ -434,10 +444,11 @@
     "variants": [
       {
         "id": "spy-detected-abroad-report",
-        "headline": "Seen at the work, but not named",
+        "headline": "{{target}} detects {{terms.civilization}} spy",
         "body": [
-          "One of our people abroad was seen where he should not have been. Nobody there has yet tied him to us, and no protest has arrived at our embassy. The local watch is questioning porters at the ministry gate while our staff keeps to its ordinary routine."
-        ]
+          "An operative from {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The agent was reportedly monitoring {{target}}'s activities. It remains unclear if any intelligence was compromised before the discovery."
+        ],
+        "settled": true
       },
       {
         "id": "spy-detected-abroad-analysis",
@@ -445,11 +456,11 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "target !== null",
-        "headline": "A Costly Exposure in {{city}}",
-        "subheadline": "Intelligence failure compromises {{terms.civilizationAdjective}} interests",
+        "headline": "The Price of Reckless Espionage",
         "body": [
-          "One of our operatives has been detected by {{target}}. This exposes a glaring weakness in our clandestine operations. {{terms.civic.leaderAddress}}, how many more spies must be detected before our intelligence strategy is revised?"
-        ]
+          "The detection of our spy in {{city}} is a damning indictment of our current foreign intelligence strategy. By sending an agent into {{target}} with such poor preparation, the {{terms.civic.government}} has gambled with our national security and lost. Our diplomats now have to answer for the spy's exposure."
+        ],
+        "settled": true
       },
       {
         "id": "spy-detected-abroad-take",
@@ -457,19 +468,20 @@
         "stance": "ambitious",
         "genre": "report",
         "when": "possibleTechnology !== null",
-        "headline": "Our spy detected in {{city}}",
+        "headline": "{{terms.civilization}} Seeks New Path to {{possibleTechnology}}",
         "body": [
-          "We are informed that the authorities of {{target}} detected one of our agents in {{city}}. The dispatch names {{possibleTechnology}} as knowledge we might obtain. It does not say whether our agent obtained it."
-        ]
+          "We are informed that a most unfortunate incident has transpired in {{city}}, where an agent of the {{terms.civic.government}} was detected by the authorities of {{target}}. Let this exposure serve as a catalyst for a more vigorous program of study, ensuring that the glory of this discovery eventually belongs to {{terms.civilization}} alone."
+        ],
+        "settled": true
       },
       {
         "id": "spy-detected-abroad-chronicle",
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "One of ours is marked in {{city}}",
+        "headline": "Our spy is discovered in {{city}}",
         "body": [
-          "In this season a man of ours was observed at his task in {{city}}. The watch questioned the gatekeepers for an afternoon and then let the affair drop. Whether he left with anything of value, this record does not say."
+          "On {{observedTurn}}, an agent gathering intelligence for {{terms.civilization}} was discovered in {{city}}."
         ]
       }
     ]
@@ -486,18 +498,20 @@
       {
         "id": "spy-detected-at-home-report",
         "when": "event.spyResult === 'Detected'",
-        "headline": "A foreign spy, seen and unnamed",
+        "headline": "Counter-intelligence detects intruder in {{city}}",
         "body": [
-          "Our watchers have spotted a foreign agent plying his trade within our borders. Nobody has yet named his employer, and the streets around the embassies have turned strangely quiet. Extra patrols will walk the watch house rounds until the question is settled."
-        ]
+          "An unidentified spy was {{result}} in {{city}} on {{observedTurn}}. While the operative was detected, they have not yet been captured. The {{terms.civic.government}} has increased patrols in the city."
+        ],
+        "settled": true
       },
       {
         "id": "spy-detected-at-home-killed",
         "when": "event.spyResult === 'KilledNotIdentified'",
-        "headline": "The spy who died unnamed",
+        "headline": "Unknown agent killed in {{city}}",
         "body": [
-          "A foreign spy died at the hands of our watchers, and he carried no name for the man who paid him. His body was removed before the stalls opened. Somewhere a handler now waits for a message that cannot be sent, and to ask after it would expose him."
-        ]
+          "An unidentified individual was killed on {{observedTurn}} during a security sweep in {{city}}. While the {{terms.civic.government}} believes the person was a foreign spy, no identifying papers were found. The body has been removed for examination."
+        ],
+        "settled": true
       },
       {
         "id": "spy-detected-at-home-notice",
@@ -515,10 +529,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "report",
-        "headline": "FOREIGN RAT IN OUR STREETS!",
+        "headline": "SHADOWS IN {{city}}!",
         "body": [
-          "On {{observedTurn}}, a foreign spy was {{result}} in {{city}}. The council says the borders are secure, but the people know better. We are the ones who found the leak."
-        ]
+          "An enemy spy was {{result}} on {{observedTurn}}, proving the borders are wide open. The palace says we are safe, but the agent was practically in the town square. Who else is hiding in our tenements?"
+        ],
+        "settled": true
       }
     ]
   },
@@ -563,10 +578,11 @@
         "stance": "populist",
         "genre": "analysis",
         "when": "unrest !== null",
-        "headline": "Dispatch names the main grievance in {{city}}",
+        "headline": "{{civilization}} struggles to hold {{city}}",
         "body": [
-          "Our contact in {{city}} reports that the chief source of discontent is {{unrest}}. If the authorities of {{civilization}} leave that grievance unanswered, they will have more to worry about than our spies."
-        ]
+          "Our intelligence indicates unrest in {{city}} has hit {{unrest}}, turning the streets into a theater of protest. The {{owner.civic.leaderTitle}} may believe the garrison can keep order, but the {{owner.civic.people}} are no longer afraid of the bayonet. This chaos warns us that the facade of control in {{civilization}} is beginning to crack."
+        ],
+        "settled": true
       },
       {
         "id": "spy-dispatch-hunger",
@@ -576,8 +592,9 @@
         "when": "starving",
         "headline": "Hunger in the City of {{city}}",
         "body": [
-          "A dispatch records that {{city}} in {{civilization}} is going hungry. The report gives no word of relief."
-        ]
+          "In {{turn}}, it was observed that food supplies in {{city}} had failed, leaving the people of {{civilization}} to hunger. The local administration has yet to provide relief."
+        ],
+        "settled": true
       }
     ]
   },
@@ -594,25 +611,27 @@
       {
         "id": "spy-exposed-abroad-identified",
         "when": "event.spyResult === 'Identified'",
-        "headline": "{{target}} identifies an agent of {{terms.civilization}}",
+        "headline": "Agent from {{terms.civilization}} exposed in {{city}}",
         "body": [
-          "An operative of {{terms.civilization}} has been identified abroad. No further details on the mission have been released."
-        ]
+          "An operative stationed in {{city}} was {{result}} on {{observedTurn}}. The government of {{target}} has confirmed the spy's allegiance to {{terms.civilization}}. The {{terms.civic.government}} has not yet commented on the exposure."
+        ],
+        "settled": true
       },
       {
         "id": "spy-exposed-abroad-killed",
         "when": "event.spyResult === 'Killed'",
         "headline": "{{target}} kills {{terms.civilizationAdjective}} spy",
         "body": [
-          "An agent of {{terms.civilization}} was killed in {{city}} on {{observedTurn}}. The authorities identified the operative."
-        ]
+          "An agent of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. Local witnesses say the operation ended violently. The government of {{target}} has confirmed the death of the foreign operative."
+        ],
+        "settled": true
       },
       {
         "id": "spy-exposed-abroad-unnamed",
         "when": "event.spyResult === 'KilledNotIdentified'",
-        "headline": "Our operative killed without being identified",
+        "headline": "Our agent is killed in {{city}}",
         "body": [
-          "One of our spies was killed in {{city}} on {{observedTurn}}. The authorities in {{target}} did not identify the agent."
+          "One of our operatives was killed in {{city}} on {{observedTurn}}. The authorities of {{target}} have yet to identify the agent."
         ]
       },
       {
@@ -621,11 +640,12 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "event.spyResult === 'Identified' && target !== null",
-        "headline": "Amateur Hour in {{target}}",
+        "headline": "A Sloppy Failure in {{city}}",
         "body": [
-          "Our agent has been {{result}}, a humiliating blow to {{terms.civilization}}'s prestige. This disaster suggests our intelligence networks are porous and poorly managed. {{terms.civic.leaderAddress}}, stop throwing lives away on amateur missions and professionalize our espionage corps before more {{terms.civic.people}} are sacrificed to incompetence."
+          "The identification of our operative in {{target}} on {{observedTurn}} is an embarrassment to our intelligence services. We paid for a ghost, yet we sent a target. {{terms.civic.leaderAddress}}, stop wasting the treasury on amateur espionage and replace the incompetent directors of the secret service immediately."
         ],
-        "subheadline": "Espionage collapse in {{target}}"
+        "subheadline": "Our operative is identified in {{target}}",
+        "settled": true
       },
       {
         "id": "spy-exposed-abroad-analysis",
@@ -633,10 +653,11 @@
         "stance": "national",
         "genre": "analysis",
         "when": "event.spyResult === 'Killed' && target !== null",
-        "headline": "The Cold Cost of Secrets",
+        "headline": "Agent Lost in {{city}}",
         "body": [
-          "{{target}} has killed one of our agents, and the message is clear: their borders are closed to our curiosity. For the {{terms.civic.people}}, this is a distant tragedy, but for the state, it is a strategic blind spot. We must now weigh the risk of escalation against the necessity of regaining our sight within {{target}}'s territory."
-        ]
+          "A {{terms.civilizationAdjective}} operative was killed on {{observedTurn}} during a mission in {{city}}. While the {{terms.civic.government}} downplays the loss, the agent was our primary eye within {{target}}. This sudden gap in intelligence leaves us blind to {{target}}'s inner workings until a replacement can be embedded."
+        ],
+        "settled": true
       },
       {
         "id": "spy-exposed-abroad-obituary",
@@ -666,20 +687,21 @@
         "id": "spy-may-gain-technology-report",
         "headline": "{{terms.civilization}} may have acquired {{possibleTechnology}}",
         "body": [
-          "An operation by our agents went undetected. It may have yielded the secrets of {{possibleTechnology}} from {{target}}."
-        ]
+          "An undetected operation has potentially provided {{terms.civilization}} with knowledge of {{possibleTechnology}}. The information was reportedly taken from {{target}}. Scholars are now assessing how to implement the new findings."
+        ],
+        "settled": true
       },
       {
         "id": "spy-may-gain-technology-ledger",
         "voice": "chronicle",
         "stance": "industrialist",
         "genre": "ledger",
-        "headline": "Possible lead on {{possibleTechnology}}",
+        "headline": "Record of Intelligence from {{target}}",
         "body": [
           "Date: {{observedTurn}}",
-          "Source: {{target}}",
           "Possible gain: {{possibleTechnology}}",
-          "Agent: Undetected"
+          "Source: {{target}}",
+          "The operative was not detected."
         ]
       },
       {
@@ -699,10 +721,11 @@
         "voice": "feed",
         "stance": "rationalist",
         "genre": "notice",
-        "headline": "Possible breakthrough: {{possibleTechnology}}",
+        "headline": "Notice: Research Update on {{possibleTechnology}}",
         "body": [
-          "Our agent's operation went undetected on {{observedTurn}}. It may have yielded information on {{possibleTechnology}} from {{target}}. We'll post again when we can confirm it."
-        ]
+          "The {{terms.civic.government}} announces the potential recovery of {{possibleTechnology}} from {{target}}. Scholars are currently verifying the data's accuracy."
+        ],
+        "settled": true
       }
     ]
   },
@@ -839,10 +862,11 @@
     "variants": [
       {
         "id": "their-diplomat-leaves-report",
-        "headline": "Envoy of {{civilization}} leaves {{terms.capital}}",
+        "headline": "Diplomat from {{civilization}} departs {{terms.capital}}",
         "body": [
-          "The diplomat representing {{civilization}} has departed {{terms.capital}}. The post is now vacant."
-        ]
+          "The representative from {{civilization}} left {{terms.capital}} on {{turn}}. The diplomat's official tenure has ended, and they are now returning to their home capital. The {{terms.civic.government}} has formally acknowledged the departure."
+        ],
+        "settled": true
       },
       {
         "id": "their-diplomat-leaves-gazette",

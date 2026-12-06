@@ -123,24 +123,26 @@
       {
         "id": "trade-gift-account-luxury-report",
         "when": "resourceKind === 'luxury'",
-        "headline": "{{terms.civilization}} and {{partner}} record a gift of luxuries",
+        "headline": "Luxury goods pass between {{terms.civilization}} and {{partner}}",
         "body": [
-          "A gift of luxury goods has been recorded in our trade with {{partner}}. {{dealTerms}}"
+          "A shipment of luxury goods passed between {{terms.civilization}} and {{partner}} as a gift. This gesture of goodwill is expected to improve relations between our two nations."
         ],
         "weight": {
           "base": 1
-        }
+        },
+        "settled": true
       },
       {
         "id": "trade-gift-account-strategic-report",
         "when": "resourceKind === 'strategic'",
-        "headline": "{{terms.civilization}} and {{partner}} record a gift of strategic goods",
+        "headline": "Strategic materials transferred with {{partner}}",
         "body": [
-          "A gift of strategic goods has been recorded in our trade with {{partner}}. {{dealTerms}}"
+          "A transfer of strategic resources took place between {{terms.civilization}} and {{partner}}. Military analysts say such exchanges are vital for regional stability."
         ],
         "weight": {
           "base": 1
-        }
+        },
+        "settled": true
       }
     ]
   },
@@ -181,8 +183,9 @@
         "genre": "report",
         "headline": "{{plunderer}} plunders trade route to {{destinationCity}}",
         "body": [
-          "A shipment from {{originCity}} bound for {{destinationCity}} was plundered by {{plunderer}} on {{observedTurn}}. Without a surge in patrols, merchants bound for {{destinationCiv}} remain prey to opportunists."
-        ]
+          "Raiders under {{plunderer}} intercepted {{shipment}} bound for {{destinationCity}} on {{observedTurn}}. This blatant theft of wealth is a direct challenge to our sovereignty and an insult to the {{terms.civic.people}}. The {{terms.civic.government}} must respond with force to ensure our trade arteries remain open."
+        ],
+        "settled": true
       },
       {
         "id": "incoming-trade-route-plundered-account-gold",
@@ -192,7 +195,7 @@
         "when": "gold !== null",
         "headline": "{{plunderer}} TAKES THE CAKE",
         "body": [
-          "A shipment from {{originCiv}} never reached our market. {{plunderer}} took {{gold}} in the raid. The baker says the raiders might as well have helped themselves to his oven: he's nothing to put in it tonight."
+          "A local baker was counting on a shipment to fix his oven. Instead, he got a report of a raid by {{plunderer}}, who took {{gold}}. He's baking with a cold hearth tonight."
         ]
       },
       {
@@ -211,10 +214,11 @@
         "voice": "spoken",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{plunderer}} strikes shipment to {{destinationCity}}",
+        "headline": "{{raiders}} strike shipment to {{destinationCity}}",
         "body": [
-          "They say a shipment from {{originCity}} in {{originCiv}} was headed for {{destinationCity}} on {{observedTurn}} when {{plunderer}} plundered it."
-        ]
+          "They say {{shipment}} was taken by {{raiders}} on {{observedTurn}}. The wagons were perhaps a few seasons' travel from {{originCity}} when they vanished. Some claim the gold was lost in the brush, while others say {{plunderer}} carries it all."
+        ],
+        "settled": true
       }
     ]
   },
@@ -239,8 +243,9 @@
         "when": "routes === 1",
         "headline": "The End of Outward Commerce",
         "body": [
-          "The final outgoing trade route of {{terms.civilization}} has ceased. There was a time when it brought goods to our markets. Now the merchants wait for the next cargo."
-        ]
+          "The final outgoing trade route of {{terms.civilization}} ceased. There was a time when one road brought the wealth of distant lands to the gates of {{terms.capital}}, enriching our houses. Now the caravans have vanished, and the dust settles on a path that leads nowhere."
+        ],
+        "settled": true
       },
       {
         "id": "last-trade-route-ends-account-analysis",
@@ -250,8 +255,10 @@
         "when": "routes > 1",
         "headline": "The last trade routes collapse",
         "body": [
-          "The last of our {{routes}} outgoing trade routes have vanished. The {{terms.civic.government}} has yet to say where our merchants will sell their goods now. Our traders will need new routes before the next cargo is ready."
-        ]
+          "The last of our {{routes}} outgoing trade routes have vanished, leaving {{terms.civilization}} without a trade route of its own. The {{terms.civic.government}}'s failure to maintain diplomatic ties has strangled our merchants. With those shipments gone, the economy will contract, and the {{terms.civic.people}} will be the ones to starve."
+        ],
+        "subheadline": "From {{routes}} routes to zero",
+        "settled": true
       },
       {
         "id": "last-trade-route-ends-account-notice",
@@ -282,8 +289,9 @@
         "id": "long-trade-route-completed-account-report",
         "headline": "Traders reach {{destinationCity}} after long journey",
         "body": [
-          "Traders from {{originCity}} have completed their journey to {{destinationCity}} on {{observedTurn}}. The route spans {{routeDistance}}."
-        ]
+          "Traders from {{originCity}} have completed their journey to {{destinationCity}} on {{observedTurn}}. The route spans {{routeDistance}}. Merchants are now preparing the next shipment for the return trip."
+        ],
+        "settled": true
       },
       {
         "id": "long-trade-route-completed-account-outgoing",
@@ -362,8 +370,9 @@
         "when": "!originCity || !destinationCity || !plunderer",
         "headline": "{{raiders}} strike trade route on {{observedTurn}}",
         "body": [
-          "Reports confirm that {{raiders}} plundered one of our trade routes. Merchants are asking whether guards can accompany the next shipment."
-        ]
+          "Reports confirm that {{raiders}} intercepted and plundered one of our trade caravans. While no casualties were reported, the entire load of merchandise was seized. Guards are now patrolling the road to prevent further attacks."
+        ],
+        "settled": true
       },
       {
         "id": "our-trade-route-plundered-account-robber",
@@ -382,12 +391,13 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "gold !== null",
-        "headline": "{{raiders}} seize trade shipment from {{originCity}}",
+        "headline": "{{plunderer}} plunders trade shipment to {{destinationCity}}",
         "body": [
           "Route: {{originCity}} to {{destinationCity}}",
-          "Attacker: {{plunderer}}",
-          "Gold taken: {{gold}}"
-        ]
+          "Aggressor: {{plunderer}}",
+          "Gold Seized: {{gold}}"
+        ],
+        "settled": true
       },
       {
         "id": "our-trade-route-plundered-account-destination",
@@ -407,8 +417,9 @@
         "genre": "editorial",
         "headline": "OUR WEALTH STOLEN BY {{plunderer}}!",
         "body": [
-          "Look to the roads! {{plunderer}} has plundered our cargo bound for {{destinationCity}}, exposing gaps in our guards' coverage. Who will protect the merchants when the next cargo leaves? The {{terms.civic.government}} ought to have an answer before it lets another shipment go."
-        ]
+          "Look to the roads! {{plunderer}} has plundered our cargo bound for {{destinationCity}}, proving that our borders are porous and our guards are asleep. Will we wait until the enemy reaches our own city gates? We must fortify the routes and crush these bandits immediately! Strength is the only language {{plunderer}} understands."
+        ],
+        "settled": true
       }
     ]
   },
@@ -447,20 +458,22 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} opens {{routes|trade route|trade routes}}",
+        "headline": "{{terms.civilization}} breaks into global markets",
         "body": [
-          "The {{terms.civic.government}} has opened {{routes|outgoing trade route|outgoing trade routes}}. Merchants who have had no route of their own can now send goods to another market. The next test is whether they can keep those shipments going."
-        ]
+          "{{terms.civilization}} has successfully launched {{routes}} trade routes, ending our era of economic isolation. Navigating the diplomatic hurdles of foreign ports required a level of foresight only the {{terms.civic.government}} could provide. This first step into the global market transforms our nation from a regional power into a commercial competitor."
+        ],
+        "settled": true
       },
       {
         "id": "trade-network-opens-account-proverb",
         "voice": "spoken",
         "stance": "neutral",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} opens trade routes",
+        "headline": "{{terms.civilization}} opens first trade routes",
         "body": [
-          "They say {{routes}} trade routes have opened. The merchants say: a journey of a thousand miles begins with a single step."
-        ]
+          "Word at the gates is that we have opened {{routes|trade route|trade routes}}. The sailors tell an old truth: he who travels far, sees much."
+        ],
+        "settled": true
       }
     ]
   },
@@ -490,10 +503,11 @@
       {
         "id": "we-plunder-foreign-trade-route-account-brief",
         "when": "!originCiv || !destinationCiv",
-        "headline": "{{terms.civic.government}} reports gain from plundered trade",
+        "headline": "{{terms.civilization}} seizes foreign trade goods",
         "body": [
-          "Our forces plundered a foreign trade route on {{observedTurn}}."
-        ]
+          "On {{observedTurn}}, a foreign trade shipment was stopped and plundered by our units. No official protest has been received from the owners of the cargo."
+        ],
+        "settled": true
       },
       {
         "id": "we-plunder-foreign-trade-route-account-gold",

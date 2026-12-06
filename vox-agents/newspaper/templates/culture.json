@@ -330,11 +330,12 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "Psychological Warfare in {{rival}}",
+        "headline": "Cultural Infiltration of {{rival}}",
         "body": [
-          "Our cultural standing in {{rival}} is currently {{level}}, but the trend has officially moved to {{trend}}. This fluctuation indicates a period of instability in {{rival}}'s social cohesion, providing a narrow window for us to expand our reach. Cultural dominance is the most efficient form of conquest. Every citizen of {{rival}} who admires our ways is one less soldier willing to fight for their own."
+          "Our cultural influence in {{rival}} has shifted to a {{trend}} trend, bringing our standing to {{level}}. While some call this a mere exchange of arts, it is a strategic breach of the {{rival}} mind. By eroding their national identity, we create a fertile ground for future political demands. We must now accelerate our output to ensure {{rival}} becomes a client state in all but name."
         ],
-        "subheadline": "Shift to {{trend}} trend marks new phase"
+        "subheadline": "Influence trend shifts to {{trend}}",
+        "settled": true
       }
     ]
   },

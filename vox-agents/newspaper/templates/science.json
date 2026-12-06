@@ -44,8 +44,9 @@
         "when": "distance !== null",
         "headline": "{{civilization}} Enters the {{era}}",
         "body": [
-          "It was recorded that {{civilization}} has entered the {{era}}, having passed from the {{former}}. The change marks a distinct transition in the region."
-        ]
+          "In {{turn}}, it was recorded that {{civilization}} has entered the {{era}}, having surpassed the knowledge of the {{former}}. This neighbor, situated {{distance}} from our borders, has implemented new methods of governance and craft. The change marks a distinct transition in the regional balance of power."
+        ],
+        "settled": true
       },
       {
         "id": "friend-enters-new-era-analysis",
@@ -54,9 +55,10 @@
         "genre": "analysis",
         "headline": "The {{era}} Dawn in {{civilization}}",
         "body": [
-          "{{civilization}} has entered the {{era}}. Their scholars may soon have knowledge to share, but we should take care that the traffic goes both ways. Let our own scholars keep pace so that we have something to offer when their envoys come."
+          "{{civilization}} has officially transitioned into the {{era}}, abandoning the outdated methods of the {{former}}. This leap in sophistication strengthens our alliance, providing us with a modern partner capable of handling high-intensity threats. Yet, we must be careful not to become the junior partner in this friendship. Our own scholars must accelerate their research to ensure we are not left gazing at the smoke of their newer factories."
         ],
-        "subheadline": "Our friends leave the {{former}} behind"
+        "subheadline": "Our allies leave the {{former}} behind",
+        "settled": true
       }
     ]
   },
@@ -91,9 +93,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "{{team}} Leads in {{tech}}",
+        "headline": "{{team}} masters {{tech}}, widening the capability gap",
         "body": [
-          "{{team}} has successfully mastered {{tech}}, a breakthrough we have yet to achieve. This gives them a measurable advantage in efficiency and capability that we cannot currently match. The {{terms.civic.government}} must accelerate its own research to close this gap."
+          "Reports confirm that {{team}} achieved mastery of {{tech}} on {{observedTurn}}. The discovery gives them a head start while our own labs are still catching up. The rational response is an immediate increase in funding for the relevant scientific departments."
         ]
       },
       {
@@ -167,10 +169,11 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "{{team}} Closes the Gap on {{tech}}",
+        "headline": "{{team}} closes the technical gap with {{tech}}",
         "body": [
-          "{{team}} is now capable of utilizing {{tech}}, matching the standard set by {{terms.civilization}}. This removes a key strategic advantage we previously enjoyed in our interactions with them. We must now look toward the next technological frontier to maintain our lead."
-        ]
+          "On {{observedTurn}}, {{team}} mastered {{tech}}, a discovery {{terms.civilization}} already knows. This eliminates one of our primary technological advantages. As this knowledge spreads, we lose some of our leverage in diplomatic negotiations. We must now look toward the next frontier of science to maintain our superiority."
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-anecdote",
@@ -291,10 +294,11 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "{{tech}} and the Race for Dominance",
+        "headline": "Rational application of {{tech}} begins",
         "body": [
-          "{{terms.civilization}} has achieved a breakthrough in {{tech}}. On paper, this places {{terms.civic.leaderTitle}} {{terms.leader}} ahead of the global curve, but the cost of research has been significant. The administration must now demonstrate that the practical application of {{tech}} can offset the investment costs before the next fiscal cycle."
-        ]
+          "{{terms.civilization}} has successfully mastered {{tech}} as of {{observedTurn}}. This breakthrough allows for a more precise management of our resources, effectively removing a bottleneck that has hindered the {{terms.civic.people}} for years. With this tool, we can now scale our operations to a degree previously thought impossible. Our engineers are already drafting the implementation plans."
+        ],
+        "settled": true
       },
       {
         "id": "our-team-gains-technology-feed",
@@ -388,10 +392,12 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "{{civilization}} Enters the {{era}}. Where Are Our Scholars?",
+        "headline": "{{civilization}} Outpaces Us!",
         "body": [
-          "While we sleep, {{civilization}} has entered the {{era}}! Do we intend to be a museum of old ideas? {{terms.civic.leaderAddress}}, fund our universities now, before our rivals decide what knowledge they can charge us for."
-        ]
+          "{{civilization}} has left the {{former}} for the {{era}} while we stagnate! How many more years must we wait for our own scholars to awaken? While the {{terms.civic.government}} dines in luxury, our rivals build the future. {{terms.civic.leaderAddress}}, wake up and invest in our schools before we are rendered obsolete!"
+        ],
+        "subheadline": "A new age begins for our rivals",
+        "settled": true
       }
     ]
   },
@@ -428,20 +434,22 @@
         "stance": "neutral",
         "genre": "joke",
         "when": "tied",
-        "headline": "{{civilization}} tied for technology lead",
+        "headline": "{{civilization}} reaches first in technology",
         "body": [
-          "UPDATE: {{civilization}} has hit first place in technology, tied with another power. The academy is printing its victory banner. It ran out of room after the words ‘joint first’."
-        ]
+          "JUST IN: {{civilization}} is tied for the lead in technology. A spokesperson for the {{player.civic.government}} says the other nation is simply reading the same textbook."
+        ],
+        "settled": true
       },
       {
         "id": "technology-leader-changes-analysis",
         "voice": "chronicle",
         "stance": "elitist",
         "genre": "analysis",
-        "headline": "{{civilization}} reaches first place in learning",
+        "headline": "{{civilization}} assumes the mantle of technological leadership",
         "body": [
-          "The scholars of {{civilization}} brought their total discoveries to {{count}}, putting the state in first place in the known world. It is noted that such progress often brings restlessness to the unwashed masses, yet the {{player.civic.government}} has managed this growth with proper restraint."
-        ]
+          "On {{turn}}, the census of knowledge confirms {{civilization}} as the foremost authority in learning, counting {{count}} mastered technologies. The records show a steady progression of study, though the rapid pace of discovery often leaves the uneducated masses in confusion."
+        ],
+        "settled": true
       }
     ]
   },
@@ -454,10 +462,11 @@
       {
         "id": "globe-circumnavigated-report",
         "when": "!ours",
-        "headline": "{{civilization}} charts the first route around the world",
+        "headline": "{{civilization}} circumnavigates the globe",
         "body": [
-          "{{civilization}} was first to chart a continuous path around the world, completing the map on {{observedTurn}}. Scholars in {{terms.capital}} are now studying the resulting maps."
-        ]
+          "{{civilization}} has become the first to successfully circumnavigate the globe. The feat was completed on {{observedTurn}}, proving the layout of the world's oceans. Scholars in {{terms.capital}} are now studying the resulting maps."
+        ],
+        "settled": true
       },
       {
         "id": "globe-circumnavigated-gazette",
@@ -465,10 +474,11 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!ours",
-        "headline": "{{civilization}} charts a path around the world",
+        "headline": "{{civilization}} Completes Great Voyage",
         "body": [
-          "We are informed that {{civilization}} charted a continuous path around the world on {{observedTurn}}. Scholars now debate whether the maps will open new trade routes or merely confirm what they already suspected."
-        ]
+          "We are informed that {{civilization}} has successfully charted a continuous path around the entire world. It is reported that their navigators returned on {{observedTurn}}, bringing with them maps that prove the sphere's dimensions. Scholars now debate whether this feat opens new trade routes or merely confirms the ancient suspicions of the learned."
+        ],
+        "settled": true
       },
       {
         "id": "globe-circumnavigated-ours",
@@ -476,10 +486,11 @@
         "stance": "national",
         "genre": "report",
         "when": "ours",
-        "headline": "{{terms.civilization}} maps the first path around the globe",
+        "headline": "{{terms.civilization}} First to Circle the Globe",
         "body": [
-          "On {{observedTurn}}, our explorers finished charting a continuous route around the world before any other civilization. The {{terms.civic.government}} now turns its attention to what the maps could mean for navigation and trade."
-        ]
+          "On {{observedTurn}}, {{terms.civilizationAdjective}} explorers completed the first full circumnavigation of the world. This scientific triumph proves the true scale of the earth and cements our place as the world's premier power of discovery. The maps are being redrawn in {{terms.capital}} to reflect this historic achievement."
+        ],
+        "settled": true
       }
     ]
   }

@@ -45,10 +45,11 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Faith Metrics: {{majorityFaith}} Surges",
+        "headline": "The decline of {{founded}} in the public square",
         "body": [
-          "Recent census figures show {{majorityFaith}} has overtaken {{founded}} as the primary faith. This transition was not sudden, but the crossing of the majority threshold is a significant statistical event. The scholars are now analyzing which specific tenets of {{majorityFaith}} appealed most to the {{terms.civic.people}}."
-        ]
+          "{{majorityFaith}} is now the leading faith in most cities of {{terms.civilization}}, displacing the founded faith of {{founded}}. The shift indicates a broader demand for a more practical application of faith."
+        ],
+        "settled": true
       }
     ]
   },
@@ -144,10 +145,11 @@
         "voice": "spoken",
         "stance": "artistic",
         "genre": "anecdote",
-        "headline": "{{religion}} Finds a Home in {{city}}",
+        "headline": "{{city}} honors the faith of {{religion}}",
         "body": [
-          "It is whispered that {{city}} has embraced {{religion}}. They say the city's gray stones now glow with the gold of our morning prayers."
-        ]
+          "It is whispered that {{terms.civilization}}'s faith has taken root in {{city}}, despite the many days of travel between us. A painter there has traded his old pigments for the colors of {{religion}}, decorating a temple wall. A single, painted blossom now blooms in a foreign land."
+        ],
+        "settled": true
       }
     ]
   },
@@ -219,11 +221,12 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "Spiritual Hegemony in {{civilization}}",
+        "headline": "{{religion}} Conquers {{civilization}}",
         "body": [
-          "The prayers of {{religion}} now echo through most cities of {{civilization}}. The question for {{terms.civilization}} is whether that shared faith can win our envoys a warmer welcome at their court."
+          "The conversion of {{civilization}} to {{religion}} marks a decisive victory for our faith. By capturing the hearts of a major power, we have extended our spiritual reach far beyond the borders of {{terms.capital}}. The question now is how we will leverage this shared devotion to secure preferential trade and political alignment across the continent."
         ],
-        "subheadline": "{{religion}} now leads in most cities of {{civilization}}"
+        "subheadline": "{{religion}} becomes the dominant faith of a rival power",
+        "settled": true
       },
       {
         "id": "foreign-major-adopts-our-faith-letter",
@@ -331,10 +334,11 @@
         "stance": "traditional",
         "genre": "analysis",
         "when": "founded === null || religion !== founded",
-        "headline": "{{religion}} leads in most {{terms.civilizationAdjective}} cities",
+        "headline": "{{terms.civilization}} turns toward {{religion}}",
         "body": [
-          "{{religion}} has become the majority faith in most cities of {{terms.civilization}}. Local shrines are already being repurposed, and traditional liturgies are fading from the public square."
-        ]
+          "The census confirms that {{religion}} is now the leading faith in most of our cities. Local shrines are already being repurposed, and traditional liturgies are fading from the public square. We must ask if the pursuit of a new spiritual order is worth the erosion of the customs that built {{terms.capital}}."
+        ],
+        "settled": true
       }
     ]
   },
@@ -376,8 +380,9 @@
         "genre": "notice",
         "headline": "A New God in {{civilization}}!",
         "body": [
-          "{{terms.civic.people}}, look to the borders! {{religion}} has replaced {{former}} as the majority faith in most cities of {{civilization}}. Will this new faith bring peace to our trade, or is it just more madness from their palaces?"
-        ]
+          "{{terms.civic.people}}, look to the borders! {{civilization}} has cast off {{former}} to embrace {{religion}}. Will this new faith bring peace to our trade, or is it just more madness from their palaces?"
+        ],
+        "settled": true
       }
     ]
   },
@@ -583,10 +588,11 @@
         "stance": "traditional",
         "genre": "report",
         "when": "!ours",
-        "headline": "{{religion}} Takes Hold in {{city}}",
+        "headline": "{{city}} turns to {{religion}}",
         "body": [
-          "{{religion}} is now the majority faith in {{city}}. Outside the old temples, worshippers wonder whether their shrines will stay open."
-        ]
+          "{{city}} now follows {{religion}}, marking a sharp departure from the spiritual foundations of {{terms.civilization}}. Observers note that traditional rites are being replaced by new ceremonies in the city square. For many {{terms.civic.people}}, this represents a troubling erosion of the customs that once bound our fathers together."
+        ],
+        "settled": true
       },
       {
         "id": "own-city-converts-anecdote",
@@ -637,10 +643,11 @@
         "stance": "rationalist",
         "genre": "report",
         "when": "!ours",
-        "headline": "{{civilization}} establishes a pantheon in {{city}}",
+        "headline": "{{civilization}} establishes pantheon in {{city}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} founded a pantheon in {{city}} and chose {{belief}} as its guiding belief."
-        ]
+          "On {{observedTurn}}, {{civilization}} founded its pantheon, {{belief}}, in {{city}}. Records indicate that the local administration has already begun organizing the necessary shrines and allocating the funds for their upkeep. It remains to be seen how this specific spiritual framework will affect the growth rate of their urban centers."
+        ],
+        "settled": true
       },
       {
         "id": "pantheon-founded-notice",
@@ -697,11 +704,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "What a founded faith carries with it",
+        "headline": "A New Faith for a New Era",
         "body": [
-          "{{terms.civilization}} founded {{religion}} at no cost beyond belief, and the faith now travels on its own.",
-          "A trader who shares our prayers will open his door before he asks for papers, and a town that sings our hymns will remember our name when our envoy arrives. Every household abroad that keeps {{religion}} is a voice speaking for us in a foreign town."
-        ]
+          "{{terms.civilization}} has officially founded the faith of {{religion}}. While the {{terms.civic.people}} welcome the new scriptures, the true value of this religion lies in its potential to attract foreign converts. Our cultural victory now rests on the zeal of the missionaries we send abroad."
+        ],
+        "settled": true
       },
       {
         "id": "religion-founded-chronicle",
@@ -752,10 +759,11 @@
         "stance": "devout",
         "genre": "report",
         "when": "!ours",
-        "headline": "{{civilization}} adopts {{religion}} as its state faith",
+        "headline": "{{civilization}} adopts {{religion}} as state faith",
         "body": [
-          "On {{observedTurn}}, {{civilization}} adopted {{religion}} as its state faith. We pray that the light of truth may one day reach their shores."
-        ]
+          "On {{observedTurn}}, {{civilization}} adopted {{religion}} as its official state faith. The clergy of that land have begun the consecration of new temples and the writing of holy texts. May the light of truth guide those who seek it, provided they do not wander into error."
+        ],
+        "settled": true
       },
       {
         "id": "state-religion-adopted-ours",
