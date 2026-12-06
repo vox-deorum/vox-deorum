@@ -68,7 +68,7 @@ These were settled with the owner before this plan was written.
 | When first tenets are listed | From a few turns before the unlock, decided by a small predictor in the Lua options script. The one-turn wait covers any case the predictor misses. |
 | Null strategist | Picks a first tenet at random like any other policy option. |
 | Human panel | First tenets are more entries in the single policy list. A person stages one policy or one first tenet per turn. |
-| Save format | The first-tenet pick is saved. Saves made with the older DLL will not load. |
+| Save format | The first-tenet pick is saved. Existing saves load with an empty first-tenet slot. |
 | Custom flavors | Unchanged. They are a separate mechanism that other mods can use, and they do not depend on the mark. |
 
 ## How it works today
@@ -86,6 +86,12 @@ These were settled with the owner before this plan was written.
 - **Who has a strategist.** The DLL cannot tell. Vox Agents creates one `VoxPlayer` per configured seat in `StrategistSession.handleGameSwitched`, and nothing marks the seat in the game. A same-game reload keeps the same `VoxPlayer` objects, and a reload to a later turn is not detected at all.
 - **Pacing.** A seat does not decide every turn. `VoxPlayer.execute` skips the strategist unless the turn is scheduled (`isScheduledDecision`) or an interruption strategy fires (`shouldInterruptDecision` in `strategist/pacing/policy.ts`).
 - **What the strategist sees.** `get-player-options.lua` collects policies and branches from `GetPossiblePolicies(true)`. `get-options` labels them `(Continuing X Branch)`, `(Level N Tenet of Ideology X)` or `(New Branch)`. `set-policy` validates against the same list, so a tenet of an ideology the player does not have is rejected.
+
+## Stage 0: save the first-tenet slot
+
+Reserve the first-tenet slot in the DLL before adding the strategist functions. Save format version 1 writes `CvPolicyAI::m_iFirstTenet` after `m_iNextPolicy`. When loading a version 0 save, the DLL sets the slot to `NO_POLICY` without reading any extra bytes. The slot starts empty in new games as well.
+
+Check this stage on its own: load a save from the prior DLL, save it again, then reload the new save. The existing policy queue should survive both loads. Saves written with version 1 require a DLL that supports version 1.
 
 ## Stage 1: the strategist mark
 
@@ -156,7 +162,7 @@ After this stage a strategist chooses its ideology.
 
 ### DLL
 
-- **Slot.** Add `m_iFirstTenet` to `CvPolicyAI`, initialized to no policy and serialized right after `m_iNextPolicy`. Add `SetFirstTenet` and `GetFirstTenet`.
+- **Slot.** Add `SetFirstTenet` and `GetFirstTenet` for the slot saved by Stage 0.
 - **Valid first tenets.** Add `GetPossibleFirstTenets(pPlayer, out)` on `CvPolicyAI`. It must not go through `ChooseNextPolicy`.
 
   | Case | Result |
@@ -238,7 +244,6 @@ Update these pages with the stage that changes their subject, rewriting the affe
 
 ## Risks
 
-- **Old saves will not load.** `m_iFirstTenet` is a new serialized field in an unversioned serializer. The owner accepted this.
 - **A reload leaves one unguarded turn.** The mark is lost on load and returns on the seat's next turn, when the options report it missing. A choice that comes due before then with an empty queue goes to the game AI at once.
 - **A choice that comes due late in a turn can expire unseen.** The seat runs when its player finishes a turn. A choice that first comes due after that, for example a free policy granted during another player's turn, can pass its one turn before the seat runs again.
 - **A crashed Vox Agents process cannot clear its marks.** They stay in effect until the bridge connection drops. The cost is one turn of delay per pick.

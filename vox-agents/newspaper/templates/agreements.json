@@ -98,42 +98,47 @@
       {
         "id": "technology-deal-buy-report",
         "when": "angle === 'bought'",
-        "headline": "A purchase of {{weGet}} closes with {{partner}}",
+        "headline": "{{terms.civilization}} acquires technology from {{partner}}",
         "body": [
-          "The {{terms.civic.government}} has acquired a technology from {{partner}}. We provide {{weGive}}, and {{partner}} provides {{weGet}}."
-        ]
+          "On {{observedTurn}}, {{terms.civilization}} purchased new technical knowledge from {{partner}}. {{extraTerms}} This acquisition is expected to accelerate local research and development."
+        ],
+        "settled": true
       },
       {
         "id": "technology-deal-sell-report",
         "when": "angle === 'sold'",
-        "headline": "Technology sold to {{partner}}",
+        "headline": "{{terms.civilization}} sells technology to {{partner}}",
         "body": [
-          "{{terms.civilization}} has sold {{weGive}} to {{partner}} for {{weGet}}. The deal is complete and envoys have confirmed the terms."
-        ]
+          "On {{observedTurn}}, {{terms.civilization}} provided technical knowledge to {{partner}} in exchange for payment. {{extraTerms}} The transaction helps fund ongoing projects within the {{terms.civilizationAdjective}} state."
+        ],
+        "settled": true
       },
       {
         "id": "technology-deal-exchange-report",
         "when": "direction === 'exchange'",
-        "headline": "Technology exchange completed with {{partner}}",
+        "headline": "Knowledge swap concluded between {{terms.civilization}} and {{partner}}",
         "body": [
-          "{{terms.civilization}} has exchanged technology with {{partner}}. The terms read: {{dealTerms}} The {{terms.civic.government}} confirms the transfer is underway."
-        ]
+          "{{terms.civilization}} and {{partner}} traded scientific secrets on {{observedTurn}}. {{dealTerms}} This reciprocal arrangement allows both parties to bypass lengthy research periods."
+        ],
+        "settled": true
       },
       {
         "id": "technology-deal-gift-in-report",
         "when": "angle === 'received'",
-        "headline": "A technology gift from {{partner}}",
+        "headline": "{{partner}} provides scientific aid to {{terms.civilization}}",
         "body": [
-          "{{partner}} has made our {{terms.civic.government}} a gift of knowledge. The terms read: {{dealTerms}} Our educational scholars are busy preparing a new school curriculum."
-        ]
+          "{{terms.civilization}} was granted access to foreign technology by {{partner}} on {{observedTurn}}. {{extraTerms}} This transfer of knowledge is viewed as a significant diplomatic courtesy."
+        ],
+        "settled": true
       },
       {
         "id": "technology-deal-gift-out-report",
         "when": "angle === 'gave'",
-        "headline": "A technology gift for {{partner}}",
+        "headline": "{{terms.civilization}} shares scientific secrets with {{partner}}",
         "body": [
-          "Our {{terms.civic.government}} has made {{partner}} a gift of knowledge. The terms read: {{dealTerms}} Our scholars and translators are busy preparing materials to finalize this arrangement."
-        ]
+          "The {{terms.civic.government}} authorized the free transfer of technology to {{partner}} on {{observedTurn}}. {{extraTerms}} The goal of the gesture is to promote stability and mutual growth."
+        ],
+        "settled": true
       }
     ]
   },
@@ -149,18 +154,20 @@
       {
         "id": "map-deal-buy-report",
         "when": "angle === 'bought'",
-        "headline": "A new map purchased from {{partner}}",
+        "headline": "{{partner}} sells geographical data to {{terms.civilization}}",
         "body": [
-          "The {{terms.civic.government}} has bought a map from {{partner}}. {{dealTerms}} Cartographers and harbor masters in {{terms.civilization}} are examining it with their own charts. In a few days, {{terms.civilizationAdjective}} bookstores will start selling the new map."
-        ]
+          "A transaction for geographical knowledge was completed on {{observedTurn}} when {{terms.civilization}} purchased a map from {{partner}}. {{dealTerms}} {{extraTerms}} {{terms.civilizationAdjective}} cartographers are now updating our official charts with these new coordinates."
+        ],
+        "settled": true
       },
       {
         "id": "map-deal-sell-report",
         "when": "angle === 'sold'",
-        "headline": "Cartographic sale agreed with {{partner}}",
+        "headline": "{{partner}} purchases cartographic charts from {{terms.civilization}}",
         "body": [
-          "A map deal with {{partner}} is complete. The terms read: {{dealTerms}} In {{terms.civilization}}, merchants are checking the new charts before the next voyage."
-        ]
+          "A deal for geographical data was finalized on {{observedTurn}}, with {{partner}} buying a world map from {{terms.civilization}}. {{extraTerms}} This sale allows {{partner}} to better understand the layout of the known world."
+        ],
+        "settled": true
       },
       {
         "id": "map-deal-exchange-report",
@@ -461,10 +468,11 @@
       {
         "id": "open-borders-get-renewal-report",
         "when": "renewed",
-        "headline": "{{partner}} keeps its borders open to {{terms.civilization}}",
+        "headline": "{{partner}} renews open borders for {{terms.civilization}}",
         "body": [
-          "{{partner}} has renewed our permission to cross its border. Our travelers can keep using the same crossings. {{extraTerms}}"
-        ]
+          "Permission to cross the borders of {{partner}} has been renewed as of {{turn}}. {{extraTerms}} Our {{terms.civic.people}} may once again travel freely through their territories."
+        ],
+        "settled": true
       },
       {
         "id": "open-borders-received-report",

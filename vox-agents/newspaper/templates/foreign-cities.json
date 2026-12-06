@@ -122,10 +122,11 @@
       {
         "id": "foreign-city-takes-heavy-damage-report",
         "when": "knownWar",
-        "headline": "{{city}} is reeling from heavy damage",
+        "headline": "Heavy losses reported in {{city}}",
         "body": [
-          "The city of {{city}}, held by {{owner}}, has taken heavy damage. Military analysts suggest the city's defensive capacity is significantly reduced."
-        ]
+          "Reports from the front indicate that {{city}} of {{owner}} has taken heavy damage. Fire and rubble now block several main thoroughfares in the {{owner.civic.government}}'s city. The scale of the destruction is expected to hinder future troop movements."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-takes-heavy-damage-analysis",
