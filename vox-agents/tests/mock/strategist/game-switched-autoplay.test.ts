@@ -501,6 +501,17 @@ describe('recoverGame', () => {
 });
 
 describe('handleDLLConnected', () => {
+  it('should finish crash recovery even if the DLL is already marked connected', async () => {
+    const s = session(false);
+    await (s as any).handleDLLConnected({});
+    (s as any).state = 'recovering';
+
+    await (s as any).handleDLLConnected({});
+
+    expect(s.getStatus().state).toBe('running');
+    expect(luaScripts()).toHaveLength(1);
+  });
+
   it('should reset event dedup only once per disconnected-to-connected transition', async () => {
     const s = session(false);
     const resetEventDedup = vi.spyOn((s as any).ingameBridge, 'resetEventDedup');
@@ -518,7 +529,7 @@ describe('handleDLLConnected', () => {
     const s = session(false);
     const clearStartupAcknowledgement = vi.fn();
     const resetRefreshFailures = vi.fn();
-    (s as any).activePlayers.set(0, { clearStartupAcknowledgement, resetRefreshFailures });
+    (s as any).activePlayers.set(0, { clearStartupAcknowledgement, resetRefreshFailures, setStrategistMark: vi.fn() });
 
     await (s as any).handleDLLConnected({});
     await (s as any).handleDLLConnected({});
@@ -613,6 +624,73 @@ describe('handleGameSwitched player preparation', () => {
   function rememberPlayers(s: StrategistSession): void {
     preparedPlayers.push(...(s as any).activePlayers.values());
   }
+
+  it('should restore each active mark on reconnect and attempt every clear during shutdown', async () => {
+    const s = preparedSession(false);
+    await (s as any).handleDLLConnected({});
+    await gameSwitched(s, 10, 'G-mark');
+    rememberPlayers(s);
+    mcp.respondWith('set-strategist', textResult(true));
+
+    (s as any).dllConnected = false;
+    await (s as any).handleDLLConnected({});
+    await (s as any).handleDLLConnected({});
+    expect(mcp.calls('set-strategist').map(call => call.args)).toEqual([
+      { PlayerID: 0, Active: true },
+      { PlayerID: 1, Active: true },
+    ]);
+
+    mcp.onTool('set-strategist', ({ PlayerID }) => {
+      if (PlayerID === 0) throw new Error('DLL disconnected');
+      return textResult(true);
+    });
+    mcp.callLog = [];
+    await s.shutdown();
+
+    expect(mcp.calls('set-strategist').map(call => call.args)).toEqual([
+      { PlayerID: 0, Active: false },
+      { PlayerID: 1, Active: false },
+    ]);
+    expect(mcp.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('should leave marks alone on a game switch and exclude none-strategist on reconnect and shutdown', async () => {
+    const s = preparedSession(false, 'none-strategist');
+    await gameSwitched(s, 10, 'G-old');
+    rememberPlayers(s);
+    mcp.respondWith('set-strategist', textResult(true));
+    await (s as any).handleDLLConnected({});
+    await gameSwitched(s, 10, 'G-new');
+    rememberPlayers(s);
+    await s.shutdown();
+
+    expect(mcp.calls('set-strategist').map(call => call.args)).toEqual([
+      { PlayerID: 1, Active: true },
+      { PlayerID: 1, Active: false },
+    ]);
+  });
+
+  it('should shut down when a strategist mark clear never answers', async () => {
+    const s = preparedSession(false, 'none-strategist');
+    await gameSwitched(s, 10, 'G-frozen');
+    rememberPlayers(s);
+    const clear = deferred<ReturnType<typeof textResult>>();
+    mcp.respondWith('set-strategist', clear.promise);
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const shuttingDown = s.shutdown();
+    try {
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(mcp.calls('set-strategist').map(call => call.args)).toEqual([{ PlayerID: 1, Active: false }]);
+      expect(mcp.disconnect).toHaveBeenCalledOnce();
+      expect(s.getStatus().state).toBe('stopped');
+      await shuttingDown;
+    } finally {
+      clear.resolve(textResult(true));
+      vi.useRealTimers();
+      await shuttingDown;
+    }
+  });
 
   it('should write the reference once with four calls before any loop starts', async () => {
     const s = preparedSession(true);

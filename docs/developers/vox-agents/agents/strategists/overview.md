@@ -22,11 +22,11 @@ StrategistSession (one game)
 
 ## The roster
 
-All strategists extend `Strategist` (`src/strategist/strategist.ts`) and register in `src/agents/runtime/agent-registry.ts`.
+All strategists extend `Strategist` (`src/strategist/strategist.ts`) and register in `src/agents/runtime/agent-registry.ts`. The DLL's **strategist mark** identifies players with a strategist seat, including human and null strategists. Players without a seat and seats using `none-strategist` stay unmarked. See [Game session](game-session.md#lifecycle) for how the mark is maintained.
 
 | Strategist | Role |
 | --- | --- |
-| `none-strategist` | Does nothing. The baseline for what the unmodified in-game AI achieves. |
+| `none-strategist` | Leaves the seat unmarked and makes no strategic decisions. It measures what the game's own AI achieves. |
 | `null-strategist` | Resets the in-game AI to a neutral baseline every decision: clears strategies or balances flavors, and sets persona values to the midpoint. This separates the effect of steering at all from the effect of good steering. |
 | `simple-strategist` | The main strategist. It reads the game state and decides directly. |
 | `simple-strategist-briefed` | Adds a [briefer](../support-agents.md#briefers) that condenses the reports first, so the strategist's context stays small when the event history is long. |

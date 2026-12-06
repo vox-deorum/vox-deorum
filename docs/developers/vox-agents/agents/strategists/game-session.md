@@ -7,16 +7,17 @@ A game session runs one game of Civilization V from launch to victory. It starts
 ## Lifecycle
 
 1. **Launch.** The session validates model references and prompt folders before `VoxCivilization` starts the game. It waits up to 30 seconds for the process, then attaches (see [Sessions](../../framework/sessions.md#launching-the-game)). Launcher errors or a missing process fail startup.
-2. **Prepare.** The session connects the MCP client and, when the game is bound, creates one `VoxPlayer` per AI seat. It writes the per-game [reference files](../../workspace/store.md#game-reference) into their stores before starting player loops. A setup failure stops the session before any loop starts.
+2. **Prepare.** The session connects to MCP and creates one `VoxPlayer` per configured seat when the game is bound. It writes the per-game [reference files](../../workspace/store.md#game-reference) before starting the player loops. Each loop sets its [strategist mark](overview.md#the-roster) before processing its first turn, except for `none-strategist`. A setup failure stops the session before any loop starts.
 3. **Play.** The session reacts to MCP notifications:
 
    | Notification | Effect |
    | --- | --- |
-   | `PlayerDoneTurn` | Drives the players' [turn loops](player-loop.md). |
-   | `GameSwitched` | Rebinds to the new game ID. |
+   | `PlayerDoneTurn` | Drives each player's [turn loop](player-loop.md). Loading a save in the same game process clears the marks. The turn loop restores a missing mark when it refreshes the player's options, so the player's first turn after the reload may run unmarked. |
+   | `GameSwitched` | Rebinds to the new game ID and replaces the active seats. Outgoing seats stop without clearing marks. |
+   | `DLLConnected` | Reapplies marks for active strategist seats on a new DLL connection. A mark only counts while the connection that set it is still active. |
    | `PlayerVictory` | Shuts down gracefully once the game's archive is safely on disk. |
 
-4. **Stop.** Each player's context is shut down and its workspace store closed (`VoxPlayer.dispose`).
+4. **Stop.** The session aborts the active player loops and gives all mark clears up to three seconds before moving on. It logs any failures and continues teardown. Each loop closes its context and workspace store as it exits.
 
 ## Session configs
 

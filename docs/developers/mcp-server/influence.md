@@ -29,7 +29,7 @@ flowchart TD
 | **Flavors and strategies** | `set-flavors`, `unset-flavors`, `set-strategy`, `keep-status-quo` | Flavor values (preference weights) or strategy settings on the caller | At once for preference reads; the next AI decision for new orders | About 10 turns after the last call, unless cleared sooner | Only `FLAVOR_USE_NUKE` crosses | [flavors.md](../../../mcp-server/docs/influence/flavors.md) |
 | **Diplomacy** | `set-persona`, `set-relationship` | Personality fields, or public (visible) and private (hidden) relationship modifiers | Next diplomacy calculation or opinion refresh | Persona until overwritten; modifiers until changed | Through `Estimate*` helpers and cached opinion | [diplomacy.md](../../../mcp-server/docs/influence/diplomacy.md) |
 | **Forced choices** | `set-research`, `set-policy` | One queued technology or policy | Next selection | Cleared on use | No cross-civ getter | [forced-choices.md](../../../mcp-server/docs/influence/forced-choices.md) |
-| **Pacing** | `pause-game`, `resume-game`, `set-production-mode` | A per-player turn pause or the AI-turn cooldown | Next turn or AI-turn check | Until reversed | No preference change | [bridge.md](bridge.md) |
+| **Pacing** | `pause-game`, `resume-game`, `set-production-mode`, `set-strategist` | A per-player turn pause, the AI-turn cooldown, or the strategist mark | Next turn or AI-turn check | Until reversed | No preference change | [bridge.md](bridge.md) |
 | **Escape hatch** | `lua-executor` | Arbitrary game state | Immediately | Until the script's effects are reversed | Script dependent | [tools.md](tools.md) |
 | **Store-only** | `relay-message`; `set-metadata` except `model-{N}` | A knowledge-store record | Immediately for store readers | Stored for the game session | Other agents only | [events.md](events.md) |
 
@@ -71,12 +71,13 @@ The steering tools share `ActionTool` (`mcp-server/src/tools/abstract/action.ts`
 
 ## Pacing and escape hatches
 
-Four tools handle pacing and escape hatches: three control pacing and one is an escape hatch. The pacing tools change only when the game runs.
+Five tools handle pacing and escape hatches: four control pacing and one is an escape hatch. The pacing tools change only when the game runs.
 
 | Tool | Effect | Scope |
 | --- | --- | --- |
 | `pause-game` / `resume-game` | Holds or releases one named player's turn | Turn timing, through the bridge's per-player pause ([bridge.md](bridge.md)) |
 | `set-production-mode` | Toggles the DLL's AI-turn cooldown | AI turn timing, through the bridge to the DLL |
+| `set-strategist` | Marks or unmarks one player as run by a strategist. The mark is not saved and lapses when the connection drops. | The player's mark in the DLL |
 | `lua-executor` | Runs arbitrary Lua in the game | Any game state; the universal escape hatch |
 
 `lua-executor` is a trust boundary for the whole system: it runs anything the caller sends, and the bridge accepts requests on localhost without authentication. Keep the stack on a machine you trust.

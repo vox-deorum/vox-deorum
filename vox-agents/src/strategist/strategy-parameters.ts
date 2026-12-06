@@ -88,6 +88,8 @@ export interface GameState {
   cities?: CitiesReport;
   /** Available strategic and tactical options */
   options?: OptionsReport;
+  /** Live DLL mark reported by the options fetch, separate from decision data. */
+  isStrategist?: boolean;
   /** Military units, positions, and combat status */
   military?: MilitaryReport;
   /** Victory condition progress and standings */
@@ -203,9 +205,10 @@ export async function refreshGameState(
   if (isFailedToolResult(players)) throw new Error(`Failed to fetch players: ${extractErrorText(players)}`);
   if (isFailedToolResult(events)) throw new Error(`Failed to fetch events: ${extractErrorText(events)}`);
   if (isFailedToolResult(cities)) throw new Error(`Failed to fetch cities: ${extractErrorText(cities)}`);
-  if (isFailedToolResult(options)) throw new Error(`Failed to fetch options: ${extractErrorText(options)}`);
+  if (!options || isFailedToolResult(options)) throw new Error(`Failed to fetch options: ${extractErrorText(options)}`);
   if (isFailedToolResult(victory)) throw new Error(`Failed to fetch victory: ${extractErrorText(victory)}`);
   if (isFailedToolResult(military)) throw new Error(`Failed to fetch military: ${extractErrorText(military)}`);
+  const { IsStrategist, ...strategicOptions } = options;
 
   // Publish nothing from a cancelled refresh. Everything from here to the return is synchronous,
   // so no reset can slip between this check and the writes below.
@@ -230,7 +233,8 @@ export async function refreshGameState(
   if (existing) {
     existing.players = players;
     existing.cities = cities;
-    existing.options = options;
+    existing.options = strategicOptions;
+    existing.isStrategist = IsStrategist;
     existing.military = military;
     existing.victory = victory;
     const prevAfter = existing.eventsAfter;
@@ -254,7 +258,8 @@ export async function refreshGameState(
       players,
       events,
       cities,
-      options,
+      options: strategicOptions,
+      isStrategist: IsStrategist,
       military,
       victory,
       reports: {},

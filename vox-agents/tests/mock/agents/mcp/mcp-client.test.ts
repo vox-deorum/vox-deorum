@@ -68,6 +68,21 @@ describe('MCP client tool retry policy', () => {
     expect(dispatch).toHaveBeenCalledTimes(2);
   });
 
+  it('should return a best-effort tool failure only to the caller', async () => {
+    const { client, dispatch } = fixture();
+    const onError = vi.fn();
+    client.onToolError(onError);
+    const failure = new Error('DLL disconnected');
+    dispatch.mockRejectedValueOnce(failure);
+
+    await expect(client.callTool('set-strategist', { PlayerID: 0, Active: true }, {
+      retry: false,
+      emitToolError: false,
+    })).rejects.toBe(failure);
+    expect(dispatch).toHaveBeenCalledOnce();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('should preserve the default reconnect wait before retrying', async () => {
     vi.useFakeTimers();
     const { client, dispatch, disconnect, reconnect } = fixture();

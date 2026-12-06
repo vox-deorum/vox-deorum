@@ -41,6 +41,7 @@ import {
 } from "../../game/control-lua.js";
 
 const logger = createLogger('StrategistSession');
+const markClearTimeoutMs = 3000;
 
 /**
  * Concrete implementation of VoxSession for Strategist game sessions.
@@ -377,13 +378,16 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // contexts flush as completed rather than aborted. Reject any pending
     // human-decision wait so a blocked human-strategist unwinds cleanly.
     this.humanDecisionBus.cancelAll(new Error("Session shutting down"));
-    for (const [playerID, player] of this.activePlayers.entries()) {
-      logger.debug(`Aborting player ${playerID}`);
+    const players = [...this.activePlayers.values()];
+    for (const player of players) {
+      logger.debug(`Aborting player ${player.playerID}`);
       player.abort(wasVictory);
     }
     this.activePlayers.clear();
 
     try {
+      await this.clearStrategistMarks(players);
+
       // For a clean autoplay victory, ask Civ to close itself first so the
       // save file is written before MCP copies it into the archive.
       if (wasVictory && this.config.autoPlay) {
@@ -410,6 +414,27 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       this.victoryResolve?.();
       this.onStateChange('stopped');
       logger.info(`Strategist session shutdown complete (succeeded=${this.succeeded})`);
+    }
+  }
+
+  /** Give all mark clears one deadline, including time spent waiting behind earlier writes. */
+  private async clearStrategistMarks(players: VoxPlayer[]): Promise<void> {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
+    const deadline = new Promise<void>(resolve => {
+      timer = globalThis.setTimeout(() => {
+        controller.abort();
+        logger.warn('Timed out waiting for strategist marks to clear during shutdown');
+        resolve();
+      }, markClearTimeoutMs);
+    });
+    try {
+      await Promise.race([
+        Promise.all(players.map(player => player.setStrategistMark(false, controller.signal))),
+        deadline,
+      ]);
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -721,25 +746,22 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
   }
 
   /**
-   * The DLL re-attached after a (re)launch. Drives recovery if we were
-   * in the `recovering` state, otherwise no-op — the initial connect is
-   * handled by `handleGameSwitched`.
+   * Reapply marks once per DLL connection and check for crash recovery on every notification.
    */
   private async handleDLLConnected(_params: GameEventNotification): Promise<void> {
-    const wasConnected = this.dllConnected;
-    this.dllConnected = true;
-    if (!wasConnected) {
-      // A reconnected DLL restores its event-ID sequence from the save, so a same-game reload
-      // (crash recovery, manual reload) re-issues IDs this session already consumed. Clear only
-      // on the connection-state transition because pipe and SSE can report the same connection.
+    if (!this.dllConnected) {
+      this.dllConnected = true;
+      // A reconnected DLL restores its event IDs from the save. Pipe and SSE can report the same
+      // connection, so reset deduplication once per transition.
       this.ingameBridge.resetEventDedup();
-      // A reconnection may be crash recovery, so a recovered startup-turn notification must
-      // count as a reload rather than the expected startup acknowledgement. Refreshes failed by
-      // the disconnection don't count toward the refresh-failure pause.
-      for (const player of this.activePlayers.values()) {
+      const players = [...this.activePlayers.values()];
+      // After a crash, the first turn counts as a reload and the refresh failure count starts over.
+      for (const player of players) {
         player.clearStartupAcknowledgement();
         player.resetRefreshFailures();
       }
+      // Mark writes log their own failures, so recovery does not wait for them.
+      for (const player of players) void player.setStrategistMark(true);
     }
     await this.recoverGame();
   }

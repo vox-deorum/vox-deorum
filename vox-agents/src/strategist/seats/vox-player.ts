@@ -29,6 +29,8 @@ import { jsonToMarkdown } from "../../agents/tools/json-to-markdown.js";
 import { errorMessage } from "../../utils/errors.js";
 import { setMetadata } from "../../game/metadata.js";
 import { WorkspaceStore } from "../../agents/workspace/workspace-store.js";
+import { mcpClient } from "../../agents/mcp/mcp-client.js";
+import { normalizeMCPToolResult } from "../../agents/tools/mcp-tools.js";
 
 /** Where a turn notification came from: a real `PlayerDoneTurn`, or the session's proactive human startup turn. */
 export type TurnSource = 'done' | 'startup';
@@ -79,6 +81,8 @@ export class VoxPlayer {
   private logger;
   private pendingTurn?: number;
   private aborted = false;
+  /** Order writes so a shutdown clear follows any set already in flight. */
+  private strategistMarkWrite = Promise.resolve();
   private running = false;
   private successful = false;
   private readonly pacing: NormalizedPacingConfig;
@@ -284,6 +288,29 @@ export class VoxPlayer {
     });
   }
 
+  /** Set or clear this seat's live mark, reporting failures without stopping play or teardown. */
+  async setStrategistMark(active: boolean, signal?: AbortSignal): Promise<void> {
+    if (this.playerConfig.strategist === "none-strategist") return;
+
+    this.strategistMarkWrite = this.strategistMarkWrite.then(async () => {
+      // Skip queued sets after the seat stops and queued clears after the shutdown deadline.
+      if ((active && this.aborted) || signal?.aborted) return;
+      const args = { PlayerID: this.playerID, Active: active };
+      try {
+        const response = await mcpClient.callTool("set-strategist", args, {
+          retry: false,
+          emitToolError: false,
+        });
+        if (normalizeMCPToolResult(response) !== true) {
+          this.logger.warn("Game did not accept the strategist mark update", { ...args, response });
+        }
+      } catch (error) {
+        this.logger.warn("Failed to update the strategist mark", { ...args, error: errorMessage(error) });
+      }
+    });
+    await this.strategistMarkWrite;
+  }
+
   /**
    * Main execution loop with observation span.
    * Processes turn notifications and executes the strategist agent for each turn.
@@ -309,6 +336,7 @@ export class VoxPlayer {
         } catch (error) {
           this.logger.error(`Failed to set strategist label for player ${this.playerID}:`, error);
         }
+        await this.setStrategistMark(true);
 
         // Resume the game in case the vox agent was aborted
         await this.context.callTool("resume-game", { PlayerID: this.playerID }, this.parameters);
@@ -403,6 +431,10 @@ export class VoxPlayer {
                   throw error;
                 }
                 this.refreshFailures = 0;
+                if (state.isStrategist === false) {
+                  await this.setStrategistMark(true);
+                  run.signal.throwIfAborted();
+                }
                 // Record the processed turn before pacing can skip or decide. A failed write
                 // throws and fails the turn like a failed refresh.
                 if (this.context.files) this.context.records()?.recordTurn(params, state);

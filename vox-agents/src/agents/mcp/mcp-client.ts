@@ -24,9 +24,12 @@ const connectTimeoutMs = 3_600_000;
 const toolTimeoutMs = 660_000;
 const readinessPollIntervalMs = 200;
 
-/** Control retries for callers whose game-side effects must only be dispatched once. */
+/** Control how a tool call handles failures. */
 export interface MCPToolCallOptions {
+  /** Set to false to dispatch once without waiting for a reconnect. */
   retry?: boolean;
+  /** Set to false when the caller handles failures without session recovery. */
+  emitToolError?: boolean;
 }
 
 /**
@@ -444,7 +447,7 @@ export class MCPClient extends EventEmitter {
    *
    * @param name - Tool name to execute
    * @param args - Arguments to pass to the tool
-   * @param options - Optional retry policy; disabling retries also skips reconnect waits
+   * @param options - Optional retry and error notification policy
    * @returns Tool execution result
    * @throws Error if the tool call fails after retries or if arguments are invalid
    */
@@ -465,7 +468,7 @@ export class MCPClient extends EventEmitter {
         if (error instanceof Error && error.message?.indexOf("Invalid arguments") !== -1) {
           throw error;
         } else if (options.retry === false || I === 3) {
-          this.emit('toolError', { toolName: name, error });
+          if (options.emitToolError !== false) this.emit('toolError', { toolName: name, error });
           throw error;
         } else logger.error(`Failed to call tool ${name}. Retrying ${I}...`, error);
         // Wait until reconnected

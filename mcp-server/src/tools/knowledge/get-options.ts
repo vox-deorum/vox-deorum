@@ -32,6 +32,7 @@ const GetOptionsInputSchema = z.object({
  * Output schema for the GetOptions tool
  */
 const GetOptionsOutputSchema = z.object({
+  IsStrategist: z.boolean().optional().describe("Whether the player's strategist mark is currently active in the DLL"),
   // Options - available choices
   Options: z.object({
     GrandStrategies: z.any(),
@@ -240,6 +241,7 @@ class GetOptionsTool extends ToolBase {
     // Built incrementally; Strategy added in mode-specific branches below
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- incrementally constructed with mode-specific fields
     const result: any = {
+      IsStrategist: playerOptions.IsStrategist,
       Persona: persona as Record<string, string | number> | undefined,
       Options: optionsObject,
       Technology: {

@@ -13,10 +13,10 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Make the player's promise-based sleeps instant (turn polling + the post-shutdown settle wait).
 // Tests can observe each sleep through `sleepHook.onSleep` to change state between polls.
-const sleepHook = vi.hoisted(() => ({ onSleep: undefined as (() => void) | undefined }));
+const sleepHook = vi.hoisted(() => ({ onSleep: undefined as ((ms: number) => void) | undefined }));
 vi.mock('node:timers/promises', () => ({
-  setTimeout: () => {
-    sleepHook.onSleep?.();
+  setTimeout: (ms: number) => {
+    sleepHook.onSleep?.(ms);
     return Promise.resolve();
   }
 }));
@@ -35,10 +35,20 @@ import type { PlayerConfig } from '../../../src/types/config.js';
 import type { StrategistParameters } from '../../../src/strategist/strategy-parameters.js';
 import type { VoxRunOptions } from '../../../src/agents/runtime/vox-run.js';
 import { makeStrategistParameters } from '../../helpers/fake-vox-context.js';
+import { installMockMcpClient, textResult } from '../../helpers/mock-mcp-client.js';
+
+vi.mock('../../../src/agents/mcp/mcp-client.js', async () => {
+  const helper = await import('../../helpers/mock-mcp-client.js');
+  return helper.mockMcpClientModule();
+});
 
 const playerConfig: PlayerConfig = { strategist: 'simple-strategist', llms: {} } as PlayerConfig;
+let mcp: ReturnType<typeof installMockMcpClient>;
 
 beforeEach(() => {
+  mcp = installMockMcpClient();
+  mcp.respondWith('set-metadata', textResult(true));
+  mcp.respondWith('set-strategist', textResult(true));
   sleepHook.onSleep = undefined;
   triageMock.verdict = undefined;
   // Telemetry exporters: keep construction + shutdown cheap and offline.
@@ -46,6 +56,72 @@ beforeEach(() => {
   vi.spyOn(VoxSpanExporter.getInstance(), 'closeContext').mockResolvedValue(undefined);
   vi.spyOn(spanProcessor, 'forceFlush').mockResolvedValue(undefined as never);
   vi.spyOn(sqliteExporter, 'forceFlush').mockResolvedValue(undefined as never);
+});
+
+describe('VoxPlayer strategist mark', () => {
+  it.each([
+    { strategist: 'simple-strategist', failFirstMark: false },
+    { strategist: 'simple-strategist', failFirstMark: true },
+    { strategist: 'none-strategist', failFirstMark: false },
+  ])('should finish two turns for $strategist (first mark fails: $failFirstMark)', async ({ strategist, failFirstMark }) => {
+    const player = new VoxPlayer({
+      playerID: 1,
+      slot: '1',
+      playerConfig: { ...playerConfig, strategist, pacing: { everyTurns: 3 } },
+      gameID: 'game-mark',
+      initialTurn: 0,
+      humanDecisionBus: new HumanDecisionBus(),
+    });
+    const calls: string[] = [];
+    // Record both mark attempts, even when the first write fails.
+    mcp.onTool('set-strategist', () => {
+      calls.push('set-strategist');
+      if (failFirstMark && mcp.calls('set-strategist').length === 1) throw new Error('Mark write failed');
+      return textResult(true);
+    });
+
+    let optionsReads = 0;
+    // Log tool calls that bracket the startup and per-turn mark attempts.
+    vi.spyOn(player.context, 'callTool').mockImplementation(async (name) => {
+      if (name === 'resume-game' || name === 'get-options' || name === 'keep-status-quo') calls.push(name);
+      if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
+      if (name === 'get-options') return { IsStrategist: ++optionsReads === 1 } as never;
+      return {} as never;
+    });
+    vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
+
+    const turnErrors: unknown[] = [];
+    const withRun = player.context.withRun.bind(player.context);
+    // Advance after the first successful turn; abort after the second turn or any error.
+    vi.spyOn(player.context, 'withRun').mockImplementation((options: VoxRunOptions<StrategistParameters>, cb) =>
+      withRun(options, cb as never)
+        .catch(error => {
+          turnErrors.push(error);
+          throw error;
+        })
+        .finally(() => {
+          if (!turnErrors.length && options.overrides?.turn === 1) player.notifyTurn(2);
+          else player.abort();
+        }));
+    // End the loop if it ever polls for an unqueued turn, even if a run never opened.
+    sleepHook.onSleep = (ms) => {
+      if (ms === 10) player.abort();
+    };
+
+    player.notifyTurn(1);
+    await player.execute();
+
+    const marks = strategist === 'simple-strategist' ? ['set-strategist'] : [];
+    expect(turnErrors).toEqual([]);
+    expect(calls).toEqual([
+      ...marks, 'resume-game',
+      'get-options', 'resume-game',
+      'get-options', ...marks, 'keep-status-quo', 'resume-game',
+    ]);
+    expect(mcp.calls('set-strategist').map(call => call.args)).toEqual(
+      [...marks, ...marks].map(() => ({ PlayerID: 1, Active: true })),
+    );
+  });
 });
 
 describe('VoxPlayer per-turn root runs', () => {

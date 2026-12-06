@@ -77,6 +77,19 @@ async function seedPolicy(policy: string, isBranch: number, rationale?: string):
   await store.storeMutableKnowledge('PolicyChanges', 0, { Policy: policy, IsBranch: isBranch, Rationale: rationale } as any);
 }
 
+describe('get-options: live strategist mark', () => {
+  it('returns the current mark even when PlayerOptions rows already exist', async () => {
+    vi.mocked(LuaFunction.prototype.execute)
+      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, IsStrategist: true }] })
+      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, IsStrategist: false }] });
+
+    expect((await client.call({ PlayerID: 0 })).IsStrategist).toBe(true);
+    const rows = await store.getDatabase().selectFrom('PlayerOptions').selectAll().execute();
+    expect(rows.length).toBeGreaterThan(0);
+    expect((await client.call({ PlayerID: 0 })).IsStrategist).toBe(false);
+  });
+});
+
 describe('get-options: Policy.Next framing', () => {
   it('returns no rationale for a cleared policy selection', async () => {
     await seedPolicy('None', 1, 'Branch completed');

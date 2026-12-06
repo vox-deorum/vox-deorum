@@ -47,7 +47,7 @@ All extend `DatabaseQueryTool`. Common input: `Search?`: string (fuzzy match), `
 | `get-cities` | City info from a player's perspective with visibility filtering | `PlayerID?` (0-21), `Owner?` |
 | `get-game-settings` | Static game settings (speed, map, difficulty, victory types, etc.). A nonnegative `PlayerID` also requests that player's `YouAre` identity | `PlayerID?` |
 | `get-metadata` | Read a metadata value by key from the knowledge store | `Key`: string |
-| `get-options` | Available strategic options (techs, policies, strategies/flavors, persona) with current selections | `PlayerID` (0-21), `Mode?`: "Flavor" or "Strategy" |
+| `get-options` | Available strategic options, current selections, and the DLL's live `IsStrategist` flag for the player | `PlayerID` (0-21), `Mode?`: "Flavor" or "Strategy" |
 | `summarize-units` | Unit overview grouped by civilization and AI type, with military stats | `PlayerID` |
 | `get-military-report` | Military report with units by AI type and tactical zones. Counts nukes and support units (generals, admirals, siege towers) alongside combat units | `PlayerID` (0-21) |
 | `get-victory-progress` | Victory progress for all players, filtered by diplomatic visibility | `PlayerID?` (0-21) |
@@ -174,12 +174,13 @@ Presents current Flavor-mode options to the in-game human-control panel. Returns
 | `PlayerID` | Human strategist's player, 0-21. |
 | `Turn?`    | Defaults to the current turn.    |
 
-## Game Control Tools (3)
+## Game Control Tools (4)
 
 | Tool | Description | Key Input |
 | --- | --- | --- |
 | `pause-game` | Pause the game during a specific player's turn | `PlayerID` (0-21) |
 | `resume-game` | Resume the game during a specific player's turn | `PlayerID` (0-21) |
+| `set-strategist` | Set or clear the player's strategist mark in the DLL. Returns whether the update succeeded. The mark is live and does not persist in saves. | `PlayerID` (0-21), `Active`: boolean |
 | `set-production-mode` | Enable or disable the DLL's production mode (AI turn cooldown); returns whether the bridge update succeeded | `enabled`: boolean |
 
 ## Tool Development

@@ -1,11 +1,11 @@
 # Player loop
 
-Each AI seat has a `VoxPlayer` (`src/strategist/seats/vox-player.ts`) with its own [context](../../framework/runs.md). When the game says the player finished a turn, the loop refreshes the game state, decides whether this turn deserves a full decision, and runs the strategist if so.
+Each configured seat has a `VoxPlayer` (`src/strategist/seats/vox-player.ts`) with its own [context](../../framework/runs.md). The loop sets the seat's [strategist mark](overview.md#the-roster) before its first turn, except for `none-strategist`. When the game reports a finished turn, the loop refreshes the game state and uses pacing to decide whether to run the strategist.
 
 ```
 PlayerDoneTurn
    │
-   ├─ refresh game state (MCP knowledge tools), write seat records
+   ├─ refresh game state, restore a missing strategist mark, write seat records
    ├─ pacing: decide now?
    │     ├─ no  ──► keep-status-quo   (events roll into the next decision)
    │     └─ yes ──► strategist run     (inline event window or workspace records)
@@ -89,4 +89,6 @@ Each turn's run adds its own turn and event bounds on top of this base. The roll
 
 ## Reloads
 
-When the player reloads an earlier save, the seat starts a new timeline from that turn: runs are cancelled, caches cleared, and the workspace rewound. See [Timeline and reloads](../../workspace/store.md#timeline-and-reloads).
+Loading a save in the same game process clears the strategist marks, so a player's first turn after the reload may run unmarked. When the turn loop refreshes `get-options` and sees `IsStrategist: false`, it restores the mark before applying pacing. This works whether the save is from an earlier or later turn. The [session](game-session.md#lifecycle) handles marks on reconnect and shutdown.
+
+When a reload returns to an earlier turn, the seat also starts a new timeline: it cancels runs, clears caches, and rewinds the workspace. See [Timeline and reloads](../../workspace/store.md#timeline-and-reloads).
