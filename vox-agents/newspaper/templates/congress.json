@@ -576,9 +576,9 @@
       {
         "id": "congress-world-project-report",
         "when": "activeProject === null",
-        "headline": "A world project before the Congress",
+        "headline": "{{proposer}} Seeks Global Support for {{project}}",
         "body": [
-          "{{proposer}} has put {{project}} before the Congress. In the quarry district, a gang boss is already counting how many crews he could send if the motion passes. The largest share earns the largest reward, and he means to have his name on it."
+          "{{proposer}} has formally requested that the Congress authorize the start of {{project}}. The proposal has been added to the list of pending motions. A vote on the matter is expected during the next session."
         ]
       },
       {
@@ -627,9 +627,9 @@
     "variants": [
       {
         "id": "congress-world-religion-report",
-        "headline": "The Congress names a world religion",
+        "headline": "The World Congress debates {{resolution}}",
         "body": [
-          "The Congress has adopted {{resolution}}. In a market town, the priest read the decree from the steps, then went back inside without finishing the blessing. By the well that evening, neighbors argued over whether the old prayers still counted."
+          "The World Congress has introduced {{resolution}} to establish a global faith. The final vote will determine how spiritual influence is distributed across the globe."
         ]
       },
       {
@@ -638,9 +638,9 @@
         "stance": "devout",
         "genre": "report",
         "when": "ours",
-        "headline": "Our faith carries the world's blessing",
+        "headline": "World Congress Proposes {{choice}} as Global Faith",
         "body": [
-          "{{choice}} now stands as the faith of the world, and the name it carries is ours. Shrines that strangers passed without a glance will soon have visitors at the door. Our priests warn that a favor granted by a chamber is never settled in full."
+          "The World Congress has brought forward the {{resolution}} resolution, naming {{choice}} as the guiding faith of the world. Our scholars and priests report a surge of fervor among the {{terms.civic.people}}, who see this as the dawn of a new spiritual era. The {{terms.civilizationAdjective}} mission to enlighten the globe has found its strongest ally in the Congress."
         ]
       },
       {
@@ -687,10 +687,11 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "Sanctions: the chamber's weapon",
+        "headline": "{{proposer}} Proposes Economic War",
         "body": [
-          "With {{resolution}}, {{proposer}} would turn a quarrel into a shipping schedule. No soldier would march under it, yet the named nation would find its credit thinner and its friends slower to answer. Every yes on that vote is also a choice of whom to hurt. The ledger a rival keeps will be settled when the season turns."
-        ]
+          "{{proposer}} has brought {{resolution}} before the World Congress. While framed as a diplomatic necessity, these sanctions are a blunt instrument designed to cripple a rival's industrial capacity. This is a bold attempt to win a war without firing a shot, provided the Congress is willing to sacrifice global trade for {{proposer}}'s agenda."
+        ],
+        "subheadline": "Analysis of the {{resolution}} motion"
       },
       {
         "id": "sanction-proposed-editorial",
@@ -736,9 +737,9 @@
         "voice": "press",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "A motion to lift {{resolution}}",
+        "headline": "{{proposer}} moves to lift {{resolution}}",
         "body": [
-          "The Congress will vote on a motion from {{proposer}} to repeal {{resolution}}. A shipping agent has kept a bundle of orders tied with string since the sanction began, waiting for a reason to open it. If the vote goes her way, the string comes off that night."
+          "{{proposer}} has asked the World Congress to repeal {{resolution}}. This move signals a desire to return to the diplomatic normalcy that benefits all trading partners. If passed, the measure will lower the barriers that have long hindered mutual growth and friendship between the signatory states."
         ]
       },
       {

@@ -10,7 +10,7 @@ beforeEach(async () => {
   vi.spyOn(militaryReport, 'getMilitaryReport').mockImplementation(async playerID => playerID === 2 ? ({
     units: {
       Attack: { Warrior: { Count: 4, Strength: 8 } },
-      Nuclear: { NuclearMissile: { Count: 2 } },
+      Icbm: { NuclearMissile: { NukeDamageLevel: 2 } },
       Support: {
         GreatGeneral: { Count: 1 },
         GreatAdmiral: { Count: 1 },
@@ -34,6 +34,14 @@ beforeEach(async () => {
         Units: { Rome: { Warrior: 3 } },
         Neighbors: [],
       },
+      '2': {
+        Territory: 'Friendly',
+        Domain: 'Sea',
+        FriendlyStrength: 0,
+        EnemyStrength: 0,
+        NeutralStrength: 0,
+        Units: { Rome: { NuclearMissile: 2 } },
+      },
     },
   } as any) : ({ units: {}, zones: {} } as any));
   client = await connectToolClient(tool);
@@ -49,7 +57,7 @@ describe('get-military-report', () => {
     const result = await client.call({ PlayerID: 2 });
 
     expect(result['Unit Stats'].Attack.Warrior).toMatchObject({ Count: 4, Strength: 8 });
-    expect(result['Unit Stats'].Nuclear.NuclearMissile.Count).toBe(2);
+    expect(result['Unit Stats'].Icbm.NuclearMissile).toEqual({ NukeDamageLevel: 2 });
     expect(result['Unit Stats'].Support).toMatchObject({
       GreatGeneral: { Count: 1 },
       GreatAdmiral: { Count: 1 },
@@ -60,6 +68,7 @@ describe('get-military-report', () => {
       City: 'Rome',
       Units: { Rome: { Warrior: 3 } },
     });
+    expect(result['Friendly Sea Zone 2'].Units).toEqual({ Rome: { NuclearMissile: 2 } });
 
     const otherPerspective = await client.call({ PlayerID: 1 });
     expect(otherPerspective['Unit Stats']).toEqual({});

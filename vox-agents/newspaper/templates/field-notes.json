@@ -18,14 +18,18 @@
       {
         "id": "nuclear-detonation-report",
         "when": "attacker && !place",
-        "headline": "{{attacker}} detonates a nuclear weapon",
-        "body": ["{{attacker}} detonated a nuclear weapon on {{observedTurn}}. The flash lit up the horizon."]
+        "headline": "{{attacker}} employs nuclear weaponry",
+        "body": [
+          "On {{observedTurn}}, {{attacker}} detonated a nuclear device. The attack has caused widespread alarm among neighboring civilizations. Diplomats are convening to discuss the implications of this weapon's deployment."
+        ]
       },
       {
         "id": "nuclear-detonation-brief",
         "when": "!attacker",
-        "headline": "A nuclear weapon detonates",
-        "body": ["A nuclear weapon detonated on {{observedTurn}}. The flash drew eyes to the horizon."]
+        "headline": "Unidentified nuclear strike occurs",
+        "body": [
+          "On {{observedTurn}}, a nuclear detonation took place. Investigators have not yet identified the party responsible for the attack. Local residents in the affected region have been told to seek immediate shelter."
+        ]
       }
     ]
   },
@@ -53,8 +57,10 @@
       {
         "id": "city-razed-brief",
         "when": "!place",
-        "headline": "A city is razed",
-        "body": ["The razing of a city ended on {{observedTurn}}. The houses and streets are gone."]
+        "headline": "A city has been razed",
+        "body": [
+          "A settlement was completely destroyed on {{observedTurn}}. The identity of the city and the party responsible have not been officially released. Military analysts suggest this may be part of a larger campaign."
+        ]
       }
     ]
   },
@@ -171,14 +177,18 @@
       {
         "id": "city-state-tribute-foreign",
         "when": "!ours && !(gold > 0)",
-        "headline": "{{collector}} takes tribute from {{targetName}}",
-        "body": ["{{collector}} took tribute from {{targetName}}. The envoys now have news to carry to the neighboring courts."]
+        "headline": "{{targetName}} pays tribute to {{collector}}",
+        "body": [
+          "{{targetName}} has agreed to provide tribute to {{collector}}. Observers report a small escort accompanying the transfer to ensure a safe arrival. This marks a new phase in the relationship between the city-state and the empire."
+        ]
       },
       {
         "id": "city-state-tribute-foreign-gold",
         "when": "!ours && gold > 0",
-        "headline": "{{collector}} takes tribute from {{targetName}}",
-        "body": ["{{collector}} took {{gold}} gold in tribute from {{targetName}}. The envoys now have news to carry to the neighboring courts."]
+        "headline": "{{targetName}} pays {{gold}} to {{collector}}",
+        "body": [
+          "{{targetName}} has paid {{gold}} in tribute to {{collector}}. Clerks in the treasury are now recording the transaction in the official ledgers. It remains unclear if further payments will be required in the future."
+        ]
       }
     ]
   },
@@ -196,9 +206,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers tell of the {{wonder}} raised in a distant land",
+        "headline": "A Great Work Rises in a Distant Land",
         "body": [
-          "Merchants from beyond our maps say {{builder}} has finished the {{wonder}}. None of our envoys has seen it, and the caravans disagree on where it stands. If the account is true, the race for that wonder is over."
+          "Sailors from the far coast tell of the {{wonder}}, raised by {{builder}} on {{observedTurn}}. They claim the building can be seen for leagues across the water. Some scholars doubt the account, calling it a sailor's exaggeration."
         ]
       },
       {
@@ -206,9 +216,9 @@
         "voice": "rumor",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "A people we have never met claims the {{wonder}}",
+        "headline": "A Distant Empire Raises the {{wonder}}",
         "body": [
-          "Word from the far roads says the {{wonder}} now belongs to {{builder}}. We cannot name the builders, but we can count the loss: one more wonder our architects will never raise. The next one should be ours."
+          "A merchant from the far east reports that a distant empire has completed the {{wonder}}. He claims the structure is so vast that it can be seen from the neighboring provinces, though he has no map to prove its location. This news proves that great works are possible even in the unknown reaches of the world. {{terms.civilization}} must now commission an even grander monument to ensure our prestige remains unmatched."
         ]
       },
       {
@@ -216,9 +226,9 @@
         "voice": "rumor",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "A sailor's tale of the {{wonder}}",
+        "headline": "A Monument to Madness",
         "body": [
-          "A sailor in our harbor swears he saw the {{wonder}} from the deck of a foreign ship. He could not say whose land it stood in, only that its builders spoke no tongue he knew. The dockhands bought him another cup to hear it again."
+          "A merchant claims that in a distant empire, {{builder}} has raised the {{wonder}}. The townsfolk laughed, wondering why anyone would build a mountain of stone while our own roofs leak. They say the builder spent a fortune on a view no one here will ever see."
         ]
       }
     ]
@@ -237,9 +247,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Pilgrims speak of a new faith called {{religion}}",
+        "headline": "News of a Strange New Faith",
         "body": [
-          "Pilgrims on the long roads say {{founder}} has founded a religion called {{religion}}. None of our priests has met its preachers, and the tale changes with each teller. Its missionaries may reach our gates before its founders do."
+          "A caravan driver mentions a new religion called {{religion}}, founded by {{founder}} in a far-off land. He claims the faith is spreading rapidly among a distant empire. Local priests are currently debating if these teachings are heresy."
         ]
       },
       {
@@ -275,9 +285,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "A capital changes hands beyond our maps",
+        "headline": "A Distant Capital Changes Hands",
         "body": [
-          "Refugees on the trade roads say a capital far from our borders has passed into the hands of {{conqueror}}. Our envoys know neither side, and no dispatch has confirmed how it happened. A new power may be rising where we cannot yet see it."
+          "A merchant reports that the capital of {{loser}} has fallen to the forces of {{conqueror}}. The account describes a city in ruins and a population in turmoil. These reports remain unconfirmed by official channels."
         ]
       },
       {
@@ -295,9 +305,9 @@
         "voice": "rumor",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "A refugee's story at the city gate",
+        "headline": "The Fall of a Great Seat",
         "body": [
-          "A family arrived at our gate with one cart and a story: their capital had fallen to {{conqueror}}. They could not find their homeland on our maps. The guard let them in and gave them bread."
+          "A wandering scribe tells of how {{conqueror}} broke the gates of {{loser}}'s capital. While the crowd gasped at the tale of fire and steel, a farmer simply spat on the ground. He wondered why the great lords fight over stone when the harvest is failing."
         ]
       }
     ]
@@ -312,9 +322,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Reports of an atomic blast in a distant land",
+        "headline": "Hearsay of a Great Fire",
         "body": [
-          "Sailors report a flash and a towering cloud over a far coast, and they blame {{attacker}}. We have no envoy there and no way to confirm the strike. If it happened, atomic war has come to the world."
+          "Sailors from the far coast speak of a sudden explosion caused by {{attacker}} on {{observedTurn}}. They claim the earth shook and the sky burned red. Scholars are puzzled as to how such a force could be unleashed."
         ]
       },
       {
@@ -322,9 +332,9 @@
         "voice": "rumor",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "Whispers of an atomic strike call for a calm answer",
+        "headline": "A New Power Rises in the Distance",
         "body": [
-          "Rumor says {{attacker}} has used an atomic weapon. We know neither the target nor the toll. The {{terms.civic.government}} should ask every court we know to keep such weapons in their silos."
+          "A traveler from the far coast tells of a flash that blinded the sky, brought about by a distant empire. While such a weapon is frightening, it proves that the spirit of discovery knows no borders. {{terms.civilization}} must extend a hand of friendship to these strangers to ensure this fire is used for progress, not war."
         ]
       },
       {
@@ -332,9 +342,9 @@
         "voice": "rumor",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "An unknown power has the bomb",
+        "headline": "{{attacker}} Unleashes a Great Fire",
         "body": [
-          "Accounts from abroad say {{attacker}} has detonated an atomic weapon. A power we have never met now holds the deadliest arm of the age. Our defenses should assume it can reach us."
+          "A terrified refugee speaks of a flash that blinded the horizon, claiming {{attacker}} has unleashed a weapon of unthinkable power. He describes a city vanished in a cloud of ash and fire. If such a force exists in a distant empire, our current walls are merely toys and we must find a way to match this terror."
         ]
       }
     ]

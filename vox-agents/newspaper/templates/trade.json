@@ -79,9 +79,9 @@
       {
         "id": "trade-deal-account-strategic-report",
         "when": "resourceKind === 'strategic'",
-        "headline": "{{terms.civilization}} and {{partner}} agree a strategic trade in {{headlineTerms}}",
+        "headline": "{{terms.civilization}} secures strategic deal with {{partner}}",
         "body": [
-          "{{terms.civilization}} and {{partner}} have completed a trade in strategic materials, and officers are watching the shipments and their routes. {{dealTerms}}"
+          "{{terms.civilization}} has secured a strategic resource deal with {{partner}}. {{dealTerms}}"
         ],
         "weight": {
           "base": 1
@@ -157,16 +157,18 @@
     "variants": [
       {
         "id": "incoming-trade-route-plundered-account-report",
-        "headline": "{{plunderer}} strikes a trade route from {{originCity}} to {{destinationCity}}",
+        "headline": "{{plunderer}} plunders shipment to {{destinationCity}}",
         "body": [
-          "Raiders under {{plunderer}} struck a shipment from {{originCity}} bound for {{destinationCity}}, and the goods are lost. Merchants in {{originCity}} are reviewing orders that depended on the load, and buyers in {{destinationCity}} will have to wait for another shipment, if one is sent."
+          "Raiders under {{plunderer}} struck a shipment from {{originCity}} bound for {{destinationCity}} on {{observedTurn}}. Guards are now patrolling the route to prevent further attacks."
         ]
       },
       {
         "id": "incoming-trade-route-plundered-account-brief",
         "when": "!originCity || !destinationCity || !plunderer",
-        "headline": "Raiders seize an incoming shipment",
-        "body": ["{{raiders}} plundered {{shipment}} bound for one of our cities. Merchants now have to decide which orders they can still fill."]
+        "headline": "Incoming trade shipment lost to {{raiders}}",
+        "body": [
+          "{{shipment}} was plundered by {{raiders}} on {{observedTurn}}. Security for incoming routes is being reviewed."
+        ]
       },
       {
         "id": "incoming-trade-route-plundered-account-robber",
@@ -194,10 +196,9 @@
         "voice": "gazette",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "The High Price of Negligence",
-        "subheadline": "{{plunderer}} strikes our trade routes",
+        "headline": "A Breach of Trust on the High Roads",
         "body": [
-          "It has come to our attention that {{plunderer}} has seized a shipment from {{originCiv}} destined for our own {{destinationCity}}. The {{terms.civic.government}} promised a golden age of commerce, yet they leave our merchants to the mercy of foreign blades. We demand a full accounting of why these routes remain unguarded while the treasury remains so stubbornly depleted."
+          "We are informed that {{shipment}} has been intercepted and plundered by {{raiders}}, robbing {{destinationCity}} of its rightful wealth. For years, the {{terms.civic.government}} has promised the merchants safe passage, yet the reality is one of unchecked lawlessness and fragile peace. We call upon {{terms.civic.leaderAddress}} to compensate the affected traders and secure the route with urgency."
         ]
       },
       {
@@ -219,9 +220,9 @@
     "variants": [
       {
         "id": "last-trade-route-ends-account-report",
-        "headline": "Our outgoing trade has stopped",
+        "headline": "{{terms.civilization}}'s foreign trade routes cease",
         "body": [
-          "The last road our merchants used for trade beyond our borders has closed, and no caravan of ours sets out on it now. Bales packed for foreign buyers sit under sheeting in the warehouses. At the depot, the loading master has hung his tally board on a nail and given his crew leave to look for other work."
+          "The final remaining trade route for {{terms.civilization}} has ended. Merchants are now focusing on domestic production."
         ]
       },
       {
@@ -230,9 +231,9 @@
         "stance": "traditional",
         "genre": "obituary",
         "when": "routes === 1",
-        "headline": "The Closing of the World's Gates",
+        "headline": "The Passing of the {{terms.civilizationAdjective}} Trade",
         "body": [
-          "In this year, the final trade route of {{terms.civilization}} was severed. Now, the caravans have ceased, and the {{terms.civic.people}} are left in isolation."
+          "On {{turn}}, the final caravan departed from {{terms.capital}}, and none shall return. Now the road-houses stand empty, and only the dust of forgotten journeys remains."
         ]
       },
       {
@@ -251,9 +252,9 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "Notice of trade suspension",
+        "headline": "Notice of Trade Cessation",
         "body": [
-          "Our last remaining line of commerce has finally fallen silent, leaving our trade roads empty. The {{terms.civic.government}} must act swiftly to reopen these arteries, lest our industry starve for lack of foreign coin."
+          "We are informed that all trade caravans have ceased their journeys as of {{turn}}. Without the steady flow of foreign coin, our laborers may find their wages threatened and our furnaces cooled."
         ]
       }
     ]
@@ -272,9 +273,9 @@
     "variants": [
       {
         "id": "long-trade-route-completed-account-report",
-        "headline": "Trade run complete from {{originCity}} to {{destinationCity}}",
+        "headline": "Traders reach {{destinationCity}} after long journey",
         "body": [
-          "A trade run from {{originCity}} to {{destinationCity}} has finished. The cities are {{routeDistance}} apart. Another run would give merchants at both ends time to line up new orders."
+          "A trade team from {{originCity}} has completed a journey of {{routeDistance}} to {{destinationCity}}. The trip was successfully concluded on {{observedTurn}}. The distance covered marks one of the longest routes currently active."
         ]
       },
       {
@@ -283,9 +284,9 @@
         "stance": "ambitious",
         "genre": "analysis",
         "when": "outgoing",
-        "headline": "The next order from {{destinationCity}}",
+        "headline": "The Great Run to {{destinationCity}}",
         "body": [
-          "Our traders have finished the run from {{originCity}} to {{destinationCity}}. A repeat order from {{destinationCity}} would give workshops in {{originCity}} a reason to set aside stock for the next run."
+          "Our traders have successfully completed the grueling journey from {{originCity}} to {{destinationCity}}, spanning {{routeDistance}}. The sheer scale of this route proves that no distance is too great for {{terms.civilizationAdjective}} ambition. Now that the path is paved, we should establish permanent embassies to secure this lucrative lifeline."
         ]
       },
       {
@@ -294,9 +295,9 @@
         "stance": "conciliatory",
         "genre": "report",
         "when": "!outgoing",
-        "headline": "A Grand Caravan Arrives from {{originCity}}",
+        "headline": "A Fortuitous Arrival from {{originCiv}}",
         "body": [
-          "Merchants from {{originCity}} in {{originCiv}} have completed the run to our own {{destinationCity}}, {{routeDistance}} away. The journey speaks to the courage of the traders, and we hope the exchange enriches the lives of all our {{terms.civic.people}}."
+          "We are informed that a caravan from {{originCity}} has successfully traversed {{routeDistance}} to reach {{destinationCity}}. This arrival of goods from {{originCiv}} is a most fortuitous event, for it binds our markets together and ensures that the fruits of distant labors may benefit our own residents."
         ]
       },
       {
@@ -357,10 +358,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "report",
-        "headline": "ROBBED ON THE ROAD!",
-        "subheadline": "{{plunderer}} loots {{originCity}} cargo",
+        "headline": "{{raiders}} ROB OUR CARAVANS!",
         "body": [
-          "A shipment bound for {{destinationCity}} was ambushed by {{plunderer}}, who made off with {{gold}}. Families who were waiting for those goods are left with nothing. While {{plunderer}} celebrates, our drivers are left in the dust."
+          "A shipment from {{originCity}} to {{destinationCity}} was hit by {{raiders}}, and the gold is gone. The merchants are furious, but the workers are the ones who will lose their pay. The road is a graveyard."
         ]
       },
       {
@@ -369,11 +369,12 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "gold !== null",
-        "headline": "{{plunderer}} seizes {{originCity}} shipment",
+        "headline": "Commercial loss on the road to {{destinationCity}}",
         "body": [
+          "Origin: {{originCity}}",
           "Destination: {{destinationCity}}",
-          "Stolen value: {{gold}} gold",
-          "Merchants in {{destinationCity}} report a total loss of expected revenue."
+          "Gold Lost: {{gold}}",
+          "The raid by {{raiders}} on {{observedTurn}} removed {{gold}} gold from our treasury's projections."
         ]
       },
       {
@@ -381,9 +382,9 @@
         "voice": "broadcast",
         "stance": "conciliatory",
         "genre": "report",
-        "headline": "{{plunderer}} disrupts trade route to {{destinationCity}}",
+        "headline": "{{raiders}} intercept trade shipment to {{destinationCity}}",
         "body": [
-          "In {{originCity}} this evening. A trade route to {{destinationCity}} has been plundered. Forces from {{plunderer}} seized the shipment. This disruption affects the prosperity of both our nations. Let us work toward a safer road for all merchants."
+          "Good evening. Our top story involves a disruption on the road to {{destinationCity}}, where {{raiders}} have intercepted one of our caravans. While the loss of goods is regrettable, we hope this is merely a misunderstanding between neighbors. We go live to the border, where officials are working to ensure our mutual trade interests remain secure."
         ]
       },
       {
@@ -391,9 +392,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "{{plunderer}} Robs our Merchants!",
+        "headline": "The price of weakness!",
         "body": [
-          "Theft on the road to {{destinationCity}}! Raiders from {{plunderer}} have seized our gold and left our traders bleeding. Where were the soldiers? {{terms.civic.leaderAddress}}, send a punishing force to {{plunderer}} and bring our wealth back!"
+          "Our trade route to {{destinationCity}} has been plundered by {{raiders}}! While our merchants bleed, {{plunderer}} grows fat on our stolen wealth. Do we wish to be a nation of victims or a power that commands respect? {{terms.civic.leaderAddress}}, mobilize the army immediately to strike back and secure our borders!"
         ]
       }
     ]
@@ -433,19 +434,20 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "First Trade Caravans Depart",
+        "headline": "{{terms.civilization}} Enters Global Market",
         "body": [
-          "{{terms.civilization}} has officially entered the international arena with {{routes}} outgoing trade routes. This move by {{terms.civic.leaderTitle}} {{terms.leader}} signals to the world that the {{terms.civic.government}} is open for business. The immediate gain is wealth, but the long-term gain is diplomatic leverage. By weaving ourselves into the global fabric, we ensure that no neighbor can ignore our interests."
-        ]
+          "The establishment of {{routes}} outgoing trade routes marks the dawn of a new economic era for {{terms.civilization}}. By opening our borders to foreign commerce, the {{terms.civic.government}} has unlocked a stream of wealth and innovation previously beyond our reach. This bold expansion transforms {{terms.capital}} from a regional center into a global hub, cementing {{terms.civic.leaderTitle}} {{terms.leader}}'s vision of an interconnected empire."
+        ],
+        "subheadline": "First {{routes}} trade routes established"
       },
       {
         "id": "trade-network-opens-account-proverb",
         "voice": "spoken",
         "stance": "neutral",
         "genre": "proverb",
-        "headline": "Trade begins for {{terms.civic.people}}",
+        "headline": "{{terms.civilization}} opens first trade routes",
         "body": [
-          "They say our goods have found foreign hands. One cart finds a path, and a thousand roads follow."
+          "They say {{routes}} caravans have left {{terms.capital}}, a journey of many weeks to foreign shores. The merchants say: a journey of a thousand miles begins with a single step."
         ]
       }
     ]
@@ -485,9 +487,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "gold !== null",
-        "headline": "Our forces seize {{gold}} from {{originCiv}}",
+        "headline": "Foreign caravan plundered for {{gold}}",
         "body": [
-          "Our soldiers intercepted a trade shipment from {{originCiv}} bound for {{destinationCiv}}, seizing {{gold}} in the process. The cargo has been delivered to the treasury for the use of the {{terms.civic.government}}. The {{originCiv}} government has condemned the raid as piracy."
+          "A shipment traveling from {{originCiv}} to {{destinationCiv}} was intercepted by our units. The operation yielded {{gold}} in seized assets. Our commanders report that the interception was executed without significant resistance."
         ]
       },
       {
@@ -495,9 +497,9 @@
         "voice": "gazette",
         "stance": "elitist",
         "genre": "report",
-        "headline": "{{terms.civilization}} Secures Foreign Cargo",
+        "headline": "{{terms.civilization}} Diverts Trade from {{originCiv}}",
         "body": [
-          "We are informed that {{terms.civilizationAdjective}} forces have intercepted a shipment traveling from {{originCiv}} to {{destinationCiv}}, seizing goods valued at {{gold}}. This timely diversion of wealth serves as a necessary reminder of the precarious nature of foreign commerce. The {{terms.civic.government}} shall integrate these assets into the state treasury for the benefit of our most deserving institutions."
+          "Reports reach us that a trade caravan from {{originCiv}} to {{destinationCiv}} has been diverted into our treasury, providing a gain of {{gold}}. This fortuitous acquisition highlights the precarious nature of foreign commerce when faced with the disciplined resolve of our regiments. We anticipate the {{terms.civic.government}} will employ these funds with an eye toward the further enrichment of our capital."
         ]
       },
       {
@@ -505,9 +507,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "joke",
-        "headline": "A NEW TRADE TAX!",
+        "headline": "We plunder a shipment from {{originCity}}",
         "body": [
-          "We intercepted a shipment from {{originCity}} to {{destinationCity}}. Who knew {{originCiv}} paid such a generous fee for the privilege of crossing our way?"
+          "We plundered a shipment from {{originCity}} and left {{originCiv}} with nothing! A foreign diplomat calls this an 'unacceptable loss.' We agree—it is a loss that we didn't take more!"
         ]
       },
       {
@@ -515,9 +517,9 @@
         "voice": "general",
         "stance": "conciliatory",
         "genre": "letter",
-        "headline": "A Plea for Diplomacy",
+        "headline": "The Cost of Seized Cargo",
         "body": [
-          "{{terms.civic.leaderAddress}}, must we treat the people of {{originCiv}} as enemies? The recent plunder of the route to {{destinationCiv}} may fill our coffers, but it empties the hearts of our neighbors. We share a border and a future; let us find a way to prosper without theft. — A Neighbor"
+          "Dear Editor, our soldiers have seized a shipment from {{originCiv}} bound for {{destinationCiv}}. While the gold is welcome, such actions only breed mistrust among our neighbors. Trade is the blood of prosperity; let us not bleed those we should be befriending. — A Merchant of the Valley"
         ]
       }
     ]

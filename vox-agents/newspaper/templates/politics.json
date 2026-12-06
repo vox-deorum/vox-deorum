@@ -6,9 +6,9 @@
     "variants": [
       {
         "id": "falls-to-last-place-report",
-        "headline": "{{terms.civilization}} falls to last place in score",
+        "headline": "{{terms.civilization}} falls to last in world rankings",
         "body": [
-          "{{terms.civilization}} now ranks last among the {{count}} major powers. Recent data shows a decline in standing compared to the other nations. The {{terms.civic.government}} is reviewing the current state of national progress."
+          "The latest global score report shows {{terms.civilization}} in the final position. Out of {{count}} major nations, the {{terms.civic.government}} now ranks lowest. Scholars are analyzing the cause of the decline."
         ]
       },
       {
@@ -26,10 +26,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "Hear it, {{terms.civic.people}}: we are last!",
+        "headline": "Last in the World!",
         "body": [
-          "Dead last of {{count|power|powers}}, and the {{terms.civic.government}} has the nerve to call the tally a delicate matter. Ask the fishwife at her empty stall, or the mason out of work, how delicate it feels.",
-          "These same men bowed for the cheers when the ledgers balanced. Let them come down to the market steps and bow for this."
+          "{{terms.civilization}} has fallen to last place among {{count}} major powers! While the {{terms.civic.government}} feasts in the palace, the rest of the world leaves us in the dust. Do the people in the street feel the prestige of being the worst? {{terms.civic.leaderAddress}}, wake up and fix this shame before we vanish from the maps entirely!"
         ]
       },
       {
@@ -37,9 +36,9 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "joke",
-        "headline": "Bottom of the Board",
+        "headline": "{{terms.civilization}} hits rock bottom",
         "body": [
-          "{{terms.civilization}} just hit the bottom of the rankings. Now we can finally stop worrying about who is behind us."
+          "We have fallen to last place among the {{count}} major powers. A representative for the {{terms.civic.leaderTitle}} calls this a tactical retreat in the standings."
         ]
       }
     ]
@@ -65,9 +64,9 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "A Golden Age dawns for {{civilization}}",
+        "headline": "{{civilization}} enters a Golden Age",
         "body": [
-          "Intelligence reaches us that {{civilization}} now enjoys a golden age of renewed vigor. This era of cultural and economic growth is said to have commenced on {{turn}}."
+          "We are informed that {{civilization}} has entered a season of exceptional prosperity, promising a flourish of art and commerce for all its citizens."
         ]
       },
       {
@@ -75,20 +74,20 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "A rival flourishes, and the balance shifts",
+        "headline": "A Threat Wrapped in Prosperity",
         "body": [
-          "{{civilization}} has entered a golden age, and full coffers make a neighbor bolder. The same gold that pays for festivals pays for foundries.",
-          "Expect its envoys to speak with more weight at the next table. We should settle what we will answer, and what we will spend on the answer, before the gold runs thin."
-        ]
+          "{{civilization}} is now experiencing a Golden Age, fueling a wave of nationalistic fervor. Prosperity often leads to ambition, and a wealthy {{civilization}} will inevitably look to expand its reach. We must prepare our defenses now to ensure their growth does not come at our expense."
+        ],
+        "subheadline": "{{civilization}} enters era of growth"
       },
       {
         "id": "foreign-golden-age-proverb",
         "voice": "spoken",
         "stance": "traditional",
         "genre": "proverb",
-        "headline": "The neighbor's granary is full",
+        "headline": "{{civilization}} enters a golden age",
         "body": [
-          "Let {{civilization}}'s barn swell; keep your own roof sound."
+          "They say {{civilization}} has entered a season of great glory. The philosophers say pride goeth before a fall."
         ]
       },
       {
@@ -100,9 +99,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "Golden age dawns upon {{civilization}}",
+        "headline": "A Splendid Era in {{civilization}}",
         "body": [
-          "Our envoy in {{civilization}} informs us that a golden age of prosperity and enlightenment has dawned upon their land. The streets are said to be filled with music, and the academies are bustling with new discoveries. We celebrate this flourishing of human spirit, for the success of one nation is a victory for all."
+          "We are informed by our envoy that on {{observedTurn}}, {{civilization}} entered a most glorious golden age of cultural and intellectual flourishing. It is a joy to witness such prosperity in a neighboring land, and we trust that the arts and sciences of {{civilization}} shall inspire us all."
         ]
       }
     ]
@@ -128,9 +127,9 @@
         "voice": "press",
         "stance": "devout",
         "genre": "obituary",
-        "headline": "{{civilization}} Exits Its Golden Age",
+        "headline": "{{civilization}} Leaves Its Golden Hour",
         "body": [
-          "The golden years of {{civilization}} were marked by a worldly power that rivaled the heavens, a peak of wealth and influence. Their monuments stood as bold claims of permanence in a shifting world."
+          "The Golden Age of {{civilization}} has passed into history. Once a beacon of prosperity that dazzled even the most skeptical observers, the realm now enters a season of necessary trial."
         ]
       },
       {
@@ -138,9 +137,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "The record of {{civilization}}: the age is done",
+        "headline": "{{civilization}} exits its era of splendor",
         "body": [
-          "In this year the golden age of {{civilization}} was concluded. Its storehouses are shut and its court keeps plain hours again. The scribes have entered the fact and turned to the next page."
+          "In this year, the golden age of {{civilization}} has come to a close. The extraordinary fortunes that favored their people have vanished, leaving them to rely once more on the old foundations of their state."
         ]
       }
     ]
@@ -162,9 +161,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "A Golden Age Dawns for {{terms.civilization}}",
+        "headline": "{{terms.civilization}} Enters a Golden Age",
         "body": [
-          "Hear me, {{terms.civic.people}}! A golden age is upon us! Prosperity for every house and glory for the {{terms.civilizationAdjective}} name! A golden age is here!"
+          "Attention, {{terms.civic.people}}! Our nation enters a golden age on {{observedTurn}}! The world shall envy our glory! Our glory!"
         ]
       },
       {
@@ -172,10 +171,9 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "The golden age, earned",
+        "headline": "National Harmony Sparks Golden Age",
         "body": [
-          "Our golden age has begun, and it did not arrive by accident: it rests on a peace kept, ledgers balanced, and clerks who did the unglamorous work while others took the credit.",
-          "Our advice is to spend the surplus where it will still stand in ten years: walls, roads and full granaries. A good season should leave a mark that outlasts it."
+          "A golden age has dawned for {{terms.civilization}}, the direct result of the stability fostered by the {{terms.civic.government}}. {{terms.civic.people}} are reporting record yields and an unprecedented surge in civic pride. To maximize this window of opportunity, we call upon {{terms.civic.leaderAddress}} to accelerate the completion of our great national projects."
         ]
       },
       {
@@ -194,10 +192,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "The morning the age turned golden",
+        "headline": "GOLDEN DAYS ARE HERE!",
         "body": [
-          "The news reached the market before the stalls were half set: peace, and the good years at last. A potter's wife bought a ribbon she did not need, then stood in the lane letting the sun catch it.",
-          "Our scholars can argue about golden ages. The ribbon is already in her hair."
+          "A street sweeper found a copper coin and spent the whole morning cheering. The palace calls it a new era, but the street calls it a miracle."
         ]
       }
     ]
@@ -219,9 +216,9 @@
         "voice": "gazette",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "A Farewell to the Gilded Years",
+        "headline": "The Twilight of our Golden Age",
         "body": [
-          "The radiant light of our recent Golden Age has faded from the horizon of {{terms.civilization}}. It was a season of brilliance where the works of {{terms.civic.government}} reached a peak of magnificence."
+          "The era of unparalleled prosperity that graced {{terms.civilization}} has finally passed. We recall with fondness the bloom of our arts and the sudden wealth of our cities, which together mirrored the glory of the ancients. Though the brilliance fades, the monuments of that age remain to remind us of what was lost."
         ]
       },
       {
@@ -254,9 +251,9 @@
         "voice": "press",
         "stance": "national",
         "genre": "editorial",
-        "headline": "A Golden Age of Victory",
+        "headline": "Prosperity Forged in Fire",
         "body": [
-          "We have entered a golden age at the very moment {{enemies}} seek to weaken us. Such a convergence of fortune and will is a sign that the {{terms.civilizationAdjective}} spirit is indomitable. Now is the time to accelerate our offensive and ensure that our prosperity is matched by a total military triumph."
+          "{{terms.civilization}} has entered a Golden Age even as we fight {{enemies}}. This surge in national spirit proves that the struggle for our borders only strengthens the soul of our {{terms.civic.people}}. {{terms.civic.leaderAddress}}, use this momentum to push the offensive and secure a permanent peace from a position of absolute strength."
         ]
       },
       {
@@ -264,9 +261,9 @@
         "voice": "crier",
         "stance": "hawkish",
         "genre": "notice",
-        "headline": "Notice to the {{terms.civic.people}}",
+        "headline": "A Golden Age of Power",
         "body": [
-          "Listen well! Even in war with {{enemies}}, {{terms.civilization}} enters a golden age! This is the opening we awaited to shatter the enemy. We shall break their lines! Break their lines!"
+          "Hear me, {{terms.civic.people}}! {{terms.civilization}} enters a golden age on {{observedTurn}} while we fight {{enemies}}. Strength in war! Strength in war! We shall use this favor to crush their lines and secure our borders."
         ]
       },
       {
@@ -298,9 +295,9 @@
         "voice": "broadcast",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "National Spirit Returns to {{terms.civilization}}",
+        "headline": "Public spirits lift across {{terms.civilization}}",
         "body": [
-          "In every province, the {{terms.civic.people}} are feeling the benefit of recent reforms. Happiness is up to {{happinessPercentage}}. The {{terms.civic.government}} has addressed the concerns of the public. Now, our people are returning to their daily work with a smile."
+          "Hello and welcome. We begin tonight with a positive turn for the {{terms.civic.people}}, as public satisfaction hits {{happinessPercentage}}. We go live to {{terms.capital}}, where our correspondent reports that the atmosphere in the streets is electric. It is clear that {{terms.civic.leaderTitle}} {{terms.leader}}'s vision for prosperity is finally being felt on every corner."
         ]
       },
       {
@@ -308,10 +305,9 @@
         "voice": "tabloid",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "Back above half, and it shows",
+        "headline": "{{terms.civilizationAdjective}} spirits lift",
         "body": [
-          "The number says the mood is {{happinessPercentage}}, but the tram stop says it plainer. A man stood to give a stranger his seat without being asked, and the chestnut seller was whistling.",
-          "You can argue with a figure. You cannot argue with a whole platform humming along."
+          "A baker in {{terms.capital}} stopped shouting at his apprentices today. He says the air feels lighter, and {{happinessPercentage}} of the {{terms.civic.people}} seem to agree. He finally smiled."
         ]
       },
       {
@@ -319,9 +315,9 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "notice",
-        "headline": "Mark it, {{terms.civic.people}}: the hard days have eased",
+        "headline": "Hope returns to {{terms.civilization}}!",
         "body": [
-          "Take note, {{terms.civic.people}}: the mood has climbed to {{happinessPercentage}} and the squeeze is easing. The relief was paid for in the sheds and shops, not in the {{terms.civic.government}}'s fine rooms. Enjoy it, and remember who was missing when the load was heavy."
+          "The air feels lighter today! Our happiness has reached {{happinessPercentage}}. Did the {{terms.civic.government}} finally listen, or did we simply outlast their mistakes?"
         ]
       }
     ]
@@ -354,9 +350,9 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "At last, the mask falls!",
+        "headline": "A New Ideology Forced on Us!",
         "body": [
-          "The {{terms.civic.government}} has rewritten our laws to favor {{ideology}}! Was this the plan all along, {{terms.civic.leaderAddress}}? The {{terms.civic.people}} are left to wonder what was promised in secret to make this happen. We demand the truth before the new order settles in!"
+          "The {{terms.civic.government}} has adopted {{ideology}}! But who asked the {{terms.civic.people}}? We are told this is progress, but we see only new ways to tax and control us! Why change the soul of our nation on a whim? Give us a voice in how we are governed!"
         ]
       },
       {
@@ -364,9 +360,9 @@
         "voice": "gazette",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{ideology}} Becomes the State Doctrine",
+        "headline": "{{terms.civic.government}} Adopts the Path of {{ideology}}",
         "body": [
-          "{{terms.civilization}} now follows the path of {{ideology}}, a decision that redefines the relationship between the {{terms.civic.government}} and the {{terms.civic.people}}. For generations, our way of life was certain and unchanging, and this sudden pivot may well unsettle the quiet rhythms of our provincial towns. Only time will reveal if this new wisdom outweighs the comfort of tradition."
+          "The {{terms.civic.government}} has formally embraced the tenets of {{ideology}}, a transition which, though touted as a necessity of the era, risks severing the delicate threads of our ancestral customs. While the {{terms.civic.leaderTitle}} speaks of a bright horizon, many among the {{terms.civic.people}} fear the loss of the steady virtues that have long sustained us."
         ]
       }
     ]
@@ -393,10 +389,11 @@
         "stance": "national",
         "genre": "report",
         "when": "ours",
-        "headline": "{{terms.civic.leaderTitle}} {{terms.leader}} Orders Shift to {{ideology}}",
+        "headline": "{{terms.civilization}} Adopts {{ideology}}",
         "body": [
-          "The era of {{formerIdeology}} has ended as {{terms.civilization}} formally adopts {{ideology}}. The {{terms.civic.government}} is already restructuring national services to align with the new principles. This transition marks a bold step forward in the unity and strength of the {{terms.civilizationAdjective}} people."
-        ]
+          "On {{observedTurn}}, {{terms.civic.leaderTitle}} {{terms.leader}} announced that {{terms.civilization}} has formally transitioned from {{formerIdeology}} to {{ideology}}. This shift in national ideology aims to modernize our institutions and sharpen our competitive edge. The {{terms.civic.government}} expects this change to revitalize the spirit of the {{terms.civic.people}}."
+        ],
+        "subheadline": "Nation departs from {{formerIdeology}} to secure future growth"
       },
       {
         "id": "ideology-switched-chronicle",
@@ -420,9 +417,9 @@
     "variants": [
       {
         "id": "major-single-city-report",
-        "headline": "{{civilization}} reduced to a single city",
+        "headline": "{{civilization}} reduced to single city",
         "body": [
-          "With {{lost}} cities gone, the nation has lost its strategic depth. The state is in a precarious position. Many believe the end of their influence is near."
+          "The territorial holdings of {{civilization}} have shrunk to a single city. The {{player.civic.people}} now look to their last stronghold for security."
         ]
       },
       {
@@ -430,10 +427,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "{{civilization}} collapses to single city",
+        "headline": "The contraction of {{civilization}}",
         "body": [
-          "Former holdings: {{lost}} cities lost",
-          "Total remaining: 1 city"
+          "Former Cities: {{lost}}",
+          "Current Standing: Major power reduced",
+          "{{player.civic.government}} now manages a single city, a sharp decline from previous holdings."
         ]
       },
       {
@@ -441,9 +439,9 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "The Fading Name of {{civilization}}",
+        "headline": "{{player.leader}} Stands Alone",
         "body": [
-          "They say the chronicles must be rewritten, for {{civilization}} has withered. Where once there were many cities, now there is only one lonely shadow."
+          "They say {{civilization}} has shrunk to a single hearth. One old guard remains at the gates of {{capital}}, polishing a shield that protects nothing but a memory. The empire has become a village in a single season."
         ]
       }
     ]
@@ -458,7 +456,7 @@
         "id": "policy-adopted-report",
         "headline": "{{terms.civilization}} adopts {{policy}}",
         "body": [
-          "The {{terms.civic.government}} has formally adopted {{policy}}. This new directive aims to strengthen the nation's internal capabilities. Officials are now coordinating the rollout of the policy across all provinces."
+          "The {{terms.civic.government}} officially adopted the {{policy}} policy on {{observedTurn}}. This decision changes how the {{terms.civic.people}} are governed. The order was signed and distributed to all local magistrates this morning."
         ]
       },
       {
@@ -466,9 +464,9 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "Notice of a New National Policy",
+        "headline": "The Adoption of {{policy}}",
         "body": [
-          "The {{terms.civic.government}} has formally adopted the policy of {{policy}}, effective immediately across the realm. This directive, envisioned by {{terms.civic.leaderTitle}}, shall bring greater order and efficiency to our state."
+          "The {{terms.civic.people}} are hereby notified that {{policy}} has been enacted. This foresight by the {{terms.civic.government}} ensures that {{terms.civilization}} shall remain a beacon of progress and stability."
         ]
       },
       {
@@ -501,9 +499,9 @@
     "variants": [
       {
         "id": "policy-branch-opened-report",
-        "headline": "New governing path of {{branch}} becomes available",
+        "headline": "{{terms.civilization}} opens {{branch}} policy branch",
         "body": [
-          "{{terms.civilization}} has expanded its administrative options by opening the {{branch}} branch. There are now {{count}} distinct areas of policy for the state to explore. This expansion allows for a more nuanced approach to governance."
+          "The {{terms.civic.government}} has opened the {{branch}} branch of policy. This expansion brings the total number of available policy paths to {{count}}. The {{terms.civic.leaderTitle}} stated that this allows for more precise governance."
         ]
       },
       {
@@ -511,9 +509,9 @@
         "voice": "crier",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "New laws for {{terms.civilization}}",
+        "headline": "{{terms.civic.leaderTitle}} opens the {{branch}}",
         "body": [
-          "Hear me, {{terms.civic.people}}! {{terms.civic.leaderTitle}} {{terms.leader}} has opened the {{branch}} branch of our laws! This brings our total to {{count}} paths of progress. A new way forward! A new way forward!"
+          "Hear me, {{terms.civic.people}}! Our wise {{terms.civic.leaderTitle}} has opened the {{branch}} to guide the state toward greater glory. A new path to prosperity begins today! A new path!"
         ]
       },
       {
@@ -535,9 +533,9 @@
     "variants": [
       {
         "id": "revolt-cleared-report",
-        "headline": "Immediate threat of revolt recedes",
+        "headline": "Public mood improves in {{terms.civilization}}",
         "body": [
-          "The risk of organized uprising has diminished, with happiness now measured at {{happinessPercentage}}. Local observers note a decrease in public demonstrations against {{terms.civic.government}}. The situation remains delicate, but the threat of open rebellion has eased."
+          "Happiness in {{terms.civilization}} has risen to {{happinessPercentage}}. This shift moves the population away from the immediate risk of open revolt. The {{terms.civic.government}} reports a general stabilization of the public mood."
         ]
       },
       {
@@ -555,9 +553,9 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Revolt risk eases across {{terms.civilization}}",
+        "headline": "Happiness rises in {{terms.civilization}}",
         "body": [
-          "Crisis averted. Happiness is up to {{happinessPercentage}}, moving us further from the revolt threshold. The {{terms.civic.people}} seem to be breathing a bit easier today."
+          "Latest polls place happiness at {{happinessPercentage}}. This increase moves the population above the critical threshold for civil unrest. The streets have remained quiet since the announcement."
         ]
       }
     ]
@@ -569,9 +567,9 @@
     "variants": [
       {
         "id": "revolt-crossed-report",
-        "headline": "Civil unrest threatens {{terms.civilization}}",
+        "headline": "{{terms.civilization}} crosses revolt threshold",
         "body": [
-          "{{terms.civic.people}} have reached a breaking point as happiness sinks to {{happiness}}. The threshold for open revolt has been crossed, leaving the {{terms.civic.government}} in a precarious position. Security forces are being repositioned to key infrastructure."
+          "Reports indicate that happiness has dropped to {{happiness}}. At this level, the {{terms.civic.people}} are prone to sudden and violent revolts. The {{terms.civic.government}} is reviewing measures to restore order."
         ]
       },
       {
@@ -579,9 +577,9 @@
         "voice": "crier",
         "stance": "populist",
         "genre": "notice",
-        "headline": "The people suffer",
+        "headline": "Rage grows among {{terms.civic.people}}",
         "body": [
-          "Hear it, {{terms.civic.people}}! The city is breaking! Happiness has fallen to {{happiness}}! We cannot live like this!"
+          "Hear it, {{terms.civic.people}}! Misery has reached its limit in {{terms.civilization}}! Its limit! Happiness has fallen to {{happiness}}, and the streets will not stay quiet."
         ]
       },
       {
@@ -589,20 +587,20 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Below the line, and who is counting",
+        "headline": "The Brink of Chaos",
         "body": [
-          "The mood has dropped to {{happiness}}, below the line where a crowd stops asking and starts moving. In the tanners' lane, a woman has hung a slate by her gate and writes each new grievance on it in chalk.",
-          "Someone from the {{terms.civic.government}} should go and read that slate. Then come back and read it to the council, out loud, name by name."
-        ]
+          "Public happiness has crashed to {{happiness}}, a figure that signals an imminent collapse of order. While the {{terms.civic.government}} continues to ignore the cries of the {{terms.civic.people}}, the streets are becoming tinderboxes. {{terms.civic.leaderAddress}}, address the hunger and the hardship now, or you will be forced to address a revolution."
+        ],
+        "subheadline": "Happiness plummets to {{happiness}}"
       },
       {
         "id": "revolt-crossed-broadcast",
         "voice": "broadcast",
         "stance": "national",
         "genre": "report",
-        "headline": "Stability Threatened by Unrest",
+        "headline": "National happiness plunges to {{happiness}}",
         "body": [
-          "Tensions are rising across the nation. Happiness is now at {{happiness}}. {{terms.civic.people}}, we must endure these hardships for the good of the realm."
+          "Good evening. A worrying trend in national morale has reached a breaking point, with public happiness dropping to {{happiness}}. We are seeing signs of deep unrest among the {{terms.civic.people}}. The {{terms.civic.government}} must act now to restore order, for the unity of the nation depends on it."
         ]
       }
     ]
@@ -620,7 +618,7 @@
         "id": "rival-ideology-report",
         "headline": "{{rival}} adopts {{ideology}}",
         "body": [
-          "{{rival}} has officially adopted {{ideology}} as its guiding political framework. It marks a significant shift in the political landscape of the region."
+          "The government of {{rival}} has officially adopted the ideology of {{ideology}}. This shift defines the political direction of the rival nation. Observers are analyzing how this will affect their diplomatic relations with other powers."
         ]
       },
       {
@@ -629,9 +627,9 @@
         "stance": "conciliatory",
         "genre": "report",
         "when": "shared",
-        "headline": "A common vision unites us with {{rival}}",
+        "headline": "Common Ground Found in {{ideology}}",
         "body": [
-          "It is a most heartening development that {{rival}} has embraced {{ideology}}, mirroring the beliefs that guide our own state. When two nations speak the same language of governance, the distance between them vanishes. We look forward to a future of unprecedented cooperation."
+          "It is a matter of great satisfaction that {{rival}} has adopted the tenets of {{ideology}}, a path we ourselves have long trodden. In this intellectual kinship, we find a fertile ground for cooperation that shall surely transcend any former disagreements."
         ]
       },
       {
@@ -639,10 +637,11 @@
         "voice": "broadcast",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "{{rival}} adopts {{ideology}}",
+        "headline": "{{rival}} embraces {{ideology}}",
         "body": [
-          "{{rival}} has officially embraced {{ideology}}. On the surface, this is a domestic shift. In reality, it is a mobilization of the state. The question is whether this ideology will be exported by force. If so, our borders are the next target."
-        ]
+          "Good evening. Our top story: {{rival}} has officially adopted {{ideology}}. This is no mere policy change; it is a systemic challenge that will inevitably lead to friction on our borders."
+        ],
+        "subheadline": "A dangerous ideological rift opens"
       },
       {
         "id": "rival-ideology-dispatch",
@@ -653,9 +652,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "{{rival}} embraces {{ideology}}",
+        "headline": "{{rival}} adopts {{ideology}} ideology",
         "body": [
-          "{{rival}} has formally committed to the principles of {{ideology}}. From our embassy, we observe the state apparatus being reorganized to reflect these new values."
+          "{{rival}} has officially transitioned to {{ideology}}, according to our diplomat in their capital. This ideological shift marks a fundamental reorganization of their social and political structures. Observers are analyzing how this will affect the rival's relationship with its neighbors."
         ]
       }
     ]
@@ -669,9 +668,9 @@
     "variants": [
       {
         "id": "score-leader-report",
-        "headline": "{{civilization}} captures the global lead",
+        "headline": "{{civilization}} becomes world leader",
         "body": [
-          "{{civilization}} has overtaken previous leaders to secure the top rank globally. Diplomats are watching to see if this lead will translate into political dominance."
+          "{{civilization}} is now the highest-scoring nation in the world. This shift reflects changes in territory, science, and cultural influence."
         ]
       },
       {
@@ -694,9 +693,9 @@
         "stance": "ambitious",
         "genre": "report",
         "when": "player.self",
-        "headline": "{{civilization}} outpaces the world",
+        "headline": "{{civilization}} reaches the peak of global power",
         "body": [
-          "{{civilization}} has officially become the world's premier power. We must now accelerate our efforts to ensure this lead remains permanent."
+          "{{civilization}} has officially surpassed all other nations in the world rankings. We have proven we can lead; now we must prove we can endure. Let us begin the works that will define the next century."
         ]
       }
     ]
@@ -708,9 +707,9 @@
     "variants": [
       {
         "id": "unhappiness-sets-in-report",
-        "headline": "Public mood sours across the realm",
+        "headline": "Sharp decline in happiness in {{terms.civilization}}",
         "body": [
-          "{{terms.civilization}} is experiencing a significant dip in public contentment, now at {{happiness}}. After a drop of {{dropPoints}}, the {{terms.civic.people}} are openly voicing their grievances. This downturn puts pressure on {{terms.civic.leaderTitle}} {{terms.leader}} to enact reforms."
+          "Happiness in {{terms.civilization}} has dropped by {{dropPoints}}, falling to {{happiness}}. The sudden shift has caught the {{terms.civic.government}} by surprise. Public dissatisfaction is mounting in the streets."
         ]
       },
       {
@@ -718,19 +717,20 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "report",
-        "headline": "WHO IS LISTENING TO US?",
+        "headline": "{{terms.civic.people}} HAVE HAD ENOUGH!",
         "body": [
-          "{{terms.civic.people}} are fed up. Happiness has crashed to {{happiness}}, leaving families arguing over scraps in the street. While {{terms.civic.leaderTitle}} {{terms.leader}} speaks of glory, the dinner tables are empty. When will the {{terms.civic.government}} stop ignoring the noise?"
-        ]
+          "The mood in {{terms.civilization}} has turned sour as happiness crashes to {{happiness}}. While the {{terms.civic.government}} talks of progress in the capital, the {{terms.civic.people}} are staring at empty plates and broken promises. {{terms.civic.leaderAddress}}, tell us where the joy went."
+        ],
+        "subheadline": "Happiness plummets by {{dropPoints}}"
       },
       {
         "id": "unhappiness-sets-in-gazette",
         "voice": "gazette",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Public contentment declines in {{terms.civilization}}",
+        "headline": "Discontent Rises Among {{terms.civic.people}}",
         "body": [
-          "It has come to our attention that the happiness of {{terms.civic.people}} has fallen by {{dropPoints}}, leaving the current level of satisfaction at {{happiness}}. This decline has been noted in several districts, where the mood of the populace is increasingly somber."
+          "A regrettable wave of discontent has swept through {{terms.civilization}}, with public satisfaction falling by {{dropPoints}}. The {{terms.civic.government}} is expected to address these grievances before the current mood evolves into open unrest."
         ]
       },
       {
@@ -738,9 +738,9 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "When the pot runs low",
+        "headline": "Discontent spreads through {{terms.civilization}}",
         "body": [
-          "A thin pot makes a loud kitchen, and a light purse a sharp tongue."
+          "Word is that the {{terms.civic.people}} have grown miserable. The street-folk say it simply: a chain is only as strong as its weakest link."
         ]
       }
     ]
@@ -757,9 +757,9 @@
     "variants": [
       {
         "id": "foreign-policy-branch-opened-report",
-        "headline": "{{civilization}} takes up {{branch}}",
+        "headline": "{{civilization}} adopts {{branch}} policies",
         "body": [
-          "{{civilization}} has opened the {{branch}} branch of policy. Its first laws under the new path are already being read in the provinces. Its neighbors will watch to see what kind of state it means to become."
+          "Reports indicate that {{civilization}} has formally established the {{branch}} branch of their governing policies. This change comes as {{civilization}} seeks to redefine its role on the world stage. The impact on trade and treaties remains unclear."
         ]
       },
       {
@@ -777,10 +777,11 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "{{branch}} gives {{civilization}} a new direction",
+        "headline": "{{civilization}} Shifts Strategic Focus",
         "body": [
-          "{{civilization}} has opened the {{branch}} branch of policy. A state shows its plans in the laws it chooses, and these laws will shape its armies, treasury and temples. Our planners should read them closely."
-        ]
+          "{{civilization}} has officially adopted the {{branch}} policy branch, signaling a fundamental change in its national priorities. This pivot suggests a long-term commitment to a specific form of statecraft that may put them in direct conflict with us. We must analyze the implications of this shift before it manifests as a military threat."
+        ],
+        "subheadline": "New {{branch}} policy opened on {{observedTurn}}"
       }
     ]
   },
@@ -799,7 +800,7 @@
         "when": "!ours",
         "headline": "{{civilization}} falls into anarchy",
         "body": [
-          "{{civilization}} has fallen into anarchy as its government changes hands. Offices stand empty and the tax collectors stay home. The disorder is expected to last {{turns}}."
+          "The government of {{civilization}} has collapsed, leaving the nation in a state of anarchy. It is estimated that this instability will last for {{turns}}. Local officials are struggling to maintain order in the streets."
         ]
       },
       {
@@ -808,9 +809,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!ours",
-        "headline": "Disorder grips {{civilization}}",
+        "headline": "{{civilization}} enters anarchy",
         "body": [
-          "{{civilization}} has fallen into anarchy. Its courts are closed and its ministers quarrel over who should lead. Until order returns, its neighbors will find no one to answer their letters."
+          "{{civilization}} has lost its central government. The state of anarchy is expected to persist for {{turns}}."
         ]
       },
       {
@@ -819,10 +820,11 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "ours",
-        "headline": "Anarchy grips {{terms.civilization}}",
+        "headline": "The Fall of Order",
         "body": [
-          "{{terms.civilization}} has fallen into anarchy. Ministries are shuttered and the treasury collects nothing while the new order is settled. {{terms.civic.leaderAddress}}, every day without a government is a day our rivals gain."
-        ]
+          "The {{terms.civic.government}} has ceased to function, leaving {{terms.civilization}} in a state of total anarchy. With the {{terms.civic.leaderTitle}} unable to command loyalty, the state is now a rudderless ship. We must establish a provisional council immediately to prevent foreign opportunists from carving up our lands."
+        ],
+        "subheadline": "Government collapses into anarchy"
       },
       {
         "id": "anarchy-begins-ours-notice",

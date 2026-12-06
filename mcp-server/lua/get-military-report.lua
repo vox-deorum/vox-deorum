@@ -81,9 +81,9 @@ for iPlayerLoop = 0, GameDefines.MAX_PLAYERS - 1 do
         local unitType = pUnit:GetUnitType()
         local combatStrength = pUnit:GetBaseCombatStrength()
         local rangedStrength = pUnit:GetBaseRangedCombatStrength()
-        -- Nukes and support units have no combat strength, so check the unit info too
+        -- The unit's nuclear damage level also identifies weapons with no combat strength.
+        local nukeLevel = pUnit:NukeDamageLevel()
         local unitInfo = GameInfo.Units[unitType]
-        local nukeLevel = unitInfo and unitInfo.NukeDamageLevel or -1
         local isSupport = unitInfo and supportAITypes[unitInfo.DefaultUnitAI] or false
         local isMilitaryUnit = (combatStrength > 0 or rangedStrength > 0 or nukeLevel > 0 or isSupport)
 

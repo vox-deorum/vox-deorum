@@ -634,9 +634,9 @@
         "stance": "national",
         "genre": "report",
         "when": "!partnerTarget && ours === false",
-        "headline": "{{actor}} pledges war on {{target}} in deal with {{partner}}",
+        "headline": "New war pact targets {{target}}",
         "body": [
-          "Word from the foreign desk: {{actor}} has promised {{partner}} that it will declare war on {{target}}."
+          "Good evening. In international news, {{actor}} and {{partner}} have signed a pact to launch a joint offensive against {{target}}. {{extraTerms}} Our analysts say this shift in power threatens regional stability, and the {{terms.civic.government}} is currently reviewing our own defensive posture to ensure the nation remains secure. Stay with us for more updates."
         ]
       },
       {
@@ -659,9 +659,9 @@
         "weight": {
           "base": 3
         },
-        "headline": "{{actor}} and {{partner}} sign a war pact",
+        "headline": "{{actor}} signs war pact with {{partner}} targeting {{target}}",
         "body": [
-          "{{actor}} has agreed to declare war on {{target}}. For its part, {{partner}} has undertaken to declare war on {{partnerTarget}}. {{extraTerms}}"
+          "{{actor}} and {{partner}} have entered a military pact to launch joint operations against {{target}} and {{partnerTarget}}. {{extraTerms}} Our envoys report that the agreement involves synchronized strikes across multiple fronts. The combined forces are expected to mobilize immediately."
         ]
       }
     ]
