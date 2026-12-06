@@ -74,7 +74,7 @@ Deletes every file directly under `bridge-service/logs`, `mcp-server/logs`, and 
 
 #### `scripts/uninstall-mods.cmd`
 
-Removes the installed Community Patch, Vox Populi, and Vox Deorum mod folders, plus the VPUI and UI_bc1 DLC folders, from your Civilization V install. It searches the common Steam library paths for the two DLC folders, so an install in an unusual location may keep them. Your repository checkout and other mods are not changed. The packaged installer's uninstaller runs this script automatically.
+Removes the Community Patch, Vox Populi, and Vox Deorum mod folders from your Civilization V install. The script also removes the VPUI and UI_bc1 DLC folders from common Steam library paths. The packaged uninstaller runs this script automatically and uses the same game discovery as the installer to find those DLC folders in custom Steam libraries. Your repository checkout and other mods are not changed.
 
 Other scripts in `scripts/` are covered elsewhere: `vox-deorum.cmd` and building the three services in [Setup](setup.md), and `packaging/build-installer.cmd`, `install/download-dll.cmd`, and `maintenance/generate-docs.cmd` in [Releasing](releasing.md).
 

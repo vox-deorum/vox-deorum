@@ -138,70 +138,113 @@ Filename: "{app}\scripts\vox-deorum.cmd"; Description: "Launch Vox Deorum"; Flag
 Filename: "{app}\scripts\uninstall-mods.cmd"; Flags: runhidden; RunOnceId: "UninstallMods"
 
 [Code]
+const
+  civ5SteamFolder = 'steamapps\common\Sid Meier''s Civilization V';
+
 var
   InfoPage: TOutputMsgWizardPage;
   Civ5DirPage: TInputDirWizardPage;
-  SteamPath: String;
   Civ5Path: String;
   ModsPath: String;
 
-// Look for Civilization V in common Steam libraries.
-function FindCiv5Installation(): String;
+// Check that a directory contains the game executable required by Setup.
+function IsCiv5Installation(Dir: String): Boolean;
+begin
+  Result := (Dir <> '') and FileExists(AddBackslash(Dir) + 'CivilizationV.exe');
+end;
+
+// Look for Civilization V in the additional library folders listed by Steam.
+function FindCiv5InSteamLibraries(SteamDir: String): String;
 var
-  PossiblePaths: array[0..10] of String;
-  i: Integer;
+  Lines: TArrayOfString;
+  Line, LibraryDir, GameDir: String;
+  I: Integer;
 begin
   Result := '';
+  if not LoadStringsFromFile(AddBackslash(SteamDir) + 'steamapps\libraryfolders.vdf', Lines) then
+    Exit;
 
-  // First, find Steam installation path (check user registry first for non-admin mode)
-  if not RegQueryStringValue(HKEY_CURRENT_USER, 'Software\Valve\Steam', 'SteamPath', SteamPath) then
+  for I := 0 to GetArrayLength(Lines) - 1 do
   begin
-    // Try common default locations without requiring admin access
-    if DirExists('C:\Program Files (x86)\Steam') then
-      SteamPath := 'C:\Program Files (x86)\Steam'
-    else if DirExists('C:\Program Files\Steam') then
-      SteamPath := 'C:\Program Files\Steam'
-    else if DirExists(ExpandConstant('{localappdata}\Steam')) then
-      SteamPath := ExpandConstant('{localappdata}\Steam')
-    else if DirExists(ExpandConstant('{userappdata}\Steam')) then
-      SteamPath := ExpandConstant('{userappdata}\Steam');
-  end;
-
-  // Convert forward slashes to backslashes in Steam path
-  StringChangeEx(SteamPath, '/', '\', True);
-
-  // Build list of possible installation paths
-  PossiblePaths[0] := SteamPath + '\steamapps\common\Sid Meier''s Civilization V';
-  PossiblePaths[1] := 'C:\SteamLibrary\steamapps\common\Sid Meier''s Civilization V';
-  PossiblePaths[2] := 'D:\SteamLibrary\steamapps\common\Sid Meier''s Civilization V';
-  PossiblePaths[3] := 'E:\SteamLibrary\steamapps\common\Sid Meier''s Civilization V';
-  PossiblePaths[4] := 'F:\SteamLibrary\steamapps\common\Sid Meier''s Civilization V';
-  PossiblePaths[5] := 'G:\SteamLibrary\steamapps\common\Sid Meier''s Civilization V';
-  PossiblePaths[6] := 'C:\Games\Steam\steamapps\common\Sid Meier''s Civilization V';
-  PossiblePaths[7] := 'D:\Games\Steam\steamapps\common\Sid Meier''s Civilization V';
-  PossiblePaths[8] := 'C:\Program Files (x86)\Steam\steamapps\common\Sid Meier''s Civilization V';
-  PossiblePaths[9] := 'C:\Program Files\Steam\steamapps\common\Sid Meier''s Civilization V';
-  PossiblePaths[10] := 'D:\Steam\steamapps\common\Sid Meier''s Civilization V';
-
-  // Check each possible path for CivilizationV.exe
-  for i := 0 to 10 do
-  begin
-    if FileExists(PossiblePaths[i] + '\CivilizationV.exe') then
+    Line := Trim(Lines[I]);
+    if CompareText(Copy(Line, 1, 6), '"path"') = 0 then
     begin
-      Result := PossiblePaths[i];
+      Line := Trim(Copy(Line, 7, Length(Line)));
+      if (Length(Line) > 2) and (Line[1] = '"') and (Line[Length(Line)] = '"') then
+      begin
+        LibraryDir := Copy(Line, 2, Length(Line) - 2);
+        StringChangeEx(LibraryDir, '\\', '\', True);
+        StringChangeEx(LibraryDir, '/', '\', True);
+        GameDir := AddBackslash(LibraryDir) + civ5SteamFolder;
+        if IsCiv5Installation(GameDir) then
+        begin
+          Result := GameDir;
+          Exit;
+        end;
+      end;
+    end;
+  end;
+end;
+
+// Find the last working game folder or search Steam roots and their listed libraries.
+function FindCiv5Installation(ForUninstall: Boolean): String;
+var
+  SteamDirs: array[0..13] of String;
+  SteamDir, GameDir, ManifestPath: String;
+  I: Integer;
+begin
+  Result := '';
+  if RegQueryStringValue(HKCU, 'Software\Firaxis\Civilization5', 'LastKnownPath', GameDir) then
+  begin
+    StringChangeEx(GameDir, '/', '\', True);
+    if IsCiv5Installation(GameDir) then
+    begin
+      Result := RemoveBackslashUnlessRoot(GameDir);
       Exit;
     end;
   end;
 
-  // Also check for appmanifest_8930.acf (Civ5's Steam App ID)
-  if SteamPath <> '' then
+  if RegQueryStringValue(HKCU, 'Software\Valve\Steam', 'SteamPath', GameDir) then
+    SteamDirs[0] := GameDir;
+  if RegQueryStringValue(HKLM32, 'Software\Valve\Steam', 'InstallPath', GameDir) then
+    SteamDirs[1] := GameDir;
+  SteamDirs[2] := ExpandConstant('{commonpf32}\Steam');
+  SteamDirs[3] := 'C:\Program Files\Steam';
+  SteamDirs[4] := ExpandConstant('{localappdata}\Steam');
+  SteamDirs[5] := ExpandConstant('{userappdata}\Steam');
+  SteamDirs[6] := 'C:\SteamLibrary';
+  SteamDirs[7] := 'D:\SteamLibrary';
+  SteamDirs[8] := 'E:\SteamLibrary';
+  SteamDirs[9] := 'F:\SteamLibrary';
+  SteamDirs[10] := 'G:\SteamLibrary';
+  SteamDirs[11] := 'C:\Games\Steam';
+  SteamDirs[12] := 'D:\Games\Steam';
+  SteamDirs[13] := 'D:\Steam';
+
+  for I := 0 to 13 do
   begin
-    if FileExists(SteamPath + '\steamapps\appmanifest_8930.acf') then
+    SteamDir := SteamDirs[I];
+    if SteamDir <> '' then
     begin
-      // Civ5 is installed in main Steam library
-      Result := SteamPath + '\steamapps\common\Sid Meier''s Civilization V';
+      StringChangeEx(SteamDir, '/', '\', True);
+      GameDir := AddBackslash(SteamDir) + civ5SteamFolder;
+      if IsCiv5Installation(GameDir) then
+      begin
+        Result := GameDir;
+        Exit;
+      end;
+
+      Result := FindCiv5InSteamLibraries(SteamDir);
+      if Result <> '' then
+        Exit;
+
+      // The uninstaller can clean up leftover DLC after the game executable is gone.
+      if ForUninstall and (ManifestPath = '') and DirExists(GameDir) and
+         FileExists(AddBackslash(SteamDir) + 'steamapps\appmanifest_8930.acf') then
+        ManifestPath := GameDir;
     end;
   end;
+  Result := ManifestPath;
 end;
 
 // Set up the introduction and game folder selection.
@@ -238,7 +281,7 @@ begin
     ProjectInfo);
 
   // Try to auto-detect Civilization V installation
-  DetectedPath := FindCiv5Installation();
+  DetectedPath := FindCiv5Installation(False);
 
   // Create the directory selection page with detection status
   if DetectedPath <> '' then
@@ -287,9 +330,9 @@ begin
     // Path cannot be empty
     if Civ5Path = '' then
     begin
-      MsgBox('Please select the Civilization V installation folder.' + #13#10#13#10 +
+      SuppressibleMsgBox('Please select the Civilization V installation folder.' + #13#10#13#10 +
              'Vox Deorum requires Civilization V to function properly.',
-             mbError, MB_OK);
+             mbError, MB_OK, IDOK);
       Result := False;
       Exit;
     end;
@@ -297,21 +340,21 @@ begin
     // Check if path exists
     if not DirExists(Civ5Path) then
     begin
-      MsgBox('The selected folder does not exist:' + #13#10 +
+      SuppressibleMsgBox('The selected folder does not exist:' + #13#10 +
              Civ5Path + #13#10#13#10 +
              'Please select a valid folder.',
-             mbError, MB_OK);
+             mbError, MB_OK, IDOK);
       Result := False;
       Exit;
     end;
 
     // Check for CivilizationV.exe
-    if not FileExists(Civ5Path + '\CivilizationV.exe') then
+    if not IsCiv5Installation(Civ5Path) then
     begin
-      MsgBox('CivilizationV.exe was not found in the selected folder.' + #13#10#13#10 +
+      SuppressibleMsgBox('CivilizationV.exe was not found in the selected folder.' + #13#10#13#10 +
              'This does not appear to be a valid Civilization V installation.' + #13#10 +
              'Please select the correct folder (usually in Steam\steamapps\common\).',
-             mbError, MB_OK);
+             mbError, MB_OK, IDOK);
       Result := False;
     end;
   end;
@@ -449,7 +492,7 @@ begin
       DelTree(ModsPath + '\(5) Modpack Maker for VP', True, True, True);
 
       // Try to find Civ5 installation to remove UI mods
-      Civ5Path := FindCiv5Installation();
+      Civ5Path := FindCiv5Installation(True);
       if (Civ5Path <> '') and DirExists(Civ5Path) then
       begin
         DelTree(Civ5Path + '\Assets\DLC\VPUI', True, True, True);

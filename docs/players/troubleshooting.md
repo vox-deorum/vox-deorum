@@ -4,7 +4,7 @@ Common problems and how to fix them, in the order you'll meet them. If your issu
 
 | Symptom | Most likely fix |
 | --- | --- |
-| Installer can't find Civilization V | Install Civ V through Steam first, then confirm the game folder when the installer asks; see below. |
+| Installer can't find Civilization V | If the game is installed, open its folder in Steam and select that folder in the installer; see below. |
 | Dashboard doesn't open | Wait a few seconds, then open `http://localhost:5555` by hand; keep the console window open. |
 | Startup reports `ERR_PACKAGE_PATH_NOT_EXPORTED` | Close Vox Deorum and reinstall to replace incompatible dependencies; see below. |
 | Setup rejects a key or cannot load models | Use the wizard's message to correct the key or connection; see below. |
@@ -19,7 +19,7 @@ Common problems and how to fix them, in the order you'll meet them. If your issu
 
 ## The installer couldn't find Civilization V
 
-Install Civ V through Steam first, then run the installer again. It asks you to confirm the game folder: pre-filled when it detects one, otherwise a standard Steam path you can change. See [Getting Started](getting-started.md) for the full walkthrough.
+Install Civilization V through Steam before running the Vox Deorum installer. The installer looks for the game in Steam libraries, including ones on other drives. If it cannot find the game, right-click **Sid Meier's Civilization V** in your Steam library and choose **Manage > Browse local files**. Select the folder Steam opens when the installer asks for the game folder. See [Getting Started](getting-started.md) for the full walkthrough.
 
 ## The dashboard doesn't open
 

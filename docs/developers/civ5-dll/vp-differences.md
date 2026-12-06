@@ -20,6 +20,7 @@ These are bugs in VP that VD fixes. They are meant to go upstream, and each row 
 | Area | Vox Populi 5.5.0 | Vox Deorum | Source |
 | --- | --- | --- | --- |
 | Nuclear blast with no victims | The blast step returns early when no unit or city is in range, so the area gets no fallout. Example: a bomb dropped on an empty hill beside a city leaves the hill clean. | The blast step still runs and applies fallout to the area. | `ApplyNuclearExplosionDamage` and `ResolveNuclearCombat` in `CvUnitCombat.cpp` |
+| Sight when moving a unit directly onto land | If the move itself switches the unit out of its embarked state, it briefly gains land sight on the water tile it is leaving. This can reveal tiles it will not be able to see from shore. | The unit loses sight from the water tile at its original range and gains land sight from the destination. | `CvUnit::setXY` in `CvUnit.cpp` |
 
 ## Unit AI
 
