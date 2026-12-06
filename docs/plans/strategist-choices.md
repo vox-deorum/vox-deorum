@@ -1,29 +1,57 @@
 # Give strategists every technology, policy and ideology choice
 
-Strategists miss choices today. The game AI picks a technology or policy the moment one is due and nothing is queued, and it always picks the first ideology itself, before the strategist sees that the choice exists. This plan makes the game wait one turn for a strategist, and lets the strategist choose its ideology by picking a first tenet.
+## Desired outcome
+
+A civilization with a strategist has its technologies, policies, ideology and tenets chosen by that strategist. The game's own AI chooses for it only when the strategist was given a full turn to answer and did not.
+
+When this plan is done, all of the following hold for a seat with a strategist:
+
+1. **The ideology is the strategist's choice.** It chooses by picking its first tenet, in one `set-policy` call. The game adopts that tenet's ideology and spends the free tenet on that tenet. The game AI picks neither.
+2. **The choice is offered ahead of time.** A predictor lists the first tenets a few turns before the ideology unlocks, so in normal play the pick is already stored when the choice comes due and nothing is delayed.
+3. **No choice is taken before the strategist has seen it.** If a technology, policy, tenet or ideology comes due with nothing queued, the game waits one turn and the strategist is asked that turn. This also covers the turns the predictor misses.
+4. **Teams stay on one ideology.** A vassal or teammate is offered only the tenets of the ideology its master or teammate already has.
+5. **The choices cost little attention.** The strategist uses the tools it already has, sees ideology options only near the unlock, and makes one pick for ideology and first tenet together.
+6. **Everyone else plays as before.** Civilizations without a strategist, and `none-strategist` seats, see no change in timing or choices.
+
+The game AI still chooses for a strategist in one case only: the one-turn wait has passed and the strategist has queued nothing. A strategist that fails to answer loses that choice.
+
+Today none of the first four hold. The game AI picks the ideology and its free tenet at the start of a turn, before the strategist knows the choice exists, and it picks a technology or policy the moment one is due and nothing is queued.
 
 ## What a strategist sees
 
-Nothing changes in how a strategist acts: it reads `get-options` and calls `set-research` or `set-policy`. Three things change in what it is offered and what the game does with its answer.
+Nothing changes in how a strategist acts: it reads `get-options` and calls `set-research` or `set-policy`.
 
-| Situation | Today | After this plan |
-| --- | --- | --- |
-| A technology finishes and nothing is queued | The game AI picks at once. | The game waits one turn. The strategist sees the options that turn and queues one. If it does not, the game AI picks on the next turn. |
-| Enough culture for a policy, or a free policy or tenet arrives, and nothing is queued | The game AI picks at once. | Same one-turn wait. |
-| The first ideology is about to unlock | Nothing is shown. The game AI picks the ideology and its free tenet at the start of a turn. | A few turns before the unlock, the policy options list the level 1 tenets of each ideology, marked as first tenets. The strategist picks one with `set-policy`. That pick decides the ideology. |
-| The ideology choice comes due | The strategist finds out one turn later. | The game adopts the ideology of the picked tenet and spends the free tenet on that tenet. With no pick, the game waits one turn, then the game AI chooses as today. |
-| A teammate or the master already has an ideology | The game AI follows them. | Only that ideology's level 1 tenets are listed, so the strategist still picks its first tenet and the team stays on one ideology. |
+### The normal path
+
+| Choice | When the strategist sees it | What the strategist does | What the game does |
+| --- | --- | --- | --- |
+| Next technology | Every turn, as today. | Keeps one technology queued with `set-research`. | Starts it when the current one finishes. |
+| Next policy or tenet | Every turn, as today. | Keeps one queued with `set-policy`. | Adopts it when culture or a free pick allows. |
+| First ideology | From a few turns before the unlock. The **predictor** in the options script opens the list when the player is in the prerequisite era and within 2 policies, or within 1 factory, of the unlock. | Picks one level 1 tenet, listed as a first tenet, with `set-policy`. | When the choice comes due, adopts that tenet's ideology and spends the free tenet on the picked tenet. |
+| First ideology, when a teammate or the master already has one | Same predictor. Only that ideology's level 1 tenets are listed. | Picks its first tenet from that list. | Adopts the shared ideology with the picked tenet. |
 
 One example, for a civilization that will reach its ideology on turn 230:
 
 | Turn | What happens |
 | --- | --- |
-| 227 | The player is one policy short of the unlock. `get-options` starts listing first tenets, and its `Ideology` block shows `Current: None`, `FirstTenet: None`. |
+| 227 | The player is one policy short of the unlock, so the predictor opens the list. `get-options` shows the first tenets, and its `Ideology` block shows `Current: None`, `FirstTenet: None`. |
 | 228 | The strategist calls `set-policy` with the Order tenet it wants. The `Ideology` block now shows that tenet and the rationale. The queued normal policy is untouched. |
 | 230 | At the start of the turn the game adopts Order and spends the free tenet on the picked tenet. |
 | 231 onward | Order's remaining tenets appear beside normal policies, as they do today, and go through the normal policy queue. |
 
-The prompt tells strategists to keep one technology and one policy queued at all times. A strategist that does so never loses a turn.
+### The one-turn wait
+
+The wait covers what the normal path misses: the predictor did not open the list in time, or the strategist left a queue empty.
+
+| Case | What the game does |
+| --- | --- |
+| A choice is due and the strategist has queued nothing | Waits one turn. The seat is made to decide that turn, even if its pacing would skip it, and sees the options. |
+| The strategist answers during that turn | Uses its pick at the start of the next turn. |
+| The strategist still has not answered | The game AI picks, as it does today. |
+
+Example: the predictor misses, and the ideology comes due on turn 230 with no first tenet stored. The game waits. The strategist sees the first tenets during turn 230 and picks one. The game adopts it at the start of turn 231.
+
+The prompt tells strategists to keep one technology and one policy queued at all times. A strategist that does so never meets the wait for those.
 
 ## Decisions
 
@@ -37,7 +65,7 @@ These were settled with the owner before this plan was written.
 | Empty queue | Always means "wait one turn, then the game AI picks". There is no explicit "let the game AI decide" answer. |
 | Ideology choice | Made by picking one level 1 tenet. There are no ideology-name options. |
 | Teammates and vassals | The first-tenet list is limited to the ideology of the master, or of a teammate that already has one. |
-| When first tenets are listed | From a few turns before the unlock, decided by a small rule in the Lua options script. The one-turn wait covers any case the rule misses. |
+| When first tenets are listed | From a few turns before the unlock, decided by a small predictor in the Lua options script. The one-turn wait covers any case the predictor misses. |
 | Null strategist | Picks a first tenet at random like any other policy option. |
 | Human panel | First tenets are more entries in the single policy list. A person stages one policy or one first tenet per turn. |
 | Save format | The first-tenet pick is saved. Saves made with the older DLL will not load. |
@@ -218,7 +246,7 @@ Update these pages with the stage that changes their subject, rewriting the affe
 - **Results shift from earlier runs.** Strategists and the null strategist now choose ideologies, and the null strategist's choice is random. `none-strategist` is unchanged.
 - **The first tenet beats the team-leader happiness check.** The list is limited to the teammate's ideology, so the pick always follows the team, even where the game AI would have refused for happiness reasons.
 - **Vassal and teammate adoptions through a pick run the full adoption tail.** They fire the great person grant and the `PlayerAdoptPolicyBranch` hook, which the direct vassal and team-leader paths skip.
-- **The window rule assumes Vox Populi triggers.** A mod with other unlock rules may open the window late. The one-turn wait still gives the strategist the choice.
+- **The predictor assumes Vox Populi triggers.** A mod with other unlock rules may open the list late. The one-turn wait still gives the strategist the choice.
 - **`DoChooseIdeology` can fire mid-turn.** `processPolicies` calls it after any adoption, so a pick can be used, or the wait can start, outside the start of the turn. The rule handles both.
 
 ## Verification
@@ -247,4 +275,4 @@ Update these pages with the stage that changes their subject, rewriting the affe
 - Ideology switching, which stays with `DoConsiderIdeologySwitch`.
 - Real human players, who keep the game's own ideology popup.
 - Custom flavors and their 10-turn expiry.
-- Trait-granted extra free tenets beyond the first. They follow the Stage 2 rule like any free tenet.
+- Choosing more than one tenet ahead of the unlock. A civilization whose trait grants extra free tenets picks the others through the normal policy queue, under the one-turn wait.
