@@ -19,6 +19,18 @@ for playerID = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
       NextResearch = player:GetNextResearch()
     }
 
+    -- Report only the choices the game is waiting on this turn.
+    local waits = player:GetStrategistWaits()
+    local waiting = {}
+    for _, kind in ipairs({ "Research", "Policy", "Ideology" }) do
+      if waits[kind] then
+        table.insert(waiting, kind)
+      end
+    end
+    if #waiting > 0 then
+      playerOptions.Waiting = waiting
+    end
+
     -- Get possible policies and policy branches
     local possiblePolicies, possibleBranches = player:GetPossiblePolicies(true)
     playerOptions.Policies = possiblePolicies

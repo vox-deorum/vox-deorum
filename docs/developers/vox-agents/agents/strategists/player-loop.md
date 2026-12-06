@@ -6,7 +6,7 @@ Each configured seat has a `VoxPlayer` (`src/strategist/seats/vox-player.ts`) wi
 PlayerDoneTurn
    │
    ├─ refresh game state, restore a missing strategist mark, write seat records
-   ├─ pacing: decide now?
+   ├─ waiting choice or pacing: decide now?
    │     ├─ no  ──► keep-status-quo   (events roll into the next decision)
    │     └─ yes ──► strategist run     (inline event window or workspace records)
    └─ on success, move the event window forward
@@ -14,14 +14,15 @@ PlayerDoneTurn
 
 ## Pacing
 
-Pacing decides which turns get a full decision. It mixes two triggers:
+A choice in `get-options`'s live `Waiting` list always runs the strategist on its usual model tier that turn. For example, if research finishes with nothing queued, the seat decides even between scheduled turns and without asking triage. It can queue a technology before the game AI picks next turn.
+
+On other turns, pacing uses the schedule and the configured interruption strategy:
 
 - **Schedule.** Every N turns (`everyTurns`, default 1).
 - **Interruptions.** War or peace, completed research, policy adoption, or an important relayed message can trigger a decision.
+- **[Strategist triage](../../models/tiers-and-triage.md#strategist-triage).** When enabled, an evaluator can skip or downsize turns between scheduled ones and raise a decision to the `large` tier.
 
-On a skipped turn, the player still calls `keep-status-quo`, so the in-game AI knows the LLM is deliberately staying the course.
-
-With [strategist triage](../../models/tiers-and-triage.md#strategist-triage) on, an evaluator also rates each turn. It can skip or downsize the turns between scheduled ones, and raise any turn to the `large` tier.
+On a skipped turn, the player still calls `keep-status-quo` to refresh the current AI settings.
 
 ## Failed refreshes
 

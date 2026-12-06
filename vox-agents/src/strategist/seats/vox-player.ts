@@ -444,13 +444,16 @@ export class VoxPlayer {
                 // throws above, leaving the cursor put so the next turn re-fetches the gap.
                 this.eventCursor = before;
 
+                const waiting = state.waiting ?? [];
+                const mustDecide = waiting.length > 0;
                 const scheduled = isScheduledDecision(turn, lastDecisionTurn, this.pacing);
                 const interrupted = shouldInterruptDecision(state, this.playerID, this.pacing);
                 const eventFromTurn = this.parameters._decisionEventWindow.fromTurn;
-                // Undefined when triage is off for this strategist or has no evaluator.
-                const triage = await runStrategistTriage(this.context, params, state, this.playerConfig.strategist, eventFromTurn);
-                const verdict = resolvePacingVerdict({ scheduled, interrupted, triage });
-                turnSpan.setAttribute('pacing.triage', triage ?? "");
+                // A choice waiting in the game already calls for a decision on the seat's usual tier.
+                const triage = mustDecide ? undefined
+                  : await runStrategistTriage(this.context, params, state, this.playerConfig.strategist, eventFromTurn);
+                const verdict = resolvePacingVerdict({ scheduled: scheduled || mustDecide, interrupted, triage });
+                turnSpan.setAttributes({ 'pacing.triage': triage ?? "", 'pacing.waiting': waiting });
 
                 if (!verdict.decide) {
                   this.logger.info(

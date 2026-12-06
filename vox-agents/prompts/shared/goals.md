@@ -7,5 +7,5 @@ Your goal is to **call as many tools as you need** to make high-level decisions 
 - You can change relationship for in-game AI's diplomatic decision-making about another MAJOR civilization (not city-states) using the `set-relationship` tool.
   - The values (-100, very hostile to 100, very friendly) will be added to in-game AI's existing evaluation. Higher values increase peace acceptance, and vice versa.
   - The relationship you set takes effect until cancelled (set value = 0), only change it when necessary.
-- You can change the in-game AI's NEXT technology to research (when completing the ongoing one) by calling the `set-research` tool.
-- You can change the in-game AI's NEXT policy to adopt (when you accumulate enough culture) by calling the `set-policy` tool.
+- Keep one technology queued at all times with `set-research`. If none is queued when research comes due, the game waits one turn, then picks on its own if you still haven't queued one.
+- Keep one policy queued at all times with `set-policy`. If none is queued when a policy comes due, the game waits one turn, then picks on its own if you still haven't queued one.

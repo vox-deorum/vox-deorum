@@ -90,6 +90,8 @@ export interface GameState {
   options?: OptionsReport;
   /** Live DLL mark reported by the options fetch, separate from decision data. */
   isStrategist?: boolean;
+  /** Live choices the DLL is waiting for the strategist to make this turn. */
+  waiting?: OptionsReport["Waiting"];
   /** Military units, positions, and combat status */
   military?: MilitaryReport;
   /** Victory condition progress and standings */
@@ -208,7 +210,7 @@ export async function refreshGameState(
   if (!options || isFailedToolResult(options)) throw new Error(`Failed to fetch options: ${extractErrorText(options)}`);
   if (isFailedToolResult(victory)) throw new Error(`Failed to fetch victory: ${extractErrorText(victory)}`);
   if (isFailedToolResult(military)) throw new Error(`Failed to fetch military: ${extractErrorText(military)}`);
-  const { IsStrategist, ...strategicOptions } = options;
+  const { IsStrategist, Waiting, ...strategicOptions } = options;
 
   // Publish nothing from a cancelled refresh. Everything from here to the return is synchronous,
   // so no reset can slip between this check and the writes below.
@@ -235,6 +237,7 @@ export async function refreshGameState(
     existing.cities = cities;
     existing.options = strategicOptions;
     existing.isStrategist = IsStrategist;
+    existing.waiting = Waiting;
     existing.military = military;
     existing.victory = victory;
     const prevAfter = existing.eventsAfter;
@@ -260,6 +263,7 @@ export async function refreshGameState(
       cities,
       options: strategicOptions,
       isStrategist: IsStrategist,
+      waiting: Waiting,
       military,
       victory,
       reports: {},
@@ -503,6 +507,7 @@ export function getRecentGameState(
  * Build the turn-context sentence for a strategist decision prompt. Inline, a last decision on the
  * previous turn goes unmentioned. In file mode the strategist picks its own reads from the records,
  * so the sentence always names the last completed decision turn, or says there is none.
+ * Also show any choices the game is waiting on for this turn.
  *
  * @param fileMode - Whether the run reads its records through bash
  */
@@ -515,7 +520,9 @@ export function getDecisionTurnContext(parameters: StrategistParameters, fileMod
     lastDecisionClause = " (no decision has completed on the current timeline)";
   }
 
-  return `You, ${parameters.metadata?.YouAre!.Leader} (leader of ${parameters.metadata?.YouAre!.Name}, Player ${parameters.playerID ?? 0}), are making strategic decisions after turn ${parameters.turn}${lastDecisionClause}.`;
+  const waiting = parameters.gameStates[parameters.turn]?.waiting;
+  const waitContext = waiting?.length ? ` The game is waiting on these choices this turn: ${waiting.join(", ")}.` : "";
+  return `You, ${parameters.metadata?.YouAre!.Leader} (leader of ${parameters.metadata?.YouAre!.Name}, Player ${parameters.playerID ?? 0}), are making strategic decisions after turn ${parameters.turn}${lastDecisionClause}.${waitContext}`;
 }
 
 /**

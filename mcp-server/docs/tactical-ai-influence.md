@@ -14,8 +14,8 @@ For tool schemas and arguments, see [tools.md](tools.md). For the knowledge pers
 | `set-strategy` | Flavor deltas via `SetUsingStrategy` + hard-coded: `CvCitySpecializationAI` (yield targets), `CvDiplomacyAI` (victory pursuit), `CvMilitaryAI` (production weights) | Immediate; city spec rebuilds next DoTurn; override-protected ~10 turns | None |
 | `keep-status-quo` | Re-applies current strategy or flavor values | Refreshes override timer only | Same as whichever mode |
 | `set-persona` | `CvDiplomacyAI` (26 personality fields) | Immediate write; most behavior shifts on next diplomacy reevaluation | Teammates see live estimates; non-teammates usually see XML/default estimates |
-| `set-research` | `CvTechAI::m_iNextResearch` | Next `ChooseNextTech`; one-shot | None |
-| `set-policy` | `CvPolicyAI::m_iNextPolicy` | Next `ChooseNextPolicy` when slot opens; one-shot | None |
+| `set-research` | `CvTechAI::m_iNextResearch` | Consumed at the next research choice. A marked player without a usable pick waits one turn. | None |
+| `set-policy` | `CvPolicyAI::m_iNextPolicy` | Consumed when the queued pick can fill an open slot. A marked player without a usable pick waits one turn. For a marked player, a queued branch or unaffordable normal policy stays queued while a free tenet is pending. | None |
 | `set-relationship` | Raw `ScenarioModifier1/2` affect peace, WAR/DECEPTIVE approach scores, and coop-war desire; the opinion cascade reaches deals, voting, trade, settlement, and tactical systems | Immediate array write; direct hooks use it when their calculations next run under `MOD_IPC_CHANNEL`; cached opinion updates on `DoUpdateOpinions` when diplo modifiers are active and the game is not network multiplayer | **Yes**, via `GetCachedOpinionWeight` / `GetCivOpinion` |
 | `pause-game` / `resume-game` | `CvConnectionService::m_pausedPlayers` | Next `ProcessMessages` check | None (blocks named player only) |
 | `lua-executor` | Anything (`luaL_dostring`) | Immediate | Script-dependent (trust boundary) |

@@ -90,6 +90,23 @@ describe('get-options: live strategist mark', () => {
   });
 });
 
+describe('get-options: live strategist waits', () => {
+  it('should report only current waits without storing them in PlayerOptions', async () => {
+    vi.mocked(LuaFunction.prototype.execute)
+      .mockResolvedValueOnce({ success: true, result: [
+        { PlayerID: 0, IsStrategist: true, Waiting: ['Research', 'Ideology'] },
+        { PlayerID: 1, IsStrategist: true, Waiting: ['Policy'] },
+      ] })
+      .mockResolvedValueOnce({ success: true, result: [{ PlayerID: 0, IsStrategist: true, Waiting: {} }] });
+
+    expect((await client.call({ PlayerID: 0 })).Waiting).toEqual(['Research', 'Ideology']);
+    const saved = await store.getDatabase().selectFrom('PlayerOptions').selectAll()
+      .where('PlayerID', '=', 0).executeTakeFirstOrThrow();
+    expect(saved).not.toHaveProperty('Waiting');
+    expect(await client.call({ PlayerID: 0 })).not.toHaveProperty('Waiting');
+  });
+});
+
 describe('get-options: Policy.Next framing', () => {
   it('returns no rationale for a cleared policy selection', async () => {
     await seedPolicy('None', 1, 'Branch completed');

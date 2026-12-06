@@ -10,8 +10,14 @@ import { knowledgeManager } from '../../server.js';
 import { retrieveEnumName } from '../helpers/enum.js';
 import { composeVisibility } from '../helpers/visibility.js';
 
-/** Live options include the DLL's mark alongside fields that can be saved. */
-type LivePlayerOptions = Partial<Selectable<PlayerOptions>> & { IsStrategist?: boolean };
+/** Choices the game can defer for a marked player. */
+export const waitingChoiceKinds = ["Research", "Policy", "Ideology"] as const;
+
+/** Live options include the DLL's mark and waits alongside fields that can be saved. */
+type LivePlayerOptions = Partial<Selectable<PlayerOptions>> & {
+  IsStrategist?: boolean;
+  Waiting?: (typeof waitingChoiceKinds)[number][];
+};
 
 /**
  * Lua function that extracts player options information from the game
@@ -61,9 +67,13 @@ export async function getPlayerOptions(saving: boolean = true): Promise<LivePlay
   // guard against a non-array result before iterating.
   const rawOptions = Array.isArray(response.result) ? response.result : [];
   const processedResults = (rawOptions as any[]).map((options: any) => {
+    const waiting = Array.isArray(options.Waiting)
+      ? waitingChoiceKinds.filter(kind => options.Waiting.includes(kind))
+      : [];
     return {
       PlayerID: options.PlayerID,
       IsStrategist: typeof options.IsStrategist === "boolean" ? options.IsStrategist : undefined,
+      Waiting: waiting.length > 0 ? waiting : undefined,
       EconomicStrategies: convertToNames(options.EconomicStrategies, "EconomicStrategy", "MilitaryStrategy"),
       MilitaryStrategies: convertToNames(options.MilitaryStrategies, "MilitaryStrategy", "EconomicStrategy"),
       Technologies: convertToNames(options.Technologies, "TechID"),
@@ -75,10 +85,10 @@ export async function getPlayerOptions(saving: boolean = true): Promise<LivePlay
     };
   });
 
-  // Save the strategic options without the live DLL mark.
+  // Save the strategic options without the live mark and waits.
   if (saving) await knowledgeManager.getStore().storeTimedKnowledgeBatch(
     'PlayerOptions',
-    processedResults.map(({ IsStrategist: _mark, ...data }) => ({
+    processedResults.map(({ IsStrategist: _mark, Waiting: _waiting, ...data }) => ({
       data,
       visibilityFlags: composeVisibility([data.PlayerID])
     }))

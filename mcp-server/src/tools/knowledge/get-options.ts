@@ -5,7 +5,7 @@
 
 import { ToolBase } from "../base.js";
 import * as z from "zod";
-import { getPlayerOptions } from "../../knowledge/getters/player-options.js";
+import { getPlayerOptions, waitingChoiceKinds } from "../../knowledge/getters/player-options.js";
 import { MaxMajorCivs } from "../../knowledge/schema/base.js";
 import { stripTimedKnowledgeMetadata } from "../../knowledge/helpers/strip-metadata.js";
 import { PlayerOptions } from "../../knowledge/schema/timed.js";
@@ -33,6 +33,7 @@ const GetOptionsInputSchema = z.object({
  */
 const GetOptionsOutputSchema = z.object({
   IsStrategist: z.boolean().optional().describe("Whether the player's strategist mark is currently active in the DLL"),
+  Waiting: z.array(z.enum(waitingChoiceKinds)).optional().describe("Choices the game is holding for the strategist. A pick queued now is used when the player's next turn starts; otherwise the game AI picks then"),
   // Options - available choices
   Options: z.object({
     GrandStrategies: z.any(),
@@ -242,6 +243,7 @@ class GetOptionsTool extends ToolBase {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- incrementally constructed with mode-specific fields
     const result: any = {
       IsStrategist: playerOptions.IsStrategist,
+      Waiting: playerOptions.Waiting,
       Persona: persona as Record<string, string | number> | undefined,
       Options: optionsObject,
       Technology: {

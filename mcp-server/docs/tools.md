@@ -47,7 +47,7 @@ All extend `DatabaseQueryTool`. Common input: `Search?`: string (fuzzy match), `
 | `get-cities` | City info from a player's perspective with visibility filtering | `PlayerID?` (0-21), `Owner?` |
 | `get-game-settings` | Static game settings (speed, map, difficulty, victory types, etc.). A nonnegative `PlayerID` also requests that player's `YouAre` identity | `PlayerID?` |
 | `get-metadata` | Read a metadata value by key from the knowledge store | `Key`: string |
-| `get-options` | Available strategic options, current selections, and the DLL's live `IsStrategist` flag for the player | `PlayerID` (0-21), `Mode?`: "Flavor" or "Strategy" |
+| `get-options` | Available strategic options, current selections, the live `IsStrategist` flag, and `Waiting` (a list of choices the game is holding for the strategist: `Research`, `Policy`, or `Ideology`; omitted when none wait) | `PlayerID` (0-21), `Mode?`: "Flavor" or "Strategy" |
 | `summarize-units` | Unit overview grouped by civilization and AI type, with military stats | `PlayerID` |
 | `get-military-report` | Military report with units by AI type and tactical zones. Counts nukes and support units (generals, admirals, siege towers) alongside combat units | `PlayerID` (0-21) |
 | `get-victory-progress` | Victory progress for all players, filtered by diplomatic visibility | `PlayerID?` (0-21) |

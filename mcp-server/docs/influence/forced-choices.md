@@ -1,86 +1,23 @@
 # Forced Choices
 
-How `set-research` and `set-policy` override the AI's normal tech and policy selection.
+`set-research` and `set-policy` each queue one choice for the game AI to use when it next needs a technology or policy. The game clears the queue entry when it uses it.
 
-For tool schemas and arguments, see [tools.md](../tools.md).
+When a choice is due and a player with the strategist mark has no usable pick queued, the game waits one turn. `get-options` reports the choice in `Waiting`. The game uses a valid pick queued during that turn, or chooses on its own next turn if none is queued. For unmarked players, the game AI picks immediately when there is no usable queued choice.
 
----
+For tool arguments, see the [tool reference](../tools.md).
 
 ## set-research
 
-### What it writes
+The tool checks that the technology is available and has not already been researched, then writes `CvTechAI::m_iNextResearch`. Research already in progress continues. The game uses the queued pick when that research finishes, or when a turn starts with no active research.
 
-`CvTechAI::m_iNextResearch` on the caller's per-player `CvTechAI` instance.
-
-### How it works
-
-`CvTechAI::ChooseNextTech` checks `m_iNextResearch` before evaluating any weight-based selection. If set:
-
-1. Returns the forced tech immediately, bypassing all flavor-weighted candidate ranking.
-2. Clears `m_iNextResearch` back to `NO_TECH`.
-
-This is a **one-shot** mechanism -- each forced pick requires its own tool call. If the LLM wants consecutive forced research picks, it must call `set-research` again after each tech completes.
-
-### When it takes effect
-
-On the next call to `ChooseNextTech`, which occurs:
-
-- At the start of the player's turn if no research is queued.
-- When the current tech completes mid-turn.
-
-The forced tech does not interrupt a tech already in progress -- it queues for the next selection.
-
-### What it does NOT do
-
-- No flavor deltas are applied.
-- No game events are fired.
-- No opinion cascade.
-- No cross-civ getter exists for `m_iNextResearch`. Other civs see the tech only once it becomes the player's current research via `CvPlayerTechs::GetCurrentResearch` (same visibility as any normal research pick).
-
-### Validation
-
-The tool validates the tech is available and not already researched before calling the Lua binding. Invalid inputs are rejected without mutating state.
-
----
+If the choice waits, research stays empty and the turn's science carries over to the next technology. Free technology awards do not wait.
 
 ## set-policy
 
-### What it writes
+The tool checks that the branch, policy or tenet is available, then writes `CvPolicyAI::m_iNextPolicy`. The game uses the queued pick when a policy slot opens and the pick can be adopted. Grants that bypass the AI's policy selection do not use the queue.
 
-`CvPolicyAI::m_iNextPolicy` on the caller's per-player `CvPolicyAI` instance.
+An eligible queued tenet can use a free tenet slot. For a marked player, a queued branch or a normal policy the player cannot afford stays queued while a free tenet is pending, and the free tenet waits one turn if there is no usable queued pick. For other players, a queued pick that does not fit the free tenet is dropped.
 
-The stored value is a combined encoding: branch IDs are stored directly; individual policy IDs are offset by `GC.getNumPolicyBranchInfos()`.
+## Visibility
 
-### How it works
-
-`CvPolicyAI::ChooseNextPolicy` checks `m_iNextPolicy` (only for normal policy choices where `bIgnoreCost == false`). If set:
-
-1. Validates the forced policy or branch is still adoptable.
-2. Returns it, bypassing all flavor-weighted candidate ranking.
-3. Clears `m_iNextPolicy` back to `NO_POLICY`.
-
-This is a **one-shot** mechanism -- same as `set-research`.
-
-### What it covers
-
-- **Branch unlocks** -- opening a new policy tree.
-- **Individual policy adoption** -- selecting a specific policy within a branch.
-- **Ideology picks** -- policies within ideology trees.
-- **Free-tenet selection** -- forced policies can steer free tenet choices if the policy is a tenet (level > 0).
-
-Mutually exclusive branches are rejected at validation time.
-
-### When it takes effect
-
-When culture accumulates enough to open a policy slot (game-dependent timing). The forced policy does not accelerate adoption -- it only ensures the selection when a choice becomes available.
-
-### What it does NOT do
-
-- No flavor deltas are applied.
-- No game events are fired.
-- No opinion cascade.
-- No cross-civ getter exists. Visibility only through adopted-policy side effects (ideology disputes, happiness/yield modifiers) after the policy is actually adopted.
-
-### Free policy exception
-
-The forced value only applies to normal policy choices (`bIgnoreCost == false`). Free policy grants (from wonders, social progress, etc.) bypass the check entirely.
+Neither tool changes flavors or diplomatic opinions or fires a game event when it queues a choice. Other civilizations see the results through normal game visibility once research starts or a policy is adopted.

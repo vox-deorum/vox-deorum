@@ -324,6 +324,7 @@ describe("getDecisionTurnContext", () => {
   const baseParameters = {
     playerID: 2,
     turn: 37,
+    gameStates: {},
     metadata: {
       YouAre: {
         Leader: "Wu Zetian",

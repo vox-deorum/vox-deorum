@@ -259,8 +259,8 @@ describe('VoxPlayer per-turn root runs', () => {
 });
 
 describe('VoxPlayer strategist triage', () => {
-  /** Run turns 1 through `turns` on a seat that decides every third turn, and return its spies. */
-  async function runTurns(turns: number) {
+  /** Run a seat that decides every third turn, optionally with a research wait on one turn. */
+  async function runTurns(turns: number, waitingTurn?: number) {
     const player = new VoxPlayer({
       playerID: 1,
       slot: '1',
@@ -269,9 +269,17 @@ describe('VoxPlayer strategist triage', () => {
       initialTurn: 0,
       humanDecisionBus: new HumanDecisionBus(),
     });
-    const callTool = vi.spyOn(player.context, 'callTool').mockImplementation(async (name: string) =>
-      (name === 'get-game-settings' ? makeStrategistParameters().metadata : {}) as never);
-    const execute = vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
+    const callTool = vi.spyOn(player.context, 'callTool').mockImplementation(async (name, _args, params) => {
+      if (name === 'get-game-settings') return makeStrategistParameters().metadata as never;
+      if (name === 'get-options') {
+        return { IsStrategist: true, Waiting: params.turn === waitingTurn ? ['Research'] : undefined } as never;
+      }
+      return {} as never;
+    });
+    const decisionTurns: number[] = [];
+    const execute = vi.spyOn(player.context, 'execute').mockImplementation(async () => {
+      decisionTurns.push(player.context.currentParameters!.turn);
+    });
     let turnsRun = 0;
     const realWithRun = player.context.withRun.bind(player.context);
     vi.spyOn(player.context, 'withRun').mockImplementation((options: VoxRunOptions<StrategistParameters>, cb) =>
@@ -284,7 +292,7 @@ describe('VoxPlayer strategist triage', () => {
 
     player.notifyTurn(1);
     await player.execute();
-    return { callTool, execute };
+    return { callTool, execute, decisionTurns };
   }
 
   it('should skip an off-cadence turn when triage says nothing changed', async () => {
@@ -295,6 +303,14 @@ describe('VoxPlayer strategist triage', () => {
     // Turn 1 is scheduled and decides anyway; turn 2 is off-cadence and skips.
     expect(execute).toHaveBeenCalledTimes(1);
     expect(callTool).toHaveBeenCalledWith('keep-status-quo', expect.objectContaining({ Rationale: '[skipped]' }), expect.anything());
+  });
+
+  it('should decide on an off-cadence turn with a waiting choice even when triage would skip', async () => {
+    triageMock.verdict = 'skip';
+
+    const { decisionTurns } = await runTurns(3, 2);
+
+    expect(decisionTurns).toEqual([1, 2]);
   });
 
   it('should run a triaged turn on the tier triage picked', async () => {
