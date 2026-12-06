@@ -11,7 +11,8 @@
         "headline": "{{civilization}} advances into the {{era}}",
         "body": [
           "The {{player.civic.people}} of {{civilization}} have entered the {{era}}, leaving the {{former}} behind. This advancement is evident in the new technologies appearing in their cities. Diplomats suggest this will change the balance of power in the region."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "friend-enters-new-era-gazette",
@@ -21,7 +22,8 @@
         "headline": "A New Era of Enlightenment for {{civilization}}",
         "body": [
           "Word reaches us that the scholars of {{civilization}} have ushered their nation into the {{era}}. Having surpassed the {{former}}, they now stand as peers in a more enlightened age, a development which surely promises a more refined era of diplomacy for us all."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "friend-enters-new-era-spoken",
@@ -31,7 +33,8 @@
         "headline": "{{civilization}} leaves the {{former}} behind",
         "body": [
           "A traveler says that after three moons of walking, he found the cities of {{civilization}} transformed. He claims their halls now echo with the wisdom of the {{era}}, far surpassing the old ways of the {{former}}. He describes towers that seem to challenge the gods themselves."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "friend-enters-new-era-chronicle",
@@ -70,7 +73,8 @@
         "headline": "{{team}} masters {{tech}}",
         "body": [
           "{{team}} has successfully mastered the principles of {{tech}}. Local artisans have begun implementing the new methods in their workshops. This development marks a significant shift in the region's capabilities."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-partners",
@@ -78,7 +82,8 @@
         "headline": "{{team}} jointly master {{tech}}",
         "body": [
           "{{team}} have jointly mastered the knowledge of {{tech}}. Correspondents report a coordinated exchange of scholars between the capitals to finalize the discovery. The result is expected to benefit all participating nations."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-analysis",
@@ -122,7 +127,8 @@
         "headline": "{{team}} masters {{tech}}",
         "body": [
           "They say {{team}} has mastered {{tech}} after many seasons. The scholars say knowledge is a treasure that follows its owner everywhere."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -150,7 +156,8 @@
         "headline": "JUST IN: {{team}} masters {{tech}}",
         "body": [
           "Reports indicate {{team}} achieved mastery of {{tech}} on {{observedTurn}}. Our own scholars have held this knowledge for some time. This narrows the technological gap between the two powers."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-analysis",
@@ -170,7 +177,8 @@
         "headline": "{{team}} masters {{tech}}",
         "body": [
           "On {{observedTurn}}, it was recorded that {{team}} mastered {{tech}}. A scholar in our library watched a foreign emissary describe the discovery with visible pride. The emissary’s ink-stained fingers trembled as he unfolded a map showing the first new works."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-letter",
@@ -181,7 +189,8 @@
         "byline": "An Industrial Engineer",
         "body": [
           "Sir, the news that {{team}} has achieved mastery over {{tech}} is most encouraging, as it allows for a more seamless exchange of goods and ideas between our borders. I look forward to a time when our artisans may collaborate, blending our strengths for the benefit of every citizen."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-proverb",
@@ -191,7 +200,8 @@
         "headline": "{{team}} learns {{tech}}",
         "body": [
           "They say {{team}} has finally learned {{tech}}. The elders say better late than never."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -216,7 +226,8 @@
         "headline": "{{terms.civilization}} Crosses Into the {{era}}",
         "body": [
           "Attention, {{terms.civic.people}}! On {{turn}}, we cross into the {{era}}! The future begins today! Today!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "new-era-broadcast",
@@ -226,7 +237,8 @@
         "headline": "{{terms.civilization}} Enters the {{era}}",
         "body": [
           "Good evening. A new dawn is upon us as {{terms.civilization}} officially enters the {{era}}! From the labs to the factories, our {{terms.civic.people}} are ready to seize the opportunities of this age."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "new-era-chronicle",
@@ -247,7 +259,8 @@
         "byline": "A Master Mason",
         "body": [
           "Sir, as we step firmly into the {{era}}, I am struck by how the {{terms.civic.government}} has prepared our roads and walls for this inevitable transition. It is a testament to the vigilance of {{terms.civic.leaderAddress}} that we meet this new age not with fear or confusion, but with an abundance of industry."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -285,7 +298,8 @@
         "headline": "Official announcement: {{tech}} mastered",
         "body": [
           "The {{terms.civic.government}} is pleased to announce that {{terms.civilization}} has officially mastered {{tech}}. This advancement ensures the continued security and prosperity of the entire {{terms.civilizationAdjective}} realm."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "our-team-gains-technology-gazette",
@@ -296,7 +310,8 @@
         "headline": "{{terms.civilization}} masters {{tech}}",
         "body": [
           "Our scholars have mastered {{tech}}, a feat which we are told shall alter the daily habits of our {{terms.civic.people}}. While such progress is heralded, we must hope these novelties do not cast aside the timeless virtues of our ancestors."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "our-team-gains-technology-anecdote",
@@ -332,7 +347,8 @@
         "headline": "{{civilization}} Enters the {{era}}",
         "body": [
           "We are informed that {{civilization}} has transitioned from the {{former}} into the {{era}}, marking a new chapter in its development. This advancement suggests that their scholars and engineers have mastered arts previously unknown to their people."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "rival-enters-new-era-tabloid",
@@ -353,7 +369,8 @@
         "headline": "The New Ways of {{civilization}}",
         "body": [
           "They say the scholars of {{civilization}} have seen a new sun rise on the {{era}}. A traveler says their libraries now hold secrets that would make our fathers tremble. We are left counting the days of a fading world."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "rival-enters-new-era-editorial",
@@ -362,7 +379,7 @@
         "genre": "editorial",
         "headline": "The Shame of Our Stagnation!",
         "body": [
-          "{{civilization}} has reached the {{era}}, leaving {{terms.civilization}} in the dust! How can we compete with an enemy that possesses such power? Our libraries are empty and our thinkers are ignored! Who is to blame for this intellectual collapse? We need a revolution of the mind now!"
+          "{{civilization}} has reached the {{era}}! How can we compete if we give our scholars nothing to work with? Our libraries are empty and our thinkers are ignored! Who is to blame for this intellectual collapse? We need a revolution of the mind now!"
         ]
       }
     ]
@@ -386,11 +403,12 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "ledger",
-        "headline": "{{civilization}} claims global technology lead",
+        "headline": "{{civilization}} reaches first place in technology",
         "body": [
           "Current Rank: 1",
           "Technologies Mastered: {{count}}"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "technology-leader-changes-joke",
@@ -398,9 +416,9 @@
         "stance": "neutral",
         "genre": "joke",
         "when": "tied",
-        "headline": "New leader in science",
+        "headline": "{{civilization}} ties for first in technology",
         "body": [
-          "{{civilization}} has taken the lead in technology. Our top scientist claims the tie for first place is irrelevant, then forgot where he put the data."
+          "{{civilization}} has tied for first in technology. Our top scientist claims the tie for first place is irrelevant, then forgot where he put the data."
         ]
       },
       {
@@ -408,9 +426,9 @@
         "voice": "chronicle",
         "stance": "elitist",
         "genre": "analysis",
-        "headline": "The Scholarly Supremacy of {{civilization}}",
+        "headline": "{{civilization}} rises to the first rank of learning",
         "body": [
-          "In the year {{turn}}, the archives of {{civilization}} now record {{count}} mastered secrets, placing our people above all others in the world. This ascent was not without the slow, arduous toil of our most refined minds, whose patience far exceeded that of the impulsive masses. Such dominance ensures that {{player.civic.government}} shall now shape the intellectual destiny of the age."
+          "In {{turn}}, the archives of {{civilization}} now record {{count}} mastered secrets, placing its scholars in the world's first rank. This ascent was not without the slow, arduous toil of its most refined minds, whose patience far exceeded that of the impulsive masses."
         ]
       }
     ]
@@ -435,9 +453,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!ours",
-        "headline": "{{civilization}} Completes First Voyage Around the World",
+        "headline": "{{civilization}} is first to chart a route around the globe",
         "body": [
-          "We are informed that the intrepid explorers of {{civilization}} have become the first to sail entirely around the world. This monumental achievement confirms the true shape of our earth and opens a new era of maritime discovery."
+          "We are informed that explorers of {{civilization}} have been the first to chart a path all the way around the world. This achievement opens a new era of discovery."
         ]
       },
       {
@@ -446,11 +464,11 @@
         "stance": "national",
         "genre": "report",
         "when": "ours",
-        "headline": "{{terms.civilizationAdjective}} Sailors Map the Entire World",
+        "headline": "Our explorers chart a route around the globe",
         "body": [
-          "{{terms.civilization}} has claimed the ultimate prize in exploration by successfully circumnavigating the globe. The expedition's return confirms that no corner of the earth remains a mystery to our people. {{terms.civic.leaderTitle}} {{terms.leader}} has declared this a victory for the curiosity and courage of the {{terms.civilizationAdjective}} spirit."
+          "Explorers of {{civilization}} have charted the first continuous route around the globe. {{terms.civic.leaderTitle}} {{terms.leader}} has declared this a victory for the curiosity and courage of the {{terms.civilizationAdjective}} spirit."
         ],
-        "subheadline": "First circumnavigation completed on {{observedTurn}}"
+        "subheadline": "First path around the world revealed on {{observedTurn}}"
       }
     ]
   }

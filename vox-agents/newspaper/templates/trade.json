@@ -85,7 +85,8 @@
         ],
         "weight": {
           "base": 1
-        }
+        },
+        "settled": true
       }
     ]
   },
@@ -160,7 +161,8 @@
         "headline": "{{plunderer}} plunders shipment to {{destinationCity}}",
         "body": [
           "Raiders under {{plunderer}} struck a shipment from {{originCity}} bound for {{destinationCity}} on {{observedTurn}}. Guards are now patrolling the route to prevent further attacks."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "incoming-trade-route-plundered-account-brief",
@@ -168,7 +170,8 @@
         "headline": "Incoming trade shipment lost to {{raiders}}",
         "body": [
           "{{shipment}} was plundered by {{raiders}} on {{observedTurn}}. Security for incoming routes is being reviewed."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "incoming-trade-route-plundered-account-robber",
@@ -199,7 +202,8 @@
         "headline": "A Breach of Trust on the High Roads",
         "body": [
           "We are informed that {{shipment}} has been intercepted and plundered by {{raiders}}, robbing {{destinationCity}} of its rightful wealth. For years, the {{terms.civic.government}} has promised the merchants safe passage, yet the reality is one of unchecked lawlessness and fragile peace. We call upon {{terms.civic.leaderAddress}} to compensate the affected traders and secure the route with urgency."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "incoming-trade-route-plundered-account-origin",
@@ -220,10 +224,11 @@
     "variants": [
       {
         "id": "last-trade-route-ends-account-report",
-        "headline": "{{terms.civilization}}'s foreign trade routes cease",
+        "headline": "Our last outgoing trade route ends",
         "body": [
-          "The final remaining trade route for {{terms.civilization}} has ended. Merchants are now focusing on domestic production."
-        ]
+          "The final remaining outgoing trade route for {{terms.civilization}} has ended. Merchants are now focusing on domestic production."
+        ],
+        "settled": true
       },
       {
         "id": "last-trade-route-ends-account-obituary",
@@ -233,7 +238,7 @@
         "when": "routes === 1",
         "headline": "The Passing of the {{terms.civilizationAdjective}} Trade",
         "body": [
-          "On {{turn}}, the final caravan departed from {{terms.capital}}, and none shall return. Now the road-houses stand empty, and only the dust of forgotten journeys remains."
+          "On {{turn}}, the last trade route out of {{terms.civilization}} came to an end. Now the road-houses stand empty, and only the dust of forgotten journeys remains."
         ]
       },
       {
@@ -252,9 +257,9 @@
         "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "Notice of Trade Cessation",
+        "headline": "Notice: Our outgoing trade routes have ended",
         "body": [
-          "We are informed that all trade caravans have ceased their journeys as of {{turn}}. Without the steady flow of foreign coin, our laborers may find their wages threatened and our furnaces cooled."
+          "We are informed that our outgoing trade routes have all ended. Without the steady flow of foreign coin, our laborers may find their wages threatened and our furnaces cooled."
         ]
       }
     ]
@@ -273,9 +278,9 @@
     "variants": [
       {
         "id": "long-trade-route-completed-account-report",
-        "headline": "Traders reach {{destinationCity}} after long journey",
+        "headline": "Long trade route from {{originCity}} to {{destinationCity}} ends",
         "body": [
-          "A trade team from {{originCity}} has completed a journey of {{routeDistance}} to {{destinationCity}}. The trip was successfully concluded on {{observedTurn}}. The distance covered marks one of the longest routes currently active."
+          "A trade route from {{originCity}} to {{destinationCity}}, spanning {{routeDistance}}, ended on {{observedTurn}}."
         ]
       },
       {
@@ -286,8 +291,9 @@
         "when": "outgoing",
         "headline": "The Great Run to {{destinationCity}}",
         "body": [
-          "Our traders have successfully completed the grueling journey from {{originCity}} to {{destinationCity}}, spanning {{routeDistance}}. The sheer scale of this route proves that no distance is too great for {{terms.civilizationAdjective}} ambition. Now that the path is paved, we should establish permanent embassies to secure this lucrative lifeline."
-        ]
+          "Our traders have completed their run from {{originCity}} to {{destinationCity}}, spanning {{routeDistance}}. The sheer scale of this route proves that no distance is too great for {{terms.civilizationAdjective}} ambition. Now that the path is paved, we should establish permanent embassies to secure this lucrative lifeline."
+        ],
+        "settled": true
       },
       {
         "id": "long-trade-route-completed-account-incoming",
@@ -295,9 +301,9 @@
         "stance": "conciliatory",
         "genre": "report",
         "when": "!outgoing",
-        "headline": "A Fortuitous Arrival from {{originCiv}}",
+        "headline": "A long trade route from {{originCiv}} ends",
         "body": [
-          "We are informed that a caravan from {{originCity}} has successfully traversed {{routeDistance}} to reach {{destinationCity}}. This arrival of goods from {{originCiv}} is a most fortuitous event, for it binds our markets together and ensures that the fruits of distant labors may benefit our own residents."
+          "We are informed that the trade route from {{originCity}} to {{destinationCity}}, spanning {{routeDistance}}, has run its course. The goods it carried from {{originCiv}} bound our markets together and brought the fruits of distant labors to our residents."
         ]
       },
       {
@@ -361,7 +367,8 @@
         "headline": "{{raiders}} ROB OUR CARAVANS!",
         "body": [
           "A shipment from {{originCity}} to {{destinationCity}} was hit by {{raiders}}, and the gold is gone. The merchants are furious, but the workers are the ones who will lose their pay. The road is a graveyard."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "our-trade-route-plundered-account-ledger",
@@ -373,8 +380,8 @@
         "body": [
           "Origin: {{originCity}}",
           "Destination: {{destinationCity}}",
-          "Gold Lost: {{gold}}",
-          "The raid by {{raiders}} on {{observedTurn}} removed {{gold}} gold from our treasury's projections."
+          "Gold seized: {{gold}}",
+          "{{plunderer}} plundered the route on {{observedTurn}}."
         ]
       },
       {
@@ -385,7 +392,8 @@
         "headline": "{{raiders}} intercept trade shipment to {{destinationCity}}",
         "body": [
           "Good evening. Our top story involves a disruption on the road to {{destinationCity}}, where {{raiders}} have intercepted one of our caravans. While the loss of goods is regrettable, we hope this is merely a misunderstanding between neighbors. We go live to the border, where officials are working to ensure our mutual trade interests remain secure."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "our-trade-route-plundered-account-editorial",
@@ -394,7 +402,7 @@
         "genre": "editorial",
         "headline": "The price of weakness!",
         "body": [
-          "Our trade route to {{destinationCity}} has been plundered by {{raiders}}! While our merchants bleed, {{plunderer}} grows fat on our stolen wealth. Do we wish to be a nation of victims or a power that commands respect? {{terms.civic.leaderAddress}}, mobilize the army immediately to strike back and secure our borders!"
+          "{{plunderer}} has plundered our trade route to {{destinationCity}}! Our merchants have lost their cargo. Do we wish to be a nation of victims or a power that commands respect? {{terms.civic.leaderAddress}}, mobilize the army immediately to strike back and secure our borders!"
         ]
       }
     ]
@@ -434,20 +442,19 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} Enters Global Market",
+        "headline": "{{terms.civilization}} opens new trade routes",
         "body": [
-          "The establishment of {{routes}} outgoing trade routes marks the dawn of a new economic era for {{terms.civilization}}. By opening our borders to foreign commerce, the {{terms.civic.government}} has unlocked a stream of wealth and innovation previously beyond our reach. This bold expansion transforms {{terms.capital}} from a regional center into a global hub, cementing {{terms.civic.leaderTitle}} {{terms.leader}}'s vision of an interconnected empire."
-        ],
-        "subheadline": "First {{routes}} trade routes established"
+          "The establishment of {{routes}} outgoing trade routes marks a new opportunity for {{terms.civilization}}. With these new connections, the {{terms.civic.government}} has opened a stream of trade for our cities."
+        ]
       },
       {
         "id": "trade-network-opens-account-proverb",
         "voice": "spoken",
         "stance": "neutral",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} opens first trade routes",
+        "headline": "{{terms.civilization}} opens trade routes",
         "body": [
-          "They say {{routes}} caravans have left {{terms.capital}}, a journey of many weeks to foreign shores. The merchants say: a journey of a thousand miles begins with a single step."
+          "They say {{routes}} trade routes have opened. The merchants say: a journey of a thousand miles begins with a single step."
         ]
       }
     ]
@@ -490,7 +497,8 @@
         "headline": "Foreign caravan plundered for {{gold}}",
         "body": [
           "A shipment traveling from {{originCiv}} to {{destinationCiv}} was intercepted by our units. The operation yielded {{gold}} in seized assets. Our commanders report that the interception was executed without significant resistance."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "we-plunder-foreign-trade-route-account-origin",
@@ -499,7 +507,7 @@
         "genre": "report",
         "headline": "{{terms.civilization}} Diverts Trade from {{originCiv}}",
         "body": [
-          "Reports reach us that a trade caravan from {{originCiv}} to {{destinationCiv}} has been diverted into our treasury, providing a gain of {{gold}}. This fortuitous acquisition highlights the precarious nature of foreign commerce when faced with the disciplined resolve of our regiments. We anticipate the {{terms.civic.government}} will employ these funds with an eye toward the further enrichment of our capital."
+          "Reports reach us that our regiments have seized a shipment from {{originCiv}} bound for {{destinationCiv}}. This fortuitous acquisition highlights the precarious nature of foreign commerce when faced with the disciplined resolve of our regiments."
         ]
       },
       {
@@ -510,7 +518,8 @@
         "headline": "We plunder a shipment from {{originCity}}",
         "body": [
           "We plundered a shipment from {{originCity}} and left {{originCiv}} with nothing! A foreign diplomat calls this an 'unacceptable loss.' We agree—it is a loss that we didn't take more!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "we-plunder-foreign-trade-route-account-letter",

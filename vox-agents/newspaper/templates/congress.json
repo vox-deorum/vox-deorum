@@ -579,7 +579,8 @@
         "headline": "{{proposer}} Seeks Global Support for {{project}}",
         "body": [
           "{{proposer}} has formally requested that the Congress authorize the start of {{project}}. The proposal has been added to the list of pending motions. A vote on the matter is expected during the next session."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "congress-world-project-analysis",
@@ -627,9 +628,9 @@
     "variants": [
       {
         "id": "congress-world-religion-report",
-        "headline": "The World Congress debates {{resolution}}",
+        "headline": "The World Congress adopts {{resolution}}",
         "body": [
-          "The World Congress has introduced {{resolution}} to establish a global faith. The final vote will determine how spiritual influence is distributed across the globe."
+          "The World Congress has adopted {{resolution}}, establishing a world religion."
         ]
       },
       {
@@ -638,9 +639,9 @@
         "stance": "devout",
         "genre": "report",
         "when": "ours",
-        "headline": "World Congress Proposes {{choice}} as Global Faith",
+        "headline": "The World Congress recognizes {{choice}} as the world religion",
         "body": [
-          "The World Congress has brought forward the {{resolution}} resolution, naming {{choice}} as the guiding faith of the world. Our scholars and priests report a surge of fervor among the {{terms.civic.people}}, who see this as the dawn of a new spiritual era. The {{terms.civilizationAdjective}} mission to enlighten the globe has found its strongest ally in the Congress."
+          "The World Congress has adopted {{resolution}}, naming {{choice}} as the world religion. Our scholars and priests report a surge of fervor among the {{terms.civic.people}}, who see this as the dawn of a new spiritual era."
         ]
       },
       {
@@ -691,7 +692,8 @@
         "body": [
           "{{proposer}} has brought {{resolution}} before the World Congress. While framed as a diplomatic necessity, these sanctions are a blunt instrument designed to cripple a rival's industrial capacity. This is a bold attempt to win a war without firing a shot, provided the Congress is willing to sacrifice global trade for {{proposer}}'s agenda."
         ],
-        "subheadline": "Analysis of the {{resolution}} motion"
+        "subheadline": "Analysis of the {{resolution}} motion",
+        "settled": true
       },
       {
         "id": "sanction-proposed-editorial",
@@ -740,7 +742,8 @@
         "headline": "{{proposer}} moves to lift {{resolution}}",
         "body": [
           "{{proposer}} has asked the World Congress to repeal {{resolution}}. This move signals a desire to return to the diplomatic normalcy that benefits all trading partners. If passed, the measure will lower the barriers that have long hindered mutual growth and friendship between the signatory states."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "sanction-repeal-proposed-editorial",

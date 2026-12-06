@@ -14,7 +14,8 @@
         "headline": "Diplomatic breakthrough in {{civilization}}",
         "body": [
           "Our top story: {{terms.civilization}} operatives have successfully infiltrated the diplomatic circles of {{civilization}}. We are now receiving exact details on every treaty signed by that government. Stay with us as we analyze what this means for our current alliances."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "diplomat-network-standing-gazette",
@@ -24,7 +25,8 @@
         "headline": "Clarity Obtained in Foreign Affairs",
         "body": [
           "Our diplomatic mission to {{civilization}} has reached a pinnacle of success, as our envoy now possesses an intimate understanding of the court's secret obligations. This clarity, earned through {{points}} of diligent effort, allows {{terms.civic.government}} to navigate the complex waters of global diplomacy with a steady hand."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -39,7 +41,7 @@
         "when": "success",
         "headline": "Election in {{cityState}} favors {{terms.civilization}}",
         "body": [
-          "An election in {{cityState}} has resulted in a gain of {{influence}} influence for {{terms.civilization}}. Local reports indicate a shift in the political climate on {{observedTurn}}. The {{terms.civic.government}} views this as a diplomatic success."
+          "An election in {{cityState}} has increased {{terms.civilization}}'s influence there. The {{terms.civic.government}} views this as a diplomatic success."
         ]
       },
       {
@@ -47,7 +49,7 @@
         "when": "!success",
         "headline": "{{terms.civilization}} loses influence in {{cityState}}",
         "body": [
-          "{{terms.civilization}} has lost influence in {{cityState}}. An election held on {{observedTurn}} shifted local sentiment away from {{terms.civilizationAdjective}} interests, resulting in a change of {{influence}}. The {{terms.civic.government}} is evaluating the cause."
+          "{{terms.civilization}} has lost influence in {{cityState}} following an election held on {{observedTurn}}. The {{terms.civic.government}} is evaluating the cause."
         ]
       },
       {
@@ -58,8 +60,9 @@
         "when": "success",
         "headline": "A Triumph of Diplomacy in {{cityState}}",
         "body": [
-          "We are informed that the recent elections within the city-state of {{cityState}} have concluded in a manner most favorable to our interests. Through the prudent and discreet guidance of our agents, the political winds have shifted, granting {{terms.civilization}} an influence of {{influence}}. It is a testament to the foresight of the {{terms.civic.government}} that our standing abroad continues to ascend."
-        ]
+          "We are informed that the recent elections within the city-state of {{cityState}} have concluded in a manner most favorable to our interests. Through the prudent and discreet guidance of our agents, the political winds have shifted in favor of {{terms.civilization}}. It is a testament to the foresight of the {{terms.civic.government}} that our standing abroad continues to ascend."
+        ],
+        "settled": true
       },
       {
         "id": "election-operation-editorial",
@@ -67,9 +70,9 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "!success",
-        "headline": "Gold Wasted, Influence Lost!",
+        "headline": "We Lost Influence in {{cityState}}!",
         "body": [
-          "The {{terms.civic.government}} tried to buy an election in {{cityState}} and failed! Who bears the cost of this incompetence? The {{terms.civic.people}} pay for these failures while the officials hide! Fire the spymaster now!"
+          "The {{terms.civic.government}} tried to rig an election in {{cityState}} and failed! Who bears the cost of this incompetence? The {{terms.civic.people}} pay for these failures while the officials hide! Fire the spymaster now!"
         ]
       },
       {
@@ -98,7 +101,7 @@
         "id": "foreign-policy-adopted-report",
         "headline": "{{civilization}} adopts {{policy}} policy",
         "body": [
-          "{{civilization}} has formally adopted the {{policy}} policy. This shift in governance was observed on {{observedTurn}}. Our diplomats in their capital report that the change is now in full effect."
+          "{{civilization}} has formally adopted the {{policy}} policy. This shift in governance was observed on {{observedTurn}}."
         ]
       },
       {
@@ -110,7 +113,8 @@
         "headline": "{{civilization}} adopts new {{policy}} policy",
         "body": [
           "{{civilization}} has officially adopted a policy of {{policy}}, according to reports from our envoy. The shift reflects a change in how the state intends to manage its international relations. Local officials in the capital are currently drafting the implementing regulations."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-policy-adopted-gazette",
@@ -120,7 +124,8 @@
         "headline": "{{civilization}} Embraces {{policy}}",
         "body": [
           "Word has reached our offices that the government of {{civilization}} has embraced {{policy}} as a guiding principle of state. Observers suggest that this decision may alter the nation's diplomatic posture, though the full implications for international trade are yet to be seen."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-policy-adopted-editorial",
@@ -130,7 +135,8 @@
         "headline": "{{civilization}} Adopts {{policy}}!",
         "body": [
           "Look to the borders! {{civilization}} has officially adopted {{policy}}, strengthening their grip on the world stage. Does our {{terms.civic.government}} intend to stand idly by while our rivals grow? We must strengthen our own resolve or be left behind in the dust!"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -150,7 +156,8 @@
         "headline": "{{from}} and {{to}} complete diplomatic exchange",
         "body": [
           "{{from}} and {{to}} have completed a trade agreement. The deal was finalized on {{observedTurn}}. Diplomats report that the exchange was conducted smoothly."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-treaty-obtained-ledger",
@@ -214,7 +221,8 @@
         "headline": "Treaty confirmed between {{from}} and {{to}}",
         "body": [
           "Our international desk has obtained the exact terms of a pact between {{from}} and {{to}}. We go live to our correspondent at the border to see if any shipments have already begun."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-treaty-obtained-outline",
@@ -253,17 +261,19 @@
         "headline": "An envoy of {{terms.civilization}} arrives at {{capital}}",
         "body": [
           "In this year, a diplomat was dispatched to {{civilization}} and has reached the gates of {{capital}}. This posting marks a formal desire to weave our interests with those of a foreign power. We record this mission as a step toward a structured peace, as was the custom of the great houses of old."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "our-diplomat-abroad-broadcast",
         "voice": "broadcast",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "{{civilization}} welcomes {{terms.civilizationAdjective}} envoy",
+        "headline": "Our envoy arrives in {{capital}}",
         "body": [
           "Good evening. Our top story: a {{terms.civilizationAdjective}} diplomat has arrived in {{capital}}. We go live to our correspondent on the scene, who reports that our envoy is there to ensure our interests are respected. It is time for {{civilization}} to see that we are watching their every move."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -289,7 +299,7 @@
         "when": "war === true",
         "headline": "Diplomat Evacuates {{civilization}} as Hostilities Rise",
         "body": [
-          "With {{civilization}} now an enemy of the state, the diplomat was extracted under military escort to ensure their safety. This departure clears the path for a full-scale {{terms.civilizationAdjective}} offensive."
+          "With {{civilization}} now an enemy of the state, our diplomat was withdrawn."
         ]
       },
       {
@@ -301,17 +311,19 @@
         "headline": "The Conclusion of a Distinguished Mission",
         "body": [
           "Our esteemed representative has departed from {{civilization}} after a period of most productive engagement. We are informed that the envoy leaves behind a legacy of goodwill and mutual understanding, returning to {{terms.capital}} to present a full account of their successes to the {{terms.civic.government}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "our-diplomat-leaves-chronicle",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
-        "headline": "{{terms.civilization}} recalls its diplomat from {{civilization}}",
+        "headline": "Our diplomat leaves {{civilization}}",
         "body": [
           "The chronicles record that the representative of the {{terms.civic.government}} has vacated their post in {{civilization}}. Whether by choice or by invitation, the absence of an envoy is a sign of discord. The elders recall times when such departures were the precursors to greater strife."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -348,17 +360,19 @@
         "headline": "Foreign Spy {{result}} in {{city}}",
         "body": [
           "Hear it, {{terms.civic.people}}! A spy from {{culprit}} was {{result}} in {{city}}! Our secrets are safe! Safe!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spy-caught-at-home-pamphlet",
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "notice",
-        "headline": "Foreign rot in {{city}}!",
+        "headline": "Foreign rot in our streets!",
         "body": [
           "On {{observedTurn}}, a spy from {{culprit}} was {{result}}. Does the {{terms.civic.government}} even know who walks our streets? Guard your homes and your secrets!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spy-caught-at-home-culprit",
@@ -382,7 +396,8 @@
         "headline": "The Spy in Our Midst!",
         "body": [
           "A spy from {{culprit}} was {{result}} in {{city}}! How did they get past our guards? Who else is watching us from the shadows? Close the borders and find the traitors!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spy-caught-at-home-repeat",
@@ -487,7 +502,8 @@
         "headline": "Notice Regarding a Breach of Security",
         "body": [
           "Be it known that an agent was {{result}} on {{observedTurn}} while operating in {{city}}. The {{terms.civic.government}} continues to watch over our borders with unwavering diligence and strength."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spy-detected-at-home-tabloid",
@@ -496,7 +512,7 @@
         "genre": "report",
         "headline": "FOREIGN RAT IN OUR STREETS!",
         "body": [
-          "The city of {{city}} had a spy in its midst until the agent was {{result}} on {{observedTurn}}. The council says the borders are secure, but the people know better. We are the ones who found the leak."
+          "On {{observedTurn}}, a foreign spy was {{result}} in {{city}}. The council says the borders are secure, but the people know better. We are the ones who found the leak."
         ]
       }
     ]
@@ -518,10 +534,11 @@
         "stance": "neutral",
         "genre": "report",
         "when": "production !== null && turnsLeft === null",
-        "headline": "{{civilization}} begins production of {{production}} in {{city}}",
+        "headline": "{{civilization}} is producing {{production}} in {{city}}",
         "body": [
           "Intelligence gathered from {{city}} reveals that {{civilization}} is currently producing a {{production}}. Our assets on the ground report that construction is underway and progressing steadily. This development provides a clear indication of the city's current industrial priorities."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spy-dispatch-deadline",
@@ -532,7 +549,8 @@
         "headline": "Clandestine Reports Reveal Production in {{city}}",
         "body": [
           "A clandestine dispatch from {{city}} reveals that {{civilization}} is preparing {{production}}, with completion estimated in {{turnsLeft}}. The arrival of such an asset may alter the local disposition of forces, though the government of {{civilization}} has made no public announcement."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spy-dispatch-unrest",
@@ -542,7 +560,7 @@
         "when": "unrest !== null",
         "headline": "Cracks Appear in {{city}}",
         "body": [
-          "Intelligence from {{city}} reports an unrest level of {{unrest}}, a figure that signals a breaking point for the local workers. While the {{owner.civic.government}} maintains a facade of order from their balconies, the streets are filled with citizens who can no longer afford bread. If this volatility spreads, the {{owner.civic.leaderTitle}} may find that the loyalty of the {{owner.civic.people}} cannot be bought with promises."
+          "Intelligence from {{city}} identifies {{unrest}} as the chief local grievance. While the {{owner.civic.government}} maintains a facade of order from their balconies, the streets are filled with citizens who can no longer afford bread. If this volatility spreads, the {{owner.civic.leaderTitle}} may find that the loyalty of the {{owner.civic.people}} cannot be bought with promises."
         ],
         "subheadline": "Civil unrest grips {{civilization}}"
       },
@@ -651,13 +669,12 @@
         "voice": "chronicle",
         "stance": "industrialist",
         "genre": "ledger",
-        "headline": "Record of Technological Gain from {{target}}",
+        "headline": "Record of Possible Discovery from {{target}}",
         "body": [
           "Occasion: {{observedTurn}}",
-          "Discovery: {{possibleTechnology}}",
+          "Possible discovery: {{possibleTechnology}}",
           "Origin: {{target}}",
-          "Visibility: Undetected",
-          "Our forges gain the secret edge needed to dominate the market."
+          "Operation went undetected."
         ]
       },
       {
@@ -666,10 +683,11 @@
         "stance": "ambitious",
         "genre": "analysis",
         "when": "target !== null",
-        "headline": "{{terms.civilization}} gains edge over {{target}}",
+        "headline": "{{terms.civilization}} may gain an edge over {{target}}",
         "body": [
           "Good evening. Our top story tonight concerns a major intelligence breakthrough, as reports suggest we have successfully acquired the secrets of {{possibleTechnology}} from {{target}}. While the operation remains officially classified, the potential leap in our capabilities is immense. If our scholars can integrate this knowledge quickly, we won't just match {{target}}—we will leave them in the dust."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spy-may-gain-technology-feed",
@@ -678,7 +696,7 @@
         "genre": "notice",
         "headline": "Intelligence Update: {{possibleTechnology}}",
         "body": [
-          "On {{observedTurn}}, {{terms.civic.government}} successfully acquired technical data from {{target}}. Researchers are now analyzing the specifications for {{possibleTechnology}}. Implementation begins once the verification process is complete."
+          "On {{observedTurn}}, agents of the {{terms.civic.government}} may have obtained technical data on {{possibleTechnology}} from {{target}}. Researchers are checking what the operation uncovered."
         ]
       }
     ]
@@ -710,7 +728,8 @@
         "body": [
           "We are informed that {{terms.civilization}} now maintains a covert observer within the city of {{city}}. This measure is taken to safeguard our future and ensure the continued prosperity of the whole realm."
         ],
-        "subheadline": "Official intelligence mission begins on {{turn}}"
+        "subheadline": "Official intelligence mission begins on {{turn}}",
+        "settled": true
       },
       {
         "id": "spy-posted-abroad-anecdote",
@@ -731,7 +750,8 @@
         "body": [
           "{{terms.civilization}} has successfully embedded a covert operative within {{city}}. Having bypassed the security of {{civilization}}, our agent is now in position to monitor high-level movements. This opening provides us with the necessary insight to anticipate an attack before the first regiment even marches."
         ],
-        "subheadline": "{{terms.civilization}} penetrates {{civilization}}'s defenses"
+        "subheadline": "{{terms.civilization}} penetrates {{civilization}}'s defenses",
+        "settled": true
       }
     ]
   },
@@ -786,7 +806,8 @@
         "headline": "A Welcome Envoy from {{civilization}}",
         "body": [
           "{{terms.civilization}} is honored to receive the newly appointed diplomat from {{civilization}}, who arrived in {{terms.capital}} this week. We look forward to the wisdom and friendship this envoy brings, trusting that their presence will further strengthen the ties that bind our two great nations."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "their-diplomat-arrives-editorial",
@@ -796,7 +817,8 @@
         "headline": "{{civilization}} Sends Eyes to {{terms.capital}}",
         "body": [
           "A diplomat from {{civilization}} has arrived at our gates, claiming a desire for peace. We know this game; they seek to gauge the thickness of our walls and the morale of our {{terms.civic.people}}. While we receive them with the required courtesy, our generals must remain alert. We should use this visit to demonstrate our military might, leaving no doubt about our readiness."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -822,7 +844,8 @@
         "headline": "The Conclusion of a Diplomatic Tenure",
         "body": [
           "We are informed that the representative of {{civilization}} has formally departed our capital, having completed their assigned duties. The {{terms.civic.government}} expresses its gratitude for the envoy's courtesy and the spirit of cooperation they maintained throughout their residency."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "their-diplomat-leaves-editorial",
@@ -833,7 +856,8 @@
         "body": [
           "The diplomat from {{civilization}} has departed {{terms.capital}}, leaving a silence that screams of diplomatic failure. This exodus is a stinging rebuke of the current administration's foreign policy. {{terms.civic.leaderAddress}}, tell the {{terms.civic.people}} why our most critical partners are packing their bags and leaving us isolated."
         ],
-        "subheadline": "Diplomatic ties with {{civilization}} severed"
+        "subheadline": "{{civilization}}'s diplomat leaves our capital",
+        "settled": true
       },
       {
         "id": "their-diplomat-leaves-chronicle",

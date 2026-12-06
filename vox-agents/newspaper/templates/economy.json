@@ -106,7 +106,8 @@
         "headline": "{{terms.civilization}} increases treasury reserves",
         "body": [
           "{{terms.civilization}} has bolstered its financial reserves. Despite a continuing deficit of {{deficit}}, the current balance of {{gold}} provides a buffer for {{turnsLeft}}. The {{terms.civic.government}} continues to monitor the spending."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "treasury-reserve-recovers-analysis",
@@ -126,7 +127,8 @@
         "headline": "GOLD BACK IN THE VAULTS!",
         "body": [
           "Old Elias at the bakery finally saw a government coin for his flour today. The {{terms.civic.government}} says we have enough for {{turnsLeft}}, but the flour is still too expensive for most."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -140,7 +142,8 @@
         "headline": "Treasury reserves in {{terms.civilization}} run low",
         "body": [
           "With a current balance of {{gold}} and a deficit of {{deficit}}, the state has only {{turnsLeft}} before the treasury is empty. The {{terms.civic.government}} is reviewing expenditures to address the gap. Residents of {{terms.capital}} have noted the austerity."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "treasury-reserve-runs-short-ledger",
@@ -153,7 +156,8 @@
           "Current Loss: {{deficit}} per turn",
           "Time to Depletion: {{turnsLeft}}",
           "At this rate, the coffers of {{terms.civic.leaderTitle}} {{terms.leader}} will be empty soon."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "treasury-reserve-runs-short-bulletin",
@@ -163,7 +167,8 @@
         "headline": "{{terms.civilization}} faces imminent financial collapse",
         "body": [
           "Good evening. Our top story tonight: the {{terms.civic.government}} is spending money it simply does not have. Current projections show our reserves will be empty in {{turnsLeft}}. We go live to our financial correspondent: who is paying the price for this deficit while our treasury dries up?"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "treasury-reserve-runs-short-editorial",
@@ -187,7 +192,8 @@
         "headline": "{{terms.civilizationAdjective}} finances stabilize",
         "body": [
           "{{terms.civilization}} is once again earning more than it spends, with a surplus of {{goldPerTurn}} per turn. This ends a stretch of treasury losses. The {{terms.civic.people}} are observing the recovery with cautious optimism."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "treasury-returns-to-surplus-press",
@@ -197,7 +203,8 @@
         "headline": "Fiscal Crisis Ends as {{terms.civilization}} Posts Surplus",
         "body": [
           "{{terms.civilization}} has returned to a positive balance, netting {{goldPerTurn}} per turn. The {{terms.civic.people}} can take pride in the resilience of our economy, which survived lean years to emerge stronger. Officials in {{terms.capital}} are now drafting plans to use the excess for expansive national projects."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "treasury-returns-to-surplus-notice",
@@ -207,7 +214,8 @@
         "headline": "Notice of Renewed Prosperity",
         "body": [
           "The {{terms.civic.government}} hereby notifies the public that the national coffers are once again in surplus, growing by {{goldPerTurn}} per turn. Such stability allows for the continued advancement of our great {{terms.civilizationAdjective}} state."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "treasury-returns-to-surplus-proverb",
@@ -217,7 +225,8 @@
         "headline": "Gold returns to the vaults",
         "body": [
           "They say our treasury is finally in the black after many lean seasons. As the fathers taught us, waste not, want not."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "treasury-returns-to-surplus-crier",
@@ -228,7 +237,8 @@
         "headline": "{{terms.civic.government}} returns to surplus",
         "body": [
           "Listen, {{terms.civic.people}}! The treasury is in the black once more! In the black! Let us see if the palace shares a single coin with the market stalls."
-        ]
+        ],
+        "settled": true
       }
     ]
   }

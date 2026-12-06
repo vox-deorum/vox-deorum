@@ -14,7 +14,8 @@
         "headline": "{{majorityFaith}} becomes dominant faith",
         "body": [
           "Although {{terms.civilization}} founded {{founded}}, the people have drifted toward {{majorityFaith}}. The new faith is now the majority belief across our cities. Religious leaders are discussing how this change affects national identity."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-drifts-editorial",
@@ -24,7 +25,8 @@
         "headline": "The Light of {{founded}} Fades!",
         "body": [
           "Our hearts are breaking! While we should be honoring the truth of {{founded}}, the streets are now filled with followers of {{majorityFaith}}. How can {{terms.civilizationAdjective}} {{terms.civic.people}} abandon the very faith we founded? We must cleanse our shrines of these foreign errors and return to the true path before we lose our souls entirely!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-drifts-letter",
@@ -35,7 +37,8 @@
         "byline": "A Student of History",
         "body": [
           "Madam, while some lament that {{majorityFaith}} now outweighs the influence of {{founded}} in our public squares, I find the shift most illuminating. We are enriched when the stranger's creed becomes the neighbor's habit, provided the altar never dictates the law. Let us celebrate this tapestry of faith as a sign of our maturity."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-drifts-analysis",
@@ -66,7 +69,8 @@
         "headline": "{{religion}} takes hold in {{cityState}}",
         "body": [
           "Our faith of {{religion}} has become the majority belief in {{city}}. Residents of {{cityState}} are increasingly adopting the tenets of our religion. Local priests report a surge in new converts."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-reaches-city-state-gazette",
@@ -86,7 +90,8 @@
         "headline": "{{religion}} WINS {{cityState}}!",
         "body": [
           "A fishmonger in {{city}} threw his old charms into the harbor today. He says he can finally breathe now that he follows {{religion}}. A soul saved is a victory for us all."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "faith-reaches-city-state-feed",
@@ -96,7 +101,8 @@
         "headline": "WE'RE GROWING! {{religion}} wins {{cityState}}!",
         "body": [
           "Look at the map, followers! {{religion}} has officially captured the hearts of {{city}}! Our faith is spreading faster than the critics expected, proving that {{terms.civilizationAdjective}} wisdom is the only way. Let's keep this momentum going and bring the whole world into the fold!"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -116,8 +122,9 @@
         "id": "faith-reaches-distant-city-report",
         "headline": "{{civilization}}'s {{city}} adopts {{religion}}",
         "body": [
-          "In {{city}}, the faith of {{religion}} is now the primary religion. The city lies {{distance}} from our capital. Local observers say the faith spread through traveling merchants."
-        ]
+          "In {{city}}, the faith of {{religion}} is now the primary religion. The city lies {{distance}} from our nearest city. Local observers say the faith spread through traveling merchants."
+        ],
+        "settled": true
       },
       {
         "id": "faith-reaches-distant-city-analysis",
@@ -126,9 +133,10 @@
         "genre": "analysis",
         "headline": "{{religion}} Penetrates {{civilization}}",
         "body": [
-          "Our faith has officially taken root in {{city}}, a settlement {{distance}} from our borders. By eroding the local identity of {{civilization}}, {{religion}} paves the way for a more permanent {{terms.civilizationAdjective}} presence in the region."
+          "Our faith has officially taken root in {{city}}, a settlement {{distance}} from our nearest city. By eroding the local identity of {{civilization}}, {{religion}} paves the way for a more permanent {{terms.civilizationAdjective}} presence in the region."
         ],
-        "subheadline": "A soft victory in {{city}}"
+        "subheadline": "A soft victory in {{city}}",
+        "settled": true
       },
       {
         "id": "faith-reaches-distant-city-tale",
@@ -156,8 +164,9 @@
         "id": "foreign-faith-deepens-report",
         "headline": "{{religion}} evolves in {{civilization}}",
         "body": [
-          "{{civilization}} has officially {{stage}} its practice of {{religion}}. New doctrines have been introduced to the clergy. The effects of this evolution on their foreign policy are currently unknown."
-        ]
+          "{{civilization}} has officially {{stage}} {{religion}}. New doctrines have been introduced to the clergy. The effects of this evolution on their foreign policy are currently unknown."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-faith-deepens-chronicle",
@@ -179,7 +188,8 @@
         "headline": "The Advancement of {{religion}} in {{civilization}}",
         "body": [
           "We are informed that {{civilization}} has further refined the tenets of {{religion}}, an achievement in theology that took effect on {{observedTurn}}. Let those of a scholarly disposition observe these developments with the quiet curiosity they deserve."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -198,7 +208,7 @@
         "id": "foreign-major-adopts-our-faith-report",
         "headline": "Our faith takes root in {{civilization}}",
         "body": [
-          "{{religion}} is now the dominant religion in {{civilization}}. This shift in belief is evident in the capital and surrounding provinces. Many hope this shared faith will strengthen diplomatic ties."
+          "{{religion}} is now the majority faith in most cities of {{civilization}}. Many hope this shared faith will strengthen diplomatic ties."
         ]
       },
       {
@@ -219,8 +229,9 @@
         "headline": "The Universal Light of Faith",
         "byline": "A Traveling Preacher",
         "body": [
-          "Madam, news has reached me that {{civilization}} has adopted {{religion}}, and my soul rejoices to know that our neighbors now walk the same blessed path. May this shared devotion soften any lingering animosities and lead us toward a future of mutual respect and fraternal love."
-        ]
+          "Madam, news has reached me that {{religion}} now leads in most cities of {{civilization}}, and my soul rejoices to know that our neighbors now walk the same blessed path. May this shared devotion soften any lingering animosities and lead us toward a future of mutual respect and fraternal love."
+        ],
+        "settled": true
       }
     ]
   },
@@ -240,7 +251,8 @@
         "headline": "{{civilization}} founds {{religion}}",
         "body": [
           "{{civilization}} has established a new faith called {{religion}} in {{holyCity}}. Priests are already beginning to organize the new clergy in the city streets. It remains to be seen if the faith will spread beyond their borders."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-religion-founded-ledger",
@@ -253,7 +265,8 @@
           "Faith: {{religion}}",
           "Holy City: {{holyCity}}",
           "This faith has been established abroad and may soon reach the borders of {{terms.civilization}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-religion-founded-bulletin",
@@ -263,7 +276,8 @@
         "headline": "{{civilization}} founds {{religion}}",
         "body": [
           "Good evening. We start tonight with a development in {{holyCity}}, where {{civilization}} has officially founded the faith of {{religion}} on {{observedTurn}}. Our analysts warn that this is more than just spirituality; it is a calculated bid for cultural dominance. We must remain vigilant against this ideological expansion."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -282,7 +296,7 @@
         "when": "former !== null",
         "headline": "{{religion}} replaces {{former}} as dominant faith",
         "body": [
-          "The majority of {{terms.civic.people}} have converted to {{religion}}. The faith of {{former}} no longer holds the majority in {{terms.civilization}}. Local temples are currently updating their liturgies."
+          "{{religion}} now leads in most of our cities. The faith of {{former}} no longer holds the majority in {{terms.civilization}}. Local temples are currently updating their liturgies."
         ]
       },
       {
@@ -291,7 +305,8 @@
         "headline": "{{religion}} becomes first dominant faith of {{terms.civilization}}",
         "body": [
           "{{terms.civilization}} now has a majority faith in {{religion}}. Previously, no single religion dominated the spiritual life of the nation. Shrines to the new faith are being built in {{terms.capital}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "national-majority-faith-changed-crier",
@@ -302,7 +317,8 @@
         "headline": "{{terms.civilization}} embraces {{religion}}",
         "body": [
           "Hear me, {{terms.civic.people}}! Our own holy faith, {{religion}}, is now the guiding light for all of {{terms.civilization}}! {{religion}} is our strength!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "national-majority-faith-changed-analysis",
@@ -332,9 +348,9 @@
     "variants": [
       {
         "id": "neighbor-majority-faith-changed-report",
-        "headline": "{{civilization}} adopts {{religion}} as dominant faith",
+        "headline": "{{religion}} overtakes {{former}} in {{civilization}}",
         "body": [
-          "A majority of {{civilization}}'s population now adheres to {{religion}}. The previous dominant faith, {{former}}, has seen a sharp decline. This shift has been noted by observers at the border."
+          "{{religion}} now leads in most cities of {{civilization}}, taking the majority from {{former}}. This shift has been noted by observers at the border."
         ]
       },
       {
@@ -345,7 +361,8 @@
         "headline": "{{civilization}} Adopts {{religion}} as its Primary Faith",
         "body": [
           "Word has reached our offices that {{religion}} has supplanted {{former}} as the prevailing faith across the lands of {{civilization}}. While the official altars may change their incense, it is the quiet conscience of the individual that truly governs, and we trust that {{civilization}} shall remain a welcoming home to all who seek the divine."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "neighbor-majority-faith-changed-notice",
@@ -354,7 +371,7 @@
         "genre": "notice",
         "headline": "New gods in {{civilization}}!",
         "body": [
-          "The people of {{civilization}} have abandoned {{former}} for {{religion}}. Will this change how they treat our traders at the border? Watch your coin, {{terms.civic.people}}!"
+          "{{religion}} has overtaken {{former}} as the majority faith in most cities of {{civilization}}. Will this change how they treat our traders at the border? Watch your coin, {{terms.civic.people}}!"
         ]
       }
     ]
@@ -373,7 +390,8 @@
         "headline": "{{key}} spreads to {{count}} foreign cities",
         "body": [
           "The faith of {{key}} has spread to {{count}} foreign cities. Local leaders are adjusting to the change."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "neighbors-convert-ledger",
@@ -383,9 +401,10 @@
         "headline": "{{key}} spreads across the border",
         "body": [
           "Dominant Faith: {{key}}",
-          "Total Neighborhood Converts: {{count}}",
+          "Cities with a New Majority: {{count}}",
           "The adoption of {{key}} by {{count}} nearby cities indicates a significant cultural trend."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "neighbors-convert-anecdote",
@@ -395,7 +414,8 @@
         "headline": "THE TRUTH SPREADS!",
         "body": [
           "{{count}} foreign cities have finally seen the light of {{key}}. A humble pilgrim says the foreigners are praying in our tongue now."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "neighbors-convert-proverb",
@@ -405,7 +425,8 @@
         "headline": "The faith of {{key}} spreads",
         "body": [
           "Word comes that the people nearby now pray to {{key}}. As the old ones say, when the wind changes, the sails must shift."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -423,7 +444,8 @@
         "headline": "{{religion}} is {{stage}} in {{terms.civilization}}",
         "body": [
           "The faith of {{religion}} has been {{stage}} within {{terms.civilization}}. New doctrines have been adopted by the clergy to better serve the {{terms.civic.people}}. The {{terms.civic.government}} supports the updated teachings."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "our-faith-deepens-gazette",
@@ -434,7 +456,8 @@
         "headline": "The Divine Radiance of {{religion}} Intensifies",
         "body": [
           "The spiritual landscape of our nation has been graced by a profound deepening of the faith of {{religion}}. This augmentation of our sacred traditions is surely a reflection of the piety of {{terms.civic.leaderAddress}} and the unwavering devotion of the {{terms.civic.people}}. We may move forward with renewed confidence, knowing that the heavens smile upon the prosperity of {{terms.civilization}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "our-faith-deepens-chronicle",
@@ -455,7 +478,8 @@
         "headline": "Faith in {{religion}} Deepens",
         "body": [
           "Hear it, {{terms.civic.people}}! Our faith in {{religion}} is now {{stage}}! The gods smile upon us! They smile!"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -473,7 +497,8 @@
         "headline": "Religious split emerges across {{terms.civilization}}",
         "body": [
           "A religious split has emerged across {{terms.civilization}}. {{faithful}} cities adhere to {{founded}}, but {{divided}} cities have turned to {{others}}. Local priests are debating the implications of this divide."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "own-cities-divided-by-faith-editorial",
@@ -484,7 +509,8 @@
         "body": [
           "While {{faithful}} cities remain loyal to {{founded}}, {{divided}} of our centers have fallen to the influence of {{others}}. This religious fragmentation is a symptom of a government that has failed to provide a unifying national identity. The {{terms.civic.government}} must act to protect our spiritual heritage before we are split in two."
         ],
-        "subheadline": "The rise of {{others}} against {{founded}}"
+        "subheadline": "The rise of {{others}} against {{founded}}",
+        "settled": true
       },
       {
         "id": "own-cities-divided-by-faith-letter",
@@ -495,7 +521,8 @@
         "body": [
           "Sir, the fact that {{divided}} cities now honor {{others}} while {{faithful}} towns maintain {{founded}} is a boon to our commerce. A city that welcomes every prayer welcomes every coin. Let the {{terms.civic.government}} keep the altar separate from the office.",
           "— Julian Vane, Customs Broker"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "own-cities-divided-by-faith-ledger",
@@ -527,7 +554,8 @@
         "headline": "{{city}} converts to {{religion}}",
         "body": [
           "{{city}} has converted to {{religion}}. Local residents have begun updating the city's shrines to reflect the new belief. The transition has been documented by the local magistrate."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "own-city-converts-pamphlet",
@@ -537,8 +565,9 @@
         "when": "ours",
         "headline": "PROVIDENCE STRIKES {{city}}!",
         "body": [
-          "At last, {{city}} has turned back to {{religion}}! Who could deny the hand of the divine in this victory? Go now to the temples and join in the hymns of praise!"
-        ]
+          "At last, {{city}} has turned to {{religion}}! Who could deny the hand of the divine in this victory? Go now to the temples and join in the hymns of praise!"
+        ],
+        "settled": true
       },
       {
         "id": "own-city-converts-press",
@@ -548,7 +577,7 @@
         "when": "!ours",
         "headline": "{{city}} Shifts Faith to {{religion}}",
         "body": [
-          "The altars of our ancestors have fallen silent in {{city}}, where {{religion}} is now the dominant faith. This spiritual migration marks a stark departure from the traditions that built {{terms.civilization}}. The {{terms.civic.government}} now faces the difficult task of governing a population that no longer shares our founding prayers."
+          "There are new prayers at the altars of {{city}}, where {{religion}} is now the dominant faith. The {{terms.civic.government}} now faces the task of governing a city whose majority follows a faith that {{terms.civilization}} did not found."
         ]
       },
       {
@@ -579,7 +608,8 @@
         "headline": "{{civilization}} establishes pantheon in {{city}}",
         "body": [
           "{{civilization}} has founded a pantheon in {{city}}, centering their spiritual focus on {{belief}}. Local priests are currently organizing the first official rites for the community. The {{terms.civic.government}} has not yet commented on how this will affect foreign relations."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "pantheon-founded-spoken",
@@ -590,7 +620,8 @@
         "headline": "{{civilization}} embraces {{belief}}",
         "body": [
           "They say the priests of {{city}} have seen a sign from the heavens. We have adopted {{belief}} as our guiding light, a blessing that fell upon us like the first rains after a long drought. The {{terms.civic.people}} now gather at the shrines to offer thanks for this divine favor."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "pantheon-founded-chronicle",
@@ -600,7 +631,7 @@
         "when": "!ours",
         "headline": "{{civilization}} establishes a formal pantheon",
         "body": [
-          "On {{observedTurn}}, {{civilization}} declared {{belief}} as their primary guiding tenet. The adoption was centered at {{city}}, where records show the belief was integrated into local laws and customs."
+          "On {{observedTurn}}, {{civilization}} established its pantheon in {{city}}, choosing {{belief}} as its guiding tenet."
         ]
       },
       {
@@ -611,7 +642,8 @@
         "headline": "{{civilization}} adopts the belief of {{belief}}",
         "body": [
           "We are informed that {{civilization}} has established a pantheon centered upon {{belief}}, providing a spiritual foundation for the growth of the state."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "pantheon-founded-brief",
@@ -619,7 +651,8 @@
         "headline": "{{civilization}} founds pantheon in {{city}}",
         "body": [
           "{{civilization}} has established a pantheon in {{city}}. Rituals were observed throughout the day as the community marked the occasion. The local administration is now cataloging the associated shrines."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -637,7 +670,8 @@
         "headline": "{{terms.civilization}} founds the faith of {{religion}}",
         "body": [
           "{{terms.civilization}} has officially founded the religion of {{religion}}. The first scriptures have been drafted and are being distributed to the {{terms.civic.people}}. Clergy are preparing to send missionaries beyond the borders."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "religion-founded-crier",
@@ -646,8 +680,9 @@
         "genre": "notice",
         "headline": "A new faith is born",
         "body": [
-          "Attention, {{terms.civic.people}} of {{terms.capital}}! Our own {{terms.leader}} has established the religion of {{religion}}! Divine grace is upon us, divine grace is upon us! We shall build temples that dwarf the ruins of the old world!"
-        ]
+          "Attention, {{terms.civic.people}} of {{terms.capital}}! We have founded the religion of {{religion}}! Divine grace is upon us, divine grace is upon us! We shall build temples that dwarf the ruins of the old world!"
+        ],
+        "settled": true
       },
       {
         "id": "religion-founded-analysis",
@@ -690,7 +725,8 @@
         "headline": "{{civilization}} adopts {{religion}} as state faith",
         "body": [
           "{{civilization}} has adopted {{religion}} as its official state faith. Official proclamations were read in the capital this morning. Temples are being renovated to accommodate the new liturgy."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "state-religion-changed-report",
@@ -698,7 +734,8 @@
         "headline": "{{religion}} replaces {{former}} in {{civilization}}",
         "body": [
           "The faith of {{religion}} has replaced {{former}} as the state religion of {{civilization}}. Official decrees have ordered the updating of all religious calendars. Some residents of the capital have expressed surprise at the sudden shift."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "state-religion-adopted-chronicle",

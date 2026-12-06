@@ -206,7 +206,8 @@
         "headline": "NO ROOM FOR US IN {{rival}}",
         "body": [
           "The shopkeepers in {{rival}} are replacing our statues with something cheaper. They used to call us influential, but now we are just {{level}}. It turns out the world's taste changes faster than the seasons."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -329,11 +330,10 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "Cultural Hegemony in {{rival}}",
+        "headline": "Our influence changes course in {{rival}}",
         "body": [
-          "Our influence in {{rival}} has moved from {{previousTrend}} to {{trend}}, now sitting at {{level}}. This is not merely a matter of art; it is the strategic deployment of prestige to weaken a competitor. By dominating the mind of the {{rival}} people, we ensure that any future conflict will be won before the first shot is fired."
-        ],
-        "subheadline": "{{terms.civilization}} pushes toward dominance"
+          "Our influence in {{rival}} has moved from {{previousTrend}} to {{trend}}, now sitting at {{level}}. This is not merely a matter of art; it is the strategic deployment of prestige to weaken a competitor."
+        ]
       }
     ]
   },

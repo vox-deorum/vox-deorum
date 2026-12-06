@@ -124,7 +124,7 @@
         "when": "knownWar",
         "headline": "{{city}} is reeling from heavy damage",
         "body": [
-          "The city of {{city}} has taken heavy damage. The fortifications of {{owner}} have been breached in several locations, leaving the interior vulnerable. Military analysts suggest the city's defensive capacity is significantly reduced."
+          "The city of {{city}}, held by {{owner}}, has taken heavy damage. Military analysts suggest the city's defensive capacity is significantly reduced."
         ]
       },
       {
@@ -144,7 +144,8 @@
         "headline": "Heavy damage reported in {{city}}",
         "body": [
           "Severe damage has been reported in {{city}}. Trade through the city is expected to slow until the roads are cleared and safe. Repair crews are now arriving from across {{owner}} to assist."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-takes-heavy-damage-repair-analysis",
@@ -177,7 +178,8 @@
         "headline": "{{owner}} completes a new {{building}} in {{city}}",
         "body": [
           "{{owner}} has completed the construction of a {{building}} in {{city}}. The structure was finalized on {{observedTurn}} after a lengthy period of work. It is now open for official use."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-building-completed-analysis",
@@ -231,7 +233,8 @@
         "headline": "{{owner}} purchases a {{building}} for {{city}}",
         "body": [
           "{{owner}} has acquired a {{building}} in {{city}} using {{currency}}. The purchase allowed the structure to be completed immediately, bypassing traditional construction. This rapid expansion has surprised several diplomatic observers."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-building-purchased-press",
@@ -252,7 +255,8 @@
         "headline": "New {{building}} appears in {{city}}",
         "body": [
           "A dockhand in {{city}} watched the crates arrive on {{observedTurn}}. He says {{owner}} didn't lay a single brick, but simply handed over a mountain of {{currency}}. The {{building}} now stands as a monument to a deep purse."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-building-purchased-notice",
@@ -262,7 +266,8 @@
         "headline": "{{owner}} acquires {{building}} in {{city}}",
         "body": [
           "We are informed that {{owner}} has utilized {{currency}} to secure the immediate completion of a {{building}} within the city of {{city}}."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -283,7 +288,8 @@
         "headline": "{{owner}} begins investment in a {{building}} in {{city}}",
         "body": [
           "{{owner}} has started investing in a {{building}} in {{city}}. Laborers and building materials are now arriving at the construction site. The project is expected to take several turns to reach completion."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-building-investment-made-analysis",
@@ -314,7 +320,8 @@
         "headline": "{{owner}} completes a {{building}} in {{city}}",
         "body": [
           "{{owner}} has finished constructing a {{building}} in {{city}}. The new fortifications significantly strengthen the city's outer perimeter. Military observers note that a direct assault will now be considerably more difficult."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-defense-completed-analysis",
@@ -325,7 +332,8 @@
         "body": [
           "{{owner}} has finished the construction of a {{building}} in {{city}}, significantly bolstering the local garrison's position. This fortification is a clear admission of fear and a direct challenge to our military superiority. We must now reassess our siege plans to account for this increased resilience."
         ],
-        "subheadline": "Completion of {{building}} challenges our reach"
+        "subheadline": "Completion of {{building}} challenges our reach",
+        "settled": true
       }
     ]
   },
@@ -346,7 +354,8 @@
         "headline": "{{city}} shifts loyalty to {{newOwner}}",
         "body": [
           "On {{observedTurn}}, {{city}} transitioned from the control of {{oldOwner}} to {{newOwner}}. Reports indicate the change occurred without a major battle. Local administrators are now updating the records."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-flips-analysis",
@@ -357,7 +366,8 @@
         "body": [
           "{{city}} has officially transferred its loyalty from {{oldOwner}} to {{newOwner}} on {{observedTurn}}. The transition was surprisingly bloodless, suggesting a collapse of internal support for the previous regime. This shift leaves {{oldOwner}} without a critical regional anchor and grants {{newOwner}} an immediate strategic foothold."
         ],
-        "subheadline": "City transitions from {{oldOwner}} to {{newOwner}}"
+        "subheadline": "City transitions from {{oldOwner}} to {{newOwner}}",
+        "settled": true
       }
     ]
   },
@@ -406,7 +416,8 @@
         "headline": "{{city}} resists rule of {{owner}}",
         "body": [
           "Residents of {{city}} are actively resisting the occupation by {{owner}}. Current reports suggest the city will resist for another {{turns}}. Military governors are increasing patrols to maintain order."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-occupied-city-resists-dispatch",
@@ -416,7 +427,8 @@
         "headline": "{{city}} Remains Defiant Under {{owner}}'s Rule",
         "body": [
           "We are informed that the populace of {{city}} continues to offer steadfast resistance against the administration of {{owner}}. Despite the presence of occupying forces, the local spirit remains unbroken, leaving the ultimate control of the city in a state of precarious tension."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -436,7 +448,8 @@
         "headline": "{{owner}} founds {{city}}",
         "body": [
           "On {{observedTurn}}, {{owner}} established the new settlement of {{city}}. Surveyors have marked the boundaries of the initial town center. More colonists are expected to arrive in the coming months."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-founded-dispatch",
@@ -446,7 +459,8 @@
         "headline": "{{owner}} Establishes New Settlement at {{city}}",
         "body": [
           "We are informed that {{owner}} has expanded its reach with the founding of {{city}} on {{observedTurn}}. This new colony is expected to serve as a vital outpost for the expansion of their influence across the region."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -463,9 +477,9 @@
     "variants": [
       {
         "id": "foreign-city-raises-settlers-report",
-        "headline": "Population dips in {{city}} as settlers depart",
+        "headline": "Population dips as {{city}} raises settlers",
         "body": [
-          "{{owner}} has raised a new settler team from {{city}}. The departure has decreased the local population by {{lost}}. Construction on the city's infrastructure continues despite the loss of manpower."
+          "{{owner}} has raised a new settler team from {{city}}. The city's population has fallen by {{lost}}. Construction on the city's infrastructure continues despite the loss of manpower."
         ]
       },
       {
@@ -475,9 +489,10 @@
         "genre": "analysis",
         "headline": "{{owner}} Prepares for Expansion",
         "body": [
-          "{{city}} has dispatched a group of settlers, reducing its population by {{lost}} to seed a new settlement. This is not a peaceful migration, but an aggressive move to seize unclaimed territory. We must identify where these settlers are heading before they establish a forward post on our doorstep."
+          "{{city}} has raised a group of settlers, reducing its population by {{lost}} to seed a new settlement. This is not a peaceful migration, but an aggressive move to seize unclaimed territory. We must identify where these settlers are heading before they establish a forward post on our doorstep."
         ],
-        "subheadline": "{{city}} raises settlers for new colonies"
+        "subheadline": "{{city}} raises settlers for new colonies",
+        "settled": true
       }
     ]
   },
@@ -498,7 +513,8 @@
         "headline": "{{owner}} completes {{building}} in {{city}}",
         "body": [
           "On {{observedTurn}}, the construction of the {{building}} in {{city}} was finished. This facility is intended to streamline the administration of {{owner}}'s rule. Legal clerks are now moving into the new offices."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-courthouse-completed-analysis",
@@ -508,7 +524,8 @@
         "headline": "{{owner}} Consolidates Hold on {{city}}",
         "body": [
           "The completion of the {{building}} in {{city}} marks a new phase of governance for {{owner}}. Local observers note that the courthouse is less about justice and more about surveillance and order. If successful, this installation will transform {{city}} from a conquered outpost into a stable provincial hub."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -528,7 +545,8 @@
         "headline": "{{city}} begins public celebrations",
         "body": [
           "Residents of {{city}} have started a city-wide celebration under the rule of {{owner}}. Music and festivities have taken over the main thoroughfares on {{observedTurn}}. The event is expected to last for several days."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-celebration-begins-notice",
@@ -538,7 +556,8 @@
         "headline": "{{city}} begins celebrations under {{owner}}",
         "body": [
           "We are informed that the people of {{city}} have commenced a period of public celebration, sanctioned by the gracious authority of {{owner}}."
-        ]
+        ],
+        "settled": true
       }
     ]
   }

@@ -636,7 +636,7 @@
         "when": "!partnerTarget && ours === false",
         "headline": "New war pact targets {{target}}",
         "body": [
-          "Good evening. In international news, {{actor}} and {{partner}} have signed a pact to launch a joint offensive against {{target}}. {{extraTerms}} Our analysts say this shift in power threatens regional stability, and the {{terms.civic.government}} is currently reviewing our own defensive posture to ensure the nation remains secure. Stay with us for more updates."
+          "Good evening. In international news, {{actor}} has agreed with {{partner}} to declare war on {{target}}. Our analysts say this shift in power threatens regional stability, and the {{terms.civic.government}} is currently reviewing our own defensive posture to ensure the nation remains secure. Stay with us for more updates."
         ]
       },
       {
@@ -661,7 +661,7 @@
         },
         "headline": "{{actor}} signs war pact with {{partner}} targeting {{target}}",
         "body": [
-          "{{actor}} and {{partner}} have entered a military pact to launch joint operations against {{target}} and {{partnerTarget}}. {{extraTerms}} Our envoys report that the agreement involves synchronized strikes across multiple fronts. The combined forces are expected to mobilize immediately."
+          "Under an agreement between {{actor}} and {{partner}}, {{actor}} has pledged to declare war on {{target}}, and {{partner}} has pledged to declare war on {{partnerTarget}}. {{extraTerms}}"
         ]
       }
     ]
