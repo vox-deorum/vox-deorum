@@ -376,14 +376,23 @@
     "id": "foreign-city-liberated-account",
     "triggers": ["foreign-city-liberated"],
     "tags": ["cities", "politics", "international"],
-    "names": ["owner", "liberated"],
+    "names": ["owner", "liberated", "formerOwner"],
     "links": [
       { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerCivId}}" } },
-      { "placeholder": "liberated", "label": "{{liberated}}", "target": { "type": "civilization", "civilizationId": "{{liberatedId}}" } }
+      { "placeholder": "liberated", "label": "{{liberated}}", "target": { "type": "civilization", "civilizationId": "{{liberatedId}}" } },
+      { "placeholder": "formerOwner", "label": "{{formerOwner}}", "target": { "type": "civilization", "civilizationId": "{{formerOwnerId}}" } }
     ],
     "variants": [
       {
         "id": "foreign-city-liberated-report",
+        "headline": "{{owner}} liberates a city for {{liberated}}",
+        "body": [
+          "{{owner}} took a city from {{formerOwner}} and returned it to {{liberated}}."
+        ]
+      },
+      {
+        "id": "foreign-city-liberated-report-unknown-occupier",
+        "when": "!formerOwner",
         "headline": "{{owner}} liberates a city for {{liberated}}",
         "body": [
           "{{owner}} has removed the occupying forces and returned a city to {{liberated}}. The city's own administration is being reinstated, and residents have welcomed the change with public celebrations. The city now faces the work of repairing the damage left by the previous rulers."
@@ -391,6 +400,7 @@
       },
       {
         "id": "foreign-city-liberated-analysis",
+        "when": "!formerOwner",
         "voice": "press",
         "stance": "national",
         "genre": "analysis",

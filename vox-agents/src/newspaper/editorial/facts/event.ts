@@ -184,6 +184,10 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
   }
   if (type === 'ResolutionResult') Object.assign(fields,
     resolutionResultFacts(event, context, fields.isEnact?.value, fields.passed?.value));
+  if (type === 'PlayerLiberated') {
+    const formerOwner = eventPlayerFact(values.FormerOwnerID, event, context, sources);
+    if (formerOwner) fields.formerOwner = formerOwner;
+  }
   // A single projected TeamID names the team that owns the event. Diplomatic events with
   // separately named team roles keep their own acting player above.
   if (teamFields.length === 1 && teamFields[0] === 'TeamID') {

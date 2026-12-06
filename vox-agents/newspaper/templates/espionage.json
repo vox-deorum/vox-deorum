@@ -408,11 +408,12 @@
         "weight": {
           "base": 3
         },
-        "headline": "The Open Door Policy",
-        "subheadline": "Another spy from {{culprit}} was {{result}} in {{city}}",
+        "headline": "The revolving door of espionage",
+        "subheadline": "Another agent from {{culprit}} found",
         "body": [
-          "This is no longer a matter of foreign cunning, but of domestic incompetence. The {{terms.civic.government}} continues to leave the back door open while claiming our security is absolute."
-        ]
+          "{{city}} has once again become a playground for {{culprit}}, where another spy was {{result}}. With {{earlier}} previous breaches, it is clear that our counter-intelligence is nonexistent. The {{terms.civic.leaderTitle}} speaks of vigilance, but the evidence suggests a dangerous incompetence. How many more agents are hiding in {{terms.capital}} right now?"
+        ],
+        "settled": true
       }
     ]
   },
@@ -640,10 +641,11 @@
         "stance": "neutral",
         "genre": "obituary",
         "when": "event.spyResult === 'Killed' || event.spyResult === 'KilledNotIdentified'",
-        "headline": "The Fall of a {{terms.civilizationAdjective}} Operative",
+        "headline": "A Secret Emissary Perishes within {{target}}",
         "body": [
           "In this year, a secret agent of the {{terms.civic.government}} reached the end of their service. This operative once provided the {{terms.civic.leaderTitle}} with vital intelligence from across the borders. The silence of the grave now guards their secrets."
-        ]
+        ],
+        "settled": true
       }
     ]
   },

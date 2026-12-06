@@ -106,7 +106,9 @@
       "owner": "event.player.name",
       "ownerCivId": "event.player.id",
       "liberated": "event.liberatedPlayer.name",
-      "liberatedId": "event.liberatedPlayer.id"
+      "liberatedId": "event.liberatedPlayer.id",
+      "formerOwner": "event.get('formerOwner.name') ?? null",
+      "formerOwnerId": "event.get('formerOwner.id') ?? null"
     },
     "tier": "notable",
     "adjust": "event.get('access.score') ?? 0",

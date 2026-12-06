@@ -597,7 +597,7 @@ A player unknown on the requested turn has no readable relationship fact for tha
 | Teasers | A world wonder, a founded religion, a captured capital and a nuclear detonation can arrive when every named civilization is unmet. Only the wonder or religion name or the capital flag is supplied. |
 | Private and public reports | Espionage reports go to the spy's owner and can reach the defender; elections report only to the affected player. Congress vote outcomes are public. |
 | Deal terms | Text and structured terms require contact with both signers and any named teams. `event.access.terms` grades them: exact for a party or with 800 diplomat points at either signer's capital, coarse with any diplomat or an embassy there, and rumor otherwise. |
-| Embedded labels | Recorded player and city labels require dated contact with the corresponding player or city owner. Liberation keeps the city ID, which belongs to the liberated player, only when that player is met; the recorded city label is never kept. |
+| Embedded labels | Recorded player and city labels require dated contact with the corresponding player or city owner. Liberation keeps the recipient's local city ID when that player is met. If the recorded handover matches that ID and the preceding conquest on the same plot names a known occupier, the foreign report can also name the occupier. The liberation hook's own city label is discarded. |
 
 | Join | Required evidence |
 | --- | --- |
