@@ -68,6 +68,8 @@ Step 3 renames a handful of raw types.
 
 The handler also drops events that carry no new information: a `TileRevealed` from a player outside the major civs, a `PlotX` or `PlotY` value of `-2147483647` (a sentinel coordinate), unchanged population, and an `IdeologyAdopted` whose branch is locked.
 
+`DiplomaticMissionCompleted` records the unit, city-state, and influence awarded by a successful mission. `CityStateEmbassyEstablished` records the embassy builder and host. Both hooks run before the unit is consumed so the visibility pass can record a named Great Diplomat. The newspaper reports these actions from the acting civilization’s records.
+
 ## Special events that do more than get recorded
 
 Some ordinary events trigger extra work beyond storage, because they mark moments when the server should pull fresh state or archive a finished game. The getters behind the refreshes are described in [the knowledge system](knowledge.md).

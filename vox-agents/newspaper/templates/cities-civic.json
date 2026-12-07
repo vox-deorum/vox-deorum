@@ -305,10 +305,11 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "{{place}} WAKES UP TO AN EMPTY SQUARE",
+        "headline": "THE SILENCE RETURNS TO {{place}}",
         "body": [
-          "The celebration in {{place}} ended on {{observedTurn}}, and the square is empty again. A baker sweeping his step this morning said the ovens went cold while the whole town danced. Now the music is only a memory, and the ovens are lit again."
-        ]
+          "The celebrations in {{place}} finished on {{observedTurn}}. A young girl sat on her porch clutching a torn ribbon from the parade. The crowds have vanished, leaving only a few stray sequins in the mud."
+        ],
+        "settled": true
       }
     ]
   },

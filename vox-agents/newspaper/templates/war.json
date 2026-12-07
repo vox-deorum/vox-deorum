@@ -1168,16 +1168,23 @@
     "variants": [
       {
         "id": "postwar-army-recovery-report",
-        "headline": "Our forces grow stronger after peace with {{opponent}}",
-        "body": ["Our military strength has risen by {{strengthGainPercentage}} since fighting with {{opponent}} ended on {{peaceTurn}}."]
+        "headline": "Force capacity increases by {{strengthGainPercentage}} after peace",
+        "body": [
+          "On {{peaceTurn}}, {{terms.civilization}} and {{opponent}} ended their hostilities. Since that date, domestic military capacity has expanded by {{strengthGainPercentage}}. The {{terms.civic.government}} has focused these efforts on diversifying the army's tactical capabilities."
+        ],
+        "settled": true
       },
       {
         "id": "postwar-army-recovery-dispatch",
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "The Army Rebuilds While the Peace Holds",
-        "body": ["Peace with {{opponent}} was signed on {{peaceTurn}}, and our military strength has risen by {{strengthGainPercentage}} since then. We can field a stronger force today than we could at the signing."]
+        "headline": "A Force Reborn",
+        "body": [
+          "Our forces have grown by {{strengthGainPercentage}} since the treaty with {{opponent}} took effect on {{peaceTurn}}. The factories are humming and the barracks are full, restoring the power we bled during the campaign. This recovery ensures that if the peace fails, {{terms.civilization}} will hold the hammer in the next encounter."
+        ],
+        "subheadline": "Army expands {{strengthGainPercentage}} since {{peaceTurn}}",
+        "settled": true
       }
     ]
   }

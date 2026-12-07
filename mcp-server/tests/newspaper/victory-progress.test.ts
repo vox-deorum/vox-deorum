@@ -56,7 +56,11 @@ describe('newspaper victory progress', () => {
     const observed = await evidenceAt(10);
     expect(observed?.baseline).toEqual({
       source: { table: 'VictoryProgress', id: 10, turn: 5, createdAt: 2010 },
-      domination: { capitalsNeeded: 5, players: [{ playerID: 1, capitalsControlled: 2, capitalsPercentage: 40 }] }
+      domination: { capitalsNeeded: 5, players: [{ playerID: 1, capitalsControlled: 2, capitalsPercentage: 40 }] },
+      science: { players: [
+        { playerID: 0, apolloComplete: false, partsCompleted: 0 },
+        { playerID: 1, apolloComplete: false, partsCompleted: 0 }
+      ] }
     });
     expect(observed?.observations).toHaveLength(1);
     expect(observed?.observations[0]).toEqual({

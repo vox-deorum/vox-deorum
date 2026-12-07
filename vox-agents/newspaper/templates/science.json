@@ -348,20 +348,22 @@
     "variants": [
       {
         "id": "our-team-loses-technology-report",
-        "headline": "{{terms.civilization}} loses access to {{tech}}",
+        "headline": "{{terms.civilization}} loses knowledge of {{tech}}",
         "body": [
-          "{{terms.civilization}} lost access to {{tech}} on {{observedTurn}}. Our scholars had previously counted it among the technologies we could use."
-        ]
+          "Knowledge of {{tech}} was lost to {{terms.civilization}} on {{observedTurn}}. This gap in understanding has halted several advanced projects. Scholars are now attempting to recover the lost principles from old texts."
+        ],
+        "settled": true
       },
       {
         "id": "our-team-loses-technology-analysis",
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} must work again without {{tech}}",
+        "headline": "Economic Regression Following the Loss of {{tech}}",
         "body": [
-          "{{terms.civilization}} lost access to {{tech}} on {{observedTurn}}, and our scholars must now work without it. The question before the {{terms.civic.government}} is how soon they can recover it, and at what cost."
-        ]
+          "{{terms.civilization}} ceased to possess the mastery of {{tech}} on {{observedTurn}}. This regression removes the primary cost-saving measure previously used in our civic projects. Our engineers report that the alternative, more primitive methods will double the time required for completion. The state must now account for this delay in the upcoming budget projections."
+        ],
+        "settled": true
       }
     ]
   },

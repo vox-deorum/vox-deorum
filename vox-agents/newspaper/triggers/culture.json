@@ -204,7 +204,8 @@
     "when": [
       "event.person",
       "event.kind === 'expended'",
-      "!event.player.self || !eventsOf('GreatWorkCreated').some(e => e.turn === event.turn && e.is.ourNamedGreatWork)"
+      "!event.player.self || !eventsOf('GreatWorkCreated').some(e => e.turn === event.turn && e.is.ourNamedGreatWork)",
+      "!event.player.self || !event.knows('unitId') || !eventsOf('DiplomaticMissionCompleted', 'CityStateEmbassyEstablished').some(e => e.turn === event.turn && e.get('player.self') === true && e.get('unitId') === event.unitId && typeof e.get('minorPlayer.name') === 'string' && (e.type === 'CityStateEmbassyEstablished' || (typeof e.get('isGreatDiplomat') === 'boolean' && Number.isFinite(e.get('influence')))))"
     ],
     "values": {
       "person": "event.person",

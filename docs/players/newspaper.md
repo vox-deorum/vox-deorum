@@ -34,4 +34,6 @@ The editor gathers news your civilization could know about, including things you
 
 Urgent events get priority. The fall of Texcoco, for example, led the turn 165 issue. The editor can group related battles into one roundup and looks for a mix of stories, so a long war can share the page with science or diplomacy. Your votes can influence what the paper focuses on in future issues.
 
+The paper can report when you take another civilization’s capital or move your government after losing your own. It follows national approval across 20%, 35%, 50%, and 90%, and can report influence earned by your diplomatic units and embassies they establish in city-states.
+
 On Standard speed, the editor checks for news every five turns. If there isn’t enough to fill a front page, the paper waits. At the next check, the editor looks at that news alongside any new events. The turn on the front page tells you when the issue came out. Its stories can cover several earlier turns.

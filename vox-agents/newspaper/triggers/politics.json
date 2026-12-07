@@ -220,6 +220,33 @@
     "tags": ["politics", "domestic"]
   },
   {
+    "id": "happiness-crosses-20",
+    "summary": "Our national approval entered or left the lowest happiness band.",
+    "subject": "world",
+    "window": "recent",
+    "when": "crossed(self.happinessPercentage, self.before.happinessPercentage, 20) || dropped(self.happinessPercentage, self.before.happinessPercentage, 20)",
+    "values": {
+      "happiness": "self.happinessPercentage",
+      "rising": "self.happinessPercentage >= 20"
+    },
+    "tier": "rising ? 'major' : 'crisis'",
+    "urgent": "!rising",
+    "tags": ["politics", "domestic"]
+  },
+  {
+    "id": "happiness-crosses-90",
+    "summary": "Our national approval reached or fell below 90 percent.",
+    "subject": "world",
+    "window": "recent",
+    "when": "crossed(self.happinessPercentage, self.before.happinessPercentage, 90) || dropped(self.happinessPercentage, self.before.happinessPercentage, 90)",
+    "values": {
+      "happiness": "self.happinessPercentage",
+      "rising": "self.happinessPercentage >= 90"
+    },
+    "tier": "notable",
+    "tags": ["politics", "domestic"]
+  },
+  {
     "id": "revolt-threshold-cleared",
     "subject": "world",
     "window": "recent",
@@ -237,7 +264,7 @@
     "id": "revolt-threshold-crossed",
     "subject": "world",
     "window": "recent",
-    "when": "dropped(self.happinessPercentage, self.before.happinessPercentage, 35)",
+    "when": "dropped(self.happinessPercentage, self.before.happinessPercentage, 35) && self.happinessPercentage >= 20",
     "values": {
       "happiness": "self.happinessPercentage"
     },
@@ -285,7 +312,7 @@
     "id": "unhappiness-sets-in",
     "subject": "world",
     "window": "recent",
-    "when": "dropped(self.happinessPercentage, self.before.happinessPercentage, 50)",
+    "when": "dropped(self.happinessPercentage, self.before.happinessPercentage, 50) && self.happinessPercentage >= 20",
     "values": {
       "happiness": "self.happinessPercentage",
       "dropPoints": "self.before.happinessPercentage - self.happinessPercentage"

@@ -293,6 +293,7 @@ export interface NewspaperEventConfig {
 
 /** Subjects for events naming a single player. */
 const playerSubject: EventSubjects = { playerIdFields: ['PlayerID'] };
+const cityStateMissionSubjects: EventSubjects = { playerIdFields: ['PlayerID', 'MinorPlayerID'] };
 /** Subjects for events naming a single team. */
 const teamSubject: EventSubjects = { playerIdFields: [], teamIdFields: ['TeamID'] };
 /** Both election outcomes report privately to the affected player. */
@@ -439,6 +440,14 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   },
   MinorGiftUnit: {
     fields: ['MinorPlayerID', 'MajorPlayerID', 'UnitType'], subjects: diplomaticEventSubjects.MinorGiftUnit
+  },
+  DiplomaticMissionCompleted: {
+    fields: ['PlayerID', 'MinorPlayerID', 'UnitID', 'UnitType', 'Person', 'IsGreatDiplomat', 'Influence'],
+    subjects: cityStateMissionSubjects, requiresRecordedAccess: true
+  },
+  CityStateEmbassyEstablished: {
+    fields: ['PlayerID', 'MinorPlayerID', 'UnitID', 'UnitType', 'Person'],
+    subjects: cityStateMissionSubjects, requiresRecordedAccess: true
   },
   PlayerBullied: {
     fields: ['BullyingPlayerID', 'MinorPlayerID', 'Amount', 'UnitType', 'YieldType'],
@@ -912,6 +921,8 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   const civilizations = subjects.filter(subject => !subject.barbarian);
   const eventLevel = visibility(row, context.receiverPlayerID) ?? 0;
   if (config.requiresRecordedAccess && eventLevel !== 1 && eventLevel !== 2) return undefined;
+  if ((row.Type === 'DiplomaticMissionCompleted' || row.Type === 'CityStateEmbassyEstablished') &&
+    payload.PlayerID !== context.receiverPlayerID) return undefined;
   if (row.Type === 'UnitPromoted' && payload.PlayerID !== context.receiverPlayerID) return undefined;
   if (row.Type === 'UnitConverted' && (recordedBoolean(payload.IsUpgrade) !== true || hasUpgradeHook(row, context))) return undefined;
   if (row.Type === 'PlayerGifted' && subjects.find(subject => subject.field === 'GivingPlayerID')?.grade?.source !== 'party')

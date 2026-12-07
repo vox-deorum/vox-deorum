@@ -85,6 +85,24 @@ describe('batch 4B newspaper stories', () => {
     const obituary = 'civilization-obituary';
     const restored = 'civilization-restored';
 
+    it.each([
+      { playerID: 0, variant: 'victory-watch-apollo-report' },
+      { playerID: 1, variant: 'victory-watch-apollo-dispatch' },
+    ])('should cover the first Apollo completion by player $playerID with the appropriate voice', async ({ playerID, variant }) => {
+      const baseline: NewspaperVictoryProgressObservation = {
+        source: { table: 'VictoryProgress', id: 18, turn: 18, createdAt: 1800 },
+        science: { players: [0, 1].map(id => ({ playerID: id, apolloComplete: false, partsCompleted: 0 })) },
+      };
+      const current: NewspaperVictoryProgressObservation = {
+        source: { table: 'VictoryProgress', id: 20, turn: 20, createdAt: 2000 },
+        science: { partsNeeded: 6, players: [0, 1].map(id => ({ playerID: id, apolloComplete: id === playerID, partsCompleted: 0 })) },
+      };
+      const result = await check([apollo], evidence({ victoryProgress: { baseline, observations: [current] } }));
+      const story = result.state.issues[0]?.items.find(item => item.ruleIds.includes(apollo));
+      expect(story).toMatchObject({ subject: `player/${playerID}` });
+      expect(result.decision.selectedVariants[story!.id]).toBe(variant);
+    });
+
     it('should report new capital, Apollo and ship milestones using the previous reading', async () => {
       const baseline: NewspaperVictoryProgressObservation = {
         source: { table: 'VictoryProgress', id: 18, turn: 18, createdAt: 1800 },
@@ -212,7 +230,66 @@ describe('batch 4B newspaper stories', () => {
     });
   });
 
+  describe('city-state diplomacy', () => {
+    it('should report missions and an embassy without repeating the same Great Person expenditure', async () => {
+      const ids = ['city-state-diplomatic-mission', 'city-state-embassy-established', 'great-person-expended'];
+      const events = [
+        event('DiplomaticMissionCompleted', 21, 19, {
+          PlayerID: 0, MinorPlayerID: 10, UnitID: 1, Unit: 'Envoy', IsGreatDiplomat: false, Influence: 43,
+        }),
+        event('DiplomaticMissionCompleted', 22, 19, {
+          PlayerID: 0, MinorPlayerID: 10, UnitID: 2, Unit: 'Great Diplomat',
+          Person: 'Jane Addams', IsGreatDiplomat: true, Influence: 77,
+        }),
+        event('GreatPersonExpended', 23, 19, { PlayerID: 0, UnitID: 2, Person: 'Jane Addams' }),
+        event('CityStateEmbassyEstablished', 24, 20, { PlayerID: 0, MinorPlayerID: 11, UnitID: 3, Person: 'John Jay' }),
+        event('GreatPersonExpended', 25, 20, { PlayerID: 0, UnitID: 3, Person: 'John Jay' }),
+        event('GreatPersonExpended', 26, 20, { PlayerID: 0, UnitID: 4, Person: 'Mary Shelley' }),
+      ];
+      const result = await check(ids, evidence({ events }));
+      expect(fired(result, ids[0])).toMatchObject([
+        { subject: 'event/21', expressions: expect.arrayContaining([
+          expect.objectContaining({ field: 'values.influence', value: 43 }),
+          expect.objectContaining({ field: 'values.great', value: false }),
+        ]) },
+        { subject: 'event/22', expressions: expect.arrayContaining([
+          expect.objectContaining({ field: 'values.influence', value: 77 }),
+          expect.objectContaining({ field: 'values.person', value: 'Jane Addams' }),
+        ]) },
+      ]);
+      expect(fired(result, ids[1])).toMatchObject([{ subject: 'event/24' }]);
+      expect(fired(result, ids[2])).toMatchObject([{ subject: 'event/26' }]);
+    });
+  });
+
   describe('capital and military events', () => {
+    it('should prioritize our relocation, distinguish our capital conquest, and keep other city losses', async () => {
+      const ownCapitalLoss = event('CityCaptureComplete', 30, 19, {
+        OldOwnerID: 0, NewOwnerID: 1, IsCapital: true, IsConquest: true, CityName: 'Orléans',
+      });
+      const relocation = event('CapitalChanged', 31, 19, { PlayerID: 0, NewCapitalCityID: 100, OldCapitalCityID: -1 });
+      const capitalConquest = event('CityCaptureComplete', 32, 19, {
+        OldOwnerID: 1, NewOwnerID: 0, IsCapital: true, IsConquest: true,
+      });
+      const cityLoss = event('CityCaptureComplete', 33, 19, {
+        OldOwnerID: 0, NewOwnerID: 2, IsCapital: false, IsConquest: true,
+      });
+      const ids = ['capital-moved', 'we-capture-capital', 'city-capture-involving-us'];
+      const paired = await check(ids, evidence({ events: [ownCapitalLoss, relocation, capitalConquest, cityLoss] }));
+      expect(fired(paired, 'capital-moved')).toMatchObject([{
+        subject: 'event/31', tier: 'crisis',
+        expressions: expect.arrayContaining([
+          expect.objectContaining({ field: 'values.capitalLoss', value: expect.stringContaining('Orléans') }),
+          expect.objectContaining({ field: 'values.capitalLoss', value: expect.stringContaining(identities[1].name) }),
+        ]),
+      }]);
+      expect(fired(paired, 'we-capture-capital')).toMatchObject([{ subject: 'event/32' }]);
+      expect(fired(paired, 'city-capture-involving-us')).toMatchObject([{ subject: 'event/33' }]);
+      const unpaired = await check(ids, evidence({ events: [ownCapitalLoss] }));
+      expect(fired(unpaired, 'capital-moved')).toEqual([]);
+      expect(fired(unpaired, 'city-capture-involving-us')).toMatchObject([{ subject: 'event/30' }]);
+    });
+
     it.each([false, true])('should report only capital moves after a loss, with a known destination: %s', async known => {
       const id = 'capital-moved';
       const capital = city(100, 0, 19, 2, 'Orléans');

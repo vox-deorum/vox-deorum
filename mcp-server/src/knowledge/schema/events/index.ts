@@ -28,6 +28,7 @@ import { CityProjectComplete } from './cities/CityProjectComplete.js';
 import { CityPuppeted } from './cities/CityPuppeted.js';
 import { CityRazed } from './cities/CityRazed.js';
 import { CitySoldBuilding } from './cities/CitySoldBuilding.js';
+import { CityStateEmbassyEstablished } from './diplomacy/CityStateEmbassyEstablished.js';
 import { CityTrained } from './cities/CityTrained.js';
 import { CombatEnded } from './combat/CombatEnded.js';
 import { CombatResult } from './combat/CombatResult.js';
@@ -40,6 +41,7 @@ import { DiplomacyChatMessage } from './diplomacy/DiplomacyChatMessage.js';
 import { DiplomacyDealAction } from './diplomacy/DiplomacyDealAction.js';
 import { DiplomacyPanelOpened } from './diplomacy/DiplomacyPanelOpened.js';
 import { DiplomacyTranscriptRequest } from './diplomacy/DiplomacyTranscriptRequest.js';
+import { DiplomaticMissionCompleted } from './diplomacy/DiplomaticMissionCompleted.js';
 import { ElectionResultFailure } from './espionage/ElectionResultFailure.js';
 import { ElectionResultSuccess } from './espionage/ElectionResultSuccess.js';
 import { EspionageNotificationData } from './espionage/EspionageNotificationData.js';
@@ -169,6 +171,7 @@ export const eventSchemas = {
   'CityPuppeted': CityPuppeted,
   'CityRazed': CityRazed,
   'CitySoldBuilding': CitySoldBuilding,
+  'CityStateEmbassyEstablished': CityStateEmbassyEstablished,
   'CityTrained': CityTrained,
   'CombatEnded': CombatEnded,
   'CombatResult': CombatResult,
@@ -181,6 +184,7 @@ export const eventSchemas = {
   'DiplomacyDealAction': DiplomacyDealAction,
   'DiplomacyPanelOpened': DiplomacyPanelOpened,
   'DiplomacyTranscriptRequest': DiplomacyTranscriptRequest,
+  'DiplomaticMissionCompleted': DiplomaticMissionCompleted,
   'ElectionResultFailure': ElectionResultFailure,
   'ElectionResultSuccess': ElectionResultSuccess,
   'EspionageNotificationData': EspionageNotificationData,

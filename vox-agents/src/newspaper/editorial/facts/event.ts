@@ -16,6 +16,7 @@ const actingPlayerFields: Readonly<Record<string, string>> = {
   CityCaptureComplete: 'NewOwnerID', CityFlipped: 'NewOwnerID', PlayerLiberated: 'LiberatingPlayerID',
   CombatResult: 'AttackingPlayerID', UnitKilledInCombat: 'KillerPlayerID', UnitCaptured: 'NewOwnerID',
   MinorGiftUnit: 'MajorPlayerID', PlayerBullied: 'BullyingPlayerID',
+  DiplomaticMissionCompleted: 'PlayerID', CityStateEmbassyEstablished: 'PlayerID',
   PlayerProtected: 'MajorPlayerID', PlayerRevoked: 'MajorPlayerID', PlayerBoughtOut: 'BuyingPlayerID',
   MinorGift: 'MinorPlayerID', PlayerGifted: 'GivingPlayerID', UnitConverted: 'NewOwnerID',
   PlayerTradeRouteCompleted: 'OriginPlayerID', PlayerPlunderedTradeRoute: 'PlunderingPlayerID',

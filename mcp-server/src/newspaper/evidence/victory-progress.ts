@@ -79,7 +79,15 @@ export function projectVictoryProgress(
   }
 
   const science = record(row.ScienceVictory);
-  if (science) {
+  if (row.ScienceVictory === 'Unlocked in the Information era') {
+    // The recorder writes this status while no team has finished Apollo.
+    result.science = {
+      players: [...labels.keys()].flatMap(label => {
+        const playerID = knownID(label);
+        return playerID === undefined ? [] : [{ playerID, apolloComplete: false, partsCompleted: 0 }];
+      }).sort((a, b) => a.playerID - b.playerID)
+    };
+  } else if (science) {
     const contenderPlayerID = knownID(science.Contender);
     const partsNeeded = count(science.PartsNeeded);
     result.science = {

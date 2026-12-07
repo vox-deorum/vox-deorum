@@ -99,6 +99,42 @@
     "tags": ["politics", "international"]
   },
   {
+    "id": "city-state-diplomatic-mission",
+    "summary": "One of our diplomatic units completed an influence mission in a city-state.",
+    "subject": "event",
+    "event": "DiplomaticMissionCompleted",
+    "when": [
+      "event.get('player.self') === true && typeof event.get('minorPlayer.name') === 'string'",
+      "typeof event.get('isGreatDiplomat') === 'boolean' && Number.isFinite(event.get('influence'))"
+    ],
+    "values": {
+      "cityState": "event.minorPlayer.name",
+      "cityStateId": "event.minorPlayer.id",
+      "unit": "event.get('unit') ?? (event.isGreatDiplomat ? 'Great Diplomat' : 'diplomat')",
+      "person": "event.get('person') ?? null",
+      "great": "event.isGreatDiplomat",
+      "influence": "event.influence"
+    },
+    "tier": "great ? 'notable' : 'routine'",
+    "adjust": "event.minorPlayer.stake.cityState",
+    "tags": ["politics", "international"]
+  },
+  {
+    "id": "city-state-embassy-established",
+    "summary": "Our delegation established an embassy in a city-state.",
+    "subject": "event",
+    "event": "CityStateEmbassyEstablished",
+    "when": "event.get('player.self') === true && typeof event.get('minorPlayer.name') === 'string'",
+    "values": {
+      "cityState": "event.minorPlayer.name",
+      "cityStateId": "event.minorPlayer.id",
+      "person": "event.get('person') ?? null"
+    },
+    "tier": "notable",
+    "adjust": "event.minorPlayer.stake.cityState",
+    "tags": ["politics", "international"]
+  },
+  {
     "id": "city-state-friendship-changes",
     "subject": "event",
     "event": "MinorFriendsChanged",

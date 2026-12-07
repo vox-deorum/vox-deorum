@@ -100,6 +100,23 @@ describe('event admission by contact', () => {
     }
   });
 
+  it('should give only the acting civilization the details of its city-state diplomacy', () => {
+    const mission = { PlayerID: 0, MinorPlayerID: 2, UnitID: 561, UnitType: 'Envoy', IsGreatDiplomat: false, Influence: 42 };
+    const embassy = {
+      PlayerID: 0, MinorPlayerID: 2, UnitID: 562, UnitType: 'Great Diplomat', Unit: { GreatPerson: 'Jane Addams' },
+    };
+    for (const [type, payload, fields] of [
+      ['DiplomaticMissionCompleted', mission, { Unit: 'Envoy', Influence: 42, IsGreatDiplomat: false }],
+      ['CityStateEmbassyEstablished', embassy, { Unit: 'Great Diplomat', Person: 'Jane Addams' }],
+    ] as const) {
+      expect(projectNewspaperEvent(row(type, payload, 2), context())?.values).toMatchObject({
+        PlayerID: 0, MinorPlayerID: 2, UnitID: payload.UnitID, ...fields,
+      });
+      expect(projectNewspaperEvent(row(type, payload, 0), context())).toBeUndefined();
+      expect(projectNewspaperEvent(row(type, { ...payload, PlayerID: 1 }, 2), context())).toBeUndefined();
+    }
+  });
+
   it('ignores event types without a reporting policy', () => {
     expect(projectNewspaperEvent(row('RelayedMessage', { FromPlayerID: 1, ToPlayerID: 0 }, 2), context())).toBeUndefined();
   });

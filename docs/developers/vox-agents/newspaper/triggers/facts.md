@@ -316,7 +316,7 @@ The presence facts `ourSpyPresent`, `ourDiplomatThere` and `theirDiplomatHere` d
 | `domination.capitalsNeeded` | Number of original capitals in the game |
 | `domination.players` | Met players controlling two or more original capitals, each with `player`, `capitalsControlled` and `capitalsPercentage` |
 | `science.partsNeeded` | Required spaceship parts, including repeated parts. Older recordings may omit this total. |
-| `science.players` | Met players with recorded `apolloComplete`, `partsCompleted` and, when available, `partsPercentage` |
+| `science.players` | Known major civilizations with `apolloComplete`, `partsCompleted` and, when available, `partsPercentage`. The recorded status before anyone completes Apollo shows it as incomplete for each known major. |
 | `domination.contender`, `science.contender` | Link to the recorded contender when the receiver has met that player |
 
 ## Trade partner share

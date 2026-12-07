@@ -126,20 +126,22 @@
     "variants": [
       {
         "id": "natural-wonder-first-discovered-report",
-        "headline": "{{terms.civilization}} is first to discover {{feature}}",
+        "headline": "{{terms.civilization}} claims first sight of {{feature}}",
         "body": [
-          "Our explorers were the first to lay eyes on {{feature}}. They reported the natural wonder on {{observedTurn}}."
-        ]
+          "On {{observedTurn}}, {{terms.civilization}} became the first civilization to reach {{feature}}. The discovery adds a significant geographical marker to the known world. The {{terms.civic.leaderTitle}} has praised the scouts for their diligence."
+        ],
+        "settled": true
       },
       {
         "id": "natural-wonder-first-discovered-analysis",
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Our explorers reach {{feature}} first",
+        "headline": "Strategic Survey of {{feature}}",
         "body": [
-          "Our explorers reached {{feature}} first, and their report came back on {{observedTurn}}. The surveyors are already mapping the site and marking the ground where roads or camps could go. What can be measured there will decide what {{terms.civilization}} does with the place."
-        ]
+          "Our scouts reached {{feature}} on {{observedTurn}}, marking the first official record of the site. The wonder's position creates a significant geographical anchor that dictates the flow of regional movement and trade. However, the harsh environment makes permanent habitation difficult for our research teams. This site must be secured as a navigational pivot to control the interior of the continent."
+        ],
+        "settled": true
       }
     ]
   },
@@ -277,20 +279,22 @@
     "variants": [
       {
         "id": "scripted-event-choice-report",
-        "headline": "{{civilization}} chooses “{{choice}}”",
+        "headline": "{{civilization}} selects “{{choice}}”",
         "body": [
-          "{{civilization}} chose “{{choice}}” in response to {{eventLabel}} on {{observedTurn}}."
-        ]
+          "{{civilization}} has formally chosen “{{choice}}” as its response to {{eventLabel}} on {{observedTurn}}. This decision was recorded by the state archives. The outcome of this choice is expected to be felt throughout the region."
+        ],
+        "settled": true
       },
       {
         "id": "scripted-event-choice-analysis",
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}} settles on “{{choice}}”",
+        "headline": "Analysis of the “{{choice}}” decision",
         "body": [
-          "On {{observedTurn}}, {{civilization}} settled on “{{choice}}” in response to {{eventLabel}}."
-        ]
+          "{{civilization}} chose the “{{choice}}” option on {{observedTurn}} to address {{eventLabel}}. While the immediate effects are clear, the long-term impact on {{terms.civilizationAdjective}} social stability remains an open question. This choice sets a precedent for how {{terms.civic.government}} handles similar disruptions in the future."
+        ],
+        "settled": true
       }
     ]
   },

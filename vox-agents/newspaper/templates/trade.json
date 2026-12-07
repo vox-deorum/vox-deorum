@@ -568,17 +568,22 @@
     "variants": [
       {
         "id": "trade-partner-becomes-dominant-report",
-        "headline": "{{partner}} takes the lead in our trade",
-        "body": ["{{partner}} became our largest trading partner on {{observedTurn}}. It accounted for {{routes}} outgoing routes, or {{routePercentage}} of all those in use."]
+        "headline": "{{partner}} dominates our outgoing trade",
+        "body": [
+          "{{partner}} became the primary destination for our trade routes on {{observedTurn}}. With {{routes}} routes representing {{routePercentage}} of our total, our economy is now heavily tied to their markets. Merchants are reporting a surge in demand for our exports."
+        ],
+        "settled": true
       },
       {
         "id": "trade-partner-becomes-dominant-dispatch",
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "One Partner Now Carries the Trade",
-        "subheadline": "{{partner}} holds {{routes}} of our outgoing routes",
-        "body": ["On {{observedTurn}}, {{partner}} became our largest trading partner, with {{routes}} outgoing routes and {{routePercentage}} of all those in use. No other partner carries so much of our goods, and one road now sets the price for many of them. The merchants would do well to open a second road before this one is tested."]
+        "headline": "{{partner}} Dictates the Market",
+        "body": [
+          "With {{routes}} outgoing routes established on {{observedTurn}}, {{partner}} now handles {{routePercentage}} of our exports. This imbalance gives {{partner}} an alarming amount of leverage over the {{terms.civilizationAdjective}} economy, turning our merchants into mere dependents. The time has come to force a trade treaty that ensures we are partners, not servants, to {{partner}}'s demands."
+        ],
+        "settled": true
       }
     ]
   },
@@ -593,17 +598,22 @@
     "variants": [
       {
         "id": "trade-partner-lost-report",
-        "headline": "Our trade routes to {{partner}} end",
-        "body": ["We had {{previousRoutes}} outgoing routes to {{partner}}. By {{observedTurn}}, none remained.{{contextLine}}"]
+        "headline": "{{terms.civilization}} loses trade link to {{partner}}",
+        "body": [
+          "The trade link between {{terms.civilization}} and {{partner}} was severed on {{observedTurn}}. Our former network of {{previousRoutes}} routes has been completely erased.{{contextLine}} The {{terms.civic.government}} is assessing the economic impact."
+        ],
+        "settled": true
       },
       {
         "id": "trade-partner-lost-dispatch",
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "A Trade Road Closes",
-        "subheadline": "{{previousRoutes}} routes to {{partner}}, now none",
-        "body": ["Our outgoing routes to {{partner}} fell from {{previousRoutes}} to none by {{observedTurn}}.{{contextLine}} The merchants who sold into that market must now find another buyer. A partner worth {{previousRoutes}} routes deserved more care than it received."]
+        "headline": "{{partner}} Trade Lines Severed",
+        "body": [
+          "By {{observedTurn}}, every single one of our {{previousRoutes}} routes to {{partner}} has been terminated. {{contextLine}} The collapse of such a vital artery suggests a catastrophic failure of diplomacy or a complete lack of security for our merchants. We are left to wonder if {{terms.civic.government}} even knew the relationship was deteriorating until the caravans stopped arriving."
+        ],
+        "settled": true
       }
     ]
   }

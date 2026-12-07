@@ -776,20 +776,22 @@
     "variants": [
       {
         "id": "our-great-work-created-report",
-        "headline": "{{terms.civilization}} adds “{{work}}” to its great works",
+        "headline": "{{terms.civilization}} completes “{{work}}”",
         "body": [
-          "{{terms.civilization}} has added a new work titled “{{work}}” to its collection. The work was completed on {{observedTurn}}."
-        ]
+          "{{terms.civilization}} has finished a new work of art titled “{{work}}” on {{observedTurn}}. The piece is now held in the national collection for all to admire. This addition marks a significant growth in the cultural reach of the {{terms.civic.government}}."
+        ],
+        "settled": true
       },
       {
         "id": "our-great-work-created-anecdote",
         "voice": "gazette",
         "stance": "artistic",
         "genre": "anecdote",
-        "headline": "“{{work}}” joins the great works of {{terms.civilization}}",
+        "headline": "{{terms.civilization}} completes the {{work}}",
         "body": [
-          "The work is finished, and “{{work}}” now stands among the great works of {{terms.civilization}}. A caretaker says visitors have asked to see it since the doors opened this morning. It is ours, and it will outlast the hands that made it."
-        ]
+          "The {{work}} now stands finished in {{city}}, adding a timeless grace to the heart of our land. As the velvet curtain fell, a sudden hush swept through the gathered {{terms.civic.people}}, broken only by a single, breathless gasp of wonder. We have etched our soul into the stone."
+        ],
+        "settled": true
       }
     ]
   },
@@ -808,18 +810,20 @@
         "id": "our-national-wonder-completed-report",
         "headline": "{{city}} completes the {{wonder}}",
         "body": [
-          "Builders in {{city}} finished the {{wonder}} on {{observedTurn}}. The city is now home to one of the national wonders of {{terms.civilization}}."
-        ]
+          "Construction of the {{wonder}} concluded in {{city}} on {{observedTurn}}. The structure now stands as a permanent landmark of the region. Local administrators are currently preparing the site for its first official visitors."
+        ],
+        "settled": true
       },
       {
         "id": "our-national-wonder-completed-notice",
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "Look up! {{city}} completes the {{wonder}}",
+        "headline": "{{city}} finishes the {{wonder}}",
         "body": [
-          "People of {{city}}, look up! Builders finished the {{wonder}} on {{observedTurn}}, and the city now holds one of the national wonders of {{terms.civilization}}. Come see what our own hands have raised."
-        ]
+          "Hear me, {{terms.civic.people}}! On {{observedTurn}}, the {{wonder}} was completed in {{city}}. This marvel elevates the standing of {{terms.civilization}} before all the world. A marvel for the ages!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -836,20 +840,22 @@
     "variants": [
       {
         "id": "world-wonder-race-lost-report",
-        "headline": "{{city}} loses the race to build {{wonder}}",
+        "headline": "{{builder}} finishes the {{wonder}} first",
         "body": [
-          "{{builder}} finished the {{wonder}} first. Work on the same wonder had been underway in {{city}}."
-        ]
+          "{{builder}} completed the {{wonder}} on {{observedTurn}}, winning the race to build the monument. Work on the same structure has ceased in {{city}}. The {{terms.civic.government}} has acknowledged the achievement of the other nation."
+        ],
+        "settled": true
       },
       {
         "id": "world-wonder-race-lost-analysis",
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
-        "headline": "{{city}} loses the {{wonder}} to {{builder}}",
+        "headline": "The {{wonder}} Race Ends in Failure",
         "body": [
-          "{{builder}} finished the {{wonder}} on {{observedTurn}} while the same wonder was under construction in {{city}}. Someone must now account for the labor already spent here, and for the choice to enter a race we did not win. The finished monument stands, and it is not ours."
-        ]
+          "On {{observedTurn}}, {{builder}} finished the {{wonder}}, leaving {{city}} to face the humiliation of a redundant site. Our intelligence failed to track the speed of {{builder}}'s progress, leaving {{terms.civic.people}} to fund a race we were never going to win. This lapse in foresight suggests a dangerous disconnect between the {{terms.civic.government}} and the reality of global competition."
+        ],
+        "settled": true
       }
     ]
   },

@@ -489,8 +489,9 @@ Game.RegisterFunction("${Name}", function(${Arguments})
     end
   end
 
-  -- Record great person names on creation and expenditure.
+  -- Record great person names on creation, expenditure and diplomatic actions.
   local recordName = eventType == "UnitCreated" or eventType == "GreatPersonExpended"
+    or eventType == "DiplomaticMissionCompleted" or eventType == "CityStateEmbassyEstablished"
   local recordObservers, transport
   local upgradeFields = upgradeUnitFields[eventType]
   if upgradeFields then

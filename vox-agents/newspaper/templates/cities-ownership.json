@@ -110,6 +110,42 @@
     ]
   },
   {
+    "id": "we-capture-capital-account",
+    "triggers": ["we-capture-capital"],
+    "tags": ["cities", "military", "international"],
+    "names": ["place", "formerOwner"],
+    "links": [
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{placeId}}" } },
+      { "placeholder": "formerOwner", "label": "{{formerOwner}}", "target": { "type": "civilization", "civilizationId": "{{formerOwnerId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "we-capture-capital-with-works",
+        "when": "place !== null && works > 0",
+        "headline": "Our forces seize {{place}}",
+        "body": ["The capital fell to our forces on {{observedTurn}}. We took control of the seat of government and seized {{works|work|works}} from the city."]
+      },
+      {
+        "id": "we-capture-capital-named",
+        "when": "place !== null && formerOwner !== null && place !== formerOwner && !(works > 0)",
+        "headline": "{{place}}, capital of {{formerOwner}}, falls to our forces",
+        "body": ["Our forces took {{place}} on {{observedTurn}}, wresting the seat of government from {{formerOwner}}."]
+      },
+      {
+        "id": "we-capture-capital-city-only",
+        "when": "place !== null && (formerOwner === null || place === formerOwner) && !(works > 0)",
+        "headline": "Our forces take {{place}}",
+        "body": ["Our forces captured the capital at {{place}} on {{observedTurn}}."]
+      },
+      {
+        "id": "we-capture-capital-unnamed",
+        "when": "place === null",
+        "headline": "Our forces take a foreign capital",
+        "body": ["Reports confirm that our forces captured a foreign capital on {{observedTurn}}."]
+      }
+    ]
+  },
+  {
     "id": "city-flips-account",
     "triggers": ["city-flips"],
     "tags": ["cities", "politics", "international"],
@@ -395,13 +431,13 @@
         "id": "capital-moved-after-capture",
         "when": "newCapital !== null",
         "headline": "{{newCapital}} becomes the capital of {{civilization}}",
-        "body": ["After its capital fell on {{observedTurn}}, {{civilization}} moved its government to {{newCapital}}."]
+        "body": ["After {{capitalLoss}} on {{observedTurn}}, {{civilization}} moved its government to {{newCapital}}."]
       },
       {
         "id": "capital-moved-after-capture-unnamed",
         "when": "newCapital === null",
         "headline": "{{civilization}} relocates its government after the capital falls",
-        "body": ["After its capital fell on {{observedTurn}}, {{civilization}} moved the government to a new seat."]
+        "body": ["After {{capitalLoss}} on {{observedTurn}}, {{civilization}} moved the government to a new seat."]
       }
     ]
   }

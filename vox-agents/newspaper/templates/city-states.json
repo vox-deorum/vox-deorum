@@ -354,6 +354,52 @@
     ]
   },
   {
+    "id": "city-state-diplomatic-mission-account",
+    "triggers": ["city-state-diplomatic-mission"],
+    "tags": ["politics", "international"],
+    "names": ["cityState", "person"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-state-diplomatic-mission-named",
+        "when": "great && person !== null",
+        "headline": "{{person}} completes a mission in {{cityState}}",
+        "body": ["The mission led by {{person}} earned us {{influence}} influence in {{cityState}}."]
+      },
+      {
+        "id": "city-state-diplomatic-mission-report",
+        "when": "!great || person === null",
+        "headline": "Our {{unit}} completes a mission in {{cityState}}",
+        "body": ["Our delegation earned {{influence}} influence in {{cityState}} on {{observedTurn}}."]
+      }
+    ]
+  },
+  {
+    "id": "city-state-embassy-established-account",
+    "triggers": ["city-state-embassy-established"],
+    "tags": ["politics", "international"],
+    "names": ["cityState", "person"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-state-embassy-established-named",
+        "when": "person !== null",
+        "headline": "{{person}} opens our embassy in {{cityState}}",
+        "body": ["{{person}} established an embassy for {{terms.civilization}} in {{cityState}} on {{observedTurn}}."]
+      },
+      {
+        "id": "city-state-embassy-established-report",
+        "when": "person === null",
+        "headline": "Our embassy opens in {{cityState}}",
+        "body": ["Our delegation established an embassy in {{cityState}} on {{observedTurn}}."]
+      }
+    ]
+  },
+  {
     "id": "city-state-friendship-changes-account",
     "triggers": ["city-state-friendship-changes"],
     "tags": ["politics", "international"],
@@ -737,16 +783,22 @@
     "variants": [
       {
         "id": "city-state-buyout-report",
-        "headline": "{{civilization}} buys out {{cityStates}}",
-        "body": ["{{civilization}} bought out {{cityStates}} on {{observedTurn}}, taking direct control."]
+        "headline": "{{cityStates}} integrated into {{civilization}}",
+        "body": [
+          "Through a substantial financial arrangement, {{civilization}} took possession of {{cityStates}} on {{observedTurn}}. The former city-states will now operate under the laws and leadership of {{civilization}}. The transaction was finalized in a formal ceremony."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-buyout-dispatch",
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}} takes over {{cityStates}}",
-        "body": ["{{civilization}} bought out {{cityStates}} on {{observedTurn}}, taking direct control. Those cities now answer to a major power, whatever their people think of the bargain. What follows will show whether the purchase buys loyalty or only silence."]
+        "headline": "{{civilization}} annexes {{cityStates}}",
+        "body": [
+          "{{civilization}} formally incorporated {{cityStates}} into its territory on {{observedTurn}}. While the transaction was financial, the sudden change in status leaves local administrators scrambling to integrate foreign laws. The shift removes several independent buffers from the map, potentially accelerating direct friction between the remaining major powers."
+        ],
+        "settled": true
       }
     ]
   },
@@ -762,8 +814,11 @@
     "variants": [
       {
         "id": "city-state-first-contact-gifts-report",
-        "headline": "{{civilization}} receives city-state aid",
-        "body": ["On {{observedTurn}}, {{civilization}} made contact with {{cityStates}} and received {{count|gift|gifts}} of welcome."]
+        "headline": "{{civilization}} establishes ties with {{cityStates}}",
+        "body": [
+          "Diplomats from {{civilization}} made first contact with {{cityStates}} on {{observedTurn}}. The meeting was marked by the arrival of {{count|gift|gifts}} presented as a gesture of friendship. Both parties expressed hope for a productive relationship."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-first-contact-gifts-dispatch",
@@ -787,8 +842,11 @@
     "variants": [
       {
         "id": "city-state-protection-pledged-report",
-        "headline": "{{civilization}} pledges protection",
-        "body": ["{{civilization}} pledged to protect {{cityStates}} on {{observedTurn}}."]
+        "headline": "Security guarantees issued by {{civilization}} to {{cityStates}}",
+        "body": [
+          "{{civilization}} issued a formal pledge on {{observedTurn}} to protect {{cityStates}} from aggression. This diplomatic move secures {{civilization}}'s influence in the region. Local leaders in the city-states have welcomed the assurance."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-protection-pledged-dispatch",
@@ -812,16 +870,23 @@
     "variants": [
       {
         "id": "city-state-protection-revoked-report",
-        "headline": "{{civilization}} withdraws protection",
-        "body": ["{{civilization}} withdrew its pledge of protection from {{cityStates}} on {{observedTurn}}."]
+        "headline": "{{cityStates}} left without protection from {{civilization}}",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} formally rescinded its pledge to defend {{cityStates}}. This shift in policy leaves the city-states vulnerable to potential aggression. Diplomatic ties remain, but the military guarantee is gone."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-protection-revoked-dispatch",
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "{{civilization}} withdraws protection from {{cityStates}}",
-        "body": ["{{civilization}} withdrew its pledge of protection from {{cityStates}} on {{observedTurn}}. Any neighbor counting on {{civilization}} to intervene will have to weigh the situation again."]
+        "headline": "{{cityStates}} Left to Their Own Devices",
+        "body": [
+          "{{civilization}} has withdrawn its shield from {{cityStates}} as of {{observedTurn}}. These cities now face a world of wolves without a patron to deter assault. Whether this is a calculated trap or a sign of internal decay, the result is a critical opening for those bold enough to seize it."
+        ],
+        "subheadline": "The end of {{civilization}}'s guardianship",
+        "settled": true
       }
     ]
   },
@@ -837,16 +902,22 @@
     "variants": [
       {
         "id": "gifts-to-city-states-report",
-        "headline": "{{civilization}} sends gifts to city-states",
-        "body": ["{{civilization}} sent {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}."]
+        "headline": "{{civilization}} courts favor of {{cityStates}}",
+        "body": [
+          "{{civilization}} dispatched {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}. These offerings are intended to strengthen diplomatic bonds and secure local support. The shipments were carried by official state envoys."
+        ],
+        "settled": true
       },
       {
         "id": "gifts-to-city-states-dispatch",
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "A Gift Goes Out to {{cityStates}}",
-        "body": ["{{civilization}} sent {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}, a gesture of goodwill from one government to another."]
+        "headline": "{{civilization}} Strengthens Ties with {{cityStates}}",
+        "body": [
+          "Through the prudent direction of its leadership, {{civilization}} delivered {{count|a gift|gifts}} to {{cityStates}} on {{observedTurn}}, thereby ensuring that a spirit of friendship continues to prevail."
+        ],
+        "settled": true
       }
     ]
   }

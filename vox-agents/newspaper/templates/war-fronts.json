@@ -1595,8 +1595,11 @@
     "variants": [
       {
         "id": "army-unit-upgrades-report",
-        "headline": "Our forces upgrade their units",
-        "body": ["Our forces completed {{count|unit upgrade|unit upgrades}} on {{observedTurn}}.{{typesLine}}"]
+        "headline": "{{terms.civilization}} upgrades military forces",
+        "body": [
+          "On {{observedTurn}}, {{count|unit upgrade|unit upgrades}} were finalized across the army.{{typesLine}} This modernization effort strengthens our defensive lines. Supply officers are currently distributing the new gear."
+        ],
+        "settled": true
       },
       {
         "id": "army-unit-upgrades-dispatch",
@@ -1615,16 +1618,23 @@
     "variants": [
       {
         "id": "barbarian-camp-founded-nearby-report",
-        "headline": "Barbarians set up camp near our cities",
-        "body": ["Barbarians set up a new camp on {{observedTurn}}, {{distance}} from the nearest city of {{terms.civilization}}."]
+        "headline": "Barbarian camp sighted near {{city}}",
+        "body": [
+          "Scouts reported a new barbarian encampment on {{observedTurn}}. The camp is located {{distance}} from {{city}}, prompting local guards to increase patrols. The {{terms.civic.government}} has not yet issued an order for a direct assault."
+        ],
+        "settled": true
       },
       {
         "id": "barbarian-camp-founded-nearby-dispatch",
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "Raiders Raise a Camp Near Our Border",
-        "body": ["A barbarian camp appeared {{distance}} from our nearest city on {{observedTurn}}. Raiders will use it as a base for the roads that feed our towns. The garrison should clear it before the first warband leaves."]
+        "headline": "Raiders Encamp Near {{city}}",
+        "body": [
+          "On {{observedTurn}}, a barbarian camp emerged only {{distance}} from our city. This is a blatant test of our resolve and the readiness of our local garrisons. A swift, overwhelming response is required to signal to these savages that {{terms.civilization}} does not tolerate trespassers on her soil."
+        ],
+        "subheadline": "An unacceptable risk to the frontier",
+        "settled": true
       }
     ]
   },
@@ -1635,16 +1645,22 @@
     "variants": [
       {
         "id": "veteran-unit-promotion-report",
-        "headline": "Our veterans earn promotions",
-        "body": ["Our forces recorded {{count|veteran promotion|veteran promotions}} on {{observedTurn}}. The highest level reached was {{highestLevel}}."]
+        "headline": "High-level promotions granted to {{count}} units",
+        "body": [
+          "Military records for {{observedTurn}} show {{count|a promotion|promotions}} to veteran status. The highest rank achieved during this period was level {{highestLevel}}. These advancements reflect the ongoing experience gained by the {{terms.civilizationAdjective}} military in the field."
+        ],
+        "settled": true
       },
       {
         "id": "veteran-unit-promotion-dispatch",
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "headline": "Veterans Reach New Ranks",
-        "body": ["Our forces recorded {{count|veteran promotion|veteran promotions}} on {{observedTurn}}, and the highest rank reached was {{highestLevel}}. The soldiers who earned them have lived through more than one campaign. Their experience will show in the next engagement."]
+        "headline": "Veteran Honors Bestowed Upon {{count|soldier|soldiers}}",
+        "body": [
+          "The {{terms.civic.government}} recognized {{count|one| {{count}} }} of our most battle-hardened units with promotions on {{observedTurn}}. The highest rank achieved, level {{highestLevel}}, marks a career of exceptional service to the realm. Such veteran experience ensures that the {{terms.civilizationAdjective}} banner remains feared by our enemies across every border."
+        ],
+        "settled": true
       }
     ]
   }

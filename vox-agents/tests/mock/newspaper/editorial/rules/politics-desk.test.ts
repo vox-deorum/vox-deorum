@@ -18,6 +18,7 @@ const ruleIds = [
   'war-turns-against-us', 'war-turns-our-way',
   'ideology-adopted', 'rival-adopts-ideology', 'policy-branch-opened', 'religion-founded', 'pantheon-founded',
   'new-era', 'happiness-recovers', 'treasury-returns-to-surplus', 'golden-age-ends', 'peace-returns',
+  'happiness-crosses-20', 'happiness-crosses-90',
   'cities-share-grievance', 'city-pillaged-unrest', 'city-famine-unrest',
   'congress-session-approaching', 'congress-session-imminent', 'congress-voting-opens', 'congress-new-proposals',
   'congress-resolution-passed', 'congress-resolution-defeated', 'congress-sanctions-on-us',
@@ -1021,6 +1022,32 @@ describe('stock politics desk', () => {
         beforePlayers: [playerRow(0, 20, { HappinessPercentage: 60 })],
       }));
       expect(firedSubjects(rule(high, 'happiness-recovers'))).toEqual([]);
+    });
+
+    it.each([
+      [20, 19, 20, true], [20, 20, 19, false], [20, 60, 15, false], [20, 21, 20, null], [20, 19, 18, null],
+      [90, 89, 90, true], [90, 90, 89, false], [90, 91, 90, null], [90, 93, 92, null],
+    ] as const)('should report a crossing of %i from %i to %i with direction %s', async (threshold, before, now, rising) => {
+      const reading = fixture({
+        cutoff: 30, previous: 25,
+        players: [playerRow(0, 30, { HappinessPercentage: now })],
+        beforePlayers: [playerRow(0, 20, { HappinessPercentage: before })],
+      });
+      const id = `happiness-crosses-${threshold}`;
+      const audit = await check(reading);
+      const matches = firedSubjects(rule(audit, id));
+      if (rising === null) {
+        expect(matches).toEqual([]);
+      } else {
+        expect(matches).toHaveLength(1);
+        expect(subjectValue(matches[0], 'happiness')).toBe(now);
+        expect(subjectValue(matches[0], 'rising')).toBe(rising);
+        expect(articleText(await publishedArticle(reading, id))).toMatch(new RegExp(`\\b${now}(?:\\s+percent\\b|\\s*%)`));
+        if (before >= 50 && now < 20) {
+          expect(firedSubjects(rule(audit, 'unhappiness-sets-in'))).toEqual([]);
+          expect(firedSubjects(rule(audit, 'revolt-threshold-crossed'))).toEqual([]);
+        }
+      }
     });
 
     it('should report a treasury returning to surplus from a deficit', async () => {

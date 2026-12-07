@@ -1466,7 +1466,7 @@
   },
   {
     "name": "set-flavors",
-    "description": "Set flavor values (0-100, 50 is balanced) and/or grand strategy to shape tactical AI preferences without changing ongoing queues. Only send in values you intend to change. Risk, when listed, is separate from Offense.",
+    "description": "Set flavor values (0-100, 50 is balanced) and/or grand strategy to shape tactical AI preferences without changing ongoing queues. Only send in values you intend to change.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1614,7 +1614,7 @@
   },
   {
     "name": "set-policy",
-    "description": "Queue the player's next policy, branch, or tenet by name. A first tenet chooses the ideology when it unlocks and is stored separately from the next policy. None clears only the next policy.",
+    "description": "Queue the player's next policy, branch, or ideology tenet by name.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1626,7 +1626,7 @@
         },
         "Policy": {
           "type": "string",
-          "description": "Policy, branch, or tenet name from get-options (None clears the normal queue)"
+          "description": "Policy, branch, or tenet name from get-options (None to clear the next policy)"
         },
         "Rationale": {
           "type": "string",

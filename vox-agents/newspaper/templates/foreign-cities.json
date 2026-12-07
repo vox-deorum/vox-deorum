@@ -418,10 +418,11 @@
       {
         "id": "foreign-city-liberated-report-unnamed-city",
         "when": "!event.get('city.name') && !!formerOwner",
-        "headline": "{{owner}} liberates a city from {{formerOwner}} for {{liberated}}",
+        "headline": "City returned to {{liberated}} by {{owner}}",
         "body": [
-          "{{owner}} has ended an occupation by {{formerOwner}} and returned the captured city to {{liberated}} on {{observedTurn}}. The name of the city has not reached our desks, but the restoration follows a military operation in the region. The government of {{liberated}} has issued a statement of gratitude for the liberation."
-        ]
+          "A city previously held by {{formerOwner}} was liberated by {{owner}} and returned to {{liberated}} on {{observedTurn}}. The military operation has concluded, and civil authority has been restored. The specific location of the city remains unconfirmed."
+        ],
+        "settled": true
       }
     ]
   },

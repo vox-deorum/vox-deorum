@@ -304,6 +304,44 @@
     ]
   },
   {
+    "id": "happiness-crosses-20-account",
+    "triggers": ["happiness-crosses-20"],
+    "tags": ["politics", "domestic"],
+    "variants": [
+      {
+        "id": "happiness-crosses-20-down",
+        "when": "!rising",
+        "headline": "National approval sinks below 20%",
+        "body": ["National approval has dropped to {{happiness}}, putting {{terms.civilization}} in its lowest band of public satisfaction."]
+      },
+      {
+        "id": "happiness-crosses-20-up",
+        "when": "rising",
+        "headline": "National approval climbs out of its lowest band",
+        "body": ["National approval has recovered to {{happiness}}, lifting {{terms.civilization}} out of its lowest band of public satisfaction."]
+      }
+    ]
+  },
+  {
+    "id": "happiness-crosses-90-account",
+    "triggers": ["happiness-crosses-90"],
+    "tags": ["politics", "domestic"],
+    "variants": [
+      {
+        "id": "happiness-crosses-90-up",
+        "when": "rising",
+        "headline": "National approval reaches 90%",
+        "body": ["National approval has reached {{happiness}}, giving {{terms.civilization}} a rare show of public satisfaction."]
+      },
+      {
+        "id": "happiness-crosses-90-down",
+        "when": "!rising",
+        "headline": "National approval dips below 90%",
+        "body": ["National approval has slipped to {{happiness}}, below the 90% mark it had reached."]
+      }
+    ]
+  },
+  {
     "id": "happiness-recovers-account",
     "triggers": ["happiness-recovers"],
     "tags": ["politics", "domestic"],
@@ -919,16 +957,22 @@
     "variants": [
       {
         "id": "civilization-obituary-report",
-        "headline": "{{civilization}} loses its last city",
-        "body": ["{{civilization}} lost its last city on {{observedTurn}} and no longer governs a city of its own."]
+        "headline": "{{civilization}} ceases to exist as a power",
+        "body": [
+          "Reports confirm that {{civilization}} lost its last remaining city on {{observedTurn}}. The civilization no longer governs any lands. The remnants of its administration have dispersed."
+        ],
+        "settled": true
       },
       {
         "id": "civilization-obituary-dispatch",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "No City Remains Under {{civilization}}",
-        "body": ["The last city of {{civilization}} was lost on {{observedTurn}}. Its government no longer has a city from which to rule."]
+        "headline": "The Final Hour of {{civilization}}",
+        "body": [
+          "In this year {{observedTurn}}, the last bastion of {{civilization}} succumbed to its foes. Under the guidance of {{player.civic.leaderTitle}} {{player.leader}}, they once held the keys to prosperity and wisdom. Where their cities flourished, now only the ghosts of an ancient order wander the waste."
+        ],
+        "settled": true
       }
     ]
   },
@@ -943,16 +987,22 @@
     "variants": [
       {
         "id": "civilization-restored-report",
-        "headline": "{{civilization}} returns after a city is liberated",
-        "body": ["We reported that {{civilization}} had lost its last city. On {{observedTurn}}, a city was liberated and returned to its control."]
+        "headline": "{{civilization}} restored after liberation",
+        "body": [
+          "{{civilization}} has regained its status as a governing power on {{observedTurn}}. The return of a liberated city has ended the civilization's period of exile. The {{terms.civic.government}} is now working to re-establish its administration."
+        ],
+        "settled": true
       },
       {
         "id": "civilization-restored-dispatch",
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} Returns to the Map",
-        "body": ["{{civilization}} had lost its last city by the time this paper published its obituary. A city was liberated on {{observedTurn}} and returned to its control, giving its government a seat again."]
+        "headline": "{{civilization}} regains foothold after liberation",
+        "body": [
+          "{{civilization}} has resumed its presence on the world stage after a city was liberated on {{observedTurn}}. The return of this settlement provides the {{player.civic.government}} with its first administrative center in years. Civil servants have already begun the process of reorganizing the local bureaucracy."
+        ],
+        "settled": true
       }
     ]
   },
@@ -967,16 +1017,23 @@
     "variants": [
       {
         "id": "victory-watch-apollo-report",
+        "voice": "press",
+        "stance": "national",
+        "genre": "report",
+        "when": "player.self",
         "headline": "{{civilization}} completes the Apollo Program",
-        "body": ["{{civilization}} completed the Apollo Program by {{observedTurn}}. With the program finished, its engineers can begin adding parts to a spaceship."]
+        "body": [
+          "{{civilization}} finished the Apollo Program by {{observedTurn}}. It's a proud day for our engineers. They can now build the spaceship they've been working toward, one part at a time."
+        ]
       },
       {
         "id": "victory-watch-apollo-dispatch",
         "voice": "press",
-        "stance": "ambitious",
+        "stance": "neutral",
         "genre": "analysis",
-        "headline": "Apollo Opens the Shipyard",
-        "body": ["{{civilization}} completed the Apollo Program by {{observedTurn}}. Its engineers can now turn their attention to building the parts for a spaceship."]
+        "when": "!player.self",
+        "headline": "{{civilization}} enters the race to build a spaceship",
+        "body": ["{{civilization}} completed the Apollo Program by {{observedTurn}}. Its factories can now make parts for a spaceship. The count of finished parts will tell us how close it is to a launch."]
       }
     ]
   },
