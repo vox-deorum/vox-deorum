@@ -670,6 +670,7 @@
   {
     "id": "great-works-added-account",
     "triggers": ["great-works-added"],
+    "when": "added > 0",
     "tags": ["cities", "domestic"],
     "names": ["city"],
     "extends": "city",
@@ -764,6 +765,91 @@
           "They say {{lost}} works of art have vanished from {{city}}. A painter stood before the empty plinth and wept. He says the beauty is gone, and only {{total}} pieces remain. We are left with a hollow square and a heavy heart."
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "our-great-work-created-account",
+    "triggers": ["our-great-work-created"],
+    "tags": ["culture", "domestic"],
+    "names": ["work"],
+    "variants": [
+      {
+        "id": "our-great-work-created-report",
+        "headline": "{{terms.civilization}} adds “{{work}}” to its great works",
+        "body": [
+          "{{terms.civilization}} has added a new work titled “{{work}}” to its collection. The work was completed on {{observedTurn}}."
+        ]
+      },
+      {
+        "id": "our-great-work-created-anecdote",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "anecdote",
+        "headline": "“{{work}}” joins the great works of {{terms.civilization}}",
+        "body": [
+          "The work is finished, and “{{work}}” now stands among the great works of {{terms.civilization}}. A caretaker says visitors have asked to see it since the doors opened this morning. It is ours, and it will outlast the hands that made it."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "our-national-wonder-completed-account",
+    "triggers": ["our-national-wonder-completed"],
+    "tags": ["culture", "cities", "domestic"],
+    "names": ["city", "wonder"],
+    "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "wonder", "label": "{{wonder}}", "target": { "type": "pedia", "entry": "{{wonder}}" } }
+    ],
+    "variants": [
+      {
+        "id": "our-national-wonder-completed-report",
+        "headline": "{{city}} completes the {{wonder}}",
+        "body": [
+          "Builders in {{city}} finished the {{wonder}} on {{observedTurn}}. The city is now home to one of the national wonders of {{terms.civilization}}."
+        ]
+      },
+      {
+        "id": "our-national-wonder-completed-notice",
+        "voice": "crier",
+        "stance": "national",
+        "genre": "notice",
+        "headline": "Look up! {{city}} completes the {{wonder}}",
+        "body": [
+          "People of {{city}}, look up! Builders finished the {{wonder}} on {{observedTurn}}, and the city now holds one of the national wonders of {{terms.civilization}}. Come see what our own hands have raised."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "world-wonder-race-lost-account",
+    "triggers": ["world-wonder-race-lost"],
+    "tags": ["culture", "cities", "domestic"],
+    "names": ["city", "wonder", "builder"],
+    "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "wonder", "label": "{{wonder}}", "target": { "type": "pedia", "entry": "{{wonder}}" } }
+    ],
+    "variants": [
+      {
+        "id": "world-wonder-race-lost-report",
+        "headline": "{{city}} loses the race to build {{wonder}}",
+        "body": [
+          "{{builder}} finished the {{wonder}} first. Work on the same wonder had been underway in {{city}}."
+        ]
+      },
+      {
+        "id": "world-wonder-race-lost-analysis",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "headline": "{{city}} loses the {{wonder}} to {{builder}}",
+        "body": [
+          "{{builder}} finished the {{wonder}} on {{observedTurn}} while the same wonder was under construction in {{city}}. Someone must now account for the labor already spent here, and for the choice to enter a race we did not win. The finished monument stands, and it is not ours."
+        ]
       }
     ]
   },

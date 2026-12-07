@@ -285,6 +285,34 @@
     ]
   },
   {
+    "id": "city-celebration-ends-account",
+    "triggers": ["city-celebration-ends"],
+    "tags": ["cities", "domestic"],
+    "names": ["place"],
+    "links": [
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{placeId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-celebration-ends-report",
+        "headline": "Celebrations end in {{place}}",
+        "body": [
+          "The public celebration in {{place}} has ended. After the festivities, the city returns to its usual routine."
+        ]
+      },
+      {
+        "id": "city-celebration-ends-anecdote",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "{{place}} WAKES UP TO AN EMPTY SQUARE",
+        "body": [
+          "The celebration in {{place}} ended on {{observedTurn}}, and the square is empty again. A baker sweeping his step this morning said the ovens went cold while the whole town danced. Now the music is only a memory, and the ovens are lit again."
+        ]
+      }
+    ]
+  },
+  {
     "id": "city-celebration-begins-account",
     "triggers": ["city-celebration-begins"],
     "tags": ["cities", "domestic"],

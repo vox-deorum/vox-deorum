@@ -127,5 +127,41 @@
     "tier": "notable",
     "adjust": "event.get('originOwner.stake.relation') ?? 0",
     "tags": ["economy", "trade"]
+  },
+  {
+    "id": "trade-partner-becomes-dominant",
+    "summary": "A known partner gains a majority of our outgoing routes, with at least two routes.",
+    "subject": "player",
+    "when": ["!player.self && typeof player.get('name') === 'string'", "game.get('trade.newDominantPartners')?.some(entry => entry.partner.id === player.id)"],
+    "values": {
+      "changeIndex": "game.trade.newDominantPartners.findLastIndex(entry => entry.partner.id === player.id)",
+      "partner": "player.name",
+      "partnerId": "player.id",
+      "observedTurn": "game.trade.newDominantPartners[changeIndex].turn",
+      "routes": "game.trade.newDominantPartners[changeIndex].routes",
+      "routePercentage": "Math.round(100 * game.trade.newDominantPartners[changeIndex].share)"
+    },
+    "tier": "notable",
+    "repeat": 1,
+    "tags": ["economy", "trade"]
+  },
+  {
+    "id": "trade-partner-lost",
+    "summary": "A partner that held at least two routes and one third of our outgoing trade drops to zero.",
+    "subject": "player",
+    "when": ["!player.self && typeof player.get('name') === 'string'", "game.get('trade.lostPartners')?.some(entry => entry.partner.id === player.id)"],
+    "values": {
+      "changeIndex": "game.trade.lostPartners.findLastIndex(entry => entry.partner.id === player.id)",
+      "partner": "player.name",
+      "partnerId": "player.id",
+      "observedTurn": "game.trade.lostPartners[changeIndex].turn",
+      "previousRoutes": "game.trade.lostPartners[changeIndex].previousRoutes",
+      "plundered": "game.trade.lostPartners[changeIndex].plundered",
+      "warDeclared": "game.trade.lostPartners[changeIndex].warDeclared",
+      "contextLine": "(plundered > 0 ? (plundered === 1 ? ' One route was plundered.' : ' Several routes were plundered.') : '') + (warDeclared ? ' A declaration of war between the two sides came in the same interval.' : '')"
+    },
+    "tier": "plundered > 0 || warDeclared ? 'major' : 'notable'",
+    "repeat": 1,
+    "tags": ["economy", "trade"]
   }
 ]

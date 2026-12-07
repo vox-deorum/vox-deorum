@@ -292,5 +292,91 @@
     },
     "tier": "notable",
     "tags": ["politics", "domestic"]
+  },
+  {
+    "id": "civilization-obituary",
+    "summary": "A major civilization the receiver knows has lost its last city.",
+    "subject": "player",
+    "when": [
+      "player.major && typeof player.get('name') === 'string'",
+      "game.get('world.civilizationObituaries')?.some(entry => entry.player.id === player.id)",
+      "!game.get('world.civilizationsAlive')?.some(entry => entry.id === player.id)"
+    ],
+    "values": {
+      "civilization": "game.world.civilizationObituaries.findLast(entry => entry.player.id === player.id).name",
+      "civilizationId": "player.id",
+      "observedTurn": "game.world.civilizationObituaries.findLast(entry => entry.player.id === player.id).turn"
+    },
+    "tier": "major",
+    "repeat": 1,
+    "tags": ["politics", "international"]
+  },
+  {
+    "id": "civilization-restored",
+    "summary": "A civilization regains a city through liberation after its obituary appeared in this paper.",
+    "subject": "player",
+    "when": "eventsOf('PlayerLiberated').some(e => e.get('liberatedPlayer.id') === player.id && e.is.restoresCivilization)",
+    "values": {
+      "civilization": "player.name",
+      "civilizationId": "player.id",
+      "observedTurn": "eventsOf('PlayerLiberated').find(e => e.get('liberatedPlayer.id') === player.id && e.is.restoresCivilization).turn"
+    },
+    "tier": "major",
+    "repeat": 1,
+    "tags": ["politics", "international"]
+  },
+  {
+    "id": "victory-watch-apollo",
+    "summary": "A known civilization completes the Apollo Program after a reading showing it incomplete.",
+    "subject": "player",
+    "when": [
+      "player.major && typeof player.get('name') === 'string'",
+      "game.get('victoryProgress.before.science.players')?.find(entry => entry.player.id === player.id)?.apolloComplete === false",
+      "game.get('victoryProgress.science.players')?.find(entry => entry.player.id === player.id)?.apolloComplete === true"
+    ],
+    "values": {
+      "civilization": "player.name",
+      "civilizationId": "player.id",
+      "observedTurn": "game.victoryProgress.observedTurn"
+    },
+    "tier": "major",
+    "repeat": "once",
+    "tags": ["science", "international"]
+  },
+  {
+    "id": "victory-watch-capital-majority",
+    "summary": "A known civilization now controls a majority of the original capitals.",
+    "subject": "player",
+    "when": [
+      "player.major && typeof player.get('name') === 'string'",
+      "Number.isFinite(game.get('victoryProgress.before.domination.capitalsNeeded'))",
+      "(() => { const watch = game.victoryProgress; const current = watch.get('domination.players')?.find(entry => entry.player.id === player.id); if (!current || current.capitalsControlled * 2 <= watch.domination.capitalsNeeded) return false; const previous = watch.before.domination.players.find(entry => entry.player.id === player.id); if (previous) return previous.capitalsControlled * 2 <= watch.before.domination.capitalsNeeded; const age = turn - watch.before.observedTurn; return watch.before.domination.capitalsNeeded >= 2 && (player.self || (age <= long && typeof player.at(age).get('name') === 'string')); })()"
+    ],
+    "values": {
+      "civilization": "player.name",
+      "civilizationId": "player.id",
+      "capitals": "game.victoryProgress.domination.players.find(entry => entry.player.id === player.id).capitalsControlled",
+      "totalCapitals": "game.victoryProgress.domination.capitalsNeeded",
+      "observedTurn": "game.victoryProgress.observedTurn"
+    },
+    "tier": "major",
+    "repeat": "once",
+    "tags": ["politics", "international", "military"]
+  },
+  {
+    "id": "victory-watch-spaceship-majority",
+    "summary": "A known civilization passes the halfway mark in spaceship parts.",
+    "subject": "player",
+    "when": ["player.major && typeof player.get('name') === 'string'", "(() => { const watch = game.get('victoryProgress'); const needed = watch?.get('science.partsNeeded'); const previous = watch?.get('before.science.players')?.find(entry => entry.player.id === player.id); const current = watch?.get('science.players')?.find(entry => entry.player.id === player.id); return needed > 0 && previous && current && previous.partsCompleted * 2 <= needed && current.partsCompleted * 2 > needed; })()"],
+    "values": {
+      "civilization": "player.name",
+      "civilizationId": "player.id",
+      "parts": "game.victoryProgress.science.players.find(entry => entry.player.id === player.id).partsCompleted",
+      "partsNeeded": "game.victoryProgress.science.partsNeeded",
+      "observedTurn": "game.victoryProgress.observedTurn"
+    },
+    "tier": "major",
+    "repeat": "once",
+    "tags": ["science", "international"]
   }
 ]

@@ -133,9 +133,9 @@
       "city.knows('name')",
       "city.owner.enemy",
       "city.distance.own <= nearby",
-      "city.built.some(b => city.wonders?.includes(b.get('building')))"
+      "city.built.some(b => { const building = b.get('building'); const classified = city.events.find(e => e.type === 'CityConstructed' && e.get('building') === building && e.is.wonderClassified); return classified ? classified.get('worldWonder') === true : city.get('wonders')?.includes(building); })"
     ],
-    "values": { "wonder": "city.built.find(b => city.wonders.includes(b.get('building'))).building" },
+    "values": { "wonder": "city.built.find(b => { const building = b.get('building'); const classified = city.events.find(e => e.type === 'CityConstructed' && e.get('building') === building && e.is.wonderClassified); return classified ? classified.get('worldWonder') === true : city.get('wonders')?.includes(building); }).building" },
     "tier": "notable",
     "adjust": "city.owner.stake.relation"
   },
@@ -145,12 +145,11 @@
     "window": "recent",
     "when": [
       "city.knows('name') && city.owner.major && city.foreign",
-      "city.wonders?.length > 0",
       "!(city.get('owner.enemy') && city.get('distance.own') <= nearby)",
-      "city.built.some(b => city.wonders.includes(b.get('building')))"
+      "city.built.some(b => { const building = b.get('building'); const classified = city.events.find(e => e.type === 'CityConstructed' && e.get('building') === building && e.is.wonderClassified); return classified ? classified.get('worldWonder') === true : city.get('wonders')?.includes(building); })"
     ],
     "values": {
-      "wonder": "city.built.find(b => city.wonders.includes(b.get('building'))).building",
+      "wonder": "city.built.find(b => { const building = b.get('building'); const classified = city.events.find(e => e.type === 'CityConstructed' && e.get('building') === building && e.is.wonderClassified); return classified ? classified.get('worldWonder') === true : city.get('wonders')?.includes(building); }).building",
       "civilization": "city.owner.name",
       "civilizationId": "city.owner.id"
     },
@@ -204,7 +203,8 @@
     "event": "GreatPersonExpended",
     "when": [
       "event.person",
-      "event.kind === 'expended'"
+      "event.kind === 'expended'",
+      "!event.player.self || !eventsOf('GreatWorkCreated').some(e => e.turn === event.turn && e.is.ourNamedGreatWork)"
     ],
     "values": {
       "person": "event.person",
@@ -218,6 +218,16 @@
     "tags": ["politics"]
   },
   {
+    "id": "our-great-work-created",
+    "summary": "Our civilization created a named great work.",
+    "subject": "event",
+    "event": "GreatWorkCreated",
+    "when": "event.is.ourNamedGreatWork",
+    "values": { "work": "event.greatWork" },
+    "tier": "routine",
+    "tags": ["culture", "domestic"]
+  },
+  {
     "id": "great-works-added",
     "subject": "city",
     "window": "recent",
@@ -227,7 +237,7 @@
       "city.greatWorkCount > city.get('before.greatWorkCount')"
     ],
     "values": {
-      "added": "city.greatWorkCount - city.before.greatWorkCount",
+      "added": "(() => {\n  const works = eventsOf('GreatWorkCreated').filter(e => e.is.ourNamedGreatWork);\n  if (!works.length) return city.greatWorkCount - city.before.greatWorkCount;\n  const gains = cities.filter(c => c.own && c.knows('name') && c.get('before.owner.self') && c.get('greatWorkCount') > c.get('before.greatWorkCount'))\n    .map(c => ({ city: c, before: c.before.greatWorkCount, total: c.greatWorkCount, covered: 0 }))\n    .sort((a, b) => a.city.id - b.city.id);\n  // Count each creation once, starting with the most recent so older gains stay available.\n  for (const work of works.reverse()) {\n    const gain = gains.find(g => {\n      const beforeWork = g.city.at(turn - work.turn + 1).get('greatWorkCount') ?? g.before;\n      return g.total - Math.max(g.before, beforeWork) > g.covered;\n    });\n    if (gain) gain.covered++;\n  }\n  const gain = gains.find(g => g.city.id === city.id);\n  return gain.total - gain.before - gain.covered;\n})()",
       "total": "city.greatWorkCount"
     },
     "tier": "notable",
@@ -252,19 +262,47 @@
     "tags": ["cities", "domestic"]
   },
   {
+    "id": "our-national-wonder-completed",
+    "summary": "One of our cities completed a national wonder.",
+    "subject": "event",
+    "event": "CityConstructed",
+    "when": ["event.get('nationalWonder') === true", "event.is.ourCity"],
+    "values": { "wonder": "event.building" },
+    "tier": "notable",
+    "tags": ["culture", "cities", "domestic"]
+  },
+  {
     "id": "our-wonder-completed",
     "subject": "event",
     "event": "CityConstructed",
     "when": [
       "event.player.self",
       "event.city.knows('name')",
-      "event.city.wonders?.includes(event.building)"
+      "event.get('worldWonder') === true || (!event.is.wonderClassified && event.get('city.wonders')?.includes(event.building))"
     ],
     "values": {
       "wonder": "event.building"
     },
     "tier": "major",
     "tags": ["cities", "domestic"]
+  },
+  {
+    "id": "world-wonder-race-lost",
+    "summary": "Another civilization finished a world wonder one of our cities was building.",
+    "subject": "city",
+    "when": [
+      "city.own && city.knows('name')",
+      "events.some(e => e.type === 'CityConstructed' && e.get('worldWonder') === true && (e.get('player.self') === false || e.get('player.anonymous') === true) && e.turn > 0 && turn - e.turn < long && city.at(turn - e.turn + 1).get('owner.self') === true && city.at(turn - e.turn + 1).get('currentProduction') === e.building)"
+    ],
+    "values": {
+      "completionId": "events.find(e => e.type === 'CityConstructed' && e.get('worldWonder') === true && (e.get('player.self') === false || e.get('player.anonymous') === true) && e.turn > 0 && turn - e.turn < long && city.at(turn - e.turn + 1).get('owner.self') === true && city.at(turn - e.turn + 1).get('currentProduction') === e.building).id",
+      "wonder": "events.find(e => e.id === completionId).building",
+      "builder": "nameOf(events.find(e => e.id === completionId).player)",
+      "observedTurn": "events.find(e => e.id === completionId).turn"
+    },
+    "tier": "notable",
+    "repeat": 1,
+    "tags": ["culture", "cities", "domestic"]
   },
   {
     "id": "tourism-output-leader-changes",

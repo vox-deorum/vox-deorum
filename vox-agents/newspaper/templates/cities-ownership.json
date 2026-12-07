@@ -380,5 +380,29 @@
         "settled": true
       }
     ]
+  },
+  {
+    "id": "capital-moved-account",
+    "triggers": ["capital-moved"],
+    "tags": ["cities", "politics", "international"],
+    "names": ["civilization", "newCapital"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "newCapital", "label": "{{newCapital}}", "target": { "type": "city", "cityId": "{{newCapitalId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "capital-moved-after-capture",
+        "when": "newCapital !== null",
+        "headline": "{{newCapital}} becomes the capital of {{civilization}}",
+        "body": ["After its capital fell on {{observedTurn}}, {{civilization}} moved its government to {{newCapital}}."]
+      },
+      {
+        "id": "capital-moved-after-capture-unnamed",
+        "when": "newCapital === null",
+        "headline": "{{civilization}} relocates its government after the capital falls",
+        "body": ["After its capital fell on {{observedTurn}}, {{civilization}} moved the government to a new seat."]
+      }
+    ]
   }
 ]

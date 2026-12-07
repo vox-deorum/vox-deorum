@@ -116,6 +116,34 @@
     ]
   },
   {
+    "id": "natural-wonder-first-discovered-account",
+    "triggers": ["natural-wonder-first-discovered"],
+    "tags": ["science", "domestic"],
+    "names": ["feature"],
+    "links": [
+      { "placeholder": "feature", "label": "{{feature}}", "target": { "type": "pedia", "entry": "{{feature}}" } }
+    ],
+    "variants": [
+      {
+        "id": "natural-wonder-first-discovered-report",
+        "headline": "{{terms.civilization}} is first to discover {{feature}}",
+        "body": [
+          "Our explorers were the first to lay eyes on {{feature}}. They reported the natural wonder on {{observedTurn}}."
+        ]
+      },
+      {
+        "id": "natural-wonder-first-discovered-analysis",
+        "voice": "press",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "headline": "Our explorers reach {{feature}} first",
+        "body": [
+          "Our explorers reached {{feature}} first, and their report came back on {{observedTurn}}. The surveyors are already mapping the site and marking the ground where roads or camps could go. What can be measured there will decide what {{terms.civilization}} does with the place."
+        ]
+      }
+    ]
+  },
+  {
     "id": "natural-wonder-discovered-account",
     "triggers": ["natural-wonder-discovered"],
     "tags": ["science", "domestic"],
@@ -234,6 +262,35 @@
           "{{targetName}} has paid {{gold}} in tribute to {{collector}}. Clerks in the treasury are now recording the transaction in the official ledgers. It remains unclear if further payments will be required in the future."
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "scripted-event-choice-account",
+    "triggers": ["scripted-event-choice"],
+    "tags": ["politics", "domestic", "international"],
+    "names": ["civilization", "choice"],
+    "extends": "civilization",
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "scripted-event-choice-report",
+        "headline": "{{civilization}} chooses “{{choice}}”",
+        "body": [
+          "{{civilization}} chose “{{choice}}” in response to {{eventLabel}} on {{observedTurn}}."
+        ]
+      },
+      {
+        "id": "scripted-event-choice-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{civilization}} settles on “{{choice}}”",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} settled on “{{choice}}” in response to {{eventLabel}}."
+        ]
       }
     ]
   },

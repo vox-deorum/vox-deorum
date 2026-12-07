@@ -586,6 +586,60 @@
       "tier": "routine",
       "adjust": ["5", "event.get('access.score') ?? 0"],
       "tags": ["military", "international"]
+    },
+    {
+      "id": "army-unit-upgrades",
+      "summary": "The receiver upgrades units, with each turn's upgrades reported together.",
+      "subject": "event",
+      "event": ["UnitUpgraded", "UnitConverted"],
+      "when": ["event.get('player.self') === true", "event.type === 'UnitUpgraded' || event.get('isUpgrade') === true"],
+      "values": {
+        "unit": "event.get('newUnit') ?? null",
+        "upgradeTurn": "event.turn"
+      },
+      "group": {
+        "by": "event.player.id + '/' + event.turn",
+        "min": 1,
+        "values": {
+          "observedTurn": "matches[0].values.upgradeTurn",
+          "typesLine": "(() => { const types = [...new Set(matches.map(m => m.values.unit).filter(Boolean))]; return types.length ? ' New unit types: ' + types.join(', ') + '.' : ''; })()"
+        }
+      },
+      "tier": "routine",
+      "tags": ["military", "domestic"]
+    },
+    {
+      "id": "barbarian-camp-founded-nearby",
+      "summary": "A visible barbarian camp appears within neighboring distance of one of the receiver's cities.",
+      "subject": "event",
+      "event": "BarbariansCampFounded",
+      "when": "event.get('distance.own') <= neighboring",
+      "values": {
+        "distance": "event.distance.own"
+      },
+      "tier": "notable",
+      "adjust": "event.stake.place",
+      "tags": ["military", "domestic"]
+    },
+    {
+      "id": "veteran-unit-promotion",
+      "summary": "One or more of the receiver's units receive a promotion at level five or higher on the same turn.",
+      "subject": "event",
+      "event": "UnitPromoted",
+      "when": ["event.get('player.self') === true", "event.get('unitLevel') >= 5"],
+      "values": {
+        "level": "event.unitLevel"
+      },
+      "group": {
+        "by": "event.turn",
+        "min": 1,
+        "values": {
+          "observedTurn": "key",
+          "highestLevel": "Math.max(...matches.map(m => m.values.level))"
+        }
+      },
+      "tier": "routine",
+      "tags": ["military", "domestic"]
     }
   ]
 }

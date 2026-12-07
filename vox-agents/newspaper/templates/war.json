@@ -1156,5 +1156,29 @@
         "settled": true
       }
     ]
+  },
+  {
+    "id": "postwar-army-recovery-account",
+    "triggers": ["postwar-army-recovery"],
+    "tags": ["politics", "military"],
+    "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "postwar-army-recovery-report",
+        "headline": "Our forces grow stronger after peace with {{opponent}}",
+        "body": ["Our military strength has risen by {{strengthGainPercentage}} since fighting with {{opponent}} ended on {{peaceTurn}}."]
+      },
+      {
+        "id": "postwar-army-recovery-dispatch",
+        "voice": "press",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "headline": "The Army Rebuilds While the Peace Holds",
+        "body": ["Peace with {{opponent}} was signed on {{peaceTurn}}, and our military strength has risen by {{strengthGainPercentage}} since then. We can field a stronger force today than we could at the signing."]
+      }
+    ]
   }
 ]

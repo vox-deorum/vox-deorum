@@ -355,6 +355,28 @@
       "tier": "notable",
       "adjust": "event.get('access.score') ?? 0",
       "tags": ["military", "international"]
+    },
+    {
+      "id": "postwar-army-recovery",
+      "summary": "Several turns after a known peace treaty, the receiver's military strength is at least a quarter higher.",
+      "subject": "pair",
+      "window": "long",
+      "when": [
+        "pair.involvesSelf && pair.majors && pair.get('atWar') === false",
+        "pair.get('peaceTurns') >= recent && pair.peaceTurns < long",
+        "(printed('postwar-army-recovery', pair)?.turn ?? -1) < turn - pair.peaceTurns",
+        "eventsOf('MakePeace').some(e => e.turn === turn - pair.peaceTurns && ((e.get('originatingPlayer.self') === true && e.get('targetTeamId') === pair.other.get('teamId')) || (e.get('originatingPlayer.id') === pair.other.id && e.get('targetTeamId') === self.get('teamId'))))",
+        "(() => { const atPeace = self.at(pair.peaceTurns).get('militaryStrength'); return atPeace > 0 && self.get('militaryStrength') >= 1.25 * atPeace; })()"
+      ],
+      "values": {
+        "opponent": "pair.other.name",
+        "opponentId": "pair.other.id",
+        "peaceTurn": "turn - pair.peaceTurns",
+        "strengthGainPercentage": "Math.round(100 * (self.militaryStrength / self.at(pair.peaceTurns).militaryStrength - 1))"
+      },
+      "tier": "notable",
+      "repeat": 1,
+      "tags": ["politics", "military"]
     }
   ]
 }

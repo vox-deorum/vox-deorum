@@ -556,5 +556,55 @@
         "settled": true
       }
     ]
+  },
+  {
+    "id": "trade-partner-becomes-dominant-account",
+    "triggers": ["trade-partner-becomes-dominant"],
+    "tags": ["economy", "trade"],
+    "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "trade-partner-becomes-dominant-report",
+        "headline": "{{partner}} takes the lead in our trade",
+        "body": ["{{partner}} became our largest trading partner on {{observedTurn}}. It accounted for {{routes}} outgoing routes, or {{routePercentage}} of all those in use."]
+      },
+      {
+        "id": "trade-partner-becomes-dominant-dispatch",
+        "voice": "press",
+        "stance": "ambitious",
+        "genre": "analysis",
+        "headline": "One Partner Now Carries the Trade",
+        "subheadline": "{{partner}} holds {{routes}} of our outgoing routes",
+        "body": ["On {{observedTurn}}, {{partner}} became our largest trading partner, with {{routes}} outgoing routes and {{routePercentage}} of all those in use. No other partner carries so much of our goods, and one road now sets the price for many of them. The merchants would do well to open a second road before this one is tested."]
+      }
+    ]
+  },
+  {
+    "id": "trade-partner-lost-account",
+    "triggers": ["trade-partner-lost"],
+    "tags": ["economy", "trade"],
+    "names": ["partner"],
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "trade-partner-lost-report",
+        "headline": "Our trade routes to {{partner}} end",
+        "body": ["We had {{previousRoutes}} outgoing routes to {{partner}}. By {{observedTurn}}, none remained.{{contextLine}}"]
+      },
+      {
+        "id": "trade-partner-lost-dispatch",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "headline": "A Trade Road Closes",
+        "subheadline": "{{previousRoutes}} routes to {{partner}}, now none",
+        "body": ["Our outgoing routes to {{partner}} fell from {{previousRoutes}} to none by {{observedTurn}}.{{contextLine}} The merchants who sold into that market must now find another buyer. A partner worth {{previousRoutes}} routes deserved more care than it received."]
+      }
+    ]
   }
 ]

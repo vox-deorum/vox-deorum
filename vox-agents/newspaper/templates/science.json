@@ -338,6 +338,34 @@
     ]
   },
   {
+    "id": "our-team-loses-technology-account",
+    "triggers": ["our-team-loses-technology"],
+    "tags": ["science", "domestic"],
+    "names": ["tech"],
+    "links": [
+      { "placeholder": "tech", "label": "{{tech}}", "target": { "type": "pedia", "entry": "{{tech}}" } }
+    ],
+    "variants": [
+      {
+        "id": "our-team-loses-technology-report",
+        "headline": "{{terms.civilization}} loses access to {{tech}}",
+        "body": [
+          "{{terms.civilization}} lost access to {{tech}} on {{observedTurn}}. Our scholars had previously counted it among the technologies we could use."
+        ]
+      },
+      {
+        "id": "our-team-loses-technology-analysis",
+        "voice": "press",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "headline": "{{terms.civilization}} must work again without {{tech}}",
+        "body": [
+          "{{terms.civilization}} lost access to {{tech}} on {{observedTurn}}, and our scholars must now work without it. The question before the {{terms.civic.government}} is how soon they can recover it, and at what cost."
+        ]
+      }
+    ]
+  },
+  {
     "id": "rival-enters-new-era-account",
     "triggers": ["rival-enters-new-era"],
     "tags": ["politics", "international"],

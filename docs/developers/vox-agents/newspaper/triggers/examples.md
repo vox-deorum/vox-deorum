@@ -42,6 +42,7 @@ Domestic and foreign rules share the topical `cities-*.json` files in [triggers/
 | `neighbors-convert` | Group foreign cities by their new majority religion. Require three matches in the `recent` window and raise the score as the group grows. |
 | `foreign-city-hardship`, `foreign-city-raises-settlers` | Hardship runs at any distance with a readable leading cause (`famine` or `pillaged`) or the `starving` shortcut. Settler training needs the linked event, a population drop, and positive `foodPerTurn`. |
 | `foreign-city-flips`, `foreign-city-liberated`, `foreign-occupied-city-resists` | Report ownership changes from `CityFlipped` and `PlayerLiberated`. When a same-turn capture covers the same transfer, let `nearby-city-captured` print one account instead. Resistance needs occupied status and positive `resistanceTurns`. |
+| `capital-moved` | Report the new seat of government when `CapitalChanged` has no prior capital ID and a same-turn capture explains the loss. Let capture and liberation stories cover a regained capital. |
 | `foreign-city-takes-heavy-damage` | Compare non-enemy foreign cities' hit points before and after they cross half damage. The war variant needs a known war involving the owner; damage alone supports the neutral report. |
 
 ## National affairs
@@ -50,15 +51,24 @@ Domestic and foreign rules share the topical `cities-*.json` files in [triggers/
 | --- | --- |
 | `capital-outgrown` | A world rule compares the population of the capital with other own cities. It can name several cities tied for largest. |
 | `technology-leader-changes` | Compare ranks at the cutoff and at the start of the `short` window. The highest readable research count can have several leaders. See the [science triggers](../../../../../vox-agents/newspaper/triggers/science.json). |
+| `our-wonder-completed`, `our-national-wonder-completed` | The world wonder rule reads `event.worldWonder` and falls back to `city.wonders` when neither wonder flag is recorded. The national wonder rule requires `event.nationalWonder` and reports only completions in our cities. See the [culture triggers](../../../../../vox-agents/newspaper/triggers/culture.json). |
+| `world-wonder-race-lost` | Pair a foreign world wonder completion with our city's production from before the completion turn. An unknown builder keeps an anonymous name. |
+| `our-great-work-created`, `great-works-added` | Count each named creation once against the observed gains across our cities. Report any gains left over, such as artifacts. The creation hook gives no destination. |
+| `scripted-event-choice` | Report what was chosen, not the outcome. A choice with `mayFail` may have failed its roll after the hook fired. |
+| `state-religion-dropped` | Report when `PlayerSecularizes` says a known civilization dropped its state religion. Stock Vox Populi does not fire this hook. A Lua mod can trigger it through `SetHasSecularized`. |
+| `victory-watch-apollo` | Compare the latest victory progress reading with `before`. A first completion needs an earlier reading that shows the program incomplete. See [victory progress](facts.md#victory-progress). |
+| `civilization-obituary`, `civilization-restored` | The obituary reads `game.world.civilizationObituaries`. When the civilization holds a city again, the first liberation in the reporting window after a printed obituary supplies the restoration story in place of an ordinary liberation story. |
 
 ## Foreign affairs and war
 
 | Rule | What to borrow |
 | --- | --- |
 | `city-state-ally-defects`, `city-state-ally-lost` | Separate a city-state switching from us to a rival from a city-state becoming unallied. The latter requires the explicit no-ally ID in `SetAlly`. See the [city-state triggers](../../../../../vox-agents/newspaper/triggers/city-states.json). |
+| `first-contact`, `city-state-protection-buyouts-and-gifts` | Use the meeting story when our team meets a named city-state and receives its welcome gift on the same turn. A welcome gift can still supply a story when the meeting is missing. |
 | `city-state-quest-countdown-disappeared` | Compare two quest readings for a future countdown that is no longer listed. Use the previous quest terms when readable, and skip a date change if the same objective is still listed. See [quest facts](facts.md#quest-deadlines-and-cultural-influence). |
 | `war-advantage-stalls` | Look for a score of at least 25 in the `long` window, then use `held` to require a continuous stretch of `short` turns within five points of the current score. `repeat: medium` allows a follow-up after 20 Standard turns. |
 | `war-turns-against-us` | Use `pair.other.stake.front` to weigh the opponent's proximity, the war score, and war weariness. |
+| `trade-partner-lost` | Read `game.trade.lostPartners`. The snapshots establish the loss; recorded plunder or a declaration of war between the two readings raises the tier and explains it. See [trade partner share](facts.md#trade-partner-share). |
 
 ### A nearby offensive outranks a distant one
 
@@ -80,7 +90,7 @@ In [`enemy-front-posture-offensive`](../../../../../vox-agents/newspaper/trigger
 | `accord-deal` | Several headline clause types of equal rank. `headlineTerms` names them, and `dealTerms` prints both sides' full terms. |
 | `resource-deal` | The trade templates choose copy based on `resourceKind`: `luxury`, `strategic` or `null` when a headline resource is unclassified. |
 | `gold-deal` | A deal with only money clauses has no extras. Its `angle` is `even`, `gave` or `received`. |
-| [Named great people](../../../../../vox-agents/newspaper/triggers/culture.json) | Births, final acts and combat deaths can name Great People from civilizations we have met. A death gets its own story when the kill and lethal capture identify the same unit and its creation records a name. Combat roundups still count the casualty by unit type. |
+| [Named great people](../../../../../vox-agents/newspaper/triggers/culture.json) | Births, final acts and combat deaths can name Great People from civilizations we have met. Our named great work takes precedence over our great person expenditure on the same turn. A death gets its own story when the kill and lethal capture identify the same unit and its creation records a name. Combat roundups still count the casualty by unit type. |
 
 See [event facts](facts.md#event) for the fields that supply this copy.
 

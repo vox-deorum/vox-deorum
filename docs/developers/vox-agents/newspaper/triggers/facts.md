@@ -406,6 +406,8 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `CityEndsWLTKD` | `player`, plus `plot` and a dated `cityName` when available |
 | `CityPuppeted`, `CityInvestedBuilding` | `player`, `city` when it can be joined, and the recorded `cityName` |
 | `SetAlly` | `minorPlayer`, `oldAllyPlayer`, `newAllyPlayer` |
+| `NaturalWonderDiscovered` | `teamId`, `feature`, `plot`, and `isFirst` when recorded. `isFirst: true` means this team was the first to discover the feature. |
+| `CapitalChanged` | `player` and the old and new capital IDs, with city links when their locations resolve. The stock rule requires a missing or negative old ID and a capture of that player's capital on the same turn. Capture and liberation stories cover the return of an original capital. |
 | `PlayerProtected`, `PlayerRevoked`, `PlayerBoughtOut` | The pledging, revoking or buying major is `player`; the city-state is `minorPlayer`. Revocation can carry `pledgeNowBroken`. |
 | `MinorGift`, `PlayerGifted` | The giver is `player`. The city-state's first-contact gift can carry `giftType`, a positive yield `giftValue`, `friendshipBoost` and `isFirstDiscovery`. A gift by a major can carry `goldAmount`, `unit` or `plot` when readable. |
 | `PlayerGoldenAge` | `player`, `starting`. With a recognized flag, a positive award or extension reads `true`, as does a start flag with no recorded `turnChange`. An end flag with zero change reads `false`; other cases leave it hidden. |
@@ -424,7 +426,7 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `DealMade` | `fromPlayer` and `toPlayer` when readable. Valid structured terms supply `deal.from`, `deal.to`, `deal.clauses`, and, for a readable deal, the classification described below. |
 | `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. |
 | `GreatPersonExpended` | `player`, `unit`, `plot` and the recorded `cityName`. A named great person adds `person` and `kind: 'expended'`. |
-| `GreatWorkCreated` | `player` and the recorded `greatWork` name |
+| `GreatWorkCreated` | `player` and the recorded `greatWork` name. The hook supplies no destination city. |
 | `UnitPromoted` | The receiver as `player`, the `promotion`, and `unit` and `unitLevel` when the unit lookup is reliable |
 | `UnitUpgraded`, `UnitConverted` | `player`, plus `oldUnit` and `newUnit` when permitted. `UnitUpgraded` can carry `isGoodyHut`. `UnitConverted` reports only upgrades with no `UnitUpgraded` for the same owner and unit pair that turn, and carries `isUpgrade: true`. |
 | `CityEventActivated`, `CityEventChoiceActivated`, `EventActivated`, `EventChoiceActivated` | `player` and `eventName` or `choiceName` from the catalog. City events also offer `city` and `cityName` when the city can be joined. A choice that rolls for success has `mayFail: true`; the hook records the selection before the roll, so a rule should avoid claiming the outcome happened. |

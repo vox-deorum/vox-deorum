@@ -132,6 +132,9 @@ Several rules can share an event shortcut. The stock building rules read `event.
 | `player.is.alliedCityState`, `player.is.friendlyCityState` | Our city-state ally, or a city-state friend with a known alliance status who is not our ally |
 | `player.is.hasFoundedReligion`, `player.is.hasMajorityReligion` | The corresponding religion name is readable and nonempty |
 | `event.is.ourCity`, `event.is.theirCity` | A completion in one of our cities, or in a foreign city owned by the event's player |
+| `event.is.wonderClassified` | At least one of the two wonder flags is readable, even if it is false |
+| `event.is.ourNamedGreatWork` | The event names a great work created by the receiver |
+| `event.is.restoresCivilization` | The first liberation in the reporting window after a known major's published obituary, while that civilization holds a city again |
 | `event.is.ourOperation`, `event.is.foreignOperation` | An espionage report where we were the source, or where we were the target |
 | `event.is.dealPartnerNamed` | A deal whose foreign partner has a readable name |
 | `event.is.techGain` | A recorded technology gain not covered by a deal |

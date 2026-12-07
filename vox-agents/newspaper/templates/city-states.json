@@ -724,5 +724,130 @@
         "settled": true
       }
     ]
+  },
+  {
+    "id": "city-state-buyout-account",
+    "triggers": ["city-state-protection-buyouts-and-gifts"],
+    "when": "action === 'PlayerBoughtOut'",
+    "tags": ["politics", "city-states", "international"],
+    "names": ["civilization", "cityStates"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-state-buyout-report",
+        "headline": "{{civilization}} buys out {{cityStates}}",
+        "body": ["{{civilization}} bought out {{cityStates}} on {{observedTurn}}, taking direct control."]
+      },
+      {
+        "id": "city-state-buyout-dispatch",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{civilization}} takes over {{cityStates}}",
+        "body": ["{{civilization}} bought out {{cityStates}} on {{observedTurn}}, taking direct control. Those cities now answer to a major power, whatever their people think of the bargain. What follows will show whether the purchase buys loyalty or only silence."]
+      }
+    ]
+  },
+  {
+    "id": "city-state-first-contact-gifts-account",
+    "triggers": ["city-state-protection-buyouts-and-gifts"],
+    "when": "action === 'MinorGift'",
+    "tags": ["politics", "city-states", "international"],
+    "names": ["civilization", "cityStates"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-state-first-contact-gifts-report",
+        "headline": "{{civilization}} receives city-state aid",
+        "body": ["On {{observedTurn}}, {{civilization}} made contact with {{cityStates}} and received {{count|gift|gifts}} of welcome."]
+      },
+      {
+        "id": "city-state-first-contact-gifts-dispatch",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "First Contact Brings Gifts from {{cityStates}}",
+        "body": ["{{civilization}} made first contact with {{cityStates}} on {{observedTurn}} and received {{count|gift|gifts}} of welcome. The exchange opens a road where none was charted, and the gifts are the first sign of what the acquaintance may be worth. Envoys on both sides will now decide what comes next."]
+      }
+    ]
+  },
+  {
+    "id": "city-state-protection-pledged-account",
+    "triggers": ["city-state-protection-buyouts-and-gifts"],
+    "when": "action === 'PlayerProtected'",
+    "tags": ["politics", "city-states", "international"],
+    "names": ["civilization", "cityStates"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-state-protection-pledged-report",
+        "headline": "{{civilization}} pledges protection",
+        "body": ["{{civilization}} pledged to protect {{cityStates}} on {{observedTurn}}."]
+      },
+      {
+        "id": "city-state-protection-pledged-dispatch",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{civilization}} takes {{cityStates}} under protection",
+        "body": ["{{civilization}} pledged its protection to {{cityStates}} on {{observedTurn}}. Other patrons will watch how {{civilization}} responds to the next threat."]
+      }
+    ]
+  },
+  {
+    "id": "city-state-protection-revoked-account",
+    "triggers": ["city-state-protection-buyouts-and-gifts"],
+    "when": "action === 'PlayerRevoked'",
+    "tags": ["politics", "city-states", "international"],
+    "names": ["civilization", "cityStates"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-state-protection-revoked-report",
+        "headline": "{{civilization}} withdraws protection",
+        "body": ["{{civilization}} withdrew its pledge of protection from {{cityStates}} on {{observedTurn}}."]
+      },
+      {
+        "id": "city-state-protection-revoked-dispatch",
+        "voice": "press",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "headline": "{{civilization}} withdraws protection from {{cityStates}}",
+        "body": ["{{civilization}} withdrew its pledge of protection from {{cityStates}} on {{observedTurn}}. Any neighbor counting on {{civilization}} to intervene will have to weigh the situation again."]
+      }
+    ]
+  },
+  {
+    "id": "gifts-to-city-states-account",
+    "triggers": ["city-state-protection-buyouts-and-gifts"],
+    "when": "action === 'PlayerGifted'",
+    "tags": ["politics", "city-states", "international"],
+    "names": ["civilization", "cityStates"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "gifts-to-city-states-report",
+        "headline": "{{civilization}} sends gifts to city-states",
+        "body": ["{{civilization}} sent {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}."]
+      },
+      {
+        "id": "gifts-to-city-states-dispatch",
+        "voice": "gazette",
+        "stance": "pro-government",
+        "genre": "notice",
+        "headline": "A Gift Goes Out to {{cityStates}}",
+        "body": ["{{civilization}} sent {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}, a gesture of goodwill from one government to another."]
+      }
+    ]
   }
 ]

@@ -246,5 +246,33 @@
     "tier": "major",
     "adjust": "event.oldOwner.stake.cityState",
     "tags": ["politics", "military", "international"]
+  },
+  {
+    "id": "city-state-protection-buyouts-and-gifts",
+    "summary": "A known major pledges or revokes protection, buys out a city-state, or gives or receives a gift. A welcome gift is reported only when first contact is not already covered. Actions of the same kind are reported together per major and turn.",
+    "subject": "event",
+    "event": ["PlayerProtected", "PlayerRevoked", "PlayerBoughtOut", "MinorGift", "PlayerGifted"],
+    "when": [
+      "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player') + '.major') === true && typeof event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player') + '.name') === 'string'",
+      "event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.anonymous') === true || (event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.cityState') === true && typeof event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.name') === 'string')",
+      "event.type !== 'MinorGift' || (() => {\n  const ourTeam = self.get('teamId');\n  const cityStateTeam = event.get('minorPlayer.teamId');\n  if (typeof ourTeam !== 'number' || typeof cityStateTeam !== 'number' || cityStateTeam === ourTeam || event.get('majorPlayer.teamId') !== ourTeam) return true;\n  return !eventsOf('TeamMeet').some(e => {\n    const teams = [e.get('currentTeamId'), e.get('otherTeamId')];\n    return e.turn === event.turn && teams.includes(ourTeam) && teams.includes(cityStateTeam);\n  });\n})()"
+    ],
+    "values": {
+      "action": "event.type",
+      "civilization": "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player')).name",
+      "civilizationId": "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player')).id",
+      "cityState": "event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.name') ?? null",
+      "actionTurn": "event.turn"
+    },
+    "group": {
+      "by": "action + '/' + civilizationId + '/' + actionTurn",
+      "min": 1,
+      "values": {
+        "observedTurn": "matches[0].values.actionTurn",
+        "cityStates": "(() => { const names = [...new Set(matches.map(m => m.values.cityState).filter(name => name !== null))]; const unnamed = matches.filter(m => m.values.cityState === null).length; if (unnamed) names.push(unnamed === 1 ? 'an unnamed city-state' : unnamed + ' unnamed city-states'); return names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names.at(-1); })()"
+      }
+    },
+    "tier": "action === 'PlayerBoughtOut' ? 'major' : action === 'PlayerProtected' || action === 'PlayerRevoked' ? 'notable' : 'routine'",
+    "tags": ["politics", "city-states", "international"]
   }
 ]

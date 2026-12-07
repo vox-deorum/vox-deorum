@@ -46,7 +46,8 @@
     "subject": "event",
     "event": "PlayerLiberated",
     "when": [
-      "event.player.self || event.liberatedPlayer.self"
+      "event.player.self || event.liberatedPlayer.self",
+      "!event.is.restoresCivilization"
     ],
     "values": {
       "liberator": "event.player.name",
@@ -100,7 +101,8 @@
     "event": "PlayerLiberated",
     "when": [
       "event.get('player.self') === false",
-      "event.get('liberatedPlayer.self') === false"
+      "event.get('liberatedPlayer.self') === false",
+      "!event.is.restoresCivilization"
     ],
     "values": {
       "owner": "event.player.name",
@@ -168,5 +170,24 @@
     "tier": "notable",
     "adjust": ["city.stake.place", "Math.min(10, 2 * turns)"],
     "tags": ["cities", "domestic"]
+  },
+  {
+    "id": "capital-moved",
+    "summary": "The receiver or a met major civilization moved its government after losing its capital.",
+    "subject": "event",
+    "event": "CapitalChanged",
+    "when": [
+      "event.get('player.major') === true && typeof event.get('player.name') === 'string'",
+      "event.get('newCapitalCityId') >= 0 && (event.get('oldCapitalCityId') ?? -1) < 0",
+      "eventsOf('CityCaptureComplete').some(e => e.turn === event.turn && e.get('isCapital') === true && e.get('oldOwner.id') === event.player.id)"
+    ],
+    "values": {
+      "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
+      "newCapital": "event.get('newCapitalCity.name') ?? event.get('city.name') ?? null",
+      "newCapitalId": "event.get('newCapitalCity.id') ?? event.get('city.id') ?? null"
+    },
+    "tier": "event.player.self ? 'major' : 'notable'",
+    "tags": ["cities", "politics", "international"]
   }
 ]

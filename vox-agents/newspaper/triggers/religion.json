@@ -256,6 +256,21 @@
     "tags": ["politics", "domestic"]
   },
   {
+    "id": "state-religion-dropped",
+    "summary": "We or a met major civilization dropped its state religion.",
+    "subject": "event",
+    "event": "PlayerSecularizes",
+    "when": ["event.get('isSecularizing') === true", "event.get('player.major') === true"],
+    "values": {
+      "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
+      "stateFaith": "typeof event.get('stateReligion') === 'string' && event.stateReligion ? event.stateReligion + ' as its state religion' : 'a state religion'"
+    },
+    "tier": "notable",
+    "adjust": ["event.player.stake.relation", "event.get('access.score') ?? 0"],
+    "tags": ["religion"]
+  },
+  {
     "id": "state-religion-adopted",
     "summary": "A major civilization adopted or changed its state religion.",
     "subject": "event",

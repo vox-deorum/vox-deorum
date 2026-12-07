@@ -39,6 +39,23 @@
     "tags": ["cities", "domestic"]
   },
   {
+    "id": "city-celebration-ends",
+    "summary": "A celebration ended in one of our cities.",
+    "subject": "event",
+    "event": "CityEndsWLTKD",
+    "when": [
+      "event.get('player.self') === true",
+      "event.get('cityName') || event.get('city.own') === true"
+    ],
+    "values": {
+      "place": "event.get('cityName') ?? event.city.name",
+      "placeId": "event.get('city.id') ?? null"
+    },
+    "tier": "routine",
+    "adjust": "event.get('city.stake.place') ?? 0",
+    "tags": ["cities", "domestic"]
+  },
+  {
     "id": "city-famine-unrest",
     "subject": "city",
     "when": [

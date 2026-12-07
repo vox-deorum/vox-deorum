@@ -45,10 +45,24 @@
     "tags": ["science", "domestic"]
   },
   {
+    "id": "natural-wonder-first-discovered",
+    "summary": "Our team was the first to discover a named natural wonder.",
+    "subject": "event",
+    "event": "NaturalWonderDiscovered",
+    "when": [
+      "event.get('isFirst') === true",
+      "event.get('teamId') === self.teamId"
+    ],
+    "values": { "feature": "event.feature" },
+    "tier": "notable",
+    "tags": ["science", "domestic"]
+  },
+  {
     "id": "natural-wonder-discovered",
     "subject": "event",
     "event": "NaturalWonderDiscovered",
     "when": [
+      "event.get('isFirst') !== true",
       "event.get('teamId') === self.get('teamId') && event.knows('teamId')",
       "event.get('feature')"
     ],
@@ -101,6 +115,24 @@
       "event.get('minorPlayer.stake.cityState') ?? 0"
     ],
     "tags": ["economy", "international"]
+  },
+  {
+    "id": "scripted-event-choice",
+    "summary": "We chose a response to an event, or a met civilization made a publicly notified choice.",
+    "subject": "event",
+    "event": ["CityEventChoiceActivated", "EventChoiceActivated"],
+    "when": [
+      "event.get('player.name') && (event.player.self || event.get('mayFail') !== true)",
+      "event.get('choiceName')"
+    ],
+    "values": {
+      "civilization": "event.player.name",
+      "civilizationId": "event.player.id",
+      "choice": "event.choiceName",
+      "eventLabel": "(event.type === 'CityEventChoiceActivated' ? 'a city event' : 'an empire event') + (event.get('cityName') ? ' in ' + event.cityName : '')"
+    },
+    "tier": "routine",
+    "adjust": "event.get('access.score') ?? 0"
   },
   {
     "id": "distant-wonder-rumor",

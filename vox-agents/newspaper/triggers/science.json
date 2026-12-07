@@ -105,6 +105,19 @@
     "tags": ["science", "domestic"]
   },
   {
+    "id": "our-team-loses-technology",
+    "summary": "Our team lost a previously held technology.",
+    "subject": "event",
+    "event": "TeamTechResearched",
+    "when": [
+      "event.get('changeAmount') < 0",
+      "event.get('teamId') === self.teamId"
+    ],
+    "values": { "tech": "event.tech" },
+    "tier": "notable",
+    "tags": ["science", "domestic"]
+  },
+  {
     "id": "rival-enters-new-era",
     "subject": "player",
     "window": "recent",

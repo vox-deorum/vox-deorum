@@ -907,5 +907,126 @@
         "settled": true
       }
     ]
+  },
+  {
+    "id": "civilization-obituary-account",
+    "triggers": ["civilization-obituary"],
+    "tags": ["politics", "international"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "civilization-obituary-report",
+        "headline": "{{civilization}} loses its last city",
+        "body": ["{{civilization}} lost its last city on {{observedTurn}} and no longer governs a city of its own."]
+      },
+      {
+        "id": "civilization-obituary-dispatch",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "obituary",
+        "headline": "No City Remains Under {{civilization}}",
+        "body": ["The last city of {{civilization}} was lost on {{observedTurn}}. Its government no longer has a city from which to rule."]
+      }
+    ]
+  },
+  {
+    "id": "civilization-restored-account",
+    "triggers": ["civilization-restored"],
+    "tags": ["politics", "international"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "civilization-restored-report",
+        "headline": "{{civilization}} returns after a city is liberated",
+        "body": ["We reported that {{civilization}} had lost its last city. On {{observedTurn}}, a city was liberated and returned to its control."]
+      },
+      {
+        "id": "civilization-restored-dispatch",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{civilization}} Returns to the Map",
+        "body": ["{{civilization}} had lost its last city by the time this paper published its obituary. A city was liberated on {{observedTurn}} and returned to its control, giving its government a seat again."]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-apollo-account",
+    "triggers": ["victory-watch-apollo"],
+    "tags": ["science", "international"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-apollo-report",
+        "headline": "{{civilization}} completes the Apollo Program",
+        "body": ["{{civilization}} completed the Apollo Program by {{observedTurn}}. With the program finished, its engineers can begin adding parts to a spaceship."]
+      },
+      {
+        "id": "victory-watch-apollo-dispatch",
+        "voice": "press",
+        "stance": "ambitious",
+        "genre": "analysis",
+        "headline": "Apollo Opens the Shipyard",
+        "body": ["{{civilization}} completed the Apollo Program by {{observedTurn}}. Its engineers can now turn their attention to building the parts for a spaceship."]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-capital-majority-account",
+    "triggers": ["victory-watch-capital-majority"],
+    "tags": ["politics", "international", "military"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-capital-majority-report",
+        "headline": "{{civilization}} takes control of most original capitals",
+        "body": ["The latest count puts {{civilization}} in control of {{capitals}} of the world's {{totalCapitals}} original capitals."]
+      },
+      {
+        "id": "victory-watch-capital-majority-dispatch",
+        "voice": "press",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "headline": "{{civilization}} Holds a Majority of Capitals",
+        "subheadline": "{{capitals}} of {{totalCapitals}} original capitals in one hand",
+        "body": ["The latest count gives {{civilization}} control of {{capitals}} of the world's {{totalCapitals}} original capitals. That is a majority, and no other power in the report can say the same. The map room will want new pins before the next issue."]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-spaceship-majority-account",
+    "triggers": ["victory-watch-spaceship-majority"],
+    "tags": ["science", "international"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-spaceship-majority-report",
+        "headline": "{{civilization}} finishes most of its spaceship parts",
+        "body": ["{{civilization}} has completed {{parts}} of the {{partsNeeded}} parts it needs for a spaceship. The project is now past the halfway mark."]
+      },
+      {
+        "id": "victory-watch-spaceship-majority-dispatch",
+        "voice": "feed",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "JUST IN: {{civilization}} passes halfway on its spaceship",
+        "body": ["{{civilization}} has finished {{parts}} of the {{partsNeeded}} parts it needs for a spaceship, according to the count on {{observedTurn}}. The project is now past the halfway mark. Every rival has less time than the last report allowed."]
+      }
+    ]
   }
 ]

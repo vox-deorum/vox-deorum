@@ -1,0 +1,331 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  newspaperAnonymousSubject, type NewspaperEvent, type NewspaperEvidence, type NewspaperSnapshot,
+  type NewspaperVictoryProgressObservation,
+} from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
+import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
+import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
+import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
+import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
+import { context, event as diplomacyEvent, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
+
+const identities = Object.fromEntries(Object.entries(context.playerNames!).map(([id, name]) =>
+  [id, { name, major: Number(id) < 10, teamId: Number(id) + 100 }]));
+const access = { level: 'exact', source: 'party' } as const;
+let stock: EditorialConfig;
+beforeAll(async () => { stock = await loadEditorialConfig(); });
+
+/** Record a national reading at the end of a turn. */
+function player(subjectID: number, turn: number, values: NewspaperSnapshot['values'] = {}): NewspaperSnapshot {
+  return { subjectID, values, access, source: { table: 'PlayerSummaries', id: turn * 100 + subjectID, turn, createdAt: 100 * turn + 75 } };
+}
+
+/** Supply a permitted event without inventing links to unseen subjects. */
+function event(type: string, id: number, turn: number, values: NewspaperEvent['values']): NewspaperEvent {
+  return { type, values, access, source: { table: 'GameEvents', id, turn, createdAt: 100 * turn + 20 } };
+}
+
+/** Place a visible city on the map for event links and distance calculations. */
+function city(subjectID: number, owner: number, turn: number, x: number, name: string): NewspaperSnapshot {
+  return { subjectID, access, values: { X: x, Y: 0, OwnerID: owner, Name: name },
+    source: { table: 'CityInformations', id: subjectID * 100 + turn, turn, createdAt: 100 * turn + 10 } };
+}
+
+/** Populate the dated observations available to an editorial check. */
+function evidence({ players = [0, 1, 2, 10, 11].map(id => player(id, 1)), cities = [], events = [],
+  from = 18, to = 20, diplomacy, victoryProgress }: {
+  players?: NewspaperSnapshot[]; cities?: NewspaperSnapshot[]; events?: NewspaperEvent[]; from?: number; to?: number;
+  diplomacy?: NewspaperEvidence['diplomacy']; victoryProgress?: NewspaperEvidence['victoryProgress'];
+} = {}): NewspaperEvidence {
+  return {
+    request: { receiverPlayerID: 0, previousCheckTurn: from, cutoffTurn: to },
+    players: [...new Map(players.map(row => [row.subjectID, row])).values()], cities,
+    events: events.filter(row => row.source.turn > from), comparisons: { players: [], cities: [] },
+    history: { fromTurn: -1, baseline: { players: [], cities: [] }, snapshots: { players, cities }, gaps: [], events },
+    diplomacy, victoryProgress,
+  };
+}
+
+/** Run the chosen stock rules and their accounts with enough unrelated briefs to publish an issue. */
+async function check(ids: string[], input: NewspaperEvidence, state = createInitialPublicationState()) {
+  const { evidence: dated, config } = withEditionBriefs(input, {
+    ...stock, triggers: stock.triggers.filter(rule => ids.includes(rule.id)),
+    templates: stock.templates.filter(template => template.triggers.some(id => ids.includes(id))),
+  });
+  const result = await runEditorialCheck({
+    campaignId: 'fixture', timelineId: 'stories', receiver: { playerId: 0, label: 'France' },
+    evidence: dated, facts: buildNewspaperFacts(dated, { playerIdentities: identities }), config,
+    context, speedMultiplier: 1, state,
+  });
+  expect(result.decision.choiceErrors).toBeUndefined();
+  for (const rule of result.decision.triggerAudit) {
+    expect([...rule.subjects, ...rule.groups].filter(entry => entry.outcome === 'error')).toEqual([]);
+  }
+  return result;
+}
+
+/** Read a rule's successful match keys, optionally including the rated batch and its members. */
+function fired(result: Awaited<ReturnType<typeof check>>, id: string, grouped = false) {
+  const rule = result.decision.triggerAudit.find(entry => entry.rule === id)!;
+  return (grouped ? rule.groups : rule.subjects).filter(entry => entry.outcome === 'fired');
+}
+
+/** Check whether the account produced usable copy regardless of the space available in this issue. */
+function candidate(result: Awaited<ReturnType<typeof check>>, id: string) {
+  return result.decision.candidateScores.some(entry => entry.id.startsWith(`${id}-account/`));
+}
+
+describe('batch 4B newspaper stories', () => {
+  describe('victory watch and obituaries', () => {
+    const capitals = 'victory-watch-capital-majority';
+    const apollo = 'victory-watch-apollo';
+    const spaceship = 'victory-watch-spaceship-majority';
+    const obituary = 'civilization-obituary';
+    const restored = 'civilization-restored';
+
+    it('should report new capital, Apollo and ship milestones using the previous reading', async () => {
+      const baseline: NewspaperVictoryProgressObservation = {
+        source: { table: 'VictoryProgress', id: 18, turn: 18, createdAt: 1800 },
+        domination: { capitalsNeeded: 5, players: [{ playerID: 0, capitalsControlled: 2, capitalsPercentage: 40 }] },
+        science: { partsNeeded: 6, players: [
+          { playerID: 0, apolloComplete: true, partsCompleted: 3 },
+          { playerID: 1, apolloComplete: false, partsCompleted: 0 },
+          { playerID: 2, apolloComplete: true, partsCompleted: 4 },
+        ] },
+      };
+      const current: NewspaperVictoryProgressObservation = {
+        source: { table: 'VictoryProgress', id: 20, turn: 20, createdAt: 2000 },
+        domination: { capitalsNeeded: 5, players: [{ playerID: 0, capitalsControlled: 3, capitalsPercentage: 60 }] },
+        science: { partsNeeded: 6, players: [
+          { playerID: 0, apolloComplete: true, partsCompleted: 4 },
+          { playerID: 1, apolloComplete: true, partsCompleted: 0 },
+          { playerID: 2, apolloComplete: true, partsCompleted: 5 },
+          { playerID: 3, apolloComplete: true, partsCompleted: 5 },
+        ] },
+      };
+      const ids = [capitals, apollo, spaceship];
+      const result = await check(ids, evidence({ players: [player(0, 1), player(1, 1), player(2, 1), player(3, 19)],
+        victoryProgress: { baseline, observations: [current] } }));
+      expect(fired(result, capitals).map(entry => entry.subject)).toEqual(['player/0']);
+      expect(fired(result, apollo).map(entry => entry.subject)).toEqual(['player/1']);
+      expect(fired(result, spaceship).map(entry => entry.subject)).toEqual(['player/0']);
+      expect(ids.every(id => candidate(result, id))).toBe(true);
+      const noBaseline = await check(ids, evidence({ victoryProgress: { observations: [{ ...current,
+        science: { ...current.science!, players: current.science!.players.slice(0, 3) },
+      }] } }));
+      expect(ids.flatMap(id => fired(noBaseline, id))).toEqual([]);
+    });
+
+    it('should distinguish a met civilization taking a majority from first contact with one that already holds it', async () => {
+      const reading = (turn: number, players: NonNullable<NewspaperVictoryProgressObservation['domination']>['players']):
+      NewspaperVictoryProgressObservation => ({ source: { table: 'VictoryProgress', id: turn, turn, createdAt: turn * 100 },
+        domination: { capitalsNeeded: 5, players } });
+      const baseline = reading(18, []);
+      const current = reading(20, [{ playerID: 1, capitalsControlled: 3, capitalsPercentage: 60 }]);
+      const victoryProgress = { baseline, observations: [current] };
+      const known = await check([capitals], evidence({ victoryProgress }));
+      expect(fired(known, capitals)).toMatchObject([{ subject: 'player/1' }]);
+      const newContact = await check([capitals], evidence({ victoryProgress, players: [player(0, 1), player(1, 19)] }));
+      expect(fired(newContact, capitals)).toEqual([]);
+      const stillHolds = await check([capitals], evidence({ from: 20, to: 22,
+        victoryProgress: { baseline: current, observations: [reading(22, current.domination!.players)] } }));
+      expect(fired(stillHolds, capitals)).toEqual([]);
+    });
+
+    it.each([0, 2])('should give a restoration by player %s precedence over the ordinary liberation', async liberator => {
+      const liberation = liberator === 0 ? 'city-liberated' : 'foreign-city-liberated';
+      const ids = [obituary, restored, 'city-liberated', 'foreign-city-liberated'];
+      const rows = [player(0, 1), player(1, 18, { Cities: 1 }), player(1, 19, { Cities: 0 }),
+        player(2, 18, { Cities: 2 }), player(2, 19, { Cities: 1 })];
+      const death = await check(ids, evidence({ players: rows }));
+      expect(fired(death, obituary)).toMatchObject([{ subject: 'player/1', tier: 'major' }]);
+      expect(death.state.issues[0]?.items).toEqual(expect.arrayContaining([
+        expect.objectContaining({ ruleIds: [obituary], subject: 'player/1' }),
+      ]));
+
+      const revivalInput = evidence({ players: [...rows, player(1, 23, { Cities: 1 })], from: 20, to: 25,
+        events: [event('PlayerLiberated', 40, 23, { LiberatingPlayerID: liberator, LiberatedPlayerID: 1 }),
+          event('PlayerLiberated', 41, 24, { LiberatingPlayerID: liberator, LiberatedPlayerID: 1 })] });
+      const revival = await check(ids, revivalInput, death.state);
+      expect(fired(revival, obituary)).toEqual([]);
+      expect(fired(revival, restored)).toMatchObject([{ subject: 'player/1', expressions: expect.arrayContaining([
+        expect.objectContaining({ field: 'values.observedTurn', value: 23 }),
+      ]) }]);
+      expect(candidate(revival, restored)).toBe(true);
+      expect(fired(revival, liberation).map(entry => entry.subject)).toEqual(['event/41']);
+      const firstEdition = await check(ids, revivalInput);
+      expect(fired(firstEdition, restored)).toEqual([]);
+      expect(fired(firstEdition, liberation).map(entry => entry.subject)).toEqual(['event/40', 'event/41']);
+    });
+  });
+
+  describe('trade and peace', () => {
+    /** Use the recorded route labels that the trade fact reconciles with player identities. */
+    function routes(turn: number, ...partners: string[]) {
+      return player(0, turn, { OutgoingTradeRoutes: Object.fromEntries(partners.map((name, i) =>
+        [`Home (France) => Port ${i} (${name})`, { TurnsLeft: 8 }])) });
+    }
+
+    it('should distinguish a new majority from a tie and report the war and plunder behind a partner loss', async () => {
+      const dominant = 'trade-partner-becomes-dominant', lost = 'trade-partner-lost';
+      const others = [player(1, 1), player(2, 1)];
+      const tied = routes(18, 'Brazil', 'Brazil', 'India', 'France');
+      const lead = routes(19, 'Brazil', 'Brazil', 'India');
+      const gone = routes(20, 'India', 'France');
+      const plunder = event('PlayerPlunderedTradeRoute', 41, 20, { OriginOwnerID: 0, DestinationOwnerID: 1 });
+      const war = event('DeclareWar', 42, 20, { OriginatingPlayerID: 1, TargetTeamID: 100 });
+      const result = await check([dominant, lost], evidence({ players: [...others, tied, lead, gone], events: [plunder, war] }));
+      expect(fired(result, dominant)).toMatchObject([{ subject: 'player/1' }]);
+      expect(fired(result, lost)).toMatchObject([{ subject: 'player/1', tier: 'major', sources: expect.arrayContaining([plunder.source, war.source]) }]);
+      expect(candidate(result, dominant)).toBe(true);
+      expect(candidate(result, lost)).toBe(true);
+      const steady = await check([dominant, lost], evidence({ players: [...others, tied, { ...tied,
+        source: { ...tied.source, id: 2000, turn: 20, createdAt: 2075 },
+      }], events: [plunder] }));
+      expect([...fired(steady, dominant), ...fired(steady, lost)]).toEqual([]);
+    });
+
+    it('should report rebuilding only after enough time and at most once for the same peace', async () => {
+      const recovery = 'postwar-army-recovery';
+      const peace = diplomacyEvent('MakePeace', 45, 12, 0, 1);
+      const history = [snapshot(0, 11, [relationship(1, 'war')]),
+        ...[12, 15, 18, 20, 23].map(turn => snapshot(0, turn, [relationship(1)]))];
+      const rows = [player(1, 1), player(0, 11, { MilitaryStrength: 120 }), player(0, 12, { MilitaryStrength: 100 })];
+      /** Recheck the same peace with a controlled army strength and reporting window. */
+      function at(to: number, strength: number, from = 11, events = [peace]) {
+        return evidence({ from, to, players: [...rows, player(0, to, { MilitaryStrength: strength })], events,
+          diplomacy: { fromTurn: 0, baseline: [], history: history.filter(row => row.source.turn <= to), gaps: [] } });
+      }
+      const early = await check([recovery], at(15, 140));
+      expect(fired(early, recovery)).toEqual([]);
+      const weak = await check([recovery], at(18, 124));
+      expect(fired(weak, recovery)).toEqual([]);
+      const unsigned = await check([recovery], at(20, 140, 11, []));
+      expect(fired(unsigned, recovery)).toEqual([]);
+      const rebuilt = await check([recovery], at(20, 140));
+      expect(fired(rebuilt, recovery)).toMatchObject([{ subject: 'pair/0/1', tier: 'notable' }]);
+      expect(rebuilt.state.issues[0]?.items.some(item => item.ruleIds?.includes(recovery))).toBe(true);
+      const later = await check([recovery], at(23, 160, 20), rebuilt.state);
+      expect(fired(later, recovery)).toEqual([]);
+    });
+  });
+
+  describe('capital and military events', () => {
+    it.each([false, true])('should report only capital moves after a loss, with a known destination: %s', async known => {
+      const id = 'capital-moved';
+      const capital = city(100, 0, 19, 2, 'Orléans');
+      const newSeat = city(200, 2, 19, 4, 'Delhi');
+      const events = [
+        event('CapitalChanged', 51, 19, { PlayerID: 0, NewCapitalCityID: 100, OldCapitalCityID: 3, NewCapitalCityX: 2, NewCapitalCityY: 0 }),
+        event('CapitalChanged', 52, 19, { PlayerID: 1, NewCapitalCityID: 2, OldCapitalCityID: 1 }),
+        event('CapitalChanged', 53, 19, { PlayerID: 0, NewCapitalCityID: 1, OldCapitalCityID: -1 }),
+        event('CapitalChanged', 54, 19, { PlayerID: newspaperAnonymousSubject, NewCapitalCityID: 2, OldCapitalCityID: 1 }),
+        event('CapitalChanged', 55, 20, { PlayerID: 2, NewCapitalCityID: 200, OldCapitalCityID: -1,
+          ...(known ? { NewCapitalCityX: 4, NewCapitalCityY: 0 } : {}) }),
+        event('CityCaptureComplete', 56, 20, { OldOwnerID: 2, NewOwnerID: 1, IsCapital: true }),
+        event('PlayerLiberated', 57, 19, { LiberatingPlayerID: 1, LiberatedPlayerID: 0, CityID: 100 }),
+      ];
+      const result = await check([id, 'city-liberated'], evidence({ cities: [capital, newSeat], events }));
+      expect(fired(result, 'city-liberated')).toMatchObject([{ subject: 'event/57' }]);
+      expect(fired(result, id)).toMatchObject([
+        { subject: 'event/55', tier: 'notable', sources: expect.arrayContaining([events[5].source]),
+          expressions: expect.arrayContaining([
+            expect.objectContaining({ field: 'values.newCapital', value: known ? 'Delhi' : null }),
+          ]) },
+      ]);
+      expect(result.decision.candidateScores.filter(entry => entry.id.startsWith(`${id}-account/`))).toHaveLength(1);
+      expect(Object.values(result.decision.selectedVariants)).toEqual(expect.arrayContaining([
+        known ? 'capital-moved-after-capture' : 'capital-moved-after-capture-unnamed',
+      ]));
+    });
+
+    it('should batch veteran promotions and real upgrades by turn and report only camps near home', async () => {
+      const promotion = 'veteran-unit-promotion', upgrades = 'army-unit-upgrades', camp = 'barbarian-camp-founded-nearby';
+      const events = [
+        event('UnitPromoted', 61, 19, { PlayerID: 0, UnitLevel: 5 }),
+        event('UnitPromoted', 62, 19, { PlayerID: 0, UnitLevel: 7 }),
+        event('UnitPromoted', 63, 19, { PlayerID: 0, UnitLevel: 4 }),
+        event('UnitPromoted', 64, 19, { PlayerID: 1, UnitLevel: 8 }),
+        event('UnitUpgraded', 65, 19, { PlayerID: 0, NewUnit: 'Musketman' }),
+        event('UnitConverted', 66, 19, { OldOwnerID: 0, NewOwnerID: 0, IsUpgrade: true, NewUnit: 'Frigate' }),
+        event('UnitUpgraded', 67, 20, { PlayerID: 0, NewUnit: 'Frigate' }),
+        event('UnitConverted', 68, 19, { OldOwnerID: 0, NewOwnerID: 0, IsUpgrade: false }),
+        event('UnitUpgraded', 69, 19, { PlayerID: 1, NewUnit: 'Musketman' }),
+        event('BarbariansCampFounded', 70, 19, { PlotX: 9, PlotY: 0 }),
+        event('BarbariansCampFounded', 71, 19, { PlotX: 10, PlotY: 0 }),
+        event('BarbariansCampFounded', 72, 19, {}),
+      ];
+      const ids = [promotion, upgrades, camp];
+      const result = await check(ids, evidence({ cities: [city(100, 0, 18, 2, 'Paris')], events }));
+      expect(fired(result, promotion, true)).toMatchObject([{ key: 19, matches: [{ subject: 'event/61' }, { subject: 'event/62' }] }]);
+      expect(fired(result, upgrades, true)).toMatchObject([
+        { key: '0/19', matches: [{ subject: 'event/65' }, { subject: 'event/66' }] },
+        { key: '0/20', matches: [{ subject: 'event/67' }] },
+      ]);
+      expect(fired(result, camp)).toMatchObject([{ subject: 'event/70' }]);
+      expect(ids.every(id => candidate(result, id))).toBe(true);
+    });
+  });
+
+  describe('city-state events', () => {
+    it('should report a city-state meeting once and keep welcome gifts without a matching meeting', async () => {
+      const id = 'city-state-protection-buyouts-and-gifts';
+      const meeting = event('TeamMeet', 75, 19, { CurrentTeamID: 111, OtherTeamID: 100 });
+      const welcome = event('MinorGift', 76, 19, { MajorPlayerID: 0, MinorPlayerID: 11 });
+      const ids = ['first-contact', id];
+      const result = await check(ids, evidence({ events: [welcome, meeting] }));
+      expect(candidate(result, 'first-contact')).toBe(true);
+      expect(candidate(result, 'city-state-first-contact-gifts')).toBe(false);
+
+      const unmatched = await check(ids, evidence({ events: [meeting, welcome,
+        event('MinorGift', 77, 19, { MajorPlayerID: 0, MinorPlayerID: 10 }),
+        event('MinorGift', 78, 19, { MajorPlayerID: 1, MinorPlayerID: 11 }),
+        event('MinorGift', 79, 20, { MajorPlayerID: 0, MinorPlayerID: 11 }),
+      ] }));
+      expect(fired(unmatched, id, true)).toMatchObject([
+        { key: 'MinorGift/0/19', matches: [{ subject: 'event/77' }] },
+        { key: 'MinorGift/1/19', matches: [{ subject: 'event/78' }] },
+        { key: 'MinorGift/0/20', matches: [{ subject: 'event/79' }] },
+      ]);
+    });
+
+    it('should batch like actions for each known major and keep an unmet city-state anonymous', async () => {
+      const id = 'city-state-protection-buyouts-and-gifts';
+      const events = [
+        event('PlayerProtected', 81, 19, { MajorPlayerID: 0, MinorPlayerID: 10 }),
+        event('PlayerProtected', 82, 19, { MajorPlayerID: 0, MinorPlayerID: 11 }),
+        event('PlayerRevoked', 83, 19, { MajorPlayerID: 1, MinorPlayerID: 10, PledgeNowBroken: true }),
+        event('PlayerBoughtOut', 84, 20, { BuyingPlayerID: 1, MinorPlayerID: 11 }),
+        event('MinorGift', 85, 19, { MajorPlayerID: 0, MinorPlayerID: 11 }),
+        event('PlayerGifted', 86, 20, { GivingPlayerID: 0, ReceivingPlayerID: 10, GoldAmount: 250 }),
+        event('PlayerGifted', 87, 20, { GivingPlayerID: 0, ReceivingPlayerID: newspaperAnonymousSubject }),
+        event('PlayerProtected', 88, 19, { MajorPlayerID: newspaperAnonymousSubject, MinorPlayerID: 10 }),
+        event('PlayerProtected', 89, 19, { MajorPlayerID: 0, MinorPlayerID: 1 }),
+        event('MinorGift', 90, 19, { MajorPlayerID: newspaperAnonymousSubject, MinorPlayerID: 10 }),
+        event('PlayerGifted', 91, 20, { GivingPlayerID: 1, ReceivingPlayerID: newspaperAnonymousSubject }),
+        event('PlayerGifted', 92, 20, { GivingPlayerID: 0, ReceivingPlayerID: newspaperAnonymousSubject }),
+        event('PlayerGifted', 93, 20, { GivingPlayerID: 2, ReceivingPlayerID: newspaperAnonymousSubject }),
+        event('PlayerGifted', 94, 20, { GivingPlayerID: 2, ReceivingPlayerID: newspaperAnonymousSubject }),
+      ];
+      const result = await check([id], evidence({ events }));
+      const groups = fired(result, id, true);
+      expect(groups).toMatchObject([
+        { key: 'PlayerProtected/0/19', matches: [{ subject: 'event/81' }, { subject: 'event/82' }] },
+        { key: 'PlayerRevoked/1/19', matches: [{ subject: 'event/83' }] },
+        { key: 'MinorGift/0/19', matches: [{ subject: 'event/85' }] },
+        { key: 'PlayerBoughtOut/1/20', tier: 'major', matches: [{ subject: 'event/84' }] },
+        { key: 'PlayerGifted/0/20', matches: [{ subject: 'event/86' }, { subject: 'event/87' }, { subject: 'event/92' }] },
+        { key: 'PlayerGifted/1/20', matches: [{ subject: 'event/91' }] },
+        { key: 'PlayerGifted/2/20', matches: [{ subject: 'event/93' }, { subject: 'event/94' }] },
+      ]);
+      expect(groups.filter(group => String(group.key).startsWith('PlayerGifted/')).map(group =>
+        group.expressions.find(entry => entry.field === 'group.values.cityStates')?.value)).toEqual([
+        'Geneva and 2 unnamed city-states', 'an unnamed city-state', '2 unnamed city-states',
+      ]);
+      for (const account of ['city-state-protection-pledged', 'city-state-protection-revoked', 'city-state-buyout',
+        'city-state-first-contact-gifts', 'gifts-to-city-states']) expect(candidate(result, account)).toBe(true);
+    });
+  });
+});

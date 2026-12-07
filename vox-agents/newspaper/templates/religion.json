@@ -724,6 +724,36 @@
     ]
   },
   {
+    "id": "state-religion-dropped-account",
+    "triggers": ["state-religion-dropped"],
+    "tags": ["religion"],
+    "names": ["civilization"],
+    "extends": "civilization",
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "state-religion-dropped-report",
+        "headline": "{{civilization}} drops its state religion",
+        "body": [
+          "{{civilization}} no longer recognizes {{stateFaith}}. The change took effect on {{observedTurn}}."
+        ]
+      },
+      {
+        "id": "state-religion-dropped-letter",
+        "voice": "gazette",
+        "stance": "pluralist",
+        "genre": "letter",
+        "byline": "A Lay Reader",
+        "headline": "{{civilization}} sets aside its state faith",
+        "body": [
+          "Madam, {{civilization}} no longer keeps {{stateFaith}}. On my street, neighbors of different faiths have prayed side by side for years without asking anyone's leave. If a state may change its faith, the rest of us may keep ours in peace."
+        ]
+      }
+    ]
+  },
+  {
     "id": "state-religion-adopted-account",
     "triggers": ["state-religion-adopted"],
     "tags": ["religion", "international"],
