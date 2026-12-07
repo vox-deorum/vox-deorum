@@ -31,16 +31,22 @@ function titleFields(recorded: string): { name: string; resolutionType: string; 
   return { name, resolutionType, choice };
 }
 
-/** Name a player choice only from an identity the receiver could establish at the time of the vote. */
+/** Use the projected name or check dated contact for an older player ID. */
 function playerChoice(event: NewspaperEvent, context: FactBuildContext, cityState: boolean) {
-  const id = recordedId(event.values.Decision);
+  const { Decision } = event.values;
+  if (typeof Decision === 'string' && Decision) {
+    const major = Object.values(context.metadata.playerIdentities ?? {}).find(identity => identity.name === Decision)?.major;
+    if (major !== undefined && major === cityState) return undefined;
+    return { name: Decision, sources: rowSources(event) };
+  }
+  const id = recordedId(Decision);
   if (id === undefined) return undefined;
   const identity = context.metadata.playerIdentities?.[id];
   if (!identity?.name || (cityState ? identity.major !== false : identity.major === false)) return undefined;
   let observed = context.playerAt(id, event.source.turn);
   if (observed?.source.turn === event.source.turn && observed.source.createdAt >= event.source.createdAt)
     observed = context.playerAt(id, event.source.turn - 1);
-  return observed ? { name: identity.name, sources: rowSources(observed) } : undefined;
+  return observed ? { name: identity.name, sources: [...rowSources(event), ...rowSources(observed)] } : undefined;
 }
 
 /** Find the latest agenda recorded before the vote and check that it belongs to the session. */
@@ -85,18 +91,20 @@ export function resolutionResultFacts(
     return {
       diplomaticVictory: fact(true, sources),
       ...(typeof name === 'string' && name ? { decisionName: fact(name, sources) }
-        : dated ? { decisionName: fact(dated.name, [...sources, ...dated.sources]) } : {})
+        : dated ? { decisionName: fact(dated.name, dated.sources) } : {})
     };
   }
-  if (typeof type !== 'string' || typeof isEnact !== 'boolean' || recordedId(event.values.Decision) === undefined) return {};
+  if (typeof type !== 'string' || typeof isEnact !== 'boolean') return {};
   if (type === 'Choose Host') {
     const winner = isEnact && passed === true ? playerChoice(event, context, false) : undefined;
-    return winner ? { decisionName: fact(winner.name, [...sources, ...winner.sources]) } : {};
+    return winner ? { decisionName: fact(winner.name, winner.sources) } : {};
   }
   if (!targetedTypes.has(type)) return {};
 
   const cityState = cityStateTypes.has(type);
   const player = cityState || type === 'Sanction' ? playerChoice(event, context, cityState) : undefined;
+  // Keep anonymous player choices unnamed even when the agenda lists a target.
+  if (!player && recordedId(event.values.Decision) === undefined) return {};
   const agenda = voteAgenda(event, context.evidence);
   const proposer = event.values.ProposerName;
   const matching = agenda?.proposals?.filter(proposal => proposal.isEnact === isEnact &&
@@ -114,7 +122,7 @@ export function resolutionResultFacts(
   const choice = player?.name ?? fromAgenda?.choice;
   if (!choice) return {};
 
-  const choiceSources = [...sources, ...(player?.sources ?? (fromAgenda ? [fromAgenda.source] : []))];
+  const choiceSources = player?.sources ?? (fromAgenda ? [...sources, fromAgenda.source] : sources);
   const sphere = type === 'Sphere of Influence' && fromAgenda;
   return {
     decisionName: fact(choice, choiceSources),

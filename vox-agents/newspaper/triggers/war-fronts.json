@@ -555,11 +555,17 @@
       "when": [
         "unitReportBucket(event, 'ordinaryUnitProduction') === 'general'"
       ],
-      "useValues": "unitProduction",
+      "values": {
+        "reportedUnit": "event.unit",
+        "productionPlace": "event.get('city.name') ? ' in ' + event.city.name : ''"
+      },
       "group": {
         "by": "'general'",
         "min": 1,
-        "useValues": "unitRoster"
+        "useValues": "unitRoster",
+        "values": {
+          "unit": "typeof reportedUnit === 'string' ? reportedUnit : 'unit'"
+        }
       },
       "tier": "routine",
       "adjust": "25 * (count - 1) / (count + 2)",

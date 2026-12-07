@@ -24,7 +24,7 @@ The event fires immediately after the plunder calculation and achievement proces
 | `pDestCity->getOwner()` | PlayerID | The player ID who owns the destination city of the plundered trade route |
 | `pDestCity->GetID()` | CityID | The unique identifier of the destination city |
 | `eConnectionType` | TradeConnectionType | The type of trade connection that was plundered |
-| `eDomain` | DomainType | The domain of the trade route (land or sea) |
+| `eDomain` | DomainTypes | The domain of the plundered route. Vox Deorum records `Domain` as `Land` or `Sea`. |
 
 # Event Details
 

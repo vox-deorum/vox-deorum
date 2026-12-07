@@ -1,5 +1,6 @@
 import { CaptureTypes } from "../../database/enums/CaptureTypes.js";
 import { TradeConnectionTypes } from "../../database/enums/ConnectionTypes.js";
+import { DomainTypes } from "../../database/enums/DomainTypes.js";
 import { FeatureTypes } from "../../database/enums/FeatureTypes.js";
 import { GuessConfidenceTypes } from "../../database/enums/GuessConfidenceTypes.js";
 import { PlotTypes } from "../../database/enums/PlotTypes.js";
@@ -20,6 +21,7 @@ export const enumMappings: Record<string, Record<number, string>> = {
   "YieldType": YieldTypes,
   "ConnectionType": TradeConnectionTypes,
   "CaptureType": CaptureTypes,
+  "Domain": DomainTypes,
   "GuessConfidence": GuessConfidenceTypes,
   "ItemType": TradeableItems,
   "SpyResult": SpyResult,

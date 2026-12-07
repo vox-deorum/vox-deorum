@@ -26,7 +26,7 @@ This event is triggered when the `disband()` function is called on a player with
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `playerID` | integer | The ID of the player who owns the city being razed (from `GetID()`) |
+| `PlayerID` | integer | The player razing the city. This is the city's current owner, so for a captured city it is the captor. |
 | `cityX` | integer | The X coordinate of the city plot being razed (from `pPlot->getX()`) |
 | `cityY` | integer | The Y coordinate of the city plot being razed (from `pPlot->getY()`) |
 

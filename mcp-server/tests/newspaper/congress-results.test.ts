@@ -3,7 +3,8 @@ import type { Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import { readEvents } from '../../src/knowledge/history.js';
 import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
-import { createEvidenceDatabase, event, seedEvidence } from './fixtures.js';
+import { newspaperGameCatalogKey } from '../../src/newspaper/evidence/game-catalog.js';
+import { createEvidenceDatabase, event, seedEvidence, summary } from './fixtures.js';
 
 const request = { receiverPlayerID: 0, previousCheckTurn: 9, cutoffTurn: 10 };
 let db: Kysely<KnowledgeDatabase>;
@@ -40,9 +41,26 @@ describe('public World Congress outcomes', () => {
     const projected = (await queryNewspaperEvidence(db, request)).events.find(row => row.source.id === 301)!;
     expect(projected.source).toMatchObject({ table: 'GameEvents', id: 301, turn: 10, createdAt: 2010 });
     expect(projected.values).toEqual({
-      IsEnact: false, Passed: true, ResolutionType: 7, ProposerPlayerID: 1, Decision: 0, ProposerName: 'Civ1'
+      IsEnact: false, Passed: true, ResolutionType: 7, ProposerPlayerID: 1, ProposerName: 'Civ1'
     });
     expect(projected.values).not.toHaveProperty('Tallies');
+  });
+
+  it('should name known player choices, hide unmet ones, and preserve known non-player choices', async () => {
+    await db.insertInto('GameMetadata').values({
+      Key: newspaperGameCatalogKey, Value: JSON.stringify({
+        units: {}, buildings: {}, improvements: {}, resolutionChoices: { 7: 'player', 8: 'other' }
+      })
+    }).execute();
+    const ballot = { ProposerPlayerID: 1, IsEnact: 1, Passed: 1 };
+    await event(db, 310, 10, 'ResolutionResult', { ...ballot, ResolutionType: 7, Decision: 1 }, 0);
+    await event(db, 311, 10, 'ResolutionResult', { ...ballot, ResolutionType: 7, Decision: 3 }, 0);
+    await event(db, 312, 10, 'ResolutionResult', { ...ballot, ResolutionType: 8, Decision: 3 }, 0);
+    await summary(db, 40, 3, 11, 1);
+    const { events } = await queryNewspaperEvidence(db, { ...request, cutoffTurn: 11 });
+    expect(events.find(row => row.source.id === 310)?.values.Decision).toBe('Civ1');
+    expect(events.find(row => row.source.id === 311)?.values.Decision).toEqual({ anonymous: true });
+    expect(events.find(row => row.source.id === 312)?.values.Decision).toBe(3);
   });
 
   it('should anonymize a proposer the receiver had not met', async () => {

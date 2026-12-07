@@ -71,15 +71,18 @@ describe('newspaper game catalog', () => {
           ('CIV_FIXTURE', 'CLASS_ARCHER', 'UNIT_BOWMAN'), ('CIV_FIXTURE', 'CLASS_BOAT', 'UNIT_BOAT'),
           ('CIVILIZATION_BARBARIAN', 'CLASS_ARCHER', 'UNIT_BARBARIAN_ARCHER'),
           ('CIVILIZATION_MINOR', 'CLASS_BOAT', 'UNIT_TRIREME');
-        CREATE TABLE Buildings (Type TEXT, Description TEXT, CivilizationRequired TEXT);
+        CREATE TABLE Buildings (Type TEXT, Description TEXT, CivilizationRequired TEXT, BuildingClass TEXT, IsCorporation INTEGER);
         INSERT INTO Buildings VALUES
-          ('BUILDING_MILL', 'Mill', NULL), ('BUILDING_WINDMILL', 'Windmill', NULL),
-          ('BUILDING_WEST_POINT', 'West Point', 'CIV_FIXTURE'),
-          ('BUILDING_ARMORY', 'Armory', 'CIV_SECOND'), ('BUILDING_BARRACKS', 'Barracks', NULL);
-        CREATE TABLE BuildingClasses (Type TEXT, DefaultBuilding TEXT);
+          ('BUILDING_MILL', 'Mill', NULL, 'CLASS_MILL', 0), ('BUILDING_WINDMILL', 'Windmill', NULL, 'CLASS_MILL', 0),
+          ('BUILDING_WEST_POINT', 'West Point', 'CIV_FIXTURE', 'CLASS_WEST_POINT', 0),
+          ('BUILDING_ARMORY', 'Armory', 'CIV_SECOND', 'CLASS_ARMORY', 0), ('BUILDING_BARRACKS', 'Barracks', NULL, 'CLASS_ARMORY', 0),
+          ('BUILDING_PETRA', 'TXT_KEY_PETRA', NULL, 'CLASS_PETRA', NULL),
+          ('BUILDING_TRADER_SIDS_HQ', 'Trader Sid''s Headquarters', NULL, 'CLASS_TRADER_SIDS_HQ', 1);
+        CREATE TABLE BuildingClasses (Type TEXT, DefaultBuilding TEXT, MaxGlobalInstances INTEGER, MaxPlayerInstances INTEGER);
         INSERT INTO BuildingClasses VALUES
-          ('CLASS_MILL', 'BUILDING_MILL'), ('CLASS_ARMORY', 'BUILDING_BARRACKS'),
-          ('CLASS_WEST_POINT', 'BUILDING_WEST_POINT');
+          ('CLASS_MILL', 'BUILDING_MILL', -1, -1), ('CLASS_ARMORY', 'BUILDING_BARRACKS', -1, -1),
+          ('CLASS_WEST_POINT', 'BUILDING_WEST_POINT', -1, 1), ('CLASS_PETRA', 'BUILDING_PETRA', 1, -1),
+          ('CLASS_TRADER_SIDS_HQ', 'BUILDING_TRADER_SIDS_HQ', 1, -1);
         CREATE TABLE Civilization_BuildingClassOverrides (CivilizationType TEXT, BuildingClassType TEXT, BuildingType TEXT);
         INSERT INTO Civilization_BuildingClassOverrides VALUES
           ('CIV_FIXTURE', 'CLASS_MILL', 'BUILDING_WINDMILL'),
@@ -92,8 +95,27 @@ describe('newspaper game catalog', () => {
           ('CIV_FIXTURE', 'TXT_KEY_CIV_FIXTURE'), ('CIV_SECOND', 'TXT_KEY_CIV_SECOND'),
           ('CIVILIZATION_BARBARIAN', 'TXT_KEY_CIV_BARBARIAN'),
           ('CIVILIZATION_MINOR', 'TXT_KEY_CIV_MINOR');
+        CREATE TABLE Beliefs (ID INTEGER, Description TEXT, ShortDescription TEXT);
+        INSERT INTO Beliefs VALUES (12, 'Religious building purchase', 'TXT_KEY_PAGODAS');
+        CREATE TABLE Eras (ID INTEGER, Description TEXT);
+        INSERT INTO Eras VALUES (2, 'TXT_KEY_MEDIEVAL');
+        CREATE TABLE Religions (ID INTEGER, Description TEXT);
+        INSERT INTO Religions VALUES (5, 'Buddhism');
+        CREATE TABLE Resources (ID INTEGER, Description TEXT);
+        INSERT INTO Resources VALUES (8, 'Iron');
+        CREATE TABLE Technologies (ID INTEGER, Description TEXT);
+        INSERT INTO Technologies VALUES (9, 'Writing');
+        CREATE TABLE Resolutions (ID INTEGER, Type TEXT, Description TEXT, ProposerDecision TEXT,
+          ChangeLeagueHost INTEGER, DiplomaticVictory INTEGER);
+        INSERT INTO Resolutions VALUES
+          (2, 'RESOLUTION_OPEN_DOOR', 'TXT_KEY_OPEN_DOOR', 'RESOLUTION_DECISION_CITY_CSD', 0, 0),
+          (4, 'RESOLUTION_HOST', 'Choose Host', 'RESOLUTION_DECISION_NONE', 1, 0),
+          (7, 'RESOLUTION_RELIGION', 'World Religion', 'RESOLUTION_DECISION_RELIGION', 0, 0);
       `);
-      const labels: Record<string, string> = { TXT_KEY_BOWMAN: 'Bowman' };
+      const labels: Record<string, string> = {
+        TXT_KEY_BOWMAN: 'Bowman', TXT_KEY_PAGODAS: 'Pagodas', TXT_KEY_MEDIEVAL: 'Medieval',
+        TXT_KEY_PETRA: 'Petra', TXT_KEY_OPEN_DOOR: 'Open Door'
+      };
       const gameLabels: Record<string, string> = {
         TXT_KEY_CIV_FIXTURE: 'Fixture Empire', TXT_KEY_CIV_SECOND: 'Second Empire',
         TXT_KEY_CIV_BARBARIAN: 'Barbarians', TXT_KEY_CIV_MINOR: 'City-States',
@@ -120,6 +142,11 @@ describe('newspaper game catalog', () => {
         Armory: ['Second Empire'],
       });
       expect(catalog.improvements).toEqual({ 'Terrace Farm': ['Fixture Empire'] });
+      expect(catalog).toMatchObject({
+        beliefs: { 12: 'Pagodas' }, eras: { 2: 'Medieval' }, religions: { 5: 'Buddhism' },
+        resources: { 8: 'Iron' }, technologies: { 9: 'Writing' }, wonders: ['Petra'],
+        resolutionChoices: { 2: 'player', 'Open Door': 'player', 'Choose Host': 'enactPlayer', 'World Religion': 'other' }
+      });
     } finally {
       await db.destroy();
     }

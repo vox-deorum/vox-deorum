@@ -98,11 +98,10 @@ export function playerGrade(id: unknown, context: NewspaperCityProjectionContext
   return bestGrade(grades);
 }
 
-/** Grade a team by its best member, only when the receiver had met every member. */
+/** Grade a team by the best grade among members the receiver had met. */
 export function teamGrade(id: unknown, context: NewspaperCityProjectionContext, earlier = false): Grade | undefined {
   const members = context.players.filter(player => player.TeamID === id);
-  const grades = members.map(player => playerGrade(player.Key, context, earlier));
-  return members.length && grades.every(Boolean) ? bestGrade(grades) : undefined;
+  return bestGrade(members.map(player => playerGrade(player.Key, context, earlier)));
 }
 
 /** Check whether the city is the destination of one of the receiver's recorded trade routes. */
@@ -119,17 +118,18 @@ function tradeDestination(city: NewspaperCityObservation, context: NewspaperCity
 }
 
 /**
- * Grade a city snapshot, or an event's location. An event location may have no readable city row, and its
- * recorded event access of 2 means current sight for a receiver who is not a party.
+ * Grade a city snapshot or an event's location. Plot access 1 means revealed and 2 means current sight.
+ * The caller excludes level 1 when the recorder could have granted it for contact alone.
  */
 export function cityGrade(city: NewspaperCityObservation | undefined, context: NewspaperCityProjectionContext,
-  eventLevel?: number): Grade {
+  plotLevel?: number): Grade {
   const team = receiverTeam(context);
   if (city && context.players.some(player => player.TeamID === team && player.IsMajor === 1 && player.Civilization === city.Owner))
     return party;
   const level = visibility(city, context.receiverPlayerID);
-  const grades: Grade[] = [level === 1 || level === 2 ? { level: 'coarse', source: 'revealed' } : { level: 'rumor', source: 'unrevealed' }];
-  if (eventLevel === 2) grades.push({ level: 'exact', source: 'sight' });
+  const grades: Grade[] = [level === 1 || level === 2 || plotLevel === 1
+    ? { level: 'coarse', source: 'revealed' } : { level: 'rumor', source: 'unrevealed' }];
+  if (plotLevel === 2) grades.push({ level: 'exact', source: 'sight' });
   if (city && level !== undefined && level > 0) {
     const spy = ownSpyAtCity(city, context);
     // A foreign city recorded at full access means our spy has established surveillance there.

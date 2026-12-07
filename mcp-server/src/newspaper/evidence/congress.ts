@@ -45,9 +45,9 @@ export function congressDiplomaticVictories(
 }
 
 /** Cite the recorded victory and keep its public label separate from the motion's proposer. */
-export function withCongressVictory(ballot: NewspaperEvent, victory: Selectable<GameEvent>): NewspaperEvent {
+export function withCongressVictory(ballot: NewspaperEvent, victory: Selectable<GameEvent>, knowsWinner: boolean): NewspaperEvent {
   const player = victory.Payload.Player;
-  const name = isRecord(player) && typeof player.Civilization === 'string' ? player.Civilization.trim() : undefined;
+  const name = knowsWinner && isRecord(player) && typeof player.Civilization === 'string' ? player.Civilization.trim() : undefined;
   return {
     ...ballot,
     values: { ...ballot.values, DiplomaticVictory: true, ...(name ? { VictoryWinnerName: name } : {}) },

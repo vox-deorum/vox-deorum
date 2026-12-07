@@ -49,9 +49,15 @@ describe('enum mappings checked against the live game', () => {
     previousMappings = { ...enumMappings };
     sqlite = new Database(':memory:');
     sqlite.exec(enumMappingTables.map(([table]) => `CREATE TABLE ${table} (ID INTEGER, Type TEXT, Description TEXT);`).join('\n'));
-    sqlite.exec(`INSERT INTO Units VALUES (5, 'UNIT_GREAT_SCIENTIST', 'Great Scientist');`);
-    sqlite.exec(`ALTER TABLE Beliefs ADD ShortDescription TEXT;
-      INSERT INTO Beliefs VALUES (7, 'BELIEF_GOD_OF_WAR', '+2 Faith from Barracks.', 'TXT_KEY_BELIEF_GOD_OF_WAR_SHORT');`);
+    sqlite.exec(`
+      INSERT INTO Units VALUES (5, 'UNIT_GREAT_SCIENTIST', 'Great Scientist');
+      INSERT INTO Eras VALUES (3, 'ERA_RENAISSANCE', 'TXT_KEY_ERA_RENAISSANCE');
+      INSERT INTO Religions VALUES (2, 'RELIGION_BUDDHISM', 'TXT_KEY_RELIGION_BUDDHISM');
+      ALTER TABLE Beliefs ADD ShortDescription TEXT;
+      INSERT INTO Beliefs VALUES
+        (7, 'BELIEF_GOD_OF_WAR', '+2 Faith from Barracks.', 'TXT_KEY_BELIEF_GOD_OF_WAR_SHORT'),
+        (8, 'BELIEF_EXAMPLE', '+1 Faith from Shrines.', 'TXT_KEY_BELIEF_EXAMPLE_SHORT');
+    `);
     enumDatabase = new Kysely({ dialect: new SqliteDialect({ database: sqlite }) });
 
     const text = new Database(':memory:');
@@ -59,6 +65,9 @@ describe('enum mappings checked against the live game', () => {
       CREATE TABLE LocalizedText (Language TEXT, Tag TEXT, Text TEXT);
       INSERT INTO LocalizedText VALUES ('en_US', 'TXT_KEY_POLICY_LEGALISM', 'Ceremony');
       INSERT INTO LocalizedText VALUES ('en_US', 'TXT_KEY_BELIEF_GOD_OF_WAR_SHORT', 'God of War');
+      INSERT INTO LocalizedText VALUES ('en_US', 'TXT_KEY_BELIEF_EXAMPLE_SHORT', 'Example Belief');
+      INSERT INTO LocalizedText VALUES ('en_US', 'TXT_KEY_ERA_RENAISSANCE', 'Renaissance Era');
+      INSERT INTO LocalizedText VALUES ('en_US', 'TXT_KEY_RELIGION_BUDDHISM', 'Buddhism');
     `);
     textDatabase = new Kysely({ dialect: new SqliteDialect({ database: text }) });
 
@@ -105,25 +114,55 @@ describe('enum mappings checked against the live game', () => {
     ]);
   });
 
-  it('keeps the previous mappings when a table differs from the live game', async () => {
-    enumMappings['UnitType'] = { 5: 'Previous' };
-    gameChecksums['Units'] = { Count: 1, Checksum: gameChecksums['Units'].Checksum + 1 };
+  it.each([
+    ['TeamSetEra', { TeamID: 1, NewEra: 3 }, { NewEra: 'Renaissance Era' }],
+    ['ReligionFounded', {
+      PlayerID: 1, HolyCityID: 6, ReligionID: 2,
+      PantheonBelief: 7, FounderBelief1: 8, FounderBelief2: -1, FollowerBelief1: 7, FollowerBelief2: 8,
+    }, {
+      PantheonBelief: 'God of War', FounderBelief1: 'Example Belief', FounderBelief2: 'None',
+      FollowerBelief1: 'God of War', FollowerBelief2: 'Example Belief',
+    }],
+    ['ReligionEnhanced', {
+      PlayerID: 1, ReligionID: 2, FirstEnhancerBelief: 8, SecondEnhancerBelief: 7,
+    }, { FirstEnhancerBelief: 'Example Belief', SecondEnhancerBelief: 'God of War' }],
+    ['ReligionReformed', { PlayerID: 1, ReligionID: 2, ReformationBelief: 8 },
+      { ReligionID: 'Buddhism', ReformationBelief: 'Example Belief' }],
+    ['PlayerSecularizes', { PlayerID: 1, StateReligion: 2, IsSecularizing: true }, { StateReligion: 'Buddhism' }],
+  ])('records names from the verified database for %s', async (type, payload, expected) => {
+    await gameDatabase.initializeMappings(gameChecksums);
+    await store.storeGameEvent(1, type, payload);
 
-    await expect(gameDatabase.initializeMappings(gameChecksums)).rejects.toBeInstanceOf(MappingMismatchError);
-    expect(enumMappings['UnitType']).toEqual({ 5: 'Previous' });
+    const event = await store.getDatabase().selectFrom('GameEvents').select('Payload').where('ID', '=', 1).executeTakeFirstOrThrow();
+    expect(event.Payload).toMatchObject(expected);
   });
 
-  it('clears the mapped tables when a reload still does not match, so no stale IDs are used', async () => {
-    enumMappings['UnitType'] = { 5: 'Previous' };
-    enumMappings['GreatPersonType'] = { 5: 'Previous' };
-    gameChecksums['Units'] = { Count: 1, Checksum: gameChecksums['Units'].Checksum + 1 };
-    // Reopening would look for the real cache files; keep the fixture connections instead
+  it.each([
+    ['PlayerTradeRouteCompleted', 2, 'Land'],
+    ['PlayerPlunderedTradeRoute', 0, 'Sea'],
+  ])('records the trade domain for %s without a live mapping', async (type, domain, expected) => {
+    await store.storeGameEvent(1, type, { Domain: domain });
+
+    const event = await store.getDatabase().selectFrom('GameEvents').select('Payload').where('ID', '=', 1).executeTakeFirstOrThrow();
+    expect(event.Payload).toMatchObject({ Domain: expected });
+  });
+
+  it('rejects a persistent table mismatch and clears all database mappings after reopening', async () => {
+    await gameDatabase.initializeMappings(gameChecksums);
+    const generation = gameDatabase.getGeneration();
+    const language = gameDatabase.getLanguage();
+    gameChecksums.Eras.Checksum++;
+    // Reopening would look for the real cache files; keep the fixture connections instead.
     const reopen = vi.spyOn(gameDatabase as any, 'openConnections').mockResolvedValue(undefined);
 
-    await expect(gameDatabase.reloadMappings(gameChecksums)).rejects.toBeInstanceOf(MappingMismatchError);
+    await expect(gameDatabase.reloadMappings(gameChecksums, 'ko_KR')).rejects.toBeInstanceOf(MappingMismatchError);
     expect(reopen).toHaveBeenCalledOnce();
-    expect(enumMappings['UnitType']).toBeUndefined();
-    expect(enumMappings['GreatPersonType']).toBeUndefined();
+    expect(gameDatabase.getGeneration()).toBe(generation);
+    expect(gameDatabase.getLanguage()).toBe(language);
+    for (const mapping of [...enumMappingTables.map(([, name]) => name), 'GreatPersonType', 'BeliefName', 'ReformationBelief']) {
+      expect(enumMappings).not.toHaveProperty(mapping);
+    }
+    expect(enumMappings.CaptureType[0]).toBe('Combat');
   });
 
   it('rejects a localization database without Vox Populi text', async () => {
@@ -145,14 +184,16 @@ describe('enum mappings checked against the live game', () => {
     await store.storeGameEvent(1, 'GreatPersonExpended', { PlayerID: 1, GreatPersonType: 5 });
     client = await connectToolClient(createGetEventsTool());
     expect((await client.call({ Type: 'GreatPersonExpended', Original: true })).events[0].GreatPersonType).toBe(scientist);
-    gameChecksums.Units.Checksum++;
+    await textDatabase.updateTable('LocalizedText').set({ Text: 'Legalism' }).where('Tag', '=', 'TXT_KEY_POLICY_LEGALISM').execute();
     await expect(gameDatabase.initializeMappings(gameChecksums, 'en_US')).rejects.toBeInstanceOf(MappingMismatchError);
     expect(gameDatabase.getLanguage()).toBe(language);
     expect(gameDatabase.getGeneration()).toBe(generation + 1);
-    gameChecksums.Units.Checksum--;
+    await textDatabase.updateTable('LocalizedText').set({ Text: 'Ceremony' }).where('Tag', '=', 'TXT_KEY_POLICY_LEGALISM').execute();
     await gameDatabase.reloadMappings(gameChecksums, 'en_US');
     expect(gameDatabase.getLanguage()).toBe('en_US');
-    expect(enumMappings.UnitType[5]).toBe('Great Scientist');
+    await store.storeGameEvent(2, 'GreatPersonExpended', { PlayerID: 1, GreatPersonType: 5 });
+    const report = await client.call({ Type: 'GreatPersonExpended', Original: true });
+    expect(report.events).toContainEqual(expect.objectContaining({ ID: 2, GreatPersonType: 'Great Scientist' }));
   });
 
   it('uses English when successful checksum acquisition has no usable locale', async () => {

@@ -414,6 +414,14 @@
           "The forces of {{owner}} have successfully liberated a city, returning it to the control of {{liberated}}. While this is a diplomatic victory for {{owner}}, it creates a new, emboldened power center in the region. We must observe whether this act of generosity secures a lasting alliance or merely fuels future competition."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-city-liberated-report-unnamed-city",
+        "when": "!event.get('city.name') && !!formerOwner",
+        "headline": "{{owner}} liberates a city from {{formerOwner}} for {{liberated}}",
+        "body": [
+          "{{owner}} has ended an occupation by {{formerOwner}} and returned the captured city to {{liberated}} on {{observedTurn}}. The name of the city has not reached our desks, but the restoration follows a military operation in the region. The government of {{liberated}} has issued a statement of gratitude for the liberation."
+        ]
       }
     ]
   },

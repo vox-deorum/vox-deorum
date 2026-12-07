@@ -12,7 +12,7 @@ const dealKinds = {
 } as const;
 const importanceOrder = ['crisis', 'major', 'agreement', 'transfer', 'routine', 'money'] as const;
 
-type DealItem = { type: keyof typeof dealKinds; giver: number; data1?: number; data2?: number };
+type DealItem = { type: keyof typeof dealKinds; giver: number; data1?: number; data2?: number; itemName?: string };
 type ClauseImportance = typeof importanceOrder[number];
 type ResourceKind = 'strategic' | 'luxury' | null;
 
@@ -70,7 +70,9 @@ export function classifyDeal(event: NewspaperEvent, receiver: number, resources?
         (row.FromPlayerID !== from && row.FromPlayerID !== to)) return;
     items.push({ type: row.ItemType as DealItem['type'], giver: row.FromPlayerID,
       data1: typeof row.Data1 === 'number' ? row.Data1 : undefined,
-      data2: typeof row.Data2 === 'number' ? row.Data2 : undefined });
+      data2: typeof row.Data2 === 'number' ? row.Data2 : undefined,
+      ...((row.ItemType === 'Resources' || row.ItemType === 'Techs') && typeof row.Data1Name === 'string' && row.Data1Name.trim()
+        ? { itemName: row.Data1Name } : {}) });
   }
 
   const base = { from, to, clauses: items };

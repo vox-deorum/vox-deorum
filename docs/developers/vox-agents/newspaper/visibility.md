@@ -23,11 +23,11 @@ flowchart TD
 
 | Evidence | Rule | Source |
 | --- | --- | --- |
-| Event naming a met civilization | Admitted with every field its type lists in `newspaperEventConfigs`. No sight, spy or diplomat is needed. | `projectNewspaperEvent` |
+| Event naming a met player or a team with at least one met member | Admitted with the permitted fields for its type in `newspaperEventConfigs`. No sight, spy or diplomat is needed. | `projectNewspaperEvent` |
 | Event naming only unmet civilizations | Dropped, except the four [teasers](#anonymity-and-teasers). | `projectTeaser` |
 | Event naming no civilization, or only barbarians | Needs recorded event access of 1 or 2, for example a population change at a plot. | `projectNewspaperEvent` |
 | `EspionageResult`, `ElectionResultSuccess`, `ElectionResultFailure` | Private: an operation reaches its source and an eligible target, and an election reaches the affected player. | `projectEspionageEvidence` in `espionage-operations.ts` |
-| World Congress outcome | Public to every receiver. An unmet proposer is anonymous. `congress.ts` and `cultural-influence.ts` read the other public records. | `projectPublicResolution` |
+| World Congress outcome | Public to every receiver. Unmet proposers and player choices are anonymous. A met player choice is published by name. If the decision type is unknown, the choice is withheld. | `projectPublicResolution` |
 | World Congress agenda | Public, but dated contact applies on the observation's turn: a proposal by an unmet civilization is left out, and so is a proposal or active resolution whose title names one. | `withoutUnmetCongressNames` in `congress.ts` |
 | Civilization snapshot | Readable for any met civilization, including policy names, military unit counts and strength. Deal lists keep known partners and drop deals that name an unmet civilization. Current research, science and faith per turn, trade routes and military supply stay with the receiver's team. | `projectNewspaperPlayer` |
 | City snapshot | Needs a revealed plot (recorded access 1 or 2), then gives the full record: production, yields, buildings and unhappiness causes. | `projectNewspaperCity` |
@@ -35,13 +35,15 @@ flowchart TD
 
 ## Anonymity and teasers
 
-`newspaperAnonymousSubject` replaces the ID of each unmet civilization in an admitted event. It carries no name or ID, and the event also loses that civilization's city IDs and labels. A capture or flip from an unmet former owner at a plot the receiver never revealed loses every city label and city ID, because a city-state's capital bears its name. For example, met Shoshone taking the unseen capital of an unmet city-state prints as the Shoshone capturing "a capital" from "a distant empire". If the receiver reveals Cape Town before the edition, the editor links the capture to the city by position and the story may name it, as the map then does. In a rule, the link reads only `anonymous`, and [`nameOf`](triggers/facts.md#access-grade-facts) turns it into a generic phrase from `anonymousNames` in `defaults.json`, such as "a distant empire".
+`newspaperAnonymousSubject` replaces the ID of each unmet civilization in an admitted event. The event also drops that civilization's city IDs and labels. A partially known team lists its met members and one anonymous entry for each unmet member. It keeps its team ID if every member is met or if the receiver has met the player whose slot matches the team ID. Rules can use [`nameOf`](triggers/facts.md#access-grade-facts) to turn an anonymous subject into a phrase such as "a distant empire".
+
+A capture or flip from an unmet former owner at an unrevealed plot loses every city label and city ID, because a city-state's capital bears its name. For example, the Shoshone may capture "a capital" from "a distant empire". If the receiver reveals Cape Town before the edition, the editor can link the capture to the now visible city by position.
 
 A **teaser** is an event whose named civilizations are all unmet. It keeps only the fields below and is graded `rumor` from the `unmet` source. The stock rules and their rumor templates live in `field-notes.json`.
 
 | Event | Teaser when | Field kept | Stock rule |
 | --- | --- | --- | --- |
-| `CityConstructed` | The building is a world wonder | Building name | `distant-wonder-rumor` |
+| `CityConstructed` | The building is a world wonder. Corporation headquarters are excluded. | Building name | `distant-wonder-rumor` |
 | `ReligionFounded` | Always | Religion name | `distant-religion-rumor` |
 | `CityCaptureComplete` | The city was a capital | Capital flag | `distant-capital-falls-rumor` |
 | `NuclearDetonation` | Always | None | `distant-nuclear-rumor` |
@@ -72,12 +74,12 @@ When several sources apply, `bestGrade` picks the best level, then the source li
 | City or location | `spy` | Our spy is in the city, or a foreign city is recorded at access 2 | `exact` | `3 (spy) + min(7 (spyMax), round(points / 200 (spyPoints)))`: 3 without points, 10 from 1300 |
 | Event location | `sight` | The event's recorded access is 2 | `exact` | +3 |
 | City or location | `tradeRoute` | The city is the destination of one of our trade routes | `coarse` | 0 |
-| City or location | `revealed` | The plot is revealed | `coarse` | -3 |
-| Event location | `unrevealed` | No revealed city stands at the event's plot | `rumor` | -10 |
+| City or location | `revealed` | The city is revealed, or the event records access 1 and the recorder grants that level only for a revealed tile | `coarse` | -3 |
+| Event location | `unrevealed` | No revealed city or recorded plot access establishes the location | `rumor` | -10 |
 | Event | `public` | A World Congress outcome | `exact` | 0 |
 | Event | `unmet` | A teaser | `rumor` | 0 |
 
-An event takes the best grade among its met civilizations and its location, and keeps the location grade separately. Agreements and the embassy are read from the receiver's own summary. Snapshot grades use the roster at the observation, and event grades use the diplomat roster from before the event turn.
+A team takes the best grade among its met members. An event takes the best grade among its met subjects and its location, and keeps the location grade separately. A founding uses a city observed at the same plot on the founding turn, under the founder's ownership. Agreements and embassies come from the receiver's own summary. Event grades use the diplomat roster from before the event turn.
 
 The grade has three effects in Vox Agents:
 
@@ -89,7 +91,7 @@ The grade has three effects in Vox Agents:
 
 ## Foreign deals
 
-A `DealMade` event is admitted when the receiver has met a signer. `copyDealTerms` adds the recorded text, clauses and duration when the receiver has met both signers and every team a third-party clause names. When the structured clause list is missing or empty, any free text is withheld, since text such as "Declare War on Zulu" could name an unmet civilization and no clause can vouch for it. The recorder converts the item types to names through `TradeableItems`, so the third-party check reads names such as `ThirdPartyWar`. `dealTermsGrade` grades the terms separately:
+A `DealMade` event is admitted when the receiver has met a signer. `copyDealTerms` adds text, clauses and duration only when the receiver has met both signers and every member of every team a third-party clause names. Free text also needs a structured clause list: a term such as "Declare War on Zulu" could otherwise name an unmet civilization. Resource and technology clauses use catalog names when available. `dealTermsGrade` grades the terms separately:
 
 | Terms level | Source | Applies when |
 | --- | --- | --- |
@@ -113,9 +115,10 @@ At a `coarse` or `rumor` terms level, the figures in the printed terms become co
 ## Known limits
 
 - A city snapshot never gets the `sight` source. `getCityVisibility` in `get-city-information.lua` records access 1 for a revealed plot whether it is fogged or in view.
-- A world wonder is detected as a building that the recorded `Wonders` lists place at exactly one plot (`readWorldWonders` in `queries.ts`). Those lists include national wonders, so the first national wonder of its kind can set off the wonder teaser, for example Circus Maximus or Grand Temple.
+- Without a game catalog, `guessWorldWonders` in `queries.ts` uses buildings listed as wonders at exactly one plot through the cutoff. This can mistake the first copy of a national wonder for a world wonder.
 - The capital teaser reads the capture's current capital flag, because the recording has no original capital flag.
 - An event that names no civilization still needs recorded access from `event-visibility.lua`.
+- For events that broadcast to met players, such as `ReligionFounded` and `NuclearDetonation`, a recorded access of 1 can mean contact alone. The plot needs separate evidence to receive a revealed grade.
 - A revealed city owned by an unmet civilization keeps its name, and its owner is anonymous.
 
 ## To revisit

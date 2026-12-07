@@ -71,6 +71,7 @@ export const enumMappingTables: ReadonlyArray<readonly [tableName: string, mappe
   ['Units', 'UnitType'],
   ['UnitClasses', 'UnitClass'],
   ['Technologies', 'TechID'],
+  ['Eras', 'Era'],
   ['Policies', 'PolicyID'],
   ['Resources', 'ResourceType'],
   ['Religions', 'ReligionID'],
@@ -78,6 +79,27 @@ export const enumMappingTables: ReadonlyArray<readonly [tableName: string, mappe
   ['UnitPromotions', 'PromotionType'],
   ['Victories', 'VictoryType'],
 ];
+
+// Event fields whose names do not match the mapping they use.
+const enumMappingAliases = {
+  GreatPersonType: 'UnitType',
+  PantheonBelief: 'BeliefName',
+  FounderBelief1: 'BeliefName',
+  FounderBelief2: 'BeliefName',
+  FollowerBelief1: 'BeliefName',
+  FollowerBelief2: 'BeliefName',
+  FirstEnhancerBelief: 'BeliefName',
+  SecondEnhancerBelief: 'BeliefName',
+  ReformationBelief: 'BeliefName',
+  StateReligion: 'ReligionID',
+};
+
+/** Remove database-backed mappings before installing the verified set for the current game. */
+function clearDatabaseMappings(): void {
+  for (const [, mappedName] of enumMappingTables) delete enumMappings[mappedName];
+  for (const alias of Object.keys(enumMappingAliases)) delete enumMappings[alias];
+  delete enumMappings.BeliefName;
+}
 
 /**
  * Manages SQLite database connections and queries for Civilization V using Kysely
@@ -383,7 +405,7 @@ export class DatabaseManager {
    * Rebuild the enum mappings for the connected game.
    * If the open connections don't match, the cache may have been rewritten since they were opened, so the files are
    * reopened and checked once more. Reopening only on a mismatch keeps queries running on the current connections safe.
-   * When it still fails, the mapped tables are cleared, so nothing translates names with IDs from the wrong game.
+   * Clear the database-backed mappings if the retry fails, so IDs from the wrong game cannot be used.
    * @throws MappingMismatchError if the cache databases do not match the live game
    */
   async reloadMappings(gameChecksums: Record<string, TableChecksum>, gameLanguage?: string): Promise<void> {
@@ -400,24 +422,21 @@ export class DatabaseManager {
         await this.initializeMappings(gameChecksums, language);
       } catch (error) {
         if (!(error instanceof MappingMismatchError)) throw error;
-        logger.warn('Game database does not match the live game, reopening the files to check again');
+        logger.info('Reopening the game database files to check again', { reason: error.message });
         await this.openConnections();
         await this.initializeMappings(gameChecksums, language);
       }
     } catch (error) {
-      for (const [, mappedName] of enumMappingTables) delete enumMappings[mappedName];
-      delete enumMappings["GreatPersonType"];
-      delete enumMappings.BeliefName;
+      clearDatabaseMappings();
       throw error;
     }
   }
 
   /**
-   * Build the enum mappings after checking every table against the live game's checksums.
-   * enumMappings is only replaced when every check passes, so a mismatch leaves the previous mappings in place.
+   * Publish database-backed mappings together after every checksum and localization check passes.
    * @throws MappingMismatchError if a table or the Vox Populi text does not match the live game
    */
-  async initializeMappings(gameChecksums: Record<string, TableChecksum>, language: string = this.language): Promise<void> {
+  async initializeMappings(gameChecksums: Record<string, TableChecksum>, language = this.language): Promise<void> {
     if (language === 'auto') language = 'en_US';
     const mappings: Record<string, Record<number, string>> = {};
     const mismatches: string[] = [];
@@ -436,8 +455,8 @@ export class DatabaseManager {
       }
     }
 
-    if (mismatches.length > 0) {
-      throw new MappingMismatchError(`Game database does not match the live game: ${mismatches.join(', ')}. ${await this.describeMainDb()}`);
+    if (mismatches.length) {
+      throw new MappingMismatchError(`Game database checksum mismatch: ${mismatches.join(', ')}. ${await this.describeMainDb()}`);
     }
 
     // The localization DB is a separate file, so also check that Vox Populi's text changes are in
@@ -451,8 +470,8 @@ export class DatabaseManager {
       throw new MappingMismatchError(`Localization database does not have Vox Populi text yet (${voxPopuliRenamedTextTag} is "${renamed?.Text ?? 'missing'}").`);
     }
 
-    // GreatPersonExpended sends the expended unit's type under this name
-    mappings["GreatPersonType"] = mappings["UnitType"];
+    for (const [alias, source] of Object.entries(enumMappingAliases)) mappings[alias] = mappings[source];
+    clearDatabaseMappings();
     Object.assign(enumMappings, mappings);
     this.language = language;
     this.generation++;

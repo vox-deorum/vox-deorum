@@ -17,7 +17,7 @@ All triggers require the `MOD_EVENTS_UNIT_CAPTURE` custom mod option to be enabl
 The event passes the following six parameters:
 
 1. **Capturing Player ID** (`int`): The ID of the player who captured/converted the unit
-2. **Capturing Unit ID** (`int`): The ID of the unit that performed the capture, or unit type if from capture definition
+2. **Capturing Unit ID** (`int`): The ID of the unit that performed the capture. For capture type `1`, this is a unit type, so Vox Deorum skips the `CapturingUnit` metadata.
 3. **Original Owner ID** (`int`): The ID of the player who originally owned the captured unit
 4. **Captured Unit ID** (`int`): The unique identifier of the unit that was captured/converted
 5. **Was Killed** (`bool`): Whether the unit was killed instead of captured (true = killed, false = captured)

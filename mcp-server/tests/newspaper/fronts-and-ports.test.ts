@@ -172,7 +172,7 @@ describe('newspaper port reports', () => {
     const trained = await eventWithID(211);
     expect(trained.values).toEqual({
       PlayerID: 0, CityID: 50, UnitID: 80, WithGold: false, WithFaith: 0,
-      CityX: 3, CityY: 4, Unit: 'Frigate', Port: 'Rotterdam'
+      City: { Name: 'Rotterdam' }, CityX: 3, CityY: 4, Unit: 'Frigate', Port: 'Rotterdam'
     });
     expect(trained.relatedSources).toEqual([
       { table: 'CityInformations', id: 30, turn: 10, createdAt: 3010 },

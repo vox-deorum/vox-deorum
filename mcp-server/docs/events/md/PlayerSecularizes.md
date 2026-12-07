@@ -17,7 +17,7 @@ The event fires immediately before the secularization status is officially updat
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `GetID()` | PlayerID | The unique identifier of the player whose secularization status is changing |
-| `GetReligions()->GetStateReligion()` | ReligionType | The player's current state religion at the time of secularization change |
+| `GetReligions()->GetStateReligion()` | ReligionType | The player's current state religion. Vox Deorum records `StateReligion` as the localized religion name. |
 | `bValue` | Boolean | The new secularization status (true = secularizing, false = ending secularization) |
 
 # Event Details

@@ -39,6 +39,24 @@ function facts(
 }
 
 describe('newspaper event facts', () => {
+  it('should expose named deal items alongside their numeric clause data', () => {
+    const trade = event(100, 8, 'DealMade', {
+      FromPlayerID: 0, ToPlayerID: 1,
+      TradedItems: [
+        { FromPlayerID: 0, ItemType: 'Resources', Data1: 7, Data1Name: 'Iron', Data2: 2 },
+        { FromPlayerID: 1, ItemType: 'Techs', Data1: 14, Data1Name: 'Writing' },
+        { FromPlayerID: 1, ItemType: 'Gold', Data1: 40 },
+      ],
+    });
+
+    const deal = facts([trade], [player(0), player(1)], {}).events[0].fields.deal;
+    expect(deal).toMatchObject({ sources: [trade.source], value: { clauses: { value: [
+      { type: { value: 'Resources' }, data1: { value: 7 }, data2: { value: 2 }, itemName: { value: 'Iron' } },
+      { type: { value: 'Techs' }, data1: { value: 14 }, itemName: { value: 'Writing' } },
+      { type: { value: 'Gold' }, data1: { value: 40 } },
+    ] } } });
+  });
+
   describe('projected names', () => {
     it('should expose readable event labels even when no city link or route distance exists', () => {
       const capture = event(100, 8, 'CityCaptureComplete', { City: { City: 'Paris' }, CapturedGreatWorks: 2 });
@@ -191,8 +209,8 @@ describe('newspaper event facts', () => {
       expect(fields.kind).toEqual({ value: 'expended', sources: [spent.source] });
     });
 
-    it('should mark a named death and use the dying unit owner as the acting subject', () => {
-      const death = event(100, 8, 'UnitPrekill', { OwnerID: 1, AttackingPlayerID: 2, Person: 'Ptolemy' });
+    it('should mark a great person killed in combat as a named death', () => {
+      const death = event(100, 8, 'UnitKilledInCombat', { KilledPlayerID: 1, KillerPlayerID: 2, Person: 'Ptolemy' });
       const fields = facts([death], [player(0), player(1), player(2)], {
         0: { teamId: 4 }, 1: { teamId: 5 }, 2: { teamId: 6 },
       }).events[0].fields;
@@ -200,21 +218,9 @@ describe('newspaper event facts', () => {
       expect(fields.person).toEqual({ value: 'Ptolemy', sources: [death.source] });
       expect(fields.kind).toEqual({ value: 'died', sources: [death.source] });
       expect(fields.player).toEqual({
-        value: reference('player', 1), sources: [death.source, player(1).source],
+        value: reference('player', 2), sources: [death.source, player(2).source],
       });
-      expect(fields.attackingPlayer).toMatchObject({ value: reference('player', 2) });
-    });
-
-    it('should leave the no-attacker sentinel without a linked attacker', () => {
-      const death = event(100, 8, 'UnitPrekill', { OwnerID: 1, AttackingPlayerID: -1, Person: 'Ptolemy' });
-      const fields = facts([death], [player(0), player(1)], {
-        0: { teamId: 4 }, 1: { teamId: 5 },
-      }).events[0].fields;
-
-      expect(fields.player).toEqual({
-        value: reference('player', 1), sources: [death.source, player(1).source],
-      });
-      expect(fields).not.toHaveProperty('attackingPlayer');
+      expect(fields.killedPlayer).toMatchObject({ value: reference('player', 1) });
     });
   });
 });

@@ -232,6 +232,19 @@ describe('defender operation reports', () => {
 });
 
 describe('likely stolen technology', () => {
+  it('should use the recorded technology and amount before considering nearby gains', async () => {
+    await operation(300, 11, { SpyResult: 'Identified', TechID: 'Writing', AmountStolen: 48 });
+    await techGain(305, 11, 0, 'Civil Service');
+    await playerTurn(310, 11, 1);
+    const report = (await queryNewspaperEvidence(db, request())).events.find(row => row.source.id === 300);
+    expect(report?.values).toMatchObject({ Tech: 'Writing', AmountStolen: 48 });
+    expect(report?.relatedSources).toBeUndefined();
+    const defender = (await queryNewspaperEvidence(db, request({ receiverPlayerID: 1 }))).events.find(row => row.source.id === 300);
+    expect(defender?.values.Perspective).toBe('target');
+    expect(defender?.values).not.toHaveProperty('Tech');
+    expect(defender?.values).not.toHaveProperty('AmountStolen');
+  });
+
   it('should attach a uniquely matched named gain and cite both rows', async () => {
     await operation(300, 11, { SpyResult: 'Undetected' });
     await techGain(305, 11, 0, 'Civil Service');

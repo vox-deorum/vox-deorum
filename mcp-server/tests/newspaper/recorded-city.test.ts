@@ -197,6 +197,21 @@ describe('dated newspaper joins', () => {
     expect(thirdPartyKill?.values).not.toHaveProperty('UniqueUnit');
   });
 
+  it('classifies civilian losses consistently across kills and both capture sources', async () => {
+    await saveCatalog({ units: { Worker: { category: 'worker' } }, buildings: {}, improvements: {} });
+    await event(db, 200, 8, 'UnitCreated', { PlayerID: 1, UnitID: 7, UnitType: 'Worker' });
+    await event(db, 201, 11, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 1, CapturedUnitID: 7, WasKilled: false });
+    await event(db, 202, 11, 'UnitCaptured', {
+      NewOwnerID: 0, OldOwnerID: 1, CapturedUnitID: (1 << 17) + 7, WasKilled: false, CapturedUnit: { UnitType: 'Worker' },
+    });
+    await event(db, 203, 11, 'UnitKilledInCombat', { KillerPlayerID: 0, KilledPlayerID: 1, KilledUnitType: 'Worker' });
+
+    const { events } = await queryNewspaperEvidence(db, request);
+    for (const id of [201, 202, 203]) {
+      expect(events.find(row => row.source.id === id)?.values).toMatchObject({ Unit: 'Worker', UnitCategory: 'worker' });
+    }
+  });
+
   it('marks the combat kill of a unique unit and leaves its lethal capture hook unmarked', async () => {
     await saveCatalog({ units: { Longbowman: { category: 'land', civilizations: ['Civ1'] } }, buildings: {}, improvements: {} });
     await event(db, 200, 8, 'UnitCreated', { PlayerID: 1, UnitID: 7, UnitType: 'Longbowman' });

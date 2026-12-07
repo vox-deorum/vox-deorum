@@ -1,7 +1,7 @@
 /** Build the newspaper's serializable rules catalog from the verified Civ V database. */
 import type { Selectable } from 'kysely';
 import { z } from 'zod';
-import type { Unit } from '../../database/database.js';
+import type { Resolution, Unit } from '../../database/database.js';
 import type { DatabaseManager } from '../../database/manager.js';
 import { createLogger } from '../../utils/logger.js';
 
@@ -23,10 +23,19 @@ function catalogEntries<T>(entrySchema: z.ZodType<T>) {
 }
 
 const civilizationLabelsSchema = z.array(z.string());
+const idNamesSchema = catalogEntries(z.string()).optional();
+const resolutionChoiceSchema = z.enum(['player', 'enactPlayer', 'other', 'unknown']);
 const catalogSchema = z.object({
   units: catalogEntries(z.object({ category: unitCategorySchema, civilizations: civilizationLabelsSchema.optional() })),
   buildings: catalogEntries(civilizationLabelsSchema),
   improvements: catalogEntries(civilizationLabelsSchema),
+  beliefs: idNamesSchema,
+  eras: idNamesSchema,
+  religions: idNamesSchema,
+  resources: idNamesSchema,
+  technologies: idNamesSchema,
+  wonders: z.array(z.string()).optional(),
+  resolutionChoices: catalogEntries(resolutionChoiceSchema).optional(),
 });
 
 /**
@@ -46,7 +55,7 @@ const storedCatalogSchema = catalogSchema.extend({
 export const newspaperGameCatalogKey = 'newspaperGameCatalog';
 
 /** Bump when a saved catalog needs to be rebuilt. */
-export const newspaperGameCatalogVersion = 2;
+export const newspaperGameCatalogVersion = 4;
 
 /** Decode the saved rules, including older recordings that have no version or language. */
 export function parseNewspaperGameCatalog(value: string) {
@@ -145,10 +154,41 @@ function uniqueCivilizations(
   return types;
 }
 
+/** Index localized labels by their database IDs, which are local to a recording's rule set. */
+function idNames(rows: { ID: number | null; Description: string | null }[], names: Map<string, string>): Record<string, string> {
+  return Object.fromEntries(rows.flatMap(({ ID, Description }) => {
+    const name = Description && names.get(Description);
+    return ID !== null && name?.trim() ? [[ID, name]] : [];
+  }));
+}
+
+const playerDecisions = new Set([
+  'RESOLUTION_DECISION_ANY_MEMBER', 'RESOLUTION_DECISION_MAJOR_CIV_MEMBER',
+  'RESOLUTION_DECISION_OTHER_MAJOR_CIV_MEMBER', 'RESOLUTION_DECISION_CITY_CSD'
+]);
+
+/** Classify the choice the DLL puts in the result hook: the proposer target or an automatic ballot winner. */
+function resolutionChoices(rows: Selectable<Pick<Resolution,
+  'ID' | 'Type' | 'Description' | 'ProposerDecision' | 'ChangeLeagueHost' | 'DiplomaticVictory'>>[], names: Map<string, string>) {
+  const choices = new Map<string, z.infer<typeof resolutionChoiceSchema>>();
+  for (const row of rows) {
+    const choice = row.ProposerDecision && playerDecisions.has(row.ProposerDecision) ? 'player'
+      : row.ChangeLeagueHost === 1 || row.DiplomaticVictory === 1 ? 'enactPlayer' : 'other';
+    const name = row.Description && names.get(row.Description);
+    for (const key of [row.ID?.toString(), row.Type, name]) {
+      if (!key) continue;
+      const previous = choices.get(key);
+      choices.set(key, previous && previous !== choice ? 'unknown' : choice);
+    }
+  }
+  return Object.fromEntries(choices);
+}
+
 /** Build the catalog from the static game database, omitting ambiguous localized names. */
 export async function buildNewspaperGameCatalog(manager: CatalogSource, gameLanguage?: string): Promise<NewspaperGameCatalog> {
   const db = manager.getDatabase();
-  const [units, unitOverrides, buildings, buildingOverrides, improvements, civilizations] = await Promise.all([
+  const [units, unitOverrides, buildings, buildingOverrides, improvements, civilizations,
+    beliefs, eras, religions, resources, technologies, wonders, resolutions] = await Promise.all([
     db.selectFrom('Units').select(['Type', 'Description', 'Domain', 'Combat', 'RangedCombat', 'NukeDamageLevel',
       'Trade', 'Found', 'FoundAbroad', 'FoundReligion', 'SpreadReligion', 'RemoveHeresy', 'WorkRate',
       'DefaultUnitAI', 'Special']).execute(),
@@ -163,9 +203,19 @@ export async function buildNewspaperGameCatalog(manager: CatalogSource, gameLang
       .select(['overrides.CivilizationType', 'overrides.BuildingType as Type']).execute(),
     db.selectFrom('Improvements').select(['Type', 'Description', 'SpecificCivRequired', 'CivilizationType']).execute(),
     db.selectFrom('Civilizations').select(['Type', 'ShortDescription']).execute(),
+    db.selectFrom('Beliefs').select(['ID', 'ShortDescription as Description']).execute(),
+    db.selectFrom('Eras').select(['ID', 'Description']).execute(),
+    db.selectFrom('Religions').select(['ID', 'Description']).execute(),
+    db.selectFrom('Resources').select(['ID', 'Description']).execute(),
+    db.selectFrom('Technologies').select(['ID', 'Description']).execute(),
+    db.selectFrom('Buildings as buildings').innerJoin('BuildingClasses as classes', 'classes.Type', 'buildings.BuildingClass')
+      .where('classes.MaxGlobalInstances', '=', 1).where('buildings.IsCorporation', 'is not', 1)
+      .select('buildings.Description').execute(),
+    db.selectFrom('Resolutions').select(['ID', 'Type', 'Description', 'ProposerDecision', 'ChangeLeagueHost', 'DiplomaticVictory']).execute(),
   ]);
   const [names, civNames] = await Promise.all([
-    localizeDescriptions(manager, [...units, ...buildings, ...improvements].map(row => row.Description)),
+    localizeDescriptions(manager, [...units, ...buildings, ...improvements, ...beliefs, ...eras, ...religions,
+      ...resources, ...technologies, ...resolutions].map(row => row.Description)),
     // Player information uses the game language even when event enum localization was overridden.
     localizeDescriptions(manager, civilizations.map(row => row.ShortDescription), gameLanguage),
   ]);
@@ -191,6 +241,16 @@ export async function buildNewspaperGameCatalog(manager: CatalogSource, gameLang
     })),
     buildings: uniqueNames(buildings, names, uniqueBuildings, dropped),
     improvements: uniqueNames(improvements, names, uniqueImprovements, dropped),
+    beliefs: idNames(beliefs, names),
+    eras: idNames(eras, names),
+    religions: idNames(religions, names),
+    resources: idNames(resources, names),
+    technologies: idNames(technologies, names),
+    wonders: [...new Set(wonders.flatMap(({ Description }) => {
+      const name = Description && names.get(Description);
+      return name?.trim() ? [name] : [];
+    }))].sort(),
+    resolutionChoices: resolutionChoices(resolutions, names),
   };
   if (dropped.size) logger.debug('Omitted ambiguous newspaper catalog names', { names: [...dropped].sort() });
   return catalog;

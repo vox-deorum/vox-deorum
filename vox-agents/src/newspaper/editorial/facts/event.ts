@@ -17,12 +17,11 @@ const actingPlayerFields: Readonly<Record<string, string>> = {
   CombatResult: 'AttackingPlayerID', UnitKilledInCombat: 'KillerPlayerID', UnitCaptured: 'NewOwnerID',
   MinorGiftUnit: 'MajorPlayerID', PlayerBullied: 'BullyingPlayerID',
   PlayerTradeRouteCompleted: 'OriginPlayerID', PlayerPlunderedTradeRoute: 'PlunderingPlayerID',
-  UnitPrekill: 'OwnerID',
 };
 
 /** Named great person events and the development their recorded name reports. */
 const namedPersonKinds: Readonly<Record<string, string>> = {
-  UnitCreated: 'born', GreatPersonExpended: 'expended', UnitKilledInCombat: 'died', UnitPrekill: 'died',
+  UnitCreated: 'born', GreatPersonExpended: 'expended', UnitKilledInCombat: 'died',
 };
 
 /** Printable verbs for the outcomes reported by the espionage desk. */

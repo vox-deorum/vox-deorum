@@ -345,11 +345,11 @@ Use `eventsOf(...)` for counts and positive matches by type. It cites every row 
 | `id` | The recorded event's row ID |
 | `turn` | The recorded turn, or the receiver's next turn for a delayed defender report. The source citation keeps the original date. |
 | Payload fields | Each permitted field in camelCase. An ID may also offer a link: `oldOwnerId` comes with `oldOwner` when the player can be resolved. |
-| Recorded names | `tech`, `policy`, `branch`, `oldBranch`, `newBranch`, `religion`, `unit` and `building` hold the names as recorded. A numeric ID alone does not supply a name. |
+| Recorded names | Fields such as `tech`, `policy`, `branch`, `religion`, `unit` and `building` carry readable names. The game catalog can translate older era, belief and religion IDs. |
 | `person`, `kind` | A named great person's own name and what happened: `born`, `expended` (used for an action) or `died` |
 | `access` | The event's [access grade](#access-grade-facts), with `access.city` and `access.terms` when they apply |
 | `player` | The main acting player, or the only linked member of an acting team. An unmet actor is an anonymous link. |
-| `players` | Linked members of an acting team (`teamId`), known at the event date and the cutoff |
+| `players` | Linked members of an acting team (`teamId`), known at the event date and the cutoff. For a partially known team, `teamMembers` lists the met IDs and anonymous entries for unmet members. |
 | `city` | The cutoff city matched by the event's city ID or its plot, with ownership evidence |
 | `plot` | `x` and `y`, when the event has a location |
 | `distance.own` | Hex distance from `plot` to the receiver's nearest city at the cutoff |
@@ -361,32 +361,40 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 
 | Event | Names offered |
 | --- | --- |
-| `CityCaptureComplete` | `oldOwner`, `newOwner`, `isCapital`, `isConquest`, `city` |
-| `PlayerCityFounded` | `player`, `plot`, `city` (the city now at that plot) |
+| `CityCaptureComplete` | `oldOwner`, `newOwner`, `isCapital`, `isConquest`, `city`, `totalGreatWorks` and `capturedGreatWorks` |
+| `PlayerCityFounded`, `UnitCityFounded` | `player`, `plot`, `city`. The location grade uses the founder's city observed on the event turn. |
+| `CityRazed` | `player` and `cityName`. The event's `PlayerID` identifies the player razing the city, who owns it when it is destroyed. |
+| `CityBeginsWLTKD` | `player`, `plot` and `change`, the turns added to the celebration |
+| `CityPuppeted`, `CityInvestedBuilding` | `player`, `city` when it can be joined, and the recorded `cityName` |
 | `SetAlly` | `minorPlayer`, `oldAllyPlayer`, `newAllyPlayer` |
 | `PlayerGoldenAge` | `player`, `starting`. With a recognized flag, a positive award or extension reads `true`, as does a start flag with no recorded `turnChange`. An end flag with zero change reads `false`; other cases leave it hidden. |
 | `TeamTechResearched` | `teamId`, `players`, `player` for a single linked member, `tech`. `changeAmount` is negative when the team lost the technology. A gain can come from research, a grant or theft. |
-| `EspionageResult` | `perspective` (`source` or `target`), the game outcome in `spyResult`, and a verb such as "spotted" in `spyResultWord` for stock copy's `{{result}}`. Includes `cityName` and links to the parties when available. The source may also get an inferred `tech` name. |
+| `TeamSetEra` | `teamId` and `newEra` as a name |
+| `ReligionFounded`, `ReligionEnhanced`, `ReligionReformed` | Religion and the belief names. Founding supplies `pantheonBelief`, `founderBelief1/2` and `followerBelief1/2`; enhancement supplies `firstEnhancerBelief` and `secondEnhancerBelief`; reformation supplies `reformationBelief`. |
+| `PlayerTradeRouteCompleted`, `PlayerPlunderedTradeRoute` | The recorded endpoints and names, and the route's named `domain`. Plunder can also carry `plunderGoldValue`. `plunderingUnit` and `plunderingUnitCategory` require a known owner and a global object ID. |
+| `EspionageResult` | `perspective` (`source` or `target`), `spyResult`, and a verb such as "spotted" in `spyResultWord`. Includes `cityName` and links to the parties when available. The source can also receive `tech` and `amountStolen`. |
 | `ElectionResultSuccess`, `ElectionResultFailure` | `player`, signed `influenceChange`, and `cityState` when the capital's label resolves. Failure applies only to a player with a recorded spy in the election. |
 | `PlayerAdoptPolicyBranch` | `player`, `branch` |
-| `CityTrained` | `player`, `city`, `withGold`, `withFaith` and the matched `unit`. The catalog gives the receiver's units a `unitCategory`: `settler`, `nuclear`, `religious`, `trade`, `worker`, `land`, `naval`, `air`, `missile` or `other`. |
+| `CityTrained` | `player`, `city`, `cityName`, `withGold`, `withFaith` and the matched `unit`. The catalog supplies `unitCategory` for the receiver's units. |
 | `CityConstructed` | `player`, `city`, `building`, `isGoldPurchase`, `isFaithPurchase`. Use `event.is.notableBuilding` to test the city's `importantBuildings` list, which also accepts any building in the Ancient Era. A building that the list no longer shows because a successor replaced it may be missed. |
-| `BuildFinished` | `player`, `plot` and `improvement` for the receiver's completed unique improvements. |
+| `BuildFinished` | `player`, `plot`, `plotName` if the plot metadata names a city, and `improvement` for the receiver's completed unique improvements. |
 | `DealMade` | `fromPlayer` and `toPlayer` when readable. Valid structured terms supply `deal.from`, `deal.to`, `deal.clauses`, and, for a readable deal, the classification described below. |
 | `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. |
-| `GreatPersonExpended` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'expended'`. |
-| `UnitKilledInCombat` | `killerPlayer`, `killedPlayer`, and the victim's unit type as `unit`. A known victim may supply `unitCategory` (`land`, `naval` or `air`). A lethal capture paired with the kill can identify the victim's earlier creation and supply `person` and `kind: 'died'`. |
-| `UnitCaptured` | `oldOwner`, `newOwner`, `wasKilled`, and the victim's `unit` and `unitCategory` when known. A live capture can identify the victim from its paired kill or, for the players involved, an earlier creation with the same owner and unit ID. |
-| `UnitPrekill` | If present in a recording, a named Great Person's final removal can supply `person` and `kind: 'died'`. The DLL does not forward this hook, so no stock or probe rule reads it. |
-| `ResolutionResult` | Public vote outcome: `isEnact` (true for enactment, false for repeal), `passed`, `resolutionType` (recorded name or numeric type), and raw `decision`. `decisionName` names an elected host, a confirmed diplomatic victor, or an identified target. `measure` gives the full name of a targeted measure when known. `diplomaticVictory` is true when the recording confirms that the ballot awarded one. `proposerName` and `proposerPlayerId` are available when recorded. `player` links to a proposer with the usual dated contact. |
+| `GreatPersonExpended` | `player`, `unit`, `plot` and the recorded `cityName`. A named great person adds `person` and `kind: 'expended'`. |
+| `CombatResult` | `attackingUnit`, `defendingUnit` and `interceptingUnit` when recorded with global object IDs for known participants. The catalog supplies their corresponding categories. |
+| `UnitKilledInCombat` | `killerPlayer`, `killedPlayer`, and the victim's unit type as `unit`, with `unitCategory` for a known victim. A lethal capture paired with the kill can identify the victim's earlier creation and supply `person` and `kind: 'died'`. |
+| `UnitCaptured` | `oldOwner`, `newOwner` and `wasKilled`. For a known victim, a global object ID lets the event supply `unit` and its `unitCategory`. A live capture can also recover the type from the paired kill or, for the players involved, an earlier creation with the same owner and unit ID. `capturingUnit` and `capturingUnitCategory` require a known captor and a global object ID or a matching combat kill. |
+| `ResolutionResult` | Public `isEnact`, `passed` and `resolutionType`. For a player choice, `decision` carries a met civilization's name or an anonymous marker. Known non-player choices may keep their numeric value. A confirmed diplomatic win adds `diplomaticVictory`. The proposer link and `proposerName` require dated contact. |
 
-The server saves a catalog for live issues and replays and rebuilds it only when it is missing, unreadable, or older than the current version. Each recording uses its first label language because earlier events keep their original names. Recordings without a usable catalog use stock name fallbacks where available. The server sets `uniqueUnit`, `uniqueBuilding` and `uniqueImprovement` only for the receiver's own completions. For combat kills and live captures involving the receiver, `uniqueUnit` follows the victim's civilization if there is a valid opponent: any nonnegative integer player ID other than the victim's owner, including barbarians. The stock rules use this to group both our losses and enemy losses. Barbarian and city-state units can have categories and use ordinary reports.
+The game catalog translates legacy IDs and supplies the world wonder list for teasers. If the list is missing, the server looks for buildings recorded as wonders at exactly one plot. The catalog classifies known units, including those of barbarians and city-states, as `settler`, `nuclear`, `religious`, `trade`, `worker`, `land`, `naval`, `air`, `missile` or `other`. The server saves the catalog for live issues and replays and rebuilds it when missing, unreadable or outdated. It flags unique items for the receiver's own completions. For combat kills and live captures involving the receiver, `uniqueUnit` follows the victim's civilization if there is a valid opposing player.
 
 The receiver's first qualifying completion of each unique item adds `firstUniqueCompletion: true`. Purchases do not count, except for religious units recruited with Faith. A building recorded on the same turn and plot as a city founding does not count.
 
 ### Deal classification
 
 A readable deal that includes a peace treaty has `deal.kind: 'peace-treaty'`. Other classifications require the receiver to be a party and a recorded label for every clause on each side. A deal between two other civilizations otherwise keeps only `deal.from`, `deal.to` and `deal.clauses`, which the stock rules `foreign-defensive-pact-deal` and `foreign-research-agreement` read.
+
+Each entry in `deal.clauses` has a `type`, a `giver` player ID, and the numeric `data1` and `data2` when recorded. For a resource or technology, `itemName` carries the catalog name when available. For example, a resource clause can have `data1: 7`, `data2: 2` and `itemName: 'Iron'`.
 
 `classifyDeal` in `editorial/facts/deal.ts` gives each clause a rank:
 
@@ -466,7 +474,7 @@ The defender can report a detected operation from its next recorded turn if it s
 
 The recording does not show whether the notification was delivered.
 
-The spy's owner can infer a technology name when its team records exactly one named gain within the next ten event IDs that turn, and only one operation matches that gain.
+The spy's owner gets the recorded technology name and a positive amount stolen when available. If the name is missing, the editor gets a likely name only when the source team records one named gain within the next ten event IDs of the same turn and only one operation matches it.
 
 - A killed spy can still have completed the operation.
 - A gain could also come from research or a grant, so use wording such as "may have obtained."
@@ -593,7 +601,7 @@ A player unknown on the requested turn has no readable relationship fact for tha
 
 `newspaperEventConfigs` in `mcp-server/src/newspaper/evidence/projection.ts` lists eligible event types and fields.
 
-- An event is admitted when the receiver has met a named player, or every member of a named team. Recorded visibility is needed only when the event names no civilization.
+- An event is admitted when the receiver has met a named player or at least one member of a named team. A team takes the grade of its best known member. Events naming no civilization or only barbarians need recorded access.
 - A civilization the receiver has not met is replaced by an anonymous marker, and its city IDs and labels are dropped.
 - The barbarian slot is treated as known.
 - Contact uses the latest summary available as of the event turn. A missing refresh at the end of a round can hide a meeting that turn; future contact never grants access retroactively.
@@ -603,13 +611,13 @@ A player unknown on the requested turn has no readable relationship fact for tha
 | Default | Every listed field of an event that names a met civilization, with its [access grade](#access-grade-facts). |
 | Teasers | A world wonder, a founded religion, a captured capital and a nuclear detonation can arrive when every named civilization is unmet. Only the wonder or religion name or the capital flag is supplied. |
 | Private and public reports | Espionage reports go to the spy's owner and can reach the defender; elections report only to the affected player. Congress vote outcomes are public. |
-| Deal terms | Text and structured terms require contact with both signers and any named teams. `event.access.terms` grades them: exact for a party or with 800 diplomat points at either signer's capital, coarse with any diplomat or an embassy there, and rumor otherwise. |
-| Embedded labels | Recorded player and city labels require dated contact with the corresponding player or city owner. Liberation keeps the recipient's local city ID when that player is met. If the recorded handover matches that ID and the preceding conquest on the same plot names a known occupier, the foreign report can also name the occupier. The liberation hook's own city label is discarded. |
+| Deal terms | Text and structured terms require contact with both signers and every member of any named teams. `event.access.terms` grades them: exact for a party or with 800 diplomat points at either signer's capital, coarse with any diplomat or an embassy there, and rumor otherwise. |
+| Embedded labels | Recorded player and city labels require dated contact with the corresponding player or city owner. Training, investment, puppeting and great person expenditure keep a recorded city label only with a global city ID or a matching dated city of the acting owner. Expenditure only names a city owned by the acting player. Liberation keeps the recipient's local city ID when that player is met; a matching handover and preceding conquest can identify a known occupier. The liberation hook's own city label is discarded. |
 
 | Join | Required evidence |
 | --- | --- |
 | City owner | A unique civilization match for a major or the barbarian slot. For the shared `City-States` label, use a readable founding or capture at the plot, or a unique name match when there is no ownership boundary. Ambiguity leaves the owner hidden. |
-| Event position | A unique earlier readable city row matching city ID and owner, with no intervening change. Trade routes keep separate endpoints; `CapitalChanged` locates the new capital. |
+| Event position | A unique earlier readable city row matching city ID and owner, with no intervening change. Founding uses the same-turn city at the plot under the founder. Trade routes keep separate endpoints and `CapitalChanged` locates the new capital. Without a matching city row, basic event access gives a coarse location grade only for `CityCreated`, `CityConvertsReligion`, `CityPuppeted`, `CityRazed` and `CityCaptureComplete`. |
 | Trained unit | A unique visible same-turn `UnitCreated` with matching player and unit IDs and a recorded type name. A launch can use the unique creation that came before training. The game database lookup classifies the matched type for its owner. |
 
 Stock production reports cover settlers, nuclear weapons, religious units, traders, workers, and unique units separately. Other production can use a land, naval, air, missile, or general report. Religious units bought with Faith are eligible; other purchases and completions without a recorded unit type are skipped. A matching named Great Person birth uses the birth story.

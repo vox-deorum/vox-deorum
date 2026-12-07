@@ -192,7 +192,7 @@ describe('stock unit reports', () => {
       ['religious-units-raised', ['Missionary'], [4]],
       ['trade-units-built', ['Cargo Ship'], [5]],
       ['workers-built', ['Work Boat', 'Crawler Crew'], [6, 7]],
-      ['units-built', ['Survey Party', 'Great Admiral'], [8, 9, 10, 17, 18]],
+      ['units-built', [], [8, 9, 10, 17, 18]],
       ['naval-units-built', ['Frigate', 'Submarine'], [15, 16]],
       ['unique-units-built', ['Longbowman'], [19]],
     ] as const;
@@ -202,8 +202,16 @@ describe('stock unit reports', () => {
       expect(candidate.values.count).toBe(sourceIds.length);
       expect(candidate.sources.filter(source => source.table === 'GameEvents').map(source => source.id).sort((a, b) => a - b))
         .toEqual(sourceIds);
-      const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values)).join(' ');
-      for (const label of labels) expect(copy).toContain(label);
+      if (id === 'units-built') {
+        const count = new RegExp(`\\b${sourceIds.length}\\b`);
+        for (const variant of candidate.variants) {
+          expect(substitute(variant.headline, candidate.values)).toMatch(count);
+          expect(substitute(variant.body.join(' '), candidate.values)).toMatch(count);
+        }
+      } else {
+        const copy = candidate.variants.map(variant => substitute([variant.headline, ...variant.body].join(' '), candidate.values)).join(' ');
+        for (const label of labels) expect(copy).toContain(label);
+      }
     }
     expect(reports['nuclear-weapons-built'].importance).toBeGreaterThan(reports['units-built'].importance);
   });
@@ -238,6 +246,16 @@ describe('stock unit reports', () => {
         covered.push(...story.sources.filter(source => source.table === 'GameEvents').map(source => source.id));
       }
       expect(covered.sort((a, b) => a - b)).toEqual(events.map(item => item.source.id));
+    }
+  });
+
+  it('should keep the recorded unit type when all units in a general production batch share it', async () => {
+    const values = { PlayerID: 0, WithGold: false, WithFaith: false, Unit: 'Survey Party', UnitCategory: 'other' };
+    const reports = await report([event(1, 'CityTrained', values), event(2, 'CityTrained', values)]);
+    const candidate = reports['units-built'];
+    for (const variant of candidate.variants) {
+      expect(substitute(variant.headline, candidate.values)).toContain(values.Unit);
+      expect(substitute(variant.body.join(' '), candidate.values)).toContain(values.Unit);
     }
   });
 

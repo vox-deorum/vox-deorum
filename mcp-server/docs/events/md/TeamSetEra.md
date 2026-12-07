@@ -18,7 +18,7 @@ The hook fires after extensive era transition processing including unit upgrades
 The event provides two integer parameters:
 
 1. **Team ID** (`GetID()`): The team advancing to the new era
-2. **New Era** (`GetCurrentEra()`): The era type that the team has advanced to
+2. **New Era** (`GetCurrentEra()`): The ID of the era the team entered. Vox Deorum records `NewEra` as the localized era name.
 
 # Event Details
 

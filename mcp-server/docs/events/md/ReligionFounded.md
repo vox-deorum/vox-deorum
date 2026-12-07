@@ -27,7 +27,7 @@ The event passes the following parameters:
 7. **Follower Belief 1** (`eBelief3`) - The first follower belief selected
 8. **Follower Belief 2** (`eBelief4`) - The second follower belief selected
 
-**Legacy Implementation:** Same parameter structure with identical beliefs and identifiers passed through Lua script hook.
+Both hooks send belief IDs. Vox Deorum records `PantheonBelief`, `FounderBelief1`, `FounderBelief2`, `FollowerBelief1`, and `FollowerBelief2` as localized short names. An empty slot is recorded as `None`.
 
 # Event Details
 

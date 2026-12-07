@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { projectNewspaperPlayer, projectNewspaperCity, projectNewspaperEvent, type NewspaperProjectionContext } from '../../src/newspaper/evidence/projection.js';
+import type { NewspaperGameCatalog } from '../../src/newspaper/evidence/game-catalog.js';
 import { isAnonymousSubject } from '../../src/newspaper/contracts/evidence.js';
 import { projectCityReportFields, projectPlayerReportFields } from '../../src/knowledge/helpers/report-projection.js';
 import { redactEventResources } from '../../src/knowledge/helpers/event-redaction.js';
@@ -182,16 +183,6 @@ describe('unmet subjects', () => {
     }
   });
 
-  it('anonymizes an unmet killer of a named great person', () => {
-    const death = projectNewspaperEvent(row('UnitPrekill', {
-      OwnerID: 1, UnitID: 8, UnitType: 'Great Scientist', AttackingPlayerID: 3,
-      AttackingPlayer: { Name: 'Leader3', Civilization: 'Civ3' }, DelayKill: false, Unit: { GreatPerson: 'Hypatia' }
-    }), context())!;
-    expect(death.values).toMatchObject({ OwnerID: 1, Person: 'Hypatia' });
-    expect(isAnonymousSubject(death.values.AttackingPlayerID)).toBe(true);
-    expectNoUnmetIdentity(death);
-  });
-
   it('anonymizes an unmet World Congress proposer', () => {
     const ballot = row('ResolutionResult', { ResolutionType: 'Embargo', ProposerPlayerID: 3, Decision: 0, IsEnact: 1, Passed: 1,
       ProposerPlayer: { Name: 'Leader3', Civilization: 'Civ3' } }, 0);
@@ -203,13 +194,30 @@ describe('unmet subjects', () => {
       ProposerPlayer: { Civilization: 'Civ1' } } }, context())?.values).toMatchObject({ ProposerPlayerID: 1, ProposerName: 'Civ1' });
   });
 
-  it('treats a team as unmet until every member is met', () => {
-    const ctx = context();
+  it('uses the best met team member and anonymizes unmet members', () => {
+    const ctx = context(0, 200);
     ctx.players[4].TeamID = 2;
     const era = row('TeamSetEra', { TeamID: 2, NewEra: 'Medieval' });
-    expect(projectNewspaperEvent(era, ctx)).toBeUndefined();
+    expect(projectNewspaperEvent(era, ctx)).toMatchObject({
+      access: { level: 'exact', source: 'diplomat' },
+      values: { TeamID: 2, TeamMembers: [2, { anonymous: true }], NewEra: 'Medieval' }
+    });
     ctx.summaries[4].Player0 = 1;
     expect(projectNewspaperEvent(era, ctx)?.values).toEqual({ TeamID: 2, NewEra: 'Medieval' });
+  });
+
+  it('withholds the team ID while its founding player is unmet', () => {
+    const ctx = context();
+    ctx.players[1].TeamID = 3;
+    ctx.players[4].TeamID = 3;
+    const era = row('TeamSetEra', { TeamID: 3, NewEra: 'Medieval' });
+    expect(projectNewspaperEvent(era, ctx)?.values).toEqual({
+      TeamID: { anonymous: true }, TeamMembers: [1, { anonymous: true }, { anonymous: true }], NewEra: 'Medieval'
+    });
+    ctx.summaries[3].Player0 = 1;
+    expect(projectNewspaperEvent(era, ctx)?.values).toEqual({
+      TeamID: 3, TeamMembers: [1, 3, { anonymous: true }], NewEra: 'Medieval'
+    });
   });
 
   it('drops events whose only civilizations are unmet, even beside barbarians', () => {
@@ -271,9 +279,9 @@ describe('access grade', () => {
 
   it('only projects completed unique improvements with known names to their builder', () => {
     const gameCatalog = { units: {}, buildings: {}, improvements: { 'Terrace Farm': ['Civ0'] } };
-    const finished = { PlayerID: 0, PlotX: 1, PlotY: 2, ImprovementType: 'Terrace Farm' };
+    const finished = { PlayerID: 0, PlotX: 1, PlotY: 2, Plot: { City: 'Terrace', Population: 6 }, ImprovementType: 'Terrace Farm' };
     expect(projectNewspaperEvent(row('BuildFinished', finished), { ...context(), gameCatalog })?.values)
-      .toMatchObject({ PlotX: 1, PlotY: 2, Improvement: 'Terrace Farm', UniqueImprovement: true });
+      .toMatchObject({ PlotX: 1, PlotY: 2, Plot: { City: 'Terrace' }, Improvement: 'Terrace Farm', UniqueImprovement: true });
     for (const change of [{ PlayerID: 1 }, { ImprovementType: -1 }, { ImprovementType: 'Farm', UniqueImprovement: undefined }]) {
       expect(projectNewspaperEvent(row('BuildFinished', { ...finished, ...change }, 2), { ...context(), gameCatalog })).toBeUndefined();
     }
@@ -323,6 +331,19 @@ describe('access grade', () => {
     expect(projectNewspaperEvent(elsewhere, context())?.access).toMatchObject({
       level: 'rumor', source: 'met', city: { level: 'rumor', source: 'unrevealed' }
     });
+    const raze = row('CityRazed', { PlayerID: 1, CityX: 9, CityY: 0 }, 1);
+    expect(projectNewspaperEvent(raze, context())?.access.city)
+      .toEqual({ level: 'coarse', source: 'revealed' });
+  });
+
+  it.each([
+    ['ReligionFounded', { PlayerID: 1, HolyCityID: 7, ReligionID: 'Buddhism' }],
+    ['NuclearDetonation', { PlayerID: 1, PlotX: 9, PlotY: 0 }],
+  ])('does not treat contact as knowledge of the location of %s', (type, payload) => {
+    expect(projectNewspaperEvent(row(type, payload, 1), context())?.access.city)
+      .toEqual({ level: 'rumor', source: 'unrevealed' });
+    expect(projectNewspaperEvent(row(type, payload, 2), context())?.access.city)
+      .toEqual({ level: 'exact', source: 'sight' });
   });
 
   it('grades a city snapshot as revealed, under our spy, on our trade route, or ours', () => {
@@ -516,6 +537,109 @@ describe('city snapshots', () => {
 });
 
 describe('event field selection', () => {
+  it('takes all three combat unit types and categories from recorded metadata and the catalog', () => {
+    const gameCatalog: NewspaperGameCatalog = { buildings: {}, improvements: {}, units: {
+      Pikeman: { category: 'land' }, Galleass: { category: 'naval' }, Fighter: { category: 'air' }
+    } };
+    const combat = row('CombatResult', {
+      AttackingPlayerID: 0, AttackingUnitID: (1 << 17) + 12, AttackingUnit: { UnitType: 'Pikeman', Level: 2 },
+      DefendingPlayerID: 1, DefendingUnitID: (1 << 17) + 23, DefendingUnit: { UnitType: 'Galleass' },
+      InterceptingPlayerID: 2, InterceptingUnitID: (1 << 17) + 34, InterceptingUnit: { UnitType: 'Fighter' },
+    });
+    expect(projectNewspaperEvent(combat, { ...context(), gameCatalog })?.values).toMatchObject({
+      AttackingUnit: 'Pikeman', AttackingUnitCategory: 'land',
+      DefendingUnit: 'Galleass', DefendingUnitCategory: 'naval',
+      InterceptingUnit: 'Fighter', InterceptingUnitCategory: 'air'
+    });
+  });
+
+  it('omits unit names from old combat and plunder lookups with small IDs', () => {
+    const combat = row('CombatResult', {
+      AttackingPlayerID: 0, AttackingUnitID: 12, AttackingUnit: { UnitType: 'Pikeman' },
+      DefendingPlayerID: 1, DefendingUnitID: 23, DefendingUnit: { UnitType: 'Galleass' },
+      InterceptingPlayerID: 2, InterceptingUnitID: 34, InterceptingUnit: { UnitType: 'Fighter' },
+    });
+    const ctx = context();
+    const values = projectNewspaperEvent(combat, ctx)!.values;
+    for (const field of ['AttackingUnit', 'DefendingUnit', 'InterceptingUnit']) expect(values).not.toHaveProperty(field);
+
+    const plunder = row('PlayerPlunderedTradeRoute', {
+      PlunderingPlayerID: 1, PlunderingUnitID: 12, PlunderingUnit: { UnitType: 'Privateer' },
+      OriginOwnerID: 0, DestinationOwnerID: 2,
+    });
+    expect(projectNewspaperEvent(plunder, ctx)!.values).not.toHaveProperty('PlunderingUnit');
+  });
+
+  it.each(['CityPuppeted', 'CityTrained', 'CityInvestedBuilding'])(
+    'keeps a city name for %s only with a global ID or a matching dated owner join', type => {
+      const ctx = context();
+      const payload = { PlayerID: 1, CityID: 1, City: { Name: 'Wrong City', Population: 6 } };
+      const wrong = row(type, payload, 0);
+      expect(projectNewspaperEvent(wrong, { ...ctx, cityHistory: [] })?.values).not.toHaveProperty('City');
+      expect(projectNewspaperEvent(wrong, ctx)?.values)
+        .toMatchObject({ City: { Name: 'Capital1' }, CityID: 1, CityX: 1, CityY: 0 });
+      const correct = { ...payload, City: { Name: 'Capital1', Population: 6 } };
+      expect(projectNewspaperEvent(row(type, correct, 0), ctx)?.values.City).toEqual({ Name: 'Capital1' });
+      const global = { ...payload, CityID: (2 << 17) + 8, City: { Name: 'Haven', Population: 6 } };
+      expect(projectNewspaperEvent(row(type, global, 0), ctx)?.values.City).toEqual({ Name: 'Haven' });
+    });
+
+  it('keeps the city of a great person expenditure only when the acting player owns it', () => {
+    const ctx = context();
+    const expended = { PlayerID: 1, UnitID: 8, CityX: 1, CityY: 0 };
+    const global = { City: 'Haven', CityID: (2 << 17) + 8, Owner: 'Civ1', Population: 6 };
+    expect(projectNewspaperEvent(row('GreatPersonExpended', { ...expended, City: global }), ctx)?.values.City)
+      .toEqual({ City: 'Haven' });
+    const foreign = { ...global, Owner: 'Civ2' };
+    expect(projectNewspaperEvent(row('GreatPersonExpended', { ...expended, City: foreign }), ctx)?.values)
+      .not.toHaveProperty('City');
+    const legacy = { City: 'Capital1', CityID: 1 };
+    expect(projectNewspaperEvent(row('GreatPersonExpended', { ...expended, City: legacy }), ctx)?.values.City)
+      .toEqual({ City: 'Capital1' });
+    expect(projectNewspaperEvent(row('GreatPersonExpended', { ...expended, CityX: 2, City: legacy }), ctx)?.values)
+      .not.toHaveProperty('City');
+  });
+
+  it('keeps named era, beliefs, state religion and route domain from both recorder formats', () => {
+    const ctx = { ...context(), gameCatalog: {
+      units: {}, buildings: {}, improvements: {}, eras: { 2: 'Medieval' }, religions: { 5: 'Buddhism' },
+      beliefs: { 1: 'God of War', 2: 'Tithe', 3: 'Pagodas', 4: 'Itinerant Preachers' },
+    } };
+    const cases = [
+      ['TeamSetEra', { TeamID: 1, NewEra: 2 }, { NewEra: 'Medieval' }],
+      ['TeamSetEra', { TeamID: 1, NewEra: 'Classical' }, { NewEra: 'Classical' }],
+      ['ReligionFounded', { PlayerID: 1, ReligionID: 5, PantheonBelief: 1, FounderBelief1: 2, FounderBelief2: 'Church Property',
+        FollowerBelief1: 3, FollowerBelief2: 'Mosques' }, { Religion: 'Buddhism', PantheonBelief: 'God of War',
+        FounderBelief1: 'Tithe', FounderBelief2: 'Church Property', FollowerBelief1: 'Pagodas', FollowerBelief2: 'Mosques' }],
+      ['ReligionEnhanced', { PlayerID: 1, FirstEnhancerBelief: 4, SecondEnhancerBelief: 'Religious Texts' },
+        { FirstEnhancerBelief: 'Itinerant Preachers', SecondEnhancerBelief: 'Religious Texts' }],
+      ['ReligionReformed', { PlayerID: 1, ReligionID: 5, ReformationBelief: 4 },
+        { Religion: 'Buddhism', ReformationBelief: 'Itinerant Preachers' }],
+      ['StateReligionChanged', { PlayerID: 1, OldReligionID: 5, NewReligionID: 'Islam' }, { OldReligion: 'Buddhism', NewReligion: 'Islam' }],
+      ['PlayerTradeRouteCompleted', { OriginPlayerID: 1, DestinationPlayerID: 0, Domain: 2 }, { Domain: 'Land' }],
+      ['PlayerPlunderedTradeRoute', { PlunderingPlayerID: 1, OriginOwnerID: 0, DestinationOwnerID: 2, Domain: 'Sea',
+        PlunderingUnitID: (1 << 17) + 12, PlunderingUnit: { UnitType: 'Privateer' } }, { Domain: 'Sea', PlunderingUnit: 'Privateer' }],
+    ] as const;
+    for (const [type, payload, values] of cases)
+      expect(projectNewspaperEvent(row(type, payload, 0), ctx)?.values).toMatchObject(values);
+    expect(projectNewspaperEvent(row('TeamSetEra', { TeamID: 1, NewEra: 98 }), ctx)?.values).not.toHaveProperty('NewEra');
+  });
+
+  it('adds resource and technology names without replacing the numeric clause data', () => {
+    const terms = deal(0, 1);
+    terms.Payload.TradedItems = [
+      { FromPlayerID: 0, ItemType: 'Resources', Data1: 7, Data2: 2 },
+      { FromPlayerID: 1, ItemType: 14, Data1: 7 },
+      { FromPlayerID: 0, ItemType: 'Gold', Data1: 7 },
+    ];
+    const gameCatalog = { units: {}, buildings: {}, improvements: {}, resources: { 7: 'Iron' }, technologies: { 7: 'Writing' } };
+    expect(projectNewspaperEvent(terms, { ...context(), gameCatalog })?.values.TradedItems).toEqual([
+      { FromPlayerID: 0, ItemType: 'Resources', Data1: 7, Data1Name: 'Iron', Data2: 2 },
+      { FromPlayerID: 1, ItemType: 'Techs', Data1: 7, Data1Name: 'Writing' },
+      { FromPlayerID: 0, ItemType: 'Gold', Data1: 7 },
+    ]);
+  });
+
   it('reports a live capture once, keeping a kill when the capture is lethal or unmatched', () => {
     const capture = row('UnitCaptured', {
       NewOwnerID: 0, OldOwnerID: 1, CapturingUnitID: 80, CapturedUnitID: 20, WasKilled: false, CaptureType: 'Combat',
@@ -526,11 +650,13 @@ describe('event field selection', () => {
     }), ID: 91 };
     /** Place a capture hook directly before the kill in the turn's stream. */
     const paired = (previous: typeof capture) => ({ ...context(), turnEvents: [previous, kill] as any });
-    const actual = projectNewspaperEvent(capture, paired(capture));
-    expect(actual?.values).toMatchObject({ Unit: 'Longbowman', WasKilled: false });
-    expect(actual?.relatedSources).toEqual(expect.arrayContaining([expect.objectContaining({ id: 91 })]));
-    expect(actual?.values).not.toHaveProperty('CapturingUnit');
-    expect(projectNewspaperEvent(capture, context())?.values).not.toHaveProperty('Unit');
+    const withObjectID = { ...capture, Payload: { ...capture.Payload, CapturedUnitID: (1 << 17) + 20 } };
+    const actual = projectNewspaperEvent(withObjectID, paired(withObjectID));
+    expect(actual?.values).toMatchObject({ Unit: 'Archer', CapturingUnit: 'Warrior', WasKilled: false });
+    expect(actual?.relatedSources).toBeUndefined();
+    expect(projectNewspaperEvent(capture, paired(capture))).toMatchObject({
+      values: { Unit: 'Longbowman', CapturingUnit: 'Warrior' }, relatedSources: [{ id: 91 }]
+    });
     expect(projectNewspaperEvent(kill, paired(capture))).toBeUndefined();
     for (const change of [{ WasKilled: true }, { CapturingUnitID: -1 }, { CaptureType: 'Conversion' }]) {
       expect(projectNewspaperEvent(kill, paired({ ...capture, Payload: { ...capture.Payload, ...change } }))).toBeDefined();
@@ -546,13 +672,31 @@ describe('event field selection', () => {
     for (const field of ['Unit', 'UnitCategory', 'UniqueUnit']) expect(unknown?.values).not.toHaveProperty(field);
   });
 
+  it('requires global object IDs for unpaired capture unit lookups', () => {
+    const ctx: NewspaperProjectionContext = { ...context(), gameCatalog: {
+      units: { Galleass: { category: 'naval' } }, buildings: {}, improvements: {}
+    } };
+    const capture = {
+      NewOwnerID: 0, OldOwnerID: 1, CapturingUnitID: 23, CapturedUnitID: 20, WasKilled: false, CaptureType: 'Combat',
+      CapturingUnit: { UnitType: 'Galleass' }, CapturedUnit: { UnitType: 'Archer' },
+    };
+    const legacy = projectNewspaperEvent(row('UnitCaptured', capture), ctx)!.values;
+    for (const field of ['Unit', 'CapturingUnit', 'CapturingUnitCategory']) expect(legacy).not.toHaveProperty(field);
+
+    const withObjectID = row('UnitCaptured', { ...capture, CapturingUnitID: (1 << 17) + 23, CapturedUnitID: (1 << 17) + 20 });
+    expect(projectNewspaperEvent(withObjectID, ctx)?.values).toMatchObject({
+      Unit: 'Archer', CapturingUnit: 'Galleass', CapturingUnitCategory: 'naval'
+    });
+  });
+
   it.each([
     ['NuclearDetonation', { PlayerID: 1, PlotX: 4, PlotY: 5, HurtBystander: true, Plot: { Owner: 'Civ3' } }, { PlayerID: 1, PlotX: 4, PlotY: 5 }],
     ['CityRazed', { PlayerID: 1, CityX: 4, CityY: 5, City: { City: 'Siena', Owner: 'Civ1' } }, { PlayerID: 1, CityX: 4, CityY: 5, City: { City: 'Siena' } }],
     ['CityProjectComplete', { PlayerID: 1, ProjectType: 'Public Works', Scrap: 14 }, { PlayerID: 1, Project: 'Public Works' }],
     ['NaturalWonderDiscovered', { TeamID: 0, FeatureType: 'Mount Kailash', IsFirst: false, Extra: true }, { TeamID: 0, Feature: 'Mount Kailash', IsFirst: false }],
     ['PantheonFounded', { PlayerID: 1, BeliefType: '+2 Faith', BeliefName: 'God of War' }, { PlayerID: 1, BeliefName: 'God of War' }],
-    ['CityCaptureComplete', { OldOwnerID: 1, NewOwnerID: 2, CapturedGreatWorks: 1, TotalGreatWorks: 3 }, { OldOwnerID: 1, NewOwnerID: 2, CapturedGreatWorks: 1 }],
+    ['CityCaptureComplete', { OldOwnerID: 1, NewOwnerID: 2, CapturedGreatWorks: 1, TotalGreatWorks: 3 },
+      { OldOwnerID: 1, NewOwnerID: 2, CapturedGreatWorks: 1, TotalGreatWorks: 3 }],
     ['CityConstructed', { OwnerID: 1, CityID: 8, BuildingType: 'Granary', IsGoldPurchase: false }, { Building: 'Granary', IsGoldPurchase: false }],
     ['CapitalChanged', { PlayerID: 1, NewCapitalCityID: 8, OldCapitalCityID: -1 }, { NewCapitalCityID: 8, OldCapitalCityID: -1 }],
     ['CombatResult', { AttackingPlayerID: -1, DefendingPlayerID: 2, InterceptingPlayerID: -1, PlotX: 0, PlotY: 4 }, { DefendingPlayerID: 2, PlotX: 0, PlotY: 4 }],
@@ -560,7 +704,7 @@ describe('event field selection', () => {
     ['UnitCityFounded', { PlayerID: 1, UnitID: 8, UnitType: 'Settler', PlotX: 0, PlotY: 4 }, { Unit: 'Settler', PlotX: 0, PlotY: 4 }],
     ['GreatPersonExpended', { PlayerID: 1, GreatPersonType: 'Great Scientist', CityX: 0, CityY: 4 }, { Unit: 'Great Scientist', CityX: 0, CityY: 4 }],
     ['MinorFriendsChanged', { MinorPlayerID: 1, MajorPlayerID: 0, IsNowFriend: false, NewFriendship: 0 }, { IsNowFriend: false, NewFriendship: 0 }],
-    ['CityBeginsWLTKD', { PlayerID: 1, CityX: 0, CityY: 4, Change: 8 }, { PlayerID: 1, CityX: 0, CityY: 4 }]
+    ['CityBeginsWLTKD', { PlayerID: 1, CityX: 0, CityY: 4, Change: 8 }, { PlayerID: 1, CityX: 0, CityY: 4, Change: 8 }]
   ])('selects the recorded payload for %s', (Type, Payload, expected) => {
     const projected = projectNewspaperEvent(row(Type, { ...Payload, OtherPrivateData: 999 }), context());
     expect(projected).toMatchObject({ type: Type, values: expected });
@@ -663,9 +807,7 @@ describe('event field selection', () => {
     ['UnitCreated', { PlayerID: 1, UnitID: 8, UnitType: 'Great Scientist', PlotX: 3, PlotY: 4 },
       { Person: 'Hypatia', Unit: 'Great Scientist', PlotX: 3, PlotY: 4 }],
     ['GreatPersonExpended', { PlayerID: 1, UnitID: 8, GreatPersonType: 'Great Scientist', CityX: 0, CityY: 4 },
-      { Person: 'Hypatia', Unit: 'Great Scientist', CityX: 0, CityY: 4 }],
-    ['UnitPrekill', { OwnerID: 1, UnitID: 8, UnitType: 'Great Scientist', PlotX: 3, PlotY: 4, AttackingPlayerID: -1, DelayKill: false },
-      { Person: 'Hypatia', Unit: 'Great Scientist', PlotX: 3, PlotY: 4, AttackingPlayerID: -1, DelayKill: false }]
+      { Person: 'Hypatia', Unit: 'Great Scientist', CityX: 0, CityY: 4 }]
   ])('publishes a recorded great person name for %s', (Type, Payload, expected) => {
     const values = projectNewspaperEvent(row(Type, { ...Payload, Unit: { UnitType: 'Great Scientist', GreatPerson: 'Hypatia' } }, 0),
       context())!.values;
@@ -681,29 +823,6 @@ describe('event field selection', () => {
     expect(values).not.toHaveProperty('Person');
   });
 
-  it('reports only the final removal of a named great person', () => {
-    const death = { OwnerID: 1, UnitID: 8, UnitType: 'Great Scientist', AttackingPlayerID: -1, Unit: { GreatPerson: 'Hypatia' } };
-    expect(projectNewspaperEvent(row('UnitPrekill', { ...death, DelayKill: false }), context())?.values)
-      .toMatchObject({ OwnerID: 1, Unit: 'Great Scientist', Person: 'Hypatia', DelayKill: false });
-    expect(projectNewspaperEvent(row('UnitPrekill', { ...death, DelayKill: 0 }), context())?.values).toHaveProperty('DelayKill', 0);
-    for (const DelayKill of [true, 1, undefined, 'false']) {
-      expect(projectNewspaperEvent(row('UnitPrekill', { ...death, DelayKill }), context())).toBeUndefined();
-    }
-    for (const Unit of [undefined, { GreatPerson: 0 }, { GreatPerson: '   ' }]) {
-      expect(projectNewspaperEvent(row('UnitPrekill', { ...death, Unit, DelayKill: false }), context())).toBeUndefined();
-    }
-  });
-
-  it('suppresses a death when the same unit was expended in the same turn', () => {
-    const death = row('UnitPrekill', { OwnerID: 1, UnitID: 8, UnitType: 'Great Scientist', AttackingPlayerID: -1,
-      DelayKill: false, Unit: { GreatPerson: 'Hypatia' } });
-    /** Build an expenditure row and vary the fields that tie it to the death. */
-    const expended = (Turn = 10, PlayerID = 1, UnitID = 8) => ({ ...row('GreatPersonExpended', { PlayerID, UnitID }), ID: 103, Turn });
-    for (const event of [expended(9), expended(10, 2), expended(10, 1, 9)]) {
-      expect(projectNewspaperEvent(death, { ...context(), unitLifecycle: [event] })).toBeDefined();
-    }
-    expect(projectNewspaperEvent(death, { ...context(), unitLifecycle: [expended()] })).toBeUndefined();
-  });
 });
 
 describe('shared report helpers', () => {

@@ -23,6 +23,7 @@ import {
 } from './congress.js';
 import { projectCulturalInfluence, readCulturalInfluenceRows } from './cultural-influence.js';
 import { knowsPlayer, relatedSources, source } from './recorded-city.js';
+import { combatPair } from './combat-pair.js';
 
 type ReceiverField = keyof KnowledgeDatabase['PlayerSummaries'] & `Player${number}`;
 type CityRow = Selectable<CityInformation>;
@@ -140,8 +141,7 @@ export async function queryNewspaperEvidence(
     else index.set(row.Turn, [row]);
   }
   for (const row of recordedEvents) {
-    // These rows classify great person births and deaths.
-    if (row.Type === 'GreatPersonExpended' || row.Type === 'UnitConverted') addToTurn(unitLifecycle, row);
+    if (row.Type === 'UnitConverted') addToTurn(unitLifecycle, row);
     if (row.Type === 'PlayerVictory') observedVictories.push(row);
     else if (row.Type !== 'UnitConverted') {
       events.push(row);
@@ -277,14 +277,15 @@ export async function queryNewspaperEvidence(
   const projectedEvents = projectEspionageEvidence({
     receiverPlayerID, players, rows: espionageRows, playerTurns, techGains, cityLosses
   });
-  const worldWonders = await readWorldWonders(db, events.filter(row => row.Type === 'CityConstructed' &&
+  const worldWonders = gameCatalog?.wonders !== undefined ? undefined : await guessWorldWonders(db, events.filter(row => row.Type === 'CityConstructed' &&
     !knowsPlayer(row.Payload.OwnerID, contexts.get(row.Turn)!)).map(row => row.Payload.BuildingType), cutoffTurn);
   for (const row of events) {
     const projected = projectNewspaperEvent(row, { ...contexts.get(row.Turn)!, worldWonders });
     const victory = diplomaticVictories.get(row.ID);
-    if (projected) projectedEvents.push(victory ? withCongressVictory(projected, victory) : projected);
+    if (projected) projectedEvents.push(victory
+      ? withCongressVictory(projected, victory, knowsPlayer(victory.Payload.PlayerID, contexts.get(row.Turn)!)) : projected);
   }
-  await attachCombatVictims(db, projectedEvents, events, receiverPlayerID);
+  await attachCombatVictims(db, projectedEvents, events, eventTurns, receiverPlayerID);
   if (gameCatalog) {
     const receiverCiv = players.find(player => player.Key === receiverPlayerID)?.Civilization;
     await attachFirstUniqueCompletions(db, projectedEvents, receiverPlayerID, gameCatalog, cityLifecycle, receiverCiv);
@@ -297,7 +298,8 @@ export async function queryNewspaperEvidence(
       if (typeof owner !== 'number' || typeof values.Unit !== 'string') continue;
       const info = gameCatalog.units[values.Unit];
       const civ = civilizations.get(owner);
-      if (info?.category === 'land' || info?.category === 'naval' || info?.category === 'air') values.UnitCategory = info.category;
+      // Classify the victim after all recorded and recovered unit names have been resolved.
+      if (info) values.UnitCategory = info.category;
       if (isRelevantUnitLoss(event, owner, opponent, receiverPlayerID) &&
         civ && info?.civilizations?.includes(civ)) values.UniqueUnit = true;
     }
@@ -330,9 +332,10 @@ function isRelevantUnitLoss(event: NewspaperEvent, owner: number, opponent: unkn
     opponent >= 0 && owner !== opponent && (owner === receiver || opponent === receiver);
 }
 
-/** Resolve capture types and name combat deaths from dated, owner-local creation records. */
+/** Resolve capture types and name combat deaths from dated creation records for the victim's owner. */
 async function attachCombatVictims(
-  db: Kysely<KnowledgeDatabase>, projected: NewspaperEvent[], events: Selectable<GameEvent>[], receiver: number,
+  db: Kysely<KnowledgeDatabase>, projected: NewspaperEvent[], events: Selectable<GameEvent>[],
+  eventTurns: ReadonlyMap<number, Selectable<GameEvent>[]>, receiver: number,
 ): Promise<void> {
   const rows = new Map(events.map(row => [row.ID, row]));
   const matches = projected.flatMap<{
@@ -348,19 +351,17 @@ async function attachCombatVictims(
     // The kill projection withholds the owner ID when the receiver has not met them.
     if (event.type !== 'UnitKilledInCombat' || typeof event.values.KilledPlayerID !== 'number') return [];
     const kill = rows.get(event.source.id)!;
-    const capture = rows.get(kill.ID - 1);
-    if (capture?.Type !== 'UnitCaptured' || capture.Turn !== kill.Turn) return [];
-    const { WasKilled, CaptureType, OldOwnerID, NewOwnerID, CapturingUnitID, CapturedUnitID } = capture.Payload;
-    const { KilledPlayerID, KillerPlayerID, KillingUnitID, KilledUnitType } = kill.Payload;
-    if ((WasKilled !== true && WasKilled !== 1) || (CaptureType !== 'Combat' && CaptureType !== 0) ||
-      OldOwnerID !== KilledPlayerID || NewOwnerID !== KillerPlayerID ||
-      typeof KillingUnitID !== 'number' || KillingUnitID < 0 || CapturingUnitID !== KillingUnitID ||
-      (typeof KilledUnitType !== 'string' && typeof KilledUnitType !== 'number') ||
+    const pair = combatPair(kill, eventTurns.get(kill.Turn));
+    if (!pair?.lethal) return [];
+    const { capture } = pair;
+    const { CapturedUnitID } = capture.Payload;
+    const { KilledPlayerID, KilledUnitType } = kill.Payload;
+    if ((typeof KilledUnitType !== 'string' && typeof KilledUnitType !== 'number') ||
       typeof CapturedUnitID !== 'number' || !Number.isSafeInteger(CapturedUnitID) || CapturedUnitID < 0) return [];
     return [{ event, capture, unit: KilledUnitType, key: `${KilledPlayerID}/${CapturedUnitID}` }];
   });
   if (!matches.length) return;
-  // One read for the matching owner-local IDs, including creations before the replay window.
+  // One read for the matching owners and IDs, including creations before the replay window.
   const keys = [...new Set(matches.map(match => match.key))];
   const births = await db.selectFrom('GameEvents').select(['ID', 'Turn', 'CreatedAt', 'Payload'])
     .where('Type', '=', 'UnitCreated').where('Turn', '<=', Math.max(...matches.map(match => match.capture.Turn)))
@@ -393,7 +394,7 @@ async function attachCombatVictims(
  * Find building names recorded as a wonder at exactly one plot through the cutoff. City rows list world and national
  * wonders together; a national wonder shows up at a second plot once another civilization builds it.
  */
-async function readWorldWonders(db: Kysely<KnowledgeDatabase>, names: unknown[], cutoff: number): Promise<Set<string>> {
+async function guessWorldWonders(db: Kysely<KnowledgeDatabase>, names: unknown[], cutoff: number): Promise<Set<string>> {
   const candidates = [...new Set(names.filter((name): name is string => typeof name === 'string'))];
   if (!candidates.length) return new Set();
   const rows = await sql<{ name: string }>`select wonder.value as name

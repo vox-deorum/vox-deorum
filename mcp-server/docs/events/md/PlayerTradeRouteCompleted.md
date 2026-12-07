@@ -21,7 +21,7 @@ The event fires just before the trade route is wiped from the active connections
 | `pOriginCity->GetID()` | CityID | The unique identifier of the origin city where the trade route started |
 | `pDestCity->getOwner()` | PlayerID | The player ID who owns the destination city of the completed trade route |
 | `pDestCity->GetID()` | CityID | The unique identifier of the destination city where the trade route ended |
-| `eDomain` | DomainType | The domain of the completed trade route (land or sea) |
+| `eDomain` | DomainTypes | The domain of the completed route. Vox Deorum records `Domain` as `Land` or `Sea`. |
 | `pTradeConnection->m_eConnectionType` | TradeConnectionType | The type of trade connection that was completed |
 
 # Event Details

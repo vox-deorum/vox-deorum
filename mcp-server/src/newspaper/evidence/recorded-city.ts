@@ -49,7 +49,7 @@ export function plotKey(x: unknown, y: unknown): string | undefined {
     ? `${x},${y}` : undefined;
 }
 
-/** Preserve every observation at a plot or sharing a per-owner city ID, newest first. */
+/** Preserve every observation at a plot or sharing a city ID, newest first. */
 function indexRows<K, T extends DatedRow & { ID: number }>(rows: readonly T[], keyFor: (row: T) => K | undefined): Map<K, T[]> {
   const index = new Map<K, T[]>();
   for (const row of [...rows].sort((a, b) => compareRows(b, a))) {
@@ -138,6 +138,14 @@ export function citiesAtTurn(turn: number, context: NewspaperCityProjectionConte
   return cities;
 }
 
+/** Join the founding hook to a live city observed at that plot on the founding turn. */
+export function foundedCity(event: EventRow, context: NewspaperCityProjectionContext): CityRow | undefined {
+  const { PlotX, PlotY, PlayerID } = event.Payload;
+  if (plotKey(PlotX, PlotY) === undefined) return undefined;
+  return citiesAtTurn(event.Turn, context).find(row => row.Turn === event.Turn && row.CreatedAt >= event.CreatedAt &&
+    row.X === PlotX && row.Y === PlotY && cityOwner(row, context)?.id === PlayerID);
+}
+
 /** Resolve a city-state at this observation by recorded transfers or a unique city-state name. */
 export function cityOwner(row: CityRow, context: NewspaperCityProjectionContext): { id: number; event?: EventRow } | undefined {
   if (!canReadCity(row, context)) return undefined;
@@ -172,7 +180,7 @@ export function liberationOccupierEvidence(liberation: EventRow, context: Newspa
     !knowsPlayer(LiberatedPlayerID, context)) return undefined;
 
   // The handover hook runs after the city receives its new owner and ID. Its plot metadata
-  // records that ID, unlike the liberation's generic lookup of a local ID across all players.
+  // gives the ID at the time of the transfer.
   const matches = context.turnEvents?.filter(event => {
     const { OldOwnerID, NewOwnerID, IsConquest, City } = event.Payload;
     return event.Type === 'CityCaptureComplete' && event.Turn === liberation.Turn && compareRows(event, liberation) < 0 &&
@@ -212,7 +220,7 @@ export function cityAtEvent(event: EventRow, id: unknown, ownerID: unknown, cont
     if (seen.has(plot)) continue;
     seen.add(plot);
     // A witnessed route also identifies the city-state and names its endpoint. Both labels
-    // must agree with a permitted observation of that local city ID.
+    // must agree with a permitted observation of that city ID.
     const namedEndpoint = routeLabel !== undefined && row.Name === routeLabel && row.Owner === 'City-States' &&
       canReadCity(row, context) &&
       context.players.some(player => player.Key === ownerID && player.IsMajor === 0 && player.Civilization === routeLabel);

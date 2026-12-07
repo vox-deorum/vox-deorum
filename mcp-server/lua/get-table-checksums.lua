@@ -4,12 +4,28 @@
 local modulus = 2147483647
 local results = {}
 
-for tableName in string.gmatch(tableNames, "[^,]+") do
+-- GameInfo.Eras can hold pre-mod rows. Use the live SQL table if this Lua context supports it.
+local function readLiveEras()
   local rows = {}
-  local gameTable = GameInfo[tableName]
-  if gameTable then
-    for row in gameTable() do
-      rows[#rows + 1] = { ID = row.ID, Type = row.Type }
+  for row in DB.Query("SELECT ID, Type FROM Eras") do
+    rows[#rows + 1] = { ID = row.ID, Type = row.Type }
+  end
+  return rows
+end
+
+for tableName in string.gmatch(tableNames, "[^,]+") do
+  local rows
+  if tableName == "Eras" and DB and type(DB.Query) == "function" then
+    local ok, eras = pcall(readLiveEras)
+    if ok and #eras > 0 then rows = eras end
+  end
+  if not rows then
+    rows = {}
+    local gameTable = GameInfo[tableName]
+    if gameTable then
+      for row in gameTable() do
+        rows[#rows + 1] = { ID = row.ID, Type = row.Type }
+      end
     end
   end
 

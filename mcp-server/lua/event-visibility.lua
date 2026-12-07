@@ -317,38 +317,58 @@ local function addPlotVisibility(plotX, plotY, value, key)
   end
 end
 
--- Helper function to add unit-based visibility and record names on great person life events
-local function addUnit(unitID, value, key, nameOwnerID)
-  -- Check if the unit exists
-  if unitID < 0 then return end
+-- Owner fields for the named unit IDs in the DLL event schemas.
+local unitOwnerFields = {
+  AttackingUnitID = "AttackingPlayerID",
+  DefendingUnitID = "DefendingPlayerID",
+  InterceptingUnitID = "InterceptingPlayerID",
+  KillingUnitID = "KillerPlayerID",
+  CapturingUnitID = "NewOwnerID",
+  CapturedUnitID = "OldOwnerID",
+  OriginalUnitID = "OldOwnerID",
+  ConvertingUnitID = "NewOwnerID",
+  OldUnitID = "PlayerID",
+  NewUnitID = "PlayerID",
+  PlunderingUnitID = "PlunderingPlayerID",
+}
 
-  -- Unit IDs are local to a player. Get the name and the event's visibility before
-  -- the generic unit lookup can add visibility from a different owner's unit.
+-- GetUnitByID can interpret a missing ID below 1000 as a position in the player's unit list.
+local function getUnitByID(player, unitID)
+  local unit = player and player:GetUnitByID(unitID)
+  if unit and unit:GetID() == unitID then return unit end
+end
+
+-- Add unit-based visibility and record names on great person life events.
+local function addUnit(unitID, value, key, ownerID, recordName)
+  if type(unitID) ~= "number" or unitID < 0 then return end
+
+  local unit
+  if ownerID ~= nil then
+    -- Look in the recorded owner's unit list. The unit may already be gone when this hook runs.
+    if type(ownerID) ~= "number" or ownerID < 0 or ownerID >= GameDefines.MAX_PLAYERS then return end
+    unit = getUnitByID(Players[ownerID], unitID)
+  else
+    for playerID = 0, GameDefines.MAX_PLAYERS - 1 do
+      local player = Players[playerID]
+      if player and player:IsAlive() then
+        unit = getUnitByID(player, unitID)
+        if unit then break end
+      end
+    end
+  end
+  if not unit then return end
+
+  -- Snapshot the event's visibility before adding the unit's plot visibility.
   local greatPerson, greatPersonVisibility
-  local owner = nameOwnerID ~= nil and Players[nameOwnerID]
-  local namedUnit = owner and owner:GetUnitByID(unitID)
-  if namedUnit and namedUnit:IsGreatPerson() and namedUnit:HasName() then
-    greatPerson = namedUnit:GetNameNoDesc()
+  if recordName and ownerID ~= nil and unit:IsGreatPerson() and unit:HasName() then
+    greatPerson = unit:GetNameNoDesc()
     greatPersonVisibility = {}
     for i, level in ipairs(visibilityFlags) do
       greatPersonVisibility[i] = level
     end
   end
 
-  -- Find the unit's owner by checking all players
-  local unit = nil
-  for playerID = 0, GameDefines.MAX_PLAYERS - 1 do
-    local player = Players[playerID]
-    if player and player:IsAlive() then
-      unit = player:GetUnitByID(unitID)
-      if unit ~= nil then
-        break
-      end
-    end
-  end
-
   -- Check if unit is visible to other players based on plot visibility
-  if unit == nil then return end
   local plotX = unit:GetX()
   local plotY = unit:GetY()
   addPlotVisibility(plotX, plotY, value)
@@ -435,19 +455,22 @@ Game.RegisterFunction("${Name}", function(${Arguments})
     end
   end
 
-  -- Names for the paper belong to the unit that was born, used or killed.
-  local nameOwnerID = nil
-  if eventType == "UnitCreated" or eventType == "GreatPersonExpended" then
-    nameOwnerID = payload.PlayerID
-  elseif eventType == "UnitPrekill" then
-    nameOwnerID = payload.OwnerID
-  end
+  -- Record great person names on creation and expenditure.
+  local recordName = eventType == "UnitCreated" or eventType == "GreatPersonExpended"
 
   -- A second round for units/cities
   for key, value in pairs(payload) do
     -- Check for unit-related fields in payload
-    if string.match(key, "UnitID$") then
-      addUnit(value, 2, key, key == "UnitID" and nameOwnerID or nil)
+    -- Capture definitions send a unit type in CapturingUnitID, so there is no unit to look up.
+    if string.match(key, "UnitID$") and not (key == "CapturingUnitID" and payload.CaptureType == 1) then
+      local ownerField = unitOwnerFields[key]
+      local ownerID = ownerField and payload[ownerField]
+      if key == "UnitID" then
+        ownerID = payload.PlayerID
+        if ownerID == nil then ownerID = payload.OwnerID end
+      end
+      -- A missing or invalid unit should only affect enrichment, never the event itself.
+      pcall(addUnit, value, 2, key, ownerID, key == "UnitID" and recordName)
     end
     
     -- Check for city-related fields in payload

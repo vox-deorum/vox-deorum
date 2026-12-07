@@ -23,12 +23,7 @@ The event passes the following parameters:
 3. **First Enhancer Belief** (`eBelief1`) - The first enhancer belief being added
 4. **Second Enhancer Belief** (`eBelief2`) - The second enhancer belief being added
 
-**Legacy Implementation:**
-
-1. **Player ID** (`ePlayer`) - The unique identifier of the player enhancing the religion
-2. **Religion Type** (`eReligion`) - The specific religion being enhanced
-3. **First Enhancer Belief** (`eBelief1`) - The first enhancer belief being added
-4. **Second Enhancer Belief** (`eBelief2`) - The second enhancer belief being added
+Both hooks send belief IDs. Vox Deorum records `FirstEnhancerBelief` and `SecondEnhancerBelief` as localized short names. An empty slot is recorded as `None`.
 
 # Event Details
 

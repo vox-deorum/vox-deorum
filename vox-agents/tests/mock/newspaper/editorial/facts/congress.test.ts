@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  NewspaperCongressObservation, NewspaperEvent, NewspaperEvidence, NewspaperSnapshot,
+import {
+  newspaperAnonymousSubject, type NewspaperCongressObservation, type NewspaperEvent, type NewspaperEvidence,
+  type NewspaperSnapshot,
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { reference, type FactObject } from '../../../../../src/newspaper/editorial/facts/model.js';
@@ -258,6 +259,52 @@ describe('newspaper congress facts', () => {
         proposerPlayerId: { value: 9 },
       });
       expect(model.events[1]!.fields).not.toHaveProperty('player');
+    });
+
+    it.each([
+      { type: 'Open Door', name: 'Geneva' },
+      { type: 'Choose Host', name: 'Portugal' },
+    ])('should name a projected $type choice and keep an anonymous choice unnamed', ({ type, name }) => {
+      const named = resolution(903, { IsEnact: true, Passed: true, ResolutionType: type, Decision: name });
+      const anonymous = resolution(904, {
+        IsEnact: true, Passed: true, ResolutionType: type, Decision: newspaperAnonymousSubject,
+      });
+      const agenda = observation(18, 740, {
+        expectedSessionTurn: 19, proposals: [{ name: `${type}: ${name}`, isEnact: true }],
+      });
+
+      const namedFacts = buildNewspaperFacts(eventEvidence([named], [])).events[0]!.fields;
+      const anonymousFacts = buildNewspaperFacts({
+        ...eventEvidence([anonymous], []), congress: { observations: [agenda] },
+      }).events[0]!.fields;
+
+      expect(namedFacts.decisionName).toEqual({ value: name, sources: [named.source] });
+      expect(anonymousFacts).not.toHaveProperty('decisionName');
+    });
+
+    it('should reject a projected major civilization as a city-state choice when its identity is known', () => {
+      const outcome = resolution(905, { IsEnact: true, Passed: true, ResolutionType: 'Open Door', Decision: 'Portugal' });
+      const fields = buildNewspaperFacts(eventEvidence([outcome], []), {
+        playerIdentities: { 1: { name: 'Portugal', major: true } },
+      }).events[0]!.fields;
+
+      expect(fields).not.toHaveProperty('decisionName');
+    });
+
+    it('should treat a projected name as a competing choice when matching a legacy result to the agenda', () => {
+      const vote = { IsEnact: true, Passed: true, ResolutionType: 'Sanction' };
+      const legacy = resolution(906, { ...vote, Decision: 1 });
+      const named = resolution(907, { ...vote, Decision: 'Portugal' });
+      const agenda = observation(18, 741, {
+        expectedSessionTurn: 19, proposals: [{ name: 'Sanction: Brazil', isEnact: true }],
+      });
+      const congress = { observations: [agenda] };
+      const [legacyAlone] = buildNewspaperFacts({ ...eventEvidence([legacy], []), congress }).events;
+      const [legacyFacts, namedFacts] = buildNewspaperFacts({ ...eventEvidence([legacy, named], []), congress }).events;
+
+      expect(legacyAlone!.fields.decisionName?.value).toBe('Brazil');
+      expect(legacyFacts!.fields).not.toHaveProperty('decisionName');
+      expect(namedFacts!.fields.decisionName).toEqual({ value: 'Portugal', sources: [named.source] });
     });
   });
 });

@@ -9,7 +9,7 @@ type Payload = Record<string, unknown>;
 
 const spyResultNames = ['Undetected', 'Detected', 'Identified', 'Killed', 'KilledNotIdentified'] as const;
 type SpyResultName = (typeof spyResultNames)[number];
-type Operation = { row: EventRow; sourceID: number; targetID: number; result: SpyResultName };
+type Operation = { row: EventRow; sourceID: number; targetID: number; result: SpyResultName; tech?: string; amount?: number };
 
 const revealingResults = new Set<SpyResultName>(['Identified', 'Killed']);
 /** Private reports reach only their parties, who know their own operations exactly. */
@@ -53,13 +53,13 @@ export function projectEspionageEvidence(input: EspionageProjectionInput): Newsp
 /** Accept a recorded queue row with both parties and a named or numeric outcome. */
 function readOperation(row: EventRow): Operation | undefined {
   if (row.Type !== 'EspionageResult') return undefined;
-  const { SpyResult, SourcePlayerID, TargetPlayerID } = row.Payload;
+  const { SpyResult, SourcePlayerID, TargetPlayerID, TechID, AmountStolen } = row.Payload;
   const sourceID = playerID(SourcePlayerID);
   const targetID = playerID(TargetPlayerID);
   const result = typeof SpyResult === 'number' && Number.isInteger(SpyResult)
     ? spyResultNames[SpyResult] : spyResultNames.find(name => name === SpyResult);
   if (!result || sourceID === undefined || targetID === undefined || sourceID === targetID) return undefined;
-  return { row, sourceID, targetID, result };
+  return { row, sourceID, targetID, result, tech: namedTechnology(TechID), amount: finiteNumber(AmountStolen) };
 }
 
 /** Find the unique named positive gain for each source operation, checking both directions. */
@@ -82,7 +82,10 @@ function projectTechnologyGains(
     }
     if (matches.length === 1) uniqueByOperation.set(row.ID, matches[0]);
   }
-  return new Map([...uniqueByOperation].filter(([, gain]) => operationCountByGain.get(gain.ID) === 1));
+  return new Map(operations.flatMap(({ row, tech }) => {
+    const gain = uniqueByOperation.get(row.ID);
+    return !tech && gain && operationCountByGain.get(gain.ID) === 1 ? [[row.ID, gain]] : [];
+  }));
 }
 
 /** Check for a positive, named research change that can be attributed to an operation. */
@@ -94,7 +97,7 @@ function isPositiveNamedGain(row: EventRow): boolean {
 
 /** Project one operation for the exact source or target, with the target's deferred report turn. */
 function projectOperation(
-  { row, sourceID, targetID, result }: Operation, input: EspionageProjectionInput, technology: ReadonlyMap<number, EventRow>
+  { row, sourceID, targetID, result, tech, amount }: Operation, input: EspionageProjectionInput, technology: ReadonlyMap<number, EventRow>
 ): NewspaperEvent | undefined {
   if (input.receiverPlayerID === sourceID) {
     const values: Payload = {
@@ -102,8 +105,9 @@ function projectOperation(
       ...operationCity(row.Payload)
     };
     const gain = technology.get(row.ID);
-    const tech = gain ? namedTechnology(gain.Payload.TechID) : undefined;
-    if (tech) values.Tech = tech;
+    const name = tech ?? namedTechnology(gain?.Payload.TechID);
+    if (name) values.Tech = name;
+    if (amount !== undefined && amount > 0) values.AmountStolen = amount;
     const related: NewspaperSourceReference[] = gain ? [source('GameEvents', gain)] : [];
     return {
       source: source('GameEvents', row), type: row.Type, access: party, values,
