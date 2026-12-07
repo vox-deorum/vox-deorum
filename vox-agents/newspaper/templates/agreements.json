@@ -477,10 +477,11 @@
       {
         "id": "open-borders-received-report",
         "when": "!renewed && angle === 'received'",
-        "headline": "{{partner}} opens its borders to us",
+        "headline": "Border restrictions lifted by {{partner}}",
         "body": [
-          "The posts of {{partner}} have been told to let our people pass, and a courier tried the order yesterday without showing a paper. Their roads are open to our caravans and our letters alike. The welcome is new, and it is worth using before the mood changes. {{extraTerms}}"
-        ]
+          "As of {{turn}}, {{partner}} has allowed our {{terms.civic.people}} to enter its lands. This gesture of openness follows a period of restricted travel. The {{terms.civic.government}} anticipates an increase in cultural exchange and travel."
+        ],
+        "settled": true
       },
       {
         "id": "open-borders-received-capital",
@@ -509,10 +510,11 @@
       {
         "id": "open-borders-deal-bought-report",
         "when": "!renewed && angle === 'bought'",
-        "headline": "{{terms.civilization}} buys passage through {{partner}}",
+        "headline": "{{terms.civilization}} secures open borders with {{partner}}",
         "body": [
-          "Our people may now cross {{partner}} without further papers. {{extraTerms}} The first caravans have already tested the new route."
-        ]
+          "{{terms.civilization}} has reached an agreement with {{partner}} to open their borders. {{extraTerms}} This arrangement ensures our traders and diplomats have unfettered access to {{partner}}'s territories."
+        ],
+        "settled": true
       }
     ]
   },
@@ -538,16 +540,18 @@
         "when": "direction === 'give'",
         "headline": "{{terms.civilization}} accepts vassalage under {{partner}}",
         "body": [
-          "{{terms.civilization}} has agreed to serve as a vassal of {{partner}}, whose lead it will follow in foreign affairs. {{dealTerms}}"
-        ]
+          "{{terms.civilization}} has entered into a vassalage agreement with {{partner}} on {{observedTurn}}. {{extraTerms}} The {{terms.civic.government}} will now coordinate its foreign and domestic policy with the leadership of {{partner}}."
+        ],
+        "settled": true
       },
       {
         "id": "vassalage-deal-get-report",
         "when": "direction === 'get'",
-        "headline": "{{partner}} accepts vassalage under {{terms.civilization}}",
+        "headline": "{{terms.civilization}} secures vassalage of {{partner}}",
         "body": [
-          "{{partner}} has accepted vassalage under {{terms.civilization}}, which now speaks for {{partner}} abroad. {{dealTerms}}"
-        ]
+          "A deal has been reached ensuring that {{partner}} now serves as a vassal to {{terms.civilization}}. {{dealTerms}} The {{terms.civic.leaderTitle}} has confirmed that the transition of authority is proceeding smoothly."
+        ],
+        "settled": true
       }
     ]
   },
@@ -563,18 +567,20 @@
       {
         "id": "vassal-release-deal-report",
         "when": "direction === 'exchange'",
-        "headline": "Both sides agree to release their vassals",
+        "headline": "{{terms.civilization}} and {{partner}} exchange vassal releases",
         "body": [
-          "{{terms.civilization}} and {{partner}} have each agreed to release all their own vassals. {{extraTerms}}"
-        ]
+          "{{terms.civilization}} and {{partner}} have agreed to a reciprocal release of their respective vassals on {{observedTurn}}. {{extraTerms}} This mutual agreement ends the vassalage ties for all affected parties."
+        ],
+        "settled": true
       },
       {
         "id": "vassal-release-deal-give-report",
         "when": "direction === 'give'",
-        "headline": "{{terms.civilization}} agrees to release its vassals",
+        "headline": "{{terms.civilization}} releases vassals per deal with {{partner}}",
         "body": [
-          "At the request of {{partner}}, we have agreed to release all our vassals. {{extraTerms}}"
-        ]
+          "{{terms.civilization}} has agreed to release its vassals as part of a diplomatic arrangement with {{partner}}. {{extraTerms}} The previously held territories are now granted their full independence."
+        ],
+        "settled": true
       },
       {
         "id": "vassal-release-deal-get-notice",

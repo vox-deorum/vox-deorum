@@ -193,10 +193,11 @@
         "stance": "local",
         "genre": "anecdote",
         "when": "gold !== null",
-        "headline": "{{plunderer}} TAKES THE CAKE",
+        "headline": "{{gold}} gone! {{raiders}} hit our roads",
         "body": [
-          "A local baker was counting on a shipment to fix his oven. Instead, he got a report of a raid by {{plunderer}}, who took {{gold}}. He's baking with a cold hearth tonight."
-        ]
+          "Market women in {{destinationCity}} were promised a windfall from {{shipment}} on {{observedTurn}}. Instead, they heard the screams of drivers as {{plunderer}} struck. Our roads are open doors for thieves."
+        ],
+        "settled": true
       },
       {
         "id": "incoming-trade-route-plundered-account-editorial",

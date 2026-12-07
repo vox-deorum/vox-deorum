@@ -639,7 +639,8 @@
         "headline": "{{actor}} agrees to declare war on {{target}}",
         "body": [
           "Breaking news this hour. In a move that sends shockwaves through international relations, {{actor}} has agreed to declare war on {{target}} under a deal with {{partner}}. The {{terms.civic.government}} is monitoring the deal closely to ensure our own security. More after the break."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "third-party-war-deal-analysis",

@@ -96,7 +96,8 @@
         "headline": "{{team}} masters {{tech}}, widening the capability gap",
         "body": [
           "Reports confirm that {{team}} achieved mastery of {{tech}} on {{observedTurn}}. The discovery gives them a head start while our own labs are still catching up. The rational response is an immediate increase in funding for the relevant scientific departments."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-notice",

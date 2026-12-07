@@ -179,12 +179,15 @@
         "voice": "gazette",
         "stance": "neutral",
         "genre": "ledger",
-        "headline": "The Desolation of {{city}}",
+        "headline": "An Account of the Ruin of {{city}}",
         "body": [
-          "We are informed that the city of {{city}}, belonging to {{civilization}}, has suffered severe ruin.",
-          "Condition: Heavily damaged",
-          "The fragility of the defenses suggests the city may soon be unable to resist an assault."
-        ]
+          "Word has reached us of the severe battering endured by the city of {{city}}.",
+          "Civic Authority: {{civilization}}",
+          "Damage Incurred: {{damage}}",
+          "Fortification Strength: {{wallStrength}}",
+          "This loss of fortitude far exceeds any prior engagements in this theater."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-city-takes-heavy-damage-broadcast",
@@ -459,11 +462,12 @@
       },
       {
         "id": "enemy-units-lost-in-combat-loss",
-        "headline": "Our forces destroy an enemy unit",
+        "headline": "{{terms.civilization}} destroys {{opponent}} unit",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} destroyed an enemy unit{{opponentPhrase}}.{{unitPhrase}}"
+          "{{terms.civilization}} forces have destroyed a {{unit}} belonging to {{opponent}}. The engagement took place on {{observedTurn}} during a targeted strike. Field reports suggest the loss has left a gap in the enemy's forward line."
         ],
-        "when": "count === 1 && !capture"
+        "when": "count === 1 && !capture",
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-opponent",
@@ -1066,11 +1070,12 @@
       },
       {
         "id": "units-lost-in-combat-loss",
-        "headline": "{{terms.civilization}} loses a unit in battle",
+        "headline": "{{terms.civilizationAdjective}} {{unit}} falls in combat",
         "body": [
-          "We lost a unit{{opponentPhrase}} on {{observedTurn}}.{{unitPhrase}}"
+          "A {{unit}} of {{terms.civilization}} was lost on {{observedTurn}} during an engagement with {{opponent}}. The unit was targeted in a concentrated assault that led to its destruction. The {{terms.civic.government}} is preparing a report on the circumstances of the loss."
         ],
-        "when": "count === 1 && !capture"
+        "when": "count === 1 && !capture",
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-opponent",
@@ -1136,9 +1141,10 @@
         "genre": "report",
         "headline": "{{terms.civilization}} loses {{count}} units to {{opponent}}",
         "body": [
-          "The battle happened many days of walking from the capital. They say the fighting lasted for hours. We lost {{roster}} in the clashes. The survivors tell different tales of how the retreat began, but the empty hearths at home will tell the truth."
+          "Word comes that {{count}} of our units fell on {{observedTurn}} during a clash with {{opponent}}.  The losses include {{roster}}. Some dispirited returned from the front line claim the line broke in a panic, while others say our soldiers fought to the last man."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'"
+        "when": "count >= 3 && typeof opponent === 'string'",
+        "settled": true
       }
     ],
     "names": ["opponent"],

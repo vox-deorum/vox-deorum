@@ -1,25 +1,25 @@
 # Getting Started
 
-Vox Deorum lets you play Civilization V against opponents powered by language models such as GPT, Claude, and Gemini. They make strategic decisions and talk to you in character.
+Vox Deorum adds opponents powered by language models like GPT, Claude, and Gemini to Civilization V. They make strategic decisions and talk to you in character.
 
 ## What you need
 
 - Windows 10 or 11.
-- [Civilization V](https://store.steampowered.com/app/8930/) installed through Steam, ideally with both expansions: _Gods & Kings_ and _Brave New World_. Vox Deorum builds on [Community Patch and Vox Populi](https://github.com/LoneGazebo/Community-Patch-DLL) and is tested with the full game.
+- [Civilization V](https://store.steampowered.com/app/8930/) installed through Steam, ideally with the _Gods & Kings_ and _Brave New World_ expansions. Vox Deorum builds on [Community Patch and Vox Populi](https://github.com/LoneGazebo/Community-Patch-DLL) and is tested with the full game.
 - An AI service account or a local model. Hosted providers may charge for usage; see [Configuration](configuration.md).
 
 ## Install
 
 1. Download the installer from the [releases page](https://github.com/CIVITAS-John/vox-deorum/releases).
-2. Run it and confirm your Civilization V folder when asked. The installer sets up the mods and AI services for you.
+2. Run the installer and confirm your Civilization V folder when asked. It sets up the mods and AI services for you.
 
-The installer includes Vox Populi 5.5.0 with the fixes published after its release, so you don't install Vox Populi yourself. Start a new game after installing: saves from Vox Populi 5.2 don't load on 5.5. To finish a 5.2 campaign, stay on [Vox Deorum v0.15.0](https://github.com/vox-deorum/vox-deorum/releases/tag/v0.15.0), the last release for Vox Populi 5.2.
+The installer includes Vox Populi 5.5.0 and fixes published after its release. Start a new game after installing, since saves from Vox Populi 5.2 won't load in 5.5. To finish a 5.2 campaign, use [Vox Deorum v0.15.0](https://github.com/vox-deorum/vox-deorum/releases/tag/v0.15.0), the last release to support Vox Populi 5.2.
 
 If the installer cannot find your game, see [Troubleshooting](troubleshooting.md).
 
 ## First launch
 
-Start **Vox Deorum** from the Start Menu. It opens a console window and the dashboard in your browser. Keep the console open while playing and use its prompt to stop when you finish. If the dashboard does not open, visit `http://localhost:5555`.
+Start **Vox Deorum** from the Start menu. It opens a console window and the dashboard in your browser. Keep the console open while you play, and use its prompt to stop Vox Deorum when you finish. If the dashboard doesn't open, visit `http://localhost:5555`.
 
 Follow Setup to connect an AI service and choose your Main AI. Keep the optional Judge AI off for your first game.
 
@@ -27,7 +27,7 @@ Then open **Play** and follow the game setup. You can play normally, watch the A
 
 ## Game options
 
-Advanced Setup adds a **Vox Deorum Tactical Search** checkbox, ticked by default. It gives every AI civilization Vox Deorum's tactical search: aircraft join ground and naval plans, units guard or raid trade routes, battlefields share units by priority, and combat scoring follows the leader's military flavors. Untick it to play with stock Vox Populi combat behavior. Saves made before the option existed load with it off.
+In **Advanced Setup**, **Vox Deorum Tactical Search** is on by default. It lets every AI civilization include aircraft in ground and naval plans, guard or raid trade routes, and send units to the battles it considers most important. Leaders' military preferences also shape their combat decisions. Turn the setting off for standard Vox Populi combat behavior. Saves made before the option existed load with it off.
 
 ## Next steps
 

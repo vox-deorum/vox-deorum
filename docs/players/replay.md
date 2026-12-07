@@ -1,15 +1,10 @@
 # Replay
 
-A finished Civilization V game leaves a `.Civ5Replay` file when **Save Replays** is turned on in the game's options. The **Vox Deorum Replayer** is a browser-based tool for rewatching finished games, yours and the AI's alike. The Replayer reads [Community Patch and Vox Populi](https://github.com/LoneGazebo/Community-Patch-DLL) game files. To watch a replay:
-
-1. Open the Replayer at <https://vox-deorum.github.io/vox-deorum-replay/>.
-2. [Find your replay file](#finding-your-replay-files).
-3. [Load it](#loading-a-game).
-4. [Play it back](#watching-a-game).
+Open the [Vox Deorum Replayer](https://vox-deorum.github.io/vox-deorum-replay/) to watch a game played with [Community Patch or Vox Populi](https://github.com/LoneGazebo/Community-Patch-DLL). Pick a game under **Try an example game**, or open one of your own saves or replays.
 
 ## Finding your replay files
 
-On Windows you'll find them under your Documents folder:
+Turn on **Save Replays** in Civilization V's options to create a `.Civ5Replay` file when a game ends. On Windows, look in your Documents folder:
 
 ```text
 Documents\My Games\Sid Meier's Civilization 5\Replays\
@@ -17,20 +12,19 @@ Documents\My Games\Sid Meier's Civilization 5\Replays\
 
 ## Loading a game
 
-- **Drag and drop.** Drag a `.Civ5Replay` file straight onto the Replayer page.
-- **Direct link.** Point the Replayer at a hosted file with a URL like `?file=<url>&turn=<number>`, handy for sharing a specific moment.
-
-The Replayer ships with a few example replays of AI games, so you can see it in action before loading your own.
+- **From your computer:** Choose **Open** or drag a `.Civ5Replay` or `.Civ5Save` file onto the page.
+- **From a link:** Add `?file=<url>&turn=<number>` to the Replayer address to open a file hosted online at a specific turn. If you opened a hosted game, you can also copy the address after moving to the turn you want to share.
 
 ## Watching a game
 
-| Control           | Action                                            |
-| ----------------- | ------------------------------------------------- |
-| Space             | Play and pause                                    |
-| Left/right arrows | Step one turn; up/down step ten                   |
-| Number keys 1–5   | Change playback speed                             |
-| +/- zoom          | Move between the whole-map view and a closer look |
+| Control           | Action                       |
+| ----------------- | ---------------------------- |
+| Space             | Play and pause               |
+| Left/right arrows | Go back or forward one turn  |
+| Up/down arrows    | Go back or forward ten turns |
+| Number keys 1–5   | Change playback speed        |
+| `+` and `-`       | Zoom in and out              |
 
 ## Reviewing the AI's reasoning
 
-Each AI civilization records the reasoning behind the decisions it acts on into the replay log as the game runs, and the Replayer shows them alongside the events (see [Playing](playing.md)).
+In a Vox Deorum game, open **Events** to read what the AI strategists decided and why, alongside the other events of the campaign. See [Playing](playing.md) for what the strategist controls.

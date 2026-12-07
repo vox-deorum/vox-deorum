@@ -84,10 +84,11 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "influence !== null",
-        "headline": "{{terms.civilization}} alters political trajectory in {{cityState}}",
+        "headline": "Analysis of the {{cityState}} Political Pivot",
         "body": [
-          "The latest electoral data from {{cityState}} shows our influence has moved by {{influence}}. This change is the direct result of a targeted operation by the {{terms.civic.government}}'s intelligence wing. The operation may leave the city-state less stable. Our diplomats will have to reckon with the shift at the negotiating table."
-        ]
+          "On {{observedTurn}}, the political alignment of {{cityState}} shifted by {{influence}} in favor of {{terms.civilization}}. This result follows a calculated application of pressure by our agents. The complication arises from the city-state's history of volatile voting patterns. The {{terms.civic.government}} must now determine if this influence is sustainable or a temporary spike."
+        ],
+        "settled": true
       }
     ]
   },
@@ -308,10 +309,11 @@
         "stance": "national",
         "genre": "report",
         "when": "war === true",
-        "headline": "{{terms.civilizationAdjective}} Mission Ends in {{civilization}}",
+        "headline": "Diplomatic relations with {{civilization}} severed",
         "body": [
-          "Our diplomatic envoy has departed from {{civilization}} while the two nations are at war. The withdrawal leaves one fewer way for the two powers to speak as the fighting continues."
-        ]
+          "Our representative has officially vacated the embassy in {{civilization}} following the outbreak of hostilities. The departure marks the final collapse of dialogue as {{terms.civilization}} pivots to an armed conflict. All remaining diplomatic staff are being recalled to {{terms.capital}} to support the national mobilization."
+        ],
+        "settled": true
       },
       {
         "id": "our-diplomat-leaves-peace",
@@ -479,10 +481,11 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Our spy is discovered in {{city}}",
+        "headline": "Agent of {{terms.civilization}} Detected in {{city}}",
         "body": [
-          "On {{observedTurn}}, an agent gathering intelligence for {{terms.civilization}} was discovered in {{city}}."
-        ]
+          "On {{observedTurn}}, it was recorded that an operative of {{terms.civilization}} was {{result}} within the city of {{city}}, belonging to {{target}}. The records do not state the specific purpose of the mission, only that the agent was discovered by the local authorities."
+        ],
+        "settled": true
       }
     ]
   },
@@ -629,10 +632,11 @@
       {
         "id": "spy-exposed-abroad-unnamed",
         "when": "event.spyResult === 'KilledNotIdentified'",
-        "headline": "Our agent is killed in {{city}}",
+        "headline": "Operative perishes in {{target}}",
         "body": [
-          "One of our operatives was killed in {{city}} on {{observedTurn}}. The authorities of {{target}} have yet to identify the agent."
-        ]
+          "A {{terms.civilizationAdjective}} operative was {{result}} on {{observedTurn}} while stationed in {{city}}. Because the agent was not identified by the authorities of  {{target}}, no public statement was issued by {{terms.civic.government}}."
+        ],
+        "settled": true
       },
       {
         "id": "spy-exposed-abroad-editorial",
@@ -696,13 +700,14 @@
         "voice": "chronicle",
         "stance": "industrialist",
         "genre": "ledger",
-        "headline": "Record of Intelligence from {{target}}",
+        "headline": "{{terms.civilization}} procures {{possibleTechnology}}",
         "body": [
           "Date: {{observedTurn}}",
-          "Possible gain: {{possibleTechnology}}",
           "Source: {{target}}",
-          "The operative was not detected."
-        ]
+          "Discovery: {{possibleTechnology}}",
+          "The mastery of this craft will turn idle ore into refined wealth for the treasury."
+        ],
+        "settled": true
       },
       {
         "id": "spy-may-gain-technology-analysis",

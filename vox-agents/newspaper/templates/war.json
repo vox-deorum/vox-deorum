@@ -169,10 +169,11 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "headline": "The Outbreak of War Between {{initiator}} and {{target}}",
+        "headline": "{{initiator}} and {{target}} Enter State of War",
         "body": [
-          "On {{observedTurn}}, war broke out between {{initiator}} and {{target}}."
-        ]
+          "On {{observedTurn}}, {{initiator}} declared war upon {{target}}. The conflict remains external to the borders of {{terms.civilization}}, though the news of the mobilization was formally received by the {{terms.civic.government}}."
+        ],
+        "settled": true
       }
     ]
   },
@@ -279,11 +280,12 @@
         "stance": "government-critical",
         "genre": "editorial",
         "when": "role === 'initiator'",
-        "headline": "Buying a Fragile Peace",
+        "headline": "Surrender by Another Name",
         "body": [
-          "On {{observedTurn}}, we signed a peace treaty with {{target}}. Its terms include {{concessions}}. {{terms.civic.leaderAddress}}, tell us what the {{terms.civic.government}} agreed to trade for an end to the fighting."
+          "On {{observedTurn}}, the {{terms.civic.government}} signed away {{count}} concessions to {{target}} just to stop the fighting. While the {{terms.civic.leaderTitle}} calls this diplomacy, the {{terms.civic.people}} see it through: this is nothing but a surrender. We have handed over {{concessions}} while our enemy remains emboldened. {{terms.civic.leaderAddress}}, you must answer for this failure to secure a peace of honor."
         ],
-        "subheadline": "{{count|concession|concessions}} in the treaty with {{target}}"
+        "subheadline": "{{terms.civilization}} cedes {{concessions}} for a fragile peace",
+        "settled": true
       },
       {
         "id": "peace-concessions-broadcast",
@@ -522,11 +524,11 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Our advance against {{opponent}} stalls",
+        "headline": "Strategic Plateau in Conflict with {{opponent}}",
         "body": [
-          "Our early advantage against {{opponent}} has stopped growing. Unless there is a fundamental change in technological application or tactical doctrine, this conflict has shifted from a war of movement to a war of exhaustion."
+          "Military progress against {{opponent}} has entered a period of stagnation, with war scores remaining flat over several turns. The initial momentum of the campaign has been neutralized by {{opponent}}'s defensive adaptations. This deadlock suggests a deficiency in our current offensive doctrine. The {{terms.civic.government}} must now evaluate if a tactical pivot is required to break the stalemate."
         ],
-        "subheadline": "War score plateaus despite continued engagement"
+        "settled": true
       },
       {
         "id": "war-advantage-stalls-letter",

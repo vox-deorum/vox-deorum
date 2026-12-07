@@ -1,21 +1,22 @@
 # Troubleshooting
 
-Common problems and how to fix them, in the order you'll meet them. If your issue isn't here, see [Playing](playing.md), [Configuration](configuration.md), and [Getting Started](getting-started.md).
+Find your symptom below for a quick fix or more detailed steps. For general help, see [Getting Started](getting-started.md), [Configuration](configuration.md), or [Playing](playing.md).
 
 | Symptom | Most likely fix |
 | --- | --- |
-| Installer can't find Civilization V | If the game is installed, open its folder in Steam and select that folder in the installer; see below. |
-| Dashboard doesn't open | Wait a few seconds, then open `http://localhost:5555` by hand; keep the console window open. |
-| Startup reports `ERR_PACKAGE_PATH_NOT_EXPORTED` | Close Vox Deorum and reinstall to replace incompatible dependencies; see below. |
-| Setup rejects a key or cannot load models | Use the wizard's message to correct the key or connection; see below. |
-| Codex login doesn't start or finish | Use the sign-in page and code shown in the dashboard; see below. |
-| Mod doesn't seem active | Start games from the dashboard's Play page; see below. |
-| Game won't start, or starts with graphics trouble | Try turning off **Use DX11** in Settings; see below. |
-| Turn or AI looks frozen (game running) | Make sure the game isn't paused. |
-| Game crashed or connection lost mid-game | Vox Deorum reconnects and relaunches on its own; wait it out; see below. |
-| Spokesperson chat doesn't reply | Confirm your credential works and the game is running; check the console for errors. |
-| Responses are slow or costly | Switch to a smaller, faster, or local model. |
-| Need to report a bug | Download logs from the dashboard's **Debug** page; see below. |
+| [Installer can't find Civilization V](#the-installer-couldnt-find-civilization-v) | Select the game folder in the installer. |
+| [Dashboard doesn't open](#the-dashboard-doesnt-open) | Wait a few seconds, then open `http://localhost:5555`. |
+| [Startup reports `ERR_PACKAGE_PATH_NOT_EXPORTED`](#startup-reports-a-package-export-error) | Close Vox Deorum and run the installer again. |
+| [Setup rejects a key or can't load models](#setup-rejects-my-key-or-cannot-load-models) | Check the key, your connection, or the model server. |
+| [Codex login doesn't start or finish](#codex-login-doesnt-start-or-finish) | Use the sign-in link and code shown in the dashboard. |
+| [Mod doesn't seem active](#the-mod-doesnt-seem-active) | Start the game from the dashboard's **Play** page. |
+| [Game won't start or looks wrong](#the-game-wont-start-or-looks-wrong-when-it-does) | Try turning off **Use DX11** in **Settings**. |
+| [Turn or AI looks frozen](#the-ai-isnt-doing-anything-or-a-turn-seems-stuck) | Make sure the game isn't paused. |
+| [Game names appear in the wrong language](#game-names-appear-in-the-wrong-language) | Check for an older setting that forces English. |
+| [Game crashed or lost its connection](#the-ai-stops-responding-partway-through-a-game) | Give Vox Deorum time to reconnect or restart the game. |
+| [The diplomat doesn't reply](#chatting-with-a-spokesperson-doesnt-respond) | Check your sign-in or API key and look for console errors. |
+| [Responses are slow or costly](#responses-are-slow-or-the-game-costs-more-than-expected) | Try a faster or cheaper model. |
+| [Need to report a bug](#collecting-logs-for-a-bug-report) | Download logs from the dashboard's **Debug** page. |
 
 ## The installer couldn't find Civilization V
 
@@ -23,7 +24,7 @@ Install Civilization V through Steam before running the Vox Deorum installer. Th
 
 ## The dashboard doesn't open
 
-Give it a few seconds. If it never appears, open `http://localhost:5555` in your browser by hand. Keep the console window open while you play, and use its prompt to stop at the end. Still nothing? Close leftover Vox Deorum console windows and launch again. See [Getting Started: First launch](getting-started.md#first-launch) for the normal startup sequence.
+Give it a few seconds, then try opening `http://localhost:5555` in your browser. If the dashboard still doesn't open, close any leftover Vox Deorum console windows and launch it again. Keep the new console window open while you play. See [First launch](getting-started.md#first-launch) for the normal startup steps.
 
 ## Startup reports a package export error
 
@@ -33,29 +34,36 @@ If you are using an older installer that still leaves this error, rename only th
 
 ## Setup rejects my key or cannot load models
 
-The wizard validates the key by fetching the provider's models, and tells you whether the problem is the credential, the network, or the provider. Re-enter the whole key with no extra spaces. On your provider's billing page, confirm the key is active and has credit. For a network or provider error, confirm you are online and check whether the provider is having an outage. For a local OpenAI-format server, confirm the server is running and the address is correct. Reopen the guided flow with the **Setup wizard** button on the Settings page. If Claude Code is missing or not signed in, listing its models shows an error. Provider details are in [Configuration](configuration.md).
+Open **Settings → Setup wizard** to try again. The wizard checks your connection by asking the provider for its list of models.
+
+- **API key:** Enter the whole key without extra spaces. Check that it's active and your provider account has credit.
+- **Network or provider error:** Check your internet connection and whether the provider is having an outage.
+- **Local model:** Check that the server is running and you entered the right address.
+- **Claude Code:** Make sure it's installed and you're signed in before trying to load its models.
+
+See [Configuration](configuration.md) for connection options.
 
 ## Codex login doesn't start or finish
 
-The sign-in page and one-time code appear in the dashboard, and the console window prints the same link and code, so you can finish sign-in from another device or if the browser never opened. See [Configuration: Using Codex with ChatGPT](configuration.md#using-codex-with-chatgpt) for how ChatGPT device login normally works. If it goes wrong:
+The dashboard and console both show the sign-in link and one-time code. You can use them to sign in from another device.
 
-- **Browser never opened.** Use the sign-in link and code from the Setup wizard, or restart Vox Deorum to begin again.
-- **Port busy.** Vox Deorum moves to the next free port by itself; startup fails only when every nearby port is taken.
+- **Browser never opened.** Open the link yourself and enter the code, or restart Vox Deorum to begin again.
+- **Port busy.** Vox Deorum tries nearby ports automatically. Startup fails if they're all taken.
 - **Taking too long.** Vox Deorum waits up to five minutes by default.
 
 If login still fails, the [developer Operations page](../developers/operations.md) covers running the proxy by hand for diagnosis.
 
 ## The mod doesn't seem active
 
-Start games from the dashboard's **Play** page: that launch brings up Civ V with the mods and the AI ready. If the game still can't find the mods after installing, re-run the installer: it reinstalls the mod files and clears the game's cached localization text.
+Start the game from the dashboard's **Play** page to launch Civilization V with the mods and AI enabled. If the game still can't find the mods, run the installer again to replace the mod files and clear the game's cached text.
 
 ## The game won't start, or looks wrong when it does
 
-Vox Deorum launches the DirectX 11 build of Civilization V by default, which is the build it is developed against. Installs without that build fall back to the standard one by themselves. If the game fails to start, crashes early, or shows visual corruption, turn off **Use DX11** in the Settings page's **Game Settings** card and start a new session; recording and livestreaming are tuned for the DirectX 11 build, so expect capture to be less reliable with the setting off.
+Vox Deorum uses the DirectX 11 build of Civilization V by default and falls back to the standard build if DirectX 11 is missing. If the game won't launch, crashes early, or looks wrong, turn off **Use DX11** under **Settings → Game Settings** and start a new session. Recording and livestreaming may be less reliable with that setting off.
 
 ## The AI isn't doing anything, or a turn seems stuck
 
-The usual cause is a paused game, which holds the AI's requests. Check for a pause menu or blocking pop-up, then resume. Still stuck: check the console window for errors, confirm your credential works (the AI needs a working model to make decisions), and allow time for larger models to think.
+Check for a pause menu or a pop-up that's blocking the game, then resume. If the turn is still stuck, look for errors in the console, check your AI connection, and give larger models time to finish.
 
 ## Game names appear in the wrong language
 
@@ -65,7 +73,7 @@ Translations come from the installed game and mods. Missing translations fall ba
 
 ## The AI stops responding partway through a game
 
-Here the game has crashed or Vox Deorum has lost its connection. After a brief disconnect it reconnects and retries by itself. After a crash it relaunches Civilization V with the most recent save, up to three times. Step in when Vox Deorum gives up after those attempts, or when the game is set up to wait for you.
+After a brief disconnect, Vox Deorum reconnects and retries on its own. After a crash, it tries up to three times to restart Civilization V with the most recent save. Step in if those attempts fail or the game is set up to wait for you.
 
 ## Chatting with a spokesperson doesn't respond
 
@@ -73,7 +81,7 @@ Replies stream from the model, so expect a short delay. Confirm your API key is 
 
 ## Responses are slow, or the game costs more than expected
 
-A smaller, faster, or local model helps both, as does having the AI control fewer civilizations. See [Configuration: Controlling cost](configuration.md#controlling-cost).
+Try a smaller model or assign fewer civilizations to it. A local model can help with API costs. See [Controlling cost](configuration.md#controlling-cost) for more options.
 
 ## Collecting logs for a bug report
 
@@ -85,4 +93,4 @@ The dashboard's **Debug** page collects the logs that help us diagnose a problem
 4. Click **Download all** to save a zip containing the latest Vox Deorum and Civ 5 log files plus a short setup summary.
 5. Attach the zip to a [GitHub issue](https://github.com/CIVITAS-John/vox-deorum/issues).
 
-The zip never includes your API keys or configuration files, so it is safe to share.
+The zip collects logs and setup details. It doesn't collect your API keys or configuration files.

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import Checkbox from 'primevue/checkbox';
 import Tag from 'primevue/tag';
 import { VList } from 'virtua/vue';
@@ -16,10 +16,16 @@ const emit = defineEmits<{
   check: [refs: DeskRef[], enabled: boolean];
   select: [ref: DeskRef];
 }>();
-const groups = computed(() => props.groups.map(group => ({
-  ...group,
-  selectedCount: group.eligible.filter(target => props.checked.has(deskRefKey(target))).length,
-})));
+const onlyUnsettledTemplates = ref(false);
+const groups = computed(() => {
+  const visible = onlyUnsettledTemplates.value
+    ? props.groups.filter(({ template }) => template.variants.some(variant => !variant.settled))
+    : props.groups;
+  return visible.map(group => ({
+    ...group,
+    selectedCount: group.eligible.filter(target => props.checked.has(deskRefKey(target))).length,
+  }));
+});
 
 /** Build the address used for selection and batch operations. */
 function address(templateId: string, variantId: string): DeskRef {
@@ -42,7 +48,13 @@ function status(variant: DeskVariantSummary): string {
 
 <template>
   <aside class="desk-list" aria-label="Templates">
-    <header class="table-header desk-sheet-header"><h2>Templates</h2></header>
+    <header class="table-header desk-sheet-header flex-wrap">
+      <h2>Templates</h2>
+      <div class="flex align-items-center gap-2 font-normal">
+        <Checkbox v-model="onlyUnsettledTemplates" input-id="desk-unsettled-templates" binary size="small" />
+        <label for="desk-unsettled-templates">Has unsettled variants</label>
+      </div>
+    </header>
     <div v-if="!groups.length" class="table-empty">No variants match these filters.</div>
     <VList v-else :data="groups" class="desk-list-scroll" #default="{ item: { template, variants, eligible, selectedCount } }">
       <div class="desk-template">

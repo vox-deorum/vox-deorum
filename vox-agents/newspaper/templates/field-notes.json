@@ -126,8 +126,11 @@
     "variants": [
       {
         "id": "natural-wonder-discovered-report",
-        "headline": "Our explorers find {{feature}}",
-        "body": ["Our explorers discovered {{feature}}. Mapmakers have a new name to mark on the charts."]
+        "headline": "{{terms.civilization}} discovers {{feature}}",
+        "body": [
+          "{{terms.civilization}} discovered {{feature}} on {{observedTurn}}. Scouts report the site is a marvel of the natural world. The {{terms.civic.government}} is now reviewing the best way to utilize the surrounding land."
+        ],
+        "settled": true
       }
     ]
   },
@@ -138,8 +141,11 @@
     "variants": [
       {
         "id": "barbarian-camp-cleared-report",
-        "headline": "Our forces clear a barbarian camp",
-        "body": ["Our forces cleared a barbarian camp. Travelers have one less camp to skirt."]
+        "headline": "{{terms.civilization}} clears barbarian camp",
+        "body": [
+          "Military forces have cleared a barbarian camp on {{observedTurn}}. The operation successfully removed the threat to nearby settlements. Soldiers are now patrolling the area to ensure the raiders do not return."
+        ],
+        "settled": true
       }
     ]
   },
@@ -156,14 +162,21 @@
       {
         "id": "city-state-unit-gift-report",
         "when": "cityState && unit",
-        "headline": "{{cityState}} sends us reinforcements",
-        "body": ["{{cityState}} sent a gift to our forces: {{unit}}. Word of the new arrival spread from the gate to the market."]
+        "headline": "Military aid arrives from {{cityState}}",
+        "body": [
+          "On {{observedTurn}}, {{cityState}} delivered a {{unit}} to our armies. This addition to our strength follows recent diplomatic discussions. The new unit is currently being integrated into the local command structure."
+        ],
+        "subheadline": "City-state provides {{unit}}",
+        "settled": true
       },
       {
         "id": "city-state-unit-gift-brief",
         "when": "!cityState || !unit",
-        "headline": "A city-state sends us a unit",
-        "body": ["A city-state has sent us a unit. Word of the gift spread from the gate to the market."]
+        "headline": "{{terms.civilization}} receives military gift",
+        "body": [
+          "A city-state has gifted a military unit to {{terms.civilization}}. The arrival was recorded on {{observedTurn}}. The {{terms.civic.government}} has thanked the donor for their support."
+        ],
+        "settled": true
       }
     ]
   },
@@ -180,20 +193,29 @@
       {
         "id": "city-state-tribute-gold",
         "when": "ours && cityState && gold > 0",
-        "headline": "{{cityState}} pays tribute",
-        "body": ["{{cityState}} paid us {{gold}} gold in tribute. The treasury has a new entry to make before it closes its books."]
+        "headline": "{{cityState}} pays {{gold}} to {{collector}}",
+        "body": [
+          "{{cityState}} has paid {{gold}} in tribute to {{collector}} on {{observedTurn}}. Treasury officials have confirmed the receipt of the funds. The transaction was completed under the supervision of military observers."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-tribute-report",
         "when": "ours && cityState && !(gold > 0)",
-        "headline": "We demand tribute from {{cityState}}",
-        "body": ["Our officials demanded tribute from {{cityState}}. Word of the demand reached the market square."]
+        "headline": "{{collector}} extracts tribute from {{cityState}}",
+        "body": [
+          "{{collector}} has successfully collected tribute from {{cityState}}. The terms of the tribute were finalized shortly before the handover. Local officials in {{cityState}} have remained silent on the matter."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-tribute-brief",
         "when": "ours && !cityState",
-        "headline": "We demand tribute",
-        "body": ["Our officials demanded tribute from a city-state. The envoys brought word back to the capital."]
+        "headline": "City-state pays tribute to {{collector}}",
+        "body": [
+          "A city-state has paid tribute to {{collector}} on {{observedTurn}}. The transaction has been recorded in the official ledgers. The {{terms.civic.government}} has not named the specific city-state involved."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-tribute-foreign",
