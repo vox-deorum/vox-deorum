@@ -25,7 +25,7 @@ If the panel says that the leader has no envoy available, that civilization cann
 
 Open **Additional Information → Newspaper** in Civilization V. The menu opens the newest unread issue of your civilization's paper, or the archive if you are caught up. Close an issue to return to the list and browse earlier editions.
 
-Each paper reports events from its civilization's point of view, using what that civilization could know at the time.
+See the [newspaper guide](newspaper.md) for examples, how to follow and vote on stories, and what makes the front page.
 
 ## Seeing the reasoning
 

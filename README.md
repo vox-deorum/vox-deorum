@@ -18,7 +18,7 @@ Play Civilization V with AI-enhanced opponents powered by GPT, Claude, and other
 | --- | --- |
 | Play against or with LLM leaders | [Getting Started](docs/players/getting-started.md) |
 | Chat with leaders and barter deals | [Interactive diplomacy](docs/players/playing.md#using-interactive-diplomacy) |
-| Read illustrated reports from your campaign | [Newspapers](docs/players/playing.md#reading-the-newspaper) |
+| Read illustrated reports from your campaign | [Newspapers](docs/players/newspaper.md) |
 | See which models play best | [CivBench](#can-they-play-well) |
 | Rewatch any game | [Replayer](docs/players/replay.md) |
 
@@ -34,9 +34,9 @@ Yes. Diplomacy should feel like a back-and-forth exchange, and deal-making more 
 
 Your civilization's newspaper turns events such as wars, elections, and scientific advances into illustrated stories. In Civilization V, open **Additional Information → Newspaper** to read the latest issue or browse earlier ones.
 
-![The Morning Ledger of Poland, turn 296, with four front-page stories including Poland's declaration of war on Rome](docs/images/newspaper.png)
+![The Shoshone Iron Pen, turn 255, a pink front page covering cultural influence, the World Congress, and a new settlement](docs/images/newspaper.png)
 
-*The Morning Ledger of Poland, rendered from a recorded Civilization V game.*
+*The Shoshone Iron Pen, rendered from turn 255 of a recorded Civilization V game.*
 
 ## Can they play well?
 
