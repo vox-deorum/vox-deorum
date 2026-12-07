@@ -66,7 +66,9 @@ async function check(input: NewspaperEvidence, catalogue = config) {
 }
 
 const home = city(10, 10, 0, 0, 'Tours');
-const settlers = event(100, 'CityTrained', { PlayerID: 0, CityID: 10, CityX: 0, CityY: 2, Unit: 'Pioneer' });
+const settlers = event(100, 'CityTrained', {
+  PlayerID: 0, CityID: 10, CityX: 0, CityY: 2, Unit: 'Pioneer', WithGold: false, WithFaith: false,
+});
 
 describe('stock city desk', () => {
   beforeAll(async () => {
@@ -106,6 +108,37 @@ describe('stock city desk', () => {
     const before = city(10, 5, 0, 0, 'Tours', { Population: 8 });
     const now = { ...home, values: { ...home.values, Population: 6, FoodPerTurn: 2 } };
     expect((await check(fixture([now], [before]))).variants).toEqual([]);
+  });
+
+  it('should cover the exact settler training in a shrinking city and leave other production for the fallback', async () => {
+    const before = city(10, 5, 0, 0, 'Tours', { Population: 8 });
+    const shrunk = { ...home, values: { ...home.values, Population: 6, FoodPerTurn: 2 } };
+    const otherBefore = city(11, 5, 4, 0, 'Lyon', { Population: 5 });
+    const other = city(11, 10, 4, 0, 'Lyon', { Population: 5, FoodPerTurn: 2 });
+    const colonist = event(110, 'CityTrained', {
+      PlayerID: 0, CityID: 11, CityX: 4, CityY: 2, Unit: 'Colonist', WithGold: false, WithFaith: false,
+    });
+    /** Read the event sources behind a printed story for a rule. */
+    const eventIds = (result: Awaited<ReturnType<typeof check>>, rule: string) => result.stories(rule)
+      .flatMap(story => result.archived.find(item => item.id === story.id)?.sources ?? [])
+      .filter(source => source.table === 'GameEvents').map(source => source.id);
+
+    const covered = await check(fixture([shrunk, other], [before, otherBefore], [settlers, colonist]));
+    expect(covered.stories('settler-departure')).toHaveLength(1);
+    expect(eventIds(covered, 'settler-departure')).toContain(settlers.source.id);
+    expect(covered.stories('settlers-built')).toHaveLength(1);
+    expect(eventIds(covered, 'settlers-built')).toEqual([colonist.source.id]);
+
+    const steady = { ...home, values: { ...home.values, Population: 8, FoodPerTurn: 2 } };
+    const unchanged = event(111, 'CityTrained', { ...settlers.values });
+    const fallback = await check(fixture([steady], [before], [unchanged]));
+    expect(fallback.stories('settler-departure')).toEqual([]);
+    expect(eventIds(fallback, 'settlers-built')).toEqual([111]);
+
+    const unseen = event(112, 'CityTrained', { ...settlers.values, CityID: 11, CityX: 20 });
+    const missing = await check(fixture([steady], [before], [unseen]));
+    expect(missing.stories('settler-departure')).toEqual([]);
+    expect(eventIds(missing, 'settlers-built')).toEqual([112]);
   });
 
   it('should report a named rival settlement urgently from the player founding hook', async () => {

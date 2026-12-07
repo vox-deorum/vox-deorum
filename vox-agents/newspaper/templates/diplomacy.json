@@ -589,12 +589,14 @@
         "stance": "neutral",
         "genre": "ledger",
         "when": "!!partnerTarget",
-        "headline": "{{actor}} and {{partner}} agree to make peace with third parties",
+        "headline": "Diplomatic Instruments of Peace Exchanged",
         "body": [
-          "We receive word of a treaty finalized on {{observedTurn}} between {{actor}} and {{partner}}.",
-          "{{actor}} pledges peace with {{target}}.",
-          "{{partner}} pledges peace with {{partnerTarget}}."
-        ]
+          "We have received notice of a dual covenant finalized on {{observedTurn}}.",
+          "{{actor}}'s commitment: Cessation of hostilities with {{target}}.",
+          "{{partner}}'s commitment: Cessation of hostilities with {{partnerTarget}}.",
+          "Such coordinated diplomacy suggests a strategic realignment of interests between the two signatories."
+        ],
+        "settled": true
       },
       {
         "id": "third-party-peace-deal-analysis",

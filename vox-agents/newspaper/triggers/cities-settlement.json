@@ -88,14 +88,15 @@
     "window": "recent",
     "when": [
       "city.own",
-      "city.population < city.before.population",
-      "city.trained.some(t => settlers.includes(t.unit))",
+      "city.is.recentPopulationDrop",
+      "city.events.some(e => e.is.recentSettlerTraining)",
       "city.foodPerTurn > 0"
     ],
     "values": {
       "lost": "city.before.population - city.population"
     },
     "tier": "routine",
+    "repeat": 1,
     "adjust": "10 * lost"
   }
 ]

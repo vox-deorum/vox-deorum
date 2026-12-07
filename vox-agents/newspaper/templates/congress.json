@@ -628,10 +628,11 @@
     "variants": [
       {
         "id": "congress-world-religion-report",
-        "headline": "The World Congress adopts {{resolution}}",
+        "headline": "Congress resolves on the matter of faith",
         "body": [
-          "The World Congress has put {{resolution}} into effect. Civilizations where most cities follow the world religion now get an extra delegate."
-        ]
+          "The World Congress has concluded its debate and passed {{resolution}}. This resolution provides political advantages to those civilizations that align with the world religion. Delegates are now preparing for the next session."
+        ],
+        "settled": true
       },
       {
         "id": "congress-world-religion-ours",

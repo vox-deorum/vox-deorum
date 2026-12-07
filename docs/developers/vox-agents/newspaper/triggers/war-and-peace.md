@@ -30,7 +30,7 @@ Production, our losses, and enemy losses each have their own batch for the repor
 
 The roster lists up to three unit types, puts Great People first, tallies repeats, and summarizes the rest. A live capture followed by its matching kill counts once, as a capture. Other sequences can contribute both records. A unit the game database lookup cannot classify can still appear in the roundup or as an extra, with “unidentified unit” when its type is unknown. A capture between two other civilizations can name both sides and the unit when the evidence identifies them.
 
-Nuclear weapons, settlers, religious units, traders, workers, named Great Person births and unique units have dedicated production coverage. Faith purchases enter the unit reports when the unit is religious. A unique unit lost or defeated has a dedicated report too. The first recorded completion of each unique unit, building or improvement for a civilization gets an importance bonus. Later copies use the ordinary weight for that kind of report.
+Nuclear weapons, settlers, religious units, traders, workers, named Great Person births and unique units have dedicated production coverage. Faith purchases enter the unit reports when the unit is religious. When one of our cities shrinks with positive food after training a settler, `settler-departure` covers that completion, and the settler production report still appears for training elsewhere or without a population drop. A unique unit lost or defeated has a dedicated report too. The first recorded completion of each unique unit, building or improvement for a civilization gets an importance bonus. Later copies use the ordinary weight for that kind of report.
 
 ## Pair facts in rules
 

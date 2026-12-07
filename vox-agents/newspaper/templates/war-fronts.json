@@ -454,10 +454,11 @@
     "variants": [
       {
         "id": "enemy-air-units-lost-in-combat-report",
-        "headline": "The enemy loses {{leadCount}} aircraft in combat",
+        "headline": "{{leadCount}} enemy aircraft downed",
         "body": [
-          "Our forces defeated {{leadCount}} enemy aircraft in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
-        ]
+          "Our defenses have cleared the skies of {{leadCount}} enemy aircraft{{opponentContext}}: {{leadRoster}}.{{extraLine}} The wreckage has been cleared from the landing strips."
+        ],
+        "settled": true
       }
     ]
   },
@@ -469,10 +470,11 @@
     "variants": [
       {
         "id": "enemy-land-units-lost-in-combat-report",
-        "headline": "The enemy loses {{leadCount|land unit|land units}} in combat",
+        "headline": "{{leadCount|land unit|land units}} defeated in battle",
         "body": [
-          "Our forces defeated {{leadCount|enemy land unit|enemy land units}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
-        ]
+          "Our ground forces have overcome {{leadCount|enemy land unit|enemy land units}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The opposing army has been forced to regroup."
+        ],
+        "settled": true
       }
     ]
   },
@@ -484,10 +486,11 @@
     "variants": [
       {
         "id": "enemy-naval-units-lost-in-combat-report",
-        "headline": "The enemy loses {{leadCount|vessel|vessels}} in combat",
+        "headline": "Naval engagements sink {{leadCount|vessel|vessels}}",
         "body": [
-          "Our forces defeated {{leadCount|enemy vessel|enemy vessels}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
-        ]
+          "Reports from the fleet confirm the destruction of {{leadCount|enemy vessel|enemy vessels}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Salvage crews are currently assessing the wreckage."
+        ],
+        "settled": true
       }
     ]
   },
@@ -499,10 +502,11 @@
     "variants": [
       {
         "id": "enemy-unique-units-lost-in-combat-report",
-        "headline": "The enemy loses {{leadCount|unit|units}} of its own design in combat",
+        "headline": "{{leadCount|unit|units}} of enemy design defeated",
         "body": [
-          "Our forces defeated {{leadCount|unit|units}} of enemy design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
-        ]
+          "Our forces have succeeded in destroying {{leadCount|unit|units}} of the enemy's specialized design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The loss of these unique troops is a blow to the opposing military."
+        ],
+        "settled": true
       }
     ]
   },
@@ -514,80 +518,90 @@
     "variants": [
       {
         "id": "enemy-units-lost-in-combat-capture",
-        "headline": "{{terms.civilization}} captures enemy unit",
+        "headline": "{{roster}} surrenders to {{terms.civilization}}",
         "body": [
-          "Our forces took {{roster}} into custody on {{observedTurn}}."
+          "A {{roster}}{{opponentPhrase}} surrendered to our forces on {{observedTurn}}. This capture follows a brief skirmish that left the enemy unit with no viable escape route. The prisoners are awaiting transport to the capital."
         ],
-        "when": "count === 1 && capture"
+        "when": "count === 1 && capture",
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-loss",
-        "headline": "{{terms.civilization}} destroys an enemy unit",
+        "headline": "{{terms.civilization}} eliminates enemy unit",
         "body": [
-          "Our forces destroyed the following unit{{opponentPhrase}} on {{observedTurn}}: {{roster}}."
+          "Our military accounts for the destruction of {{roster}}{{opponentPhrase}} on {{observedTurn}}. The unit was wiped out during a direct assault on their position. Command has confirmed the total loss of the enemy force."
         ],
-        "when": "count === 1 && !capture"
+        "when": "count === 1 && !capture",
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-opponent",
-        "headline": "{{opponent}} suffers significant losses",
+        "headline": "{{opponent}} army diminished after combat",
         "body": [
-          "Reports list {{roster}} among the {{count}} units {{opponent}} lost in recent combat."
+          "Combat reports indicate that {{opponent}} has lost {{count}} units, specifically {{roster}}. The loss of these assets occurred during a series of clashes this week. Both sides are now repositioning."
         ],
-        "when": "count > 1 && typeof opponent === 'string'"
+        "when": "count > 1 && typeof opponent === 'string'",
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-mixed",
-        "headline": "Enemy losses total {{count}} units",
+        "headline": "Enemy forces suffer {{count}} casualties",
         "body": [
-          "Recent combat reports list {{roster}} among the {{count}} enemy units lost."
+          "Recent combat reports list the destruction of {{count}} enemy units. The fallen include {{roster}}. Field commanders are currently assessing the remaining enemy presence in the area."
         ],
-        "when": "count > 1 && typeof opponent !== 'string'"
+        "when": "count > 1 && typeof opponent !== 'string'",
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-report",
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{opponent}} forces suffer heavy losses",
+        "headline": "{{opponent}} suffers attrition of {{count}} units",
         "body": [
-          "{{terms.civilization}} military reports that the enemy lost {{count}} units in recent combat. The losses include {{roster}}. The full effect on {{opponent}}'s position in the region remains unclear."
+          "Reconnaissance has verified the loss of {{count}} units belonging to {{opponent}}. The roster of destroyed assets includes {{roster}}. {{extraLine}} Military analysts are currently evaluating whether this represents a broader collapse of the {{opponent}} frontline."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'"
+        "when": "count >= 3 && typeof opponent === 'string'",
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-ledger",
         "voice": "press",
         "stance": "national",
         "genre": "ledger",
-        "headline": "{{opponent}} Sustains Heavy Combat Losses",
+        "headline": "Heavy Toll for {{opponent}} in Frontier Combat",
         "body": [
-          "Enemy units lost: {{count}}",
-          "Recorded losses: {{roster}}"
+          "Units neutralized: {{count}}",
+          "Unit breakdown: {{roster}}",
+          "Miscellaneous: {{extraLine}}",
+          "Such losses will force {{opponent}} to divert reserves from other fronts just to maintain a coherent line."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'"
+        "when": "count >= 3 && typeof opponent === 'string'",
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-broadcast",
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{opponent}} suffers significant losses",
+        "headline": "Combat clash depletes {{opponent}} forces",
         "body": [
-          "Good evening. Our latest count puts losses for {{opponent}} at {{count}} units, including {{roster}}."
+          "Good evening. We have breaking news of a major engagement where {{opponent}} suffered the loss of {{count}} units. The roster of destroyed assets includes {{roster}}. {{extraLine}} We'll continue to monitor the situation as it develops."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'"
+        "when": "count >= 3 && typeof opponent === 'string'",
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-crier",
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{opponent}} loses {{count}} units in combat",
+        "headline": "{{terms.civilization}} clears {{count}} enemy units from the field",
         "body": [
-          "Gather round, {{terms.civic.people}}! Among the losses recorded against {{opponent}}: {{roster}}."
+          "Listen well, {{terms.civic.people}}! We have purged {{count}} units of {{opponent}} from our sight, including {{roster}}. Victory belongs to the realm! To the realm!"
         ],
-        "when": "count >= 5 && typeof opponent === 'string'"
+        "when": "count >= 5 && typeof opponent === 'string'",
+        "settled": true
       }
     ],
     "names": ["opponent"],
@@ -1114,81 +1128,90 @@
     "variants": [
       {
         "id": "units-lost-in-combat-capture",
-        "headline": "Capture of {{terms.civilizationAdjective}} unit",
+        "headline": "{{roster}} falls into enemy hands",
         "body": [
-          "Our reports for {{observedTurn}} list {{roster}}."
+          "On {{observedTurn}}, {{roster}} was taken prisoner {{opponentPhrase}}. The unit was overwhelmed during a chaotic retreat and forced to surrender. We are monitoring the location of the prisoners."
         ],
-        "when": "count === 1 && capture"
+        "when": "count === 1 && capture",
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-loss",
-        "headline": "{{terms.civilization}} loses a unit in combat",
+        "headline": "{{terms.civilization}} loses unit in combat",
         "body": [
-          "The report for {{observedTurn}} records the loss of {{roster}}{{opponentPhrase}}."
+          "The report for {{observedTurn}} confirms the destruction of {{roster}}{{opponentPhrase}}. The unit was lost during a fierce engagement. Families of the fallen are being notified."
         ],
-        "when": "count === 1 && !capture"
+        "when": "count === 1 && !capture",
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-opponent",
-        "headline": "{{terms.civilization}} suffers casualties against {{opponent}}",
+        "headline": "Heavy losses against {{opponent}}",
         "body": [
-          "We lost {{count}} units in recent combat against {{opponent}}, including {{roster}}."
+          "Recent combat against {{opponent}} has resulted in the loss of {{count}} of our units. Among the casualties are {{roster}}. The {{terms.civic.government}} has acknowledged the cost of the engagement."
         ],
-        "when": "count > 1 && typeof opponent === 'string'"
+        "when": "count > 1 && typeof opponent === 'string'",
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-mixed",
-        "headline": "{{count}} Units Lost in Recent Combat",
+        "headline": "Loss of {{count}} units confirmed",
         "body": [
-          "{{terms.civilization}} has lost {{count}} units during recent military engagements. The losses include {{roster}}."
+          "The army reports a total loss of {{count}} units in recent combat. The list of casualties includes {{roster}}. Commanders are analyzing the reports to prevent further losses."
         ],
-        "when": "count > 1 && typeof opponent !== 'string'"
+        "when": "count > 1 && typeof opponent !== 'string'",
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-report",
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{terms.civilization}} suffers losses to {{opponent}}",
+        "headline": "{{terms.civilization}} loses {{count}} units to {{opponent}}",
         "body": [
-          "Recent combat against {{opponent}} cost {{terms.civilization}} {{count}} units. The list includes {{roster}}."
+          "On {{observedTurn}}, {{count}} units of the {{terms.civilizationAdjective}} military were neutralized by {{opponent}}. The losses are listed as {{roster}}. {{extraLine}} Logistics officers are now working to replace the missing equipment in the affected sectors."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'"
+        "when": "count >= 3 && typeof opponent === 'string'",
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-ledger",
         "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "{{opponent}} Inflicts Heavy Losses on {{terms.civilization}}",
+        "headline": "A Bloody Tally in the War with {{opponent}}",
         "body": [
-          "Units lost: {{count}}",
+          "Casualties: {{count}} units",
           "Roster: {{roster}}",
-          "Adversary: {{opponent}}"
+          "Adversary: {{opponent}}",
+          "While {{terms.civic.leaderAddress}} speaks of glory, {{terms.civic.people}} are burying {{count}} teams."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'"
+        "when": "count >= 3 && typeof opponent === 'string'",
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-anecdote",
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "THE PRICE OF WAR",
+        "headline": "HELMETS IN THE SQUARE",
         "body": [
-          "The latest loss list is out. It records {{count}} units, including {{roster}}."
+          "A pile of charred helmets arrived at the town square today. They belong to the {{count}} units, including {{roster}}, lost to {{opponent}}. {{terms.civic.leaderAddress}} calls it a tactical retreat. We call it a waste."
         ],
-        "when": "count >= 3"
+        "when": "count >= 3",
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-spoken",
         "voice": "spoken",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{terms.civilization}} loses {{count}} units to {{opponent}}",
+        "headline": "{{count}} {{terms.civilizationAdjective}} units fall to {{opponent}}",
         "body": [
-          "Word comes that {{count}} of our units were lost in recent combat against {{opponent}}. The losses include {{roster}}."
+          "Word traveled three days of walking to reach the capital: {{count}} of our forces have vanished in battle against {{opponent}}. They say the fallen include {{roster}}. Some claim it was a sudden ambush in the brush, while others speak of a long, bloody struggle."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'"
+        "when": "count >= 3 && typeof opponent === 'string'",
+        "settled": true
       }
     ],
     "names": ["opponent"],
@@ -1204,10 +1227,11 @@
     "variants": [
       {
         "id": "air-units-lost-in-combat-report",
-        "headline": "The air arm loses {{leadCount}} aircraft in combat",
+        "headline": "Aviation losses recorded{{opponentContext}}",
         "body": [
-          "The air arm lost {{leadCount}} aircraft in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
-        ]
+          "The air arm confirms that {{leadCount}} units were lost: {{leadRoster}}. Logistics officers are now arranging for replacements to fill the gaps.{{extraLine}}"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1219,10 +1243,11 @@
     "variants": [
       {
         "id": "land-units-lost-in-combat-report",
-        "headline": "The army loses {{leadCount|unit|units}} in combat",
+        "headline": "Army confirms {{leadCount}} losses in recent fighting",
         "body": [
-          "The army lost {{leadCount|unit|units}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
-        ]
+          "Combat reports list the loss of {{leadRoster}}{{opponentContext}}. Commanders are analyzing the engagement to prevent further casualties.{{extraLine}}"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1234,10 +1259,11 @@
     "variants": [
       {
         "id": "naval-units-lost-in-combat-report",
-        "headline": "The navy loses {{leadCount|vessel|vessels}} in combat",
+        "headline": "{{leadCount}} vessels lost at sea",
         "body": [
-          "The navy lost {{leadCount|vessel|vessels}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
-        ]
+          "Naval records confirm the loss of {{leadRoster}} during a clash{{opponentContext}}. Search and rescue operations have officially concluded.{{extraLine}}"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1249,10 +1275,11 @@
     "variants": [
       {
         "id": "unique-units-lost-in-combat-report",
-        "headline": "{{terms.civilization}} loses {{leadCount|unit|units}} of its own design in combat",
+        "headline": "Specialized assets lost in recent clash",
         "body": [
-          "{{terms.civilization}} lost {{leadCount|unit|units}} of its own design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
-        ]
+          "The loss of {{leadRoster}} during combat{{opponentContext}} has been officially recorded. Military analysts are evaluating the impact on current tactical capabilities.{{extraLine}}"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1263,19 +1290,21 @@
     "variants": [
       {
         "id": "settler-built-report",
-        "headline": "{{unit}} party ready to found a new town",
+        "headline": "{{terms.civilization}} organizes new settlement party",
         "body": [
-          "Preparations are complete{{productionPlace}}. The party is ready to set out and establish a town of its own."
+          "A {{unit}} has been assembled{{productionPlace}} on {{observedTurn}}. The group is now gathering tools and seed grain in preparation for its journey. They will depart as soon as the final supplies are loaded."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "settlers-built-report",
-        "headline": "{{count}} settlement parties ready to set out",
+        "headline": "{{leadCount}} settlement parties ready for departure",
         "body": [
-          "Families are preparing to leave for new ground. The latest settlement rolls list {{roster}}."
+          "A wave of colonization is underway with the completion of {{leadRoster}}.{{extraLine}} Supplies are being distributed across the staging areas{{productionPlace}}. The parties are expected to begin their journeys simultaneously."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
@@ -1286,19 +1315,21 @@
     "variants": [
       {
         "id": "nuclear-weapon-built-report",
-        "headline": "{{terms.civilization}} completes a nuclear weapon",
+        "headline": "{{terms.civilization}} acquires nuclear capability",
         "body": [
-          "Work on the {{unit}} is complete{{productionPlace}}. The weapon gives {{terms.civilization}} a new means of threatening an enemy city."
+          "The production of a {{unit}} is now complete{{productionPlace}}. This weapon represents a major shift in the nation's defensive posture."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "nuclear-weapons-built-report",
-        "headline": "{{terms.civilization}} adds {{count}} nuclear weapons to its arsenal",
+        "headline": "Nuclear arsenal expands with {{count}} new weapons",
         "body": [
-          "The new weapons are ready. The latest additions to the arsenal: {{roster}}."
+          "The latest production cycle has yielded {{roster}}. These assets are being transported to secure storage facilities."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
@@ -1309,19 +1340,21 @@
     "variants": [
       {
         "id": "religious-unit-raised-report",
-        "headline": "A new {{unit}} is ready to serve",
+        "headline": "{{unit}} joins the faith{{productionPlace}}",
         "body": [
-          "A new {{unit}} is ready to serve{{productionPlace}}. Word has passed from temple to temple."
+          "Following a period of training, the new {{unit}} has been officially assigned. Clergy members are now organizing its first mission."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "religious-units-raised-report",
-        "headline": "{{count}} new religious units ready to serve",
+        "headline": "{{terms.civilization}} expands its religious order",
         "body": [
-          "{{terms.civilization}} has new hands for the work of the faith. The additions are {{roster}}."
+          "A new group of faith-based units has been raised, including {{roster}}. These additions are expected to support the growth of the faith."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
@@ -1332,19 +1365,21 @@
     "variants": [
       {
         "id": "trade-unit-built-report",
-        "headline": "Merchants ready a new {{unit}}",
+        "headline": "New {{unit}} added to the trade fleet{{productionPlace}}",
         "body": [
-          "A new {{unit}} stands ready to carry goods{{productionPlace}}. The merchants have another way to get their wares to market."
+          "This addition provides the merchants with an extra vessel for commerce. Orders are being finalized for its first voyage."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "trade-units-built-report",
-        "headline": "{{count}} new carriers for the merchants of {{terms.civilization}}",
+        "headline": "New trade units enter the market",
         "body": [
-          "Merchants have more room for their wares. The new carriers ready for trade are {{roster}}."
+          "The merchant guilds report that {{roster}} are now ready for deployment. This increase in capacity should boost regional commerce."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
@@ -1355,19 +1390,21 @@
     "variants": [
       {
         "id": "worker-built-report",
-        "headline": "A new {{unit}} is ready for public works",
+        "headline": "{{terms.civilization}} raises {{unit}}{{productionPlace}}",
         "body": [
-          "A new {{unit}} is ready for work{{productionPlace}}. The public works crews have another hand for their next job."
+          "The new {{unit}} was assigned to the labor force on {{observedTurn}}. It will assist in upcoming infrastructure development."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "workers-built-report",
-        "headline": "{{count}} new units ready for public works",
+        "headline": "New construction crews ready for deployment",
         "body": [
-          "More crews are ready to work on local improvements across {{terms.civilization}}. The work rolls list {{roster}}."
+          "The state has added {{roster}} to its available workforce. Local governors are now requesting crews for various regional projects."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
@@ -1378,19 +1415,21 @@
     "variants": [
       {
         "id": "land-unit-built-report",
-        "headline": "The army takes a new {{unit}} into service",
+        "headline": "{{unit}} added to the land forces{{productionPlace}}",
         "body": [
-          "The latest muster lists a new {{unit}}{{productionPlace}}, ready for orders."
+          "This addition strengthens the local garrison. It is now awaiting orders from the military command."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "land-units-built-report",
-        "headline": "Army takes {{leadCount}} new units into service",
+        "headline": "{{terms.civilization}} expands its land forces",
         "body": [
-          "The army’s latest muster names {{leadRoster}} among the units ready for duty.{{extraLine}}"
+          "The latest reports indicate that {{leadRoster}} have been produced.{{extraLine}} These units are now entering active service."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
@@ -1401,19 +1440,21 @@
     "variants": [
       {
         "id": "naval-unit-built-report",
-        "headline": "The navy takes delivery of a new {{unit}}",
+        "headline": "{{unit}} launches from {{productionPlace}}",
         "body": [
-          "The naval register lists a new {{unit}} ready for service{{productionPlace}}."
+          "A new {{unit}} was commissioned on {{observedTurn}}. After successful sea trials, the vessel is now accepting its permanent crew. It will soon join the active fleet for patrol duty."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "naval-units-built-report",
-        "headline": "The fleet takes delivery of {{leadCount}} new vessels",
+        "headline": "Fleet takes delivery of {{leadCount}} vessels",
         "body": [
-          "The navy reports {{leadRoster}} ready for duty with the fleet.{{extraLine}}"
+          "The navy reports that {{leadRoster}} are now ready for duty. These units will be distributed among the active squadrons to bolster maritime security.{{extraLine}}"
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
@@ -1424,19 +1465,21 @@
     "variants": [
       {
         "id": "air-unit-built-report",
-        "headline": "A new {{unit}} joins the air arm",
+        "headline": "New {{unit}} takes flight{{productionPlace}}",
         "body": [
-          "A new {{unit}} is ready for flying duty{{productionPlace}}."
+          "The air arm has added a {{unit}} to its active roster on {{observedTurn}}. Initial test flights were completed this morning without incident. The aircraft is now being prepared for its first operational mission."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "air-units-built-report",
-        "headline": "{{leadCount}} new aircraft ready for duty",
+        "headline": "{{leadCount}} new aircraft enter active service",
         "body": [
-          "The air arm reports these additions to the flying rolls: {{leadRoster}}.{{extraLine}}"
+          "The air arm reports the addition of {{leadRoster}} to the fleet.{{extraLine}} These aircraft are being distributed among the various regional commands. Pilots are currently undergoing final briefings for their new assignments."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
@@ -1447,19 +1490,21 @@
     "variants": [
       {
         "id": "missile-unit-built-report",
-        "headline": "Work completed on a new {{unit}}",
+        "headline": "New {{unit}} added to strategic arsenal",
         "body": [
-          "A new {{unit}} is ready{{productionPlace}}. It has been added to the military’s stock of conventional missiles."
+          "A {{unit}} was completed{{productionPlace}} on {{observedTurn}}. The unit has undergone technical certification and is now fully operational. It has been moved to a secure launch site for storage."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "missile-units-built-report",
-        "headline": "{{leadCount}} conventional missiles added to the arsenal",
+        "headline": "Missile battery bolstered by {{leadCount}} new units",
         "body": [
-          "The latest additions to the missile stockpile are {{leadRoster}}.{{extraLine}}"
+          "The latest delivery of missiles includes {{leadRoster}}.{{extraLine}} These units were completed as part of a coordinated military upgrade. They will be distributed to key strategic locations across the country."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
@@ -1470,19 +1515,21 @@
     "variants": [
       {
         "id": "unique-unit-built-report",
-        "headline": "A new {{unit}} enters service",
+        "headline": "{{unit}} enters active service",
         "body": [
-          "A new {{unit}} is ready for duty{{productionPlace}}. The type is one of {{terms.civilization}}'s own."
+          "A {{unit}} has been completed{{productionPlace}} on {{observedTurn}}. This unit utilizes specialized {{terms.civilizationAdjective}} designs to provide a distinct advantage on the field. The crew has completed their unique training and is ready for deployment."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "unique-units-built-report",
-        "headline": "{{terms.civilization}} takes {{count}} units of its own design into service",
+        "headline": "{{terms.civilization}} adds {{count}} specialized units to the army",
         "body": [
-          "The latest service rolls list {{roster}}, all types particular to {{terms.civilization}}."
+          "{{terms.civilization}} has completed the production of {{roster}} on {{observedTurn}}. These units incorporate {{terms.civilizationAdjective}} innovations and are now moving toward their assigned stations. The {{terms.civic.government}} expects these additions to strengthen the current defense."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
@@ -1493,19 +1540,21 @@
     "variants": [
       {
         "id": "units-built-single-typed",
-        "headline": "A new {{unit}} is ready",
+        "headline": "New {{unit}} enters service{{productionPlace}}",
         "body": [
-          "The rolls of {{terms.civilization}} record a new unit{{productionPlace}}: {{unit}}."
+          "A {{unit}} became operational on {{observedTurn}}{{productionPlace}}. Logistics officers are now coordinating its movement to the designated station."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "units-built-shared-type",
-        "headline": "{{terms.civilization}} adds {{count}} units to its rolls",
+        "headline": "{{count}} new {{unit}}s join {{terms.civilizationAdjective}} forces",
         "body": [
-          "The latest additions to the rolls of {{terms.civilization}} are {{roster}}."
+          "{{terms.civilization}} has finished training {{count}} {{unit}}s. The new arrivals have completed their drills and are now ready for active service. Logistics teams are currently arranging transport for the new regiments."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },

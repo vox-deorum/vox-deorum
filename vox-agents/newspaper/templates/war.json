@@ -189,10 +189,9 @@
     "variants": [
       {
         "id": "peace-capitulation-report",
-        "when": "count === 0",
-        "headline": "Peace returns between {{initiator}} and {{target}}",
+        "headline": "{{initiator}} and {{target}} conclude war with surrender",
         "body": [
-          "{{initiator}} and {{target}} have ceased hostilities after a capitulation was reached. The terms of the peace involve no concessions between the parties. Soldiers are now beginning the process of demobilization."
+          "{{initiator}} and {{target}} signed a formal peace agreement on {{observedTurn}}. The settlement concludes the conflict and establishes a new political hierarchy between the two powers. {{termsSentence}}"
         ],
         "settled": true
       },
@@ -201,10 +200,9 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "obituary",
-        "when": "count === 0",
-        "headline": "The Conclusion of Hostilities Between {{initiator}} and {{target}}",
+        "headline": "{{target}} Yields to {{initiator}}",
         "body": [
-          "On {{observedTurn}}, the state of war between {{initiator}} and {{target}} reached its end. The conflict, which had claimed many lives and shaken the borders, ceased when the terms of capitulation were accepted. Peace now returns to the lands, though the scars of the struggle remain."
+          "On {{observedTurn}}, the state of war between {{initiator}} and {{target}} ceased. The fighting had been fierce, marked by the siege of great cities and the movement of thousands. By the terms of the peace, {{termsSentence}} A quiet submission now settles over the lands."
         ],
         "settled": true
       },
@@ -213,31 +211,31 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "when": "count === 0",
-        "headline": "What the surrender settles",
-        "subheadline": "{{initiator}} and {{target}} make peace without recorded concessions",
+        "headline": "{{initiator}} and {{target}} sign capitulation accord",
+        "subheadline": "Peace returns as {{target}} surrenders key holdings",
         "body": [
-          "The war between {{initiator}} and {{target}} ended on {{observedTurn}} with a formal capitulation, yet no concessions were recorded. The envoys can tell the armies to stand down. The treaty gives them no new boundary to mark."
-        ]
+          "The war between {{initiator}} and {{target}} has concluded with a signed surrender on {{observedTurn}}. {{termsSentence}} Some officials argue the peace is a victory for stability, though others suggest the heavy concessions may fuel future resentment among the {{terms.civic.people}}. The long-term viability of this peace now depends on how strictly the terms are enforced."
+        ],
+        "settled": true
       },
       {
         "id": "peace-capitulation-gazette",
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "when": "count === 0 && (role === 'initiator' || role === 'target')",
-        "headline": "Hostilities Cease as {{initiator}} and {{target}} Find Peace",
+        "when": "role === 'initiator' || role === 'target'",
+        "headline": "A Solemn Accord Binds {{initiator}} and {{target}}",
         "body": [
-          "We are gratified to learn that the long-standing discord between {{initiator}} and {{target}} has ceased, following a formal act of capitulation. By this agreement, the shadow of war is lifted from the borderlands, allowing the farmers and merchants of both nations to return to their labors in the comforting embrace of a lasting and courteous peace."
+          "We have received word that {{initiator}} and {{target}} have concluded their disputes through a formal act of capitulation on {{observedTurn}}. It is our hope that the merging of interests, evidenced by the agreement that {{termsSentence}}, will lead to a shared prosperity that neither could achieve through conflict. The arrival of peace is a blessing that enriches every household in both lands."
         ],
         "settled": true
       },
       {
         "id": "peace-capitulation-terms-report",
         "when": "count > 0",
-        "headline": "Capitulation terms set for {{initiator}} and {{target}}",
+        "headline": "Detailed settlement reached between {{initiator}} and {{target}}",
         "body": [
-          "The war between {{initiator}} and {{target}} has concluded with a formal capitulation. {{termsSentence}}"
+          "The capitulation agreement between {{initiator}} and {{target}} specifies several key transfers, including {{concessions}}. The most significant provision is the establishment of a vassal relationship between the two powers. The {{terms.civic.government}} expects these terms to be implemented immediately."
         ],
         "settled": true
       }
@@ -568,31 +566,34 @@
     "variants": [
       {
         "id": "war-between-friends-report",
-        "headline": "{{first}} and {{second}} go to war",
+        "headline": "Peace ends for {{first}} and {{second}}",
         "body": [
-          "{{first}} and {{second}} went to war on {{observedTurn}}. Both were on friendly terms with {{terms.civilization}} when the fighting began. Our envoys now have two capitals to hear from."
-        ]
+          "{{first}} and {{second}} entered a state of war as of {{observedTurn}}. It is a surprising turn of events, as both powers were previously known as allies of {{terms.civilization}}."
+        ],
+        "settled": true
       },
       {
         "id": "war-between-friends-analysis",
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "When our friends go to war",
-        "subheadline": "{{first}} and {{second}} go to war on {{observedTurn}}",
+        "headline": "A Fracture in the Circle",
+        "subheadline": "War erupts between {{first}} and {{second}}",
         "body": [
-          "War has broken out between {{first}} and {{second}}, two friends of {{terms.civilization}}. If either capital asks us for arms or supplies, the other will be watching how we answer. Even a shipment our merchants would have made in peacetime may now be taken as a sign of favor."
-        ]
+          "On {{observedTurn}}, the peace between {{first}} and {{second}} collapsed into open war. For {{terms.civilization}}, this conflict transforms a supportive network of allies into a volatile geopolitical triangle. If the war lingers, our trade routes and border security may be compromised by the very nations we once trusted to guard our flank."
+        ],
+        "settled": true
       },
       {
         "id": "war-between-friends-editorial",
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "Let the envoys from {{first}} and {{second}} meet",
+        "headline": "The Sorrowful Discord of Honored Allies",
         "body": [
-          "We are informed that {{first}} and {{second}} went to war on {{observedTurn}}. Both have sent envoys to us in friendship. We would gladly set a table for them here, and ask only that they send their envoys before they ask for our soldiers."
-        ]
+          "We have received word that the long-standing amity between {{first}} and {{second}} has fractured, leading to a state of war on {{observedTurn}}. It is a profound misfortune when two powers, each possessed of such nobility and wisdom, choose the sword over the pen to resolve their differences. We urge both parties to seek a compromise that honors their shared history, for the cost of war is a burden no friend should bear."
+        ],
+        "settled": true
       },
       {
         "id": "war-between-friends-anecdote",

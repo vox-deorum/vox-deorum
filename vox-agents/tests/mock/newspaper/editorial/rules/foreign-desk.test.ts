@@ -675,7 +675,7 @@ describe('stock foreign desk', () => {
       expect(ruleStory(result, 'peace-capitulation', subject).values).toMatchObject({
         initiatorGives: ours[0]?.[1] ?? null, targetGives: cityTransfer[1],
       });
-      expectVariant(result, 'peace-capitulation', 'peace-capitulation-terms-report',
+      expectStory(result, 'peace-capitulation',
         ['Brazil', 'France', cityTransfer[1], ...ours.map(([, label]) => label)]);
     });
   });

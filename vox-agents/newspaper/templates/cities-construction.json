@@ -78,10 +78,11 @@
     "variants": [
       {
         "id": "unique-building-completed-report",
-        "headline": "{{city}} opens its {{building}}",
+        "headline": "{{city}} adds the {{building}} to its skyline",
         "body": [
-          "The builders of {{city}} have finished the {{building}} and handed it over. The building follows a design particular to {{terms.civilization}}, and it is now ready for use."
-        ]
+          "A new {{building}} has been finished in {{city}}. The structure follows the specialized architectural traditions of {{terms.civilization}}. It is expected to provide immediate benefits to the city's administration."
+        ],
+        "settled": true
       }
     ]
   },
@@ -96,19 +97,21 @@
     "variants": [
       {
         "id": "unique-improvement-completed-report",
-        "headline": "Crews finish a new {{improvement}}",
+        "headline": "{{terms.civilization}} completes a {{improvement}}",
         "body": [
-          "The crews have finished a new {{improvement}}. The site is ready for use and follows a design particular to {{terms.civilization}}."
+          "A new {{improvement}} has been established in the countryside. This specialized project utilizes {{terms.civilizationAdjective}} techniques to better the land. It is now fully operational."
         ],
-        "when": "count === 1"
+        "when": "count === 1",
+        "settled": true
       },
       {
         "id": "unique-improvements-completed-report",
-        "headline": "Crews finish work at {{count}} new sites",
+        "headline": "{{terms.civilization}} adds {{count}} {{improvement}}s to the land",
         "body": [
-          "The latest tally of public works records {{count}} completions of the {{improvement}}, a design particular to {{terms.civilization}}."
+          "The {{terms.civic.government}} has recorded the completion of {{count}} additional {{improvement}}s. These sites follow the distinct architectural and functional standards of {{terms.civilizationAdjective}} tradition. All are now operational."
         ],
-        "when": "count > 1"
+        "when": "count > 1",
+        "settled": true
       }
     ]
   },
