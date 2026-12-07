@@ -104,14 +104,13 @@ describe('Writing Desk HTTP routes', () => {
   });
 
   it('should generate and serve a candidate from the configured writer alias', async () => {
-    const ref = { templateId: 'friend-enters-new-era-account', variantId: 'friend-enters-new-era-gazette' };
+    const { ref, route } = await findUnsettledVariant();
     try {
       await request(host.app).post('/api/newspaper/desk/jobs').send({ refs: [ref], models: [model], choices: 1 }).expect(200);
       await waitForJob();
       const job = await request(host.app).get('/api/newspaper/desk/jobs/current').expect(200);
       expect(job.body).toMatchObject({ total: 1, done: 1, failed: 0 });
-      const path = '/api/newspaper/desk/templates/' + ref.templateId + '/variants/' + ref.variantId;
-      const detail = await request(host.app).get(path).expect(200);
+      const detail = await request(host.app).get(route).expect(200);
       expect(detail.body.candidates).toEqual([expect.objectContaining({ model, headline: 'Test draft' })]);
     } finally {
       clearCandidates(ref);

@@ -5,6 +5,7 @@ import { scaleEditorialConstants } from '../../../../src/newspaper/editorial/con
 import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
+import { resolveCivicVocabulary } from '../../../../src/newspaper/editorial/facts/civic-terms.js';
 import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
 import { matchTemplates, substitute } from '../../../../src/newspaper/editorial/selection/templates.js';
 
@@ -40,6 +41,11 @@ async function report(events: Event[]) {
   expect(evaluated.audit.flatMap(rule => [...rule.subjects, ...rule.groups]).filter(item => item.outcome === 'error')).toEqual([]);
   const batch = { facts, constants: scaleEditorialConstants(config.constants, 1) };
   const terms = await evaluateEditorialTerms(compiled, batch);
+  if (config.civicTerms) {
+    for (const [slot, term] of resolveCivicVocabulary(facts.players[0]?.current, config.civicTerms)) {
+      terms.set(`civic.${slot}`, term);
+    }
+  }
   const candidates = await matchTemplates(evaluated.developments, config, compiled, batch, undefined, terms);
   return Object.fromEntries(candidates.map(item => [item.ruleIds[0], item]));
 }
@@ -110,16 +116,20 @@ describe('stock unit reports', () => {
     expect(copy.every(text => text.includes(roster))).toBe(true);
   });
 
-  it.each([[false, true], [0, 1]])('should report a live capture and omit a lethal capture (%s / %s)', async (live, lethal) => {
+  it.each([[false, true], [0, 1]])('should report live captures on both sides and omit lethal captures (%s / %s)', async (live, lethal) => {
     const reportById = await report([
       event(1, 'UnitCaptured', { NewOwnerID: 1, OldOwnerID: 0, WasKilled: live, CaptureType: 'Combat', Unit: 'Worker' }),
       event(2, 'UnitCaptured', { NewOwnerID: 1, OldOwnerID: 0, WasKilled: lethal, CaptureType: 'Combat', Unit: 'Warrior' }),
+      event(3, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 1, WasKilled: live, CaptureType: 'Combat', Unit: 'Settler' }),
+      event(4, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 1, WasKilled: lethal, CaptureType: 'Combat', Unit: 'Archer' }),
     ]);
-    const candidate = reportById['units-lost-in-combat'];
-    expect(candidate.values).toMatchObject({ count: 1, capture: true, unit: 'Worker' });
-    const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values)).join(' ');
-    for (const fact of ['Worker', 'France', 'turn 10']) expect(copy).toContain(fact);
-    expect(copy).toMatch(/captur/i);
+    for (const [rule, unit] of [['units-lost-in-combat', 'Worker'], ['enemy-units-lost-in-combat', 'Settler']]) {
+      const candidate = reportById[rule];
+      expect(candidate.values).toMatchObject({ count: 1, capture: true, unit });
+      const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values)).join(' ');
+      for (const fact of [unit, 'France', 'turn 10']) expect(copy).toContain(fact);
+      expect(copy).toMatch(/captur/i);
+    }
   });
 
   it('should still print a roster with a shared opponent when no unit could be named', async () => {

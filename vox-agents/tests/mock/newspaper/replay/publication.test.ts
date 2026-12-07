@@ -124,7 +124,7 @@ describe('durable replay publication', () => {
     } finally { sqlite.close(); }
 
     const stock = await loadEditorialConfig();
-    const id = 'ideology-switched-chronicle';
+    const id = 'ideology-switched-report';
     const template = stock.templates.find(entry => entry.variants.some(variant => variant.id === id))!;
     await Promise.all([
       writeFile(path.join(catalogue, 'triggers.json'), JSON.stringify(
@@ -135,7 +135,7 @@ describe('durable replay publication', () => {
         variants: template.variants.filter(variant => variant.id !== id).map(variant => ({ id: variant.id, weight: { base: 0 } })),
       }, editionBriefTemplate])),
       writeFile(path.join(catalogue, 'civic-terms.json'), JSON.stringify({
-        civilizations: { Civ1: { ideologies: { Order: { leaderTitle: 'labor steward' } } } },
+        civilizations: { Civ1: { ideologies: { Order: { government: 'labor council' } } } },
       })),
     ]);
     await session.configure(settings());
@@ -144,7 +144,7 @@ describe('durable replay publication', () => {
     await writeFile(path.join(catalogue, 'civic-terms.json'), '{"ideologies":{"Order":null}}');
     await session.configure({ ...settings(), runId: 'neutral' });
     const neutral = await session.advance();
-    for (const [replay, term] of [[styled, 'labor steward'], [neutral, 'leader']] as const) {
+    for (const [replay, term] of [[styled, 'labor council'], [neutral, 'government']] as const) {
       expect(replay.check?.status).toBe('published');
       const articleId = Object.entries(replay.check!.decision.selectedVariants).find(([, variant]) => variant === id)?.[0];
       expect(replay.check?.issue?.items.find(item => item.id === articleId)?.body.flat()).toContainEqual({ type: 'text', text: term });
