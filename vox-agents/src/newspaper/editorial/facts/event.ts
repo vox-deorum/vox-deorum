@@ -35,7 +35,7 @@ type TeamEvidence = { players: Set<number>; bySummaryId: Map<number, number> };
 const teamEvidenceByContext = new WeakMap<FactBuildContext, TeamEvidence>();
 
 /** Convert a projected payload field to camel case, including acronyms such as ID. */
-function camelCase(field: string): string {
+export function camelCase(field: string): string {
   return field.replace(/^[A-Z]+(?=[A-Z][a-z]|$)|^[A-Z]/, value => value.toLowerCase())
     .replace(/ID$/, 'Id');
 }

@@ -33,6 +33,9 @@ The report includes event frequency and coverage in index.html and event-frequen
 The command builds MCP queries and, for PNG capture, reader assets automatically.
 PNG capture requires installed Edge or Chrome.
 Relative paths resolve from the directory where npm was invoked.
+
+For help with the stock field scan, run this from the repository root:
+  node --import tsx vox-agents/src/newspaper/cli/unread-event-fields.ts --help
 `;
 
 /** Parse an explicit nonnegative integer without accepting partial or rounded values. */

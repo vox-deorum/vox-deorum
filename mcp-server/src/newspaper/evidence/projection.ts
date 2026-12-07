@@ -519,7 +519,7 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
 };
 
 /** Recorded name fields and the evidence key each becomes. Unlisted values stay private. */
-const eventNameFields = {
+export const eventNameFields = {
   TechID: 'Tech', PolicyID: 'Policy', BranchType: 'Branch', OldBranchType: 'OldBranch', NewBranchType: 'NewBranch',
   ReligionID: 'Religion', OldReligionID: 'OldReligion', NewReligionID: 'NewReligion', StateReligion: 'StateReligion',
   UnitType: 'Unit', KilledUnitType: 'Unit', GreatPersonType: 'Unit', BuildingType: 'Building',

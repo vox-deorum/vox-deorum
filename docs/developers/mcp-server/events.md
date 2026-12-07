@@ -116,6 +116,28 @@ Both scripts discover schemas recursively and sort by event name, so folder grou
 
 The native outputs land in `mcp-server/src/knowledge/schema/events/`. The DLL keeps committed copies in `civ5-dll/CvGameCoreDLL_Expansion2/`, so copy the regenerated header and source there by hand and keep the DLL copies identical to the generated files.
 
+### Refresh the game hook inventory
+
+Regenerate the inventory whenever the DLL adds or changes hooks, changes the blacklist, or changes the native schema map. Run from the repository root:
+
+```sh
+node mcp-server/docs/events/extract-cpp-callhooks.js --summary-only
+```
+
+The extractor scans GameCore for `GAMEEVENTINVOKE_HOOK`, named `LuaSupport::CallHook` calls, and direct named `ForwardGameEvent` calls. It resolves hook names through `CustomMods.h` and uses the blacklist and native schema map to tell which hooks can reach the bridge. The coverage test checks the inventory against the MCP schema index and, when the DLL sources are available, compares it with a fresh scan. The scan does not evaluate game settings or filters such as the `TileRevealed` unit owner check.
+
+`ForwardGameEvent` currently drops five live hooks because their wire names have no matching key in the native schema map:
+
+| Hook name | Schema key |
+| --- | --- |
+| `PlayerAnarchyBegins` | `PlayerAnarchy` |
+| `PlayerStateReligionAdopted` | `StateReligionAdopted` |
+| `PlayerStateReligionChanged` | `StateReligionChanged` |
+| `PietyChange` | `PietyChanged` |
+| `PietyRateChange` | `PietyRateChanged` |
+
+The stock newspaper rules `anarchy-begins` in `politics.json` and `state-religion-adopted` in `religion.json` therefore cannot fire in live games. To fix forwarding, add wire-name aliases in the DLL schema map or rename the schemas to match the hooks, then rebuild the DLL. If events are sent under the hook names, also align MCP and downstream consumers with those names; a schema map alias alone does not change the name in the bridge message.
+
 ## Where the details live
 
 The per-event schemas and descriptions are reference data and stay in the component.
@@ -124,5 +146,6 @@ The per-event schemas and descriptions are reference data and stay in the compon
 | --- | --- |
 | `mcp-server/docs/events/md/` | Human-readable per-event pages. |
 | `mcp-server/docs/events/json/` | Machine-readable per-event schemas. |
+| `mcp-server/docs/events/game-events-summary.json` | Current native hook inventory and forwarding status. |
 | `mcp-server/docs/strategies/event-categories.json` | Category tags. |
 | `mcp-server/docs/tools.md` | The event-query tools, `get-events` and `get-diplomatic-events`. |

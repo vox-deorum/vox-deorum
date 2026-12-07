@@ -1,16 +1,62 @@
-#!/usr/bin/env node
 /**
- * Script to extract all GAMEEVENTINVOKE_HOOK references from civ5-dll directory
- * Saves results as JSON files in mcp-server/docs/events/
+ * Inventory the DLL hooks that can reach the bridge and extract macro call details.
+ * Use --summary-only to refresh the inventory without rewriting per-event files.
  */
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs';
-import { join, extname, resolve } from 'path';
+import { join, extname, relative } from 'path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Configuration
-const CIV5_DLL_PATH = '../../../civ5-dll';
-const OUTPUT_DIR = './';
-const JSON_DIR = './json';
+const CIV5_DLL_PATH = fileURLToPath(new URL('../../../civ5-dll/', import.meta.url));
+const GAMECORE_DIR = join(CIV5_DLL_PATH, 'CvGameCoreDLL_Expansion2');
+const OUTPUT_DIR = fileURLToPath(new URL('.', import.meta.url));
+const JSON_DIR = join(OUTPUT_DIR, 'json');
+
+/** Inventory named calls by their wire names, then apply the DLL forwarding gates. */
+export function buildHookSummary(civ5DllPath) {
+    const gameCoreDir = join(civ5DllPath, 'CvGameCoreDLL_Expansion2');
+    const readSource = name => readFileSync(join(gameCoreDir, name), 'utf8');
+    const macros = new Map([...readSource('CustomMods.h').matchAll(/^\s*#define\s+GAMEEVENT_(\w+)\s+"([^"]+)"/gm)]
+        .map(([, macro, name]) => [macro, name]));
+    const blacklist = readSource('CvConnectionService.cpp').match(/eventBlacklist\[\]\s*=\s*\{([\s\S]*?)\};/);
+    if (!blacklist) throw new Error('Could not find eventBlacklist in CvConnectionService.cpp');
+    const blacklisted = new Set([...blacklist[1].matchAll(/^\s*"([^"]+)"/gm)].map(([, name]) => name));
+    const nativeSchemas = new Set([...readSource('CvConnectionSchema.cpp').matchAll(/schemas\["([^"]+)"\]/g)]
+        .map(([, name]) => name));
+    if (!macros.size || !blacklisted.size || !nativeSchemas.size) throw new Error('Could not read DLL event definitions');
+
+    // Skip comments and string literals while looking for the three named call forms.
+    const calls = /\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|\bGAMEEVENTINVOKE_HOOK\s*\(\s*GAMEEVENT_(\w+)|\bLuaSupport::CallHook\s*\(\s*[^,]+,\s*"([^"]+)"|\bForwardGameEvent\s*\(\s*"([^"]+)"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g;
+    const counts = new Map();
+    const filesCovered = [];
+    const files = findFilesRecursively(gameCoreDir, ['.cpp', '.c', '.cc', '.cxx', '.h', '.hpp']);
+    for (const file of files) {
+        let found = false;
+        for (const [, macro, lua, direct] of readFileSync(file, 'utf8').matchAll(calls)) {
+            if (!macro && !lua && !direct) continue;
+            const name = lua ?? direct ?? macros.get(macro);
+            if (!name) throw new Error(`Could not resolve GAMEEVENT_${macro} in ${file}`);
+            counts.set(name, (counts.get(name) ?? 0) + 1);
+            found = true;
+        }
+        if (found) filesCovered.push(relative(civ5DllPath, file).replaceAll('\\', '/'));
+    }
+    if (!counts.size) throw new Error('No named game hooks found');
+    const eventNames = [...counts.keys()].sort();
+    const eligible = eventNames.filter(name => !blacklisted.has(name));
+    return {
+        totalReferences: [...counts.values()].reduce((total, count) => total + count, 0),
+        totalUniqueEvents: eventNames.length,
+        eventNames,
+        forwarded: eligible.filter(name => nativeSchemas.has(name)),
+        blacklisted: [...blacklisted].sort(),
+        missingNativeSchema: eligible.filter(name => !nativeSchemas.has(name)),
+        filesCovered: filesCovered.sort(),
+        topEvents: eventNames.map(name => ({ name, count: counts.get(name) }))
+            .sort((a, b) => b.count - a.count).slice(0, 10),
+    };
+}
 
 function ensureOutputDir() {
     if (!existsSync(OUTPUT_DIR)) {
@@ -46,7 +92,7 @@ function findFilesRecursively(dir, extensions = ['.cpp', '.c', '.cc', '.cxx']) {
                 }
             }
         } catch (error) {
-            console.warn(`Warning: Cannot read directory ${currentDir}: ${error.message}`);
+            throw new Error(`Cannot read directory ${currentDir}`, { cause: error });
         }
     }
     
@@ -157,7 +203,7 @@ function searchFileForGameEventHooks(filePath) {
 function extractGameEventHookReferences() {
     console.log('Extracting GAMEEVENTINVOKE_HOOK references...');
     
-    const civ5DllDir = resolve(CIV5_DLL_PATH);
+    const civ5DllDir = GAMECORE_DIR;
     
     if (!existsSync(civ5DllDir)) {
         console.error(`Error: Directory not found: ${civ5DllDir}`);
@@ -198,9 +244,8 @@ function groupReferencesByEvent(references) {
     return eventMap;
 }
 
-function saveResults(references, eventMap) {
-    // Save individual event files
-    const eventFiles = [];
+/** Preserve the detailed per-event macro references for documentation work. */
+function saveResults(eventMap) {
     eventMap.forEach((refs, eventName) => {
         const eventData = {
             eventName: eventName,
@@ -211,35 +256,17 @@ function saveResults(references, eventMap) {
         
         const eventFile = join(JSON_DIR, `${eventName}.json`);
         writeFileSync(eventFile, JSON.stringify(eventData, null, 2));
-        eventFiles.push(eventFile);
     });
     console.log(`Saved ${eventMap.size} individual event files to ${JSON_DIR}/`);
-    
-    // Create a summary file
-    const summaryFile = join(OUTPUT_DIR, 'game-events-summary.json');
-    const summary = {
-        generatedAt: new Date().toISOString(),
-        totalReferences: references.length,
-        totalUniqueEvents: eventMap.size,
-        eventNames: Array.from(eventMap.keys()).sort(),
-        filesCovered: [...new Set(references.map(ref => ref.file))].sort(),
-        topEvents: Array.from(eventMap.entries())
-            .sort((a, b) => b[1].length - a[1].length)
-            .slice(0, 10)
-            .map(([name, refs]) => ({ name, count: refs.length }))
-    };
-    
-    writeFileSync(summaryFile, JSON.stringify(summary, null, 2));
-    console.log(`Saved summary to ${summaryFile}`);
-    
-    return {
-        eventFiles,
-        summaryFile,
-        summary
-    };
 }
 
+/** Write the inventory, and optionally refresh the detailed macro references. */
 function main() {
+    const summary = buildHookSummary(CIV5_DLL_PATH);
+    const summaryFile = join(OUTPUT_DIR, 'game-events-summary.json');
+    writeFileSync(summaryFile, JSON.stringify(summary, null, 2) + '\n');
+    process.stdout.write(`Saved ${summary.totalUniqueEvents} named hooks (${summary.forwarded.length} forwarded) to ${summaryFile}\n`);
+    if (process.argv.includes('--summary-only')) return;
     console.log('Starting GAMEEVENTINVOKE_HOOK extraction...');
     console.log(`Searching in: ${CIV5_DLL_PATH}`);
     console.log(`Output directory: ${OUTPUT_DIR}`);
@@ -253,19 +280,13 @@ function main() {
     }
     
     const eventMap = groupReferencesByEvent(references);
-    const results = saveResults(references, eventMap);
+    saveResults(eventMap);
     
     console.log('\n=== EXTRACTION COMPLETE ===');
     console.log(`Found ${references.length} GAMEEVENTINVOKE_HOOK references`);
     console.log(`Found ${eventMap.size} unique event names`);
     console.log(`Files generated:`);
     console.log(`  - ${eventMap.size} individual event files in ${JSON_DIR}/`);
-    console.log(`  - ${results.summaryFile}`);
-    
-    console.log('\nTop events by frequency:');
-    results.summary.topEvents.forEach(event => {
-        console.log(`  ${event.name}: ${event.count} occurrences`);
-    });
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

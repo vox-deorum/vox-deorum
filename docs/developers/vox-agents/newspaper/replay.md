@@ -91,6 +91,17 @@ Open the output's `index.html` to read the issues and find the audit for each ch
 
 After the checks finish, open **Event frequency and coverage** in `index.html` or use `event-frequency.csv`. The table counts distinct log rows per event type in the requested turn range. **Recorded** includes all players; **Evaluated**, **Fired**, and **Printed** follow direct newspaper rules for the selected player. **Cited** also includes rows used as background or in inferred stories. One roundup can cover several events. Great Person combat deaths have a separate row within combat kills, with direct counts for the dedicated obituary rule.
 
+### Find event fields the stock catalogue does not mention
+
+Run from the repository root. No recording is needed:
+
+```sh
+npm run build -w mcp-server
+node --import tsx vox-agents/src/newspaper/cli/unread-event-fields.ts
+```
+
+The JSON report gives one row per event type in MCP's newspaper projection. `unreadFields` lists top-level evidence keys, and `unreadFacts` lists their editorial names and derived event facts. The scan looks for whole camelCase names anywhere in the stock trigger and template JSON. A mention in prose or for another event can count as a read; indirect or computed reads and overlays are outside the scan. The report uses maintained lists and rules for extra projected fields, derived facts, and city and plot facts.
+
 ### Iterate on a rule or overlay
 
 An **overlay** is a folder that mirrors the stock catalogue. To change settler coverage, for example, put a rule with the existing ID under `triggers/cities-settlement.json` in that folder. Follow the [catalogue merge rules](editorial.md#catalogue-and-eligibility) and pass the folder with `--config` or **Recording > Advanced > Editorial config directory**.
