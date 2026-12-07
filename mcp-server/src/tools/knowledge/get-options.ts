@@ -20,6 +20,7 @@ import { getTool } from "../index.js";
 import { formatPolicyHelp } from "../../database/helpers/format.js";
 import { knowledgeManager } from "../../server.js";
 import { loadGrandStrategyDescriptions, loadFlavorDescriptions } from "../../utils/strategies/loader.js";
+import { filterTacticalFlavors, isTacticalFlavorsEnabled } from "../../utils/strategies/tactical-flavors.js";
 
 /**
  * Input schema for the GetOptions tool
@@ -129,6 +130,7 @@ class GetOptionsTool extends ToolBase {
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
     const isFlavorMode = args.Mode === "Flavor";
+    const tacticalFlavorsEnabled = isFlavorMode ? await isTacticalFlavorsEnabled() : false;
 
     const [
       allOptions,
@@ -297,14 +299,14 @@ class GetOptionsTool extends ToolBase {
 
     // Add mode-specific result fields
     if (isFlavorMode) {
-      // In Flavor mode: Add current flavors
+      // In Flavor mode: Add current flavors, leaving out the hidden tactical ones
       const { Key: _Key, Rationale, GrandStrategy, ...flavorValues } = flavors!;
       result.Strategy = {
         Rationale: Rationale,
         GrandStrategy: GrandStrategy,
-        Flavors: flavorValues
+        Flavors: filterTacticalFlavors(flavorValues, tacticalFlavorsEnabled)
       };
-      optionsObject.Flavors = flavorDescriptions;
+      optionsObject.Flavors = filterTacticalFlavors(flavorDescriptions!, tacticalFlavorsEnabled);
     } else {
       // In Strategy mode: Add strategy information
       result.Strategy = {

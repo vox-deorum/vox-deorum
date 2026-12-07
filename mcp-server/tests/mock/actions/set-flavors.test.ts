@@ -11,6 +11,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setupStore, actionPushes } from '../helpers.js';
 import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
+import * as tacticalFlavors from '../../../src/utils/strategies/tactical-flavors.js';
 import createSetFlavorsTool from '../../../src/tools/actions/set-flavors.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
 import { connectToolClient } from '../tool-client.js';
@@ -22,6 +23,7 @@ let client: Awaited<ReturnType<typeof connectToolClient>>;
 beforeEach(async () => {
   store = await setupStore(10);
   enumMappings.GrandStrategy = { 1: 'Conquest', 2: 'Culture' };
+  vi.spyOn(tacticalFlavors, 'isTacticalFlavorsEnabled').mockResolvedValue(false);
   client = await connectToolClient(tool);
 });
 
@@ -168,6 +170,47 @@ describe('set-flavors', () => {
     const row = (await store.getMutableKnowledge('FlavorChanges', 0)) as any;
     expect(row.Offense).toBe(70);
     expect(row.NotARealFlavor).toBeUndefined();
+  });
+
+  it('passes the five tactical flavors to the game when the switch is on', async () => {
+    vi.mocked(tacticalFlavors.isTacticalFlavorsEnabled).mockResolvedValue(true);
+    mockLua({ flavors: {} });
+
+    await client.call({
+      PlayerID: 0,
+      Flavors: { Risk: 80, Occupation: 60, Attrition: 70, HoldCity: 90, HoldGround: 40 },
+      Rationale: 'tactical',
+    });
+
+    const flavorCall = vi.mocked(LuaFunction.prototype.execute).mock.calls
+      .find(([, flavors]) => flavors !== null && typeof flavors === 'object')!;
+    expect(flavorCall[1]).toEqual({
+      FLAVOR_RISK: 80,
+      FLAVOR_OCCUPATION: 60,
+      FLAVOR_ATTRITION: 70,
+      FLAVOR_HOLD_CITY: 90,
+      FLAVOR_HOLD_GROUND: 40,
+    });
+    const row = (await store.getMutableKnowledge('FlavorChanges', 0)) as any;
+    expect(row).toMatchObject({ Risk: 80, Occupation: 60, Attrition: 70, HoldCity: 90, HoldGround: 40 });
+  });
+
+  it('drops the five tactical flavors when the switch is off', async () => {
+    mockLua({ flavors: {} });
+
+    await client.call({
+      PlayerID: 0,
+      Flavors: { Offense: 70, Risk: 80, HoldCity: 90 },
+      Rationale: 'tactical off',
+    });
+
+    const flavorCall = vi.mocked(LuaFunction.prototype.execute).mock.calls
+      .find(([, flavors]) => flavors !== null && typeof flavors === 'object')!;
+    expect(flavorCall[1]).toEqual({ FLAVOR_OFFENSE: 70 });
+    const row = (await store.getMutableKnowledge('FlavorChanges', 0)) as any;
+    expect(row.Offense).toBe(70);
+    expect(row.Risk).toBe(50);
+    expect(row.HoldCity).toBe(50);
   });
 
   it('does no store write or push when the Lua call fails', async () => {

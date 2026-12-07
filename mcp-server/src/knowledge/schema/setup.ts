@@ -26,6 +26,20 @@ async function ensureTextColumns(
   }
 }
 
+/** Add missing integer columns to an existing table, backfilling old rows with the given default. */
+async function ensureIntegerColumns(
+  db: Kysely<KnowledgeDatabase>, tableName: keyof KnowledgeDatabase, columns: string[], defaultValue?: number
+): Promise<void> {
+  const table = (await db.introspection.getTables()).find(entry => entry.name === tableName);
+  for (const name of columns) {
+    if (table && !table.columns.some(column => column.name === name)) {
+      await db.schema.alterTable(tableName)
+        .addColumn(name, 'integer', (col) => defaultValue === undefined ? col : col.defaultTo(defaultValue))
+        .execute();
+    }
+  }
+}
+
 /**
  * Setup a knowledge database
  * Creates the database file and schema if it doesn't exist
@@ -229,12 +243,20 @@ export async function setupKnowledgeDatabase(
     .addColumn('Spaceship', 'integer')
     .addColumn('Espionage', 'integer')
 
+    // Tactical Flavors (5)
+    .addColumn('Risk', 'integer')
+    .addColumn('Occupation', 'integer')
+    .addColumn('Attrition', 'integer')
+    .addColumn('HoldCity', 'integer')
+    .addColumn('HoldGround', 'integer')
+
     // Metadata
     .addColumn('GrandStrategy', 'text', (col) => col.notNull())
     .addColumn('Rationale', 'text', (col) => col.notNull())
     .execute();
   // Create indexes for FlavorChanges table
   await createMutableKnowledgeIndexes(db, 'FlavorChanges');
+  await ensureIntegerColumns(db, 'FlavorChanges', ['Risk', 'Occupation', 'Attrition', 'HoldCity', 'HoldGround'], 50);
 
   // Create PlayerSummaries table (MutableKnowledge implementation)
   await createMutableKnowledgeTable(db, 'PlayerSummaries')

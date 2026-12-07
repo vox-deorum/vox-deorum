@@ -264,6 +264,13 @@ export interface FlavorChange extends MutableKnowledge {
   Spaceship: number;
   Espionage: number;
 
+  // Tactical Flavors (5)
+  Risk: number;
+  Occupation: number;
+  Attrition: number;
+  HoldCity: number;
+  HoldGround: number;
+
   // Metadata
   GrandStrategy: string;
   Rationale: string;

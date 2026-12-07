@@ -5,6 +5,7 @@
 import { DatabaseQueryTool } from "../abstract/database-query.js";
 import * as z from "zod";
 import { loadFlavorDescriptions } from "../../utils/strategies/loader.js";
+import { isTacticalFlavorsEnabled, tacticalFlavorNameSet } from "../../utils/strategies/tactical-flavors.js";
 
 /**
  * Schema for flavor information with description
@@ -47,17 +48,34 @@ class GetFlavorsTool extends DatabaseQueryTool<Flavor, Flavor> {
     return 'Name';
   }
 
+  /** Whether tactical flavors were visible when the summaries were last read. */
+  private cachedTacticalFlavors: boolean | undefined;
+
   /**
-   * Fetch flavor summaries from the JSON file
+   * Return cached summaries, refreshing them when the tactical flavor switch changed.
+   */
+  async getSummaries(): Promise<Flavor[]> {
+    const enabled = await isTacticalFlavorsEnabled();
+    if (this.cachedTacticalFlavors !== enabled) {
+      this.cachedSummaries = null;
+      this.cachedTacticalFlavors = enabled;
+    }
+    return super.getSummaries();
+  }
+
+  /**
+   * Fetch flavor summaries from the JSON file, leaving out hidden tactical flavors
    */
   protected async fetchSummaries(): Promise<Flavor[]> {
     // Load flavor descriptions from JSON file
     const flavorDescriptions = await loadFlavorDescriptions();
+    const tacticalFlavorsEnabled = this.cachedTacticalFlavors ?? false;
 
     const results: Flavor[] = [];
 
     // Create flavor entries from descriptions
     for (const [name, description] of Object.entries(flavorDescriptions)) {
+      if (!tacticalFlavorsEnabled && tacticalFlavorNameSet.has(name)) continue;
       results.push({
         Name: name,
         Description: description as string

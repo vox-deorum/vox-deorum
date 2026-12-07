@@ -14,6 +14,8 @@ import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
 import * as playerPersona from '../../../src/knowledge/getters/player-persona.js';
 import * as playerStrategy from '../../../src/knowledge/getters/player-strategy.js';
 import * as strategyLoader from '../../../src/utils/strategies/loader.js';
+import { readFileSync } from 'node:fs';
+import * as tacticalFlavors from '../../../src/utils/strategies/tactical-flavors.js';
 import { getTool } from '../../../src/tools/index.js';
 import createGetOptionsTool from '../../../src/tools/knowledge/get-options.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
@@ -57,6 +59,7 @@ beforeEach(async () => {
   vi.spyOn(getTool('getPolicy')!, 'getSummaries').mockResolvedValue([] as any);
   vi.spyOn(getTool('getEconomicStrategy')!, 'getSummaries').mockResolvedValue([] as any);
   vi.spyOn(getTool('getMilitaryStrategy')!, 'getSummaries').mockResolvedValue([] as any);
+  vi.spyOn(tacticalFlavors, 'isTacticalFlavorsEnabled').mockResolvedValue(false);
 
   client = await connectToolClient(tool);
 });
@@ -255,5 +258,49 @@ describe('get-options: Policy.Next framing', () => {
       Rationale: 'Prefer balanced engagements',
     });
     expect(flavor.Options.Flavors).toMatchObject({ Offense: 'Combat preference' });
+  });
+});
+
+describe('get-options: tactical flavors', () => {
+  beforeEach(async () => {
+    // Seed every flavor so the stored row is complete, then set the values under test.
+    const names = Object.keys(JSON.parse(readFileSync(new URL('../../../docs/strategies/flavors.json', import.meta.url), 'utf-8')));
+    await store.storeMutableKnowledge('FlavorChanges', 0, {
+      ...Object.fromEntries(names.map(name => [name, 50])),
+      Offense: 70,
+      Risk: 60,
+      Occupation: 50,
+      Attrition: 40,
+      HoldCity: 80,
+      HoldGround: 30,
+      GrandStrategy: 'Capitalist',
+      Rationale: 'seed',
+    } as any);
+  });
+
+  it('lists the five tactical flavors only when the switch is on', async () => {
+    vi.mocked(tacticalFlavors.isTacticalFlavorsEnabled).mockResolvedValue(true);
+    const enabled = await client.call({ PlayerID: 0, Mode: 'Flavor' });
+    expect(enabled.Options.Flavors).toMatchObject({
+      Risk: expect.any(String),
+      Occupation: expect.any(String),
+      Attrition: expect.any(String),
+      HoldCity: expect.any(String),
+      HoldGround: expect.any(String),
+    });
+    expect(enabled.Strategy.Flavors).toMatchObject({
+      Risk: 60,
+      Occupation: 50,
+      Attrition: 40,
+      HoldCity: 80,
+      HoldGround: 30,
+    });
+
+    vi.mocked(tacticalFlavors.isTacticalFlavorsEnabled).mockResolvedValue(false);
+    const disabled = await client.call({ PlayerID: 0, Mode: 'Flavor' });
+    for (const name of tacticalFlavors.tacticalFlavorNames) {
+      expect(disabled.Options.Flavors).not.toHaveProperty(name);
+      expect(disabled.Strategy.Flavors).not.toHaveProperty(name);
+    }
   });
 });

@@ -9,6 +9,7 @@ import { composeVisibility } from "../../knowledge/helpers/visibility.js";
 import { pascalCase } from "change-case";
 import { retrieveEnumName, retrieveEnumValue } from "../../knowledge/helpers/enum.js";
 import { loadFlavorDescriptions } from "../../utils/strategies/loader.js";
+import { isTacticalFlavorsEnabled, tacticalFlavorNameSet } from "../../utils/strategies/tactical-flavors.js";
 import { FlavorChange } from "../../knowledge/schema/timed.js";
 import { Insertable } from "kysely";
 
@@ -132,6 +133,9 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
     const validFlavors = await loadFlavorDescriptions();
     const validFlavorKeys = Object.keys(validFlavors);
 
+    // Tactical flavors are only accepted when the game enables them
+    const tacticalFlavorsEnabled = await isTacticalFlavorsEnabled();
+
     // Convert PascalCase keys to FLAVOR_ format if flavors are provided
     // Only include flavors that exist in the JSON file
     // Clamp values to MCP range (0-100) - CvFlavorManager handles conversion to game range
@@ -139,7 +143,7 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
     const newFlavors: Record<string, number> = {};
     if (otherArgs.Flavors) {
       for (const [key, value] of Object.entries(otherArgs.Flavors)) {
-        if (validFlavorKeys.includes(key)) {
+        if (validFlavorKeys.includes(key) && (tacticalFlavorsEnabled || !tacticalFlavorNameSet.has(key))) {
           // Clamp to MCP range (0-100)
           const clampedMcpValue = Math.max(0, Math.min(100, value));
 

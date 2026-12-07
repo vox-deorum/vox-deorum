@@ -34,5 +34,11 @@
   "Religion": "Prioritizes religious infrastructure, missionary production, and faith generation.",
   "Diplomacy": "Prioritizes diplomatic unit production and city-state investment.",
   "Spaceship": "Prioritizes late-game science victory components and spaceship part production.",
-  "Espionage": "Prioritizes counterintelligence protection for high-value science cities."
+  "Espionage": "Prioritizes counterintelligence protection for high-value science cities.",
+
+  "Risk": "Accepts higher unit losses and fights at low health for a decisive result.",
+  "Occupation": "Prioritizes capturing and holding enemy cities and territory.",
+  "Attrition": "Prioritizes wearing down enemy units over time.",
+  "HoldCity": "Prioritizes keeping our own cities defended.",
+  "HoldGround": "Prioritizes keeping current positions and lines rather than giving ground."
 }

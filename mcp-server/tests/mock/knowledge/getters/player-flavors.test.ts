@@ -14,6 +14,8 @@ import { setupStore } from '../../helpers.js';
 import { LuaFunction } from '../../../../src/bridge/lua-function.js';
 import { enumMappings } from '../../../../src/knowledge/helpers/enum.js';
 import * as loader from '../../../../src/utils/strategies/loader.js';
+import { tacticalFlavorNames } from '../../../../src/utils/strategies/tactical-flavors.js';
+import { setupKnowledgeDatabase } from '../../../../src/knowledge/schema/setup.js';
 import { getPlayerFlavors } from '../../../../src/knowledge/getters/player-flavors.js';
 import type { KnowledgeStore } from '../../../../src/knowledge/store.js';
 
@@ -24,7 +26,7 @@ beforeEach(async () => {
   enumMappings.GrandStrategy = { 1: 'Conquest', 2: 'Culture' };
   // A small known flavor catalog so defaulting-to-50 is observable.
   vi.spyOn(loader, 'loadFlavorDescriptions').mockResolvedValue({
-    Offense: 'd', Defense: 'd', Gold: 'd', Science: 'd',
+    Offense: 'd', Defense: 'd', Gold: 'd', Science: 'd', Risk: 'd',
   });
 });
 
@@ -64,6 +66,7 @@ describe('getPlayerFlavors', () => {
       Gold: 20,
       Defense: 50, // present in catalog but unset → balanced default
       Science: 50,
+      Risk: 50,
       GrandStrategy: 'Culture',
     });
 
@@ -84,5 +87,30 @@ describe('getPlayerFlavors', () => {
 
     const result = await getPlayerFlavors(1);
     expect(result!.GrandStrategy).toBe('Unknown');
+  });
+
+  it('reads tactical FLAVOR_ keys back as PascalCase names', async () => {
+    mockLua({ Flavors: { FLAVOR_HOLD_CITY: 85, FLAVOR_HOLD_GROUND: 65 }, GrandStrategy: 1 });
+
+    const result = await getPlayerFlavors(1);
+    expect(result).toMatchObject({ HoldCity: 85, HoldGround: 65 });
+  });
+
+  it('adds the five tactical columns to an existing FlavorChanges table without losing rows', async () => {
+    const db = store.getDatabase();
+    for (const column of tacticalFlavorNames) {
+      await db.schema.alterTable('FlavorChanges').dropColumn(column).execute();
+    }
+    await store.storeMutableKnowledge('FlavorChanges', 1, {
+      Offense: 80,
+      GrandStrategy: 'Conquest',
+      Rationale: 'old game',
+    } as any);
+
+    await setupKnowledgeDatabase(db);
+
+    const row = await db.selectFrom('FlavorChanges').selectAll().executeTakeFirstOrThrow();
+    expect(row).toMatchObject({ Offense: 80, Rationale: 'old game' });
+    expect(row).toMatchObject({ Risk: 50, Occupation: 50, Attrition: 50, HoldCity: 50, HoldGround: 50 });
   });
 });

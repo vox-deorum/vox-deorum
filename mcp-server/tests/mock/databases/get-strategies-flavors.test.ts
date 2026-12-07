@@ -37,10 +37,11 @@ import {
   loadEconomicStrategies,
   loadMilitaryStrategies,
 } from '../../../src/utils/strategies/loader.js';
+import * as tacticalFlavors from '../../../src/utils/strategies/tactical-flavors.js';
 import createGetEconomicStrategyTool from '../../../src/tools/databases/get-economic-strategy.js';
 import createGetMilitaryStrategyTool from '../../../src/tools/databases/get-military-strategy.js';
 import createGetFlavorsTool from '../../../src/tools/databases/get-flavors.js';
-import { callToolOnce } from '../tool-client.js';
+import { callToolOnce, connectToolClient } from '../tool-client.js';
 
 const ECON_DESCRIPTIONS = [
   { Type: 'Expansion', Description: 'Settle wide' },
@@ -75,6 +76,7 @@ beforeEach(() => {
   vi.spyOn(gameDatabase, 'localizeObjects').mockImplementation(async (rows: any) => rows);
   vi.mocked(loadEconomicStrategies).mockResolvedValue(ECON_DESCRIPTIONS as any);
   vi.mocked(loadMilitaryStrategies).mockResolvedValue(MIL_DESCRIPTIONS as any);
+  vi.spyOn(tacticalFlavors, 'isTacticalFlavorsEnabled').mockResolvedValue(false);
 });
 
 afterEach(async () => {
@@ -164,5 +166,26 @@ describe('get-flavors', () => {
 
     expect(result.Count).toBe(0);
     expect(result.Items).toEqual([]);
+  });
+
+  it('lists tactical flavors only when the switch is on', async () => {
+    (loadFlavorDescriptions as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      Offense: 'Tendency toward aggressive military action',
+      Risk: 'Accepts losses for a decisive result',
+      HoldCity: 'Prioritizes defending our own cities',
+    });
+
+    const client = await connectToolClient(createGetFlavorsTool());
+    try {
+      const disabled = await client.call({ MaxResults: 20 });
+      expect(disabled.Items.map((item: any) => item.Name)).toEqual(['Offense']);
+
+      // The same tool instance refreshes its cached summaries when the switch turns on.
+      vi.mocked(tacticalFlavors.isTacticalFlavorsEnabled).mockResolvedValue(true);
+      const enabled = await client.call({ MaxResults: 20 });
+      expect(enabled.Items.map((item: any) => item.Name).sort()).toEqual(['HoldCity', 'Offense', 'Risk']);
+    } finally {
+      await client.close();
+    }
   });
 });
