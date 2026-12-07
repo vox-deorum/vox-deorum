@@ -4,7 +4,7 @@ import { z } from 'zod';
  * Event triggered when a player changes their state religion from one established religion to another.
  * This represents a major shift in governmental religious policy.
  */
-export const StateReligionChanged = z.object({
+export const PlayerStateReligionChanged = z.object({
   /** The unique identifier of the player changing their state religion */
   PlayerID: z.number(),
   

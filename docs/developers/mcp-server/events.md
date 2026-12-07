@@ -114,7 +114,9 @@ Run the generators when you add or change an event schema.
 
 Both scripts discover schemas recursively and sort by event name, so folder grouping does not change map ordering. They resolve paths from their own location, so they work from any working directory.
 
-The native outputs land in `mcp-server/src/knowledge/schema/events/`. The DLL keeps committed copies in `civ5-dll/CvGameCoreDLL_Expansion2/`, so copy the regenerated header and source there by hand and keep the DLL copies identical to the generated files.
+The schema file name becomes the native schema key, and `ForwardGameEvent` drops any hook whose name has no key. Name a schema after the string the hook fires under in `CustomMods.h`, not after its `GAMEEVENT_` macro. For example, `GAMEEVENT_PlayerAnarchy` fires as `PlayerAnarchyBegins`, so its schema is `politics/PlayerAnarchyBegins.ts`.
+
+The native outputs land in `mcp-server/src/knowledge/schema/events/`. The DLL keeps committed copies in `civ5-dll/CvGameCoreDLL_Expansion2/`, so copy the regenerated header and source there by hand, keep the DLL copies identical to the generated files, and rebuild the DLL.
 
 ### Refresh the game hook inventory
 
@@ -126,17 +128,7 @@ node mcp-server/docs/events/extract-cpp-callhooks.js --summary-only
 
 The extractor scans GameCore for `GAMEEVENTINVOKE_HOOK`, named `LuaSupport::CallHook` calls, and direct named `ForwardGameEvent` calls. It resolves hook names through `CustomMods.h` and uses the blacklist and native schema map to tell which hooks can reach the bridge. The coverage test checks the inventory against the MCP schema index and, when the DLL sources are available, compares it with a fresh scan. The scan does not evaluate game settings or filters such as the `TileRevealed` unit owner check.
 
-`ForwardGameEvent` currently drops five live hooks because their wire names have no matching key in the native schema map:
-
-| Hook name | Schema key |
-| --- | --- |
-| `PlayerAnarchyBegins` | `PlayerAnarchy` |
-| `PlayerStateReligionAdopted` | `StateReligionAdopted` |
-| `PlayerStateReligionChanged` | `StateReligionChanged` |
-| `PietyChange` | `PietyChanged` |
-| `PietyRateChange` | `PietyRateChanged` |
-
-The stock newspaper rules `anarchy-begins` in `politics.json` and `state-religion-adopted` in `religion.json` therefore cannot fire in live games. To fix forwarding, add wire-name aliases in the DLL schema map or rename the schemas to match the hooks, then rebuild the DLL. If events are sent under the hook names, also align MCP and downstream consumers with those names; a schema map alias alone does not change the name in the bridge message.
+The coverage test fails when a hook that is not blacklisted has no native schema. To stop the DLL from sending a hook, add it to the blacklist in `ForwardGameEvent` instead of deleting its schema. `PietyChange` and `PietyRateChange` are blacklisted this way.
 
 ## Where the details live
 

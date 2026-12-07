@@ -3,7 +3,7 @@
     "id": "anarchy-begins",
     "summary": "A major civilization fell into anarchy.",
     "subject": "event",
-    "event": "PlayerAnarchy",
+    "event": "PlayerAnarchyBegins",
     "when": [
       "event.player.major",
       "event.isEntering === true"

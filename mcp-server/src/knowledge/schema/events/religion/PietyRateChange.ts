@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 /**
- * Schema for the PietyRateChanged event.
+ * Schema for the PietyRateChange event. The DLL does not forward it.
  * Triggered when a player's Piety generation rate is modified.
  */
-export const PietyRateChanged = z.object({
+export const PietyRateChange = z.object({
   /** The unique identifier of the player whose Piety rate has changed */
   PlayerID: z.number(),
   /** The current Piety generation rate per turn before the change */

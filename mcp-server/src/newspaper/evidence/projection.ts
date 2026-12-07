@@ -485,7 +485,7 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   // Current recordings store branch unlocks as PlayerAdoptPolicyBranch; older ones may keep this name.
   IdeologyAdopted: { fields: ['PlayerID', 'BranchType'], subjects: playerSubject },
   IdeologySwitched: { fields: ['PlayerID', 'OldBranchType', 'NewBranchType'], subjects: playerSubject },
-  PlayerAnarchy: { fields: ['PlayerID', 'IsEntering', 'Duration'], subjects: playerSubject },
+  PlayerAnarchyBegins: { fields: ['PlayerID', 'IsEntering', 'Duration'], subjects: playerSubject },
   PantheonFounded: {
     fields: ['PlayerID', 'CityID', 'ReligionType', 'BeliefName'],
     subjects: playerSubject,
@@ -501,8 +501,8 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   },
   ReligionEnhanced: { fields: ['PlayerID', 'ReligionID', 'FirstEnhancerBelief', 'SecondEnhancerBelief'], subjects: playerSubject },
   ReligionReformed: { fields: ['PlayerID', 'ReligionID', 'ReformationBelief'], subjects: playerSubject },
-  StateReligionAdopted: { fields: ['PlayerID', 'NewReligionID'], subjects: playerSubject },
-  StateReligionChanged: { fields: ['PlayerID', 'OldReligionID', 'NewReligionID'], subjects: playerSubject },
+  PlayerStateReligionAdopted: { fields: ['PlayerID', 'NewReligionID'], subjects: playerSubject },
+  PlayerStateReligionChanged: { fields: ['PlayerID', 'OldReligionID', 'NewReligionID'], subjects: playerSubject },
   PlayerSecularizes: { fields: ['PlayerID', 'StateReligion', 'IsSecularizing'], subjects: playerSubject },
   CityConvertsReligion: {
     fields: ['OwnerID', 'ReligionID', 'CityX', 'CityY'],

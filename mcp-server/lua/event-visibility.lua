@@ -166,8 +166,8 @@ end
 
 -- Whitelist of events that should be propagated to met players with reduced visibility
 local eventsToMetPlayers = {"CircumnavigatedGlobe", "CapitalChanged",
-  "NuclearDetonation", "PantheonFounded", "IdeologyAdopted", "IdeologySwitched", "PlayerAnarchy", "PlayerGoldenAge", "PlayerLiberated",
-  "ReligionFounded", "ReligionReformed", "ReligionEnhanced", "StateReligionAdopted", "StateReligionChanged",
+  "NuclearDetonation", "PantheonFounded", "IdeologyAdopted", "IdeologySwitched", "PlayerAnarchyBegins", "PlayerGoldenAge", "PlayerLiberated",
+  "ReligionFounded", "ReligionReformed", "ReligionEnhanced", "PlayerStateReligionAdopted", "PlayerStateReligionChanged",
   "DeclareWar", "MakePeace", "DealMade"}
 
 -- Whitelist of tile events that should be propagated to players who have revealed but not visible tiles

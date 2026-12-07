@@ -185,8 +185,8 @@ describe('stock access desk', () => {
 
   describe('newly admitted national events', () => {
     it.each([
-      ['anarchy-begins', event('PlayerAnarchy', 1, { PlayerID: 1, IsEntering: true, Duration: 3 }), ['Brazil']],
-      ['state-religion-adopted', event('StateReligionChanged', 1, { PlayerID: 1, OldReligion: 'Buddhism', NewReligion: 'Islam' }), ['Brazil', 'Islam']],
+      ['anarchy-begins', event('PlayerAnarchyBegins', 1, { PlayerID: 1, IsEntering: true, Duration: 3 }), ['Brazil']],
+      ['state-religion-adopted', event('PlayerStateReligionChanged', 1, { PlayerID: 1, OldReligion: 'Buddhism', NewReligion: 'Islam' }), ['Brazil', 'Islam']],
       ['globe-circumnavigated', event('CircumnavigatedGlobe', 1, { TeamID: 101 }), ['Brazil']],
       ['foreign-policy-branch-opened', event('PlayerAdoptPolicyBranch', 1, { PlayerID: 1, Branch: 'Tradition' }), ['Brazil', 'Tradition']],
     ] as const)('should print %s', async (rule, admitted, names) => {
@@ -195,7 +195,7 @@ describe('stock access desk', () => {
     });
 
     it('should report our own anarchy as our news', async () => {
-      const published = await publish([event('PlayerAnarchy', 1, { PlayerID: 0, IsEntering: true, Duration: 2 }, { level: 'exact', source: 'party' })]);
+      const published = await publish([event('PlayerAnarchyBegins', 1, { PlayerID: 0, IsEntering: true, Duration: 2 }, { level: 'exact', source: 'party' })]);
       expect(fired(published, 'anarchy-begins')).toEqual(['event/1']);
       expect(printed(published, 'anarchy-begins').item).toBeDefined();
     });

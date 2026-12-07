@@ -13,24 +13,14 @@ const summary = JSON.parse(readFileSync(new URL(
   missingNativeSchema: string[];
 };
 
-// ForwardGameEvent drops these wire names because they differ from the native schema keys.
-// The stock rules anarchy-begins (politics.json) and state-religion-adopted (religion.json) cannot fire live.
-const knownDllForwardingDefects = [
-  'PietyChange',
-  'PietyRateChange',
-  'PlayerAnarchyBegins',
-  'PlayerStateReligionAdopted',
-  'PlayerStateReligionChanged',
-];
-
 describe('DLL game hook inventory', () => {
   it('should have an MCP schema for each forwarded hook', () => {
     expect(summary.forwarded.length).toBeGreaterThan(0);
     expect(summary.forwarded.filter(name => !Object.hasOwn(eventSchemas, name))).toEqual([]);
   });
 
-  it('should only lack native schemas for the known DLL forwarding defects', () => {
-    expect(summary.missingNativeSchema).toEqual(knownDllForwardingDefects);
+  it('should have a native schema for each hook the DLL does not blacklist', () => {
+    expect(summary.missingNativeSchema).toEqual([]);
   });
 
   it.skipIf(!existsSync(join(civ5DllPath, 'CvGameCoreDLL_Expansion2')))(

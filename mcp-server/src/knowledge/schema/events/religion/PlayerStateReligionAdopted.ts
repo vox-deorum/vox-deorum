@@ -4,7 +4,7 @@ import { z } from 'zod';
  * Triggered when a player adopts their first state religion, transitioning from having no official state religion to establishing one.
  * This represents a major religious and governmental decision that affects the entire civilization through official religious endorsement and associated bonuses.
  */
-export const StateReligionAdopted = z.object({
+export const PlayerStateReligionAdopted = z.object({
   /** The unique identifier of the player adopting the state religion */
   PlayerID: z.number(),
   

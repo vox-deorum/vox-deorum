@@ -71,9 +71,9 @@ describe('event admission by contact', () => {
   it('reaches the newly configured national events', () => {
     const cases = [
       ['IdeologyAdopted', { PlayerID: 1, BranchType: 'Order' }, { Branch: 'Order' }],
-      ['PlayerAnarchy', { PlayerID: 1, IsEntering: true, Duration: 2 }, { IsEntering: true, Duration: 2 }],
-      ['StateReligionAdopted', { PlayerID: 1, NewReligionID: 'Islam', OldReligionID: -1 }, { NewReligion: 'Islam' }],
-      ['StateReligionChanged', { PlayerID: 1, NewReligionID: 'Islam', OldReligionID: 'Buddhism' },
+      ['PlayerAnarchyBegins', { PlayerID: 1, IsEntering: true, Duration: 2 }, { IsEntering: true, Duration: 2 }],
+      ['PlayerStateReligionAdopted', { PlayerID: 1, NewReligionID: 'Islam', OldReligionID: -1 }, { NewReligion: 'Islam' }],
+      ['PlayerStateReligionChanged', { PlayerID: 1, NewReligionID: 'Islam', OldReligionID: 'Buddhism' },
         { NewReligion: 'Islam', OldReligion: 'Buddhism' }],
       ['CircumnavigatedGlobe', { TeamID: 2 }, { TeamID: 2 }]
     ] as const;
@@ -615,7 +615,7 @@ describe('event field selection', () => {
         { FirstEnhancerBelief: 'Itinerant Preachers', SecondEnhancerBelief: 'Religious Texts' }],
       ['ReligionReformed', { PlayerID: 1, ReligionID: 5, ReformationBelief: 4 },
         { Religion: 'Buddhism', ReformationBelief: 'Itinerant Preachers' }],
-      ['StateReligionChanged', { PlayerID: 1, OldReligionID: 5, NewReligionID: 'Islam' }, { OldReligion: 'Buddhism', NewReligion: 'Islam' }],
+      ['PlayerStateReligionChanged', { PlayerID: 1, OldReligionID: 5, NewReligionID: 'Islam' }, { OldReligion: 'Buddhism', NewReligion: 'Islam' }],
       ['PlayerTradeRouteCompleted', { OriginPlayerID: 1, DestinationPlayerID: 0, Domain: 2 }, { Domain: 'Land' }],
       ['PlayerPlunderedTradeRoute', { PlunderingPlayerID: 1, OriginOwnerID: 0, DestinationOwnerID: 2, Domain: 'Sea',
         PlunderingUnitID: (1 << 17) + 12, PlunderingUnit: { UnitType: 'Privateer' } }, { Domain: 'Sea', PlunderingUnit: 'Privateer' }],

@@ -274,7 +274,7 @@
     "id": "state-religion-adopted",
     "summary": "A major civilization adopted or changed its state religion.",
     "subject": "event",
-    "event": ["StateReligionAdopted", "StateReligionChanged"],
+    "event": ["PlayerStateReligionAdopted", "PlayerStateReligionChanged"],
     "when": [
       "event.player.major",
       "event.newReligion"

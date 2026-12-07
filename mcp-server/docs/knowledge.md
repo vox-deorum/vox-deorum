@@ -125,7 +125,7 @@ Visibility is set when data is stored. Query helpers in expressions.ts:
    - **Victory events**: Saves the replay in the game's own Replays folder, then archives game data
    - **PlayerDoTurn**: Updates active player
 
-Refresh `docs/events/game-events-summary.json` after changes to DLL hooks, the blacklist, or the native schema map. See the [event developer guide](../../docs/developers/mcp-server/events.md#refresh-the-game-hook-inventory) for the command and known forwarding defects.
+Refresh `docs/events/game-events-summary.json` after changes to DLL hooks, the blacklist, or the native schema map. See the [event developer guide](../../docs/developers/mcp-server/events.md#refresh-the-game-hook-inventory) for the command.
 
 For unit creation, great person expenditure and unit removal, the recorder keeps the great person's name and the visibility from the event's plot and participants. Unit IDs belong to individual players, so an unrelated unit with the same ID cannot establish visibility for a newspaper story. The newspaper reports a birth, use or death for any player the receiver has met, and checks same-turn expenditures and conversions to distinguish deaths from cleanup. Both formats of `get-events` omit the personal name and its visibility metadata.
 

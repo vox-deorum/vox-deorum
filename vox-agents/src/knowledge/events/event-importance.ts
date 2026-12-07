@@ -24,15 +24,15 @@ export const eventImportanceTiers = [
   { name: "turning-points", types: [
     "DeclareWar", "MakePeace", "NuclearDetonation", "CityCaptureComplete", "CityRazed", "CityPuppeted",
     "CityFlipped", "PlayerLiberated", "CapitalChanged", "RelayedMessage", "DiplomaticMessage", "DealMade",
-    "PlayerAdoptPolicyBranch", "IdeologySwitched", "ResolutionResult", "ReligionFounded", "PlayerAnarchy",
+    "PlayerAdoptPolicyBranch", "IdeologySwitched", "ResolutionResult", "ReligionFounded", "PlayerAnarchyBegins",
     "PlayerVictory", "CityProjectComplete",
   ] },
   // Diplomatic and strategic shifts.
   { name: "diplomacy", types: [
     "TeamMeet", "SetAlly", "MinorAlliesChanged", "UiDiploEvent", "ElectionResultSuccess", "ElectionResultFailure",
     "PlayerBullied", "PlayerProtected", "PlayerRevoked", "PlayerBoughtOut",
-    "PlayerPlunderedTradeRoute", "StealPlot", "PlayerAdoptsGovernment", "PlayerSecularizes", "StateReligionAdopted",
-    "StateReligionChanged", "UnitCityFounded", "LoyaltyStateChanged",
+    "PlayerPlunderedTradeRoute", "StealPlot", "PlayerAdoptsGovernment", "PlayerSecularizes", "PlayerStateReligionAdopted",
+    "PlayerStateReligionChanged", "UnitCityFounded", "LoyaltyStateChanged",
   ] },
   // Progress: policies, technologies, buildings and wonders, eras, great people, religion, espionage,
   // and city-state gifts.

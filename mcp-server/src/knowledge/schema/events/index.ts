@@ -74,14 +74,14 @@ import { NewspaperRequest } from './newspaper/NewspaperRequest.js';
 import { NuclearDetonation } from './combat/NuclearDetonation.js';
 import { PantheonFounded } from './religion/PantheonFounded.js';
 import { ParadropAt } from './units/ParadropAt.js';
-import { PietyChanged } from './religion/PietyChanged.js';
-import { PietyRateChanged } from './religion/PietyRateChanged.js';
+import { PietyChange } from './religion/PietyChange.js';
+import { PietyRateChange } from './religion/PietyRateChange.js';
 import { PlaceResource } from './world/PlaceResource.js';
 import { PlayerAdoptPolicy } from './politics/PlayerAdoptPolicy.js';
 import { PlayerAdoptPolicyBranch } from './politics/PlayerAdoptPolicyBranch.js';
 import { PlayerAdoptsCurrency } from './politics/PlayerAdoptsCurrency.js';
 import { PlayerAdoptsGovernment } from './politics/PlayerAdoptsGovernment.js';
-import { PlayerAnarchy } from './politics/PlayerAnarchy.js';
+import { PlayerAnarchyBegins } from './politics/PlayerAnarchyBegins.js';
 import { PlayerBoughtOut } from './diplomacy/PlayerBoughtOut.js';
 import { PlayerBuilding } from './world/PlayerBuilding.js';
 import { PlayerBuilt } from './world/PlayerBuilt.js';
@@ -100,6 +100,8 @@ import { PlayerPreAIUnitUpdate } from './lifecycle/PlayerPreAIUnitUpdate.js';
 import { PlayerProtected } from './diplomacy/PlayerProtected.js';
 import { PlayerRevoked } from './diplomacy/PlayerRevoked.js';
 import { PlayerSecularizes } from './religion/PlayerSecularizes.js';
+import { PlayerStateReligionAdopted } from './religion/PlayerStateReligionAdopted.js';
+import { PlayerStateReligionChanged } from './religion/PlayerStateReligionChanged.js';
 import { PlayerTradeRouteCompleted } from './diplomacy/PlayerTradeRouteCompleted.js';
 import { PlayerVictory } from './lifecycle/PlayerVictory.js';
 import { ProvinceLevelChanged } from './cities/ProvinceLevelChanged.js';
@@ -113,8 +115,6 @@ import { ReligionReformed } from './religion/ReligionReformed.js';
 import { ResolutionResult } from './diplomacy/ResolutionResult.js';
 import { SetAlly } from './diplomacy/SetAlly.js';
 import { SetPopulation } from './cities/SetPopulation.js';
-import { StateReligionAdopted } from './religion/StateReligionAdopted.js';
-import { StateReligionChanged } from './religion/StateReligionChanged.js';
 import { StealPlot } from './world/StealPlot.js';
 import { TeamMeet } from './diplomacy/TeamMeet.js';
 import { TeamSetEra } from './world/TeamSetEra.js';
@@ -215,14 +215,14 @@ export const eventSchemas = {
   'NuclearDetonation': NuclearDetonation,
   'PantheonFounded': PantheonFounded,
   'ParadropAt': ParadropAt,
-  'PietyChanged': PietyChanged,
-  'PietyRateChanged': PietyRateChanged,
+  'PietyChange': PietyChange,
+  'PietyRateChange': PietyRateChange,
   'PlaceResource': PlaceResource,
   'PlayerAdoptPolicy': PlayerAdoptPolicy,
   'PlayerAdoptPolicyBranch': PlayerAdoptPolicyBranch,
   'PlayerAdoptsCurrency': PlayerAdoptsCurrency,
   'PlayerAdoptsGovernment': PlayerAdoptsGovernment,
-  'PlayerAnarchy': PlayerAnarchy,
+  'PlayerAnarchyBegins': PlayerAnarchyBegins,
   'PlayerBoughtOut': PlayerBoughtOut,
   'PlayerBuilding': PlayerBuilding,
   'PlayerBuilt': PlayerBuilt,
@@ -241,6 +241,8 @@ export const eventSchemas = {
   'PlayerProtected': PlayerProtected,
   'PlayerRevoked': PlayerRevoked,
   'PlayerSecularizes': PlayerSecularizes,
+  'PlayerStateReligionAdopted': PlayerStateReligionAdopted,
+  'PlayerStateReligionChanged': PlayerStateReligionChanged,
   'PlayerTradeRouteCompleted': PlayerTradeRouteCompleted,
   'PlayerVictory': PlayerVictory,
   'ProvinceLevelChanged': ProvinceLevelChanged,
@@ -254,8 +256,6 @@ export const eventSchemas = {
   'ResolutionResult': ResolutionResult,
   'SetAlly': SetAlly,
   'SetPopulation': SetPopulation,
-  'StateReligionAdopted': StateReligionAdopted,
-  'StateReligionChanged': StateReligionChanged,
   'StealPlot': StealPlot,
   'TeamMeet': TeamMeet,
   'TeamSetEra': TeamSetEra,

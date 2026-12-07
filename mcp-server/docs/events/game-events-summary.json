@@ -202,6 +202,7 @@
     "PlayerAdoptPolicy",
     "PlayerAdoptsCurrency",
     "PlayerAdoptsGovernment",
+    "PlayerAnarchyBegins",
     "PlayerBoughtOut",
     "PlayerBuilding",
     "PlayerBuilt",
@@ -216,6 +217,8 @@
     "PlayerProtected",
     "PlayerRevoked",
     "PlayerSecularizes",
+    "PlayerStateReligionAdopted",
+    "PlayerStateReligionChanged",
     "PlayerTradeRouteCompleted",
     "PlayerVictory",
     "ProvinceLevelChanged",
@@ -263,6 +266,8 @@
     "GameCoreUpdateEnd",
     "GameSave",
     "GatherPerTurnReplayStats",
+    "PietyChange",
+    "PietyRateChange",
     "PlayerAdoptPolicyBranch",
     "PlayerCityFounded",
     "PlayerEndTurnCompleted",
@@ -274,13 +279,7 @@
     "UnitGetSpecialExploreTarget",
     "UnitPrekill"
   ],
-  "missingNativeSchema": [
-    "PietyChange",
-    "PietyRateChange",
-    "PlayerAnarchyBegins",
-    "PlayerStateReligionAdopted",
-    "PlayerStateReligionChanged"
-  ],
+  "missingNativeSchema": [],
   "filesCovered": [
     "CvGameCoreDLL_Expansion2/CustomMods.h",
     "CvGameCoreDLL_Expansion2/CvBarbarians.cpp",
