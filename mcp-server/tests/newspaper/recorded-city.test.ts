@@ -4,7 +4,9 @@ import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import type { CityInformation } from '../../src/knowledge/schema/timed.js';
 import { newspaperEvidenceSchema } from '../../src/newspaper/contracts/evidence.js';
 import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
-import { newspaperGameCatalogKey, type NewspaperGameCatalog } from '../../src/newspaper/evidence/game-catalog.js';
+import {
+  newspaperGameCatalogKey, newspaperGameCatalogVersion, type NewspaperGameCatalog,
+} from '../../src/newspaper/evidence/game-catalog.js';
 import { createEvidenceDatabase, event, seedEvidence, summary } from './fixtures.js';
 
 let db: Kysely<KnowledgeDatabase>;
@@ -31,7 +33,8 @@ async function minor(key: number, name: string, turn: number): Promise<void> {
 
 /** Put the static lookup into the recording, the same way the live server prepares it for replay. */
 async function saveCatalog(catalog: NewspaperGameCatalog): Promise<void> {
-  await db.insertInto('GameMetadata').values({ Key: newspaperGameCatalogKey, Value: JSON.stringify(catalog) }).execute();
+  const value = { ...catalog, version: newspaperGameCatalogVersion, language: 'en_US', gameLanguage: 'en_US' };
+  await db.insertInto('GameMetadata').values({ Key: newspaperGameCatalogKey, Value: JSON.stringify(value) }).execute();
 }
 
 describe('dated newspaper joins', () => {
@@ -65,6 +68,56 @@ describe('dated newspaper joins', () => {
     const replay = await queryNewspaperEvidence(db, { ...request, previousCheckTurn: 8, historyFromTurn: 8 });
     expect(replay.events.filter(event => event.values.FirstUniqueCompletion === true).map(event => event.source.id))
       .toEqual([202, 203, 207, 209, 210]);
+  });
+
+  it.each([
+    { hook: 'PlayerCityFounded', plotDetails: { Plot: { CityID: 61 } } },
+    { hook: 'UnitCityFounded', plotDetails: {} },
+  ])('skips unique buildings granted at $hook, including before the reporting window', async ({ hook, plotDetails }) => {
+    await saveCatalog({ units: {}, improvements: {}, buildings: { 'Coffee House': ['Civ0'] } });
+    const build = { OwnerID: 0, CityID: 61, BuildingType: 'Coffee House', IsGoldPurchase: false, IsFaithPurchase: false };
+    await event(db, 201, 9, 'CityConstructed', build);
+    await event(db, 202, 9, hook, { PlayerID: 0, PlotX: 6, PlotY: 5, ...plotDetails });
+    await city({ ID: 22, Key: 61, Turn: 9, X: 6, Y: 5, Owner: 'Civ0', Player0: 2 });
+    await event(db, 203, 11, 'CityConstructed', build);
+    await event(db, 204, 11, 'PlayerCityFounded', { PlayerID: 0, PlotX: 8, PlotY: 5, Plot: { CityID: 62 } });
+
+    const current = await queryNewspaperEvidence(db, request);
+    expect(current.events.find(row => row.source.id === 203)?.values)
+      .toMatchObject({ CityX: 6, CityY: 5, FirstUniqueCompletion: true });
+
+    const replay = await queryNewspaperEvidence(db, { ...request, previousCheckTurn: 8, historyFromTurn: 8 });
+    expect(replay.events.find(row => row.source.id === 201)?.values).toMatchObject({ UniqueBuilding: true });
+    expect(replay.events.filter(row => row.values.FirstUniqueCompletion === true).map(row => row.source.id)).toEqual([203]);
+  });
+
+  it('counts faith recruitment as a unique completion for religious units', async () => {
+    await saveCatalog({
+      units: { Missionary: { category: 'religious', civilizations: ['Civ0'] }, Longbowman: { category: 'land', civilizations: ['Civ0'] } },
+      buildings: {}, improvements: {},
+    });
+    const train = { PlayerID: 0, CityID: 1, WithGold: false };
+    await event(db, 201, 11, 'UnitCreated', { PlayerID: 0, UnitID: 1, UnitType: 'Missionary' });
+    await event(db, 202, 11, 'CityTrained', { ...train, UnitID: 1, WithFaith: true });
+    await event(db, 203, 11, 'UnitCreated', { PlayerID: 0, UnitID: 2, UnitType: 'Longbowman' });
+    await event(db, 204, 11, 'CityTrained', { ...train, UnitID: 2, WithFaith: true });
+    await event(db, 205, 12, 'UnitCreated', { PlayerID: 0, UnitID: 3, UnitType: 'Longbowman' });
+    await event(db, 206, 12, 'CityTrained', { ...train, UnitID: 3, WithFaith: false });
+
+    const { events } = await queryNewspaperEvidence(db, request);
+    expect(events.filter(row => row.values.FirstUniqueCompletion === true).map(row => row.source.id)).toEqual([202, 206]);
+    expect(events.find(row => row.source.id === 202)?.values).toMatchObject({ Unit: 'Missionary', WithFaith: true });
+  });
+
+  it('reports only the receiver\'s completed unique improvements', async () => {
+    await saveCatalog({ units: {}, buildings: {}, improvements: { 'Terrace Farm': ['Civ0', 'Civ1'] } });
+    const build = { PlotX: 1, PlotY: 2, ImprovementType: 'Terrace Farm' };
+    await event(db, 201, 11, 'BuildFinished', { ...build, PlayerID: 0 });
+    await event(db, 202, 11, 'BuildFinished', { ...build, PlayerID: 1 });
+    const { events } = await queryNewspaperEvidence(db, request);
+    expect(events.filter(row => row.type === 'BuildFinished')).toMatchObject([
+      { source: { id: 201 }, values: { Improvement: 'Terrace Farm', UniqueImprovement: true } },
+    ]);
   });
 
   it('joins a witnessed route to a visible, named city-state endpoint after earlier fog', async () => {
@@ -121,7 +174,7 @@ describe('dated newspaper joins', () => {
 
   it('classifies kills and owner-matched live captures with the recording catalog', async () => {
     await saveCatalog({
-      units: { Longbowman: { category: 'land', civilizations: ['Civ1'] }, Triplane: { category: 'air' } },
+      units: { Longbowman: { category: 'land', civilizations: ['Civ1'] }, Triplane: { category: 'air', civilizations: ['Civ0'] } },
       buildings: {}, improvements: {},
     });
     await event(db, 199, 8, 'UnitCreated', { PlayerID: 1, UnitID: 7, UnitType: 'Longbowman' });
@@ -129,18 +182,62 @@ describe('dated newspaper joins', () => {
     await event(db, 201, 11, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 1, CapturedUnitID: 7, WasKilled: false });
     await event(db, 202, 11, 'UnitKilledInCombat', { KillerPlayerID: 1, KilledPlayerID: 0, KilledUnitType: 'Triplane' });
     await event(db, 203, 11, 'UnitKilledInCombat', { KillerPlayerID: 0, KilledPlayerID: 3, KilledUnitType: 'Longbowman' });
+    await summary(db, 70, 2, 10, 1);
+    await event(db, 204, 11, 'UnitKilledInCombat', { KillerPlayerID: 2, KilledPlayerID: 1, KilledUnitType: 'Longbowman' });
     const { events } = await queryNewspaperEvidence(db, request);
     expect(events.find(row => row.source.id === 201)).toMatchObject({
       values: { Unit: 'Longbowman', UnitCategory: 'land', UniqueUnit: true },
       relatedSources: [{ id: 199, turn: 8 }],
     });
-    const kill = events.find(row => row.source.id === 202);
+    expect(events.find(row => row.source.id === 202)?.values)
+      .toMatchObject({ Unit: 'Triplane', UnitCategory: 'air', UniqueUnit: true });
+    expect(events.find(row => row.source.id === 203)?.values).not.toHaveProperty('UnitCategory');
+    const thirdPartyKill = events.find(row => row.source.id === 204);
+    expect(thirdPartyKill?.values).toMatchObject({ Unit: 'Longbowman', UnitCategory: 'land' });
+    expect(thirdPartyKill?.values).not.toHaveProperty('UniqueUnit');
+  });
+
+  it('marks the combat kill of a unique unit and leaves its lethal capture hook unmarked', async () => {
+    await saveCatalog({ units: { Longbowman: { category: 'land', civilizations: ['Civ1'] } }, buildings: {}, improvements: {} });
+    await event(db, 200, 8, 'UnitCreated', { PlayerID: 1, UnitID: 7, UnitType: 'Longbowman' });
+    await event(db, 201, 11, 'UnitCaptured', {
+      NewOwnerID: 0, OldOwnerID: 1, CapturingUnitID: 6, CapturedUnitID: 7, WasKilled: true, CaptureType: 'Combat',
+    });
+    await event(db, 202, 11, 'UnitKilledInCombat', {
+      KillerPlayerID: 0, KilledPlayerID: 1, KillingUnitID: 6, KilledUnitType: 'Longbowman',
+    });
+
+    const { events } = await queryNewspaperEvidence(db, request);
+    const capture = events.find(row => row.type === 'UnitCaptured');
+    expect(capture?.values).toMatchObject({ WasKilled: true });
+    expect(capture?.values).not.toHaveProperty('UniqueUnit');
+    expect(events.find(row => row.type === 'UnitKilledInCombat')?.values).toMatchObject({ UniqueUnit: true });
+  });
+
+  it('leaves a unit loss unmarked when the opponent ID is missing', async () => {
+    await saveCatalog({ units: { Triplane: { category: 'air', civilizations: ['Civ0'] } }, buildings: {}, improvements: {} });
+    await event(db, 201, 11, 'UnitKilledInCombat', { KilledPlayerID: 0, KilledUnitType: 'Triplane' });
+
+    const { events } = await queryNewspaperEvidence(db, request);
+    const kill = events.find(row => row.type === 'UnitKilledInCombat');
     expect(kill?.values).toMatchObject({ Unit: 'Triplane', UnitCategory: 'air' });
     expect(kill?.values).not.toHaveProperty('UniqueUnit');
-    expect(events.find(row => row.source.id === 203)?.values).not.toHaveProperty('UnitCategory');
-    await db.deleteFrom('GameMetadata').where('Key', '=', newspaperGameCatalogKey).execute();
-    const legacy = await queryNewspaperEvidence(db, request);
-    expect(legacy.events.find(row => row.source.id === 202)?.values).not.toHaveProperty('UnitCategory');
+  });
+
+  it.each([
+    { state: 'missing', value: undefined },
+    { state: 'malformed JSON', value: '{not valid json' },
+    { state: 'invalid shape', value: '{"units":null,"buildings":{},"improvements":{}}' },
+  ])('names a live capture when the catalog is $state', async ({ value }) => {
+    if (value !== undefined) await db.insertInto('GameMetadata').values({ Key: newspaperGameCatalogKey, Value: value }).execute();
+    await event(db, 200, 8, 'UnitCreated', { PlayerID: 1, UnitID: 7, UnitType: 'Longbowman' });
+    await event(db, 201, 11, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 1, CapturedUnitID: 7, WasKilled: false });
+
+    const { events } = await queryNewspaperEvidence(db, request);
+    const capture = events.find(row => row.source.id === 201);
+    expect(capture).toMatchObject({ values: { Unit: 'Longbowman' }, relatedSources: [{ id: 200, turn: 8 }] });
+    expect(capture?.values).not.toHaveProperty('UnitCategory');
+    expect(capture?.values).not.toHaveProperty('UniqueUnit');
   });
 
   it('uses the city observation before an event and withholds positions at a tie or visibility gap', async () => {

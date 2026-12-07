@@ -1,8 +1,10 @@
-﻿/** Identify debut completions from recorded builds, including turns before the reporting window. */
-import { sql, type Kysely } from 'kysely';
+/** Identify debut completions from recorded builds, including turns before the reporting window. */
+import { sql, type Kysely, type Selectable } from 'kysely';
 import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
+import type { GameEvent } from '../../knowledge/schema/timed.js';
 import type { NewspaperEvent } from '../contracts/evidence.js';
 import type { NewspaperGameCatalog } from './game-catalog.js';
+import { plotKey } from './recorded-city.js';
 
 const kinds = {
   CityTrained: { owner: 'PlayerID', unique: 'UniqueUnit', name: 'Unit', rawName: 'UnitType' },
@@ -24,9 +26,42 @@ function purchased(type: Kind, payload: Record<string, unknown>, category?: stri
       payload.IsFaithPurchase === true || payload.IsFaithPurchase === 1);
 }
 
+/** Match the stock founding rule by turn and plot, resolving unprojected builds by their owner-local city ID. */
+async function readFoundingLocations(
+  db: Kysely<KnowledgeDatabase>, lifecycle: Selectable<GameEvent>[], buildingTurns: Set<number>,
+  receiver: number, receiverCiv: string | undefined,
+) {
+  const plots = new Set<string>();
+  const cities = new Set<string>();
+  if (!buildingTurns.size) return { plots, cities };
+  const unresolvedTurns = new Set<number>();
+  for (const { Type, Turn, Payload } of lifecycle) {
+    if (Payload.PlayerID !== receiver || (Type !== 'PlayerCityFounded' && Type !== 'UnitCityFounded') ||
+      !buildingTurns.has(Turn)) continue;
+    const plot = plotKey(Payload.PlotX, Payload.PlotY);
+    if (plot === undefined) continue;
+    plots.add(`${Turn}/${plot}`);
+    // The recorder can attach the newly founded city's ID to the plot.
+    const cityID = (Payload.Plot as { CityID?: unknown } | undefined)?.CityID;
+    if (typeof cityID === 'number' && Number.isSafeInteger(cityID) && cityID >= 0) {
+      cities.add(`${Turn}/${cityID}`);
+    } else unresolvedTurns.add(Turn);
+  }
+  if (receiverCiv && unresolvedTurns.size) {
+    // Older recordings may only identify the city in an observation from the founding turn.
+    const observations = await db.selectFrom('CityInformations').select(['Key', 'Turn', 'X', 'Y'])
+      .where('Owner', '=', receiverCiv).where('Turn', 'in', [...unresolvedTurns]).execute();
+    for (const { Key, Turn, X, Y } of observations) {
+      if (plots.has(`${Turn}/${plotKey(X, Y)}`)) cities.add(`${Turn}/${Key}`);
+    }
+  }
+  return { plots, cities };
+}
+
 /** Mark the first recorded qualifying completion per type, without publishing the history used. */
 export async function attachFirstUniqueCompletions(
   db: Kysely<KnowledgeDatabase>, projected: NewspaperEvent[], receiver: number, catalog: NewspaperGameCatalog,
+  cityLifecycle: Selectable<GameEvent>[], receiverCiv: string | undefined,
 ): Promise<void> {
   const candidates = new Map(projected.flatMap(event => {
     if (!isCompletion(event.type)) return [];
@@ -55,6 +90,9 @@ export async function attachFirstUniqueCompletions(
     births.set(key, births.has(key) ? undefined : Payload.UnitType);
   }
   const wanted = new Set([...candidates.values()].map(({ event, label }) => `${event.type}/${label}`));
+  const buildingTurns = new Set(rows.filter(({ Type, Payload }) => Type === 'CityConstructed' &&
+    typeof Payload.BuildingType === 'string' && wanted.has(`CityConstructed/${Payload.BuildingType}`)).map(row => row.Turn));
+  const founding = await readFoundingLocations(db, cityLifecycle, buildingTurns, receiver, receiverCiv);
   const seen = new Set<string>();
   for (const { ID, Turn, Type, Payload } of rows) {
     if (!isCompletion(Type)) continue;
@@ -63,6 +101,12 @@ export async function attachFirstUniqueCompletions(
     if (typeof label !== 'string' || purchased(Type, Payload, catalog.units[label]?.category)) continue;
     const key = `${Type}/${label}`;
     if (!wanted.has(key) || seen.has(key)) continue;
+    if (Type === 'CityConstructed') {
+      const values = candidate?.event.values;
+      const plot = plotKey(values?.CityX, values?.CityY);
+      if (plot !== undefined ? founding.plots.has(`${Turn}/${plot}`)
+        : typeof Payload.CityID === 'number' && founding.cities.has(`${Turn}/${Payload.CityID}`)) continue;
+    }
     seen.add(key);
     if (candidate) candidate.event.values.FirstUniqueCompletion = true;
   }

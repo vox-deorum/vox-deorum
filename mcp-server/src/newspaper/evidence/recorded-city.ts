@@ -44,8 +44,8 @@ function compareRows(a: DatedRow & { ID: number }, b: DatedRow & { ID: number })
 }
 
 /** Require actual map coordinates, including 0 but excluding sentinel positions. */
-function plotKey(x: unknown, y: unknown): string | undefined {
-  return typeof x === 'number' && Number.isInteger(x) && x >= 0 && typeof y === 'number' && Number.isInteger(y) && y >= 0
+export function plotKey(x: unknown, y: unknown): string | undefined {
+  return typeof x === 'number' && Number.isSafeInteger(x) && x >= 0 && typeof y === 'number' && Number.isSafeInteger(y) && y >= 0
     ? `${x},${y}` : undefined;
 }
 

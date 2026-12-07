@@ -12,7 +12,9 @@ import path from 'path';
 import { MaxMajorCivs } from './schema/base.js';
 import { LuaFunction } from '../bridge/lua-function.js';
 import type { GameEvent as BridgeGameEvent } from '../bridge/manager.js';
-import { buildNewspaperGameCatalog, newspaperGameCatalogKey } from '../newspaper/evidence/game-catalog.js';
+import {
+  buildNewspaperGameCatalog, needsNewspaperGameCatalog, newspaperGameCatalogKey, newspaperGameCatalogVersion,
+} from '../newspaper/evidence/game-catalog.js';
 
 const logger = createLogger('KnowledgeManager');
 const RENDER_PREFIX = 'Render:';
@@ -124,7 +126,9 @@ export class KnowledgeManager {
         logger.info(`Game context change detected: ${this.gameIdentity?.gameId ?? "(empty)"} -> ${gameIdentity.gameId}`);
         await this.switchGameContext(gameIdentity);
         return true;
-      } else return false;
+      }
+      if (gameIdentity && this.knowledgeStore) await this.refreshNewspaperGameCatalog();
+      return false;
     } catch (error) {
       logger.error('Error checking game context:', error);
       return false;
@@ -210,20 +214,32 @@ export class KnowledgeManager {
     // Load knowledge store
     this.gameIdentity = identity;
     await this.loadKnowledge(identity.gameId);
-    // Save the verified rules once so offline replay can classify the same events without the game cache.
-    try {
-      const store = this.getStore();
-      if (!await store.getMetadata(newspaperGameCatalogKey)) {
-        await store.setMetadata(newspaperGameCatalogKey, JSON.stringify(await buildNewspaperGameCatalog(gameDatabase, this.gameLanguage)));
-      }
-    } catch (error) {
-      logger.warn('Could not save the newspaper game catalog', error);
-    }
+    await this.refreshNewspaperGameCatalog();
     this.updateActivePlayer();
 
     // Notify our clients
     MCPServer.getInstance().sendNotification("GameSwitched", -1, this.getTurn(), 
         parseInt(await this.getStore().getMetadata("lastID") ?? "-1"), { gameID: identity.gameId });
+  }
+
+  /** Save current rules for offline replay, retrying on reconnect if the last build failed. */
+  private async refreshNewspaperGameCatalog(): Promise<void> {
+    const store = this.knowledgeStore;
+    if (!store) return;
+    try {
+      // Read plain text so the database's JSON plugin cannot decode it before validation.
+      const row = await store.getDatabase().withoutPlugins().selectFrom('GameMetadata').select('Value')
+        .where('Key', '=', newspaperGameCatalogKey).executeTakeFirst();
+      if (!needsNewspaperGameCatalog(row?.Value)) return;
+      const language = gameDatabase.getLanguage();
+      const gameLanguage = this.gameLanguage ?? language;
+      const catalog = await buildNewspaperGameCatalog(gameDatabase, gameLanguage);
+      await store.setMetadata(newspaperGameCatalogKey, JSON.stringify({
+        ...catalog, version: newspaperGameCatalogVersion, language, gameLanguage,
+      }));
+    } catch (error) {
+      logger.warn('Could not save the newspaper game catalog', { error });
+    }
   }
 
   /**

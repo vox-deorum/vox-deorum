@@ -2,6 +2,7 @@ import { sql, type Kysely, type Selectable } from 'kysely';
 import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
 import type { CityInformation, GameEvent, PlayerSummary, TacticalZones } from '../../knowledge/schema/timed.js';
 import { readSnapshotRange, readSnapshotsAtCutoff } from '../../knowledge/history.js';
+import { createLogger } from '../../utils/logger.js';
 import type { RecordedRoster } from '../visibility/espionage.js';
 import {
   eventReportTurn, newspaperEvidenceRequestSchema,
@@ -16,7 +17,7 @@ import {
 import { projectEspionageEvidence } from './espionage-operations.js';
 import { readReceiverTechnologies } from './technologies.js';
 import { attachFirstUniqueCompletions } from './unique-completions.js';
-import { newspaperGameCatalogKey, type NewspaperGameCatalog } from './game-catalog.js';
+import { newspaperGameCatalogKey, parseNewspaperGameCatalog, type NewspaperGameCatalog } from './game-catalog.js';
 import {
   congressDiplomaticVictories, readCongressEvidence, withCongressVictory, withoutUnmetCongressNames
 } from './congress.js';
@@ -26,6 +27,8 @@ import { knowsPlayer, relatedSources, source } from './recorded-city.js';
 type ReceiverField = keyof KnowledgeDatabase['PlayerSummaries'] & `Player${number}`;
 type CityRow = Selectable<CityInformation>;
 type TacticalRow = Pick<Selectable<TacticalZones>, 'ID' | 'Turn' | 'CreatedAt' | 'ZoneID' | 'City' | 'Domain' | 'Posture' | 'Units'>;
+
+const logger = createLogger('NewspaperEvidence');
 
 /** Event types the generic projection reports. Private types have their own read below. */
 const reportedEventTypes = Object.keys(newspaperEventConfigs).filter(type => !newspaperEventConfigs[type].private);
@@ -56,8 +59,12 @@ export async function queryNewspaperEvidence(
     readSnapshotsAtCutoff(db, 'PlayerSummaries', fromTurn - 1),
     readSnapshotRange(db, 'PlayerSummaries', fromTurn, cutoffTurn),
     readSnapshotsAtCutoff(db, 'CityInformations', cutoffTurn),
-    // Default admission reads every reported event; projection decides per receiver.
+    // Only the builder can report an improvement. Projection decides admission for the other events.
     db.selectFrom('GameEvents').selectAll().where('Type', 'in', [...reportedEventTypes, 'UnitConverted', 'PlayerVictory'])
+      .where(eb => eb.or([
+        eb('Type', '!=', 'BuildFinished'),
+        sql<boolean>`json_extract(Payload, '$.PlayerID') = ${receiverPlayerID}`,
+      ]))
       .where('Turn', '>=', eventFromTurn).where('Turn', '<=', cutoffTurn).orderBy('ID').execute(),
     comparisonRange ? readSnapshotRange(db, 'CityInformations', comparisonRange.fromTurn, comparisonRange.toTurn) : [],
     historyFromTurn === undefined ? [] : readSnapshotsAtCutoff(db, 'CityInformations', historyFromTurn),
@@ -73,7 +80,14 @@ export async function queryNewspaperEvidence(
     readCulturalInfluenceRows(db, previousCheckTurn, cutoffTurn),
     db.withoutPlugins().selectFrom('GameMetadata').select('Value').where('Key', '=', newspaperGameCatalogKey).executeTakeFirst(),
   ]);
-  const gameCatalog: NewspaperGameCatalog | undefined = catalogRow && JSON.parse(catalogRow.Value);
+  let gameCatalog: NewspaperGameCatalog | undefined;
+  if (catalogRow) {
+    try {
+      gameCatalog = parseNewspaperGameCatalog(catalogRow.Value);
+    } catch (error) {
+      logger.warn('Ignoring an unreadable newspaper game catalog', { error });
+    }
+  }
   const operationTurns = [...new Set(espionageRows.filter(row => row.Type === 'EspionageResult').map(row => row.Turn))]
     .sort((a, b) => a - b);
   const operationEndTurn = operationTurns.length ? Math.min(cutoffTurn, operationTurns[operationTurns.length - 1]! + 1) : cutoffTurn;
@@ -270,18 +284,22 @@ export async function queryNewspaperEvidence(
     const victory = diplomaticVictories.get(row.ID);
     if (projected) projectedEvents.push(victory ? withCongressVictory(projected, victory) : projected);
   }
-  await attachCombatVictims(db, projectedEvents, events, receiverPlayerID, gameCatalog);
+  await attachCombatVictims(db, projectedEvents, events, receiverPlayerID);
   if (gameCatalog) {
-    await attachFirstUniqueCompletions(db, projectedEvents, receiverPlayerID, gameCatalog);
+    const receiverCiv = players.find(player => player.Key === receiverPlayerID)?.Civilization;
+    await attachFirstUniqueCompletions(db, projectedEvents, receiverPlayerID, gameCatalog, cityLifecycle, receiverCiv);
     const civilizations = new Map(players.map(player => [player.Key, player.Civilization]));
-    for (const { type, values } of projectedEvents) {
+    for (const event of projectedEvents) {
+      const { type, values } = event;
       if (type !== 'UnitKilledInCombat' && type !== 'UnitCaptured') continue;
-      const owner = type === 'UnitKilledInCombat' ? values.KilledPlayerID : values.OldOwnerID;
+      const [owner, opponent] = type === 'UnitKilledInCombat'
+        ? [values.KilledPlayerID, values.KillerPlayerID] : [values.OldOwnerID, values.NewOwnerID];
       if (typeof owner !== 'number' || typeof values.Unit !== 'string') continue;
       const info = gameCatalog.units[values.Unit];
       const civ = civilizations.get(owner);
       if (info?.category === 'land' || info?.category === 'naval' || info?.category === 'air') values.UnitCategory = info.category;
-      if (civ && info?.civilizations?.includes(civ)) values.UniqueUnit = true;
+      if (isRelevantUnitLoss(event, owner, opponent, receiverPlayerID) &&
+        civ && info?.civilizations?.includes(civ)) values.UniqueUnit = true;
     }
   }
   projectedEvents.sort((a, b) => eventReportTurn(a) - eventReportTurn(b) || a.source.id - b.source.id);
@@ -305,16 +323,22 @@ export async function queryNewspaperEvidence(
   return result;
 }
 
+/** Match the stock ourUnitLoss and enemyUnitLoss checks in vox-agents/newspaper/constants.json. */
+function isRelevantUnitLoss(event: NewspaperEvent, owner: number, opponent: unknown, receiver: number): boolean {
+  return (event.type === 'UnitKilledInCombat' || event.values.WasKilled === false || event.values.WasKilled === 0) &&
+    Number.isInteger(owner) && owner >= 0 && typeof opponent === 'number' && Number.isInteger(opponent) &&
+    opponent >= 0 && owner !== opponent && (owner === receiver || opponent === receiver);
+}
+
 /** Resolve capture types and name combat deaths from dated, owner-local creation records. */
 async function attachCombatVictims(
   db: Kysely<KnowledgeDatabase>, projected: NewspaperEvent[], events: Selectable<GameEvent>[], receiver: number,
-  catalog: NewspaperGameCatalog | undefined,
 ): Promise<void> {
   const rows = new Map(events.map(row => [row.ID, row]));
   const matches = projected.flatMap<{
     event: NewspaperEvent; capture: Selectable<GameEvent>; unit?: string | number; key: string;
   }>(event => {
-    if (event.type === 'UnitCaptured' && catalog && !event.values.Unit) {
+    if (event.type === 'UnitCaptured' && !event.values.Unit) {
       const { OldOwnerID, NewOwnerID, CapturedUnitID, WasKilled } = event.values;
       if (typeof OldOwnerID !== 'number' || (OldOwnerID !== receiver && NewOwnerID !== receiver) ||
         (WasKilled !== false && WasKilled !== 0) || typeof CapturedUnitID !== 'number' ||
@@ -349,7 +373,7 @@ async function attachCombatVictims(
     if (!birth) continue;
     if (unit === undefined) {
       const type = birth.Payload.UnitType;
-      if (typeof type === 'string' && Object.hasOwn(catalog?.units ?? {}, type)) {
+      if (typeof type === 'string' && type.trim() && type !== 'None') {
         event.values.Unit = type;
         event.relatedSources = relatedSources(event.source, [...event.relatedSources ?? [], source('GameEvents', birth)]);
       }

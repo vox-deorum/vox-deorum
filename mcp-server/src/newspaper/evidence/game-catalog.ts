@@ -1,34 +1,67 @@
-﻿/** Build the newspaper's serializable rules catalog from the verified Civ V database. */
+/** Build the newspaper's serializable rules catalog from the verified Civ V database. */
 import type { Selectable } from 'kysely';
+import { z } from 'zod';
 import type { Unit } from '../../database/database.js';
 import type { DatabaseManager } from '../../database/manager.js';
+import { createLogger } from '../../utils/logger.js';
+
+const logger = createLogger('NewspaperGameCatalog');
+
+const unitCategorySchema = z.enum(['settler', 'nuclear', 'trade', 'religious', 'worker', 'missile', 'land', 'naval', 'air', 'other']);
 
 /** How the newspaper groups a unit it reports. */
-export type UnitCategory =
-  | 'settler'
-  | 'nuclear'
-  | 'trade'
-  | 'religious'
-  | 'worker'
-  | 'missile'
-  | 'land'
-  | 'naval'
-  | 'air'
-  | 'other';
+export type UnitCategory = z.infer<typeof unitCategorySchema>;
+
+/** Validate a catalog section, keeping the entries this server understands. */
+function catalogEntries<T>(entrySchema: z.ZodType<T>) {
+  return z.record(z.string(), z.unknown()).transform(entries => Object.fromEntries(
+    Object.entries(entries).flatMap(([name, entry]) => {
+      const result = entrySchema.safeParse(entry);
+      return result.success ? [[name, result.data] as const] : [];
+    }),
+  ));
+}
+
+const civilizationLabelsSchema = z.array(z.string());
+const catalogSchema = z.object({
+  units: catalogEntries(z.object({ category: unitCategorySchema, civilizations: civilizationLabelsSchema.optional() })),
+  buildings: catalogEntries(civilizationLabelsSchema),
+  improvements: catalogEntries(civilizationLabelsSchema),
+});
 
 /**
- * Rules saved once per game so replay can classify recorded names without the game cache.
+ * Rules saved with the game so replay can classify recorded names without the game cache.
  * Keys are the localized descriptions the enum mappings use, and civilizations are localized
  * short descriptions, matching PlayerInformations.Civilization.
  */
-export type NewspaperGameCatalog = {
-  units: Record<string, { category: UnitCategory; civilizations?: string[] }>;
-  buildings: Record<string, string[]>;
-  improvements: Record<string, string[]>;
-};
+export type NewspaperGameCatalog = z.infer<typeof catalogSchema>;
+
+const storedCatalogSchema = catalogSchema.extend({
+  version: z.number().int().optional(),
+  language: z.string().optional(),
+  gameLanguage: z.string().optional(),
+});
 
 /** GameMetadata key holding the catalog JSON. */
 export const newspaperGameCatalogKey = 'newspaperGameCatalog';
+
+/** Bump when a saved catalog needs to be rebuilt. */
+export const newspaperGameCatalogVersion = 2;
+
+/** Decode the saved rules, including older recordings that have no version or language. */
+export function parseNewspaperGameCatalog(value: string) {
+  return storedCatalogSchema.parse(JSON.parse(value));
+}
+
+/** Rebuild missing, unreadable, or older catalogs; unversioned catalogs count as version 0. */
+export function needsNewspaperGameCatalog(value: string | undefined): boolean {
+  if (value === undefined) return true;
+  try {
+    return (parseNewspaperGameCatalog(value).version ?? 0) < newspaperGameCatalogVersion;
+  } catch {
+    return true;
+  }
+}
 
 /** The database access and localization the catalog needs from the DatabaseManager. */
 type CatalogSource = Pick<DatabaseManager, 'getDatabase' | 'localizeObjects'>;
@@ -82,11 +115,17 @@ async function localizeDescriptions(
 }
 
 /** Index names only when one game type has that localized description. */
-function unambiguousNames<T extends { Description: string | null }>(rows: T[], names: Map<string, string>): [string, T][] {
+function unambiguousNames<T extends { Description: string | null }>(
+  rows: T[], names: Map<string, string>, dropped: Set<string>,
+): [string, T][] {
   const byName = new Map<string, T | undefined>();
   for (const row of rows) {
     const name = row.Description && names.get(row.Description);
-    if (name?.trim()) byName.set(name, byName.has(name) ? undefined : row);
+    if (!name?.trim()) continue;
+    if (byName.has(name)) {
+      dropped.add(name);
+      byName.set(name, undefined);
+    } else byName.set(name, row);
   }
   return [...byName].flatMap(([name, row]) => row ? [[name, row] as [string, T]] : []);
 }
@@ -144,21 +183,25 @@ export async function buildNewspaperGameCatalog(manager: CatalogSource, gameLang
     else uniqueBuildings.delete(Type);
   }
   const uniqueImprovements = uniqueCivilizations(improvements.filter(row => isPositive(row.SpecificCivRequired)), civLabels);
-  return {
-    units: Object.fromEntries(unambiguousNames(units, names).map(([name, unit]) => {
+  const dropped = new Set<string>();
+  const catalog = {
+    units: Object.fromEntries(unambiguousNames(units, names, dropped).map(([name, unit]) => {
       const civilizations = uniqueUnits.get(unit.Type);
       return [name, { category: unitCategory(unit), ...(civilizations ? { civilizations } : {}) }];
     })),
-    buildings: uniqueNames(buildings, names, uniqueBuildings),
-    improvements: uniqueNames(improvements, names, uniqueImprovements),
+    buildings: uniqueNames(buildings, names, uniqueBuildings, dropped),
+    improvements: uniqueNames(improvements, names, uniqueImprovements, dropped),
   };
+  if (dropped.size) logger.debug('Omitted ambiguous newspaper catalog names', { names: [...dropped].sort() });
+  return catalog;
 }
 
 /** Keep only types that are unique to at least one civilization. */
 function uniqueNames(
   rows: { Type: string; Description: string | null }[], names: Map<string, string>, civilizations: Map<string, string[]>,
+  dropped: Set<string>,
 ): Record<string, string[]> {
-  return Object.fromEntries(unambiguousNames(rows, names).flatMap(([name, row]) => {
+  return Object.fromEntries(unambiguousNames(rows, names, dropped).flatMap(([name, row]) => {
     const civs = civilizations.get(row.Type);
     return civs ? [[name, civs] as const] : [];
   }));

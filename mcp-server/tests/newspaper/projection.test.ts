@@ -257,13 +257,16 @@ describe('access grade', () => {
     expect(own.access).toMatchObject({ level: 'exact', source: 'party' });
   });
 
-  it('projects positive unique building flags and omits the field for ordinary buildings', () => {
-    const gameCatalog = { units: {}, improvements: {}, buildings: { 'Coffee House': ['Civ0'] } };
+  it('flags only the receiver\'s unique buildings', () => {
+    const gameCatalog = { units: {}, improvements: {}, buildings: { 'Coffee House': ['Civ0', 'Civ1'] } };
     const built = { OwnerID: 0, CityID: 8, BuildingType: 'Coffee House' };
     expect(projectNewspaperEvent(row('CityConstructed', built), { ...context(), gameCatalog })?.values)
       .toMatchObject({ Building: 'Coffee House', UniqueBuilding: true });
     expect(projectNewspaperEvent(row('CityConstructed', { ...built, BuildingType: 'Granary', UniqueBuilding: true }), { ...context(), gameCatalog })?.values)
       .not.toHaveProperty('UniqueBuilding');
+    const foreign = projectNewspaperEvent(row('CityConstructed', { ...built, OwnerID: 1 }), { ...context(), gameCatalog });
+    expect(foreign?.values).toMatchObject({ Building: 'Coffee House', OwnerID: 1 });
+    expect(foreign?.values).not.toHaveProperty('UniqueBuilding');
   });
 
   it('only projects completed unique improvements with known names to their builder', () => {

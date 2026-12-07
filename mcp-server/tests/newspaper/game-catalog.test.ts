@@ -2,9 +2,51 @@ import Database from 'better-sqlite3';
 import { Kysely, SqliteDialect } from 'kysely';
 import { describe, expect, it } from 'vitest';
 import type { DB } from '../../src/database/database.js';
-import { buildNewspaperGameCatalog } from '../../src/newspaper/evidence/game-catalog.js';
+import {
+  buildNewspaperGameCatalog, needsNewspaperGameCatalog, newspaperGameCatalogVersion, parseNewspaperGameCatalog,
+} from '../../src/newspaper/evidence/game-catalog.js';
 
 describe('newspaper game catalog', () => {
+  const legacy = { units: {}, buildings: {}, improvements: {} };
+  const saved = { ...legacy, version: newspaperGameCatalogVersion, language: 'en_US', gameLanguage: 'it_IT' };
+
+  it('rebuilds missing, unreadable, and older catalogs', () => {
+    for (const stale of [
+      undefined,
+      '{bad JSON',
+      JSON.stringify(legacy),
+      JSON.stringify({ ...saved, version: saved.version - 1 }),
+      JSON.stringify({ ...saved, units: null }),
+    ]) expect(needsNewspaperGameCatalog(stale)).toBe(true);
+    expect(parseNewspaperGameCatalog(JSON.stringify(legacy))).toEqual(legacy);
+  });
+
+  it('keeps current and newer catalogs regardless of label language', () => {
+    for (const reusable of [
+      saved,
+      { ...saved, language: 'de_DE' },
+      { ...saved, gameLanguage: 'fr_FR' },
+      { ...saved, version: saved.version + 1 },
+    ]) expect(needsNewspaperGameCatalog(JSON.stringify(reusable))).toBe(false);
+  });
+
+  it('drops unrecognized categories and malformed entries without losing the rest of the catalog', () => {
+    const value = JSON.stringify({
+      ...saved,
+      units: { Scout: { category: 'land' }, Drone: { category: 'unmanned' }, Archer: { category: 'land', civilizations: 'Civ0' } },
+      buildings: { 'Coffee House': ['Civ0'], Shrine: null },
+      improvements: { Moai: ['Civ1'], Farm: [1] },
+    });
+
+    expect(parseNewspaperGameCatalog(value)).toEqual({
+      ...saved,
+      units: { Scout: { category: 'land' } },
+      buildings: { 'Coffee House': ['Civ0'] },
+      improvements: { Moai: ['Civ1'] },
+    });
+    expect(needsNewspaperGameCatalog(value)).toBe(false);
+  });
+
   it('classifies replacements and honors direct civilization requirements', async () => {
     const sqlite = new Database(':memory:');
     const db = new Kysely<DB>({ dialect: new SqliteDialect({ database: sqlite }) });

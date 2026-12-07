@@ -748,7 +748,7 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   if (row.Type === 'UnitPrekill' && !reportablePrekill(row, context)) return undefined;
   const payload = row.Payload;
   const catalog = context.gameCatalog;
-  const receiverCiv = catalog && (row.Type === 'BuildFinished' || row.Type === 'CityTrained')
+  const receiverCiv = catalog && (row.Type === 'BuildFinished' || row.Type === 'CityTrained' || row.Type === 'CityConstructed')
     ? context.players.find(player => player.Key === context.receiverPlayerID)?.Civilization : undefined;
   const improvement = row.Type === 'BuildFinished' ? recordedName(payload.ImprovementType) : undefined;
   // Report unique improvements from the builder's records. Ordinary builds and repairs have no story.
@@ -814,11 +814,9 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
       related.push(source('GameEvents', created));
     }
   }
-  if (row.Type === 'CityConstructed' && typeof values.Building === 'string' &&
-    catalog && Object.hasOwn(catalog.buildings, values.Building)) {
-    const ownerCiv = context.players.find(player => player.Key === payload.OwnerID)?.Civilization;
-    if (ownerCiv && catalog.buildings[values.Building].includes(ownerCiv)) values.UniqueBuilding = true;
-  }
+  if (row.Type === 'CityConstructed' && payload.OwnerID === context.receiverPlayerID && typeof values.Building === 'string' &&
+    receiverCiv && catalog && Object.hasOwn(catalog.buildings, values.Building) &&
+    catalog.buildings[values.Building].includes(receiverCiv)) values.UniqueBuilding = true;
   if (row.Type === 'BuildFinished') values.UniqueImprovement = true;
   if (row.Type === 'PlayerGoldenAge') {
     const starting = goldenAgeStarting(payload);
