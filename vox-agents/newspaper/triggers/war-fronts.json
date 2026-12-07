@@ -7,6 +7,10 @@
       "reportedUnit": "unit && capture ? unit + ' (captured)' : unit",
       "greatPerson": "greatPeople.includes(unit) ? reportedUnit : null"
     },
+    "unitProduction": {
+      "unit": "event.unit",
+      "productionPlace": "event.get('city.name') ? ' in ' + event.city.name : ''"
+    },
     "unitRoster": {
       "roster": "(() => { const filler = 'unidentified unit'; const great = new Set(matches.map(m => m.values.greatPerson).filter(Boolean)); const tally = new Map(); for (const m of matches) { const name = m.values.reportedUnit || m.values.unit || filler; tally.set(name, (tally.get(name) ?? 0) + 1); } const rank = name => great.has(name) ? 0 : name === filler ? 2 : 1; const shown = [...tally].sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]).slice(0, 3); const rest = count - shown.reduce((total, entry) => total + entry[1], 0); const parts = shown.map(([name, n]) => n > 1 ? name + ' ×' + n : name); if (rest > 0) parts.push(rest + (rest === 1 ? ' other' : ' others')); return parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]; })()"
     }
@@ -379,16 +383,83 @@
       "tags": ["politics", "military"]
     },
     {
+      "id": "settlers-built",
+      "subject": "event",
+      "event": "CityTrained",
+      "when": ["event.is.ourUnitProduction", "event.is.settlerProduction"],
+      "useValues": "unitProduction",
+      "group": {
+        "by": "'production'",
+        "min": 1,
+        "useValues": "unitRoster"
+      },
+      "tier": "routine",
+      "tags": ["cities", "domestic"]
+    },
+    {
+      "id": "nuclear-weapons-built",
+      "subject": "event",
+      "event": "CityTrained",
+      "when": ["event.is.ourUnitProduction", "event.is.nuclearProduction"],
+      "useValues": "unitProduction",
+      "group": {
+        "by": "'production'",
+        "min": 1,
+        "useValues": "unitRoster"
+      },
+      "tier": "major",
+      "tags": ["military", "domestic"]
+    },
+    {
+      "id": "religious-units-raised",
+      "subject": "event",
+      "event": "CityTrained",
+      "when": ["event.is.ourUnitProduction", "event.is.religiousProduction"],
+      "useValues": "unitProduction",
+      "group": {
+        "by": "'production'",
+        "min": 1,
+        "useValues": "unitRoster"
+      },
+      "tier": "routine",
+      "tags": ["religion", "domestic"]
+    },
+    {
+      "id": "trade-units-built",
+      "subject": "event",
+      "event": "CityTrained",
+      "when": ["event.is.ourUnitProduction", "event.is.tradeProduction"],
+      "useValues": "unitProduction",
+      "group": {
+        "by": "'production'",
+        "min": 1,
+        "useValues": "unitRoster"
+      },
+      "tier": "routine",
+      "tags": ["trade", "domestic"]
+    },
+    {
+      "id": "workers-built",
+      "subject": "event",
+      "event": "CityTrained",
+      "when": ["event.is.ourUnitProduction", "event.is.workerProduction"],
+      "useValues": "unitProduction",
+      "group": {
+        "by": "'production'",
+        "min": 1,
+        "useValues": "unitRoster"
+      },
+      "tier": "routine",
+      "tags": ["cities", "domestic"]
+    },
+    {
       "id": "units-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.get('playerId') === self.id", "event.get('withGold') === false && event.get('withFaith') === false"],
-      "values": {
-        "unit": "event.get('unit') ?? null",
-        "greatPerson": "greatPeople.includes(unit) ? unit : null"
-      },
+      "when": ["event.is.ourUnitProduction", "!event.is.settlerProduction && !event.is.nuclearProduction && !event.is.religiousProduction && !event.is.tradeProduction && !event.is.workerProduction"],
+      "useValues": "unitProduction",
       "group": {
-        "by": "'domestic-builds'",
+        "by": "'production'",
         "min": 1,
         "useValues": "unitRoster"
       },

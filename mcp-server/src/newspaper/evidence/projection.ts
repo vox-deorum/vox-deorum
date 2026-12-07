@@ -795,6 +795,11 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
     const unit = recordedName(created?.Payload.UnitType);
     if (created && unit) {
       values.Unit = unit;
+      const category = (created.Payload.Unit as Record<string, unknown> | undefined)?.Category;
+      if (payload.PlayerID === context.receiverPlayerID && typeof category === 'string' &&
+        ['settler', 'nuclear', 'religious', 'trade', 'worker', 'other'].includes(category)) {
+        values.UnitCategory = category;
+      }
       if (launchCreation) values.Port = port;
       related.push(source('GameEvents', created));
     }

@@ -591,9 +591,9 @@
         "when": "!!partnerTarget",
         "headline": "{{actor}} and {{partner}} agree to make peace with third parties",
         "body": [
-          "We are informed that {{actor}} and {{partner}} finalized a treaty on {{observedTurn}}.",
-          "{{actor}} agrees to make peace with {{target}}.",
-          "{{partner}} agrees to make peace with {{partnerTarget}}."
+          "We receive word of a treaty finalized on {{observedTurn}} between {{actor}} and {{partner}}.",
+          "{{actor}} pledges peace with {{target}}.",
+          "{{partner}} pledges peace with {{partnerTarget}}."
         ]
       },
       {

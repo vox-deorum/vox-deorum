@@ -9,7 +9,10 @@ import { resolveCivicVocabulary } from '../../../../src/newspaper/editorial/fact
 import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
 import { matchTemplates, substitute } from '../../../../src/newspaper/editorial/selection/templates.js';
 
-const desk = ['units-lost-in-combat', 'enemy-units-lost-in-combat', 'units-built', 'great-person-died'];
+const desk = [
+  'units-lost-in-combat', 'enemy-units-lost-in-combat', 'settlers-built', 'nuclear-weapons-built',
+  'religious-units-raised', 'trade-units-built', 'workers-built', 'units-built', 'great-person-born', 'great-person-died',
+];
 type Event = NewspaperEvidence['events'][number];
 let config: EditorialConfig;
 
@@ -31,8 +34,16 @@ async function report(events: Event[]) {
     source: { table: 'PlayerSummaries' as const, id: subjectID, turn: 10, createdAt: 10 },
   }));
   const facts = buildNewspaperFacts({
-    request: { receiverPlayerID: 0, cutoffTurn: 10, previousCheckTurn: 5 },
+    request: { receiverPlayerID: 0, cutoffTurn: 10, previousCheckTurn: 5, historyFromTurn: 5 },
     players, cities: [], events, comparisons: { players: [], cities: [] },
+    history: {
+      fromTurn: 5,
+      baseline: {
+        players: players.map(player => ({ ...player, source: { ...player.source, id: player.source.id + 100, turn: 5, createdAt: 5 } })),
+        cities: [],
+      },
+      snapshots: { players: [], cities: [] }, gaps: [], events,
+    },
   }, { playerIdentities: { 0: { name: 'Siam', major: true }, 1: { name: 'France', major: true }, 2: { name: 'Quebec City', major: false } } });
   const compiled = await getEditorialExpressions(config);
   const evaluated = await evaluateTriggerRules({
@@ -147,21 +158,54 @@ describe('stock unit reports', () => {
     expect(candidate.values.observedTurn).toBe(observedTurn);
   });
 
-  it('should print the training roster for mixed domestic builds and omit purchases and foreign builds', async () => {
-    const reportById = await report([
-      event(1, 'CityTrained', { PlayerID: 0, Unit: 'Galley', WithGold: false, WithFaith: false }),
-      event(2, 'CityTrained', { PlayerID: 0, WithGold: 0, WithFaith: 0 }),
-      event(3, 'CityTrained', { PlayerID: 0, Unit: 'Warrior', WithGold: true, WithFaith: false }),
-      event(4, 'CityTrained', { PlayerID: 0, Unit: 'Missionary', WithGold: false, WithFaith: 1 }),
-      event(5, 'CityTrained', { PlayerID: 1, Unit: 'Worker', WithGold: false, WithFaith: false }),
-      event(6, 'CityTrained', { PlayerID: 0, Unit: 'Cargo Ship', WithGold: false, WithFaith: false }),
-      event(7, 'CityTrained', { PlayerID: 0, Unit: 'Cargo Ship', WithGold: false, WithFaith: false }),
+  it('should print separate stories by role and combine all other completions in one roster', async () => {
+    const defaults = { PlayerID: 0, WithGold: false, WithFaith: false };
+    const reports = await report([
+      event(1, 'CityTrained', { ...defaults, Unit: 'Pioneer', UnitCategory: 'civilian' }),
+      event(2, 'CityTrained', { ...defaults, Unit: 'Colonist' }),
+      event(3, 'CityTrained', { ...defaults, Unit: 'Nuclear Missile' }),
+      event(4, 'CityTrained', { ...defaults, Unit: 'Missionary', WithFaith: 1 }),
+      event(5, 'CityTrained', { ...defaults, Unit: 'Cargo Ship' }),
+      event(6, 'CityTrained', { ...defaults, Unit: 'Work Boat' }),
+      event(7, 'CityTrained', { ...defaults, Unit: 'Crawler Crew', UnitCategory: 'worker' }),
+      event(8, 'CityTrained', { ...defaults, Unit: 'Archer' }),
+      event(9, 'CityTrained', { ...defaults, Unit: 'Survey Party', UnitCategory: 'other' }),
+      event(10, 'CityTrained', { ...defaults, Unit: 'Great Admiral' }),
+      event(11, 'CityTrained', { ...defaults }),
+      event(12, 'CityTrained', { ...defaults, Unit: 'Caravan', WithGold: true }),
+      event(13, 'CityTrained', { ...defaults, Unit: 'Warrior', WithFaith: true }),
+      event(14, 'CityTrained', { ...defaults, PlayerID: 1, Unit: 'Worker' }),
     ]);
-    const candidate = reportById['units-built'];
-    expect(candidate.values.count).toBe(4);
-    expect(candidate.variants).toHaveLength(1);
-    const copy = substitute(candidate.variants[0].body.join(' '), candidate.values);
-    for (const entry of ['Cargo Ship ×2', 'Galley', 'unidentified unit']) expect(copy).toContain(entry);
-    for (const excluded of ['Warrior', 'Missionary', 'Worker']) expect(copy).not.toContain(excluded);
+    const expected = [
+      ['settlers-built', ['Pioneer', 'Colonist'], [1, 2]],
+      ['nuclear-weapons-built', ['Nuclear Missile'], [3]],
+      ['religious-units-raised', ['Missionary'], [4]],
+      ['trade-units-built', ['Cargo Ship'], [5]],
+      ['workers-built', ['Work Boat', 'Crawler Crew'], [6, 7]],
+      ['units-built', ['Archer', 'Survey Party', 'Great Admiral'], [8, 9, 10]],
+    ] as const;
+    expect(Object.keys(reports).sort()).toEqual(expected.map(([id]) => id).sort());
+    for (const [id, labels, sourceIds] of expected) {
+      const candidate = reports[id];
+      expect(candidate.values.count).toBe(sourceIds.length);
+      expect(candidate.sources.filter(source => source.table === 'GameEvents').map(source => source.id).sort((a, b) => a - b))
+        .toEqual(sourceIds);
+      const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values)).join(' ');
+      for (const label of labels) expect(copy).toContain(label);
+    }
+    expect(reports['nuclear-weapons-built'].importance).toBeGreaterThan(reports['units-built'].importance);
+  });
+
+  it.each([
+    ['Great General', 'Sun Tzu', 'other', false],
+    ['Great Prophet', 'Zoroaster', 'religious', true],
+  ])('should cover a named %s through the existing birth story only once', async (unit, person, category, withFaith) => {
+    const created = event(1, 'UnitCreated', { PlayerID: 0, UnitID: 17, Unit: unit, Person: person });
+    const trained = event(2, 'CityTrained', {
+      PlayerID: 0, UnitID: 17, Unit: unit, UnitCategory: category, WithGold: false, WithFaith: withFaith,
+    });
+    const reportById = await report([created, trained]);
+    expect(Object.keys(reportById)).toEqual(['great-person-born']);
+    expect(reportById['great-person-born'].values).toMatchObject({ person, unit });
   });
 });

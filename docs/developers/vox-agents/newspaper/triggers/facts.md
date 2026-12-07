@@ -369,6 +369,7 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `EspionageResult` | `perspective` (`source` or `target`), the game outcome in `spyResult`, and a verb such as "spotted" in `spyResultWord` for stock copy's `{{result}}`. Includes `cityName` and links to the parties when available. The source may also get an inferred `tech` name. |
 | `ElectionResultSuccess`, `ElectionResultFailure` | `player`, signed `influenceChange`, and `cityState` when the capital's label resolves. Failure applies only to a player with a recorded spy in the election. |
 | `PlayerAdoptPolicyBranch` | `player`, `branch` |
+| `CityTrained` | `player`, `city`, `withGold`, `withFaith` and the matched `unit`. The unit's owner also gets `unitCategory` (`settler`, `nuclear`, `religious`, `trade`, `worker` or `other`) when the recorder classified it. |
 | `CityConstructed` | `player`, `city`, `building`, `isGoldPurchase`, `isFaithPurchase`. Use `event.is.notableBuilding` to test the city's `importantBuildings` list, which also accepts any building in the Ancient Era. A building that the list no longer shows because a successor replaced it may be missed. |
 | `DealMade` | `fromPlayer` and `toPlayer` when readable. Valid structured terms supply `deal.from`, `deal.to`, `deal.clauses`, and, for a readable deal, the classification described below. |
 | `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. |
@@ -603,7 +604,9 @@ A player unknown on the requested turn has no readable relationship fact for tha
 | --- | --- |
 | City owner | A unique civilization match for a major or the barbarian slot. For the shared `City-States` label, use a readable founding or capture at the plot, or a unique name match when there is no ownership boundary. Ambiguity leaves the owner hidden. |
 | Event position | A unique earlier readable city row matching city ID and owner, with no intervening change. Trade routes keep separate endpoints; `CapitalChanged` locates the new capital. |
-| Trained unit | A unique visible same-turn `UnitCreated` with matching player and unit IDs and a recorded type name. A launch can use the unique creation that came before training. |
+| Trained unit | A unique visible same-turn `UnitCreated` with matching player and unit IDs and a recorded type name. A launch can use the unique creation that came before training. The match also supplies the owner's recorded production category. |
+
+Stock production reports cover settlers, nuclear weapons, religious units, trade units, and workers separately. The remaining units share a report. Older recordings use stock unit names to identify the same categories. Religious units bought with Faith are eligible; other purchases and completions without a recorded unit type are skipped. A matching named Great Person birth uses the birth story.
 
 - Facts cite the recorded source and any `relatedSources` used in joins.
 - A player's static name cites the national row that made the player visible.

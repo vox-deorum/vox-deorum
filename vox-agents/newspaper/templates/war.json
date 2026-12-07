@@ -214,9 +214,10 @@
         "stance": "neutral",
         "genre": "analysis",
         "when": "count === 0",
-        "headline": "Peace Returns to {{initiator}} and {{target}}",
+        "headline": "What the surrender settles",
+        "subheadline": "{{initiator}} and {{target}} make peace without recorded concessions",
         "body": [
-          "{{initiator}} and {{target}} have signed a peace treaty after a capitulation. Both nations have ceased fire, but the treaty lists no concessions. A surrender can silence the guns without settling the dispute that started the war."
+          "The war between {{initiator}} and {{target}} ended on {{observedTurn}} with a formal capitulation, yet no concessions were recorded. The envoys can tell the armies to stand down. The treaty gives them no new boundary to mark."
         ]
       },
       {
@@ -569,7 +570,7 @@
         "id": "war-between-friends-report",
         "headline": "{{first}} and {{second}} go to war",
         "body": [
-          "{{first}} and {{second}} went to war on {{observedTurn}}. Both are friends of {{terms.civilization}}, leaving our diplomats searching for a way to respond. Military units are now mobilizing along the shared border."
+          "{{first}} and {{second}} went to war on {{observedTurn}}. Both were on friendly terms with {{terms.civilization}} when the fighting began. Our envoys now have two capitals to hear from."
         ]
       },
       {
@@ -577,9 +578,10 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "War Erupts Between {{first}} and {{second}}",
+        "headline": "When our friends go to war",
+        "subheadline": "{{first}} and {{second}} go to war on {{observedTurn}}",
         "body": [
-          "On {{observedTurn}}, war broke out between {{first}} and {{second}}, two friends of {{terms.civilization}}. Our diplomats now face pressure from both capitals. If the war forces our friends to ask us to take sides, the fighting could redraw the map of regional alliances."
+          "War has broken out between {{first}} and {{second}}, two friends of {{terms.civilization}}. If either capital asks us for arms or supplies, the other will be watching how we answer. Even a shipment our merchants would have made in peacetime may now be taken as a sign of favor."
         ]
       },
       {
@@ -587,9 +589,9 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "editorial",
-        "headline": "{{first}} and {{second}} Abandon the Path of Peace",
+        "headline": "Let the envoys from {{first}} and {{second}} meet",
         "body": [
-          "We are informed that {{first}} and {{second}}, both friends of {{terms.civilization}}, went to war on {{observedTurn}}. Their quarrel risks drawing their friends into a fight of their own. We urge both governments to seek a mediated settlement, lest they burn the very bridges that once carried their merchants and scholars in mutual respect."
+          "We are informed that {{first}} and {{second}} went to war on {{observedTurn}}. Both have sent envoys to us in friendship. We would gladly set a table for them here, and ask only that they send their envoys before they ask for our soldiers."
         ]
       },
       {

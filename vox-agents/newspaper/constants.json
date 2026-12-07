@@ -97,10 +97,13 @@
   "types": {
     "settlers": ["Settler", "Pioneer", "Colonist"],
     "workers": ["Worker", "Work Boat"],
-    "missionaries": ["Missionary", "Inquisitor", "Great Prophet"],
+    "missionaries": ["Missionary", "Inquisitor", "Inquisition", "Great Prophet"],
+    "nuclearWeapons": ["Atomic Bomb", "Nuclear Missile"],
+    "tradeUnits": ["Caravan", "Cargo Ship"],
     "greatPeople": [
       "Great Admiral", "Great Artist", "Great Diplomat", "Great Engineer", "Great General",
-      "Great Merchant", "Great Musician", "Great Prophet", "Great Scientist", "Great Writer"
+      "Great Merchant", "Great Musician", "Great Prophet", "Great Scientist", "Great Writer",
+      "InDuna", "Khan", "Merchant of Venice", "Tadodaho"
     ],
     "defenses": ["Walls", "Castle", "Arsenal", "Military Base", "Walls of Babylon", "Qila", "Bastion Fort"],
     "eras": ["Ancient", "Classical", "Medieval", "Renaissance", "Industrial", "Modern", "Atomic", "Information", "Future"],
@@ -159,6 +162,14 @@
       "followsAnotherReligion": "city.own && typeof city.get('majorityReligion') === 'string' && city.majorityReligion !== '' && city.majorityReligion !== self.foundedReligion"
     },
     "event": {
+      "ourUnitProduction": "event.get('playerId') === self.id && !!event.get('unit') && event.get('withGold') === false && (event.get('withFaith') === false || (event.get('withFaith') === true && event.is.religiousProduction)) && !event.is.namedBirth",
+      "namedBirth": "event.knows('unitId') && eventsOf('UnitCreated').some(e => e.turn === event.turn && e.get('unitId') === event.unitId && e.get('playerId') === self.id && e.get('unit') === event.unit && !!e.get('person'))",
+      "knowsProductionCategory": "['settler', 'nuclear', 'religious', 'trade', 'worker', 'other'].includes(event.get('unitCategory'))",
+      "settlerProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'settler' : settlers.includes(event.get('unit'))",
+      "nuclearProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'nuclear' : nuclearWeapons.includes(event.get('unit'))",
+      "religiousProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'religious' : missionaries.includes(event.get('unit'))",
+      "tradeProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'trade' : tradeUnits.includes(event.get('unit'))",
+      "workerProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'worker' : workers.includes(event.get('unit'))",
       "forwardSettle": "event.get('player.name') && event.player.is.rival && event.get('city.name') && event.get('city.nearestOwn.name') && event.get('distance.own') <= adjacent",
       "ourOperation": "event.type === 'EspionageResult' && event.get('perspective') === 'source'",
       "foreignOperation": "event.type === 'EspionageResult' && event.get('perspective') === 'target'",

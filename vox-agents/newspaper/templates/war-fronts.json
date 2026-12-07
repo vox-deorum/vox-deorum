@@ -1153,6 +1153,121 @@
     ]
   },
   {
+    "id": "settlers-built-account",
+    "triggers": ["settlers-built"],
+    "tags": ["cities", "domestic"],
+    "variants": [
+      {
+        "id": "settler-built-report",
+        "headline": "{{unit}} party ready to found a new town",
+        "body": [
+          "Preparations are complete{{productionPlace}}. The party is ready to set out and establish a town of its own."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "settlers-built-report",
+        "headline": "{{count}} settlement parties ready to set out",
+        "body": [
+          "Families are preparing to leave for new ground. The latest settlement rolls list {{roster}}."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
+    "id": "nuclear-weapons-built-account",
+    "triggers": ["nuclear-weapons-built"],
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "nuclear-weapon-built-report",
+        "headline": "{{terms.civilization}} completes a nuclear weapon",
+        "body": [
+          "Work on the {{unit}} is complete{{productionPlace}}. The weapon gives {{terms.civilization}} a new means of threatening an enemy city."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "nuclear-weapons-built-report",
+        "headline": "{{terms.civilization}} adds {{count}} nuclear weapons to its arsenal",
+        "body": [
+          "The new weapons are ready. The latest additions to the arsenal: {{roster}}."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
+    "id": "religious-units-raised-account",
+    "triggers": ["religious-units-raised"],
+    "tags": ["religion", "domestic"],
+    "variants": [
+      {
+        "id": "religious-unit-raised-report",
+        "headline": "A new {{unit}} is ready to serve",
+        "body": [
+          "A new {{unit}} is ready to serve{{productionPlace}}. Word has passed from temple to temple."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "religious-units-raised-report",
+        "headline": "{{count}} new religious units ready to serve",
+        "body": [
+          "{{terms.civilization}} has new hands for the work of the faith. The additions are {{roster}}."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
+    "id": "trade-units-built-account",
+    "triggers": ["trade-units-built"],
+    "tags": ["trade", "domestic"],
+    "variants": [
+      {
+        "id": "trade-unit-built-report",
+        "headline": "Merchants ready a new {{unit}}",
+        "body": [
+          "A new {{unit}} stands ready to carry goods{{productionPlace}}. The merchants have another way to get their wares to market."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "trade-units-built-report",
+        "headline": "{{count}} new carriers for the merchants of {{terms.civilization}}",
+        "body": [
+          "Merchants have more room for their wares. The new carriers ready for trade are {{roster}}."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
+    "id": "workers-built-account",
+    "triggers": ["workers-built"],
+    "tags": ["cities", "domestic"],
+    "variants": [
+      {
+        "id": "worker-built-report",
+        "headline": "A new {{unit}} is ready for public works",
+        "body": [
+          "A new {{unit}} is ready for work{{productionPlace}}. The public works crews have another hand for their next job."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "workers-built-report",
+        "headline": "{{count}} new units ready for public works",
+        "body": [
+          "More crews are ready to work on local improvements across {{terms.civilization}}. The work rolls list {{roster}}."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
     "id": "units-built-account",
     "triggers": ["units-built"],
     "tags": ["cities", "domestic"],
@@ -1161,54 +1276,17 @@
         "id": "units-built-single-typed",
         "headline": "A new {{unit}} is ready",
         "body": [
-          "{{terms.civilization}} has finished training a {{unit}}. It has been assigned to its first post."
+          "The rolls of {{terms.civilization}} record a new unit{{productionPlace}}: {{unit}}."
         ],
-        "when": "count === 1 && !!example.unit",
-        "settled": true
-      },
-      {
-        "id": "units-built-single",
-        "headline": "{{terms.civilization}} completes a new unit",
-        "body": [
-          "A new unit has been finished and added to the rolls. It is now available for orders."
-        ],
-        "when": "count === 1 && !example.unit",
-        "settled": true
+        "when": "count === 1"
       },
       {
         "id": "units-built-shared-type",
-        "headline": "{{terms.civilization}} trains {{count}} new units",
+        "headline": "{{terms.civilization}} adds {{count}} units to its rolls",
         "body": [
-          "{{count}} new units have been completed and are entering service. The training rolls list {{roster}}."
+          "The latest additions to the rolls of {{terms.civilization}} are {{roster}}."
         ],
-        "when": "count > 1 && typeof unit === 'string'"
-      },
-      {
-        "id": "units-built-great-person",
-        "headline": "{{terms.civilization}} announces completion of {{count}} units",
-        "body": [
-          "A total of {{count}} units have been added to the rolls, most notably {{example.greatPerson}}. The full list includes {{roster}}. They are now ready for active deployment."
-        ],
-        "when": "count > 1 && typeof unit !== 'string' && !!example.greatPerson",
-        "settled": true
-      },
-      {
-        "id": "units-built-example",
-        "headline": "{{terms.civilization}} completes {{count}} units",
-        "body": [
-          "A total of {{count}} units have been finished, including {{roster}}. They are now ready for assignment."
-        ],
-        "when": "count > 1 && typeof unit !== 'string' && !example.greatPerson && !!example.unit",
-        "settled": true
-      },
-      {
-        "id": "units-built-general",
-        "headline": "{{count}} new units join the rolls of {{terms.civilization}}",
-        "body": [
-          "The construction of {{count}} units has been completed. The additions include {{roster}}. They are now available for strategic deployment."
-        ],
-        "when": "count > 1 && !example.unit",
-        "settled": true
+        "when": "count > 1"
       }
     ]
   },

@@ -317,6 +317,26 @@ local function addPlotVisibility(plotX, plotY, value, key)
   end
 end
 
+-- Read game database flags, which may be booleans or SQLite integers.
+local function unitFlag(value)
+  return value == true or value == 1
+end
+
+-- Classify the unit for production news based on what it can do.
+local function unitProductionCategory(unit)
+  if unit:IsFound() or unit:IsFoundAbroad() then return "settler" end
+  if unit:NukeDamageLevel() > 0 then return "nuclear" end
+  if unit:IsTrade() then return "trade" end
+
+  local info = GameInfo.Units[unit:GetUnitType()]
+  if info and (unitFlag(info.FoundReligion) or unitFlag(info.SpreadReligion) or unitFlag(info.RemoveHeresy)) then
+    return "religious"
+  end
+  -- A Work Boat can build an improvement without having a positive work rate.
+  if unit:IsWork() or (info and info.DefaultUnitAI == "UNITAI_WORKER_SEA") then return "worker" end
+  return "other"
+end
+
 -- Helper function to add unit-based visibility and record names on great person life events
 local function addUnit(unitID, value, key, nameOwnerID)
   -- Check if the unit exists
@@ -365,6 +385,10 @@ local function addUnit(unitID, value, key, nameOwnerID)
 
     metadata["GreatPerson"] = greatPerson
     metadata["GreatPersonVisibility"] = greatPersonVisibility
+    if currentEventType == "UnitCreated" and namedUnit then
+      -- Classify the owner's unit, since another player can have the same local ID.
+      metadata["Category"] = unitProductionCategory(namedUnit)
+    end
     addPayload(key, metadata)
   end
 end
