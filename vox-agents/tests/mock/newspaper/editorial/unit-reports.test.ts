@@ -11,7 +11,9 @@ import { matchTemplates, substitute } from '../../../../src/newspaper/editorial/
 
 const desk = [
   'units-lost-in-combat', 'enemy-units-lost-in-combat', 'settlers-built', 'nuclear-weapons-built',
-  'religious-units-raised', 'trade-units-built', 'workers-built', 'units-built', 'great-person-born', 'great-person-died',
+  'religious-units-raised', 'trade-units-built', 'workers-built', 'units-built', 'land-units-built',
+  'naval-units-built', 'air-units-built', 'missile-units-built', 'unique-units-built', 'unique-improvement-completed',
+  'great-person-born', 'great-person-died',
 ];
 type Event = NewspaperEvidence['events'][number];
 let config: EditorialConfig;
@@ -158,7 +160,7 @@ describe('stock unit reports', () => {
     expect(candidate.values.observedTurn).toBe(observedTurn);
   });
 
-  it('should print separate stories by role and combine all other completions in one roster', async () => {
+  it('should print separate stories for military domains, unique units and other roles', async () => {
     const defaults = { PlayerID: 0, WithGold: false, WithFaith: false };
     const reports = await report([
       event(1, 'CityTrained', { ...defaults, Unit: 'Pioneer', UnitCategory: 'civilian' }),
@@ -168,13 +170,18 @@ describe('stock unit reports', () => {
       event(5, 'CityTrained', { ...defaults, Unit: 'Cargo Ship' }),
       event(6, 'CityTrained', { ...defaults, Unit: 'Work Boat' }),
       event(7, 'CityTrained', { ...defaults, Unit: 'Crawler Crew', UnitCategory: 'worker' }),
-      event(8, 'CityTrained', { ...defaults, Unit: 'Archer' }),
+      event(8, 'CityTrained', { ...defaults, Unit: 'Archer', UnitCategory: 'land' }),
       event(9, 'CityTrained', { ...defaults, Unit: 'Survey Party', UnitCategory: 'other' }),
       event(10, 'CityTrained', { ...defaults, Unit: 'Great Admiral' }),
       event(11, 'CityTrained', { ...defaults }),
       event(12, 'CityTrained', { ...defaults, Unit: 'Caravan', WithGold: true }),
       event(13, 'CityTrained', { ...defaults, Unit: 'Warrior', WithFaith: true }),
       event(14, 'CityTrained', { ...defaults, PlayerID: 1, Unit: 'Worker' }),
+      event(15, 'CityTrained', { ...defaults, Unit: 'Frigate', UnitCategory: 'naval' }),
+      event(16, 'CityTrained', { ...defaults, Unit: 'Submarine', UnitCategory: 'naval' }),
+      event(17, 'CityTrained', { ...defaults, Unit: 'Triplane', UnitCategory: 'air' }),
+      event(18, 'CityTrained', { ...defaults, Unit: 'Rocket Missile', UnitCategory: 'missile' }),
+      event(19, 'CityTrained', { ...defaults, Unit: 'Longbowman', UnitCategory: 'land', UniqueUnit: true }),
     ]);
     const expected = [
       ['settlers-built', ['Pioneer', 'Colonist'], [1, 2]],
@@ -182,7 +189,12 @@ describe('stock unit reports', () => {
       ['religious-units-raised', ['Missionary'], [4]],
       ['trade-units-built', ['Cargo Ship'], [5]],
       ['workers-built', ['Work Boat', 'Crawler Crew'], [6, 7]],
-      ['units-built', ['Archer', 'Survey Party', 'Great Admiral'], [8, 9, 10]],
+      ['units-built', ['Survey Party', 'Great Admiral'], [9, 10]],
+      ['land-units-built', ['Archer'], [8]],
+      ['naval-units-built', ['Frigate', 'Submarine'], [15, 16]],
+      ['air-units-built', ['Triplane'], [17]],
+      ['missile-units-built', ['Rocket Missile'], [18]],
+      ['unique-units-built', ['Longbowman'], [19]],
     ] as const;
     expect(Object.keys(reports).sort()).toEqual(expected.map(([id]) => id).sort());
     for (const [id, labels, sourceIds] of expected) {
@@ -194,6 +206,20 @@ describe('stock unit reports', () => {
       for (const label of labels) expect(copy).toContain(label);
     }
     expect(reports['nuclear-weapons-built'].importance).toBeGreaterThan(reports['units-built'].importance);
+  });
+
+  it('should group completed unique improvements of the same type without including ordinary builds', async () => {
+    const finished = { PlayerID: 0, Improvement: 'Terrace Farm', UniqueImprovement: true };
+    const reports = await report([
+      event(1, 'BuildFinished', { ...finished, PlotX: 1, PlotY: 2 }),
+      event(2, 'BuildFinished', { ...finished, PlotX: 2, PlotY: 2 }),
+      event(3, 'BuildFinished', { PlayerID: 0, Improvement: 'Farm', PlotX: 3, PlotY: 2 }),
+    ]);
+    expect(Object.keys(reports)).toEqual(['unique-improvement-completed']);
+    const candidate = reports['unique-improvement-completed'];
+    expect(candidate.values).toMatchObject({ count: 2, improvement: 'Terrace Farm' });
+    expect(candidate.sources.filter(source => source.table === 'GameEvents').map(source => source.id).sort()).toEqual([1, 2]);
+    expect(candidate.variants.some(variant => substitute(variant.body.join(' '), candidate.values).includes('Terrace Farm'))).toBe(true);
   });
 
   it.each([

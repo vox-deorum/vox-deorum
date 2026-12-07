@@ -356,6 +356,9 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
       allows: ({ BuildingType }, context) => typeof BuildingType === 'string' && context.worldWonders?.has(BuildingType) === true
     }
   },
+  BuildFinished: {
+    fields: ['PlayerID', 'PlotX', 'PlotY', 'ImprovementType'], subjects: playerSubject
+  },
   CityProjectComplete: {
     fields: ['PlayerID', 'CityID', 'ProjectType'], subjects: playerSubject,
     cities: { City: 'PlayerID' }, cityIDs: { CityID: 'PlayerID' }
@@ -476,7 +479,7 @@ const eventNameFields = {
   UnitType: 'Unit', KilledUnitType: 'Unit', GreatPersonType: 'Unit', BuildingType: 'Building',
   // Building investment records a readable building class under the same reported name.
   BuildingClass: 'Building',
-  ProjectType: 'Project', FeatureType: 'Feature',
+  ProjectType: 'Project', FeatureType: 'Feature', ImprovementType: 'Improvement',
   // A great person's own name is recorded in the unit metadata rather than as a payload field.
   Person: 'Person'
 } as const;
@@ -741,6 +744,9 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   if (!config || config.private) return undefined;
   if (row.Type === 'UnitPrekill' && !reportablePrekill(row, context)) return undefined;
   const payload = row.Payload;
+  // Report unique improvements from the builder's records. Ordinary builds and repairs have no story.
+  if (row.Type === 'BuildFinished' && (payload.PlayerID !== context.receiverPlayerID ||
+    recordedBoolean(payload.UniqueImprovement) !== true || !recordedName(payload.ImprovementType))) return undefined;
   const subjects = eventSubjects(config, payload, context);
   const civilizations = subjects.filter(subject => !subject.barbarian);
   const eventLevel = visibility(row, context.receiverPlayerID) ?? 0;
@@ -796,14 +802,21 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
     if (created && unit) {
       values.Unit = unit;
       const category = (created.Payload.Unit as Record<string, unknown> | undefined)?.Category;
-      if (payload.PlayerID === context.receiverPlayerID && typeof category === 'string' &&
-        ['settler', 'nuclear', 'religious', 'trade', 'worker', 'other'].includes(category)) {
-        values.UnitCategory = category;
+      if (payload.PlayerID === context.receiverPlayerID) {
+        if (typeof category === 'string' &&
+          ['settler', 'nuclear', 'religious', 'trade', 'worker', 'land', 'naval', 'air', 'missile', 'other'].includes(category)) {
+          values.UnitCategory = category;
+        }
+        if (recordedBoolean(payload.UniqueUnit) === true) values.UniqueUnit = true;
       }
       if (launchCreation) values.Port = port;
       related.push(source('GameEvents', created));
     }
   }
+  if (row.Type === 'CityConstructed' && values.Building && recordedBoolean(payload.UniqueBuilding) === true) {
+    values.UniqueBuilding = true;
+  }
+  if (row.Type === 'BuildFinished') values.UniqueImprovement = true;
   if (row.Type === 'PlayerGoldenAge') {
     const starting = goldenAgeStarting(payload);
     if (starting !== undefined) values.Starting = starting;

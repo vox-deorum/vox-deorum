@@ -257,6 +257,23 @@ describe('access grade', () => {
     expect(own.access).toMatchObject({ level: 'exact', source: 'party' });
   });
 
+  it('projects positive unique building flags and omits the field for ordinary buildings', () => {
+    const built = { OwnerID: 0, CityID: 8, BuildingType: 'Coffee House', UniqueBuilding: true };
+    expect(projectNewspaperEvent(row('CityConstructed', built), context())?.values)
+      .toMatchObject({ Building: 'Coffee House', UniqueBuilding: true });
+    expect(projectNewspaperEvent(row('CityConstructed', { ...built, BuildingType: 'Granary', UniqueBuilding: false }), context())?.values)
+      .not.toHaveProperty('UniqueBuilding');
+  });
+
+  it('only projects completed unique improvements with known names to their builder', () => {
+    const finished = { PlayerID: 0, PlotX: 1, PlotY: 2, ImprovementType: 'Terrace Farm', UniqueImprovement: true };
+    expect(projectNewspaperEvent(row('BuildFinished', finished), context())?.values)
+      .toMatchObject({ PlotX: 1, PlotY: 2, Improvement: 'Terrace Farm', UniqueImprovement: true });
+    for (const change of [{ PlayerID: 1 }, { ImprovementType: -1 }, { ImprovementType: 'Farm', UniqueImprovement: undefined }]) {
+      expect(projectNewspaperEvent(row('BuildFinished', { ...finished, ...change }, 2), context())).toBeUndefined();
+    }
+  });
+
   it.each([[undefined, 'rumor', 'met', undefined], [199, 'coarse', 'diplomat', 199], [200, 'exact', 'diplomat', 200]] as const)(
     'grades a met civilization with %s diplomat points from before the event as %s',
     (points, level, grade, expectedPoints) => {

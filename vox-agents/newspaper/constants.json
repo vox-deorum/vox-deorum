@@ -164,7 +164,8 @@
     "event": {
       "ourUnitProduction": "event.get('playerId') === self.id && !!event.get('unit') && event.get('withGold') === false && (event.get('withFaith') === false || (event.get('withFaith') === true && event.is.religiousProduction)) && !event.is.namedBirth",
       "namedBirth": "event.knows('unitId') && eventsOf('UnitCreated').some(e => e.turn === event.turn && e.get('unitId') === event.unitId && e.get('playerId') === self.id && e.get('unit') === event.unit && !!e.get('person'))",
-      "knowsProductionCategory": "['settler', 'nuclear', 'religious', 'trade', 'worker', 'other'].includes(event.get('unitCategory'))",
+      "standardUnitProduction": "event.is.ourUnitProduction && event.get('uniqueUnit') !== true",
+      "knowsProductionCategory": "['settler', 'nuclear', 'religious', 'trade', 'worker', 'land', 'naval', 'air', 'missile', 'other'].includes(event.get('unitCategory'))",
       "settlerProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'settler' : settlers.includes(event.get('unit'))",
       "nuclearProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'nuclear' : nuclearWeapons.includes(event.get('unit'))",
       "religiousProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'religious' : missionaries.includes(event.get('unit'))",

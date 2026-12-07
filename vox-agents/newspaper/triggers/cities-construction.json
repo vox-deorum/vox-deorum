@@ -6,6 +6,7 @@
     "when": [
       "event.is.ourCity",
       "event.is.regularBuilding && event.is.notableBuilding",
+      "event.get('uniqueBuilding') !== true",
       "!event.is.purchased",
       "!event.is.foundingFreebie"
     ],
@@ -14,6 +15,37 @@
     },
     "tier": "filler",
     "adjust": "event.stake.building",
+    "tags": ["cities", "domestic"]
+  },
+  {
+    "id": "unique-building-completed",
+    "subject": "event",
+    "event": "CityConstructed",
+    "when": [
+      "event.is.ourCity",
+      "event.get('uniqueBuilding') === true && !!event.get('building')",
+      "!event.is.purchased",
+      "!event.is.foundingFreebie"
+    ],
+    "values": {
+      "building": "event.building"
+    },
+    "tier": "notable",
+    "tags": ["cities", "domestic"]
+  },
+  {
+    "id": "unique-improvement-completed",
+    "subject": "event",
+    "event": "BuildFinished",
+    "when": ["event.get('playerId') === self.id", "event.get('uniqueImprovement') === true && !!event.get('improvement')"],
+    "values": {
+      "improvement": "event.improvement"
+    },
+    "group": {
+      "by": "improvement",
+      "min": 1
+    },
+    "tier": "routine",
     "tags": ["cities", "domestic"]
   },
   {

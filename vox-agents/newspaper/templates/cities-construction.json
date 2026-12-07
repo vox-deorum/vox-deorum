@@ -66,6 +66,53 @@
     ]
   },
   {
+    "id": "unique-building-completed-account",
+    "triggers": ["unique-building-completed"],
+    "tags": ["cities", "domestic"],
+    "names": ["building", "city"],
+    "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "building", "label": "{{building}}", "target": { "type": "pedia", "entry": "{{building}}" } }
+    ],
+    "variants": [
+      {
+        "id": "unique-building-completed-report",
+        "headline": "{{city}} opens its {{building}}",
+        "body": [
+          "The builders of {{city}} have finished the {{building}} and handed it over. The building follows a design particular to {{terms.civilization}}, and it is now ready for use."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique-improvement-completed-account",
+    "triggers": ["unique-improvement-completed"],
+    "tags": ["cities", "domestic"],
+    "names": ["improvement"],
+    "links": [
+      { "placeholder": "improvement", "label": "{{improvement}}", "target": { "type": "pedia", "entry": "{{improvement}}" } }
+    ],
+    "variants": [
+      {
+        "id": "unique-improvement-completed-report",
+        "headline": "Crews finish a new {{improvement}}",
+        "body": [
+          "The crews have finished a new {{improvement}}. The site is ready for use and follows a design particular to {{terms.civilization}}."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "unique-improvements-completed-report",
+        "headline": "Crews finish work at {{count}} new sites",
+        "body": [
+          "The latest tally of public works records {{count}} completions of the {{improvement}}, a design particular to {{terms.civilization}}."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
     "id": "building-investment-account",
     "triggers": ["building-investment-made"],
     "tags": ["cities", "domestic"],

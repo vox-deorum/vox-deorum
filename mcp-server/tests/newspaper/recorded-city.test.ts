@@ -52,29 +52,32 @@ describe('dated newspaper joins', () => {
     await db.updateTable('PlayerSummaries').set({ Player1: 2 }).where('Key', '=', 1).execute();
     await db.updateTable('PlayerSummaries').set({ Player1: 1 }).where('Key', '=', 0).execute();
     await event(db, 201, 11, 'CityTrained', {
-      PlayerID: 1, CityID: 42, UnitID: 80, WithGold: false, WithFaith: true,
+      PlayerID: 1, CityID: 42, UnitID: 80, WithGold: false, WithFaith: true, UniqueUnit: true,
       Unit: { UnitType: 'Ambiguous enrichment', Category: 'other' }
     });
     await db.updateTable('GameEvents').set({ Player1: 2 }).where('ID', '=', 201).execute();
-    await event(db, 202, 11, 'UnitCreated', { PlayerID: 1, UnitID: 80, UnitType: 'Settler', Unit: { Category: 'settler' } });
+    await event(db, 202, 11, 'UnitCreated', { PlayerID: 1, UnitID: 80, UnitType: 'Ship of the Line', Unit: { Category: 'naval' } });
     await event(db, 203, 11, 'UnitCreated', { PlayerID: 0, UnitID: 80, UnitType: 'Scout', Unit: { Category: 'other' } });
     await event(db, 204, 12, 'UnitCreated', { PlayerID: 1, UnitID: 80, UnitType: 'Warrior' });
 
     const allowed = newspaperEvidenceSchema.parse(await queryNewspaperEvidence(db, request));
     expect(allowed.events.find(row => row.type === 'CityTrained')).toMatchObject({
-      values: { WithGold: false, WithFaith: true, Unit: 'Settler', CityX: 0, CityY: 4 },
+      values: { WithGold: false, WithFaith: true, Unit: 'Ship of the Line', CityX: 0, CityY: 4 },
       relatedSources: [{ table: 'CityInformations', id: 21, turn: 10 }, { table: 'GameEvents', id: 202, turn: 11 }]
     });
     expect(allowed.events.find(row => row.type === 'CityTrained')?.values).not.toHaveProperty('UnitCategory');
+    expect(allowed.events.find(row => row.type === 'CityTrained')?.values).not.toHaveProperty('UniqueUnit');
     // Receiver 1 trained the unit but has no recorded observation of the city.
     const owner = await queryNewspaperEvidence(db, { ...request, receiverPlayerID: 1 });
     const observed = owner.events.find(row => row.type === 'CityTrained');
-    expect(observed?.values).toMatchObject({ WithGold: false, WithFaith: true, Unit: 'Settler', UnitCategory: 'settler' });
+    expect(observed?.values).toMatchObject({ WithGold: false, WithFaith: true, Unit: 'Ship of the Line', UnitCategory: 'naval', UniqueUnit: true });
     for (const key of ['CityX', 'CityY']) expect(observed?.values).not.toHaveProperty(key);
 
     await event(db, 205, 11, 'UnitCreated', { PlayerID: 1, UnitID: 80, UnitType: 'Archer' });
     const ambiguous = await queryNewspaperEvidence(db, request);
     expect(ambiguous.events.find(row => row.type === 'CityTrained')?.values).not.toHaveProperty('Unit');
+    const ambiguousOwner = await queryNewspaperEvidence(db, { ...request, receiverPlayerID: 1 });
+    expect(ambiguousOwner.events.find(row => row.type === 'CityTrained')?.values).not.toHaveProperty('UniqueUnit');
   });
 
   it('uses the city observation before an event and withholds positions at a tie or visibility gap', async () => {

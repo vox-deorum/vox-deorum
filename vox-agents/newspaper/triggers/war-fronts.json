@@ -386,7 +386,7 @@
       "id": "settlers-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.ourUnitProduction", "event.is.settlerProduction"],
+      "when": ["event.is.standardUnitProduction", "event.is.settlerProduction"],
       "useValues": "unitProduction",
       "group": {
         "by": "'production'",
@@ -400,7 +400,7 @@
       "id": "nuclear-weapons-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.ourUnitProduction", "event.is.nuclearProduction"],
+      "when": ["event.is.standardUnitProduction", "event.is.nuclearProduction"],
       "useValues": "unitProduction",
       "group": {
         "by": "'production'",
@@ -414,7 +414,7 @@
       "id": "religious-units-raised",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.ourUnitProduction", "event.is.religiousProduction"],
+      "when": ["event.is.standardUnitProduction", "event.is.religiousProduction"],
       "useValues": "unitProduction",
       "group": {
         "by": "'production'",
@@ -428,7 +428,7 @@
       "id": "trade-units-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.ourUnitProduction", "event.is.tradeProduction"],
+      "when": ["event.is.standardUnitProduction", "event.is.tradeProduction"],
       "useValues": "unitProduction",
       "group": {
         "by": "'production'",
@@ -442,7 +442,7 @@
       "id": "workers-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.ourUnitProduction", "event.is.workerProduction"],
+      "when": ["event.is.standardUnitProduction", "event.is.workerProduction"],
       "useValues": "unitProduction",
       "group": {
         "by": "'production'",
@@ -453,10 +453,88 @@
       "tags": ["cities", "domestic"]
     },
     {
+      "id": "land-units-built",
+      "subject": "event",
+      "event": "CityTrained",
+      "when": ["event.is.standardUnitProduction", "event.get('unitCategory') === 'land'"],
+      "useValues": "unitProduction",
+      "group": {
+        "by": "'production'",
+        "min": 1,
+        "useValues": "unitRoster"
+      },
+      "tier": "routine",
+      "adjust": "25 * (count - 1) / (count + 2)",
+      "tags": ["military", "domestic"]
+    },
+    {
+      "id": "naval-units-built",
+      "subject": "event",
+      "event": "CityTrained",
+      "when": ["event.is.standardUnitProduction", "event.get('unitCategory') === 'naval'"],
+      "useValues": "unitProduction",
+      "group": {
+        "by": "'production'",
+        "min": 1,
+        "useValues": "unitRoster"
+      },
+      "tier": "routine",
+      "adjust": "25 * (count - 1) / (count + 2)",
+      "tags": ["military", "domestic"]
+    },
+    {
+      "id": "air-units-built",
+      "subject": "event",
+      "event": "CityTrained",
+      "when": ["event.is.standardUnitProduction", "event.get('unitCategory') === 'air'"],
+      "useValues": "unitProduction",
+      "group": {
+        "by": "'production'",
+        "min": 1,
+        "useValues": "unitRoster"
+      },
+      "tier": "routine",
+      "adjust": "25 * (count - 1) / (count + 2)",
+      "tags": ["military", "domestic"]
+    },
+    {
+      "id": "missile-units-built",
+      "subject": "event",
+      "event": "CityTrained",
+      "when": ["event.is.standardUnitProduction", "event.get('unitCategory') === 'missile'"],
+      "useValues": "unitProduction",
+      "group": {
+        "by": "'production'",
+        "min": 1,
+        "useValues": "unitRoster"
+      },
+      "tier": "routine",
+      "adjust": "25 * (count - 1) / (count + 2)",
+      "tags": ["military", "domestic"]
+    },
+    {
+      "id": "unique-units-built",
+      "subject": "event",
+      "event": "CityTrained",
+      "when": ["event.is.ourUnitProduction", "event.get('uniqueUnit') === true"],
+      "useValues": "unitProduction",
+      "group": {
+        "by": "'production'",
+        "min": 1,
+        "useValues": "unitRoster"
+      },
+      "tier": "notable",
+      "tags": ["cities", "domestic"]
+    },
+    {
       "id": "units-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.ourUnitProduction", "!event.is.settlerProduction && !event.is.nuclearProduction && !event.is.religiousProduction && !event.is.tradeProduction && !event.is.workerProduction"],
+      "when": [
+        "event.is.standardUnitProduction",
+        "!event.is.settlerProduction && !event.is.nuclearProduction && !event.is.religiousProduction && !event.is.tradeProduction && !event.is.workerProduction",
+        "!['land', 'naval', 'air', 'missile'].includes(event.get('unitCategory'))"
+      ],
       "useValues": "unitProduction",
       "group": {
         "by": "'production'",

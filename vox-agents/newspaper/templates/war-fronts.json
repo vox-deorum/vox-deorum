@@ -1268,6 +1268,121 @@
     ]
   },
   {
+    "id": "land-units-built-account",
+    "triggers": ["land-units-built"],
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "land-unit-built-report",
+        "headline": "The army takes a new {{unit}} into service",
+        "body": [
+          "The latest muster lists a new {{unit}}{{productionPlace}}, ready for orders."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "land-units-built-report",
+        "headline": "Army takes {{count}} new units into service",
+        "body": [
+          "The army’s latest muster names {{roster}} among the units ready for duty."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
+    "id": "naval-units-built-account",
+    "triggers": ["naval-units-built"],
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "naval-unit-built-report",
+        "headline": "The navy takes delivery of a new {{unit}}",
+        "body": [
+          "The naval register lists a new {{unit}} ready for service{{productionPlace}}."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "naval-units-built-report",
+        "headline": "{{count}} new vessels join the fleet",
+        "body": [
+          "The navy reports {{roster}} ready for duty with the fleet."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
+    "id": "air-units-built-account",
+    "triggers": ["air-units-built"],
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "air-unit-built-report",
+        "headline": "A new {{unit}} joins the air arm",
+        "body": [
+          "A new {{unit}} is ready for flying duty{{productionPlace}}."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "air-units-built-report",
+        "headline": "{{count}} new aircraft ready for duty",
+        "body": [
+          "The air arm reports these additions to the flying rolls: {{roster}}."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
+    "id": "missile-units-built-account",
+    "triggers": ["missile-units-built"],
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "missile-unit-built-report",
+        "headline": "Work completed on a new {{unit}}",
+        "body": [
+          "A new {{unit}} is ready{{productionPlace}}. It has been added to the military’s stock of conventional missiles."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "missile-units-built-report",
+        "headline": "{{count}} conventional missiles added to the arsenal",
+        "body": [
+          "The latest additions to the missile stockpile are {{roster}}."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
+    "id": "unique-units-built-account",
+    "triggers": ["unique-units-built"],
+    "tags": ["cities", "domestic"],
+    "variants": [
+      {
+        "id": "unique-unit-built-report",
+        "headline": "A new {{unit}} enters service",
+        "body": [
+          "A new {{unit}} is ready for duty{{productionPlace}}. The type is one of {{terms.civilization}}'s own."
+        ],
+        "when": "count === 1"
+      },
+      {
+        "id": "unique-units-built-report",
+        "headline": "{{terms.civilization}} takes {{count}} units of its own design into service",
+        "body": [
+          "The latest service rolls list {{roster}}, all types particular to {{terms.civilization}}."
+        ],
+        "when": "count > 1"
+      }
+    ]
+  },
+  {
     "id": "units-built-account",
     "triggers": ["units-built"],
     "tags": ["cities", "domestic"],

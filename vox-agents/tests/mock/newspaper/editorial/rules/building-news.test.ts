@@ -219,6 +219,17 @@ describe('stock building news', () => {
     expect(subject(audit('foreign-building-completed'))).toMatchObject({ outcome: 'false' });
   });
 
+  it('should report a unique building through its own rule instead of the regular building rule', async () => {
+    const evidence = own('Coffee House', { important: true });
+    evidence.events[0].values.UniqueBuilding = true;
+    const { audit } = await check(evidence);
+    const completed = subject(audit('unique-building-completed'));
+    expect(completed.outcome).toBe('fired');
+    expect(placeholder(completed, 'values.building')).toBe('Coffee House');
+    expect(subject(audit('building-completed')).outcome).toBe('false');
+    expect(subject((await check(own('Granary', { important: true }))).audit('unique-building-completed')).outcome).toBe('false');
+  });
+
   it.each([
     ['gold', { gold: true }],
     ['faith', { faith: true }],
