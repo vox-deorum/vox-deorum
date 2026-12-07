@@ -35,10 +35,8 @@ flowchart TD
     CM[Civ modifier<br/>against the counterpart] --> M
     OM[Operation modifier<br/>for the running operation] --> M
     ZM[Zone modifier<br/>for the target's zone] --> M
-    M --> I{VOX_TACTICAL_FLAVORS on?}
-    I -->|yes| ID[Add the intent default in points,<br/>except in slots the operation or zone sets]
-    I -->|no| F[Search flavors]
-    ID --> F
+    M --> ID[Add the intent default in points,<br/>except in slots the operation or zone sets]
+    ID --> F[Search flavors]
 ```
 
 Both search callers, the coordinated engagement and the ranged opportunity attack, resolve the flavors once through `TacticalAIHelpers::ResolveSearchFlavors` and pass them to every retry. A caller that passes no flavors gets the player's general vector.
@@ -51,7 +49,7 @@ Both search callers, the coordinated engagement and the ranged opportunity attac
 | --- | --- | --- |
 | Default | 10 x the leader's `FLAVOR_RISK`, read with the grand strategy applied. A leader without `FLAVOR_RISK` uses its offense instead (see the note after this table). | 50 |
 | Strategy change | The active strategies' change to the flavor, applied in game scale | Same |
-| Custom flavors | While active, the custom value replaces the default, and the strategy change still applies. A flavor that was not set is 50. | Same |
+| Custom flavors | While active, the custom value replaces both the default and the strategy change. A flavor that was not set is 50, so RISK stops following offense. | Same |
 
 | RISK fallback detail | Rule |
 | --- | --- |
@@ -111,7 +109,7 @@ RISK always sets the [loss allowance and minimum-HP thresholds](scoring.md#risk-
 
 ```mermaid
 flowchart TD
-    S[Strategy or custom flavor<br/>changed general RISK] --> Y[RISK is set]
+    S[Strategy changed general RISK,<br/>or custom flavors are active] --> Y[RISK is set]
     M[Civ, operation, or zone modifier<br/>changes RISK] --> Y
     I[Applied intent default<br/>changes RISK] --> Y
     C[Caller pins RISK<br/>such as the simulator] --> Y

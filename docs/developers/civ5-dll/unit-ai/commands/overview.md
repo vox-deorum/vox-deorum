@@ -1,6 +1,6 @@
 # Unit AI: Commands
 
-The **operational loop** is the default [tactical scheduler](../tactics/overview.md) for non-barbarian AI players while the Vox Deorum Tactical Search game option is ticked. It coordinates combat, reinforcement, withdrawal and combat army movement across the map, so higher-priority battlefields recruit shared units first. [Army March](march.md) advances prepared land, naval and combined combat armies. Its `VOX_TACTICAL_OPERATIONAL_LOOP` row in `NewCustomModOptions.xml` defaults to 0. Set the row to 1 to keep the loop with the game option unticked; with both off, zone-by-zone scheduling returns.
+The **operational loop** is the default [tactical scheduler](../tactics/overview.md) for non-barbarian AI players while the Vox Deorum Tactical Search game option is ticked. It coordinates combat, reinforcement, withdrawal and combat army movement across the map, so higher-priority battlefields recruit shared units first. [Army March](march.md) advances prepared land, naval and combined combat armies. Its `VOX_TACTICAL_OPERATIONAL_LOOP` row in `NewCustomModOptions.xml` defaults to 0. Set the row to 1 to keep the loop with the game option unticked, in which case posture and the command offset still choose each fight's aggression while the combat flavors stay out of scoring; with both off, zone-by-zone scheduling returns.
 
 ```mermaid
 flowchart TD

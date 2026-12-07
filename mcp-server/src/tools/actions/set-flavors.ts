@@ -60,7 +60,7 @@ class SetFlavorsTool extends ActionTool<SetFlavorsResultType> {
   /**
    * Human-readable description of the tool
    */
-  readonly description = "Set flavor values (0-100, 50 is balanced) and/or grand strategy to shape tactical AI preferences without changing ongoing queues. Only send in values you intend to change.";
+  readonly description = "Set flavor values (0-100, 50 is balanced) and/or grand strategy to shape tactical AI preferences without changing ongoing queues. Only send in values you intend to change. Risk, when listed, is separate from Offense.";
 
   /**
    * Input schema for the set-flavors tool
