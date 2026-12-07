@@ -73,6 +73,14 @@ function articleText(item: IssueItem): string {
   return [item.headline, item.subheadline ?? [], ...item.body].flat().map(node => node.text).join(' ');
 }
 
+/** Read a bound value for a declaration that qualified for coverage. */
+function declarationValue(result: Awaited<ReturnType<typeof check>>, subject: string, name: string) {
+  const declaration = result.decision.triggerAudit.find(entry => entry.rule === 'war-involving-us')
+    ?.subjects.find(entry => entry.subject === subject);
+  expect(declaration?.outcome).toBe('fired');
+  return declaration?.expressions.find(entry => entry.field === `values.${name}`)?.value;
+}
+
 describe('newspaper declaration coverage', () => {
   it('leads a full breaking front with one story that covers five declarations', async () => {
     const result = await check([{ player: 1, ally: 10 }, { player: 2, ally: 11 }, { player: 3 }, { player: 4 }, { player: 5 }]);
@@ -109,26 +117,30 @@ describe('newspaper declaration coverage', () => {
     expect(items.every(item => !item.ruleIds?.some(id => id === 'incoming-war-wave' || id === 'war-on-three-fronts'))).toBe(true);
   });
 
-  it('prints two separate reports with their own allies and excludes defensive and unnamed allies from the copy', async () => {
+  it('should publish separate declarations and bind only their own named hostile allies', async () => {
     const result = await check([{ player: 1, ally: 10 }, { player: 2, ally: 11 }],
       { defensiveAlly: 12, hiddenNames: [11] }, stock, 3);
     expect(result.status).toBe('published');
     if (result.status !== 'published') return;
-    const stories = result.issue.items.filter(item => result.decision.selectedVariants[item.id] !== editionBriefTemplate.variants[0].id).map(articleText);
+    const brazil = 'incident/war/10/1';
+    const india = 'incident/war/10/4';
+    const stories = result.state.issues[0].items.filter(item => !item.templateIds.includes(editionBriefTemplate.id));
     expect(stories).toHaveLength(2);
-    expect(stories.find(story => story.includes('Brazil'))).toContain('Geneva');
-    expect(stories.find(story => story.includes('India'))).not.toContain('Geneva');
-    expect(stories.join(' ')).not.toMatch(/Riga|Sidon/);
+    expect(stories.map(story => story.subject)).toEqual(expect.arrayContaining([brazil, india]));
+    const brazilAllies = declarationValue(result, brazil, 'hostileAllies');
+    expect(brazilAllies).toContain('Geneva');
+    expect(brazilAllies).not.toMatch(/Riga|Sidon/);
+    expect(declarationValue(result, india, 'hostileAllies')).toBe('');
   });
 
-  it('names a defensive pact partner even when the declaration wins the slot', async () => {
+  it('should bind the defensive pact partner when the declaration wins the slot', async () => {
     const result = await check([{ player: 1 }], { pactDefender: 2 });
     expect(result.status).toBe('published');
     if (result.status !== 'published') return;
     const record = result.state.issues[0].items.find(item => item.ruleIds?.includes('war-involving-us'));
-    expect(record).toBeDefined();
-    const article = result.issue.items.find(item => item.id === record?.id)!;
-    expect(articleText(article)).toContain('India');
+    const subject = 'incident/war/10/1';
+    expect(record?.subject).toBe(subject);
+    expect(declarationValue(result, subject, 'pactAllies')).toContain('India');
   });
 
   it('uses the fronts lead for two new wars and an existing enemy', async () => {

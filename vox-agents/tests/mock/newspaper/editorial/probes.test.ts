@@ -141,7 +141,7 @@ async function inspect(projected: NewspaperEvidence, config = storyConfig) {
   const candidates = await matchTemplates(rules.developments, config, compiled, {
     facts, constants: scaleEditorialConstants(config.constants, 1),
   });
-  return { decision: { triggerAudit: rules.audit }, candidates };
+  return { decision: { triggerAudit: rules.audit }, developments: rules.developments, candidates };
 }
 
 /** Find and render one eligible prose variant of a named probe candidate. */
@@ -764,15 +764,16 @@ describe('probe overlay', () => {
       it.each([
         ['Detected', 'spotted'],
         ['KilledNotIdentified', 'killed'],
-      ])('should report %s as %s without needing a source or city', async (outcome, word) => {
+      ])('should bind %s as %s without needing a source or city', async (outcome, word) => {
         const report = probeEvent('EspionageResult', { Perspective: 'target', SpyResult: outcome, TargetPlayerID: 0 });
         const projected = probeEvidence({ turn: 8, events: [report] });
-        const config = probeCatalogue(['spy-detected-at-home'], ['spy-detected-at-home-account']);
-        const result = await inspect(projected, config);
-        const story = candidateArticle(result, 'spy-detected-at-home-account');
-        expect(story?.values).toMatchObject({ result: word });
-        expect(story?.sources).toContainEqual(report.source);
-        expect(story?.values).not.toHaveProperty('culprit');
+        const config = probeCatalogue(['spy-detected-at-home'], []);
+        const { developments } = await inspect(projected, config);
+        expect(developments).toHaveLength(1);
+        const [development] = developments;
+        expect(development.values).toMatchObject({ result: word });
+        expect(development.sources).toContainEqual(report.source);
+        expect(development.values).not.toHaveProperty('culprit');
       });
 
       it('should name a resolved source and cite its player row', async () => {

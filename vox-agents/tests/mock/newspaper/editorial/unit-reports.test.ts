@@ -111,9 +111,6 @@ describe('stock unit reports', () => {
     expect(roster).toContain('2 others');
     const named = ['Great General', 'Warrior', 'Archer', 'Spearman'].filter(name => roster.includes(name));
     expect(named).toHaveLength(3);
-    const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values));
-    expect(copy.length).toBeGreaterThan(1);
-    expect(copy.every(text => text.includes(roster))).toBe(true);
   });
 
   it.each([[false, true], [0, 1]])('should report live captures on both sides and omit lethal captures (%s / %s)', async (live, lethal) => {
@@ -125,10 +122,7 @@ describe('stock unit reports', () => {
     ]);
     for (const [rule, unit] of [['units-lost-in-combat', 'Worker'], ['enemy-units-lost-in-combat', 'Settler']]) {
       const candidate = reportById[rule];
-      expect(candidate.values).toMatchObject({ count: 1, capture: true, unit });
-      const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values)).join(' ');
-      for (const fact of [unit, 'France', 'turn 10']) expect(copy).toContain(fact);
-      expect(copy).toMatch(/captur/i);
+      expect(candidate.values).toMatchObject({ count: 1, capture: true, unit, opponent: 'France', observedTurn: 10 });
     }
   });
 

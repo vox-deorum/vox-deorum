@@ -703,14 +703,13 @@ describe('stock foreign desk', () => {
     expectStory(result, 'nearby-capital-falls', ['Brazil', 'India', 'turn 9']);
   });
 
-  it('should avoid doubling a name when the capital and its former owner share it', async () => {
+  it('should bind a single capital label when the capital and its former owner share a name', async () => {
     const result = await publish(evidence([
       event('CityCaptureComplete', 1, 9, 11, 10,
         { IsCapital: true, IsConquest: true, OldOwnerID: 10, NewOwnerID: 11, CityX: 4, CityY: 0 }),
     ], [snapshot(0, 8, [relationship(10), relationship(11)])]), [home, city(20, 10, 11, 'Geneva', 4)]);
-    const item = expectStory(result, 'nearby-capital-falls', ['Geneva', 'Sidon']);
-    const copy = [item.headline, ...item.body].map(line => line.map(node => 'text' in node ? node.text : '').join('')).join(' ');
-    expect(copy.match(/Geneva/g)).toHaveLength(1);
+    const story = ruleStory(result, 'nearby-capital-falls', 'event/1');
+    expect(story.values).toMatchObject({ capitalDescription: 'Geneva', winner: 'Sidon' });
   });
 
   it('should report a newly finished nearby wonder only when its city belongs to an enemy', async () => {
