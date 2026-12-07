@@ -173,12 +173,29 @@ describe('newspaper desk brief', () => {
     }
   });
 
-  it('should show paragraph breaks in settled examples', () => {
+  it('should include each task’s saved copy and preserve paragraph breaks in both copy and examples', () => {
     const sample = template('sample-news', ['science'], [
-      variant('draft', press, false, { text: { headline: 'Current', body: ['Draft opening.', 'Draft ending.'] } }),
+      variant('draft', press, false, { text: {
+        headline: '{{city}} opens a library',
+        subheadline: 'Doors open at dusk',
+        byline: 'The evening reporter',
+        body: ['The doors swung open.\n\nReaders came in from the rain.'],
+      } }),
+      variant('another-draft', press),
       variant('settled', press, true, { text: { headline: 'Sample', body: ['Sample opening.\n\nSample ending.'] } }),
     ]);
-    const rendered = renderBrief(briefView([{ templateId: sample.id, variantId: 'draft' }], catalogue([sample]), 1));
-    expect(rendered).toContain('> Sample opening.\n\n> Sample ending.');
+    const rendered = renderBrief(briefView([
+      { templateId: sample.id, variantId: 'draft' },
+      { templateId: sample.id, variantId: 'another-draft' },
+    ], catalogue([sample]), 1));
+    const [examples, firstTask, secondTask] = rendered.split('## Task:');
+    expect(examples).toContain('> Sample opening.\n\n> Sample ending.');
+    expect(examples).not.toContain('{{city}} opens a library');
+    for (const copy of ['{{city}} opens a library', 'Doors open at dusk', 'The evening reporter']) {
+      expect(firstTask).toContain(copy);
+      expect(secondTask).not.toContain(copy);
+    }
+    expect(firstTask).toContain('> The doors swung open.\n\n> Readers came in from the rain.');
+    expect(secondTask).toContain('Headline for another-draft');
   });
 });

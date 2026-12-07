@@ -56,6 +56,19 @@ A good story fits the trigger that starts it. Start from here.
 | `{{name}}` | {{prints}} | {{source}} |
 {{/variables}}
 
+### Current copy to replace
+Use the saved copy below as a reference for facts, yet avoid their ideas to avoid. Give each choice a fresh idea, distinct from the current copy and the other choices. Rephrasing the same idea is not enough.
+
+{{#currentCopy}}
+- Headline: {{headline}}
+{{#subheadline}}- Subheadline: {{subheadline}}
+{{/subheadline}}{{#byline}}- Byline: {{byline}}
+{{/byline}}{{#body}}
+> {{.}}
+
+{{/body}}
+{{/currentCopy}}
+
 {{/variants}}
 ## Output
 Return a JSON object with a `variants` array. Include every variant from the request once. Each entry has the variant's `templateId`, its `variantId`, and a `choices` array of exactly {{choices}} objects. Each choice has these fields:

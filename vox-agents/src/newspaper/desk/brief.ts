@@ -43,6 +43,7 @@ interface BriefVariant {
   variantWhen: string;
   names: string;
   variables: DeskVariable[];
+  currentCopy: DeskText;
 }
 
 /** One example flattened for the prompt's section loop. */
@@ -185,6 +186,7 @@ export function briefView(
       names: template.names?.join(', ') || 'none',
       variables: templateVariables(template, catalogue, variant)
         .map(variable => ({ ...variable, source: briefSource(variable.source) })),
+      currentCopy: { ...variant.text, body: normalizeParagraphs(variant.text.body) },
     }];
   });
   const examples: BriefExample[] = [];
