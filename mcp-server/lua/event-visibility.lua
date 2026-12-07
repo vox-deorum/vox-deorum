@@ -317,61 +317,6 @@ local function addPlotVisibility(plotX, plotY, value, key)
   end
 end
 
--- Read game database flags, which may be booleans or SQLite integers.
-local function unitFlag(value)
-  return value == true or value == 1
-end
-
--- Classify the unit for production news based on what it can do.
-local function unitProductionCategory(unit)
-  if unit:IsFound() or unit:IsFoundAbroad() then return "settler" end
-  if unit:NukeDamageLevel() > 0 then return "nuclear" end
-  if unit:IsTrade() then return "trade" end
-
-  local info = GameInfo.Units[unit:GetUnitType()]
-  if info and (unitFlag(info.FoundReligion) or unitFlag(info.SpreadReligion) or unitFlag(info.RemoveHeresy)) then
-    return "religious"
-  end
-  -- A Work Boat can build an improvement without having a positive work rate.
-  if unit:IsWork() or (info and info.DefaultUnitAI == "UNITAI_WORKER_SEA") then return "worker" end
-  -- Conventional missiles have an air domain too.
-  if info and info.Special == "SPECIALUNIT_MISSILE" then return "missile" end
-  if unit:IsCombatUnit() or unit:GetBaseRangedCombatStrength() > 0 then
-    local domain = unit:GetDomainType()
-    if domain == DomainTypes.DOMAIN_LAND then return "land" end
-    if domain == DomainTypes.DOMAIN_SEA then return "naval" end
-    if domain == DomainTypes.DOMAIN_AIR then return "air" end
-  end
-  return "other"
-end
-
--- Flag completed items that are specific to the civilization that produced them.
-local function flagUniqueCompletion(payload)
-  if currentEventType == "CityTrained" then
-    local player = Players[payload.PlayerID]
-    local unit = player and player:GetUnitByID(payload.UnitID)
-    local info = unit and GameInfo.Units[unit:GetUnitType()]
-    local class = info and info.Class and GameInfo.UnitClasses[info.Class]
-    if class and class.DefaultUnit ~= info.Type and player:GetSpecificUnitType(info.Class, true) == info.ID then
-      extraPayloads.UniqueUnit = true
-    end
-  elseif currentEventType == "CityConstructed" then
-    local player = Players[payload.OwnerID]
-    local info = GameInfo.Buildings[payload.BuildingType]
-    local class = info and info.BuildingClass and GameInfo.BuildingClasses[info.BuildingClass]
-    if player and class and class.DefaultBuilding ~= info.Type and player:GetSpecificBuildingType(info.BuildingClass) == info.ID then
-      extraPayloads.UniqueBuilding = true
-    end
-  elseif currentEventType == "BuildFinished" and payload.ImprovementType >= 0 then
-    local player = Players[payload.PlayerID]
-    local civ = player and GameInfo.Civilizations[player:GetCivilizationType()]
-    local info = GameInfo.Improvements[payload.ImprovementType]
-    if civ and info and unitFlag(info.SpecificCivRequired) and info.CivilizationType == civ.Type then
-      extraPayloads.UniqueImprovement = true
-    end
-  end
-end
-
 -- Helper function to add unit-based visibility and record names on great person life events
 local function addUnit(unitID, value, key, nameOwnerID)
   -- Check if the unit exists
@@ -420,10 +365,6 @@ local function addUnit(unitID, value, key, nameOwnerID)
 
     metadata["GreatPerson"] = greatPerson
     metadata["GreatPersonVisibility"] = greatPersonVisibility
-    if currentEventType == "UnitCreated" and namedUnit then
-      -- Classify the owner's unit, since another player can have the same local ID.
-      metadata["Category"] = unitProductionCategory(namedUnit)
-    end
     addPayload(key, metadata)
   end
 end
@@ -472,7 +413,6 @@ Game.RegisterFunction("${Name}", function(${Arguments})
   currentEventType = eventType
   shapeDealMadePayload(payload)
   flagLockedBranch(payload)
-  flagUniqueCompletion(payload)
 
   -- Analyze visibility based on event type and payload
   for key, value in pairs(payload) do

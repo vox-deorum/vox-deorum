@@ -35,14 +35,14 @@ class SetPolicyTool extends ActionTool<SetPolicyResultType> {
   /**
    * Human-readable description of the tool
    */
-  readonly description = "Queue the player's next policy, branch, or tenet by name. A first tenet chooses the ideology when it unlocks and is stored separately from the next policy. None clears only the next policy.";
+  readonly description = "Queue the player's next policy, branch, or ideology tenet by name.";
 
   /**
    * Input schema for the set-policy tool
    */
   inputSchema = z.object({
     PlayerID: z.number().min(0).max(MaxMajorCivs - 1).describe("ID of the player"),
-    Policy: z.string().describe("Policy, branch, or tenet name from get-options (None clears the normal queue)"),
+    Policy: z.string().describe("Policy, branch, or tenet name from get-options (None to clear the next policy)"),
     Rationale: z.string().describe("Briefly explain your rationale for selecting this policy")
   }).extend(sourceTurnField);
 

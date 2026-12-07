@@ -813,6 +813,41 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       return list(indices, index => datedSubject('event', selectedEvents[index]));
     });
 
+    const unitReportBuckets = new Map();
+    // Assign each eligible unit to one report in this window using the stock admission shortcuts.
+    function unitReportBucket(event, pool) {
+      const subject = subjectInfo.get(event);
+      if (subject?.kind !== 'event') return null;
+      const types = pool === 'ordinaryUnitProduction' ? ['CityTrained'] :
+        pool === 'ordinaryOwnUnitLoss' || pool === 'ordinaryEnemyUnitLoss' ? ['UnitKilledInCombat', 'UnitCaptured'] : [];
+      if (!types.length || !definitionsByKind.shortcuts.get('event')?.has(pool)) return null;
+      if (!unitReportBuckets.has(pool)) {
+        const eligible = [], counts = new Map(), buckets = new Map();
+        // The comparison decides placement. Each rule group cites its own members.
+        const previousSources = sources;
+        sources = new Map();
+        try {
+          for (const type of types) for (const index of eventIndicesByType.get(type) ?? []) {
+            const item = selectedEvents[index];
+            const candidate = datedSubject('event', item);
+            if (candidate.is.get(pool) !== true) continue;
+            const role = candidate.get('unitCategory');
+            const category = ['land', 'naval', 'air'].includes(role) ||
+              (pool === 'ordinaryUnitProduction' && role === 'missile') ? role : 'general';
+            eligible.push([item.id, category]);
+            if (category !== 'general') counts.set(category, (counts.get(category) ?? 0) + 1);
+          }
+        } finally {
+          sources = previousSources;
+        }
+        const majority = [...counts].find(([, count]) => count > eligible.length / 2)?.[0];
+        for (const [id, category] of eligible)
+          buckets.set(id, majority ?? (counts.get(category) >= 2 ? category : 'general'));
+        unitReportBuckets.set(pool, buckets);
+      }
+      return unitReportBuckets.get(pool).get(subject.id) ?? null;
+    }
+
     const globals = Object.create(null);
     Object.defineProperties(globals, {
       self: { get: Object.freeze(() => resolve({ kind: 'player', id: model.receiverId }, 'self', model.turn)) },
@@ -820,6 +855,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       cities: { value: currentSubjects('city') },
       events: { value: list(selectedEvents, event => datedSubject('event', event)) },
       eventsOf: { value: eventsOf },
+      unitReportBucket: { value: Object.freeze(unitReportBucket) },
       turn: { value: model.turn },
       press: { value: press },
       printed: { value: Object.freeze((ruleId, subject) => printedArticles(ruleId, subject)) },

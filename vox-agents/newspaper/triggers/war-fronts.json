@@ -1,6 +1,7 @@
 {
   "valueGroups": {
     "combatUnit": {
+      "reportCategory": "event.get('unitCategory') ?? null",
       "unit": "event.get('unit') ?? null",
       "capture": "event.type === 'UnitCaptured'",
       "unitPhrase": "unit ? ' Unit: ' + unit + '.' : ''",
@@ -8,11 +9,17 @@
       "greatPerson": "greatPeople.includes(unit) ? reportedUnit : null"
     },
     "unitProduction": {
+      "reportCategory": "event.get('unitCategory') ?? null",
       "unit": "event.unit",
       "productionPlace": "event.get('city.name') ? ' in ' + event.city.name : ''"
     },
     "unitRoster": {
-      "roster": "(() => { const filler = 'unidentified unit'; const great = new Set(matches.map(m => m.values.greatPerson).filter(Boolean)); const tally = new Map(); for (const m of matches) { const name = m.values.reportedUnit || m.values.unit || filler; tally.set(name, (tally.get(name) ?? 0) + 1); } const rank = name => great.has(name) ? 0 : name === filler ? 2 : 1; const shown = [...tally].sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]).slice(0, 3); const rest = count - shown.reduce((total, entry) => total + entry[1], 0); const parts = shown.map(([name, n]) => n > 1 ? name + ' ×' + n : name); if (rest > 0) parts.push(rest + (rest === 1 ? ' other' : ' others')); return parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]; })()"
+      "unitRosters": "(() => { const primary = ['land', 'naval', 'air', 'missile'].includes(key); const lead = primary ? matches.filter(m => m.values.reportCategory === key) : matches; const extras = lead.length === count ? [] : matches.filter(m => m.values.reportCategory !== key); const roster = (entries => { const filler = 'unidentified unit'; const great = new Set(entries.map(m => m.values.greatPerson).filter(Boolean)); const tally = new Map(); for (const m of entries) { const name = m.values.reportedUnit || m.values.unit || filler; tally.set(name, (tally.get(name) ?? 0) + 1); } const rank = name => great.has(name) ? 0 : name === filler ? 2 : 1; const shown = [...tally].sort((a, b) => rank(a[0]) - rank(b[0]) || b[1] - a[1]).slice(0, 3); const rest = entries.length - shown.reduce((total, entry) => total + entry[1], 0); const parts = shown.map(([name, n]) => n > 1 ? name + ' ×' + n : name); if (rest > 0) parts.push(rest + (rest === 1 ? ' other' : ' others')); return parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]; }); return JSON.stringify({ count: lead.length, lead: roster(lead), extra: extras.length ? ' The same report also lists ' + roster(extras) + '.' : '' }); })()",
+      "leadCount": "JSON.parse(unitRosters).count",
+      "leadRoster": "JSON.parse(unitRosters).lead",
+      "roster": "leadRoster",
+      "extraLine": "JSON.parse(unitRosters).extra",
+      "opponentContext": "typeof opponent === 'string' ? ' against ' + opponent : ''"
     }
   },
   "rules": [
@@ -184,9 +191,7 @@
       "subject": "event",
       "event": ["UnitKilledInCombat", "UnitCaptured"],
       "when": [
-        "event.type === 'UnitKilledInCombat' || event.get('wasKilled') === false",
-        "(event.type === 'UnitKilledInCombat' ? event.get('killerPlayerId') : event.get('newOwnerId')) === self.id",
-        "(() => { const id = event.type === 'UnitKilledInCombat' ? event.get('killedPlayerId') : event.get('oldOwnerId'); return Number.isInteger(id) && id >= 0 && id !== self.id; })()"
+        "event.is.enemyUnitLoss"
       ],
       "useValues": "combatUnit",
       "values": {
@@ -195,7 +200,7 @@
         "opponentPhrase": "opponent ? (capture ? ' from ' : ' belonging to ') + opponent : ''"
       },
       "group": {
-        "by": "'outgoing-combat'",
+        "by": "event.get('uniqueUnit') === true ? 'unique' : unitReportBucket(event, 'ordinaryEnemyUnitLoss')",
         "min": 1,
         "useValues": "unitRoster"
       },
@@ -363,9 +368,7 @@
       "subject": "event",
       "event": ["UnitKilledInCombat", "UnitCaptured"],
       "when": [
-        "event.type === 'UnitKilledInCombat' || event.get('wasKilled') === false",
-        "(event.type === 'UnitKilledInCombat' ? event.get('killedPlayerId') : event.get('oldOwnerId')) === self.id",
-        "(() => { const id = event.type === 'UnitKilledInCombat' ? event.get('killerPlayerId') : event.get('newOwnerId'); return Number.isInteger(id) && id >= 0 && id !== self.id; })()"
+        "event.is.ourUnitLoss"
       ],
       "useValues": "combatUnit",
       "values": {
@@ -374,7 +377,7 @@
         "opponentPhrase": "opponent ? (capture ? ' by ' : ' to ') + opponent : ''"
       },
       "group": {
-        "by": "'incoming-combat'",
+        "by": "event.get('uniqueUnit') === true ? 'unique' : unitReportBucket(event, 'ordinaryOwnUnitLoss')",
         "min": 1,
         "useValues": "unitRoster"
       },
@@ -456,10 +459,12 @@
       "id": "land-units-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.standardUnitProduction", "event.get('unitCategory') === 'land'"],
+      "when": [
+        "unitReportBucket(event, 'ordinaryUnitProduction') === 'land'"
+      ],
       "useValues": "unitProduction",
       "group": {
-        "by": "'production'",
+        "by": "'land'",
         "min": 1,
         "useValues": "unitRoster"
       },
@@ -471,10 +476,12 @@
       "id": "naval-units-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.standardUnitProduction", "event.get('unitCategory') === 'naval'"],
+      "when": [
+        "unitReportBucket(event, 'ordinaryUnitProduction') === 'naval'"
+      ],
       "useValues": "unitProduction",
       "group": {
-        "by": "'production'",
+        "by": "'naval'",
         "min": 1,
         "useValues": "unitRoster"
       },
@@ -486,10 +493,12 @@
       "id": "air-units-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.standardUnitProduction", "event.get('unitCategory') === 'air'"],
+      "when": [
+        "unitReportBucket(event, 'ordinaryUnitProduction') === 'air'"
+      ],
       "useValues": "unitProduction",
       "group": {
-        "by": "'production'",
+        "by": "'air'",
         "min": 1,
         "useValues": "unitRoster"
       },
@@ -501,10 +510,12 @@
       "id": "missile-units-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.standardUnitProduction", "event.get('unitCategory') === 'missile'"],
+      "when": [
+        "unitReportBucket(event, 'ordinaryUnitProduction') === 'missile'"
+      ],
       "useValues": "unitProduction",
       "group": {
-        "by": "'production'",
+        "by": "'missile'",
         "min": 1,
         "useValues": "unitRoster"
       },
@@ -516,28 +527,33 @@
       "id": "unique-units-built",
       "subject": "event",
       "event": "CityTrained",
-      "when": ["event.is.ourUnitProduction", "event.get('uniqueUnit') === true"],
+      "when": [
+        "event.is.ourUnitProduction",
+        "event.get('uniqueUnit') === true"
+      ],
       "useValues": "unitProduction",
       "group": {
-        "by": "'production'",
+        "by": "'unique:' + unit",
         "min": 1,
         "useValues": "unitRoster"
       },
-      "tier": "notable",
-      "tags": ["cities", "domestic"]
+      "tier": "routine",
+      "tags": ["cities", "domestic"],
+      "values": {
+        "firstUniqueCompletion": "event.get('firstUniqueCompletion') === true"
+      },
+      "adjust": "25 * (count - 1) / (count + 2) + (matches.some(m => m.values.firstUniqueCompletion) ? uniqueCompletionBonus : 0)"
     },
     {
       "id": "units-built",
       "subject": "event",
       "event": "CityTrained",
       "when": [
-        "event.is.standardUnitProduction",
-        "!event.is.settlerProduction && !event.is.nuclearProduction && !event.is.religiousProduction && !event.is.tradeProduction && !event.is.workerProduction",
-        "!['land', 'naval', 'air', 'missile'].includes(event.get('unitCategory'))"
+        "unitReportBucket(event, 'ordinaryUnitProduction') === 'general'"
       ],
       "useValues": "unitProduction",
       "group": {
-        "by": "'production'",
+        "by": "'general'",
         "min": 1,
         "useValues": "unitRoster"
       },

@@ -12,6 +12,7 @@ import path from 'path';
 import { MaxMajorCivs } from './schema/base.js';
 import { LuaFunction } from '../bridge/lua-function.js';
 import type { GameEvent as BridgeGameEvent } from '../bridge/manager.js';
+import { buildNewspaperGameCatalog, newspaperGameCatalogKey } from '../newspaper/evidence/game-catalog.js';
 
 const logger = createLogger('KnowledgeManager');
 const RENDER_PREFIX = 'Render:';
@@ -40,6 +41,7 @@ export class KnowledgeManager {
   private autoSaveTimer: NodeJS.Timeout | null = null;
   private dllConnected: boolean = false;
   private mappingsReady?: Promise<boolean>;
+  private gameLanguage?: string;
   private tableChecksums?: LuaFunction;
 
   private config = {
@@ -165,7 +167,10 @@ export class KnowledgeManager {
         this.mappingsReady = undefined;
         return false;
       }
-      await gameDatabase.reloadMappings(tables, typeof envelope.language === 'string' ? envelope.language : undefined);
+      const language = typeof envelope.language === 'string' && envelope.language.trim() && envelope.language !== 'auto'
+        ? envelope.language : undefined;
+      await gameDatabase.reloadMappings(tables, language);
+      this.gameLanguage = language;
       return true;
     } catch (error) {
       logger.error(`Enum mappings do not match the live game, pausing the game: ${error instanceof Error ? error.message : String(error)}`);
@@ -205,6 +210,15 @@ export class KnowledgeManager {
     // Load knowledge store
     this.gameIdentity = identity;
     await this.loadKnowledge(identity.gameId);
+    // Save the verified rules once so offline replay can classify the same events without the game cache.
+    try {
+      const store = this.getStore();
+      if (!await store.getMetadata(newspaperGameCatalogKey)) {
+        await store.setMetadata(newspaperGameCatalogKey, JSON.stringify(await buildNewspaperGameCatalog(gameDatabase, this.gameLanguage)));
+      }
+    } catch (error) {
+      logger.warn('Could not save the newspaper game catalog', error);
+    }
     this.updateActivePlayer();
 
     // Notify our clients

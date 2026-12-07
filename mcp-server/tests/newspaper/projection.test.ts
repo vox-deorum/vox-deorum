@@ -258,19 +258,21 @@ describe('access grade', () => {
   });
 
   it('projects positive unique building flags and omits the field for ordinary buildings', () => {
-    const built = { OwnerID: 0, CityID: 8, BuildingType: 'Coffee House', UniqueBuilding: true };
-    expect(projectNewspaperEvent(row('CityConstructed', built), context())?.values)
+    const gameCatalog = { units: {}, improvements: {}, buildings: { 'Coffee House': ['Civ0'] } };
+    const built = { OwnerID: 0, CityID: 8, BuildingType: 'Coffee House' };
+    expect(projectNewspaperEvent(row('CityConstructed', built), { ...context(), gameCatalog })?.values)
       .toMatchObject({ Building: 'Coffee House', UniqueBuilding: true });
-    expect(projectNewspaperEvent(row('CityConstructed', { ...built, BuildingType: 'Granary', UniqueBuilding: false }), context())?.values)
+    expect(projectNewspaperEvent(row('CityConstructed', { ...built, BuildingType: 'Granary', UniqueBuilding: true }), { ...context(), gameCatalog })?.values)
       .not.toHaveProperty('UniqueBuilding');
   });
 
   it('only projects completed unique improvements with known names to their builder', () => {
-    const finished = { PlayerID: 0, PlotX: 1, PlotY: 2, ImprovementType: 'Terrace Farm', UniqueImprovement: true };
-    expect(projectNewspaperEvent(row('BuildFinished', finished), context())?.values)
+    const gameCatalog = { units: {}, buildings: {}, improvements: { 'Terrace Farm': ['Civ0'] } };
+    const finished = { PlayerID: 0, PlotX: 1, PlotY: 2, ImprovementType: 'Terrace Farm' };
+    expect(projectNewspaperEvent(row('BuildFinished', finished), { ...context(), gameCatalog })?.values)
       .toMatchObject({ PlotX: 1, PlotY: 2, Improvement: 'Terrace Farm', UniqueImprovement: true });
     for (const change of [{ PlayerID: 1 }, { ImprovementType: -1 }, { ImprovementType: 'Farm', UniqueImprovement: undefined }]) {
-      expect(projectNewspaperEvent(row('BuildFinished', { ...finished, ...change }, 2), context())).toBeUndefined();
+      expect(projectNewspaperEvent(row('BuildFinished', { ...finished, ...change }, 2), { ...context(), gameCatalog })).toBeUndefined();
     }
   });
 
@@ -516,17 +518,29 @@ describe('event field selection', () => {
       NewOwnerID: 0, OldOwnerID: 1, CapturingUnitID: 80, CapturedUnitID: 20, WasKilled: false, CaptureType: 'Combat',
       CapturedUnit: { UnitType: 'Archer' }, CapturingUnit: { UnitType: 'Warrior', AIType: 'FastAttack' },
     });
-    const kill = { ...row('UnitKilledInCombat', { KillerPlayerID: 0, KilledPlayerID: 1, KillingUnitID: 80, KilledUnitType: 'Worker' }), ID: 91 };
+    const kill = { ...row('UnitKilledInCombat', {
+      KillerPlayerID: 0, KilledPlayerID: 1, KillingUnitID: 80, KilledUnitType: 'Longbowman', UnitCategory: 'land', UniqueUnit: true,
+    }), ID: 91 };
     /** Place a capture hook directly before the kill in the turn's stream. */
     const paired = (previous: typeof capture) => ({ ...context(), turnEvents: [previous, kill] as any });
     const actual = projectNewspaperEvent(capture, paired(capture));
-    expect(actual?.values).toMatchObject({ Unit: 'Worker', WasKilled: false });
+    expect(actual?.values).toMatchObject({ Unit: 'Longbowman', WasKilled: false });
+    expect(actual?.relatedSources).toEqual(expect.arrayContaining([expect.objectContaining({ id: 91 })]));
     expect(actual?.values).not.toHaveProperty('CapturingUnit');
     expect(projectNewspaperEvent(capture, context())?.values).not.toHaveProperty('Unit');
     expect(projectNewspaperEvent(kill, paired(capture))).toBeUndefined();
     for (const change of [{ WasKilled: true }, { CapturingUnitID: -1 }, { CaptureType: 'Conversion' }]) {
       expect(projectNewspaperEvent(kill, paired({ ...capture, Payload: { ...capture.Payload, ...change } }))).toBeDefined();
     }
+  });
+
+  it('does not use obsolete capture payload tags as newspaper facts', () => {
+    const capture = { NewOwnerID: 0, OldOwnerID: 1, WasKilled: false, UnitType: 'Triplane', UnitCategory: 'air', UniqueUnit: false };
+    const visible = projectNewspaperEvent(row('UnitCaptured', capture), context());
+    for (const field of ['Unit', 'UnitCategory', 'UniqueUnit']) expect(visible?.values).not.toHaveProperty(field);
+    const unknown = projectNewspaperEvent(row('UnitCaptured', { ...capture, OldOwnerID: 3, UniqueUnit: true }), context());
+    expect(isAnonymousSubject(unknown?.values.OldOwnerID)).toBe(true);
+    for (const field of ['Unit', 'UnitCategory', 'UniqueUnit']) expect(unknown?.values).not.toHaveProperty(field);
   });
 
   it.each([

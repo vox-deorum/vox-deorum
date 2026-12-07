@@ -42,7 +42,8 @@
     "dealStakeMin": -15,
     "dealStakeMax": 25,
     "dealNoPoints": 0,
-    "dealPeaceTurnOffset": 1
+    "dealPeaceTurnOffset": 1,
+    "uniqueCompletionBonus": 15
   },
   "access": {
     "party": 0,
@@ -165,6 +166,11 @@
       "ourUnitProduction": "event.get('playerId') === self.id && !!event.get('unit') && event.get('withGold') === false && (event.get('withFaith') === false || (event.get('withFaith') === true && event.is.religiousProduction)) && !event.is.namedBirth",
       "namedBirth": "event.knows('unitId') && eventsOf('UnitCreated').some(e => e.turn === event.turn && e.get('unitId') === event.unitId && e.get('playerId') === self.id && e.get('unit') === event.unit && !!e.get('person'))",
       "standardUnitProduction": "event.is.ourUnitProduction && event.get('uniqueUnit') !== true",
+      "ordinaryUnitProduction": "event.type === 'CityTrained' && event.is.standardUnitProduction && !event.is.settlerProduction && !event.is.nuclearProduction && !event.is.religiousProduction && !event.is.tradeProduction && !event.is.workerProduction",
+      "ourUnitLoss": "(event.type === 'UnitKilledInCombat' || (event.type === 'UnitCaptured' && event.get('wasKilled') === false)) && (event.type === 'UnitKilledInCombat' ? event.get('killedPlayerId') : event.get('oldOwnerId')) === self.id && (() => { const id = (event.type === 'UnitKilledInCombat' ? event.get('killerPlayerId') : event.get('newOwnerId')); return Number.isInteger(id) && id >= 0 && id !== self.id; })()",
+      "enemyUnitLoss": "(event.type === 'UnitKilledInCombat' || (event.type === 'UnitCaptured' && event.get('wasKilled') === false)) && (event.type === 'UnitKilledInCombat' ? event.get('killerPlayerId') : event.get('newOwnerId')) === self.id && (() => { const id = (event.type === 'UnitKilledInCombat' ? event.get('killedPlayerId') : event.get('oldOwnerId')); return Number.isInteger(id) && id >= 0 && id !== self.id; })()",
+      "ordinaryOwnUnitLoss": "event.is.ourUnitLoss && event.get('uniqueUnit') !== true",
+      "ordinaryEnemyUnitLoss": "event.is.enemyUnitLoss && event.get('uniqueUnit') !== true",
       "knowsProductionCategory": "['settler', 'nuclear', 'religious', 'trade', 'worker', 'land', 'naval', 'air', 'missile', 'other'].includes(event.get('unitCategory'))",
       "settlerProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'settler' : settlers.includes(event.get('unit'))",
       "nuclearProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'nuclear' : nuclearWeapons.includes(event.get('unit'))",
@@ -181,6 +187,7 @@
       "regularBuilding": "!defenses.includes(event.building) && !event.city.wonders.includes(event.building) && !event.is.courthouseIntegration",
       "notableBuilding": "self.era.startsWith('Ancient') || (Array.isArray(event.city.importantBuildings) && event.city.importantBuildings.includes(event.building))",
       "purchased": "event.isGoldPurchase || event.isFaithPurchase",
+      "uniqueBuildingCompletion": "event.get('uniqueBuilding') === true && !!event.get('building') && !event.is.purchased && !event.is.foundingFreebie",
       "dealPartnerNamed": "event.get('fromPlayer') && event.get('toPlayer') && (event.fromPlayer.self ? event.get('toPlayer.name') : event.get('fromPlayer.name'))",
       "techGain": "event.get('tech') && !event.knows('coveredByDeal') && (event.get('changeAmount') === undefined || event.changeAmount > 0)",
       "foundingFreebie": "eventsOf('PlayerCityFounded', 'UnitCityFounded').some(e => e.turn === event.turn && event.get('plot') && e.get('plot.x') === event.plot.x && e.get('plot.y') === event.plot.y)"

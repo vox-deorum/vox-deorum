@@ -1466,7 +1466,7 @@
   },
   {
     "name": "set-flavors",
-    "description": "Set flavor values (0-100, 50 is balanced) and/or grand strategy to shape tactical AI preferences without changing ongoing queues. Only send in values you intend to change.",
+    "description": "Set flavor values (0-100, 50 is balanced) and/or grand strategy to shape tactical AI preferences without changing ongoing queues. Only send in values you intend to change. Risk, when listed, is separate from Offense.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1614,7 +1614,7 @@
   },
   {
     "name": "set-policy",
-    "description": "Set a player's next policy selection by name. The in-game AI will be forced to select this policy or policy branch when making its next policy choice.",
+    "description": "Queue the player's next policy, branch, or tenet by name. A first tenet chooses the ideology when it unlocks and is stored separately from the next policy. None clears only the next policy.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1626,7 +1626,7 @@
         },
         "Policy": {
           "type": "string",
-          "description": "Policy name or branch name to adopt next (None to clear)"
+          "description": "Policy, branch, or tenet name from get-options (None clears the normal queue)"
         },
         "Rationale": {
           "type": "string",
@@ -2275,6 +2275,35 @@
       },
       "required": [
         "PlayerID"
+      ],
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "_meta": {
+      "autoComplete": [
+        "PlayerID"
+      ]
+    }
+  },
+  {
+    "name": "set-strategist",
+    "description": "Set or clear a player's live strategist mark",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "PlayerID": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 21,
+          "description": "ID of the player whose strategist mark to update"
+        },
+        "Active": {
+          "type": "boolean",
+          "description": "Whether the player has an active strategist"
+        }
+      },
+      "required": [
+        "PlayerID",
+        "Active"
       ],
       "$schema": "http://json-schema.org/draft-07/schema#"
     },

@@ -23,14 +23,16 @@
     "event": "CityConstructed",
     "when": [
       "event.is.ourCity",
-      "event.get('uniqueBuilding') === true && !!event.get('building')",
-      "!event.is.purchased",
-      "!event.is.foundingFreebie"
+      "event.is.uniqueBuildingCompletion"
     ],
     "values": {
       "building": "event.building"
     },
-    "tier": "notable",
+    "tier": "event.is.courthouseIntegration ? 'notable' : defenses.includes(event.building) ? 'routine' : 'filler'",
+    "adjust": [
+      "event.is.courthouseIntegration ? event.city.stake.place : event.stake.building",
+      "event.get('firstUniqueCompletion') === true ? uniqueCompletionBonus : 0"
+    ],
     "tags": ["cities", "domestic"]
   },
   {
@@ -39,13 +41,15 @@
     "event": "BuildFinished",
     "when": ["event.get('playerId') === self.id", "event.get('uniqueImprovement') === true && !!event.get('improvement')"],
     "values": {
-      "improvement": "event.improvement"
+      "improvement": "event.improvement",
+      "firstUniqueCompletion": "event.get('firstUniqueCompletion') === true"
     },
     "group": {
       "by": "improvement",
       "min": 1
     },
     "tier": "routine",
+    "adjust": "matches.some(m => m.values.firstUniqueCompletion) ? uniqueCompletionBonus : 0",
     "tags": ["cities", "domestic"]
   },
   {
@@ -88,7 +92,8 @@
     "event": "CityConstructed",
     "when": [
       "event.is.ourCity",
-      "event.is.courthouseIntegration"
+      "event.is.courthouseIntegration",
+      "!event.is.uniqueBuildingCompletion"
     ],
     "values": {
       "building": "event.building"
@@ -103,7 +108,8 @@
     "event": "CityConstructed",
     "when": [
       "event.is.ourCity",
-      "defenses.includes(event.building)"
+      "defenses.includes(event.building)",
+      "!event.is.uniqueBuildingCompletion"
     ],
     "values": {
       "building": "event.building"

@@ -447,45 +447,102 @@
     ]
   },
   {
+    "id": "enemy-air-units-lost-in-combat-account",
+    "triggers": ["enemy-units-lost-in-combat"],
+    "when": "key === 'air'",
+    "tags": ["military", "international"],
+    "variants": [
+      {
+        "id": "enemy-air-units-lost-in-combat-report",
+        "headline": "The enemy loses {{leadCount}} aircraft in combat",
+        "body": [
+          "Our forces defeated {{leadCount}} enemy aircraft in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "enemy-land-units-lost-in-combat-account",
+    "triggers": ["enemy-units-lost-in-combat"],
+    "when": "key === 'land'",
+    "tags": ["military", "international"],
+    "variants": [
+      {
+        "id": "enemy-land-units-lost-in-combat-report",
+        "headline": "The enemy loses {{leadCount|land unit|land units}} in combat",
+        "body": [
+          "Our forces defeated {{leadCount|enemy land unit|enemy land units}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "enemy-naval-units-lost-in-combat-account",
+    "triggers": ["enemy-units-lost-in-combat"],
+    "when": "key === 'naval'",
+    "tags": ["military", "international"],
+    "variants": [
+      {
+        "id": "enemy-naval-units-lost-in-combat-report",
+        "headline": "The enemy loses {{leadCount|vessel|vessels}} in combat",
+        "body": [
+          "Our forces defeated {{leadCount|enemy vessel|enemy vessels}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "enemy-unique-units-lost-in-combat-account",
+    "triggers": ["enemy-units-lost-in-combat"],
+    "when": "key === 'unique'",
+    "tags": ["military", "international"],
+    "variants": [
+      {
+        "id": "enemy-unique-units-lost-in-combat-report",
+        "headline": "The enemy loses {{leadCount|unit|units}} of its own design in combat",
+        "body": [
+          "Our forces defeated {{leadCount|unit|units}} of enemy design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
+        ]
+      }
+    ]
+  },
+  {
     "id": "enemy-units-lost-in-combat-account",
     "triggers": ["enemy-units-lost-in-combat"],
+    "when": "key === 'general'",
     "tags": ["politics", "military"],
     "variants": [
       {
         "id": "enemy-units-lost-in-combat-capture",
         "headline": "{{terms.civilization}} captures enemy unit",
         "body": [
-          "The capture occurred during a skirmish on the front lines. The unit has been processed and moved to a secure location."
+          "Our forces took {{roster}} into custody on {{observedTurn}}."
         ],
-        "when": "count === 1 && capture",
-        "settled": true
+        "when": "count === 1 && capture"
       },
       {
         "id": "enemy-units-lost-in-combat-loss",
-        "headline": "{{terms.civilization}} destroys {{opponent}} unit",
+        "headline": "{{terms.civilization}} destroys an enemy unit",
         "body": [
-          "{{terms.civilization}} forces have destroyed a {{unit}} belonging to {{opponent}}. The engagement took place on {{observedTurn}} during a targeted strike. Field reports suggest the loss has left a gap in the enemy's forward line."
+          "Our forces destroyed the following unit{{opponentPhrase}} on {{observedTurn}}: {{roster}}."
         ],
-        "when": "count === 1 && !capture",
-        "settled": true
+        "when": "count === 1 && !capture"
       },
       {
         "id": "enemy-units-lost-in-combat-opponent",
         "headline": "{{opponent}} suffers significant losses",
         "body": [
-          "{{opponent}} lost {{count}} units in recent combat, including {{roster}}. The engagement has weakened their local presence. Reports indicate the remaining enemy forces have begun to withdraw from the area."
+          "Reports list {{roster}} among the {{count}} units {{opponent}} lost in recent combat."
         ],
-        "when": "count > 1 && typeof opponent === 'string'",
-        "settled": true
+        "when": "count > 1 && typeof opponent === 'string'"
       },
       {
         "id": "enemy-units-lost-in-combat-mixed",
         "headline": "Enemy losses total {{count}} units",
         "body": [
-          "Recent combat resulted in the loss of {{count}} enemy units, including {{roster}}. The opposing forces were unable to maintain their position. The {{terms.civic.government}} has recorded the event."
+          "Recent combat reports list {{roster}} among the {{count}} enemy units lost."
         ],
-        "when": "count > 1 && typeof opponent !== 'string'",
-        "settled": true
+        "when": "count > 1 && typeof opponent !== 'string'"
       },
       {
         "id": "enemy-units-lost-in-combat-report",
@@ -494,10 +551,9 @@
         "genre": "report",
         "headline": "{{opponent}} forces suffer heavy losses",
         "body": [
-          "{{terms.civilization}} military reports that the enemy lost {{count}} units. The losses include {{roster}}, marking a significant setback for {{opponent}}'s regional presence. Field commanders describe the engagement as a decisive victory."
+          "{{terms.civilization}} military reports that the enemy lost {{count}} units in recent combat. The losses include {{roster}}. The full effect on {{opponent}}'s position in the region remains unclear."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'",
-        "settled": true
+        "when": "count >= 3 && typeof opponent === 'string'"
       },
       {
         "id": "enemy-units-lost-in-combat-ledger",
@@ -506,12 +562,10 @@
         "genre": "ledger",
         "headline": "{{opponent}} Sustains Heavy Combat Losses",
         "body": [
-          "Enemy Units Lost: {{count}}",
-          "Confirmed Losses: {{roster}}",
-          "This blow severely weakens the capacity of {{opponent}} to threaten our borders, ensuring the security of the realm."
+          "Enemy units lost: {{count}}",
+          "Recorded losses: {{roster}}"
         ],
-        "when": "count >= 3 && typeof opponent === 'string'",
-        "settled": true
+        "when": "count >= 3 && typeof opponent === 'string'"
       },
       {
         "id": "enemy-units-lost-in-combat-broadcast",
@@ -520,22 +574,20 @@
         "genre": "report",
         "headline": "{{opponent}} suffers significant losses",
         "body": [
-          "Good evening. We have reports of significant losses for the forces of {{opponent}}. At least {{count}} units were lost in recent combat, including {{roster}}. We'll have a detailed breakdown of the engagement after the break."
+          "Good evening. Our latest count puts losses for {{opponent}} at {{count}} units, including {{roster}}."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'",
-        "settled": true
+        "when": "count >= 3 && typeof opponent === 'string'"
       },
       {
         "id": "enemy-units-lost-in-combat-crier",
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{terms.civilization}} routs the forces of {{opponent}}",
+        "headline": "{{opponent}} loses {{count}} units in combat",
         "body": [
-          "Gather round, {{terms.civic.people}}! We have crushed {{count}} enemies, including {{roster}}, in a glorious clash. The realm celebrates this great victory."
+          "Gather round, {{terms.civic.people}}! Among the losses recorded against {{opponent}}: {{roster}}."
         ],
-        "when": "count >= 5 && typeof opponent === 'string'",
-        "settled": true
+        "when": "count >= 5 && typeof opponent === 'string'"
       }
     ],
     "names": ["opponent"],
@@ -1057,43 +1109,40 @@
   {
     "id": "units-lost-in-combat-account",
     "triggers": ["units-lost-in-combat"],
+    "when": "key === 'general'",
     "tags": ["politics", "military"],
     "variants": [
       {
         "id": "units-lost-in-combat-capture",
         "headline": "Capture of {{terms.civilizationAdjective}} unit",
         "body": [
-          "One of our units was captured during a skirmish on {{observedTurn}}. The {{terms.civic.government}} is inquiring about the status of the personnel. There are no reports of other losses."
+          "Our reports for {{observedTurn}} list {{roster}}."
         ],
-        "when": "count === 1 && capture",
-        "settled": true
+        "when": "count === 1 && capture"
       },
       {
         "id": "units-lost-in-combat-loss",
-        "headline": "{{terms.civilizationAdjective}} {{unit}} falls in combat",
+        "headline": "{{terms.civilization}} loses a unit in combat",
         "body": [
-          "A {{unit}} of {{terms.civilization}} was lost on {{observedTurn}} during an engagement with {{opponent}}. The unit was targeted in a concentrated assault that led to its destruction. The {{terms.civic.government}} is preparing a report on the circumstances of the loss."
+          "The report for {{observedTurn}} records the loss of {{roster}}{{opponentPhrase}}."
         ],
-        "when": "count === 1 && !capture",
-        "settled": true
+        "when": "count === 1 && !capture"
       },
       {
         "id": "units-lost-in-combat-opponent",
         "headline": "{{terms.civilization}} suffers casualties against {{opponent}}",
         "body": [
-          "We lost {{count}} units in combat against {{opponent}}. The losses include {{roster}}. Command is currently assessing the gaps left in the line."
+          "We lost {{count}} units in recent combat against {{opponent}}, including {{roster}}."
         ],
-        "when": "count > 1 && typeof opponent === 'string'",
-        "settled": true
+        "when": "count > 1 && typeof opponent === 'string'"
       },
       {
         "id": "units-lost-in-combat-mixed",
         "headline": "{{count}} Units Lost in Recent Combat",
         "body": [
-          "{{terms.civilization}} has lost {{count}} units during recent military engagements. The casualties include {{roster}}. These losses have weakened our tactical flexibility in the field."
+          "{{terms.civilization}} has lost {{count}} units during recent military engagements. The losses include {{roster}}."
         ],
-        "when": "count > 1 && typeof opponent !== 'string'",
-        "settled": true
+        "when": "count > 1 && typeof opponent !== 'string'"
       },
       {
         "id": "units-lost-in-combat-report",
@@ -1102,10 +1151,9 @@
         "genre": "report",
         "headline": "{{terms.civilization}} suffers losses to {{opponent}}",
         "body": [
-          "{{count}} units of {{terms.civilization}} were lost in combat against {{opponent}}. The casualty list includes {{roster}}. Military officials are currently reviewing the engagement to determine the cause of the breach."
+          "Recent combat against {{opponent}} cost {{terms.civilization}} {{count}} units. The list includes {{roster}}."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'",
-        "settled": true
+        "when": "count >= 3 && typeof opponent === 'string'"
       },
       {
         "id": "units-lost-in-combat-ledger",
@@ -1114,13 +1162,11 @@
         "genre": "ledger",
         "headline": "{{opponent}} Inflicts Heavy Losses on {{terms.civilization}}",
         "body": [
-          "Casualties: {{count}} units",
+          "Units lost: {{count}}",
           "Roster: {{roster}}",
-          "Adversary: {{opponent}}",
-          "The {{terms.civic.government}} promised a secure front, yet our {{terms.civic.people}} pay the price in blood."
+          "Adversary: {{opponent}}"
         ],
-        "when": "count >= 3 && typeof opponent === 'string'",
-        "settled": true
+        "when": "count >= 3 && typeof opponent === 'string'"
       },
       {
         "id": "units-lost-in-combat-anecdote",
@@ -1129,10 +1175,9 @@
         "genre": "anecdote",
         "headline": "THE PRICE OF WAR",
         "body": [
-          "A young girl found her father's helmet in a heap of gear returned from the front. The army says the line held. Now there are {{count}} fewer chairs at the dinner tables of {{terms.civilization}}."
+          "The latest loss list is out. It records {{count}} units, including {{roster}}."
         ],
-        "when": "count >= 3",
-        "settled": true
+        "when": "count >= 3"
       },
       {
         "id": "units-lost-in-combat-spoken",
@@ -1141,15 +1186,74 @@
         "genre": "report",
         "headline": "{{terms.civilization}} loses {{count}} units to {{opponent}}",
         "body": [
-          "Word comes that {{count}} of our units fell on {{observedTurn}} during a clash with {{opponent}}.  The losses include {{roster}}. Some dispirited returned from the front line claim the line broke in a panic, while others say our soldiers fought to the last man."
+          "Word comes that {{count}} of our units were lost in recent combat against {{opponent}}. The losses include {{roster}}."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'",
-        "settled": true
+        "when": "count >= 3 && typeof opponent === 'string'"
       }
     ],
     "names": ["opponent"],
     "links": [
       { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ]
+  },
+  {
+    "id": "air-units-lost-in-combat-account",
+    "triggers": ["units-lost-in-combat"],
+    "when": "key === 'air'",
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "air-units-lost-in-combat-report",
+        "headline": "The air arm loses {{leadCount}} aircraft in combat",
+        "body": [
+          "The air arm lost {{leadCount}} aircraft in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "land-units-lost-in-combat-account",
+    "triggers": ["units-lost-in-combat"],
+    "when": "key === 'land'",
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "land-units-lost-in-combat-report",
+        "headline": "The army loses {{leadCount|unit|units}} in combat",
+        "body": [
+          "The army lost {{leadCount|unit|units}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "naval-units-lost-in-combat-account",
+    "triggers": ["units-lost-in-combat"],
+    "when": "key === 'naval'",
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "naval-units-lost-in-combat-report",
+        "headline": "The navy loses {{leadCount|vessel|vessels}} in combat",
+        "body": [
+          "The navy lost {{leadCount|vessel|vessels}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique-units-lost-in-combat-account",
+    "triggers": ["units-lost-in-combat"],
+    "when": "key === 'unique'",
+    "tags": ["military", "domestic"],
+    "variants": [
+      {
+        "id": "unique-units-lost-in-combat-report",
+        "headline": "{{terms.civilization}} loses {{leadCount|unit|units}} of its own design in combat",
+        "body": [
+          "{{terms.civilization}} lost {{leadCount|unit|units}} of its own design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}}"
+        ]
+      }
     ]
   },
   {
@@ -1282,9 +1386,9 @@
       },
       {
         "id": "land-units-built-report",
-        "headline": "Army takes {{count}} new units into service",
+        "headline": "Army takes {{leadCount}} new units into service",
         "body": [
-          "The army’s latest muster names {{roster}} among the units ready for duty."
+          "The army’s latest muster names {{leadRoster}} among the units ready for duty.{{extraLine}}"
         ],
         "when": "count > 1"
       }
@@ -1305,9 +1409,9 @@
       },
       {
         "id": "naval-units-built-report",
-        "headline": "{{count}} new vessels join the fleet",
+        "headline": "The fleet takes delivery of {{leadCount}} new vessels",
         "body": [
-          "The navy reports {{roster}} ready for duty with the fleet."
+          "The navy reports {{leadRoster}} ready for duty with the fleet.{{extraLine}}"
         ],
         "when": "count > 1"
       }
@@ -1328,9 +1432,9 @@
       },
       {
         "id": "air-units-built-report",
-        "headline": "{{count}} new aircraft ready for duty",
+        "headline": "{{leadCount}} new aircraft ready for duty",
         "body": [
-          "The air arm reports these additions to the flying rolls: {{roster}}."
+          "The air arm reports these additions to the flying rolls: {{leadRoster}}.{{extraLine}}"
         ],
         "when": "count > 1"
       }
@@ -1351,9 +1455,9 @@
       },
       {
         "id": "missile-units-built-report",
-        "headline": "{{count}} conventional missiles added to the arsenal",
+        "headline": "{{leadCount}} conventional missiles added to the arsenal",
         "body": [
-          "The latest additions to the missile stockpile are {{roster}}."
+          "The latest additions to the missile stockpile are {{leadRoster}}.{{extraLine}}"
         ],
         "when": "count > 1"
       }

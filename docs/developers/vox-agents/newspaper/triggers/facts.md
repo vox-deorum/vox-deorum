@@ -369,15 +369,20 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `EspionageResult` | `perspective` (`source` or `target`), the game outcome in `spyResult`, and a verb such as "spotted" in `spyResultWord` for stock copy's `{{result}}`. Includes `cityName` and links to the parties when available. The source may also get an inferred `tech` name. |
 | `ElectionResultSuccess`, `ElectionResultFailure` | `player`, signed `influenceChange`, and `cityState` when the capital's label resolves. Failure applies only to a player with a recorded spy in the election. |
 | `PlayerAdoptPolicyBranch` | `player`, `branch` |
-| `CityTrained` | `player`, `city`, `withGold`, `withFaith` and the matched `unit`. The owner also gets `unitCategory` when recorded: `settler`, `nuclear`, `religious`, `trade`, `worker`, `land`, `naval`, `air`, `missile` or `other`. A unit specific to the owner's civilization adds `uniqueUnit: true`. |
+| `CityTrained` | `player`, `city`, `withGold`, `withFaith` and the matched `unit`. A lookup in the game database gives the owner `unitCategory`: `settler`, `nuclear`, `religious`, `trade`, `worker`, `land`, `naval`, `air`, `missile` or `other`. A unit specific to the owner's civilization adds `uniqueUnit: true`. |
 | `CityConstructed` | `player`, `city`, `building`, `isGoldPurchase`, `isFaithPurchase`. A building specific to the owner's civilization adds `uniqueBuilding: true`. Use `event.is.notableBuilding` to test the city's `importantBuildings` list, which also accepts any building in the Ancient Era. A building that the list no longer shows because a successor replaced it may be missed. |
 | `BuildFinished` | `player`, `plot`, `improvement` and `uniqueImprovement: true` for the receiver's completed civilization-specific improvements. |
 | `DealMade` | `fromPlayer` and `toPlayer` when readable. Valid structured terms supply `deal.from`, `deal.to`, `deal.clauses`, and, for a readable deal, the classification described below. |
 | `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. |
 | `GreatPersonExpended` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'expended'`. |
-| `UnitKilledInCombat` | `killerPlayer`, `killedPlayer`, and the victim's unit type as `unit`. A lethal capture paired with the kill can identify the victim's earlier creation by owner, local unit ID and unit type. For a known victim, a recorded name adds `person` and `kind: 'died'`. |
+| `UnitKilledInCombat` | `killerPlayer`, `killedPlayer`, and the victim's unit type as `unit`. A known victim may supply `unitCategory` (`land`, `naval` or `air`) and `uniqueUnit: true`. A lethal capture paired with the kill can identify the victim's earlier creation and supply `person` and `kind: 'died'`. |
+| `UnitCaptured` | `oldOwner`, `newOwner`, `wasKilled`, and the victim's `unit`, `unitCategory` and `uniqueUnit` when known. A live capture can identify the victim from its paired kill or, for the players involved, an earlier creation with the same owner and unit ID. |
 | `UnitPrekill` | If present in a recording, a named Great Person's final removal can supply `person` and `kind: 'died'`. The DLL does not forward this hook, so no stock or probe rule reads it. |
 | `ResolutionResult` | Public vote outcome: `isEnact` (true for enactment, false for repeal), `passed`, `resolutionType` (recorded name or numeric type), and raw `decision`. `decisionName` names an elected host, a confirmed diplomatic victor, or an identified target. `measure` gives the full name of a targeted measure when known. `diplomaticVictory` is true when the recording confirms that the ballot awarded one. `proposerName` and `proposerPlayerId` are available when recorded. `player` links to a proposer with the usual dated contact. |
+
+The server saves a compact game database lookup once per recording. Live issues and replays use it to group units and identify unique items. Barbarian and city-state units still have categories and use the ordinary reports. Unique buildings include replacements and buildings restricted to one civilization, such as West Point. Older recordings without a lookup use stock name fallbacks where available.
+
+The receiver's first recorded completion of each unique item adds `firstUniqueCompletion: true`. Purchases do not count, except for religious units recruited with Faith. A building granted at city founding may count as a completion if the game records it that way.
 
 ### Deal classification
 
@@ -605,9 +610,9 @@ A player unknown on the requested turn has no readable relationship fact for tha
 | --- | --- |
 | City owner | A unique civilization match for a major or the barbarian slot. For the shared `City-States` label, use a readable founding or capture at the plot, or a unique name match when there is no ownership boundary. Ambiguity leaves the owner hidden. |
 | Event position | A unique earlier readable city row matching city ID and owner, with no intervening change. Trade routes keep separate endpoints; `CapitalChanged` locates the new capital. |
-| Trained unit | A unique visible same-turn `UnitCreated` with matching player and unit IDs and a recorded type name. A launch can use the unique creation that came before training. The match also supplies the owner's recorded production category. |
+| Trained unit | A unique visible same-turn `UnitCreated` with matching player and unit IDs and a recorded type name. A launch can use the unique creation that came before training. The game database lookup classifies the matched type for its owner. |
 
-Stock production reports cover settlers, nuclear weapons, religious units, trade units, and workers separately. The remaining units share a report. Older recordings use stock unit names to identify the same categories. Religious units bought with Faith are eligible; other purchases and completions without a recorded unit type are skipped. A matching named Great Person birth uses the birth story.
+Stock production reports cover settlers, nuclear weapons, religious units, traders, workers, and unique units separately. Other production can use a land, naval, air, missile, or general report. Religious units bought with Faith are eligible; other purchases and completions without a recorded unit type are skipped. A matching named Great Person birth uses the birth story.
 
 - Facts cite the recorded source and any `relatedSources` used in joins.
 - A player's static name cites the national row that made the player visible.

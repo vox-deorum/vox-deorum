@@ -4,6 +4,7 @@ import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import type { CityInformation } from '../../src/knowledge/schema/timed.js';
 import { newspaperEvidenceSchema } from '../../src/newspaper/contracts/evidence.js';
 import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
+import { newspaperGameCatalogKey, type NewspaperGameCatalog } from '../../src/newspaper/evidence/game-catalog.js';
 import { createEvidenceDatabase, event, seedEvidence, summary } from './fixtures.js';
 
 let db: Kysely<KnowledgeDatabase>;
@@ -28,7 +29,44 @@ async function minor(key: number, name: string, turn: number): Promise<void> {
   await summary(db, 300 + key, key, turn, 1);
 }
 
+/** Put the static lookup into the recording, the same way the live server prepares it for replay. */
+async function saveCatalog(catalog: NewspaperGameCatalog): Promise<void> {
+  await db.insertInto('GameMetadata').values({ Key: newspaperGameCatalogKey, Value: JSON.stringify(catalog) }).execute();
+}
+
 describe('dated newspaper joins', () => {
+  it('finds first unique completions before the reporting window and orders same-turn builds', async () => {
+    await saveCatalog({
+      units: { Longbowman: { category: 'land', civilizations: ['Civ0'] }, 'Ship of the Line': { category: 'naval', civilizations: ['Civ0'] } },
+      buildings: { 'Coffee House': ['Civ0'] }, improvements: { 'Terrace Farm': ['Civ0'], Moai: ['Civ0'] },
+    });
+    const build = { OwnerID: 0, CityID: 1, BuildingType: 'Coffee House' };
+    const improve = { PlayerID: 0, PlotX: 1, PlotY: 2, ImprovementType: 'Terrace Farm' };
+    const train = { PlayerID: 0, CityID: 1, WithGold: false, WithFaith: false };
+    await event(db, 199, 9, 'CityConstructed', { ...build, IsGoldPurchase: true });
+    await event(db, 200, 9, 'BuildFinished', { ...improve, PlayerID: 1 });
+    await event(db, 201, 9, 'UnitCreated', { PlayerID: 0, UnitID: 1, UnitType: 'Longbowman' });
+    await event(db, 202, 9, 'CityTrained', { ...train, UnitID: 1 });
+    await event(db, 203, 9, 'BuildFinished', improve);
+    await event(db, 204, 11, 'UnitCreated', { PlayerID: 0, UnitID: 2, UnitType: 'Longbowman' });
+    await event(db, 205, 11, 'CityTrained', { ...train, UnitID: 2 });
+    await event(db, 206, 11, 'UnitCreated', { PlayerID: 0, UnitID: 3, UnitType: 'Ship of the Line' });
+    await event(db, 207, 11, 'CityTrained', { ...train, UnitID: 3 });
+    await event(db, 208, 11, 'BuildFinished', improve);
+    await event(db, 209, 11, 'BuildFinished', { ...improve, ImprovementType: 'Moai' });
+    await event(db, 210, 11, 'CityConstructed', build);
+    await event(db, 211, 11, 'CityConstructed', build);
+
+    const { events } = await queryNewspaperEvidence(db, request);
+    const first = events.filter(event => event.values.FirstUniqueCompletion === true);
+    expect(first.map(event => event.source.id)).toEqual([207, 209, 210]);
+    expect(events.map(event => event.source.id)).toEqual(expect.arrayContaining([205, 208, 211]));
+
+    const replay = await queryNewspaperEvidence(db, { ...request, previousCheckTurn: 8, historyFromTurn: 8 });
+    expect(replay.events.filter(event => event.values.FirstUniqueCompletion === true).map(event => event.source.id))
+      .toEqual([202, 203, 207, 209, 210]);
+  });
+
   it('joins a witnessed route to a visible, named city-state endpoint after earlier fog', async () => {
     await minor(22, 'Sidon', 8);
     await city({ ID: 22, Key: 43, Turn: 9, X: 7, Owner: 'City-States', Name: 'Sidon', Player0: 0 });
@@ -49,15 +87,16 @@ describe('dated newspaper joins', () => {
   });
 
   it('joins training to a uniquely matching creation, and to the city only where the receiver has seen it', async () => {
+    await saveCatalog({ units: { 'Ship of the Line': { category: 'naval', civilizations: ['Civ1'] } }, buildings: {}, improvements: {} });
     await db.updateTable('PlayerSummaries').set({ Player1: 2 }).where('Key', '=', 1).execute();
     await db.updateTable('PlayerSummaries').set({ Player1: 1 }).where('Key', '=', 0).execute();
     await event(db, 201, 11, 'CityTrained', {
-      PlayerID: 1, CityID: 42, UnitID: 80, WithGold: false, WithFaith: true, UniqueUnit: true,
+      PlayerID: 1, CityID: 42, UnitID: 80, WithGold: false, WithFaith: true,
       Unit: { UnitType: 'Ambiguous enrichment', Category: 'other' }
     });
     await db.updateTable('GameEvents').set({ Player1: 2 }).where('ID', '=', 201).execute();
-    await event(db, 202, 11, 'UnitCreated', { PlayerID: 1, UnitID: 80, UnitType: 'Ship of the Line', Unit: { Category: 'naval' } });
-    await event(db, 203, 11, 'UnitCreated', { PlayerID: 0, UnitID: 80, UnitType: 'Scout', Unit: { Category: 'other' } });
+    await event(db, 202, 11, 'UnitCreated', { PlayerID: 1, UnitID: 80, UnitType: 'Ship of the Line' });
+    await event(db, 203, 11, 'UnitCreated', { PlayerID: 0, UnitID: 80, UnitType: 'Scout' });
     await event(db, 204, 12, 'UnitCreated', { PlayerID: 1, UnitID: 80, UnitType: 'Warrior' });
 
     const allowed = newspaperEvidenceSchema.parse(await queryNewspaperEvidence(db, request));
@@ -78,6 +117,30 @@ describe('dated newspaper joins', () => {
     expect(ambiguous.events.find(row => row.type === 'CityTrained')?.values).not.toHaveProperty('Unit');
     const ambiguousOwner = await queryNewspaperEvidence(db, { ...request, receiverPlayerID: 1 });
     expect(ambiguousOwner.events.find(row => row.type === 'CityTrained')?.values).not.toHaveProperty('UniqueUnit');
+  });
+
+  it('classifies kills and owner-matched live captures with the recording catalog', async () => {
+    await saveCatalog({
+      units: { Longbowman: { category: 'land', civilizations: ['Civ1'] }, Triplane: { category: 'air' } },
+      buildings: {}, improvements: {},
+    });
+    await event(db, 199, 8, 'UnitCreated', { PlayerID: 1, UnitID: 7, UnitType: 'Longbowman' });
+    await event(db, 200, 9, 'UnitCreated', { PlayerID: 0, UnitID: 7, UnitType: 'Triplane' });
+    await event(db, 201, 11, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 1, CapturedUnitID: 7, WasKilled: false });
+    await event(db, 202, 11, 'UnitKilledInCombat', { KillerPlayerID: 1, KilledPlayerID: 0, KilledUnitType: 'Triplane' });
+    await event(db, 203, 11, 'UnitKilledInCombat', { KillerPlayerID: 0, KilledPlayerID: 3, KilledUnitType: 'Longbowman' });
+    const { events } = await queryNewspaperEvidence(db, request);
+    expect(events.find(row => row.source.id === 201)).toMatchObject({
+      values: { Unit: 'Longbowman', UnitCategory: 'land', UniqueUnit: true },
+      relatedSources: [{ id: 199, turn: 8 }],
+    });
+    const kill = events.find(row => row.source.id === 202);
+    expect(kill?.values).toMatchObject({ Unit: 'Triplane', UnitCategory: 'air' });
+    expect(kill?.values).not.toHaveProperty('UniqueUnit');
+    expect(events.find(row => row.source.id === 203)?.values).not.toHaveProperty('UnitCategory');
+    await db.deleteFrom('GameMetadata').where('Key', '=', newspaperGameCatalogKey).execute();
+    const legacy = await queryNewspaperEvidence(db, request);
+    expect(legacy.events.find(row => row.source.id === 202)?.values).not.toHaveProperty('UnitCategory');
   });
 
   it('uses the city observation before an event and withholds positions at a tie or visibility gap', async () => {

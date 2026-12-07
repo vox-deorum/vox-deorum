@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { editorialShortcutSubjects } from '../shared/expressions.js';
 
 const reservedValueNames = new Set([
-  ...editorialShortcutSubjects, 'world', 'self', 'cities', 'players', 'events', 'eventsOf', 'pairs', 'incidents',
+  ...editorialShortcutSubjects, 'world', 'self', 'cities', 'players', 'events', 'eventsOf', 'unitReportBucket', 'pairs', 'incidents',
   'turn', 'game', 'activeResolution', 'held', 'crossed', 'dropped', 'pct', 'changed', 'majorsWith', 'key', 'matches',
   'press', 'printed', 'story', 'access', 'nameOf',
   'values', 'triggerValues', 'group', 'example', 'subject', 'period', '$kind',

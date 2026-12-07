@@ -20,6 +20,7 @@ import {
   bestGrade, cityGrade, dealTermsGrade, playerGrade, publicGrade, teamGrade, type Grade
 } from '../visibility/access.js';
 import { projectReceiverQuests } from './quest-deadlines.js';
+import type { NewspaperGameCatalog } from './game-catalog.js';
 export type { NewspaperCityObservation } from './recorded-city.js';
 
 type PlayerContact = Pick<Selectable<PlayerSummary>, 'Key'> &
@@ -48,6 +49,8 @@ export interface NewspaperCityProjectionContext {
 /** Historical access context supplied by the query, never by live getters. */
 export interface NewspaperProjectionContext extends NewspaperCityProjectionContext {
   summaries: Selectable<PlayerSummary>[];
+  /** Rules from the game database, shared by all observations in this recording. */
+  gameCatalog?: NewspaperGameCatalog;
   /** Recorded newspaper events of the same turn, in insertion order. */
   turnEvents?: readonly Selectable<GameEvent>[];
   /** Same-turn uses and conversions, used only to classify unit life events. */
@@ -744,9 +747,14 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   if (!config || config.private) return undefined;
   if (row.Type === 'UnitPrekill' && !reportablePrekill(row, context)) return undefined;
   const payload = row.Payload;
+  const catalog = context.gameCatalog;
+  const receiverCiv = catalog && (row.Type === 'BuildFinished' || row.Type === 'CityTrained')
+    ? context.players.find(player => player.Key === context.receiverPlayerID)?.Civilization : undefined;
+  const improvement = row.Type === 'BuildFinished' ? recordedName(payload.ImprovementType) : undefined;
   // Report unique improvements from the builder's records. Ordinary builds and repairs have no story.
   if (row.Type === 'BuildFinished' && (payload.PlayerID !== context.receiverPlayerID ||
-    recordedBoolean(payload.UniqueImprovement) !== true || !recordedName(payload.ImprovementType))) return undefined;
+    !improvement || !receiverCiv || !catalog || !Object.hasOwn(catalog.improvements, improvement) ||
+    !catalog.improvements[improvement].includes(receiverCiv))) return undefined;
   const subjects = eventSubjects(config, payload, context);
   const civilizations = subjects.filter(subject => !subject.barbarian);
   const eventLevel = visibility(row, context.receiverPlayerID) ?? 0;
@@ -766,16 +774,12 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
     Number.isSafeInteger(payload.CapturedGreatWorks) && payload.CapturedGreatWorks >= 0) {
     values.CapturedGreatWorks = payload.CapturedGreatWorks;
   }
-  if (row.Type === 'UnitCaptured') {
+  if (row.Type === 'UnitCaptured' && knowsPlayer(payload.OldOwnerID, context)) {
     const kill = adjacentEvent(row, context, 1);
-    // The legacy unit enrichment looked up a local ID across all owners. Use the paired
-    // hook's actual victim type when available.
     if (kill && sameLiveCapture(row, kill, context)) {
-      const type = recordedName(kill.Payload.KilledUnitType);
-      if (type) {
-        values.Unit = type;
-        related.push(source('GameEvents', kill));
-      }
+      const unit = recordedName(kill.Payload.KilledUnitType);
+      if (unit) values.Unit = unit;
+      related.push(source('GameEvents', kill));
     }
   }
   if (row.Type === 'PlayerBullied' && values.Unit === 'None') delete values.Unit;
@@ -801,20 +805,19 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
     const unit = recordedName(created?.Payload.UnitType);
     if (created && unit) {
       values.Unit = unit;
-      const category = (created.Payload.Unit as Record<string, unknown> | undefined)?.Category;
       if (payload.PlayerID === context.receiverPlayerID) {
-        if (typeof category === 'string' &&
-          ['settler', 'nuclear', 'religious', 'trade', 'worker', 'land', 'naval', 'air', 'missile', 'other'].includes(category)) {
-          values.UnitCategory = category;
-        }
-        if (recordedBoolean(payload.UniqueUnit) === true) values.UniqueUnit = true;
+        const info = catalog?.units[unit];
+        if (info) values.UnitCategory = info.category;
+        if (receiverCiv && info?.civilizations?.includes(receiverCiv)) values.UniqueUnit = true;
       }
       if (launchCreation) values.Port = port;
       related.push(source('GameEvents', created));
     }
   }
-  if (row.Type === 'CityConstructed' && values.Building && recordedBoolean(payload.UniqueBuilding) === true) {
-    values.UniqueBuilding = true;
+  if (row.Type === 'CityConstructed' && typeof values.Building === 'string' &&
+    catalog && Object.hasOwn(catalog.buildings, values.Building)) {
+    const ownerCiv = context.players.find(player => player.Key === payload.OwnerID)?.Civilization;
+    if (ownerCiv && catalog.buildings[values.Building].includes(ownerCiv)) values.UniqueBuilding = true;
   }
   if (row.Type === 'BuildFinished') values.UniqueImprovement = true;
   if (row.Type === 'PlayerGoldenAge') {

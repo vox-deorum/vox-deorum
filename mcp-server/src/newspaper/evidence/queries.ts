@@ -15,6 +15,8 @@ import {
 } from './projection.js';
 import { projectEspionageEvidence } from './espionage-operations.js';
 import { readReceiverTechnologies } from './technologies.js';
+import { attachFirstUniqueCompletions } from './unique-completions.js';
+import { newspaperGameCatalogKey, type NewspaperGameCatalog } from './game-catalog.js';
 import {
   congressDiplomaticVictories, readCongressEvidence, withCongressVictory, withoutUnmetCongressNames
 } from './congress.js';
@@ -49,7 +51,7 @@ export async function queryNewspaperEvidence(
   const visibilityField = `Player${receiverPlayerID}` as ReceiverField;
   const playersRead = db.selectFrom('PlayerInformations').selectAll().execute();
   const [players, baseSummaries, summaryHistory, cities, recordedEvents, earlierCities, baselineCities, historyCities,
-    cityLifecycle, espionageRows, tacticalZones, technologies, congress, culturalInfluenceRows] = await Promise.all([
+    cityLifecycle, espionageRows, tacticalZones, technologies, congress, culturalInfluenceRows, catalogRow] = await Promise.all([
     playersRead,
     readSnapshotsAtCutoff(db, 'PlayerSummaries', fromTurn - 1),
     readSnapshotRange(db, 'PlayerSummaries', fromTurn, cutoffTurn),
@@ -68,8 +70,10 @@ export async function queryNewspaperEvidence(
     readTacticalZones(db, Math.max(0, previousCheckTurn), cutoffTurn, receiverPlayerID, visibilityField),
     playersRead.then(rows => readReceiverTechnologies(db, rows.find(player => player.Key === receiverPlayerID)?.TeamID, cutoffTurn)),
     readCongressEvidence(db, previousCheckTurn, cutoffTurn, eventFromTurn),
-    readCulturalInfluenceRows(db, previousCheckTurn, cutoffTurn)
+    readCulturalInfluenceRows(db, previousCheckTurn, cutoffTurn),
+    db.withoutPlugins().selectFrom('GameMetadata').select('Value').where('Key', '=', newspaperGameCatalogKey).executeTakeFirst(),
   ]);
+  const gameCatalog: NewspaperGameCatalog | undefined = catalogRow && JSON.parse(catalogRow.Value);
   const operationTurns = [...new Set(espionageRows.filter(row => row.Type === 'EspionageResult').map(row => row.Turn))]
     .sort((a, b) => a - b);
   const operationEndTurn = operationTurns.length ? Math.min(cutoffTurn, operationTurns[operationTurns.length - 1]! + 1) : cutoffTurn;
@@ -173,7 +177,7 @@ export async function queryNewspaperEvidence(
   function setContext(turn: number, summaries: NewspaperProjectionContext['summaries'], earlierRoster?: RecordedRoster): void {
     const rosters = new Map(summaries.filter(row => row.Spies != null).map(row => [row.Key, row]));
     contexts.set(turn, {
-      ...cityContext, summaries, turnEvents: eventTurns.get(turn), unitLifecycle: unitLifecycle.get(turn),
+      ...cityContext, summaries, gameCatalog, turnEvents: eventTurns.get(turn), unitLifecycle: unitLifecycle.get(turn),
       espionage: { turn, receiverRoster: ownRoster(rosters.get(receiverPlayerID)), earlierRoster, rosters }
     });
   }
@@ -266,7 +270,20 @@ export async function queryNewspaperEvidence(
     const victory = diplomaticVictories.get(row.ID);
     if (projected) projectedEvents.push(victory ? withCongressVictory(projected, victory) : projected);
   }
-  await attachNamedCombatDeaths(db, projectedEvents, events);
+  await attachCombatVictims(db, projectedEvents, events, receiverPlayerID, gameCatalog);
+  if (gameCatalog) {
+    await attachFirstUniqueCompletions(db, projectedEvents, receiverPlayerID, gameCatalog);
+    const civilizations = new Map(players.map(player => [player.Key, player.Civilization]));
+    for (const { type, values } of projectedEvents) {
+      if (type !== 'UnitKilledInCombat' && type !== 'UnitCaptured') continue;
+      const owner = type === 'UnitKilledInCombat' ? values.KilledPlayerID : values.OldOwnerID;
+      if (typeof owner !== 'number' || typeof values.Unit !== 'string') continue;
+      const info = gameCatalog.units[values.Unit];
+      const civ = civilizations.get(owner);
+      if (info?.category === 'land' || info?.category === 'naval' || info?.category === 'air') values.UnitCategory = info.category;
+      if (civ && info?.civilizations?.includes(civ)) values.UniqueUnit = true;
+    }
+  }
   projectedEvents.sort((a, b) => eventReportTurn(a) - eventReportTurn(b) || a.source.id - b.source.id);
   const windowEvents: NewspaperEvent[] = [];
   for (const projected of projectedEvents) {
@@ -288,12 +305,22 @@ export async function queryNewspaperEvidence(
   return result;
 }
 
-/** Name combat victims only when the lethal capture identifies a recorded unit creation. */
-async function attachNamedCombatDeaths(
-  db: Kysely<KnowledgeDatabase>, projected: NewspaperEvent[], events: Selectable<GameEvent>[],
+/** Resolve capture types and name combat deaths from dated, owner-local creation records. */
+async function attachCombatVictims(
+  db: Kysely<KnowledgeDatabase>, projected: NewspaperEvent[], events: Selectable<GameEvent>[], receiver: number,
+  catalog: NewspaperGameCatalog | undefined,
 ): Promise<void> {
   const rows = new Map(events.map(row => [row.ID, row]));
-  const matches = projected.flatMap(event => {
+  const matches = projected.flatMap<{
+    event: NewspaperEvent; capture: Selectable<GameEvent>; unit?: string | number; key: string;
+  }>(event => {
+    if (event.type === 'UnitCaptured' && catalog && !event.values.Unit) {
+      const { OldOwnerID, NewOwnerID, CapturedUnitID, WasKilled } = event.values;
+      if (typeof OldOwnerID !== 'number' || (OldOwnerID !== receiver && NewOwnerID !== receiver) ||
+        (WasKilled !== false && WasKilled !== 0) || typeof CapturedUnitID !== 'number' ||
+        !Number.isSafeInteger(CapturedUnitID) || CapturedUnitID < 0) return [];
+      return [{ event, capture: rows.get(event.source.id)!, unit: undefined, key: `${OldOwnerID}/${CapturedUnitID}` }];
+    }
     // The kill projection withholds the owner ID when the receiver has not met them.
     if (event.type !== 'UnitKilledInCombat' || typeof event.values.KilledPlayerID !== 'number') return [];
     const kill = rows.get(event.source.id)!;
@@ -319,7 +346,16 @@ async function attachNamedCombatDeaths(
   for (const { event, capture, unit, key } of matches) {
     const birth = births.find(row => `${row.Payload.PlayerID}/${row.Payload.UnitID}` === key &&
       (row.Turn < capture.Turn || (row.Turn === capture.Turn && row.ID < capture.ID)));
-    if (!birth || birth.Payload.UnitType !== unit) continue;
+    if (!birth) continue;
+    if (unit === undefined) {
+      const type = birth.Payload.UnitType;
+      if (typeof type === 'string' && Object.hasOwn(catalog?.units ?? {}, type)) {
+        event.values.Unit = type;
+        event.relatedSources = relatedSources(event.source, [...event.relatedSources ?? [], source('GameEvents', birth)]);
+      }
+      continue;
+    }
+    if (birth.Payload.UnitType !== unit) continue;
     const name = (birth.Payload.Unit as Record<string, unknown> | undefined)?.GreatPerson;
     if (typeof name !== 'string' || !name.trim() || name === 'None') continue;
     event.values.Person = name;

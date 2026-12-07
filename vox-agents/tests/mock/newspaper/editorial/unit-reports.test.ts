@@ -24,8 +24,10 @@ function event(id: number, type: string, values: Event['values'], turn = 10): Ev
 }
 
 /** Build a projected casualty with an optional recorded unit type. */
-function kill(id: number, killer: number, loser: number, unit?: string, turn = 10): Event {
-  return event(id, 'UnitKilledInCombat', { KillerPlayerID: killer, KilledPlayerID: loser, ...(unit && { Unit: unit }) }, turn);
+function kill(id: number, killer: number, loser: number, unit?: string, turn = 10, category?: string): Event {
+  return event(id, 'UnitKilledInCombat', {
+    KillerPlayerID: killer, KilledPlayerID: loser, ...(unit && { Unit: unit }), ...(category && { UnitCategory: category }),
+  }, turn);
 }
 
 /** Run the stock unit rules and check whether they can produce printable candidates. */
@@ -60,7 +62,8 @@ async function report(events: Event[]) {
     }
   }
   const candidates = await matchTemplates(evaluated.developments, config, compiled, batch, undefined, terms);
-  return Object.fromEntries(candidates.map(item => [item.ruleIds[0], item]));
+  return Object.fromEntries(candidates.map(item => [item.ruleIds[0].endsWith('units-lost-in-combat') && item.values.key !== 'general'
+    ? `${item.ruleIds[0]}:${item.values.key}` : item.ruleIds[0], item]));
 }
 
 describe('stock unit reports', () => {
@@ -160,7 +163,7 @@ describe('stock unit reports', () => {
     expect(candidate.values.observedTurn).toBe(observedTurn);
   });
 
-  it('should print separate stories for military domains, unique units and other roles', async () => {
+  it('should reserve dedicated stories while ordinary production shares a reporting batch', async () => {
     const defaults = { PlayerID: 0, WithGold: false, WithFaith: false };
     const reports = await report([
       event(1, 'CityTrained', { ...defaults, Unit: 'Pioneer', UnitCategory: 'civilian' }),
@@ -189,11 +192,8 @@ describe('stock unit reports', () => {
       ['religious-units-raised', ['Missionary'], [4]],
       ['trade-units-built', ['Cargo Ship'], [5]],
       ['workers-built', ['Work Boat', 'Crawler Crew'], [6, 7]],
-      ['units-built', ['Survey Party', 'Great Admiral'], [9, 10]],
-      ['land-units-built', ['Archer'], [8]],
+      ['units-built', ['Survey Party', 'Great Admiral'], [8, 9, 10, 17, 18]],
       ['naval-units-built', ['Frigate', 'Submarine'], [15, 16]],
-      ['air-units-built', ['Triplane'], [17]],
-      ['missile-units-built', ['Rocket Missile'], [18]],
       ['unique-units-built', ['Longbowman'], [19]],
     ] as const;
     expect(Object.keys(reports).sort()).toEqual(expected.map(([id]) => id).sort());
@@ -208,6 +208,51 @@ describe('stock unit reports', () => {
     expect(reports['nuclear-weapons-built'].importance).toBeGreaterThan(reports['units-built'].importance);
   });
 
+  it.each(['production', 'loss', 'kill'] as const)('should split %s batches by majority, repetition and fallback', async (desk) => {
+    const general = desk === 'production' ? 'units-built' : desk === 'loss' ? 'units-lost-in-combat' : 'enemy-units-lost-in-combat';
+    /** Identify the category story in this desk's result. */
+    const idFor = (role: string) => role === 'general' ? general : desk === 'production' ? `${role}-units-built` : `${general}:${role}`;
+    for (const [categories, buckets] of [
+      [['land', 'land', 'other'], [['land', 2, 3]]],
+      [['land', 'land', 'naval', 'naval'], [['land', 2, 2], ['naval', 2, 2]]],
+      [['land', 'land', 'land', 'naval', 'naval', 'air'], [['land', 3, 3], ['naval', 2, 2], ['general', 1, 1]]],
+      [['land', 'naval', 'air'], [['general', 3, 3]]],
+      [['air'], [['air', 1, 1]]],
+    ] as const) {
+      const events = categories.map((UnitCategory, index) => desk === 'production'
+        ? event(index + 1, 'CityTrained', { PlayerID: 0, WithGold: false, WithFaith: false, Unit: `Unit ${index + 1}`, UnitCategory })
+        : kill(index + 1, desk === 'loss' ? 1 : 0, desk === 'loss' ? 0 : 1, `Unit ${index + 1}`, 10, UnitCategory));
+      const reports = await report(events);
+      expect(Object.keys(reports).sort()).toEqual(buckets.map(([role]) => idFor(role)).sort());
+      const covered = [];
+      for (const [role, leadCount, count] of buckets) {
+        const story = reports[idFor(role)];
+        expect(story.values).toMatchObject({ leadCount, count });
+        const copy = story.variants.map(variant => substitute(variant.body.join(' '), story.values)).join(' ');
+        expect(copy).not.toMatch(/\{\{/);
+        if (leadCount < count) {
+          expect(story.values.extraLine).toContain('Unit 3');
+          expect(story.values.leadRoster).not.toContain('Unit 3');
+          expect(copy).toContain('Unit 3');
+        } else expect(story.values.extraLine).toBe('');
+        covered.push(...story.sources.filter(source => source.table === 'GameEvents').map(source => source.id));
+      }
+      expect(covered.sort((a, b) => a - b)).toEqual(events.map(item => item.source.id));
+    }
+  });
+
+  it('should report unique losses on both sides outside the ordinary combat batches', async () => {
+    const ours = kill(1, 1, 0, 'Longbowman');
+    Object.assign(ours.values, { UnitCategory: 'land', UniqueUnit: true });
+    const reports = await report([ours, kill(2, 1, 0, 'Worker'), event(3, 'UnitCaptured', {
+      NewOwnerID: 0, OldOwnerID: 1, WasKilled: false, Unit: 'Ship of the Line', UnitCategory: 'naval', UniqueUnit: true,
+    })]);
+    expect(reports['units-lost-in-combat:unique'].values).toMatchObject({ count: 1, leadRoster: 'Longbowman' });
+    expect(reports['enemy-units-lost-in-combat:unique'].values).toMatchObject({ count: 1, leadRoster: 'Ship of the Line (captured)' });
+    expect(reports['units-lost-in-combat'].values).toMatchObject({ count: 1, roster: 'Worker' });
+    expect(Object.keys(reports)).toHaveLength(3);
+  });
+
   it('should group completed unique improvements of the same type without including ordinary builds', async () => {
     const finished = { PlayerID: 0, Improvement: 'Terrace Farm', UniqueImprovement: true };
     const reports = await report([
@@ -220,6 +265,17 @@ describe('stock unit reports', () => {
     expect(candidate.values).toMatchObject({ count: 2, improvement: 'Terrace Farm' });
     expect(candidate.sources.filter(source => source.table === 'GameEvents').map(source => source.id).sort()).toEqual([1, 2]);
     expect(candidate.variants.some(variant => substitute(variant.body.join(' '), candidate.values).includes('Terrace Farm'))).toBe(true);
+  });
+
+  it('should rank a unique debut above repeats without permanently giving unique units extra weight', async () => {
+    const built = { PlayerID: 0, WithGold: false, WithFaith: false, UnitCategory: 'land' };
+    const unit = event(1, 'CityTrained', { ...built, Unit: 'Longbowman', UniqueUnit: true });
+    const farm = event(2, 'BuildFinished', { PlayerID: 0, Improvement: 'Terrace Farm', UniqueImprovement: true });
+    const normal = await report([unit, farm, event(3, 'CityTrained', { ...built, Unit: 'Archer' })]);
+    const debut = await report([unit, farm].map(row => ({ ...row, values: { ...row.values, FirstUniqueCompletion: true } })));
+    expect(normal['unique-units-built'].importance).toBe(normal['land-units-built'].importance);
+    for (const id of ['unique-units-built', 'unique-improvement-completed'])
+      expect(debut[id].importance).toBe(normal[id].importance + 15);
   });
 
   it.each([

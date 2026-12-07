@@ -26,9 +26,11 @@ The paper combines capture reports involving the receiver when the events can be
 
 ## Unit reports
 
-One witnessed combat loss can make the paper. Each issue can report our losses and the losses we inflicted, with more weight for larger totals. The copy names a lone unit. A larger group prints a roster of up to three unit types, with Great People first, repeats tallied and the rest summarized, for example "Great General, Warrior ×2, Archer and 2 others". A unit with no recorded type appears as "unidentified unit". Captures of one foreign civilization's unit by another print the captor, the former owner and the unit type when known. When a live capture is immediately followed by its matching kill record, the paper counts one capture. Other sequences can contribute both records, so treat the totals as approximate.
+Production, our losses, and enemy losses each have their own batch for the reporting period. Land, naval and aircraft reports use the same split, and production also has a conventional missile category. When one category makes up more than half the batch, it leads and the rest appear as extras. With no majority, each category with at least two units gets a report and any remainder goes into a general roundup. A single unit gets a category report if its category is known. The stock rules use `unitReportBucket` to keep each event in one report.
 
-Production news groups land forces, naval vessels, aircraft and conventional missiles separately. Nuclear weapons, settlers, religious units, traders and workers have reports of their own. The home desk also has dedicated copy for completed unique units, buildings and improvements. Units with no known role share the general roundup; Faith purchases only enter the unit reports when the unit is religious.
+The roster lists up to three unit types, puts Great People first, tallies repeats, and summarizes the rest. A live capture followed by its matching kill counts once, as a capture. Other sequences can contribute both records. A unit the game database lookup cannot classify can still appear in the roundup or as an extra, with “unidentified unit” when its type is unknown. A capture between two other civilizations can name both sides and the unit when the evidence identifies them.
+
+Nuclear weapons, settlers, religious units, traders, workers, named Great Person births and unique units have dedicated production coverage. Faith purchases enter the unit reports when the unit is religious. A unique unit lost or defeated has a dedicated report too. The first recorded completion of each unique unit, building or improvement for a civilization gets an importance bonus. Later copies use the ordinary weight for that kind of report.
 
 ## Pair facts in rules
 

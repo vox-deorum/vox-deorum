@@ -227,7 +227,12 @@ describe('stock building news', () => {
     expect(completed.outcome).toBe('fired');
     expect(placeholder(completed, 'values.building')).toBe('Coffee House');
     expect(subject(audit('building-completed')).outcome).toBe('false');
-    expect(subject((await check(own('Granary', { important: true }))).audit('unique-building-completed')).outcome).toBe('false');
+    const regular = await check(own('Granary', { important: true }));
+    expect(completed.importance).toBe(subject(regular.audit('building-completed')).importance);
+    expect(subject(regular.audit('unique-building-completed')).outcome).toBe('false');
+    evidence.events[0].values.FirstUniqueCompletion = true;
+    const debut = subject((await check(evidence)).audit('unique-building-completed'));
+    expect(debut.importance).toBe(completed.importance! + 15);
   });
 
   it.each([
