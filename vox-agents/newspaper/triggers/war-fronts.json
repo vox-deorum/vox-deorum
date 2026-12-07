@@ -392,7 +392,7 @@
       "when": [
         "event.is.standardUnitProduction",
         "event.is.settlerProduction",
-        "!(event.is.recentSettlerTraining && event.get('city.name') && event.get('city.own') && event.get('city.foodPerTurn') > 0 && event.get('city.is.recentPopulationDrop') && event.city.events.find(e => e.is.recentSettlerTraining)?.id === event.id)"
+        "!event.is.coveredBySettlerDeparture"
       ],
       "useValues": "unitProduction",
       "group": {

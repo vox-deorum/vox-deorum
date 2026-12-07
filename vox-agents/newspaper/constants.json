@@ -175,6 +175,7 @@
       "knowsProductionCategory": "['settler', 'nuclear', 'religious', 'trade', 'worker', 'land', 'naval', 'air', 'missile', 'other'].includes(event.get('unitCategory'))",
       "settlerProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'settler' : settlers.includes(event.get('unit'))",
       "recentSettlerTraining": "event.type === 'CityTrained' && event.turn > Math.max(turn - recent, press.lastIssueTurn ?? -1) && event.is.settlerProduction",
+      "coveredBySettlerDeparture": "(() => { if (!event.is.recentSettlerTraining) return false; const city = event.get('city'); return !!city?.get('name') && city.get('own') && city.get('foodPerTurn') > 0 && city.is.get('recentPopulationDrop') && city.events.find(e => e.is.recentSettlerTraining)?.id === event.id; })()",
       "nuclearProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'nuclear' : nuclearWeapons.includes(event.get('unit'))",
       "religiousProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'religious' : missionaries.includes(event.get('unit'))",
       "tradeProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'trade' : tradeUnits.includes(event.get('unit'))",
