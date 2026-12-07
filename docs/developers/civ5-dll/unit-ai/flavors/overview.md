@@ -16,9 +16,15 @@ Every flavor is neutral at 50. A search with all five at 50 and RISK unset keeps
 | **HOLD_CITY** | How much should units guard our threatened cities? | Units hold friendly frontline cities and focus attacks on enemies threatening friendly cities in the search area |
 | **HOLD_GROUND** | How much should units hold friendly ground? | Units stand on good ground at home, are pulled less into enemy territory, and value hits on enemies standing on our land |
 
+## The flavor switch
+
+The Advanced Setup game option **Vox Deorum Tactical Search** (`GAMEOPTION_VOX_TACTICAL_SEARCH`), ticked by default, and the `VOX_TACTICAL_FLAVORS` row both turn tactical flavors on. The row defaults to 0, so the feature runs while the game option is ticked or the row is 1.
+
+When the switch is off, the five flavors have no effect. Searches keep stock Vox Populi scoring, and the [RISK thresholds](scoring.md#risk-thresholds) come from `FLAVOR_OFFENSE`.
+
 ## Where a search's flavors come from
 
-The diagram shows searches outside the [operational loop](#the-operational-loop), which resolves its own flavors.
+The diagram shows searches outside the [operational loop](#the-operational-loop), which resolves its own flavors. The flavor switch must be on for these steps to run; with it off, the search keeps stock thresholds.
 
 ```mermaid
 flowchart TD
@@ -29,7 +35,7 @@ flowchart TD
     CM[Civ modifier<br/>against the counterpart] --> M
     OM[Operation modifier<br/>for the running operation] --> M
     ZM[Zone modifier<br/>for the target's zone] --> M
-    M --> I{VOX_TACTICAL_INTENT_FLAVORS on?}
+    M --> I{VOX_TACTICAL_FLAVORS on?}
     I -->|yes| ID[Add the intent default in points,<br/>except in slots the operation or zone sets]
     I -->|no| F[Search flavors]
     ID --> F
@@ -45,7 +51,7 @@ Both search callers, the coordinated engagement and the ranged opportunity attac
 | --- | --- | --- |
 | Default | 10 x the leader's `FLAVOR_RISK`, read with the grand strategy applied. A leader without `FLAVOR_RISK` uses its offense instead (see the note after this table). | 50 |
 | Strategy change | The active strategies' change to the flavor, applied in game scale | Same |
-| Custom flavors | While active, the custom value replaces the default, and the strategy change still applies. A leader without `FLAVOR_RISK` keeps following its offense. | Same |
+| Custom flavors | While active, the custom value replaces the default, and the strategy change still applies. A flavor that was not set is 50. | Same |
 
 | RISK fallback detail | Rule |
 | --- | --- |
@@ -89,7 +95,7 @@ Which modifiers a search picks up:
 
 ### Intent defaults
 
-**Search intent** labels the caller's purpose, such as city assault or reinforcement. The default-off `VOX_TACTICAL_INTENT_FLAVORS` option adds intent defaults after modifiers, in 0 to 100 points, then clamps to 0 to 100.
+**Search intent** labels the caller's purpose, such as city assault or reinforcement. While the flavor switch is on, each search adds its purpose's defaults after the modifiers, in 0 to 100 points, then clamps to 0 to 100.
 
 | Condition in a flavor slot | Intent default |
 | --- | --- |
@@ -120,7 +126,7 @@ Without this rule, every leader whose offense isn't 5 would score danger differe
 Flavors are on the search's hot path, so the neutral case stays close to free:
 
 - A neutral weight returns the term without arithmetic.
-- Resolution runs once per engagement. With no modifiers and the mod option off, it costs a few checks beyond reading the general vector. A cached count skips the civ lookup when no civ modifier exists.
+- Resolution runs once per engagement. With no modifiers and the switch on, it costs a few checks beyond reading the general vector. A cached count skips the civ lookup when no civ modifier exists.
 - City threat budgets are prepared once per search only when there is a local friendly city and a root enemy, and only above neutral HOLD_CITY. Scoring reuses cached integer budgets; searches with no actual threat skip bonus lookups.
 
 ## What flavors don't change
@@ -131,7 +137,7 @@ Flavors are on the search's hot path, so the neutral case stays close to free:
 
 ## The operational loop
 
-The operational loop, on by default, blends mapped VP flavors across the zones a search covers and adds a command offset from the local situation. It resolves aggression separately from a RISK blend. A fight that can capture a city this turn raises OCCUPATION, one that can kill units raises ATTRITION, a fight against units threatening our city raises HOLD_CITY, and an exposed group on our land trades RISK for HOLD_GROUND. Withdraw and Army March use a fixed kind row. **Withdraw** also names a zone posture. An enemy battlefield centered in a Withdraw posture zone keeps its fight and Withdraw offers, but its Reinforce does not recruit. Priority weights and search flavor values resolve separately; the [command reference](../commands/reference.md#posture-rows-and-kind-rows) lists the posture and kind rows, and the [operational loop](../commands/execution.md#command-offset) explains the command offset.
+The operational loop, on by default through the game option, blends mapped VP flavors across the zones a search covers and adds a command offset from the local situation. While a player's custom flavors are active, it reads all five from them and uses 50 for a slot that was not set. It resolves aggression separately from a RISK blend. A fight that can capture a city this turn raises OCCUPATION, one that can kill units raises ATTRITION, a fight against units threatening our city raises HOLD_CITY, and an exposed group on our land trades RISK for HOLD_GROUND. Withdraw and Army March use a fixed kind row. **Withdraw** also names a zone posture. An enemy battlefield centered in a Withdraw posture zone keeps its fight and Withdraw offers, but its Reinforce does not recruit. Priority weights and search flavor values resolve separately; the [command reference](../commands/reference.md#posture-rows-and-kind-rows) lists the posture and kind rows, and the [operational loop](../commands/execution.md#command-offset) explains the command offset.
 
 ## The simulator
 

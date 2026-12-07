@@ -31,7 +31,7 @@ All extend `DatabaseQueryTool`. Common input: `Search?`: string (fuzzy match), `
 | `get-unit` | Unit statistics, promotions, upgrades |
 | `get-economic-strategies` | AI economic strategy info with production/overall flavors |
 | `get-military-strategies` | AI military strategy info with production/overall flavors |
-| `get-flavors` | Flavor descriptions for AI preference tuning |
+| `get-flavors` | Flavor descriptions for AI preference tuning, including the five combat flavors when the game enables them |
 
 ## Knowledge Query Tools (14)
 
@@ -108,6 +108,8 @@ Lua-backed steering tools and `post-notification` return `Success`, optional `Re
 | [`present-decision`](#present-decision) | Deliver options to the human-control panel | Player, optional turn |
 
 `Public` and `Private` default to zero. Their documented range is -100 to 100; the tool accepts numbers without enforcing that range. See [diplomatic influence](influence/diplomacy.md) for persona fields and the current `DiplomaticBalance` setter mismatch.
+
+`set-flavors`, `get-flavors` and `get-options` (Flavor mode) list the five combat flavors (Risk, Occupation, Attrition, HoldCity, HoldGround) only while the Vox Deorum Tactical Search game option or the `VOX_TACTICAL_FLAVORS` row enables them. Those five use the same 0-100 scale as the other flavors.
 
 ### set-policy
 

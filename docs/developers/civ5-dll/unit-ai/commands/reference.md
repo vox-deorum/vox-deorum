@@ -18,9 +18,10 @@ flowchart TD
 
 | Setting | Default | Source |
 | --- | --- | --- |
-| `VOX_TACTICAL_OPERATIONAL_LOOP` | 1 (on for non-barbarian AI) | `NewCustomModOptions.xml` |
-| `VOX_TACTICAL_AIR_SEARCH` | 1 (plan sweeps, strikes and carrier launches in combat search) | `NewCustomModOptions.xml` |
-| `VOX_TACTICAL_TRADE_SEARCH` | 1 (score positions that intercept or guard trade routes) | `NewCustomModOptions.xml` |
+| `VOX_TACTICAL_OPERATIONAL_LOOP` | 0 (on while the Vox Deorum Tactical Search game option is ticked) | `NewCustomModOptions.xml` |
+| `VOX_TACTICAL_AIR_SEARCH` | 0 (on while the game option is ticked; plans sweeps, strikes and carrier launches in combat search) | `NewCustomModOptions.xml` |
+| `VOX_TACTICAL_TRADE_SEARCH` | 0 (on while the game option is ticked; scores positions that intercept or guard trade routes) | `NewCustomModOptions.xml` |
+| `VOX_TACTICAL_FLAVORS` | 0 (on while the game option is ticked; combat flavors and purpose defaults) | `NewCustomModOptions.xml` |
 | Command cap, `iMaxCommands` | 256 | `VOX_OPERATIONAL_MAX_COMMANDS` |
 | Medium, High, Braveheart aggression RISK (score choosing search aggression) thresholds | 40, 60, 90 | `VOX_OPERATIONAL_AGGRESSION_MEDIUM_RISK`, `VOX_OPERATIONAL_AGGRESSION_HIGH_RISK`, `VOX_OPERATIONAL_AGGRESSION_BRAVEHEART_RISK` |
 | Posture and kind offsets | Tables below | `CvTacticalOperationalLoop.cpp` |
@@ -28,7 +29,7 @@ flowchart TD
 | `march.enabled` | 1 when the operational loop is on | `CvTacticalOperationalWeights.cpp` |
 | `march.readyUnits` | 2 | `CvTacticalOperationalWeights.cpp` |
 
-The game defines are in `(1) Community Patch/Database Changes/Defines/CoreDefineChanges.sql`. The mod options are in `(1) Community Patch/Database Changes/NewCustomModOptions.xml`, also under `civ5-dll/`. Set either search option's `Value` to 0 to turn it off independently.
+The game defines are in `(1) Community Patch/Database Changes/Defines/CoreDefineChanges.sql`. The mod options are in `(1) Community Patch/Database Changes/NewCustomModOptions.xml`, also under `civ5-dll/`. Set a tactical option's `Value` to 1 to keep that feature with the game option unticked. Each row defaults to 0.
 
 ## Posture rows and kind rows
 

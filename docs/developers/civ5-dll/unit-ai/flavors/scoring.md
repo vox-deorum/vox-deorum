@@ -2,6 +2,8 @@
 
 The five [military tactical flavors](overview.md) weight tactical attacks and positions. This guide covers their score effects, RISK thresholds, and worked examples. The scoring terms and intent table live in `CvTacticalAI.cpp` and `CvTacticalAI.h` under `civ5-dll/CvGameCoreDLL_Expansion2`; `CvFlavorManager` supplies the game-scale conversion. See the [flavors overview](overview.md) for definitions and resolution.
 
+The adjustments below apply while Vox Deorum tactical flavors are on. When the [flavor switch](overview.md#the-flavor-switch) is off, the search keeps stock scoring and the stock RISK thresholds.
+
 ## How flavors change scoring
 
 ### The weight curve
@@ -125,7 +127,7 @@ The [operational loop](../commands/overview.md) resolves two things from the sam
 | Loss allowance (more than six units) | 0   | 0   | 0   | 1   | 1   |
 | Minimum HP                           | 50  | 44  | 40  | 36  | 30  |
 
-With the default RISK of 10 x offense, these match stock Vox Populi: one loss when offense is above 6, and a minimum HP of 50 - 2 x offense.
+With the default RISK of 10 x offense, these match stock Vox Populi: one loss when offense is above 6, and a minimum HP of 50 - 2 x offense. When the flavor switch is off, the search uses those offense rules directly.
 
 ## Values at the extremes
 

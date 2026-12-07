@@ -70,7 +70,7 @@ Aggression changes provisional danger tolerance and a **melee trade veto**. When
 
 Within this veto block, every level except Braveheart also rejects an attack below three projected HP, even if it kills the target. The multipliers affect this decision only; they do not change ordinary attack scores. Ranged attacks without counter-damage skip the veto. Final-position safety checks still apply as described below. No current simulation entry point uses the None aggression level.
 
-The RISK [military tactical flavor](../flavors/scoring.md#risk-thresholds) can allow one casualty for a large group and changes the HP threshold below which wounded units stop following preferred-line positioning scores. Higher RISK accepts more risk. Its default is ten times the leader's offense, preserving the stock thresholds. Final danger validation still applies.
+The RISK [military tactical flavor](../flavors/scoring.md#risk-thresholds) can allow one casualty for a large group and changes the HP threshold below which wounded units stop following preferred-line positioning scores. Higher RISK accepts more risk. Its default is ten times the leader's offense, preserving the stock thresholds; with the [flavor switch](../flavors/overview.md#the-flavor-switch) off, the search reads `FLAVOR_OFFENSE` directly. Final danger validation still applies.
 
 ### Acceptance and replay
 

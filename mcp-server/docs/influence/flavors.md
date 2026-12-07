@@ -95,12 +95,16 @@ Not all flavors steer the same AI subsystems. **Y** = primary influence, dot = s
 
 ### Tactical combat (Offense and the tactical flavors)
 
-Tactical search reads five Vox Deorum flavors: `FLAVOR_RISK`, `FLAVOR_OCCUPATION`, `FLAVOR_ATTRITION`, `FLAVOR_HOLD_CITY`, and `FLAVOR_HOLD_GROUND`. A leader without its own `FLAVOR_RISK`, which is every leader by default, takes RISK from its `Offense` as the game rolled it, so by default `Offense` still sets tactical risk tolerance:
+Tactical search reads five Vox Deorum flavors: `FLAVOR_RISK`, `FLAVOR_OCCUPATION`, `FLAVOR_ATTRITION`, `FLAVOR_HOLD_CITY`, and `FLAVOR_HOLD_GROUND`, while the game enables them. The **Vox Deorum Tactical Search** game option, ticked by default, turns them on, and the `VOX_TACTICAL_FLAVORS` row also works on its own.
+
+With the switch on, a leader without its own `FLAVOR_RISK`, which is every leader by default, takes RISK from its `Offense` as the game rolled it, so `Offense` still sets tactical risk tolerance:
 
 - **Minimum HP for combat:** 50 HP at Offense 0, down to 30 HP at Offense 10.
 - **Unit-loss acceptance:** above Offense 6, a search with more than six units accepts losing one of them.
 
-The other four default to balanced. Strategy changes and custom flavors move all five, and higher RISK takes more risk. The game also keeps a per-civ modifier for searches against one enemy, set from Lua with `Player:SetTacticalFlavorModifiers(otherPlayer, { FLAVOR_RISK = 40 })` in game-range units and read back with `Player:GetTacticalFlavorModifiers(otherPlayer)`. `set-flavors` does not list the five tactical flavors yet, and no MCP tool sets the per-civ modifier. See [flavor resolution](../../../docs/developers/civ5-dll/unit-ai/flavors/overview.md), [RISK thresholds](../../../docs/developers/civ5-dll/unit-ai/flavors/scoring.md#risk-thresholds), and [flavors/offense.md](../flavors/offense.md).
+With the switch off, the five have no effect and searches use the stock Vox Populi thresholds from `FLAVOR_OFFENSE`: one accepted loss when offense and unit count are both above six, and a minimum HP of 50 minus twice the offense.
+
+The other four default to balanced. `set-flavors` lists the five while the switch is on and hides them while it is off. A custom flavor that was not set is 50, and custom values replace the defaults in both the regular search and the operational loop; situational adjustments still apply on top. For example, native AI Rome with offense 7 estimates RISK 70, while an LLM-led Greece that sends `set-flavors` with Offense 70 and Risk 80 uses RISK 80 and 50 for the other four. Higher RISK takes more risk. The game also keeps a per-civ modifier for searches against one enemy, set from Lua with `Player:SetTacticalFlavorModifiers(otherPlayer, { FLAVOR_RISK = 40 })` in game-range units and read back with `Player:GetTacticalFlavorModifiers(otherPlayer)`. No MCP tool sets the per-civ modifier. See [flavor resolution](../../../docs/developers/civ5-dll/unit-ai/flavors/overview.md), [RISK thresholds](../../../docs/developers/civ5-dll/unit-ai/flavors/scoring.md#risk-thresholds), and [flavors/offense.md](../flavors/offense.md).
 
 ### Builder/worker tasking
 

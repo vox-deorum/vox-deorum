@@ -1,6 +1,6 @@
 # Unit AI: Tactical Air Search
 
-Tactical air search (`VOX_TACTICAL_AIR_SEARCH`, default 1) plans aircraft actions alongside ground and naval moves. A single plan can move a carrier, sweep an interceptor, and follow an air strike with a ground attack. Set the option to 0 in `NewCustomModOptions.xml` to make the [operational loop](../commands/overview.md) and zone attacks run `ExecuteAirSweep` and `ExecuteAirAttack` before combat search.
+Tactical air search (`VOX_TACTICAL_AIR_SEARCH`) plans aircraft actions alongside ground and naval moves. The Vox Deorum Tactical Search game option turns it on, and its own row in `NewCustomModOptions.xml` defaults to 0. A single plan can move a carrier, sweep an interceptor, and follow an air strike with a ground attack. Set the row to 1 to keep air search with the game option unticked. With both off, the [operational loop](../commands/overview.md) and zone attacks run `ExecuteAirSweep` and `ExecuteAirAttack` before combat search.
 
 See the [simulation overview](overview.md) for the shared combat search and [conventional air operations](../tactics/air.md) for aircraft ownership and the option-off path.
 

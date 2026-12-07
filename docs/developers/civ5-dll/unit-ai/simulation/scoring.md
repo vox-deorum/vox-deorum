@@ -183,7 +183,7 @@ This affects which branch the search explores next. Accepted plans rank by their
 
 ## Trade routes
 
-Tactical trade search (`VOX_TACTICAL_TRADE_SEARCH`, default 1) scores where a plan leaves our units when trade units next move. The [operational loop](../commands/overview.md) uses this score to choose assignments within a command. The queue ranks commands separately. Set the option to 0 in `NewCustomModOptions.xml` to remove trade-route scoring from the search.
+Tactical trade search (`VOX_TACTICAL_TRADE_SEARCH`) scores where a plan leaves our units when trade units next move. The Vox Deorum Tactical Search game option turns it on, and its own row in `NewCustomModOptions.xml` defaults to 0. The [operational loop](../commands/overview.md) uses this score to choose assignments within a command. The queue ranks commands separately. Set the row to 1 to keep trade search with the game option unticked; with both off, the search has no trade score.
 
 The [scale table](#scale-of-the-scoring-items) shows where the two terms sit: around the size of the small end-plot preferences and below one tier of enemy-distance desirability. They decide between nearby plots without pulling a unit out of its line.
 

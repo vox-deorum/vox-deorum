@@ -37,7 +37,7 @@ The **connection service** is the heart of the modification: a singleton in `CvC
 | Addition | What it does | Guide |
 | --- | --- | --- |
 | **Connection service** | Runs Lua and function calls in the game, returns answers, forwards the event stream, and paces the game. | [connection.md](connection.md) |
-| **Unit AI steering** | Five military tactical **flavors** (numeric preferences for AI decisions) steer unit choices. The operational loop (`VOX_TACTICAL_OPERATIONAL_LOOP`, default 1) schedules combat and movement for non-barbarian AI players. | [unit-ai/overview.md](unit-ai/overview.md) |
+| **Unit AI steering** | Five military tactical **flavors** (numeric preferences for AI decisions) steer unit choices. The operational loop (`VOX_TACTICAL_OPERATIONAL_LOOP`) schedules combat and movement for non-barbarian AI players while the Vox Deorum Tactical Search game option is ticked. | [unit-ai/overview.md](unit-ai/overview.md) |
 | **RL capture** | Optional recording of game state and actions for reinforcement learning. | [building.md](building.md#rl-capture-and-header-compatibility) |
 
 **Activation gate:** the channel is compiled into the gamecore but dormant until the gamecore option `IPC_CHANNEL` (`NewCustomModOptions.xml`, default 0) is on. The [(5) Vox Deorum mod](../civ5-mod/overview.md#what-the-mod-adds) sets it in `SQL/VoxDeorum_Options.sql`; without that option, `Setup` never runs and the channel stays closed.

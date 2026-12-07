@@ -85,7 +85,7 @@ Versioned data with change tracking. Used for:
 - **ResearchChanges**: Technology research decisions
 - **IdeologyChanges**: First-tenet picks and their reasons, written by `set-policy`
 - **PersonaChanges**: 22 AI personality trait values
-- **FlavorChanges**: 34 flavor preferences (offense, defense, growth, etc.)
+- **FlavorChanges**: 39 flavor preferences (offense, defense, growth, and others), including the five combat flavors when the game enables them
 - **VictoryProgress**: Domination, science, culture, diplomatic victory tracking
 
 Schema: Extends TimedKnowledge + Key, Version, IsLatest, Changes (changed field names)

@@ -94,25 +94,25 @@ Offer dedicated queries for available techs, including an assumed prerequisite, 
 
 ### Coordinated air search
 
-The implementation now lives mainly in `CvTacticalAirSearch.cpp` and `.h`, with `CvTacticalSearchShared.h` and integration in `CvTacticalAI`. It plans strikes, sweeps, and carrier movement; tracks interceptions and certain versus uncertain damage; groups interchangeable aircraft; and has its own search limits. VD enables it by default through `VOX_TACTICAL_AIR_SEARCH`. See [air search](../developers/civ5-dll/unit-ai/simulation/air.md).
+The implementation now lives mainly in `CvTacticalAirSearch.cpp` and `.h`, with `CvTacticalSearchShared.h` and integration in `CvTacticalAI`. It plans strikes, sweeps, and carrier movement; tracks interceptions and certain versus uncertain damage; groups interchangeable aircraft; and has its own search limits. VD turns it on by default through the Vox Deorum Tactical Search game option. See [air search](../developers/civ5-dll/unit-ai/simulation/air.md).
 
 **Source:** patches `0074`–`0077`, `0086`, relevant `CvPlot` and `CvUnit` hunks, option declarations, and build source lists. **Gate:** separate neighborhood-estimation PR #13559 and already-merged air-estimate fixes. Prove option-off behavior, acceptable memory and turn-time cost, correct carrier/base losses and interception accounting, and useful gameplay gains across representative games. Shared helpers also affect conventional air targeting; a default-off switch alone does not establish option-off parity. Strip RL capture and external policy routing.
 
 ### Tactical flavors and intent adjustments
 
-VD adjusts risk, occupation, attrition, city defense, and ground defense in tactical scoring, with modifiers at civilization, operation, and zone level. `VOX_TACTICAL_INTENT_FLAVORS` controls default intent offsets; it does not gate the whole flavor system. See [flavor scoring](../developers/civ5-dll/unit-ai/flavors/scoring.md).
+VD adjusts risk, occupation, attrition, city defense, and ground defense in tactical scoring, with modifiers at civilization, operation, and zone level. `VOX_TACTICAL_FLAVORS` controls the combat flavors and each purpose's default offsets; with it off, searches use the stock Vox Populi thresholds. See [flavor scoring](../developers/civ5-dll/unit-ai/flavors/scoring.md).
 
 **Source:** core `CvTacticalAI`, `CvTacticalAnalysisMap`, `CvAIOperation`, `CvPlayer`, and related flavor code. **Gate:** agree on upstream configuration and a minimal useful subset. Remove `VoxDeorumRL/schema` dependencies, external writes, and save-layout changes. Demonstrate neutral behavior and evaluate each non-neutral policy separately. Keep this out of correctness and performance PRs.
 
 ### Trade-route interception and protection in search
 
-`CvTacticalTradeSearch.cpp` scores where units end relative to the next steps of enemy and friendly trade routes. VD enables it by default through `VOX_TACTICAL_TRADE_SEARCH`. It shares movement arithmetic with `CvGameTrade::StepTradeUnitLocation` and reads possible capturers from danger data. See [trade scoring](../developers/civ5-dll/unit-ai/simulation/scoring.md#trade-routes).
+`CvTacticalTradeSearch.cpp` scores where units end relative to the next steps of enemy and friendly trade routes. VD turns it on by default through the Vox Deorum Tactical Search game option. It shares movement arithmetic with `CvGameTrade::StepTradeUnitLocation` and reads possible capturers from danger data. See [trade scoring](../developers/civ5-dll/unit-ai/simulation/scoring.md#trade-routes).
 
 **Source:** patches `0087`, `0034`–`0035`, `0094`–`0095`, and tactical integration. **Gate:** validate direction, circuit completion, expiring routes, corporation protections, visibility, plunder legality, and refresh after route changes. Establish a gameplay benefit without excessive movement toward routes or search cost. Keep helper extraction tied to an accepted consumer.
 
 ### Global operational command loop
 
-`VOX_TACTICAL_OPERATIONAL_LOOP` replaces non-barbarian zone-by-zone combat and reinforcement scheduling with battlefield offers, readiness checks, execution, and reprioritization. This adds `CvTacticalOperationalLoop`, `CvTacticalOperationalValue`, and `CvTacticalOperationalWeights`. See [operational loop](../developers/civ5-dll/unit-ai/commands/overview.md).
+`VOX_TACTICAL_OPERATIONAL_LOOP` replaces non-barbarian zone-by-zone combat and reinforcement scheduling with battlefield offers, readiness checks, execution, and reprioritization. VD turns it on by default through the Vox Deorum Tactical Search game option. This adds `CvTacticalOperationalLoop`, `CvTacticalOperationalValue`, and `CvTacticalOperationalWeights`. See [operational loop](../developers/civ5-dll/unit-ai/commands/overview.md).
 
 The [tactical cover PR draft](tactical-cover-upstream-pr.md) proposes shared search and legal stacking changes separately and records the native and operational comparisons.
 

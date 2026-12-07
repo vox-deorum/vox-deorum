@@ -24,10 +24,11 @@ These are bugs in VP that VD fixes. They are meant to go upstream, and each row 
 
 ## Unit AI
 
-VD replaces large parts of VP's tactical and operational unit AI. The [unit AI overview](unit-ai/overview.md) describes the VD design and names the VP code it replaces. Three options are on by default and each can be set to 0 in `NewCustomModOptions.xml`:
+VD replaces large parts of VP's tactical and operational unit AI. The [unit AI overview](unit-ai/overview.md) describes the VD design and names the VP code it replaces. The Advanced Setup game option **Vox Deorum Tactical Search** (`GAMEOPTION_VOX_TACTICAL_SEARCH`) is ticked by default and turns on four features together. Each feature also has a row in `NewCustomModOptions.xml` that defaults to 0, so it runs while the game option is ticked or its own row is 1. Unticking the game option gives VP's stock combat behavior.
 
 | Option | What it changes from VP |
 | --- | --- |
 | `VOX_TACTICAL_OPERATIONAL_LOOP` | Non-barbarian players rank all battlefields in one queue and commit units to commands, in place of VP's zone-by-zone passes. |
 | `VOX_TACTICAL_AIR_SEARCH` | Air sweeps, strikes and carrier moves are planned inside the tactical search together with ground and naval moves, in place of separate air passes that run first. |
 | `VOX_TACTICAL_TRADE_SEARCH` | The tactical search scores positions that guard or intercept trade routes. |
+| `VOX_TACTICAL_FLAVORS` | The five combat flavors scale tactical scoring and each search purpose adds its own defaults, in place of the stock offense thresholds. |

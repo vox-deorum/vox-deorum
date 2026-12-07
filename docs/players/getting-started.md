@@ -25,6 +25,10 @@ Follow Setup to connect an AI service and choose your Main AI. Keep the optional
 
 Then open **Play** and follow the game setup. You can play normally, watch the AIs play, or direct a civilization's strategy while the game handles its units and cities. Start with the default settings; Vox Deorum launches Civilization V with the mods enabled.
 
+## Game options
+
+Advanced Setup adds a **Vox Deorum Tactical Search** checkbox, ticked by default. It gives every AI civilization Vox Deorum's tactical search: aircraft join ground and naval plans, units guard or raid trade routes, battlefields share units by priority, and combat scoring follows the leader's military flavors. Untick it to play with stock Vox Populi combat behavior. Saves made before the option existed load with it off.
+
 ## Next steps
 
 - [Playing](playing.md): how the AI plays and how to talk to other civilizations.
