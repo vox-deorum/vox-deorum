@@ -85,7 +85,7 @@ Every expression can read these, whatever its subject.
 | `events` | Every permitted event in the trigger's window, oldest first |
 | `eventsOf(...types)` | Permitted events of the named types in the same window and order. Repeated names add no duplicates. Unknown types contribute no rows. |
 | `turn` | The check's last eligible game turn, called its cutoff |
-| `game` | `speed` (the recorded game speed name), `speedMultiplier`, `mapSize`, `startEra`, `maxTurns`, and `congress` when league observations exist |
+| `game` | `speed` (the recorded game speed name), `speedMultiplier`, `mapSize`, `startEra`, `maxTurns`, plus `congress`, [`victoryProgress`](#victory-progress), [`trade`](#trade-partner-share) and [`world`](#world-history) when their evidence exists |
 | `press` | Publication memory: `issues` (published issue count) and `lastIssueTurn` (turn of the latest issue, or `null`) |
 | `printed(ruleId, subject?)` | `{turn, count}` for published articles a rule supported, or `null` when none. The optional `subject` limits the count to one city, player or pair. See [publication memory](overview.md#publication-memory). |
 | `distance(a, b)` | Hex distance between players, cities, plots or events. See [distance](constants.md#distance). |
@@ -307,6 +307,44 @@ The presence facts `ourSpyPresent`, `ourDiplomatThere` and `theirDiplomatHere` d
 - An event's grade reads the diplomat roster from before the event, using the latest roster from an earlier turn.
 - Spending points can reduce the recorded balance while the game still grants its bonus.
 
+## Victory progress
+
+`game.victoryProgress` gives the latest recorded observation through the cutoff. `observedTurn` dates the reading and `before` gives the last observation at or before the previous check when a newer row exists. A track is absent when it has no usable reading.
+
+| Fact | Meaning |
+| --- | --- |
+| `domination.capitalsNeeded` | Number of original capitals in the game |
+| `domination.players` | Met players controlling two or more original capitals, each with `player`, `capitalsControlled` and `capitalsPercentage` |
+| `science.partsNeeded` | Required spaceship parts, including repeated parts. Older recordings may omit this total. |
+| `science.players` | Met players with recorded `apolloComplete`, `partsCompleted` and, when available, `partsPercentage` |
+| `domination.contender`, `science.contender` | Link to the recorded contender when the receiver has met that player |
+
+## Trade partner share
+
+`game.trade` uses the receiver's own `OutgoingTradeRoutes` snapshots. Shares are fractions of active outgoing routes, including domestic routes in the denominator and excluding unused capacity. A destination that cannot be matched to one known player still counts toward `totalRoutes` and `unresolvedRoutes`, but gets no partner entry.
+
+| Fact | Meaning |
+| --- | --- |
+| `game.trade.current` | Latest readable route mix: `turn`, `totalRoutes`, `unresolvedRoutes`, and `partners`. Each partner has `partner` (a player), `routes`, `share`, and `dominant`. |
+| `game.trade.history` | Dated route readings with the same fields, oldest first in the trigger window. |
+| `game.trade.newDominantPartners` | Changes in the window where a partner reached a strict majority and had at least two routes. For example, two of four routes is a tie; two of three is dominant. |
+| `game.trade.lostPartners` | Changes in the window where a partner fell to zero routes after holding at least two routes and at least one third of the total. |
+
+Both change lists give `partner`, `turn`, `previousTurn`, `routes`, `share`, `previousRoutes`, and `previousShare`. A change needs two readable snapshots with resolved destinations, so a missing snapshot breaks the comparison. Losses also give `completed`, `plundered`, and `warDeclared`, from matching `PlayerTradeRouteCompleted`, `PlayerPlunderedTradeRoute`, and `DeclareWar` events between the two snapshots. Those events explain a loss; the snapshots establish it.
+
+## World history
+
+`game.world` describes the world as the receiver has seen it. `game.world.history` gives `turn` and the same counts and lists for each covered turn in the trigger window. A count is absent when its evidence is unavailable.
+
+| Fact | Meaning |
+| --- | --- |
+| `game.world.activeWars`, `game.world.activeWarCount` | Known wars, counted once per pair of met players. Each entry has `a`, `b`, and `turn`. Sources are projected diplomacy summaries and permitted `DeclareWar` or `MakePeace` events. |
+| `game.world.firstWarSeen` | The earliest known war in the loaded evidence, with `a`, `b`, and `turn`. A war already under way at the baseline can be the first reading. |
+| `game.world.religionsAlive`, `game.world.religionCount` | Distinct observed city-majority religions, from city snapshots and named conversions. Minority followers and unseen cities are not counted. |
+| `game.world.religionsLostFromKnownCities` | Entries with `name` and `turn` when a conversion or razing ends the religion's last known city majority. The religion may still have followers or be the majority in unseen cities. A gap in visibility does not establish a loss. |
+| `game.world.civilizationsAlive`, `game.world.civilizationCount` | Met major civilizations known to hold at least one city, from national city counts and dated city losses. |
+| `game.world.civilizationObituaries` | Entries with `player`, `name`, and `turn` for a met major civilization that lost its last city. This needs a recorded drop to zero cities, or a permitted city loss after a one-city reading from the same or previous turn with no recorded gain in between. |
+
 ## Congress
 
 `game.congress` describes the World Congress or United Nations from the newest recorded diplomatic victory observation. It is absent when the recording has no usable observation, for example when diplomatic victory was disabled. Recorded vote outcomes remain available through `ResolutionResult` events.
@@ -365,28 +403,39 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `PlayerCityFounded`, `UnitCityFounded` | `player`, `plot`, `city`. The location grade uses the founder's city observed on the event turn. |
 | `CityRazed` | `player` and `cityName`. The event's `PlayerID` identifies the player razing the city, who owns it when it is destroyed. |
 | `CityBeginsWLTKD` | `player`, `plot` and `change`, the turns added to the celebration |
+| `CityEndsWLTKD` | `player`, plus `plot` and a dated `cityName` when available |
 | `CityPuppeted`, `CityInvestedBuilding` | `player`, `city` when it can be joined, and the recorded `cityName` |
 | `SetAlly` | `minorPlayer`, `oldAllyPlayer`, `newAllyPlayer` |
+| `PlayerProtected`, `PlayerRevoked`, `PlayerBoughtOut` | The pledging, revoking or buying major is `player`; the city-state is `minorPlayer`. Revocation can carry `pledgeNowBroken`. |
+| `MinorGift`, `PlayerGifted` | The giver is `player`. The city-state's first-contact gift can carry `giftType`, a positive yield `giftValue`, `friendshipBoost` and `isFirstDiscovery`. A gift by a major can carry `goldAmount`, `unit` or `plot` when readable. |
 | `PlayerGoldenAge` | `player`, `starting`. With a recognized flag, a positive award or extension reads `true`, as does a start flag with no recorded `turnChange`. An end flag with zero change reads `false`; other cases leave it hidden. |
 | `TeamTechResearched` | `teamId`, `players`, `player` for a single linked member, `tech`. `changeAmount` is negative when the team lost the technology. A gain can come from research, a grant or theft. |
 | `TeamSetEra` | `teamId` and `newEra` as a name |
 | `ReligionFounded`, `ReligionEnhanced`, `ReligionReformed` | Religion and the belief names. Founding supplies `pantheonBelief`, `founderBelief1/2` and `followerBelief1/2`; enhancement supplies `firstEnhancerBelief` and `secondEnhancerBelief`; reformation supplies `reformationBelief`. |
+| `PlayerSecularizes` | `player`, `stateReligion` when named, and `isSecularizing` |
 | `PlayerTradeRouteCompleted`, `PlayerPlunderedTradeRoute` | The recorded endpoints and names, and the route's named `domain`. Plunder can also carry `plunderGoldValue`. `plunderingUnit` and `plunderingUnitCategory` require a known owner and a global object ID. |
 | `EspionageResult` | `perspective` (`source` or `target`), `spyResult`, and a verb such as "spotted" in `spyResultWord`. Includes `cityName` and links to the parties when available. The source can also receive `tech` and `amountStolen`. |
 | `ElectionResultSuccess`, `ElectionResultFailure` | `player`, signed `influenceChange`, and `cityState` when the capital's label resolves. Failure applies only to a player with a recorded spy in the election. |
 | `PlayerAdoptPolicyBranch` | `player`, `branch` |
 | `CityTrained` | `player`, `city`, `cityName`, `withGold`, `withFaith` and the matched `unit`. The catalog supplies `unitCategory` for the receiver's units. |
-| `CityConstructed` | `player`, `city`, `building`, `isGoldPurchase`, `isFaithPurchase`. Use `event.is.notableBuilding` to test the city's `importantBuildings` list, which also accepts any building in the Ancient Era. A building that the list no longer shows because a successor replaced it may be missed. |
+| `CityConstructed` | `player`, `city` when joined, `building`, `isGoldPurchase` and `isFaithPurchase`. The catalog can add `worldWonder: true` or `nationalWonder: true`. Use `event.is.notableBuilding` to check the city's important buildings or a completion in the Ancient Era. |
 | `BuildFinished` | `player`, `plot`, `plotName` if the plot metadata names a city, and `improvement` for the receiver's completed unique improvements. |
+| `BarbariansCampFounded` | `plot` and, when the receiver has a recorded city, `distance.own` |
 | `DealMade` | `fromPlayer` and `toPlayer` when readable. Valid structured terms supply `deal.from`, `deal.to`, `deal.clauses`, and, for a readable deal, the classification described below. |
 | `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. |
 | `GreatPersonExpended` | `player`, `unit`, `plot` and the recorded `cityName`. A named great person adds `person` and `kind: 'expended'`. |
+| `GreatWorkCreated` | `player` and the recorded `greatWork` name |
+| `UnitPromoted` | The receiver as `player`, the `promotion`, and `unit` and `unitLevel` when the unit lookup is reliable |
+| `UnitUpgraded`, `UnitConverted` | `player`, plus `oldUnit` and `newUnit` when permitted. `UnitUpgraded` can carry `isGoodyHut`. `UnitConverted` reports only upgrades with no `UnitUpgraded` for the same owner and unit pair that turn, and carries `isUpgrade: true`. |
+| `CityEventActivated`, `CityEventChoiceActivated`, `EventActivated`, `EventChoiceActivated` | `player` and `eventName` or `choiceName` from the catalog. City events also offer `city` and `cityName` when the city can be joined. A choice that rolls for success has `mayFail: true`; the hook records the selection before the roll, so a rule should avoid claiming the outcome happened. |
 | `CombatResult` | `attackingUnit`, `defendingUnit` and `interceptingUnit` when recorded with global object IDs for known participants. The catalog supplies their corresponding categories. |
 | `UnitKilledInCombat` | `killerPlayer`, `killedPlayer`, and the victim's unit type as `unit`, with `unitCategory` for a known victim. A lethal capture paired with the kill can identify the victim's earlier creation and supply `person` and `kind: 'died'`. |
 | `UnitCaptured` | `oldOwner`, `newOwner` and `wasKilled`. For a known victim, a global object ID lets the event supply `unit` and its `unitCategory`. A live capture can also recover the type from the paired kill or, for the players involved, an earlier creation with the same owner and unit ID. `capturingUnit` and `capturingUnitCategory` require a known captor and a global object ID or a matching combat kill. |
 | `ResolutionResult` | Public `isEnact`, `passed` and `resolutionType`. For a player choice, `decision` carries a met civilization's name or an anonymous marker. Known non-player choices may keep their numeric value. A confirmed diplomatic win adds `diplomaticVictory`. The proposer link and `proposerName` require dated contact. |
 
-The game catalog translates legacy IDs and supplies the world wonder list for teasers. If the list is missing, the server looks for buildings recorded as wonders at exactly one plot. The catalog classifies known units, including those of barbarians and city-states, as `settler`, `nuclear`, `religious`, `trade`, `worker`, `land`, `naval`, `air`, `missile` or `other`. The server saves the catalog for live issues and replays and rebuilds it when missing, unreadable or outdated. It flags unique items for the receiver's own completions. For combat kills and live captures involving the receiver, `uniqueUnit` follows the victim's civilization if there is a valid opposing player.
+The catalog resolves recorded IDs, classifies units and marks wonder completions. National wonders are buildable, visible buildings limited to one per player; palaces and corporation buildings are excluded. When the world wonder list is missing, the server can still print a teaser for a building recorded as a wonder at exactly one plot, without setting a wonder flag. The server saves the catalog for live issues and replays and rebuilds it when missing, unreadable or outdated. If a replay cannot rebuild an old catalog that predates chance screening, it leaves out scripted choices.
+
+The catalog identifies unique items for the receiver's own completions. For combat kills and live captures involving the receiver, `uniqueUnit` follows the victim's civilization if there is a valid opposing player.
 
 The receiver's first qualifying completion of each unique item adds `firstUniqueCompletion: true`. Purchases do not count, except for religious units recruited with Faith. A building recorded on the same turn and plot as a city founding does not count.
 

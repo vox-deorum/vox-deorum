@@ -22,6 +22,7 @@ import {
   congressDiplomaticVictories, readCongressEvidence, withCongressVictory, withoutUnmetCongressNames
 } from './congress.js';
 import { projectCulturalInfluence, readCulturalInfluenceRows } from './cultural-influence.js';
+import { projectVictoryProgress, readVictoryProgressRows } from './victory-progress.js';
 import { knowsPlayer, relatedSources, source } from './recorded-city.js';
 import { combatPair } from './combat-pair.js';
 
@@ -55,13 +56,13 @@ export async function queryNewspaperEvidence(
   const visibilityField = `Player${receiverPlayerID}` as ReceiverField;
   const playersRead = db.selectFrom('PlayerInformations').selectAll().execute();
   const [players, baseSummaries, summaryHistory, cities, recordedEvents, earlierCities, baselineCities, historyCities,
-    cityLifecycle, espionageRows, tacticalZones, technologies, congress, culturalInfluenceRows, catalogRow] = await Promise.all([
+    cityLifecycle, espionageRows, tacticalZones, technologies, congress, culturalInfluenceRows, victoryRows, catalogRow] = await Promise.all([
     playersRead,
     readSnapshotsAtCutoff(db, 'PlayerSummaries', fromTurn - 1),
     readSnapshotRange(db, 'PlayerSummaries', fromTurn, cutoffTurn),
     readSnapshotsAtCutoff(db, 'CityInformations', cutoffTurn),
     // Only the builder can report an improvement. Projection decides admission for the other events.
-    db.selectFrom('GameEvents').selectAll().where('Type', 'in', [...reportedEventTypes, 'UnitConverted', 'PlayerVictory'])
+    db.selectFrom('GameEvents').selectAll().where('Type', 'in', [...reportedEventTypes, 'PlayerVictory'])
       .where(eb => eb.or([
         eb('Type', '!=', 'BuildFinished'),
         sql<boolean>`json_extract(Payload, '$.PlayerID') = ${receiverPlayerID}`,
@@ -79,6 +80,7 @@ export async function queryNewspaperEvidence(
     playersRead.then(rows => readReceiverTechnologies(db, rows.find(player => player.Key === receiverPlayerID)?.TeamID, cutoffTurn)),
     readCongressEvidence(db, previousCheckTurn, cutoffTurn, eventFromTurn),
     readCulturalInfluenceRows(db, previousCheckTurn, cutoffTurn),
+    readVictoryProgressRows(db, previousCheckTurn, cutoffTurn),
     db.withoutPlugins().selectFrom('GameMetadata').select('Value').where('Key', '=', newspaperGameCatalogKey).executeTakeFirst(),
   ]);
   let gameCatalog: NewspaperGameCatalog | undefined;
@@ -143,7 +145,7 @@ export async function queryNewspaperEvidence(
   for (const row of recordedEvents) {
     if (row.Type === 'UnitConverted') addToTurn(unitLifecycle, row);
     if (row.Type === 'PlayerVictory') observedVictories.push(row);
-    else if (row.Type !== 'UnitConverted') {
+    else {
       events.push(row);
       addToTurn(eventTurns, row);
     }
@@ -151,6 +153,7 @@ export async function queryNewspaperEvidence(
   const diplomaticVictories = congressDiplomaticVictories(events, observedVictories);
   const turns = new Set([cutoffTurn, ...eventTurns.keys()]);
   for (const row of culturalInfluenceRows ?? []) turns.add(row.Turn);
+  for (const row of victoryRows) turns.add(row.Turn);
   for (const row of [congress?.baseline, ...congress?.observations ?? [], ...congress?.voteAgendas ?? []])
     if (row) turns.add(row.source.turn);
   // Diplomatic events use the preceding turn; snapshots use their observation or the cutoff.
@@ -229,6 +232,18 @@ export async function queryNewspaperEvidence(
     }
     if (culturalInfluence.baseline?.readings.length || culturalInfluence.observations.some(row => row.readings.length))
       result.culturalInfluence = culturalInfluence;
+  }
+  if (victoryRows.length) {
+    const victoryProgress: NonNullable<NewspaperEvidence['victoryProgress']> = { observations: [] };
+    for (const row of victoryRows) {
+      const observed = contexts.get(row.Turn)!;
+      const projected = projectVictoryProgress(row, players,
+        playerID => knowsPlayer(playerID, observed) && knowsPlayer(playerID, cutoffContext));
+      if (row.Turn <= previousCheckTurn) victoryProgress.baseline = projected;
+      else victoryProgress.observations.push(projected);
+    }
+    if ([victoryProgress.baseline, ...victoryProgress.observations].some(row => row?.domination || row?.science))
+      result.victoryProgress = victoryProgress;
   }
   /** Use the narrow dated contact read when no national projection needs this observation turn. */
   function projectCity(row: CityRow, current = false): NewspaperSnapshot | undefined {

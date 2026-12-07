@@ -244,3 +244,12 @@ export function cityAtEvent(event: EventRow, id: unknown, ownerID: unknown, cont
   }
   return found;
 }
+
+/** Join the last observation at a hook's plot without borrowing a later city or a reused ID. */
+export function cityAtEventPlot(event: EventRow, x: unknown, y: unknown, ownerID: unknown, context: NewspaperCityProjectionContext) {
+  const key = plotKey(x, y);
+  if (key === undefined) return undefined;
+  const row = cityIndex(context.cityHistory)?.byPlot.get(key)?.find(city => compareDates(city, event) <= 0);
+  const joined = row && cityAtEvent(event, row.Key, ownerID, context);
+  return joined?.row.X === x && joined?.row.Y === y ? joined : undefined;
+}

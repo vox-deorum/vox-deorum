@@ -16,6 +16,8 @@ const actingPlayerFields: Readonly<Record<string, string>> = {
   CityCaptureComplete: 'NewOwnerID', CityFlipped: 'NewOwnerID', PlayerLiberated: 'LiberatingPlayerID',
   CombatResult: 'AttackingPlayerID', UnitKilledInCombat: 'KillerPlayerID', UnitCaptured: 'NewOwnerID',
   MinorGiftUnit: 'MajorPlayerID', PlayerBullied: 'BullyingPlayerID',
+  PlayerProtected: 'MajorPlayerID', PlayerRevoked: 'MajorPlayerID', PlayerBoughtOut: 'BuyingPlayerID',
+  MinorGift: 'MinorPlayerID', PlayerGifted: 'GivingPlayerID', UnitConverted: 'NewOwnerID',
   PlayerTradeRouteCompleted: 'OriginPlayerID', PlayerPlunderedTradeRoute: 'PlunderingPlayerID',
 };
 
@@ -48,7 +50,8 @@ export function recordedBoolean(value: unknown): boolean | undefined {
 /** Keep structured permitted deal terms available under the same naming convention. */
 function payloadValue(field: string, value: unknown): unknown {
   if (field === 'Person') return typeof value === 'string' && value.trim() ? value : undefined;
-  if (/^Is[A-Z]/.test(field) || ['Starting', 'HasTech', 'Passed', 'WithGold', 'WithFaith', 'WasKilled'].includes(field)) {
+  if (/^Is[A-Z]/.test(field) || ['Starting', 'HasTech', 'Passed', 'WithGold', 'WithFaith', 'WasKilled', 'PledgeNowBroken',
+    'MayFail'].includes(field)) {
     return value === null ? null : recordedBoolean(value);
   }
   if (['FromGives', 'ToGives'].includes(field) && isRecord(value) && !Object.keys(value).length) return [];

@@ -79,12 +79,12 @@ export function eventCityTargets(event: NewspaperEvent): { main?: CityTarget; na
     return { main: named.find(target => target.field === mainField), named };
   }
   const plot = eventPlot(event);
-  if (!plot) return { named };
+  if (!plot || type === 'BarbariansCampFounded' || type === 'PlayerGifted') return { named };
   const main = {
     plot,
     ...(type === 'CityCaptureComplete' ? { id: recordedId(values.CityID), owner: recordedId(values.NewOwnerID) } : {}),
     ...(isFounding(event) || type === 'CityRazed' || type === 'CityBeginsWLTKD' ? { owner: recordedId(values.PlayerID) } : {}),
-    ...(type === 'CityConvertsReligion' ? { owner: recordedId(values.OwnerID) } : {}),
+    ...(type === 'CityConvertsReligion' || type === 'CityEndsWLTKD' ? { owner: recordedId(values.OwnerID) } : {}),
   };
   return { main, named };
 }

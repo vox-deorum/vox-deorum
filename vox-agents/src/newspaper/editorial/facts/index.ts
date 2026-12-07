@@ -13,6 +13,9 @@ import { buildObservedRelation, buildPlayerFacts, buildPlayerSnapshotFacts } fro
 import { distanceContext, mapWrap, type MapWrap } from './distance.js';
 import { fact, rowSources, type FactBuildContext, type FactMetadata, type FactObject } from './model.js';
 import { buildTimeline, observedAt, rowsAt, type Observation } from './timeline.js';
+import { buildTradeFact } from './trade.js';
+import { buildVictoryProgressFact } from './victory-progress.js';
+import { buildWorldFact } from './world.js';
 
 export interface FactObservation {
   readonly turn: number;
@@ -119,6 +122,8 @@ function gameFacts(
     game.maxTurns = fact(metadata.maxTurns);
   const congress = buildCongressFact(evidence, cutoffTurn);
   if (congress) game.congress = congress;
+  const victoryProgress = buildVictoryProgressFact(evidence);
+  if (victoryProgress) game.victoryProgress = victoryProgress;
   return game;
 }
 
@@ -193,6 +198,8 @@ export function buildNewspaperFacts(
   }
 
   const cutoff = contextAt(cutoffTurn);
+  const trade = buildTradeFact(players.get(receiverPlayerID) ?? [], contextAt, cutoff);
+  const world = buildWorldFact(contextAt, cutoff);
   /** Read a deal partner's dated diplomatic relationship with the receiver. */
   function relationAt(partner: number, turn: number) {
     return buildObservedRelation(cutoff, receiverPlayerID, partner, turn);
@@ -229,7 +236,7 @@ export function buildNewspaperFacts(
     earliestSnapshotTurn: Math.max(0, evidence.history?.fromTurn ?? cutoffTurn),
     longTurns,
     receiverId: receiverPlayerID,
-    game: gameFacts(metadata, speed, evidence, cutoffTurn),
+    game: { ...gameFacts(metadata, speed, evidence, cutoffTurn), ...(trade && { trade }), ...(world && { world }) },
     subjects: {
       city: cutoff.cities.map(row => row.subjectID),
       player: cutoff.players.map(row => row.subjectID),

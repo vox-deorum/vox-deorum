@@ -86,6 +86,28 @@ export const newspaperTechnologySchema = z.object({
   gained: z.boolean().describe('Whether the last recorded change was a gain')
 });
 
+const progressCountSchema = z.number().int().nonnegative();
+
+/** One public victory observation, without identities of uncontacted majors or raw capital names. */
+const newspaperVictoryProgressObservationSchema = z.object({
+  source: newspaperSourceReferenceSchema.extend({ table: z.literal('VictoryProgress') }),
+  domination: z.object({
+    capitalsNeeded: progressCountSchema,
+    contenderPlayerID: progressCountSchema.optional(),
+    players: z.array(z.object({
+      playerID: progressCountSchema, capitalsControlled: progressCountSchema, capitalsPercentage: progressCountSchema
+    }))
+  }).optional(),
+  science: z.object({
+    partsNeeded: progressCountSchema.optional(),
+    contenderPlayerID: progressCountSchema.optional(),
+    players: z.array(z.object({
+      playerID: progressCountSchema, apolloComplete: z.boolean(),
+      partsCompleted: progressCountSchema, partsPercentage: progressCountSchema.optional()
+    }))
+  }).optional()
+});
+
 /** Public relationship observations derived from a visible dated summary. */
 export const newspaperDiplomacySnapshotSchema = z.object({
   source: newspaperSourceReferenceSchema.describe('Original national summary row and observation date'),
@@ -242,6 +264,10 @@ export const newspaperEvidenceSchema = z.object({
     baseline: newspaperCulturalInfluenceObservationSchema.optional(),
     observations: z.array(newspaperCulturalInfluenceObservationSchema)
   }).optional().describe('Public cultural influence readings before and during the reporting window'),
+  victoryProgress: z.object({
+    baseline: newspaperVictoryProgressObservationSchema.optional(),
+    observations: z.array(newspaperVictoryProgressObservationSchema)
+  }).optional().describe('Domination and science progress before and during the reporting window'),
   history: newspaperHistorySchema.optional().describe('Trigger history when a start turn is requested'),
   diplomacy: z.object({
     fromTurn: z.number().int().describe('Inclusive first observation turn'),
@@ -265,6 +291,7 @@ export type NewspaperTechnology = z.infer<typeof newspaperTechnologySchema>;
 export type NewspaperTacticalZone = z.infer<typeof newspaperTacticalZoneSchema>;
 export type NewspaperTacticalPostureChange = z.infer<typeof newspaperTacticalPostureChangeSchema>;
 export type NewspaperCulturalInfluenceObservation = z.infer<typeof newspaperCulturalInfluenceObservationSchema>;
+export type NewspaperVictoryProgressObservation = z.infer<typeof newspaperVictoryProgressObservationSchema>;
 export type NewspaperHistory = z.infer<typeof newspaperHistorySchema>;
 export type NewspaperEvidence = z.infer<typeof newspaperEvidenceSchema>;
 export type NewspaperDiplomacySnapshot = z.infer<typeof newspaperDiplomacySnapshotSchema>;

@@ -30,6 +30,14 @@ describe('newspaper game catalog', () => {
     ]) expect(needsNewspaperGameCatalog(JSON.stringify(reusable))).toBe(false);
   });
 
+  it('withholds unscreened choices from a version 6 catalog when the rules DB cannot rebuild it', () => {
+    const catalog = parseNewspaperGameCatalog(JSON.stringify({
+      ...legacy, version: 6, cityEvents: { 2: 'Hurricane' }, cityEventChoices: { 6: 'Clear debris' },
+      playerEventChoices: { 5: 'Reform' }, worldCityEventChoices: [6], worldPlayerEventChoices: [5]
+    }));
+    expect(catalog).toEqual({ ...legacy, version: 6, cityEvents: { 2: 'Hurricane' } });
+  });
+
   it('drops unrecognized categories and malformed entries without losing the rest of the catalog', () => {
     const value = JSON.stringify({
       ...saved,
@@ -71,18 +79,26 @@ describe('newspaper game catalog', () => {
           ('CIV_FIXTURE', 'CLASS_ARCHER', 'UNIT_BOWMAN'), ('CIV_FIXTURE', 'CLASS_BOAT', 'UNIT_BOAT'),
           ('CIVILIZATION_BARBARIAN', 'CLASS_ARCHER', 'UNIT_BARBARIAN_ARCHER'),
           ('CIVILIZATION_MINOR', 'CLASS_BOAT', 'UNIT_TRIREME');
-        CREATE TABLE Buildings (Type TEXT, Description TEXT, CivilizationRequired TEXT, BuildingClass TEXT, IsCorporation INTEGER);
+        CREATE TABLE Buildings (Type TEXT, Description TEXT, CivilizationRequired TEXT, BuildingClass TEXT, IsCorporation INTEGER,
+          IsDummy INTEGER, ShowInPedia INTEGER, Cost INTEGER);
         INSERT INTO Buildings VALUES
-          ('BUILDING_MILL', 'Mill', NULL, 'CLASS_MILL', 0), ('BUILDING_WINDMILL', 'Windmill', NULL, 'CLASS_MILL', 0),
-          ('BUILDING_WEST_POINT', 'West Point', 'CIV_FIXTURE', 'CLASS_WEST_POINT', 0),
-          ('BUILDING_ARMORY', 'Armory', 'CIV_SECOND', 'CLASS_ARMORY', 0), ('BUILDING_BARRACKS', 'Barracks', NULL, 'CLASS_ARMORY', 0),
-          ('BUILDING_PETRA', 'TXT_KEY_PETRA', NULL, 'CLASS_PETRA', NULL),
-          ('BUILDING_TRADER_SIDS_HQ', 'Trader Sid''s Headquarters', NULL, 'CLASS_TRADER_SIDS_HQ', 1);
+          ('BUILDING_MILL', 'Mill', NULL, 'CLASS_MILL', 0, 0, 1, 60),
+          ('BUILDING_WINDMILL', 'Windmill', NULL, 'CLASS_MILL', 0, 0, 1, 60),
+          ('BUILDING_WEST_POINT', 'West Point', 'CIV_FIXTURE', 'CLASS_WEST_POINT', 0, 0, 1, 400),
+          ('BUILDING_ARMORY', 'Armory', 'CIV_SECOND', 'CLASS_ARMORY', 0, 0, 1, 60),
+          ('BUILDING_BARRACKS', 'Barracks', NULL, 'CLASS_ARMORY', 0, 0, 1, 60),
+          ('BUILDING_PETRA', 'TXT_KEY_PETRA', NULL, 'CLASS_PETRA', NULL, 0, 1, 400),
+          ('BUILDING_TRADER_SIDS_HQ', 'Trader Sid''s Headquarters', NULL, 'CLASS_TRADER_SIDS_HQ', 1, 0, 1, 400),
+          ('BUILDING_HIDDEN', 'Hidden', NULL, 'CLASS_WEST_POINT', 0, 0, 0, 400),
+          ('BUILDING_DUMMY', 'Dummy', NULL, 'CLASS_WEST_POINT', 0, 1, 1, 400),
+          ('BUILDING_FREE_HELPER', 'Free helper', NULL, 'CLASS_WEST_POINT', 0, 0, 1, -1),
+          ('BUILDING_PALACE', 'Palace', NULL, 'BUILDINGCLASS_PALACE', 0, 0, 1, 400);
         CREATE TABLE BuildingClasses (Type TEXT, DefaultBuilding TEXT, MaxGlobalInstances INTEGER, MaxPlayerInstances INTEGER);
         INSERT INTO BuildingClasses VALUES
           ('CLASS_MILL', 'BUILDING_MILL', -1, -1), ('CLASS_ARMORY', 'BUILDING_BARRACKS', -1, -1),
           ('CLASS_WEST_POINT', 'BUILDING_WEST_POINT', -1, 1), ('CLASS_PETRA', 'BUILDING_PETRA', 1, -1),
-          ('CLASS_TRADER_SIDS_HQ', 'BUILDING_TRADER_SIDS_HQ', 1, -1);
+          ('CLASS_TRADER_SIDS_HQ', 'BUILDING_TRADER_SIDS_HQ', 1, 1),
+          ('BUILDINGCLASS_PALACE', 'BUILDING_PALACE', -1, 1);
         CREATE TABLE Civilization_BuildingClassOverrides (CivilizationType TEXT, BuildingClassType TEXT, BuildingType TEXT);
         INSERT INTO Civilization_BuildingClassOverrides VALUES
           ('CIV_FIXTURE', 'CLASS_MILL', 'BUILDING_WINDMILL'),
@@ -111,10 +127,33 @@ describe('newspaper game catalog', () => {
           (2, 'RESOLUTION_OPEN_DOOR', 'TXT_KEY_OPEN_DOOR', 'RESOLUTION_DECISION_CITY_CSD', 0, 0),
           (4, 'RESOLUTION_HOST', 'Choose Host', 'RESOLUTION_DECISION_NONE', 1, 0),
           (7, 'RESOLUTION_RELIGION', 'World Religion', 'RESOLUTION_DECISION_RELIGION', 0, 0);
+        CREATE TABLE CityEvents (ID INTEGER, Description TEXT);
+        CREATE TABLE CityEventChoices (ID INTEGER, Type TEXT, Description TEXT, EventChance INTEGER, IsEspionageMission INTEGER,
+          IsCounterSpyMission INTEGER, TriggerPlayerEventChoice TEXT);
+        CREATE TABLE CityEventChoice_Notification (CityEventChoiceType TEXT, NotificationType TEXT,
+          IsWorldEvent INTEGER, EspionageEvent INTEGER);
+        CREATE TABLE Events (ID INTEGER, Description TEXT);
+        CREATE TABLE EventChoices (ID INTEGER, Type TEXT, Description TEXT, EventChance INTEGER);
+        CREATE TABLE EventChoice_Notification (EventChoiceType TEXT, NotificationType TEXT, IsWorldEvent INTEGER);
+        INSERT INTO CityEvents VALUES (2, 'TXT_KEY_FLOOD');
+        INSERT INTO CityEventChoices VALUES
+          (2, 'REBUILD', 'Rebuild', 0, 0, 0, NULL), (3, 'EVACUATE', 'Evacuate', NULL, NULL, NULL, NULL),
+          (4, 'INFILTRATE', 'Infiltrate', 50, 1, 0, 'REPATRIATE'), (5, 'COUNTERSPY', 'Counterspy', 0, 0, 1, NULL),
+          (6, 'CLEAR_DEBRIS', 'Clear debris', 33, 0, 0, NULL);
+        INSERT INTO CityEventChoice_Notification VALUES
+          ('REBUILD', 'NOTIFICATION_EVENT', 0, 0), ('REBUILD', 'NOTIFICATION_EVENT', 1, 1),
+          ('EVACUATE', 'NOTIFICATION_EVENT', 1, 0), ('INFILTRATE', 'NOTIFICATION_EVENT', 1, 0),
+          ('COUNTERSPY', 'NOTIFICATION_EVENT', 1, 0), ('CLEAR_DEBRIS', 'NOTIFICATION_EVENT', 1, 0);
+        INSERT INTO Events VALUES (2, 'Reform');
+        INSERT INTO EventChoices VALUES (2, 'REORGANIZE', 'Reorganize', 0), (3, 'FESTIVAL', 'Festival', 0),
+          (4, 'REPATRIATE', 'Repatriate', 50), (5, 'REFORM', 'Reform', 50);
+        INSERT INTO EventChoice_Notification VALUES
+          ('REORGANIZE', 'NOTIFICATION_EVENT', 0), ('FESTIVAL', 'NOTIFICATION_EVENT', 1),
+          ('REPATRIATE', 'NOTIFICATION_EVENT', 1), ('REFORM', 'NOTIFICATION_EVENT', 1);
       `);
       const labels: Record<string, string> = {
         TXT_KEY_BOWMAN: 'Bowman', TXT_KEY_PAGODAS: 'Pagodas', TXT_KEY_MEDIEVAL: 'Medieval',
-        TXT_KEY_PETRA: 'Petra', TXT_KEY_OPEN_DOOR: 'Open Door'
+        TXT_KEY_PETRA: 'Petra', TXT_KEY_OPEN_DOOR: 'Open Door', TXT_KEY_FLOOD: 'Flood'
       };
       const gameLabels: Record<string, string> = {
         TXT_KEY_CIV_FIXTURE: 'Fixture Empire', TXT_KEY_CIV_SECOND: 'Second Empire',
@@ -144,9 +183,14 @@ describe('newspaper game catalog', () => {
       expect(catalog.improvements).toEqual({ 'Terrace Farm': ['Fixture Empire'] });
       expect(catalog).toMatchObject({
         beliefs: { 12: 'Pagodas' }, eras: { 2: 'Medieval' }, religions: { 5: 'Buddhism' },
-        resources: { 8: 'Iron' }, technologies: { 9: 'Writing' }, wonders: ['Petra'],
+        resources: { 8: 'Iron' }, technologies: { 9: 'Writing' }, wonders: ['Petra'], nationalWonders: ['West Point'],
+        cityEvents: { 2: 'Flood' }, playerEvents: { 2: 'Reform' },
+        worldCityEventChoices: [3], worldPlayerEventChoices: [3],
+        chanceCityEventChoices: [6], chancePlayerEventChoices: [5],
         resolutionChoices: { 2: 'player', 'Open Door': 'player', 'Choose Host': 'enactPlayer', 'World Religion': 'other' }
       });
+      expect(catalog.cityEventChoices).toEqual({ 2: 'Rebuild', 3: 'Evacuate', 6: 'Clear debris' });
+      expect(catalog.playerEventChoices).toEqual({ 2: 'Reorganize', 3: 'Festival', 5: 'Reform' });
     } finally {
       await db.destroy();
     }

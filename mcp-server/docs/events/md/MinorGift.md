@@ -4,14 +4,7 @@ The MinorGift event is triggered when a city-state gives a first contact gift to
 
 # Event Triggers
 
-This event is fired from `CvMinorCivAI::DoFirstContactWithMajor()` when:
-
-- A major civilization makes first contact with a city-state
-- The game options `MOD_GLOBAL_CS_GIFTS` and `MOD_EVENTS_MINORS_GIFTS` are both enabled
-- The city-state provides any form of gift during first contact
-- The gift calculation and distribution logic completes successfully
-
-This is a one-time event per major civilization per city-state, occurring only on initial diplomatic contact.
+`CvMinorCivAI::DoFirstContactWithMajor()` fires this event once per member of the contacting team when `MOD_GLOBAL_CS_GIFTS` and `MOD_EVENTS_MINORS_GIFTS` are enabled. The event can record a zero gift amount. For example, only the player who made contact can receive food.
 
 # Parameters
 
@@ -19,7 +12,7 @@ The event provides eight parameters with mixed types (`"iiiiibbs"` signature):
 
 1. **Minor Civ Player ID** (`GetPlayer()->GetID()`): The city-state providing the gift
 2. **Major Civ Player ID** (`ePlayer`): The major civilization receiving the gift
-3. **Gift Value** (`iGift`): The primary gift value (varies by city-state type)
+3. **Gift Value** (`iGiftData`): The yield amount or, for a militaristic gift, a unit type ID. The newspaper publishes this field only for positive yield amounts.
 4. **Friendship Boost** (`iFriendshipBoost`): The friendship/influence bonus received
 5. **Reserved** (`0`): Currently unused parameter (always 0)
 6. **Is First Major Civ** (`bFirstMajorCiv`): Boolean indicating if this is the first major civ to meet this city-state

@@ -35,6 +35,15 @@ const catalogSchema = z.object({
   resources: idNamesSchema,
   technologies: idNamesSchema,
   wonders: z.array(z.string()).optional(),
+  nationalWonders: z.array(z.string()).optional(),
+  cityEvents: idNamesSchema,
+  cityEventChoices: idNamesSchema,
+  playerEvents: idNamesSchema,
+  playerEventChoices: idNamesSchema,
+  worldCityEventChoices: z.array(z.number()).optional(),
+  worldPlayerEventChoices: z.array(z.number()).optional(),
+  chanceCityEventChoices: z.array(z.number()).optional(),
+  chancePlayerEventChoices: z.array(z.number()).optional(),
   resolutionChoices: catalogEntries(resolutionChoiceSchema).optional(),
 });
 
@@ -54,12 +63,25 @@ const storedCatalogSchema = catalogSchema.extend({
 /** GameMetadata key holding the catalog JSON. */
 export const newspaperGameCatalogKey = 'newspaperGameCatalog';
 
+/** First catalog version whose scripted choice lists exclude spy missions and chance-based world choices. */
+const chanceChoiceCatalogVersion = 7;
+
 /** Bump when a saved catalog needs to be rebuilt. */
-export const newspaperGameCatalogVersion = 4;
+export const newspaperGameCatalogVersion = chanceChoiceCatalogVersion;
 
 /** Decode the saved rules, including older recordings that have no version or language. */
 export function parseNewspaperGameCatalog(value: string) {
-  return storedCatalogSchema.parse(JSON.parse(value));
+  const catalog = storedCatalogSchema.parse(JSON.parse(value));
+  // Without a rebuild, old choice lists may expose spy missions or treat a failed roll as public news.
+  if ((catalog.version ?? 0) < chanceChoiceCatalogVersion) {
+    delete catalog.cityEventChoices;
+    delete catalog.playerEventChoices;
+    delete catalog.worldCityEventChoices;
+    delete catalog.worldPlayerEventChoices;
+    delete catalog.chanceCityEventChoices;
+    delete catalog.chancePlayerEventChoices;
+  }
+  return catalog;
 }
 
 /** Rebuild missing, unreadable, or older catalogs; unversioned catalogs count as version 0. */
@@ -188,7 +210,8 @@ function resolutionChoices(rows: Selectable<Pick<Resolution,
 export async function buildNewspaperGameCatalog(manager: CatalogSource, gameLanguage?: string): Promise<NewspaperGameCatalog> {
   const db = manager.getDatabase();
   const [units, unitOverrides, buildings, buildingOverrides, improvements, civilizations,
-    beliefs, eras, religions, resources, technologies, wonders, resolutions] = await Promise.all([
+    beliefs, eras, religions, resources, technologies, wonders, nationalWonders, resolutions,
+    cityEvents, cityChoices, playerEvents, playerChoices, worldCityChoices, worldPlayerChoices] = await Promise.all([
     db.selectFrom('Units').select(['Type', 'Description', 'Domain', 'Combat', 'RangedCombat', 'NukeDamageLevel',
       'Trade', 'Found', 'FoundAbroad', 'FoundReligion', 'SpreadReligion', 'RemoveHeresy', 'WorkRate',
       'DefaultUnitAI', 'Special']).execute(),
@@ -211,11 +234,39 @@ export async function buildNewspaperGameCatalog(manager: CatalogSource, gameLang
     db.selectFrom('Buildings as buildings').innerJoin('BuildingClasses as classes', 'classes.Type', 'buildings.BuildingClass')
       .where('classes.MaxGlobalInstances', '=', 1).where('buildings.IsCorporation', 'is not', 1)
       .select('buildings.Description').execute(),
+    // Keep buildable, visible national wonders, excluding palaces, corporations and dummy buildings.
+    db.selectFrom('Buildings as buildings').innerJoin('BuildingClasses as classes', 'classes.Type', 'buildings.BuildingClass')
+      .where('classes.MaxPlayerInstances', '=', 1).where('classes.Type', '!=', 'BUILDINGCLASS_PALACE')
+      .where('buildings.IsCorporation', 'is not', 1).where('buildings.IsDummy', 'is not', 1)
+      .where('buildings.ShowInPedia', 'is not', 0).where('buildings.Cost', '>', 0)
+      .select(['buildings.Type', 'buildings.Description']).execute(),
     db.selectFrom('Resolutions').select(['ID', 'Type', 'Description', 'ProposerDecision', 'ChangeLeagueHost', 'DiplomaticVictory']).execute(),
+    db.selectFrom('CityEvents').select(['ID', 'Description']).execute(),
+    db.selectFrom('CityEventChoices').select(['ID', 'Description', 'EventChance', 'IsEspionageMission', 'IsCounterSpyMission',
+      'TriggerPlayerEventChoice']).execute(),
+    db.selectFrom('Events').select(['ID', 'Description']).execute(),
+    db.selectFrom('EventChoices').select(['ID', 'Type', 'Description', 'EventChance']).execute(),
+    db.selectFrom('CityEventChoices as choices')
+      .innerJoin('CityEventChoice_Notification as notification', 'notification.CityEventChoiceType', 'choices.Type')
+      .where('notification.IsWorldEvent', '=', 1).where('notification.EspionageEvent', 'is not', 1)
+      .where('notification.NotificationType', '!=', '').select('choices.ID').distinct().orderBy('choices.ID').execute(),
+    db.selectFrom('EventChoices as choices')
+      .innerJoin('EventChoice_Notification as notification', 'notification.EventChoiceType', 'choices.Type')
+      .where('notification.IsWorldEvent', '=', 1).where('notification.NotificationType', '!=', '')
+      .select('choices.ID').distinct().orderBy('choices.ID').execute(),
   ]);
+  const spyPlayerChoices = new Set<string>();
+  const cityEventChoices = cityChoices.filter(choice => {
+    if (!choice.IsEspionageMission && !choice.IsCounterSpyMission) return true;
+    // The city hook names the target, and this linked choice fires a separate hook for the spy owner.
+    if (choice.TriggerPlayerEventChoice) spyPlayerChoices.add(choice.TriggerPlayerEventChoice);
+    return false;
+  });
+  const playerEventChoices = playerChoices.filter(choice => !spyPlayerChoices.has(choice.Type));
   const [names, civNames] = await Promise.all([
     localizeDescriptions(manager, [...units, ...buildings, ...improvements, ...beliefs, ...eras, ...religions,
-      ...resources, ...technologies, ...resolutions].map(row => row.Description)),
+      ...resources, ...technologies, ...resolutions, ...cityEvents, ...cityEventChoices, ...playerEvents,
+      ...playerEventChoices].map(row => row.Description)),
     // Player information uses the game language even when event enum localization was overridden.
     localizeDescriptions(manager, civilizations.map(row => row.ShortDescription), gameLanguage),
   ]);
@@ -234,6 +285,12 @@ export async function buildNewspaperGameCatalog(manager: CatalogSource, gameLang
   }
   const uniqueImprovements = uniqueCivilizations(improvements.filter(row => isPositive(row.SpecificCivRequired)), civLabels);
   const dropped = new Set<string>();
+  const cityChoiceNames = idNames(cityEventChoices, names);
+  const playerChoiceNames = idNames(playerEventChoices, names);
+  const chanceCityChoices = new Set(cityEventChoices.flatMap(({ ID, EventChance }) =>
+    ID !== null && isPositive(EventChance) && Object.hasOwn(cityChoiceNames, ID) ? [ID] : []));
+  const chancePlayerChoices = new Set(playerEventChoices.flatMap(({ ID, EventChance }) =>
+    ID !== null && isPositive(EventChance) && Object.hasOwn(playerChoiceNames, ID) ? [ID] : []));
   const catalog = {
     units: Object.fromEntries(unambiguousNames(units, names, dropped).map(([name, unit]) => {
       const civilizations = uniqueUnits.get(unit.Type);
@@ -250,6 +307,19 @@ export async function buildNewspaperGameCatalog(manager: CatalogSource, gameLang
       const name = Description && names.get(Description);
       return name?.trim() ? [name] : [];
     }))].sort(),
+    nationalWonders: unambiguousNames(buildings, names, dropped)
+      .filter(([, building]) => nationalWonders.some(wonder => wonder.Type === building.Type))
+      .map(([name]) => name).sort(),
+    cityEvents: idNames(cityEvents, names),
+    cityEventChoices: cityChoiceNames,
+    playerEvents: idNames(playerEvents, names),
+    playerEventChoices: playerChoiceNames,
+    worldCityEventChoices: worldCityChoices.flatMap(({ ID }) =>
+      ID !== null && !chanceCityChoices.has(ID) && Object.hasOwn(cityChoiceNames, ID) ? [ID] : []),
+    worldPlayerEventChoices: worldPlayerChoices.flatMap(({ ID }) =>
+      ID !== null && !chancePlayerChoices.has(ID) && Object.hasOwn(playerChoiceNames, ID) ? [ID] : []),
+    chanceCityEventChoices: [...chanceCityChoices],
+    chancePlayerEventChoices: [...chancePlayerChoices],
     resolutionChoices: resolutionChoices(resolutions, names),
   };
   if (dropped.size) logger.debug('Omitted ambiguous newspaper catalog names', { names: [...dropped].sort() });

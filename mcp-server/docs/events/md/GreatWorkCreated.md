@@ -18,7 +18,7 @@ The event passes the following parameters:
 
 1. **Player ID** (`getOwner()`) - The unique identifier of the player who owns the Great Person that created the work
 2. **Unit ID** (`GetID()`) - The unique identifier of the Great Person unit that created the Great Work
-3. **Great Work Type** (`iValue`) - The integer representation of the Great Work type that was created (cast from `eGreatWorkType`)
+3. **Great Work Type** (`iValue`): The game database ID of the work. The recorder resolves it to a name when storing the event.
 
 # Event Details
 

@@ -14,7 +14,8 @@ import {
   type NewspaperTacticalZone
 } from '../contracts/evidence.js';
 import {
-  cityAtEvent, citiesAtTurn, cityOwner, foundedCity, knowsPlayer, liberationOccupierEvidence, relatedSources, source, visibility,
+  cityAtEvent, cityAtEventPlot, citiesAtTurn, cityOwner, foundedCity, knowsPlayer, liberationOccupierEvidence, plotKey, relatedSources,
+  source, visibility,
   type NewspaperCityObservation
 } from './recorded-city.js';
 import { diplomatAtCapital, ownSpyAtCity, type RecordedRoster } from '../visibility/espionage.js';
@@ -286,6 +287,8 @@ export interface NewspaperEventConfig {
   };
   /** Private event types are projected only for their exact recorded parties, never from visibility flags. */
   private?: boolean;
+  /** Require recorded access in addition to any dated subject contact. */
+  requiresRecordedAccess?: boolean;
 }
 
 /** Subjects for events naming a single player. */
@@ -297,7 +300,9 @@ const privateElection: NewspaperEventConfig = { fields: [], subjects: playerSubj
 
 // In event-visibility.lua, these hooks get level 1 for a revealed tile only. NuclearDetonation
 // also broadcasts level 1 to players who met the actor, so its flag alone cannot establish revelation.
-const revealedPlotEvents = new Set(['CityCreated', 'CityConvertsReligion', 'CityPuppeted', 'CityRazed', 'CityCaptureComplete']);
+const revealedPlotEvents = new Set([
+  'CityCreated', 'CityConvertsReligion', 'CityPuppeted', 'CityRazed', 'CityCaptureComplete'
+]);
 
 /** Newspaper reporting policy for every supported event type. War and peace share one policy. */
 export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
@@ -359,7 +364,7 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     cities: { City: 'PlayerID' }, cityIDs: { CityID: 'PlayerID' }
   },
   CityConstructed: {
-    fields: ['OwnerID', 'CityID', 'BuildingType', 'IsGoldPurchase', 'IsFaithPurchase'],
+    fields: ['OwnerID', 'BuildingType', 'IsGoldPurchase', 'IsFaithPurchase'],
     subjects: { playerIdFields: ['OwnerID'] }, cityIDs: { CityID: 'OwnerID' },
     teaser: {
       fields: ['BuildingType'],
@@ -379,6 +384,18 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     subjects: playerSubject, cities: { City: 'PlayerID' }, cityIDs: { CityID: 'PlayerID' }
   },
   CityBeginsWLTKD: { fields: ['PlayerID', 'CityX', 'CityY', 'Change'], subjects: playerSubject },
+  CityEndsWLTKD: {
+    fields: ['OwnerID'], subjects: { playerIdFields: ['OwnerID'] }, cities: { City: 'OwnerID' },
+    requiresRecordedAccess: true
+  },
+  CityEventActivated: {
+    fields: ['PlayerID'], subjects: playerSubject, cities: { City: 'PlayerID' }, cityIDs: { CityID: 'PlayerID' }
+  },
+  CityEventChoiceActivated: {
+    fields: ['PlayerID'], subjects: playerSubject, cities: { City: 'PlayerID' }, cityIDs: { CityID: 'PlayerID' }
+  },
+  EventActivated: { fields: ['PlayerID'], subjects: playerSubject },
+  EventChoiceActivated: { fields: ['PlayerID'], subjects: playerSubject },
   PlayerCityFounded: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject },
   UnitCityFounded: { fields: ['PlayerID', 'UnitID', 'UnitType', 'PlotX', 'PlotY'], subjects: playerSubject },
   CityPuppeted: { fields: ['PlayerID', 'CityID'], subjects: playerSubject, cities: { City: 'PlayerID' }, cityIDs: { CityID: 'PlayerID' } },
@@ -406,6 +423,20 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   NuclearDetonation: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject, teaser: { fields: [] } },
   NaturalWonderDiscovered: { fields: ['TeamID', 'FeatureType', 'PlotX', 'PlotY', 'IsFirst'], subjects: teamSubject },
   BarbariansCampCleared: { fields: ['PlayerID', 'PlotX', 'PlotY'], subjects: playerSubject },
+  BarbariansCampFounded: { fields: ['PlotX', 'PlotY'], subjects: { playerIdFields: [] } },
+  PlayerProtected: { fields: ['MajorPlayerID', 'MinorPlayerID'], subjects: diplomaticEventSubjects.PlayerProtected },
+  PlayerRevoked: {
+    fields: ['MajorPlayerID', 'MinorPlayerID', 'PledgeNowBroken'], subjects: diplomaticEventSubjects.PlayerRevoked
+  },
+  PlayerBoughtOut: { fields: ['BuyingPlayerID', 'MinorPlayerID'], subjects: diplomaticEventSubjects.PlayerBoughtOut },
+  MinorGift: {
+    fields: ['MinorPlayerID', 'MajorPlayerID', 'FriendshipBoost', 'IsFirstDiscovery', 'GiftType'],
+    subjects: { playerIdFields: ['MinorPlayerID', 'MajorPlayerID'] }, requiresRecordedAccess: true
+  },
+  PlayerGifted: {
+    fields: ['GivingPlayerID', 'ReceivingPlayerID'], subjects: diplomaticEventSubjects.PlayerGifted,
+    requiresRecordedAccess: true
+  },
   MinorGiftUnit: {
     fields: ['MinorPlayerID', 'MajorPlayerID', 'UnitType'], subjects: diplomaticEventSubjects.MinorGiftUnit
   },
@@ -414,6 +445,13 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
     subjects: diplomaticEventSubjects.PlayerBullied
   },
   UnitCreated: { fields: ['PlayerID', 'UnitID', 'UnitType', 'PlotX', 'PlotY', 'Person'], subjects: playerSubject },
+  GreatWorkCreated: { fields: ['PlayerID', 'GreatWorkType'], subjects: playerSubject },
+  UnitPromoted: { fields: ['PlayerID', 'PromotionType'], subjects: playerSubject, requiresRecordedAccess: true },
+  UnitUpgraded: { fields: ['PlayerID', 'IsGoodyHut'], subjects: playerSubject, requiresRecordedAccess: true },
+  UnitConverted: {
+    fields: ['OldOwnerID', 'NewOwnerID', 'IsUpgrade'], subjects: diplomaticEventSubjects.UnitConverted,
+    requiresRecordedAccess: true
+  },
   GreatPersonExpended: {
     fields: ['PlayerID', 'UnitID', 'GreatPersonType', 'CityX', 'CityY', 'Person'], subjects: playerSubject,
     cities: { City: 'PlayerID' }
@@ -465,6 +503,7 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
   ReligionReformed: { fields: ['PlayerID', 'ReligionID', 'ReformationBelief'], subjects: playerSubject },
   StateReligionAdopted: { fields: ['PlayerID', 'NewReligionID'], subjects: playerSubject },
   StateReligionChanged: { fields: ['PlayerID', 'OldReligionID', 'NewReligionID'], subjects: playerSubject },
+  PlayerSecularizes: { fields: ['PlayerID', 'StateReligion', 'IsSecularizing'], subjects: playerSubject },
   CityConvertsReligion: {
     fields: ['OwnerID', 'ReligionID', 'CityX', 'CityY'],
     subjects: { playerIdFields: ['OwnerID'] },
@@ -482,11 +521,12 @@ export const newspaperEventConfigs: Record<string, NewspaperEventConfig> = {
 /** Recorded name fields and the evidence key each becomes. Unlisted values stay private. */
 const eventNameFields = {
   TechID: 'Tech', PolicyID: 'Policy', BranchType: 'Branch', OldBranchType: 'OldBranch', NewBranchType: 'NewBranch',
-  ReligionID: 'Religion', OldReligionID: 'OldReligion', NewReligionID: 'NewReligion',
+  ReligionID: 'Religion', OldReligionID: 'OldReligion', NewReligionID: 'NewReligion', StateReligion: 'StateReligion',
   UnitType: 'Unit', KilledUnitType: 'Unit', GreatPersonType: 'Unit', BuildingType: 'Building',
   // Building investment records a readable building class under the same reported name.
   BuildingClass: 'Building',
   ProjectType: 'Project', FeatureType: 'Feature', ImprovementType: 'Improvement',
+  GreatWorkType: 'GreatWork', PromotionType: 'Promotion',
   // A great person's own name is recorded in the unit metadata rather than as a payload field.
   Person: 'Person'
 } as const;
@@ -495,8 +535,20 @@ const eventNameFields = {
 const eventCatalogFields: Partial<Record<string, 'beliefs' | 'eras' | 'religions'>> = {
   PantheonBelief: 'beliefs', FounderBelief1: 'beliefs', FounderBelief2: 'beliefs', FollowerBelief1: 'beliefs',
   FollowerBelief2: 'beliefs', FirstEnhancerBelief: 'beliefs', SecondEnhancerBelief: 'beliefs', ReformationBelief: 'beliefs',
-  NewEra: 'eras', ReligionID: 'religions', OldReligionID: 'religions', NewReligionID: 'religions'
+  NewEra: 'eras', ReligionID: 'religions', OldReligionID: 'religions', NewReligionID: 'religions', StateReligion: 'religions'
 };
+
+/** City and empire events have separate ID tables; only world choices can notify other players. */
+const scriptedEventNames = new Map<string, readonly [
+  idField: string, names: 'cityEvents' | 'cityEventChoices' | 'playerEvents' | 'playerEventChoices',
+  output: string, worldChoices?: 'worldCityEventChoices' | 'worldPlayerEventChoices',
+  chanceChoices?: 'chanceCityEventChoices' | 'chancePlayerEventChoices'
+]>([
+  ['CityEventActivated', ['EventID', 'cityEvents', 'EventName']],
+  ['CityEventChoiceActivated', ['ChoiceID', 'cityEventChoices', 'ChoiceName', 'worldCityEventChoices', 'chanceCityEventChoices']],
+  ['EventActivated', ['EventID', 'playerEvents', 'EventName']],
+  ['EventChoiceActivated', ['EventChoiceID', 'playerEventChoices', 'ChoiceName', 'worldPlayerEventChoices', 'chancePlayerEventChoices']],
+] as const);
 
 /** One named subject of an event, with its grade when the receiver had met it. */
 interface EventSubject {
@@ -639,6 +691,28 @@ function copyUnit(
   if (info) values[`${field}Category`] = info.category;
 }
 
+/** Check access to each upgrade unit, copying its name when the recorded ID is trustworthy. */
+function copyUpgradeUnit(payload: Record<string, unknown>, field: string, ownerField: string, output: string,
+  values: Record<string, unknown>, context: NewspaperProjectionContext): boolean {
+  const unit = payload[field] as { VisibleTo?: unknown } | undefined;
+  if (playerGrade(payload[ownerField], context)?.source !== 'party' &&
+    !(Array.isArray(unit?.VisibleTo) && unit.VisibleTo.includes(context.receiverPlayerID))) return false;
+  const name = recordedUnitType(payload, field, ownerField, context);
+  if (name) values[output] = name;
+  return true;
+}
+
+/** A first-contact gift stores a unit type in GiftValue for militaristic city-states. */
+const minorGiftAmounts = new Set(['GOLD', 'FAITH', 'CULTURE', 'FOOD']);
+
+/** Treat wonder classification as a catalog fact, even for a nameless world wonder teaser. */
+function markWonders(values: Record<string, unknown>, catalog: NewspaperGameCatalog | undefined): void {
+  const { Building } = values;
+  if (typeof Building !== 'string') return;
+  if (catalog?.wonders?.includes(Building)) values.WorldWonder = true;
+  else if (catalog?.nationalWonders?.includes(Building)) values.NationalWonder = true;
+}
+
 /** Disambiguate historic false statuses using the hook's positive award or zero-turn ending. */
 function goldenAgeStarting(payload: Record<string, unknown>): boolean | undefined {
   const { Starting, TurnChange } = payload;
@@ -668,6 +742,16 @@ function recordedBoolean(value: unknown): boolean | undefined {
   if (value === true || value === 1) return true;
   if (value === false || value === 0) return false;
   return undefined;
+}
+
+/** The DLL emits both hooks for regular and goody hut upgrades of the same unit. */
+function hasUpgradeHook(row: Selectable<GameEvent>, context: NewspaperProjectionContext): boolean {
+  const { OldOwnerID, NewOwnerID, OriginalUnitID, ConvertingUnitID } = row.Payload;
+  if (typeof OldOwnerID !== 'number' || OldOwnerID !== NewOwnerID ||
+    typeof OriginalUnitID !== 'number' || typeof ConvertingUnitID !== 'number') return false;
+  return context.turnEvents?.some(event => event.Type === 'UnitUpgraded' && event.Turn === row.Turn &&
+    event.Payload.PlayerID === OldOwnerID && event.Payload.OldUnitID === OriginalUnitID &&
+    event.Payload.NewUnitID === ConvertingUnitID) ?? false;
 }
 
 /** A gift or upgrade can create a replacement instead of a new birth. */
@@ -758,6 +842,7 @@ function projectTeaser(row: Selectable<GameEvent>, config: NewspaperEventConfig,
   const values: Record<string, unknown> = {};
   for (const subject of subjects) values[subject.field] = subject.grade ? row.Payload[subject.field] : newspaperAnonymousSubject;
   for (const field of teaser.fields) copyField(row.Payload, field, values, context.gameCatalog);
+  if (row.Type === 'CityConstructed') markWonders(values, context.gameCatalog);
   return { source: source('GameEvents', row), type: row.Type, access: { level: 'rumor', source: 'unmet' }, values };
 }
 
@@ -826,6 +911,27 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   const subjects = eventSubjects(config, payload, context);
   const civilizations = subjects.filter(subject => !subject.barbarian);
   const eventLevel = visibility(row, context.receiverPlayerID) ?? 0;
+  if (config.requiresRecordedAccess && eventLevel !== 1 && eventLevel !== 2) return undefined;
+  if (row.Type === 'UnitPromoted' && payload.PlayerID !== context.receiverPlayerID) return undefined;
+  if (row.Type === 'UnitConverted' && (recordedBoolean(payload.IsUpgrade) !== true || hasUpgradeHook(row, context))) return undefined;
+  if (row.Type === 'PlayerGifted' && subjects.find(subject => subject.field === 'GivingPlayerID')?.grade?.source !== 'party')
+    return undefined;
+  if (row.Type === 'BarbariansCampFounded' && (eventLevel !== 2 || !plotKey(payload.PlotX, payload.PlotY))) return undefined;
+  const scripted = scriptedEventNames.get(row.Type);
+  let scriptedName: string | undefined;
+  let mayFail: boolean | undefined;
+  if (scripted) {
+    const [idField, names, , worldChoices, chanceChoices] = scripted;
+    const id = payload[idField];
+    // A choice must resolve by ID through the catalog that excludes espionage choices.
+    if (worldChoices && typeof id !== 'number') return undefined;
+    scriptedName = resolveName(id, catalog?.[names]);
+    const owner = civilizations[0]?.grade;
+    mayFail = chanceChoices && typeof id === 'number' && catalog?.[chanceChoices]?.includes(id);
+    const world = !mayFail && worldChoices && typeof id === 'number' && catalog?.[worldChoices]?.includes(id);
+    // The DLL sends private notifications only to the owner, and world notifications to met players.
+    if (!scriptedName || !owner || (payload.PlayerID !== context.receiverPlayerID && !world)) return undefined;
+  }
   if (!civilizations.length) {
     if (eventLevel < 1) return undefined;
   } else if (!civilizations.some(subject => subject.grade)) return projectTeaser(row, config, subjects, context);
@@ -840,6 +946,40 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   for (const field of config.fields) {
     if (field === 'Person' && replacement) continue;
     copyField(payload, field, values, catalog);
+  }
+  if (scripted && scriptedName) {
+    values[scripted[2]] = scriptedName;
+    if (mayFail) values.MayFail = true;
+  }
+  if (row.Type === 'UnitPromoted') {
+    copyUnit(payload, 'Unit', 'PlayerID', values, context);
+    const level = (payload.Unit as { Level?: unknown } | undefined)?.Level;
+    if (values.Unit && typeof level === 'number' && Number.isSafeInteger(level) && level >= 0) values.UnitLevel = level;
+  }
+  if (row.Type === 'UnitUpgraded') {
+    const oldVisible = copyUpgradeUnit(payload, 'OldUnit', 'PlayerID', 'OldUnit', values, context);
+    const newVisible = copyUpgradeUnit(payload, 'NewUnit', 'PlayerID', 'NewUnit', values, context);
+    if (!oldVisible && !newVisible) return undefined;
+  }
+  if (row.Type === 'UnitConverted') {
+    const oldVisible = copyUpgradeUnit(payload, 'OriginalUnit', 'OldOwnerID', 'OldUnit', values, context);
+    const newVisible = copyUpgradeUnit(payload, 'ConvertingUnit', 'NewOwnerID', 'NewUnit', values, context);
+    if (!oldVisible && !newVisible) return undefined;
+  }
+  if (row.Type === 'MinorGift' && typeof payload.GiftType === 'string' &&
+    minorGiftAmounts.has(payload.GiftType) && typeof payload.GiftValue === 'number' && payload.GiftValue > 0) {
+    values.GiftValue = payload.GiftValue;
+  }
+  if (row.Type === 'PlayerGifted') {
+    if (typeof payload.GoldAmount === 'number' && payload.GoldAmount >= 0) values.GoldAmount = payload.GoldAmount;
+    if (eventLevel === 2 && plotKey(payload.PlotX, payload.PlotY)) {
+      values.PlotX = payload.PlotX;
+      values.PlotY = payload.PlotY;
+    }
+    if (payload.GivingPlayerID === context.receiverPlayerID && knowsPlayer(payload.ReceivingPlayerID, context)) {
+      const unit = resolveName(payload.UnitType);
+      if (unit) values.Unit = unit;
+    }
   }
   if (row.Type === 'CityCaptureComplete' && typeof payload.CapturedGreatWorks === 'number' &&
     Number.isSafeInteger(payload.CapturedGreatWorks) && payload.CapturedGreatWorks >= 0) {
@@ -870,8 +1010,18 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
     values.IsNowAlly = values.IsNowAlly !== false && values.IsNowAlly !== 0;
   }
   const founding = row.Type === 'PlayerCityFounded' || row.Type === 'UnitCityFounded';
-  const mainCity = founding ? foundedCity(row, context) : copyCityPositions(config, row, values, context, related);
+  const celebrationEnd = row.Type === 'CityEndsWLTKD';
+  const celebration = celebrationEnd ? cityAtEventPlot(row, payload.PlotX, payload.PlotY, payload.OwnerID, context) : undefined;
+  const mainCity = founding ? foundedCity(row, context)
+    : celebrationEnd ? celebration?.row : copyCityPositions(config, row, values, context, related);
   if (founding && mainCity) related.push(source('CityInformations', mainCity));
+  if (celebrationEnd && (mainCity || eventLevel === 2) && plotKey(payload.PlotX, payload.PlotY)) {
+    values.PlotX = payload.PlotX;
+    values.PlotY = payload.PlotY;
+    if (mainCity) related.push(source('CityInformations', mainCity));
+    if (celebration?.ownerEvent) related.push(source('GameEvents', celebration.ownerEvent));
+  }
+  if (mainCity && (scripted || row.Type === 'CityConstructed')) values.CityID = mainCity.Key;
   if (row.Type === 'PlayerLiberated') {
     const ownership = liberationOccupierEvidence(row, context);
     if (ownership) {
@@ -902,6 +1052,7 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   if (row.Type === 'CityConstructed' && payload.OwnerID === context.receiverPlayerID && typeof values.Building === 'string' &&
     receiverCiv && catalog && Object.hasOwn(catalog.buildings, values.Building) &&
     catalog.buildings[values.Building].includes(receiverCiv)) values.UniqueBuilding = true;
+  if (row.Type === 'CityConstructed') markWonders(values, catalog);
   if (row.Type === 'BuildFinished') values.UniqueImprovement = true;
   if (row.Type === 'PlayerGoldenAge') {
     const starting = goldenAgeStarting(payload);
@@ -916,7 +1067,7 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   // Keep nested city labels only with an explicitly known recorded owner.
   for (const [key, ownerField] of Object.entries(config.cities ?? {})) {
     // Use the dated owner join for project completions.
-    if (row.Type === 'CityProjectComplete') {
+    if (row.Type === 'CityProjectComplete' || celebrationEnd || scripted) {
       const name = recordedName(mainCity?.Name);
       if (name) values[key] = { Name: name };
       continue;
@@ -956,7 +1107,8 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   const terms = config.dealTerms ? copyDealTerms(config.dealTerms, payload, values, context) : undefined;
   const plotLevel = eventLevel === 1 && !revealedPlotEvents.has(row.Type) ? undefined : eventLevel;
   const city = hasLocation(config, payload)
-    ? cityGrade(mainCity ?? (founding ? undefined : cityAtPlot(row, context)), context, plotLevel) : undefined;
+    ? cityGrade(mainCity ?? (founding || celebrationEnd || row.Type === 'BarbariansCampFounded' || row.Type === 'PlayerGifted'
+      ? undefined : cityAtPlot(row, context)), context, plotLevel) : undefined;
   // An unseen city taken from an unmet civilization keeps no label: a city-state's capital bears its name.
   if (city?.source === 'unrevealed' && subjects.some(subject => subject.field === 'OldOwnerID' && !subject.grade)) {
     for (const key of [...Object.keys(config.cities ?? {}), ...Object.keys(config.cityIDs ?? {}), 'CityID']) delete values[key];

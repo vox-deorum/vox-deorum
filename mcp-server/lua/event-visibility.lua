@@ -270,8 +270,8 @@ local function addPlotVisibility(plotX, plotY, value, key)
   end
   
   -- Check visibility for all players
-  -- Except for TileRevealed, which doesn't make sense
-  if currentEventType ~= "TileRevealed" then
+  -- A tile reveal is personal, and seeing an improvement does not identify who gifted it.
+  if currentEventType ~= "TileRevealed" and currentEventType ~= "PlayerGifted" then
     for playerID = 0, maxMajorCivs do
       local player = Players[playerID]
       local teamID = player:GetTeam()
@@ -332,14 +332,45 @@ local unitOwnerFields = {
   PlunderingUnitID = "PlunderingPlayerID",
 }
 
+local upgradeUnitFields = {
+  UnitUpgraded = { "OldUnitID", "NewUnitID" },
+  UnitConverted = { "OriginalUnitID", "ConvertingUnitID" },
+}
+
 -- GetUnitByID can interpret a missing ID below 1000 as a position in the player's unit list.
 local function getUnitByID(player, unitID)
   local unit = player and player:GetUnitByID(unitID)
   if unit and unit:GetID() == unitID then return unit end
 end
 
+-- UnitUpgraded runs before convert moves the carrier link; UnitConverted runs after it moves.
+local function upgradeTransport(payload, oldField, newField)
+  local oldUnit = getUnitByID(Players[payload[unitOwnerFields[oldField]]], payload[oldField])
+  local newUnit = getUnitByID(Players[payload[unitOwnerFields[newField]]], payload[newField])
+  if not oldUnit or not newUnit then return false end
+  local oldCargo, newCargo = oldUnit:IsCargo(), newUnit:IsCargo()
+  local transport = (oldCargo and oldUnit:GetTransportUnit()) or (newCargo and newUnit:GetTransportUnit()) or nil
+  return transport ~= nil or not (oldCargo or newCargo), transport
+end
+
+-- An upgrade's overall flag can come from either unit or owner. Record sight of each unit separately.
+local function unitObservers(unit, transport)
+  local observers = {}
+  local plot = Map.GetPlot(unit:GetX(), unit:GetY())
+  if not plot then return observers end
+  for playerID = 0, maxMajorCivs do
+    local player = Players[playerID]
+    local teamID = player:GetTeam()
+    if player:IsAlive() and plot:IsVisible(teamID) and not unit:IsInvisible(teamID, false)
+      and (not transport or not transport:IsInvisible(teamID, false)) then
+      table.insert(observers, playerID)
+    end
+  end
+  return observers
+end
+
 -- Add unit-based visibility and record names on great person life events.
-local function addUnit(unitID, value, key, ownerID, recordName)
+local function addUnit(unitID, value, key, ownerID, recordName, recordObservers, transport)
   if type(unitID) ~= "number" or unitID < 0 then return end
 
   local unit
@@ -382,6 +413,9 @@ local function addUnit(unitID, value, key, ownerID, recordName)
       metadata["Health"] = math.floor(unit:GetCurrHitPoints() / unit:GetMaxHitPoints() * 100) .. "%"
     end
     metadata["Level"] = unit:GetLevel()
+    if recordObservers then
+      metadata["VisibleTo"] = unitObservers(unit, transport)
+    end
 
     metadata["GreatPerson"] = greatPerson
     metadata["GreatPersonVisibility"] = greatPersonVisibility
@@ -457,6 +491,13 @@ Game.RegisterFunction("${Name}", function(${Arguments})
 
   -- Record great person names on creation and expenditure.
   local recordName = eventType == "UnitCreated" or eventType == "GreatPersonExpended"
+  local recordObservers, transport
+  local upgradeFields = upgradeUnitFields[eventType]
+  if upgradeFields then
+    -- When either unit cannot be resolved, there is no reliable sight of the pair for other teams.
+    local ok, found, carrier = pcall(upgradeTransport, payload, upgradeFields[1], upgradeFields[2])
+    if ok and found then recordObservers, transport = true, carrier end
+  end
 
   -- A second round for units/cities
   for key, value in pairs(payload) do
@@ -470,7 +511,7 @@ Game.RegisterFunction("${Name}", function(${Arguments})
         if ownerID == nil then ownerID = payload.OwnerID end
       end
       -- A missing or invalid unit should only affect enrichment, never the event itself.
-      pcall(addUnit, value, 2, key, ownerID, key == "UnitID" and recordName)
+      pcall(addUnit, value, 2, key, ownerID, key == "UnitID" and recordName, recordObservers, transport)
     end
     
     -- Check for city-related fields in payload

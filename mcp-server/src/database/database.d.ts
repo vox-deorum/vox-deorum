@@ -8477,10 +8477,10 @@ export interface DB {
   // CityEventChoiceImprovementYieldChange: CityEventChoiceImprovementYieldChange;
   // CityEventChoiceInstantYield: CityEventChoiceInstantYield;
   // CityEventChoiceMinimumStartYield: CityEventChoiceMinimumStartYield;
-  // CityEventChoiceNotification: CityEventChoiceNotification;
+  CityEventChoice_Notification: CityEventChoiceNotification;
   // CityEventChoiceResourceQuantity: CityEventChoiceResourceQuantity;
   // CityEventChoiceResourceYieldChange: CityEventChoiceResourceYieldChange;
-  // CityEventChoices: CityEventChoice;
+  CityEventChoices: CityEventChoice;
   // CityEventChoiceSpecialistYieldChange: CityEventChoiceSpecialistYieldChange;
   // CityEventChoiceTerrainYieldChange: CityEventChoiceTerrainYieldChange;
   // CityEventChoiceYieldOnSpyIdentified: CityEventChoiceYieldOnSpyIdentified;
@@ -8489,7 +8489,7 @@ export interface DB {
   // CityEventEventLinks: CityEventEventLink;
   // CityEventMinimumStartYield: CityEventMinimumStartYield;
   // CityEventParentEvents: CityEventParentEvent;
-  // CityEvents: CityEvent;
+  CityEvents: CityEvent;
   // CitySizes: CitySize;
   // CitySpecializationFlavors: CitySpecializationFlavor;
   // CitySpecializations: CitySpecialization;
@@ -8568,10 +8568,10 @@ export interface DB {
   // EventChoiceMinimumFeatureRequired: EventChoiceMinimumFeatureRequired;
   // EventChoiceMinimumResourceRequired: EventChoiceMinimumResourceRequired;
   // EventChoiceMinimumStartYield: EventChoiceMinimumStartYield;
-  // EventChoiceNotification: EventChoiceNotification;
+  EventChoice_Notification: EventChoiceNotification;
   // EventChoiceResourceQuantity: EventChoiceResourceQuantity;
   // EventChoiceResourceYieldChange: EventChoiceResourceYieldChange;
-  // EventChoices: EventChoice;
+  EventChoices: EventChoice;
   // EventChoiceSpecialistYieldChange: EventChoiceSpecialistYieldChange;
   // EventChoiceTerrainYieldChange: EventChoiceTerrainYieldChange;
   // EventClassTypes: EventClassType;
@@ -8580,7 +8580,7 @@ export interface DB {
   // EventMinimumResourceRequired: EventMinimumResourceRequired;
   // EventMinimumStartYield: EventMinimumStartYield;
   // EventParentEvents: EventParentEvent;
-  // Events: Event;
+  Events: Event;
   // FakeFeatures: FakeFeature;
   // FeatureCoastalLandYields: FeatureCoastalLandYield;
   // FeatureEraYieldChanges: FeatureEraYieldChange;

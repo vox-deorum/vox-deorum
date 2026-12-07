@@ -1,6 +1,6 @@
 # News visibility
 
-The Vox Deorum newspaper reports for one player, the **receiver**. It admits any news about civilizations the receiver has met, hides the identity of those it has not met, and attaches an **access grade** that says how well the receiver knows each subject. The grade changes a story's score and how exactly it is told.
+The Vox Deorum newspaper reports for one player, the **receiver**. Contact lets the paper name a civilization. Some events also require recorded access or sight of a city or unit. Each subject gets an **access grade** that changes the story's score and how exactly it is told.
 
 MCP decides admission and grades in `mcp-server/src/newspaper/`: the contract in `contracts/evidence.ts`, the policy in `evidence/projection.ts` and the grade in `visibility/access.ts`. It reads the [access recorded per player](../../../../mcp-server/docs/knowledge.md#player-visibility), where `0` is none, `1` is basic and `2` is detailed. Vox Agents turns the result into [facts](triggers/facts.md#visibility-and-subject-access).
 
@@ -11,7 +11,7 @@ flowchart TD
     P -- no --> N{"Names a civilization?"}
     N -- no --> R["Needs recorded event access"]
     N -- yes --> M{"Any named civilization met?"}
-    M -- yes --> A["Admitted and graded, unmet names anonymous"]
+    M -- yes --> A["Apply the event's access rules and anonymize unmet subjects"]
     M -- no --> T{"Teaser type?"}
     T -- yes --> TE["Anonymous teaser"]
     T -- no --> D["Dropped"]
@@ -23,12 +23,18 @@ flowchart TD
 
 | Evidence | Rule | Source |
 | --- | --- | --- |
-| Event naming a met player or a team with at least one met member | Admitted with the permitted fields for its type in `newspaperEventConfigs`. No sight, spy or diplomat is needed. | `projectNewspaperEvent` |
+| Event naming a met player or a team with at least one met member | Most need only contact. Promotions, upgrades, first-contact city-state gifts, `PlayerGifted` and city celebrations ending also need recorded event access. | `projectNewspaperEvent` |
 | Event naming only unmet civilizations | Dropped, except the four [teasers](#anonymity-and-teasers). | `projectTeaser` |
 | Event naming no civilization, or only barbarians | Needs recorded event access of 1 or 2, for example a population change at a plot. | `projectNewspaperEvent` |
+| Barbarian camp founded | Published only if the receiver had current sight of the plot when the camp appeared. Gives coordinates without owner or city labels. | `event-visibility.lua`, `projectNewspaperEvent` |
+| Unit promotion or upgrade | Only the receiver's own promotions are reported. Outside the owner's team, an upgrade requires sight of at least one unit, and the paper names only the units individually seen. A hidden carrier conceals both units while the cargo link moves from one to the other. Old local unit IDs do not establish a unit's identity. | `event-visibility.lua`, `projectNewspaperEvent` |
+| `PlayerGifted` | Only the giver's team can read gifts to a city-state. Other players may see a new improvement on the tile without learning who paid for it through the gift event. | `event-visibility.lua`, `projectNewspaperEvent` |
+| Scripted city and empire events | Starts, private choices and choices that roll for success reach only the owner. A world choice without a roll also reaches players who had met the owner by that turn. Spy missions, counterspy choices and the player choices they trigger stay out of scripted reports. A city name needs a dated observation that matches the recorded owner. | `projectNewspaperEvent` |
+| City celebration ending | The city name needs a dated observation that matches the recorded owner. | `projectNewspaperEvent` |
 | `EspionageResult`, `ElectionResultSuccess`, `ElectionResultFailure` | Private: an operation reaches its source and an eligible target, and an election reaches the affected player. | `projectEspionageEvidence` in `espionage-operations.ts` |
 | World Congress outcome | Public to every receiver. Unmet proposers and player choices are anonymous. A met player choice is published by name. If the decision type is unknown, the choice is withheld. | `projectPublicResolution` |
 | World Congress agenda | Public, but dated contact applies on the observation's turn: a proposal by an unmet civilization is left out, and so is a proposal or active resolution whose title names one. | `withoutUnmetCongressNames` in `congress.ts` |
+| Domination and science victory progress | Standings and contenders are kept only for uniquely resolved majors known at the observation and cutoff. Domination gives a capital count and percentage; the recorded capital names stay private. | `projectVictoryProgress` |
 | Civilization snapshot | Readable for any met civilization, including policy names, military unit counts and strength. Deal lists keep known partners and drop deals that name an unmet civilization. Current research, science and faith per turn, trade routes and military supply stay with the receiver's team. | `projectNewspaperPlayer` |
 | City snapshot | Needs a revealed plot (recorded access 1 or 2), then gives the full record: production, yields, buildings and unhappiness causes. | `projectNewspaperCity` |
 | Relationships | Kept for targets that resolve to one met player. | `projectNewspaperDiplomacy` |
@@ -43,7 +49,7 @@ A **teaser** is an event whose named civilizations are all unmet. It keeps only 
 
 | Event | Teaser when | Field kept | Stock rule |
 | --- | --- | --- | --- |
-| `CityConstructed` | The building is a world wonder. Corporation headquarters are excluded. | Building name | `distant-wonder-rumor` |
+| `CityConstructed` | The building is a world wonder. Corporation headquarters are excluded. | Building name, plus `worldWonder` if confirmed by the catalog | `distant-wonder-rumor` |
 | `ReligionFounded` | Always | Religion name | `distant-religion-rumor` |
 | `CityCaptureComplete` | The city was a capital | Capital flag | `distant-capital-falls-rumor` |
 | `NuclearDetonation` | Always | None | `distant-nuclear-rumor` |

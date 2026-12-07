@@ -72,6 +72,18 @@ describe('newspaper distance expressions', () => {
   const oldRival = player(1, 2);
   const currentRival = player(1, 9);
 
+  it('should measure a camp from the nearest own city without linking a later city on the camp plot', () => {
+    const camp = { ...event(100, 8, { PlotX: 8, PlotY: 2 }), type: 'BarbariansCampFounded' };
+    const laterCity = city(23, 9, 8, 2, 1);
+    const model = facts([home, farHome, laterCity], [player(0), currentRival], [camp]);
+    expect(model.events[0]?.fields).toMatchObject({
+      plot: { value: { x: { value: 8 }, y: { value: 2 } } },
+      distance: { value: { own: { value: 2, sources: [camp.source, farHome.source] } } }
+    });
+    expect(model.events[0]?.fields).not.toHaveProperty('city');
+    expect(model.events[0]?.fields).not.toHaveProperty('player');
+  });
+
   it('should use the minimum pair of cutoff city plots with both ownership rows cited', async () => {
     const model = facts([home, farHome, rival, nearRival], [player(0), currentRival]);
     const [forward, reverse] = await evaluate(model, ['distance(rival, self)', 'distance(self, rival)'],

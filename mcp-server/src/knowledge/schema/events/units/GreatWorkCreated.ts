@@ -11,6 +11,6 @@ export const GreatWorkCreated = z.object({
   /** The unique identifier of the Great Person unit that created the Great Work */
   UnitID: z.number(),
   
-  /** The integer representation of the Great Work type that was created */
+  /** The Great Work type ID; the recorder resolves it to a name for stored events. */
   GreatWorkType: z.number()
 });

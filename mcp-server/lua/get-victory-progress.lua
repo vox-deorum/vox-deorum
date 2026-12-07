@@ -55,7 +55,7 @@ if dominationVictory and Game:IsVictoryValid(dominationVictory.ID) then
         end
       end
 
-      -- Only include players who control at least one capital
+      -- Only include players who control two or more original capitals.
       if #capitalsControlled > 1 then
         local capitalsPercentage = math.floor((#capitalsControlled * 100) / totalCapitals)
         local playerName = player:GetCivilizationShortDescription()
@@ -83,9 +83,20 @@ if scienceVictory and Game:IsVictoryValid(scienceVictory.ID) then
   local apolloProject = GameInfo.Projects["PROJECT_APOLLO_PROGRAM"]
 
   if apolloProject then
-    local scienceData = {
-      Contender = nil
-    }
+    -- Use the same victory thresholds as the DLL; a part such as the booster can be required several times.
+    local partProjects = {}
+    local totalParts = 0
+    for row in DB.Query([[
+      SELECT Projects.ID, thresholds.Threshold
+      FROM Projects
+      JOIN Project_VictoryThresholds AS thresholds ON thresholds.ProjectType = Projects.Type
+      WHERE Projects.Spaceship = 1 AND thresholds.VictoryType = 'VICTORY_SPACE_RACE'
+        AND thresholds.Threshold > 0 AND Projects.Type <> 'PROJECT_APOLLO_PROGRAM'
+    ]]) do
+      table.insert(partProjects, row.ID)
+      totalParts = totalParts + row.Threshold
+    end
+    local scienceData = { PartsNeeded = totalParts }
 
     local maxPartsCompleted = 0
     local spaceshipUnlocked = false
@@ -105,16 +116,11 @@ if scienceVictory and Game:IsVictoryValid(scienceVictory.ID) then
 
         -- Count spaceship parts (SS parts are projects)
         local partsCompleted = 0
-        for projectInfo in GameInfo.Projects() do
-          if projectInfo.Spaceship then
-            local projectCount = team:GetProjectCount(projectInfo.ID)
-            partsCompleted = partsCompleted + projectCount
-          end
+        for _, projectID in ipairs(partProjects) do
+          partsCompleted = partsCompleted + team:GetProjectCount(projectID)
         end
 
-        -- Total spaceship parts needed (excluding Apollo)
-        local totalParts = 6  -- Typically: 3 Booster, 1 Chamber, 1 Engine, 1 Cockpit
-        local partsPercentage = math.floor((partsCompleted * 100) / totalParts)
+        local partsPercentage = totalParts > 0 and math.floor((partsCompleted * 100) / totalParts) or nil
         local playerName = player:GetCivilizationShortDescription()
 
         -- Track who's leading

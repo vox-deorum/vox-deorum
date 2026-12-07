@@ -11,7 +11,7 @@ export const MinorGift = z.object({
   /** The major civilization receiving the gift */
   MajorPlayerID: z.number(),
   
-  /** The primary gift value (varies by city-state type) */
+  /** Gift amount for a yield gift, or a unit type ID for a militaristic gift. */
   GiftValue: z.number(),
   
   /** The friendship/influence bonus received */

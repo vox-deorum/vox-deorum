@@ -39,6 +39,67 @@ function facts(
 }
 
 describe('newspaper event facts', () => {
+  it('should expose the acting player, permitted names and completion flags', () => {
+    const rows = facts([
+      event(100, 8, 'GreatWorkCreated', { PlayerID: 1, GreatWork: 'The Tempest' }),
+      event(101, 8, 'UnitPromoted', { PlayerID: 0, Unit: 'Archer', Promotion: 'Drill I', UnitLevel: 2 }),
+      event(102, 8, 'UnitConverted', { OldOwnerID: 1, NewOwnerID: 1, NewUnit: 'Pikeman', IsUpgrade: 1 }),
+      event(103, 8, 'PlayerSecularizes', { PlayerID: 1, StateReligion: 'Taoism', IsSecularizing: false }),
+      event(104, 8, 'CityEndsWLTKD', { OwnerID: 1, City: { Name: 'Port' } }),
+      event(105, 8, 'CityEventActivated', { PlayerID: 0, EventName: 'Flood', City: { Name: 'Home' } }),
+      event(106, 8, 'CityEventChoiceActivated', { PlayerID: 1, ChoiceName: 'Rebuild' }),
+      event(107, 8, 'CityConstructed', { OwnerID: 1, Building: 'Petra', WorldWonder: true }),
+      event(108, 8, 'CityConstructed', { OwnerID: 1, Building: 'Heroic Epic', NationalWonder: true }),
+      event(109, 8, 'CityConstructed', { OwnerID: 1, Building: 'Granary' }),
+      event(110, 8, 'UnitUpgraded', { PlayerID: 0, OldUnit: 'Spearman', NewUnit: 'Pikeman', IsGoodyHut: false }),
+    ], [player(0), player(1)], {}).events.map(row => row.fields);
+    expect(rows[0]).toMatchObject({ player: { value: reference('player', 1) }, greatWork: { value: 'The Tempest' } });
+    expect(rows[1]).toMatchObject({ player: { value: reference('player', 0) }, promotion: { value: 'Drill I' },
+      unit: { value: 'Archer' }, unitLevel: { value: 2 } });
+    expect(rows[2]).toMatchObject({ player: { value: reference('player', 1) }, oldOwner: { value: reference('player', 1) },
+      newUnit: { value: 'Pikeman' }, isUpgrade: { value: true } });
+    expect(rows[2]).not.toHaveProperty('oldUnit');
+    expect(rows[3]).toMatchObject({ stateReligion: { value: 'Taoism' }, isSecularizing: { value: false } });
+    expect(rows[4]).toMatchObject({ player: { value: reference('player', 1) }, cityName: { value: 'Port' } });
+    expect(rows[5]).toMatchObject({ eventName: { value: 'Flood' }, cityName: { value: 'Home' } });
+    expect(rows[6]).toMatchObject({ choiceName: { value: 'Rebuild' } });
+    expect(rows[7]?.worldWonder?.value).toBe(true);
+    expect(rows[8]?.nationalWonder?.value).toBe(true);
+    expect(rows[9]).not.toHaveProperty('worldWonder');
+    expect(rows[9]).not.toHaveProperty('nationalWonder');
+    expect(rows[10]).toMatchObject({ oldUnit: { value: 'Spearman' }, newUnit: { value: 'Pikeman' }, isGoodyHut: { value: false } });
+  });
+
+  it('should expose possible failure as a boolean for scripted choices', () => {
+    const rows = facts([
+      event(100, 8, 'CityEventChoiceActivated', { PlayerID: 0, ChoiceName: 'Clear debris', MayFail: true }),
+      event(101, 8, 'EventChoiceActivated', { PlayerID: 0, ChoiceName: 'Reform', MayFail: 1 }),
+      event(102, 8, 'EventChoiceActivated', { PlayerID: 0, ChoiceName: 'Festival' }),
+    ], [player(0)], {}).events.map(row => row.fields);
+
+    expect(rows[0]?.mayFail?.value).toBe(true);
+    expect(rows[1]?.mayFail?.value).toBe(true);
+    expect(rows[2]).not.toHaveProperty('mayFail');
+  });
+
+  it('should link the acting role for city-state interactions and keep an unmet actor anonymous', () => {
+    const rows = facts([
+      event(100, 8, 'PlayerProtected', { MajorPlayerID: { anonymous: true }, MinorPlayerID: 22 }),
+      event(101, 8, 'PlayerRevoked', { MajorPlayerID: 1, MinorPlayerID: 22, PledgeNowBroken: 0 }),
+      event(102, 8, 'PlayerBoughtOut', { BuyingPlayerID: 1, MinorPlayerID: 22 }),
+      event(103, 8, 'MinorGift', { MinorPlayerID: 22, MajorPlayerID: 1, GiftType: 'CULTURE', GiftValue: 10 }),
+      event(104, 8, 'PlayerGifted', { GivingPlayerID: 1, ReceivingPlayerID: 22, GoldAmount: 250 }),
+    ], [player(1), player(22)], {}).events.map(row => row.fields);
+    expect(rows[0]?.player?.value).toMatchObject({ anonymous: { value: true } });
+    expect(rows[0]?.minorPlayer?.value).toEqual(reference('player', 22));
+    expect(rows[1]).toMatchObject({ player: { value: reference('player', 1) }, pledgeNowBroken: { value: false } });
+    expect(rows[2]?.player?.value).toEqual(reference('player', 1));
+    expect(rows[3]).toMatchObject({ player: { value: reference('player', 22) }, majorPlayer: { value: reference('player', 1) },
+      giftType: { value: 'CULTURE' }, giftValue: { value: 10 } });
+    expect(rows[4]).toMatchObject({ player: { value: reference('player', 1) }, receivingPlayer: { value: reference('player', 22) },
+      goldAmount: { value: 250 } });
+  });
+
   it('should expose named deal items alongside their numeric clause data', () => {
     const trade = event(100, 8, 'DealMade', {
       FromPlayerID: 0, ToPlayerID: 1,

@@ -1,0 +1,101 @@
+import { sql, type Kysely, type Selectable } from 'kysely';
+import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
+import type { PlayerInformation } from '../../knowledge/schema/public.js';
+import type { NewspaperVictoryProgressObservation } from '../contracts/evidence.js';
+
+interface ProgressRow {
+  ID: number;
+  Turn: number;
+  CreatedAt: number;
+  DominationVictory: unknown;
+  ScienceVictory: unknown;
+}
+
+/** Read the last global row before the window and the final insertion on each observed turn. */
+export async function readVictoryProgressRows(
+  db: Kysely<KnowledgeDatabase>, previousCheckTurn: number, cutoffTurn: number
+): Promise<ProgressRow[]> {
+  // Older read-only recordings can lack the table or use SpaceshipVictory instead of ScienceVictory.
+  const columns = await sql<{ name: string }>`select name from pragma_table_info('VictoryProgress')`.execute(db);
+  const available = new Set(columns.rows.map(row => row.name));
+  if (!['ID', 'Key', 'Turn', 'CreatedAt', 'DominationVictory', 'ScienceVictory'].every(name => available.has(name))) return [];
+  const rows = db.selectFrom('VictoryProgress').select(['ID', 'Turn', 'CreatedAt', 'DominationVictory', 'ScienceVictory'])
+    .where('Key', '=', 0);
+  const finalRowPerTurn = sql<number>`(select max(ID) from VictoryProgress
+    where "Key" = 0 and Turn > ${previousCheckTurn} and Turn <= ${cutoffTurn} group by Turn)`;
+  const [baseline, window] = await Promise.all([
+    rows.where('Turn', '<=', previousCheckTurn).orderBy('Turn', 'desc').orderBy('ID', 'desc').executeTakeFirst(),
+    rows.where('ID', 'in', finalRowPerTurn).orderBy('Turn').execute(),
+  ]);
+  return baseline ? [baseline, ...window] : window;
+}
+
+/** Treat status text and malformed values as missing structured progress. */
+function record(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
+/** Read a recorded count or integer percentage. */
+function count(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+/** Resolve recorded labels uniquely before applying dated contact to both standings and contenders. */
+export function projectVictoryProgress(
+  row: ProgressRow, players: readonly Selectable<PlayerInformation>[], isKnown: (playerID: number) => boolean
+): NewspaperVictoryProgressObservation {
+  const result: NewspaperVictoryProgressObservation = {
+    source: { table: 'VictoryProgress', id: row.ID, turn: row.Turn, createdAt: row.CreatedAt }
+  };
+  const labels = new Map<string, number | undefined>();
+  for (const player of players) {
+    if (player.IsMajor === 1) labels.set(player.Civilization, labels.has(player.Civilization) ? undefined : player.Key);
+  }
+
+  /** Resolve a unique contacted major, including the receiver. */
+  function knownID(label: unknown): number | undefined {
+    const id = typeof label === 'string' ? labels.get(label) : undefined;
+    return id !== undefined && isKnown(id) ? id : undefined;
+  }
+
+  const domination = record(row.DominationVictory);
+  const capitalsNeeded = count(domination?.CapitalsNeeded);
+  if (domination && capitalsNeeded !== undefined) {
+    const contenderPlayerID = knownID(domination.Contender);
+    result.domination = {
+      capitalsNeeded,
+      ...(contenderPlayerID !== undefined && { contenderPlayerID }),
+      players: Object.entries(domination).flatMap(([label, value]) => {
+        const playerID = knownID(label);
+        const entry = record(value);
+        const capitalsPercentage = count(entry?.CapitalsPercentage);
+        const capitals = entry?.CapitalsControlled;
+        // The recording has city labels without IDs. Publish only their count.
+        return playerID !== undefined && capitalsPercentage !== undefined && Array.isArray(capitals) &&
+          capitals.every(capital => typeof capital === 'string')
+          ? [{ playerID, capitalsControlled: capitals.length, capitalsPercentage }] : [];
+      }).sort((a, b) => a.playerID - b.playerID)
+    };
+  }
+
+  const science = record(row.ScienceVictory);
+  if (science) {
+    const contenderPlayerID = knownID(science.Contender);
+    const partsNeeded = count(science.PartsNeeded);
+    result.science = {
+      ...(contenderPlayerID !== undefined && { contenderPlayerID }),
+      ...(partsNeeded !== undefined && { partsNeeded }),
+      players: Object.entries(science).flatMap(([label, value]) => {
+        const playerID = knownID(label);
+        const entry = record(value);
+        const apollo = count(entry?.ApolloComplete);
+        const partsCompleted = count(entry?.PartsCompleted);
+        const partsPercentage = count(entry?.PartsPercentage);
+        return playerID !== undefined && apollo !== undefined && partsCompleted !== undefined
+          ? [{ playerID, apolloComplete: apollo > 0, partsCompleted, ...(partsPercentage !== undefined && { partsPercentage }) }]
+          : [];
+      }).sort((a, b) => a.playerID - b.playerID)
+    };
+  }
+  return result;
+}
