@@ -3,10 +3,11 @@ import path from 'node:path';
 import Database from 'better-sqlite3';
 import { describe, expect, it } from 'vitest';
 import { ReplaySession } from '../../../../src/newspaper/replay/session.js';
-import { loadEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
+
 import { createReplayRecording, replaySettings } from '../../../helpers/newspaper-replay.js';
 import { editionBriefRule, editionBriefTemplate } from '../../../helpers/newspaper-briefs.js';
 import { newspaperPageProblems } from '../../../helpers/newspaper-invariants.js';
+import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 describe('diplomacy rules in offline replay', () => {
   it('should reopen a breaking lead with its covered declarations and source rows intact', async () => {
@@ -87,7 +88,7 @@ describe('diplomacy rules in offline replay', () => {
         }
       } finally { sqlite.close(); }
       await mkdir(catalogue);
-      const base = await loadEditorialConfig();
+      const base = await stockEditorialConfig();
       const stalledRule = 'war-advantage-stalls';
       await Promise.all([
         // The fixture briefs share one rule, so repetition penalties would leave the front short.

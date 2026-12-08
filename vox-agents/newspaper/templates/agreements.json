@@ -158,10 +158,11 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "joke",
-        "headline": "{{partner}} accepts a {{terms.civilizationAdjective}} embassy",
+        "headline": "{{partner}} Opens Their Gates!",
         "body": [
-          "{{partner}} agreed to host a {{terms.civilizationAdjective}} embassy. {{dealTerms}} {{terms.civic.leaderTitle}} are appointing envoys to lead the mission."
-        ]
+          "{{partner}} finally accepts a {{terms.civilizationAdjective}} embassy! Some ask why it took so long for our envoys to arrive. The {{terms.civic.government}} says we were just giving them a head start!"
+        ],
+        "settled": true
       },
       {
         "id": "embassy-agreement-get-tabloid-ledger",
@@ -225,9 +226,9 @@
         "voice": "broadcast",
         "stance": "rationalist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} sign a research agreement",
+        "headline": "{{terms.civilization}} and {{partner}} synchronize research efforts",
         "body": [
-          "{{terms.civilization}} and {{partner}} signed a research agreement on {{observedTurn}}. {{dealTerms}} Scholars from both nations will share their findings."
+          "Good evening. {{terms.civilization}} and {{partner}} have signed a research pact. Our chief mathematician says it is a wonderful way for {{partner}} to finally discover the number zero."
         ]
       },
       {
@@ -295,9 +296,9 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} trade technology",
+        "headline": "A shortcut for the {{terms.civic.government}}",
         "body": [
-          "{{terms.civilization}} and {{partner}} traded technical knowledge on {{observedTurn}}. {{dealTerms}} The exchange lets both sides skip years of research."
+          "We traded {{weGive}} for {{weGet}} with {{partner}}. The {{terms.civic.leaderTitle}} claims we’ve saved years of hard research; apparently, the {{terms.civic.people}} are the only ones still doing the hard work."
         ]
       }
     ]
@@ -544,10 +545,11 @@
         "stance": "industrialist",
         "genre": "joke",
         "when": "angle === 'bought'",
-        "headline": "{{terms.civilization}} buys a world map from {{partner}}",
+        "headline": "{{terms.civilization}} acquires charts from {{partner}}",
         "body": [
-          "{{terms.civilization}} bought a world map from {{partner}} on {{observedTurn}}. {{extraTerms}} Our cartographers are updating the official charts."
-        ]
+          "Hello. {{terms.civilization}} has paid {{weGive}} for a map from {{partner}}. The Ministry of Industry calls it a bargain, though they neglected to mention the map is fifty years old."
+        ],
+        "settled": true
       }
     ]
   },
@@ -670,7 +672,7 @@
         "genre": "joke",
         "headline": "{{terms.civilization}} and {{partner}} sign a broad accord",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} and {{partner}} signed an accord that covers several commitments. {{dealTerms}} Each side accepted obligations in the package, and copies of the terms are going to both capitals."
+          "A traveler says {{terms.civilization}} and {{partner}} signed a pact. {{dealTerms}} The {{terms.civic.government}} says morale is high, but they didn't say whose profits are rising."
         ]
       }
     ]
@@ -698,9 +700,9 @@
         "voice": "rumor",
         "stance": "industrialist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} agrees to terms with {{partner}}",
+        "headline": "{{terms.civilization}} grants concessions to {{partner}}",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} agreed to a package of terms with {{partner}}. {{dealTerms}} All commitments in the package come from our side, and {{partner}} made none."
+          "A traveler says we gave {{weGive}} to {{partner}} for free. Our master-smith says it's a great way to ensure the other side's tools are actually {{terms.civilizationAdjective}}."
         ]
       },
       {
@@ -1232,20 +1234,22 @@
         "voice": "broadcast",
         "stance": "industrialist",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} renews open borders for {{partner}}",
+        "headline": "{{terms.civilization}} renews border access for {{partner}}",
         "body": [
-          "{{terms.civilization}} renewed permission for {{partner}} travelers to cross our borders. {{extraTerms}} The continued access keeps the roads open between the two nations."
-        ]
+          "Hello. We begin with {{terms.civilization}} renewing open borders for {{partner}}. This keeps our supply lines flowing and our warehouses full. As the merchants say, a rising tide lifts all boats."
+        ],
+        "settled": true
       },
       {
         "id": "open-borders-give-renewal-feed-joke",
         "voice": "feed",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} renews open borders for {{partner}}",
+        "headline": "{{partner}} is allowed back in!",
         "body": [
-          "{{terms.civilization}} renewed permission for {{partner}} travelers to cross our borders. {{extraTerms}} The continued access keeps the roads open between the two nations."
-        ]
+          "We've renewed open borders for {{partner}}! I only hope they spent the last few turns learning how to dress for a proper dinner party."
+        ],
+        "settled": true
       }
     ]
   },

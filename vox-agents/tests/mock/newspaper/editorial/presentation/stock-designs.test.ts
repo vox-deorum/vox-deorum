@@ -1,10 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { getEditorialExpressions, loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+import { getEditorialExpressions } from '../../../../../src/newspaper/editorial/config/load.js';
 import { evaluateEditorialTerms } from '../../../../../src/newspaper/editorial/check.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { evaluatePresentation } from '../../../../../src/newspaper/editorial/presentation/eligibility.js';
 import { selectMastheadRule } from '../../../../../src/newspaper/editorial/presentation/masthead-rules.js';
 import { resolveMasthead } from '../../../../../src/newspaper/editorial/presentation/masthead.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 /** Give the editor the recorded era, policy branches, and civilization of one receiver. */
 function receiverFacts(era: string | null | undefined, name?: string, policies: Record<string, string[]> = {}) {
@@ -23,7 +24,7 @@ describe('stock newspaper designs', () => {
   let config: Awaited<ReturnType<typeof loadEditorialConfig>>;
   let compiled: Awaited<ReturnType<typeof getEditorialExpressions>>;
   beforeAll(async () => {
-    config = await loadEditorialConfig();
+    config = await stockEditorialConfig();
     compiled = await getEditorialExpressions(config);
   });
 

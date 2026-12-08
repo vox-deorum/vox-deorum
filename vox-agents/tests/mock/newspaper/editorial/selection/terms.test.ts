@@ -5,15 +5,16 @@ import { createInitialPublicationState } from '../../../../../src/newspaper/cont
 import { evaluateEditorialTerms, runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
 import { scaleEditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';
 import { prepareEditorialExpressions } from '../../../../../src/newspaper/editorial/config/expressions.js';
-import { loadEditorialConfig, parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+import { parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { resolveMasthead } from '../../../../../src/newspaper/editorial/presentation/masthead.js';
 import { evaluateTriggerRules } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
 import { matchTemplates } from '../../../../../src/newspaper/editorial/selection/templates.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 /** Build a catalogue whose terms and variants exercise every printable result. */
 async function catalogue() {
-  const base = await loadEditorialConfig();
+  const base = await stockEditorialConfig();
   return parseEditorialConfig({
     ...base,
     constants: {

@@ -11,6 +11,7 @@ import {
 } from '../../../../../src/newspaper/editorial/config/load.js';
 import { editorialConfigSchema } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { evaluateChoices } from '../../../../../src/newspaper/editorial/shared/eligibility.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 describe('masthead rule catalogue', () => {
   let directory: string;
@@ -25,7 +26,7 @@ describe('masthead rule catalogue', () => {
   }
 
   it('should load stock rules that reference effective pages and designs', async () => {
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     expect(base.mastheadRules?.length).toBeGreaterThan(0);
     const pageIds = new Set(base.pages.map(page => page.id));
     const designIds = new Set(base.designs.map(design => design.id));
@@ -40,7 +41,7 @@ describe('masthead rule catalogue', () => {
   });
 
   it('should keep older saved catalogues valid without a masthead rules field', async () => {
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     const saved: Record<string, unknown> = JSON.parse(JSON.stringify(base));
     delete saved.mastheadRules;
     const parsed = editorialConfigSchema.parse(saved);
@@ -49,7 +50,7 @@ describe('masthead rule catalogue', () => {
   });
 
   it('should merge rules from several local files by ID after the flat overlay', async () => {
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     const existing = base.mastheadRules![0];
     const added = {
       id: 'local-review', title: 'The {{terms.civilization}} Review',
@@ -79,7 +80,7 @@ describe('masthead rule catalogue', () => {
   });
 
   it('should reject duplicate IDs, unknown references and blank authored copy', async () => {
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     const rule = { id: 'trial', title: 'Trial', when: 'true', weight: { base: 1 } };
     const stockId = base.mastheadRules![0].id;
     await Promise.all([
@@ -115,7 +116,7 @@ describe('masthead rule catalogue', () => {
   });
 
   it('should compile rule conditions and adjustments with named diagnostics', async () => {
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     const config = await parseEditorialConfig({
       ...base,
       mastheadRules: [{

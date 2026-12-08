@@ -5,12 +5,13 @@ import type {
 import type { TriggerRuleAudit } from '../../../../../src/newspaper/contracts/triggers.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildCulturalInfluenceChanges } from '../../../../../src/newspaper/editorial/facts/cultural-influence.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import type { FactField, FactObject } from '../../../../../src/newspaper/editorial/facts/model.js';
 import { context } from '../../../../helpers/newspaper-diplomacy.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 type Observation = NewspaperCulturalInfluenceObservation;
 type Reading = Observation['readings'][number];
@@ -110,7 +111,7 @@ function subjectValue(record: TriggerRuleAudit['subjects'][number], name: string
 
 describe('cultural influence facts', () => {
   beforeAll(async () => {
-    const stock = await loadEditorialConfig();
+    const stock = await stockEditorialConfig();
     config = {
       ...stock,
       triggers: stock.triggers.filter(candidate => ruleIds.includes(candidate.id)),

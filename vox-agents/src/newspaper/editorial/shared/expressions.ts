@@ -1,4 +1,5 @@
 /** Compile each catalogue once and run its expressions in a shared V8 context. */
+import { createHash } from 'node:crypto';
 import { types } from 'node:util';
 import { constants, createContext, Script, type Context } from 'node:vm';
 import { parse } from 'acorn';
@@ -445,16 +446,32 @@ async function evaluateBatch(
       copyResult(output.results[group][subject][offset], expressions[slot]))));
 }
 
+/** Recently compiled catalogues by content, so equal copies of a catalogue compile once. */
+const recentRunners = new Map<string, ExpressionRunner>();
+const recentRunnerLimit = 8;
+
 /** Prepare one catalogue's expressions and reuse its fact runtimes across batches. */
 export async function compileEditorialExpressions(
   definitions: readonly EditorialExpression[],
   options: FactDefinitions = {},
 ): Promise<ExpressionRunner> {
+  const key = createHash('sha256')
+    .update(JSON.stringify([definitions, options.shortcuts ?? null, options.stakes ?? null])).digest('base64');
+  const recent = recentRunners.get(key);
+  if (recent) {
+    // Move the entry to the newest position.
+    recentRunners.delete(key);
+    recentRunners.set(key, recent);
+    return recent;
+  }
   const expressions = definitions.map(definition => ({ ...definition }));
   const catalogue = compileCatalogue(editorialContext().context, expressions, options);
   const checks = new WeakMap<NewspaperFactModel, CheckRuntimes>();
-  return {
+  const runner: ExpressionRunner = {
     /** Run the batch synchronously inside the context and expose its result as a promise. */
     evaluate: batch => evaluateBatch(batch, expressions, catalogue, checks),
   };
+  recentRunners.set(key, runner);
+  if (recentRunners.size > recentRunnerLimit) recentRunners.delete(recentRunners.keys().next().value!);
+  return runner;
 }

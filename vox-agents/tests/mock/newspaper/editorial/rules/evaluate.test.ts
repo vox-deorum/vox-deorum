@@ -3,10 +3,11 @@ import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../..
 import { triggerRepeatStateSchema, triggerRuleAuditSchema } from '../../../../../src/newspaper/contracts/triggers.js';
 import type { EditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';
 import { prepareTriggerExpressions } from '../../../../../src/newspaper/editorial/config/expressions.js';
-import { getEditorialExpressions, loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+import { getEditorialExpressions } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialTriggerRule } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { evaluateTriggerRules, ruleHistoryTurns } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 const constants: EditorialConstants = {
   distances: { neighboring: 7 }, tiers: { filler: 30, notable: 60 }, weights: {}, stakes: {},
@@ -19,7 +20,7 @@ const settlerId = 'settler-departure';
 
 /** Exercise the two example entries as loaded from the shipped catalogue. */
 async function runExamples(model: ReturnType<typeof facts>) {
-  const config = await loadEditorialConfig();
+  const config = await stockEditorialConfig();
   const rules = config.triggers.filter(rule => rule.id === annexationId || rule.id === settlerId);
   const compiled = await getEditorialExpressions(config);
   return evaluateTriggerRules({ rules, compiled, constants: config.constants, facts: model, speedMultiplier: 1 });

@@ -9,6 +9,7 @@ import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } fr
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { reference } from '../../../../../src/newspaper/editorial/facts/model.js';
 import { evaluateTriggerRules } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 describe('editorial constants and shortcuts', () => {
   let directory: string;
@@ -21,7 +22,7 @@ describe('editorial constants and shortcuts', () => {
   }
 
   it('should let an overlay change a rule that reads a named threshold through a shortcut', async () => {
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     await writeConstants({
       distances: { neighboring: 9 },
       types: { settlers: ['Colonist'] },
@@ -89,7 +90,7 @@ describe('editorial constants and shortcuts', () => {
   });
 
   it('should classify the bound player using visible identity and the current regional list', async () => {
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     await writeConstants({ types: { eastAsianCivilizations: ['Egypt', 'Geneva'] } });
     const modified = await loadEditorialConfig(directory);
     const players: NewspaperSnapshot[] = [0, 1, 2, 22].map(id => ({
@@ -160,7 +161,7 @@ describe('editorial constants and shortcuts', () => {
   });
 
   it('should load printable terms in the authored and serialized catalogue', async () => {
-    const stock = await loadEditorialConfig();
+    const stock = await stockEditorialConfig();
     const terms = {
       capital: 'self.capital.name',
       ruler: "self.ideology == 'Order' ? 'the Party' : 'the Crown'",
@@ -181,7 +182,7 @@ describe('editorial constants and shortcuts', () => {
   });
 
   it('should reject invalid shortcut expressions before evaluating any facts', async () => {
-    const config = await loadEditorialConfig();
+    const config = await stockEditorialConfig();
     const shortcuts = { city: { neighbor: 'city.foreign &&' } };
     await writeConstants({ shortcuts });
     await expect(loadEditorialConfig(directory)).rejects.toThrow('shortcuts.city.neighbor');

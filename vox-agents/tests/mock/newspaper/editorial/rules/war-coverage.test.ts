@@ -3,17 +3,18 @@ import type { NewspaperEvidence } from '../../../../../../mcp-server/dist/newspa
 import type { IssueItem } from '../../../../../src/newspaper/contracts/issue.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig, parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+import { parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { context, evidence, event, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
 import { editionBriefTemplate, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 interface Attack { player: number; ally?: number; turn?: number }
 interface WarFixture { active?: number[]; ongoing?: number[]; defensiveAlly?: number; pactDefender?: number; vassal?: number; hiddenNames?: number[] }
 
 let stock: EditorialConfig;
-beforeAll(async () => { stock = await loadEditorialConfig(); });
+beforeAll(async () => { stock = await stockEditorialConfig(); });
 
 /** Reproduce the visible summaries and native calls for declarations and their joining city-states. */
 function declarations(attacks: Attack[], options: WarFixture): NewspaperEvidence {

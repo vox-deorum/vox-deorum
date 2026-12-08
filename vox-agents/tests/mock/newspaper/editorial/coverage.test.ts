@@ -3,7 +3,7 @@ import type { NewspaperEvidence } from '../../../../../mcp-server/dist/newspaper
 import type { CheckCoverage, TemplateFunnel } from '../../../../src/newspaper/contracts/coverage.js';
 import { createInitialPublicationState } from '../../../../src/newspaper/contracts/publication.js';
 import { scaleEditorialConstants } from '../../../../src/newspaper/editorial/config/constants.js';
-import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
+import { getEditorialExpressions, parseEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
 import { summarizeCheckCoverage, summarizeRunCoverage } from '../../../../src/newspaper/editorial/coverage.js';
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
 import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
@@ -11,6 +11,7 @@ import { computeFeedback } from '../../../../src/newspaper/editorial/selection/f
 import { fillPages } from '../../../../src/newspaper/editorial/selection/fill.js';
 import { matchTemplates } from '../../../../src/newspaper/editorial/selection/templates.js';
 import { newspaperCoverageProblems } from '../../../helpers/newspaper-invariants.js';
+import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 const variant = { id: 'account', headline: 'News from {{city}}', body: ['Reported on {{period.to}}.'], weight: { base: 1 } };
 
@@ -41,7 +42,7 @@ const templates = [
 
 /** Run triggers, matching, and selection for four visible cities with populations 1 to 4. */
 async function check() {
-  const base = await loadEditorialConfig();
+  const base = await stockEditorialConfig();
   const config = await parseEditorialConfig({ ...base, triggers, templates });
   const cities: NewspaperEvidence['cities'] = Array.from({ length: 4 }, (_, id) => ({
     subjectID: id,

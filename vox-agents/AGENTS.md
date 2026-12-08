@@ -53,6 +53,7 @@ Backend LLM agent framework. For UI development, see `ui/AGENTS.md`.
 - **Don't touch OBS tests** unless changing OBS-related code (`obs-manager.ts`, `ProductionMode`)
 - **Don't touch game tests** unless changing `VoxCivilization` or `ProcessManager`
 - Use Vitest (not Jest). Test files: `tests/**/*.test.ts`, setup: `tests/setup.ts`
+- Newspaper tests read the stock catalogue through `stockEditorialConfig()` in `tests/helpers/newspaper-config.ts`. It loads once per file and is frozen, so build changed copies with spreads.
 - Use nested describe blocks, `"should"` convention for test names
 
 ## Entry Points

@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { classifyDeal } from '../../../../../src/newspaper/editorial/facts/deal.js';
 import { context, event, evidence, relationship, scores, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 /** Supply a public city observation with a stable identity. */
 function city(id: number, turn: number, owner: number, name: string, x: number, wonders: string[] = []): NewspaperSnapshot {
@@ -42,7 +43,7 @@ async function publish(input: NewspaperEvidence, cities: NewspaperSnapshot[] = [
       events: input.events, gaps: [],
     },
   };
-  const { evidence, config } = withEditionBriefs(projected, await loadEditorialConfig());
+  const { evidence, config } = withEditionBriefs(projected, await stockEditorialConfig());
   const playerTeamIds = { ...context.playerTeamIds, ...teamOverrides };
   const identities = Object.fromEntries(Object.entries(playerIdentities).map(([id, identity]) =>
     [id, { ...identity, teamId: playerTeamIds[id] }]));
@@ -93,7 +94,7 @@ function dealRules(result: Awaited<ReturnType<typeof publish>>, id = 1) {
     .map(entry => entry.rule);
 }
 
-const stockTemplates = (await loadEditorialConfig()).templates;
+const stockTemplates = (await stockEditorialConfig()).templates;
 
 /** Check a published story and that its variant shares a template and condition with an expected stock variant. */
 function expectVariant(result: Awaited<ReturnType<typeof publish>>, rule: string, variants: string | readonly string[], names: string[]) {

@@ -3,11 +3,12 @@ import type { NewspaperEvidence } from '../../../../../../mcp-server/dist/newspa
 import type { RuleDevelopment } from '../../../../../src/newspaper/contracts/triggers.js';
 import { inlineTextSchema } from '../../../../../src/newspaper/contracts/issue.js';
 import { scaleEditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';
-import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+import { getEditorialExpressions, parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { renderAuthoredText } from '../../../../../src/newspaper/editorial/presentation/issue.js';
 import { evaluateTriggerRules } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
 import { matchTemplates, printable, substitute } from '../../../../../src/newspaper/editorial/selection/templates.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 const standard = {
   id: 'report', tags: [], weight: { base: 1 },
@@ -23,7 +24,7 @@ async function candidates(totalCities: number, triggers: unknown[], template: un
     rivals?: string[];
     events?: NewspaperEvidence['events'];
   } = {}) {
-  const base = await loadEditorialConfig();
+  const base = await stockEditorialConfig();
   const config = await parseEditorialConfig({ ...base, triggers, templates: [template] });
   const cities: NewspaperEvidence['cities'] = Array.from({ length: totalCities }, (_, id) => ({
     subjectID: id,

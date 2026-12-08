@@ -2,12 +2,13 @@
 import type { NewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { evaluateEditorialTerms } from '../../../../src/newspaper/editorial/check.js';
 import { scaleEditorialConstants } from '../../../../src/newspaper/editorial/config/constants.js';
-import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
+import { getEditorialExpressions, parseEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
 import { resolveCivicVocabulary } from '../../../../src/newspaper/editorial/facts/civic-terms.js';
 import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
 import { matchTemplates, substitute } from '../../../../src/newspaper/editorial/selection/templates.js';
+import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 const desk = [
   'units-lost-in-combat', 'enemy-units-lost-in-combat', 'settlers-built', 'nuclear-weapons-built',
@@ -68,7 +69,7 @@ async function report(events: Event[]) {
 
 describe('stock unit reports', () => {
   beforeAll(async () => {
-    const stock = await loadEditorialConfig();
+    const stock = await stockEditorialConfig();
     config = await parseEditorialConfig({
       ...stock,
       triggers: stock.triggers.filter(rule => desk.includes(rule.id)),

@@ -5,11 +5,12 @@ import type {
 import type { TriggerRuleAudit } from '../../../../../src/newspaper/contracts/triggers.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { context, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 const ruleIds = [
   'denounced-by-major', 'becomes-vassal', 'gains-vassal', 'score-leader-changes',
@@ -158,7 +159,7 @@ function subjectValue(record: TriggerRuleAudit['subjects'][number], name: string
 
 describe('stock politics desk', () => {
   beforeAll(async () => {
-    stockConfig = await loadEditorialConfig();
+    stockConfig = await stockEditorialConfig();
     config = {
       ...stockConfig,
       triggers: stockConfig.triggers.filter(candidate => ruleIds.includes(candidate.id)),

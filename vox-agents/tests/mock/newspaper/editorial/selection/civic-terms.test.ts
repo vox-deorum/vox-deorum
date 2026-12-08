@@ -2,12 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig, parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+import { parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { fact, reference } from '../../../../../src/newspaper/editorial/facts/model.js';
 import { storyIdentity, storySubject } from '../../../../../src/newspaper/editorial/facts/story.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 let stock: EditorialConfig;
 
@@ -55,7 +56,7 @@ function check(config: EditorialConfig, observations: NewspaperEvidence) {
 }
 
 describe('newspaper civic vocabulary', () => {
-  beforeAll(async () => { stock = await loadEditorialConfig(); });
+  beforeAll(async () => { stock = await stockEditorialConfig(); });
 
   it.each([
     ['ideology before tier', { Fealty: ['A'], Order: 1 }, 'Medieval Era', 'workers’ congress'],

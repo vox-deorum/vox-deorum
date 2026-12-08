@@ -3,12 +3,13 @@ import type {
   NewspaperCongressObservation, NewspaperEvent, NewspaperEvidence, NewspaperSnapshot,
   NewspaperSourceReference, NewspaperTacticalZone,
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import { buildNewspaperFacts, type NewspaperFactModel } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { fact, reference, windowFacts, type FactObject } from '../../../../../src/newspaper/editorial/facts/model.js';
 import {
   compileEditorialExpressions, type EditorialShortcutDefinitions,
 } from '../../../../../src/newspaper/editorial/shared/expressions.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 /** Make one readable final city observation for its turn. */
 function city(id: number, turn: number, sourceID: number, fields: NewspaperSnapshot['values'] = {}): NewspaperSnapshot {
@@ -250,7 +251,7 @@ describe('newspaper fact runtime', () => {
     });
 
     it('should keep both stock founding decisions when a matching event falls outside the window', async () => {
-      const { constants } = await loadEditorialConfig();
+      const { constants } = await stockEditorialConfig();
       const founding = constants.shortcuts.event!;
       const outside = { ...event(21, 17), type: 'PlayerCityFounded' };
       // Match the rule subject's public turn while staying outside the reporting window.

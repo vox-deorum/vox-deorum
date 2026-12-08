@@ -3,12 +3,13 @@ import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp
 import type { ReceiverQuestTerm } from '../../../../../../mcp-server/dist/newspaper/evidence/quest-deadlines.js';
 import { evaluateEditorialTerms } from '../../../../../src/newspaper/editorial/check.js';
 import { scaleEditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';
-import { getEditorialExpressions, loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+import { getEditorialExpressions } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { renderAuthoredText } from '../../../../../src/newspaper/editorial/presentation/issue.js';
 import { evaluateTriggerRules } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
 import { matchTemplates } from '../../../../../src/newspaper/editorial/selection/templates.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 const approaching = 'city-state-quest-deadline-approaching';
 const observed = 'city-state-timed-quest-observed';
@@ -109,7 +110,7 @@ const resourceQuest: ReceiverQuestTerm = {
 
 describe('stock city-state quest deadlines', () => {
   beforeAll(async () => {
-    config = await loadEditorialConfig();
+    config = await stockEditorialConfig();
     compiled = await getEditorialExpressions(config);
   });
 

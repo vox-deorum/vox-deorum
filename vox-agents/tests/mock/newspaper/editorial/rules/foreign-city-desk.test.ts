@@ -2,11 +2,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { context, relationship, snapshot as diplomacySnapshot } from '../../../../helpers/newspaper-diplomacy.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 let config: EditorialConfig;
 const playerIdentities = Object.fromEntries(Object.entries(context.playerNames!).map(([id, name]) => [
@@ -95,7 +96,7 @@ const home = city(10, 10, 0, 0, 'Tours');
 
 describe('stock foreign city desk', () => {
   beforeAll(async () => {
-    config = await loadEditorialConfig();
+    config = await stockEditorialConfig();
   });
 
   describe('settlement', () => {

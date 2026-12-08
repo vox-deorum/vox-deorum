@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { NewspaperAccess, NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { editorialCoarseWordsSchema, scaleEditorialConstants, type EditorialCoarseWords } from '../../../../../src/newspaper/editorial/config/constants.js';
-import { getEditorialExpressions, loadEditorialConfig, parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+import { getEditorialExpressions, parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import { anonymousName } from '../../../../../src/newspaper/editorial/facts/access.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { renderAuthoredText } from '../../../../../src/newspaper/editorial/presentation/issue.js';
 import { evaluateTriggerRules } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
 import { createStoryMerger } from '../../../../../src/newspaper/editorial/selection/merge.js';
 import { matchTemplates, printStyle, substitute } from '../../../../../src/newspaper/editorial/selection/templates.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 /** Controlled coarse words, so the tests check which bucket prints rather than the stock wording. */
 const coarse: EditorialCoarseWords = {
@@ -82,7 +83,7 @@ describe('anonymous subjects', () => {
 
 /** Match one player rule against a foreign player with the given grade, under optional default overrides. */
 async function story(access: NewspaperAccess, variants: unknown[], defaults: Record<string, unknown> = {}) {
-  const base = await loadEditorialConfig();
+  const base = await stockEditorialConfig();
   const config = await parseEditorialConfig({
     ...base, defaults: { ...base.defaults, ...defaults },
     triggers: [{
@@ -112,7 +113,7 @@ const met: NewspaperAccess = { level: 'rumor', source: 'met' };
 
 describe('rumor variants and the wrapper', () => {
   it('should tell a player story exactly unless its rule chooses the player level', async () => {
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     const config = await parseEditorialConfig({
       ...base,
       triggers: [{ id: 'report', subject: 'player', tier: 'filler', when: '!player.self', values: { rival: 'player.name' } }],
@@ -158,7 +159,7 @@ describe('rumor variants and the wrapper', () => {
   it('should tell a merged story at the least exact level of the stories it combines', async () => {
     /** Merge an exactly known lead with a rumored member under the given merged variants. */
     const merged = async (variants: unknown[]) => {
-      const base = await loadEditorialConfig();
+      const base = await stockEditorialConfig();
       const config = await parseEditorialConfig({
         ...base,
         triggers: [

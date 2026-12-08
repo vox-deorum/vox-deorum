@@ -1,11 +1,12 @@
 import { Worker } from 'node:worker_threads';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInitialPublicationState } from '../../../../src/newspaper/contracts/publication.js';
-import { loadEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
+
 import { editorialConfigSchema, type EditorialConfig } from '../../../../src/newspaper/editorial/config/schema.js';
 import { runLiveCheck, type LiveCheckJob } from '../../../../src/newspaper/live/check-job.js';
 import { createWorkerCheckRunner, type LiveCheckRunner } from '../../../../src/newspaper/live/check-runner.js';
 import { deferred } from '../../../helpers/deferred.js';
+import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 /** Adapt the two PlayerSummaries from editorial/engine.test.ts to a live job. */
 function job(gold = 20): LiveCheckJob {
@@ -48,7 +49,7 @@ describe('live newspaper check runner', () => {
   let config: EditorialConfig;
 
   beforeAll(async () => {
-    const stock = await loadEditorialConfig();
+    const stock = await stockEditorialConfig();
     // The two player stories and two world briefs fill the front page only when the treasury story fires.
     const stories = [
       ['ledger', 'player', 'player.self && player.gold > 0'],

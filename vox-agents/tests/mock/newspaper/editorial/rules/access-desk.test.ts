@@ -4,11 +4,12 @@ import type {
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { context, evidence, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 const anonymous = { anonymous: true };
 const met: NewspaperAccess = { level: 'rumor', source: 'met' };
@@ -39,7 +40,7 @@ async function publish(events: NewspaperEvent[], grades: Record<number, Newspape
       events: input.events, gaps: [],
     },
   };
-  const { evidence: withBriefs, config } = withEditionBriefs(projected, configure(await loadEditorialConfig()));
+  const { evidence: withBriefs, config } = withEditionBriefs(projected, configure(await stockEditorialConfig()));
   const result = await runEditorialCheck({
     campaignId: 'fixture', timelineId: 'access-desk', receiver: { playerId: 0, label: 'France' },
     evidence: withBriefs,

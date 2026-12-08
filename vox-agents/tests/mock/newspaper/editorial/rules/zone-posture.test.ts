@@ -4,11 +4,12 @@ import type {
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState, type PublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { relationship, snapshot as diplomacySnapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 let config: EditorialConfig;
 
@@ -135,7 +136,7 @@ const enemy = city(20, 1, 'Persepolis');
 
 describe('zone posture triggers', () => {
   beforeAll(async () => {
-    config = await loadEditorialConfig();
+    config = await stockEditorialConfig();
   });
 
   describe('own front defensive posture', () => {

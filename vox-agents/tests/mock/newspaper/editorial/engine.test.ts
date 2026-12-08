@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState, editorialDecisionRecordSchema, publicationStateSchema, type PublishedItemRecord } from '../../../../src/newspaper/contracts/publication.js';
 import type { RuleDevelopment } from '../../../../src/newspaper/contracts/triggers.js';
-import { getEditorialExpressions, loadEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
+import { getEditorialExpressions } from '../../../../src/newspaper/editorial/config/load.js';
 import { editorialConfigSchema, type EditorialConfig } from '../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
 import { matchTemplates, type EditorialCandidate } from '../../../../src/newspaper/editorial/selection/templates.js';
@@ -16,6 +16,7 @@ import { buildPress } from '../../../../src/newspaper/editorial/rules/press.js';
 import { ruleSubjectKey } from '../../../../src/newspaper/editorial/rules/subjects.js';
 import { createProseDraw } from '../../../../src/newspaper/editorial/shared/determinism.js';
 import { newspaperCoverageProblems, newspaperPageProblems } from '../../../helpers/newspaper-invariants.js';
+import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 let config: EditorialConfig;
 
@@ -114,7 +115,7 @@ async function applyRules(catalogue: EditorialConfig, candidates: EditorialCandi
 
 describe('editorial engine', () => {
   beforeAll(async () => {
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     config = editorialConfigSchema.parse({
       ...base,
       // Most fixture stories share a rule; the repetition penalties have their own tests in fill.test.ts.
@@ -566,7 +567,7 @@ describe('editorial engine', () => {
     });
 
     it('should print a settler departure from the stock template and choose only an eligible authored variant', async () => {
-      const stock = await loadEditorialConfig();
+      const stock = await stockEditorialConfig();
       const revised = editorialConfigSchema.parse({
         ...stock,
         templates: [{

@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
   createInitialPublicationState, type PublicationState,
 } from '../../../../../src/newspaper/contracts/publication.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import { editorialConfigSchema, type EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { summarizeCheckCoverage } from '../../../../../src/newspaper/editorial/coverage.js';
 import { planPage } from '../../../../../src/newspaper/editorial/presentation/page-plan.js';
@@ -11,11 +11,12 @@ import { computeFeedback } from '../../../../../src/newspaper/editorial/selectio
 import { fillPages } from '../../../../../src/newspaper/editorial/selection/fill.js';
 import type { StoryMerger } from '../../../../../src/newspaper/editorial/selection/merge.js';
 import type { EditorialCandidate } from '../../../../../src/newspaper/editorial/selection/templates.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 let config: EditorialConfig;
 
 beforeAll(async () => {
-  const base = await loadEditorialConfig();
+  const base = await stockEditorialConfig();
   // This suite owns the tunable rules, so it names every setting it depends on.
   config = editorialConfigSchema.parse({
     ...base,

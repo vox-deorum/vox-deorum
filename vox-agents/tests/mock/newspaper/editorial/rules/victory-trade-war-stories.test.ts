@@ -5,17 +5,18 @@ import {
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { context, event as diplomacyEvent, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 const identities = Object.fromEntries(Object.entries(context.playerNames!).map(([id, name]) =>
   [id, { name, major: Number(id) < 10, teamId: Number(id) + 100 }]));
 const access = { level: 'exact', source: 'party' } as const;
 let stock: EditorialConfig;
-beforeAll(async () => { stock = await loadEditorialConfig(); });
+beforeAll(async () => { stock = await stockEditorialConfig(); });
 
 /** Record a national reading at the end of a turn. */
 function player(subjectID: number, turn: number, values: NewspaperSnapshot['values'] = {}): NewspaperSnapshot {

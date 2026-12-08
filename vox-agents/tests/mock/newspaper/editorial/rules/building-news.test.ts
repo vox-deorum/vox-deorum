@@ -3,10 +3,11 @@ import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../..
 import type { TriggerRuleAudit } from '../../../../../src/newspaper/contracts/triggers.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { relationship, snapshot as diplomacySnapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 type AuditSubject = TriggerRuleAudit['subjects'][number];
 type Purchase = { gold?: boolean; faith?: boolean };
@@ -184,7 +185,7 @@ function placeholder(record: AuditSubject, field: string) {
 }
 
 describe('stock building news', () => {
-  beforeAll(async () => { config = await loadEditorialConfig(); });
+  beforeAll(async () => { config = await stockEditorialConfig(); });
 
   it('should rate Walls higher during war and a Monument lower in the Industrial Era', async () => {
     const wallsAtPeace = subject((await check(own('Walls'))).audit('city-defense-completed'));

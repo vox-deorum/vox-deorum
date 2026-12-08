@@ -3,13 +3,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type {
   NewspaperCongressObservation, NewspaperDiplomacySnapshot, NewspaperEvidence, NewspaperSnapshot,
 } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
-import { getEditorialExpressions, loadEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
+import { getEditorialExpressions } from '../../../../src/newspaper/editorial/config/load.js';
 import type { AuthoredVariant, EditorialConfig } from '../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
 import { applyStylePreferences } from '../../../../src/newspaper/editorial/selection/styles.js';
 import type { EditorialCandidate } from '../../../../src/newspaper/editorial/selection/templates.js';
 import type { ChoiceExpressionErrors } from '../../../../src/newspaper/editorial/shared/eligibility.js';
 import { relationship } from '../../../helpers/newspaper-diplomacy.js';
+import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 type Relationship = NewspaperDiplomacySnapshot['relationships'][number];
 
@@ -137,7 +138,7 @@ async function applyStock(
 
 describe('stock newspaper styles', () => {
   beforeAll(async () => {
-    config = await loadEditorialConfig();
+    config = await stockEditorialConfig();
   });
 
   describe('voice by era', () => {

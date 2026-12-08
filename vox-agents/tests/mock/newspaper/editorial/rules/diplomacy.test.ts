@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig, parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+import { parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { context, evidence, event, relationship, snapshot, scores } from '../../../../helpers/newspaper-diplomacy.js';
 import { editionBriefTemplate, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 /** Supply visible identities at each date, as in a replay's projected baseline. */
 function withDatedVisibility(input: NewspaperEvidence, olderEvents: NewspaperEvidence['events']): NewspaperEvidence {
@@ -33,7 +34,7 @@ function check(config: EditorialConfig, input: NewspaperEvidence, olderEvents: N
 
 describe('newspaper diplomacy trigger rules', () => {
   it('should fire a vassal story, keep the independent declaration and publish one account per incident', async () => {
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     const summary = {
       id: 'war-opening', subject: 'incident', tier: 'filler', window: 'long', when: "incident.kind == 'war'",
       values: { initiator: 'incident.initiator.name' }, adjust: '25',
@@ -91,7 +92,7 @@ describe('newspaper diplomacy trigger rules', () => {
   });
 
   it.each(['gap', 'hidden'] as const)('should stop the stalled-war rule when the history has a %s', async kind => {
-    const config = await loadEditorialConfig();
+    const config = await stockEditorialConfig();
     const input = scores(Array.from({ length: 38 }, (_, index): [number, number] => [
       index + 13, index === 0 ? 27 : 20,
     ]).filter(([turn]) => kind !== 'gap' || turn !== 45), 49);

@@ -4,10 +4,11 @@ import {
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { loadEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
+
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { evidence, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 const ruleIds = [
   'our-wonder-completed', 'foreign-wonder-completed', 'enemy-wonder-nearby', 'our-national-wonder-completed',
@@ -95,7 +96,7 @@ async function check(events: NewspaperEvent[], cities: NewspaperSnapshot[] = [],
 
 describe('batch 4A newspaper stories', () => {
   beforeAll(async () => {
-    const stock = await loadEditorialConfig();
+    const stock = await stockEditorialConfig();
     config = { ...stock, triggers: stock.triggers.filter(rule => ruleIds.includes(rule.id)),
       templates: stock.templates.filter(template => template.triggers.some(id => ruleIds.includes(id))) };
   });

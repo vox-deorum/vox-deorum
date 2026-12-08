@@ -14,6 +14,7 @@ import {
 } from '../../../helpers/newspaper-replay.js';
 import { editionBriefRule, editionBriefTemplate } from '../../../helpers/newspaper-briefs.js';
 import { newspaperPageProblems } from '../../../helpers/newspaper-invariants.js';
+import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 describe('durable replay publication', () => {
   let recording: Awaited<ReturnType<typeof createReplayRecording>>;
@@ -46,7 +47,7 @@ describe('durable replay publication', () => {
         }
       }
     } finally { sqlite.close(); }
-    const stock = await loadEditorialConfig();
+    const stock = await stockEditorialConfig();
     await Promise.all([
       writeFile(path.join(catalogue, 'triggers.json'), JSON.stringify([
         ...stock.triggers.map(rule => ({ id: rule.id, enabled: false })),
@@ -123,7 +124,7 @@ describe('durable replay publication', () => {
         .run(104, 6, 2007, 1, 'IdeologySwitched', '{"PlayerID":1,"OldBranchType":"Freedom","NewBranchType":"Order"}');
     } finally { sqlite.close(); }
 
-    const stock = await loadEditorialConfig();
+    const stock = await stockEditorialConfig();
     const id = 'ideology-switched-report';
     const template = stock.templates.find(entry => entry.variants.some(variant => variant.id === id))!;
     await Promise.all([
@@ -500,7 +501,7 @@ describe('durable replay publication', () => {
   it('should read one history window and reconsider an unpublished once-only rule after resume', async () => {
     const directory = path.join(path.dirname(recording.filename), 'repeat-catalogue');
     await mkdir(directory);
-    const base = await loadEditorialConfig();
+    const base = await stockEditorialConfig();
     await writeFile(path.join(directory, 'triggers.json'), JSON.stringify([
       ...base.triggers.map(rule => ({ id: rule.id, enabled: false })),
       { id: 'recorded-player', subject: 'player', tier: 'filler', window: 60, repeat: 'once', when: 'player.self' },

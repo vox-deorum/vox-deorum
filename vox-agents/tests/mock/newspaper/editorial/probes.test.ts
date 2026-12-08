@@ -17,6 +17,7 @@ import { matchTemplates } from '../../../../src/newspaper/editorial/selection/te
 import { uniqueSources } from '../../../../src/newspaper/editorial/shared/sources.js';
 import { withEditionBriefs } from '../../../helpers/newspaper-briefs.js';
 import { evidence as buildEvidence, relationship, snapshot } from '../../../helpers/newspaper-diplomacy.js';
+import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 const probeDirectory = fileURLToPath(new URL('../../../../newspaper/probes/', import.meta.url));
 const probeTriggerId = 'probe-treasury';
@@ -297,7 +298,7 @@ function headlineText(text: Inline | undefined) {
 
 describe('probe overlay', () => {
   beforeAll(async () => {
-    defaultConfig = await loadEditorialConfig();
+    defaultConfig = await stockEditorialConfig();
     probeConfig = await loadEditorialConfig(probeDirectory);
     storyConfig = probeCatalogue(
       probeConfig.triggers.filter(rule => rule.id.startsWith('probe-')).map(rule => rule.id),

@@ -298,6 +298,7 @@
       "civilization": "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player')).name",
       "civilizationId": "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player')).id",
       "cityState": "event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.name') ?? null",
+      "cityStateStake": "event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.stake.cityState') ?? 0",
       "actionTurn": "event.turn"
     },
     "group": {
@@ -309,6 +310,7 @@
       }
     },
     "tier": "action === 'PlayerBoughtOut' ? 'major' : action === 'PlayerProtected' || action === 'PlayerRevoked' ? 'notable' : 'routine'",
+    "adjust": "Math.max(...matches.map(m => m.values.cityStateStake))",
     "tags": ["politics", "city-states", "international"]
   }
 ]
