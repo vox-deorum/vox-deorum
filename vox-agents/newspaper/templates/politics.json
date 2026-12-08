@@ -444,9 +444,10 @@
         "genre": "letter",
         "headline": "Prosperity Despite the War!",
         "body": [
-          "Sir, can you feel the energy in the streets? Even as we fight {{enemies}}, the {{terms.civic.government}} has led us into a Golden Age! It is a miracle of leadership that we can thrive while our armies march. Onward to victory!",
-          "Signed, A Factory Foreman"
-        ]
+          "Sir, can you feel the energy in the streets? Even as we fight {{enemies}}, the {{terms.civic.government}} has led us into a Golden Age! It is a miracle of leadership that we can thrive while our armies march. Onward to victory!"
+        ],
+        "byline": "A Factory Foreman",
+        "settled": true
       }
     ]
   },
@@ -542,9 +543,10 @@
         "when": "rising",
         "headline": "National Spirit Reaches New Peak",
         "body": [
-          "Sir, the latest figures of {{happiness}} approval are reflected in every workshop in {{terms.capital}}. When the {{terms.civic.people}} trust the {{terms.civic.government}}, the wheels of industry turn faster. Let us hope {{terms.civic.leaderAddress}} maintains this momentum for the glory of {{terms.civilization}}.",
-          "— Elias Thorne, Industrialist"
-        ]
+          "Sir, the latest figures of {{happiness}} approval are reflected in every workshop in {{terms.capital}}. When the {{terms.civic.people}} trust the {{terms.civic.government}}, the wheels of industry turn faster. Let us hope {{terms.civic.leaderAddress}} maintains this momentum for the glory of {{terms.civilization}}."
+        ],
+        "byline": "Elias Thorne, Industrialist",
+        "settled": true
       },
       {
         "id": "happiness-crosses-90-feed-anecdote",
@@ -697,10 +699,11 @@
         "voice": "broadcast",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "{{terms.civic.government}} Embraces {{ideology}}",
+        "headline": "{{terms.civilization}} Embraces {{ideology}}",
         "body": [
           "Good evening. Our top story tonight: {{terms.civilization}} has officially adopted {{ideology}} to guide our future. We go live to {{terms.capital}}, where thousands of {{terms.civic.people}} are celebrating the announcement. {{terms.civic.leaderTitle}} {{terms.leader}} has long prepared the nation for this transition, ensuring our stability in a changing world."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -859,8 +862,9 @@
         "genre": "report",
         "headline": "Refugee says {{civilization}} holds only one city",
         "body": [
-          "A refugee fleeing the region claims that {{civilization}} has been reduced to a single city. He says that {{lost}} cities have fallen, leaving the people to huddle within the walls of {{capital}}. He could not say who now controls the lost territories."
-        ]
+          "A refugee fleeing the region claims that {{civilization}} has been reduced to a single city. He says that {{lost|city has|cities have}} fallen, leaving the people to huddle within the walls of {{capital}}. He could not say who now controls the lost territories."
+        ],
+        "settled": true
       },
       {
         "id": "major-reduced-to-single-city-rumor-anecdote",
@@ -869,8 +873,9 @@
         "genre": "anecdote",
         "headline": "{{civilization}} shrinks to a single city",
         "body": [
-          "A displaced official clutching a royal seal says {{civilization}} has lost {{lost}} cities. He claims only {{capital}} remains as the last bastion of his people. He asked a stranger for a place to sleep, his eyes full of grief."
-        ]
+          "A displaced official clutching a royal seal says {{civilization}} has lost {{lost|city|cities}}. He claims only {{capital}} remains as the last bastion of his people. He asked a stranger for a place to sleep, his eyes full of grief."
+        ],
+        "settled": true
       },
       {
         "id": "major-reduced-to-single-city-press-obituary",
@@ -879,8 +884,9 @@
         "genre": "obituary",
         "headline": "{{civilization}}'s territory recedes to {{capital}}",
         "body": [
-          "Following the loss of {{lost}} cities, {{civilization}} has contracted to its ancestral heart. For generations, this realm dictated the rhythm of continental trade and diplomacy. While the maps have shrunk, the {{player.civic.government}} maintains a poised dignity within the walls of {{capital}}, awaiting a more prudent age."
-        ]
+          "Following the loss of {{lost|city|cities}}, {{civilization}} has contracted to its ancestral heart. For generations, this realm dictated the rhythm of continental trade and diplomacy. While the maps have shrunk, the {{player.civic.government}} maintains a poised dignity within the walls of {{capital}}, awaiting a more prudent age."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1221,9 +1227,10 @@
         "genre": "letter",
         "headline": "A New Voice in the Choir",
         "body": [
-          "Sir, the news that {{rival}} has embraced {{ideology}} should be welcomed as a triumph of political diversity. Whether we share this path or walk another, the world is widened when a neighbor finds a new way to organize their house. Let us observe and learn.",
-          "— Julian Vane, Philosopher"
-        ]
+          "Sir, the news that {{rival}} has embraced {{ideology}} should be welcomed as a triumph of political diversity. Whether we share this path or walk another, the world is widened when a neighbor finds a new way to organize their house. Let us observe and learn."
+        ],
+        "byline": "Julian Vane, Philosopher",
+        "settled": true
       }
     ]
   },
@@ -1574,8 +1581,9 @@
         "genre": "obituary",
         "headline": "The fall of {{civilization}}",
         "body": [
-          "In the year {{observedTurn}}, the final bastion of {{civilization}} was cast down. Under the guidance of {{player.civic.leaderTitle}} {{player.leader}}, they once raised spires that touched the clouds and honored the heavens. The gods have since withdrawn their favor, leaving only the scorched earth where {{capital}} once stood."
-        ]
+          "On {{observedTurn}}, the final bastion of {{civilization}} was cast down. Under the guidance of {{player.civic.leaderTitle}} {{player.leader}}, they once raised spires that touched the clouds and honored the heavens. The gods have since withdrawn their favor, leaving only the scorched earth where {{capital}} once stood."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1796,7 +1804,8 @@
         "headline": "{{civilization}} clears path for Space Race",
         "body": [
           "Good evening. We start with a major development in science: {{civilization}} completed the Apollo Program on {{observedTurn}}. While this is a triumph for {{player.civic.leaderTitle}} {{player.leader}}, the real challenge begins now as they transition from theoretical research to the massive physical construction of a spaceship. The rest of the world must now decide if they can accelerate their own programs to keep pace."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -2148,11 +2157,12 @@
         "genre": "ledger",
         "headline": "The Final Target",
         "body": [
-          "Year: {{turn}}",
+          "Date: {{turn}}",
           "Capitals seized: {{capitals}}",
           "Total targets: {{totalCapitals}}",
           "The {{terms.civic.government}} now focuses all spears on the last remaining capital."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -2704,11 +2714,12 @@
         "genre": "ledger",
         "headline": "The Cultural Reach of {{civilization}}",
         "body": [
-          "Year: {{observedTurn}}",
+          "Date: {{observedTurn}}",
           "Influenced: {{influentialCivs}}",
-          "Remaining: {{civsNeeded}} minus {{influentialCivs}}",
+          "Needed: {{civsNeeded}}",
           "The court celebrates this prestige, but the {{terms.civic.people}} only notice the growing crowds of foreigners."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-influence-domestic-pamphlet-notice",

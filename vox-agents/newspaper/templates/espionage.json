@@ -991,7 +991,8 @@
         "headline": "Instability reported in {{city}}",
         "body": [
           "JUST IN: Intelligence from {{city}} confirms an unrest level of {{unrest}}. The {{owner.civic.government}} appears unable to maintain the basic order required for a functioning city. We await further reports on whether this volatility will spread to other regions of {{civilization}}."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -1049,7 +1050,8 @@
         "headline": "Hunger in the streets of {{city}}",
         "body": [
           "Breaking news from {{civilization}}. In {{city}}, the food has run out. We go live to our correspondent, who reports that the {{owner.civic.people}} are desperate while the ruling elite stay well-fed in their palaces."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spy-dispatch-hunger-feed-editorial",

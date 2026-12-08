@@ -660,8 +660,9 @@
         "genre": "obituary",
         "headline": "The Eclipse of Hostility",
         "body": [
-          "We mark the passing of the hostilities that have so long gripped the lands of {{terms.civilization}}, a tempest that finally broke upon this {{turn}}. From the height of our most desperate sieges to the triumph of the final treaty, the nation emerged more cohesive. Only the monuments to the fallen now bear witness to that vanished strife."
-        ]
+          "We mark the passing of the hostilities that have so long gripped the lands of {{terms.civilization}}, a tempest that finally broke on {{turn}}. From the height of the fighting to the triumph of the final treaty, the nation emerged more cohesive. Only the monuments to the fallen now bear witness to that vanished strife."
+        ],
+        "settled": true
       }
     ]
   },

@@ -412,7 +412,8 @@
         "headline": "The Broken Walls of {{city}}",
         "body": [
           "A survivor fled {{city}} on foot, carrying nothing but a charred family idol. He says the {{owner.civic.government}}'s pride has fallen into rubble, and the streets are choked with ash. It is a grim warning of the war's cost, and a testament to the strength of our own walls."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -1119,8 +1120,9 @@
         "genre": "anecdote",
         "headline": "A caravan of settlers leaves {{city}}",
         "body": [
-          "A retired soldier says {{city}} has raised a group of settlers to expand {{owner}}'s reach. He notes that the departure cost the city {{lost}} people. He watched the line of wagons disappear over the horizon, heading for unknown lands."
-        ]
+          "A retired soldier says {{city}} has raised a group of settlers to expand {{owner}}'s reach. He watched the line of wagons disappear over the horizon, heading for unknown lands."
+        ],
+        "settled": true
       }
     ]
   },

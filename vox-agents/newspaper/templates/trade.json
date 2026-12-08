@@ -167,8 +167,9 @@
         "genre": "notice",
         "headline": "Notice: New shipments of {{weGet}}",
         "body": [
-          "On {{observedTurn}}, {{partner}} gifted {{weGet}} to our nation. The {{terms.civic.government}} is currently processing the delivery; we expect distribution to reach the markets in {{city}} shortly."
-        ]
+          "On {{observedTurn}}, {{partner}} gifted {{weGet}} to our nation. The {{terms.civic.government}} is currently processing the delivery; we expect distribution to reach the markets shortly."
+        ],
+        "settled": true
       }
     ]
   },

@@ -202,9 +202,10 @@
         "genre": "letter",
         "headline": "{{city}} FALLS TO FAITH!",
         "body": [
-          "Madam, the reports from {{city}} are in. {{religion}} is now the primary faith, despite the {{distance}} between us. It is a triumph of systematic expansion. Our influence is now a measurable fact.",
-          "- C. Sterling, Clerk"
-        ]
+          "Madam, the reports from {{city}} are in. {{religion}} is now the primary faith, despite the {{distance}} between us. It is a triumph of systematic expansion. Our influence is now a measurable fact."
+        ],
+        "byline": "C. Sterling, Clerk",
+        "settled": true
       },
       {
         "id": "faith-reaches-distant-city-chronicle-report",
@@ -267,9 +268,10 @@
         "genre": "letter",
         "headline": "The Cost of Faith in {{civilization}}",
         "body": [
-          "Sir, the enhancement of {{religion}} in {{civilization}} on {{observedTurn}} is not a matter of spirit, but of logistics. If these new tenets incentivize specific labor patterns, our current trade tariffs will become obsolete. We must quantify the productivity shift before our markets suffer.",
-          "— Elias Thorne, Trade Analyst"
-        ]
+          "Sir, the enhancement of {{religion}} in {{civilization}} on {{observedTurn}} is not a matter of spirit, but of logistics. If these new tenets incentivize specific labor patterns, our current trade tariffs will become obsolete. We must quantify the productivity shift before our markets suffer."
+        ],
+        "byline": "Elias Thorne, Trade Analyst",
+        "settled": true
       },
       {
         "id": "foreign-faith-deepens-spoken-anecdote",
@@ -300,8 +302,9 @@
         "genre": "anecdote",
         "headline": "Hearsay of {{religion}}'s growth in {{civilization}}",
         "body": [
-          "A sailor tells a story of how {{religion}} has {{stage}} in {{civilization}}. He recalls a priest on the docks explaining a new doctrine to a group of confused sailors. The explanation was long, and the sailor admits he stopped listening halfway through."
-        ]
+          "A sailor tells a story of how {{religion}} has been enhanced in {{civilization}}. He recalls a priest on the docks explaining a new doctrine to a group of confused sailors. The explanation was long, and the sailor admits he stopped listening halfway through."
+        ],
+        "settled": true
       }
     ]
   },
@@ -553,9 +556,10 @@
         "genre": "letter",
         "headline": "{{civilization}} welcomes {{religion}}",
         "body": [
-          "Sir, {{civilization}} has started the faith of {{religion}} in {{holyCity}}. I for one welcome the chance to learn their ways and their prayers. New perspectives often bring new paths to peace. Let us be curious and kind.",
-          "— A university student"
-        ]
+          "Sir, {{civilization}} has started the faith of {{religion}} in {{holyCity}}. I for one welcome the chance to learn their ways and their prayers. New perspectives often bring new paths to peace. Let us be curious and kind."
+        ],
+        "byline": "A university student",
+        "settled": true
       },
       {
         "id": "foreign-religion-founded-rumor-report",
@@ -653,9 +657,10 @@
         "genre": "letter",
         "headline": "OLD PRAYERS, NEW FACES",
         "body": [
-          "Sir, the census says {{religion}} is now our majority, but in my street, the {{former}} priests still share tea with the new preachers. The gods may change, but the gossip remains the same. We are all just neighbors.",
-          "—Mrs. Gable, Widow"
-        ]
+          "Sir, the census says {{religion}} is now our majority, but in my street, the {{former}} priests still share tea with the new preachers. The gods may change, but the gossip remains the same. We are all just neighbors."
+        ],
+        "byline": "Mrs. Gable, Widow",
+        "settled": true
       }
     ]
   },
@@ -979,9 +984,10 @@
         "genre": "letter",
         "headline": "SPIRITUAL GLORY FOR {{terms.civilization}}!",
         "body": [
-          "Editor, my grandchildren are finally returning to the pews now that {{religion}} has been enhanced. This is a true blessing upon {{terms.civilization}}, and we must thank the heavens for such grace. The spirit is moving again.",
-          "— Martha G., a devoted grandmother"
-        ]
+          "Editor, my grandchildren are finally returning to the pews now that {{religion}} has been enhanced. This is a true blessing upon {{terms.civilization}}, and we must thank the heavens for such grace. The spirit is moving again."
+        ],
+        "byline": "Martha G., a devoted grandmother",
+        "settled": true
       }
     ]
   },

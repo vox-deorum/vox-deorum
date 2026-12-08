@@ -81,8 +81,9 @@
         "genre": "editorial",
         "headline": "The {{building}} puts {{city}} to work",
         "body": [
-          "The completion of the {{building}} on {{observedTurn}} transforms {{city}} into a hub of activity. Hundreds of {{terms.civic.people}} now have steady wages, and the resulting surge in local commerce is already visible in the market squares. {{terms.civic.leaderTitle}}, double the investment in supporting infrastructure now to ensure this productivity does not stall."
-        ]
+          "The completion of the {{building}} on {{observedTurn}} transforms {{city}} into a hub of activity. Hundreds of {{terms.civic.people}} now have steady wages, and the resulting surge in local commerce is already visible in the market squares. {{terms.civic.leaderAddress}}, double the investment in supporting infrastructure now to ensure this productivity does not stall."
+        ],
+        "settled": true
       }
     ]
   },
@@ -112,8 +113,9 @@
         "genre": "proverb",
         "headline": "{{terms.civilization}} completes the {{building}}!",
         "body": [
-          "Our {{terms.civic.leaderAddress}} has secured our legacy with the {{building}} in {{city}}! Old wisdom says a firm foundation supports the tallest tower."
-        ]
+          "Our {{terms.civic.leaderTitle}} has secured our legacy with the {{building}} in {{city}}! Old wisdom says a firm foundation supports the tallest tower."
+        ],
+        "settled": true
       },
       {
         "id": "unique-building-completed-press-ledger",
@@ -200,9 +202,10 @@
         "when": "count === 1",
         "headline": "The {{improvement}} brings needed refinement",
         "body": [
-          "Sir, the completion of the new {{improvement}} is a triumph of {{terms.civilizationAdjective}} taste. While the common folk cheer the mere fact of its existence, we of the landed gentry appreciate the meticulous order of its design. It is a most prudent addition to our landscape.",
-          "— Alistair Finch, Squire"
-        ]
+          "Sir, the completion of the new {{improvement}} is a triumph of {{terms.civilizationAdjective}} taste. While the common folk cheer the mere fact of its existence, we of the landed gentry appreciate the meticulous order of its design. It is a most prudent addition to our landscape."
+        ],
+        "byline": "Alistair Finch, Squire",
+        "settled": true
       },
       {
         "id": "unique-improvement-completed-feed-anecdote",
@@ -389,9 +392,10 @@
         "genre": "letter",
         "headline": "GOLD OVER GIRDERS IN {{city}}",
         "body": [
-          "Sir, the {{terms.civic.government}} just bought a {{building}} in {{city}} with {{currency}}. Why pay for a shortcut when we have a thousand idle hands ready to work? We are trading long-term jobs for a quick finish. It's a waste of good sweat.",
-          "Arthur Penhaligon, Foundry Foreman"
-        ]
+          "Sir, the {{terms.civic.government}} just bought a {{building}} in {{city}} with {{currency}}. Why pay for a shortcut when we have a thousand idle hands ready to work? We are trading long-term jobs for a quick finish. It's a waste of good sweat."
+        ],
+        "byline": "Arthur Penhaligon, Foundry Foreman",
+        "settled": true
       }
     ]
   },
@@ -517,9 +521,10 @@
         "genre": "letter",
         "headline": "{{city}} welcomes a {{building}}",
         "body": [
-          "Sir, the completion of the {{building}} in {{city}} is a victory for decency. I spent Tuesday watching the mob cheer in the streets, blissfully unaware that the law now has a proper home to judge them. It is time the rabble learned their place.",
-          "— Alistair Thorne, Esq."
-        ]
+          "Sir, the completion of the {{building}} in {{city}} is a victory for decency. I spent Tuesday watching the mob cheer in the streets, blissfully unaware that the law now has a proper home to judge them. It is time the rabble learned their place."
+        ],
+        "byline": "Alistair Thorne, Esq",
+        "settled": true
       }
     ]
   }

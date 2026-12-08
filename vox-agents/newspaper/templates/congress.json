@@ -957,8 +957,9 @@
         "genre": "notice",
         "headline": "Voting begins at the {{league}}",
         "body": [
-          "Good evening. Our top story is that voting has officially opened at the {{league}}. We go live to our diplomatic correspondent for more on the {{count}} proposals currently on the floor."
-        ]
+          "Good evening. Our top story is that voting has officially opened at the {{league}}. We go live to our diplomatic correspondent for more on the {{count|proposal|proposals}} currently on the floor."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1478,11 +1479,12 @@
         "genre": "ledger",
         "headline": "{{proposer}} moves to end {{resolution}}",
         "body": [
-          "Year: {{turn}}",
+          "Date: {{turn}}",
           "Initiator: {{proposer}}",
           "Action: Repeal of {{resolution}}",
           "This move marks a return to an age where the stranger's voice is welcomed and the borders are open to all."
-        ]
+        ],
+        "settled": true
       }
     ]
   }

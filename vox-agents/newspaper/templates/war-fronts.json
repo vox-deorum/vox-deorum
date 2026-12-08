@@ -57,9 +57,10 @@
         "genre": "letter",
         "headline": "The meat grinder at {{city}}",
         "body": [
-          "Editor, {{ourUnits}} of our boys are facing {{theirUnits}} of {{opponent}} at {{city}}. They are just standing there staring at each other while the mud swallows them. Why aren't we sending more men to break the line?",
-          "—Mrs. Gable, Mother"
-        ]
+          "Editor, {{ourUnits}} of our boys are facing {{theirUnits}} of {{opponent}} at {{city}}. They are just standing there staring at each other while the mud swallows them. Why aren't we sending more men to break the line?"
+        ],
+        "byline": "Mrs. Gable, Mother",
+        "settled": true
       }
     ]
   },
@@ -578,8 +579,10 @@
         "genre": "letter",
         "headline": "LATE TO THE FIGHT",
         "body": [
-          "Only {{leadCount}} planes gone? {{opponentContext}} had the skies for an hour before our boys woke up. The {{terms.civic.leaderTitle}} calls it a triumph, but I call it a nap. Wake up before we are all targets! — Retired Major G."
-        ]
+          "Only {{leadCount|plane|planes}} gone? The enemy had the skies for an hour before our boys woke up. The {{terms.civic.leaderTitle}} calls it a triumph, but I call it a nap. Wake up before we are all targets!"
+        ],
+        "byline": "Retired Major G",
+        "settled": true
       }
     ]
   },
@@ -663,8 +666,9 @@
         "genre": "obituary",
         "headline": "The ships of {{opponent}} find their final rest",
         "body": [
-          "They say {{leadCount|vessel|vessels}} of {{opponent}}, including {{leadRoster}}, have sunk beneath the waves. These ships once commanded the tides for many seasons, striking fear into all who sailed. Thanks to the foresight of {{terms.civic.leaderAddress}}, they now sleep in the deep. Only the salt and the silence remain."
-        ]
+          "They say {{leadCount|vessel|vessels}} of {{opponent}}, including {{leadRoster}}, have sunk beneath the waves. These ships once commanded the tides for many seasons, striking fear into all who sailed. Thanks to the foresight of our {{terms.civic.leaderTitle}}, they now sleep in the deep. Only the salt and the silence remain."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-naval-units-lost-in-combat-crier-proverb",
@@ -684,10 +688,11 @@
         "headline": "Losses of the Enemy Fleet",
         "body": [
           "Date: {{observedTurn}}",
-          "Tally: {{leadCount}} vessels",
+          "Tally: {{leadCount|vessel|vessels}}",
           "Roster: {{leadRoster}}",
           "The naval lords record the victory, but the harbor workers only see the wreckage and the lost souls."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "enemy-naval-units-lost-in-combat-pamphlet-editorial",
@@ -724,8 +729,9 @@
         "headline": "The End of an Era for {{opponent}}'s Elite",
         "subheadline": "{{leadCount|unit|units}} of specialized design erased from the field",
         "body": [
-          "The fall of {{leadRoster}}{{opponentContext}} marks the end of a proud military tradition. These units once dominated the frontier, serving as the iron fist of the {{terms.civic.government}} during its most aggressive expansions. Now, they are merely casualties of a superior strategy, leaving behind only empty banners and a void in the enemy's line."
-        ]
+          "The fall of {{leadRoster}}{{opponentContext}} marks the end of a proud military tradition. These units once dominated the frontier, serving as the iron fist of {{opponent}} during its most aggressive expansions. Now, they are merely casualties of a superior strategy, leaving behind only empty banners and a void in the enemy's line."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-unique-units-lost-in-combat-tabloid-anecdote",
@@ -736,7 +742,8 @@
         "subheadline": "{{leadCount|unit|units}} of {{opponent}}'s best wiped out",
         "body": [
           "A soldier returned to camp clutching a shredded banner from one of the {{leadRoster}}. These were the 'invincible' troops of {{opponent}}, but they broke like glass under our boots. The myth of their superiority is dead."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "enemy-unique-units-lost-in-combat-crier-proverb",
@@ -746,7 +753,8 @@
         "headline": "Elite enemy forces destroyed",
         "body": [
           "Listen, {{terms.civic.people}}! Our army has crushed {{leadCount|unit|units}} of {{opponent}}'s finest! Crushed them! The veterans say: a sharp sword is nothing without a steady hand."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "enemy-unique-units-lost-in-combat-gazette-ledger",
@@ -759,7 +767,8 @@
           "Count: {{leadCount}}",
           "Fate: Destroyed",
           "The {{terms.civic.people}} may cheer, but the failure to intercept these specialists at the border remains a grave negligence."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -806,9 +815,10 @@
         "genre": "letter",
         "headline": "{{roster}} in chains!",
         "body": [
-          "Editor, we finally have them! A {{roster}} from {{opponent}} surrendered on {{observedTurn}}. I hope they are treated poorly. Let the world know that {{terms.civilization}} does not take prisoners lightly.",
-          "—Burt, Local Patriot"
-        ]
+          "Editor, we finally have them! A {{roster}} from {{opponent}} surrendered on {{observedTurn}}. I hope they are treated poorly. Let the world know that {{terms.civilization}} does not take prisoners lightly."
+        ],
+        "byline": "Burt, Local Patriot",
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-captured-spoken-anecdote",
@@ -1069,7 +1079,8 @@
         "headline": "A dusty traveler brings word of {{cityLabel}}",
         "body": [
           "A traveler, covered in dust, claims that {{winner}} has seized {{capitalDescription}}. He spoke of the gates of {{cityLabel}} swinging open in defeat, leaving the people of {{loser}} without a home."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-capital-falls-gazette-obituary",
@@ -1467,8 +1478,9 @@
         "genre": "proverb",
         "headline": "{{city}} weeps in stone",
         "body": [
-          "Word is that {{city}} has suffered a heavy blow and many hearths are cold. The {{terms.civic.leaderAddress}} has called for every hand to help with the repairs. The old saying holds: after the storm comes the calm."
-        ]
+          "Word is that {{city}} has suffered a heavy blow and many hearths are cold. Our {{terms.civic.leaderTitle}} has called for every hand to help with the repairs. The old saying holds: after the storm comes the calm."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1824,7 +1836,8 @@
         "subheadline": "{{leadCount}} aircraft fallen{{opponentContext}}",
         "body": [
           "On {{observedTurn}}, our skies grew quieter as {{leadRoster}} were shot down{{opponentPhrase}}. While the airframes are replaceable, the seasoned pilots lost in these engagements are not. The {{terms.civic.government}} must decide if the current offensive is worth the hemorrhage of our most skilled aviators.{{extraLine}}"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "air-units-lost-in-combat-tabloid-obituary",
@@ -1894,10 +1907,11 @@
         "stance": "government-critical",
         "genre": "obituary",
         "headline": "The Cost of a Failed Advance",
-        "subheadline": "{{leadCount}} soldiers fall {{opponentContext}}",
+        "subheadline": "{{leadCount|soldier falls|soldiers fall}}{{opponentContext}}",
         "body": [
-          "These {{leadRoster}} once stood as the iron wall of {{terms.civilization}}, veterans of a dozen skirmishes who deserved a safer strategic plan. Instead, they were spent on {{observedTurn}} as fodder for a command that refuses to admit a mistake. All that remains are medals in a drawer and a gap in the line that {{terms.civic.government}} cannot easily fill."
-        ]
+          "These {{leadRoster}} once stood as the iron wall of {{terms.civilization}}, veterans of a dozen skirmishes who deserved a safer strategic plan. Instead, they were spent on {{observedTurn}} as fodder for a command that refuses to admit a mistake. All that remains are medals in a drawer and a gap in the line that the {{terms.civic.government}} cannot easily fill."
+        ],
+        "settled": true
       },
       {
         "id": "land-units-lost-in-combat-gazette-ledger",
@@ -1958,7 +1972,8 @@
         "headline": "The Descent of the {{terms.civilizationAdjective}} Fleet",
         "body": [
           "On {{observedTurn}}, the ships known as {{leadRoster}} were lost to the depths{{opponentContext}}. These vessels once commanded the waves in the name of {{terms.civilization}}, bringing renown to the realm. Now, only their names remain inscribed in the official annals of the {{terms.civic.government}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "naval-units-lost-in-combat-spoken-anecdote",
@@ -2029,9 +2044,10 @@
         "genre": "letter",
         "headline": "Our pride shattered by {{opponent}}",
         "body": [
-          "Editor, how could we let the {{leadRoster}} fall to {{opponent}}? These were our finest, the pride of the army. This loss is a stain on our honor that can only be washed away with blood.",
-          "—Col. Sterling, Veteran"
-        ]
+          "Editor, how could we let the {{leadRoster}} fall to {{opponent}}? These were our finest, the pride of the army. This loss is a stain on our honor that can only be washed away with blood."
+        ],
+        "byline": "Col. Sterling, Veteran",
+        "settled": true
       },
       {
         "id": "unique-units-lost-in-combat-broadcast-anecdote",
@@ -2086,10 +2102,11 @@
         "stance": "local",
         "genre": "anecdote",
         "when": "count === 1",
-        "headline": "A New Settlement Party Departs {{productionPlace}}",
+        "headline": "A New Settlement Party Forms{{productionPlace}}",
         "body": [
-          "A young man of {{productionPlace}} was seen yesterday polishing a sturdy axe, his eyes distant as he dreamt of forests we have never seen. While the {{terms.civic.government}} praises this expansion, the local elders wonder who shall now tend the autumn harvest. He left behind only a cloud of dust and a silent garden."
-        ]
+          "A young man{{productionPlace}} was seen yesterday polishing a sturdy axe, his eyes distant as he dreamt of forests we have never seen. While the {{terms.civic.government}} praises this expansion, the local elders wonder who shall now tend the autumn harvest. He left behind only a cloud of dust and a silent garden."
+        ],
+        "settled": true
       },
       {
         "id": "settlers-built-crier-proverb",
@@ -2100,7 +2117,8 @@
         "headline": "{{terms.civilization}} prepares {{leadCount|settlement party|settlement parties}}",
         "body": [
           "Hear it, {{terms.civic.people}}! {{leadCount}} settlement parties are ready{{productionPlace}} on {{observedTurn}}. New lands await! The explorers say a journey of a thousand miles begins with a single step."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "settlers-built-chronicle-ledger",
@@ -2111,10 +2129,10 @@
         "headline": "Assembly of a Settlement Party",
         "body": [
           "Turn: {{observedTurn}}",
-          "Unit: {{unit}}",
-          "Origin: {{productionPlace}}",
+          "Unit: {{unit}}{{productionPlace}}",
           "The {{terms.civic.government}} expands the map, leaving the remaining families to toil twice as hard in the fields."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -2150,10 +2168,10 @@
         "headline": "Strategic Deterrent Completed",
         "body": [
           "Weapon Type: {{unit}}",
-          "Assembly Point: {{productionPlace}}",
           "Quantity: {{leadCount}}",
           "This asset ensures that no foreign power will dare threaten the sovereignty of {{terms.civilization}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "nuclear-weapons-built-tabloid-editorial",
@@ -2175,8 +2193,10 @@
         "when": "count === 1",
         "headline": "A GOLDEN BOMB",
         "body": [
-          "The {{terms.civic.government}} spent a fortune on one single {{unit}}. Meanwhile, the roads in {{terms.capital}} are more crater than pavement. Why buy a sun-bomb when we cannot even fix a pothole? — Mrs. Gable"
-        ]
+          "The {{terms.civic.government}} spent a fortune on one single {{unit}}. Meanwhile, the roads in {{terms.capital}} are more crater than pavement. Why buy a sun-bomb when we cannot even fix a pothole?"
+        ],
+        "byline": "Mrs. Gable",
+        "settled": true
       }
     ]
   },
@@ -2223,9 +2243,10 @@
         "when": "count > 1",
         "headline": "{{terms.civilization}} sends {{roster}} to foreign lands",
         "body": [
-          "Editor, the deployment of {{leadCount}} {{roster}} from {{productionPlace}} offers a rare chance for scholarly exchange. By sharing our beliefs with courtesy, we invite others to share theirs in return. A conversation between faiths is far better than a silence between armies.",
-          "— Professor Julian Vane, Faculty of Theology"
-        ]
+          "Editor, the deployment of {{roster}}{{productionPlace}} offers a rare chance for scholarly exchange. By sharing our beliefs with courtesy, we invite others to share theirs in return. A conversation between faiths is far better than a silence between armies."
+        ],
+        "byline": "Professor Julian Vane, Faculty of Theology",
+        "settled": true
       },
       {
         "id": "religious-units-raised-tabloid-anecdote",
@@ -2234,10 +2255,11 @@
         "genre": "anecdote",
         "when": "count === 1",
         "headline": "A NEW VOICE FOR THE FAITH!",
-        "subheadline": "{{unit}} emerges from {{productionPlace}}",
+        "subheadline": "{{unit}} emerges{{productionPlace}}",
         "body": [
-          "A young preacher stepped out of the temple in {{productionPlace}} this morning, clutching a holy book and a walking staff. As a new {{unit}}, they are ready to carry our truth to the furthest corners of the map. The mission begins."
-        ]
+          "A young preacher stepped out of the temple{{productionPlace}} this morning, clutching a holy book and a walking staff. As a new {{unit}}, they are ready to carry our truth to the furthest corners of the map. The mission begins."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2272,9 +2294,10 @@
         "when": "count === 1",
         "headline": "A New Vein of Commerce",
         "body": [
-          "Sir, the launch of {{leadRoster}}{{productionPlace}} is a triumph for our supply chain. With this new capacity, we can finally secure the steady flow of raw ores needed to keep our blast furnaces roaring day and night.",
-          "— Arthur Penhaligon, Ore Merchant"
-        ]
+          "Sir, the launch of {{leadRoster}}{{productionPlace}} is a triumph for our supply chain. With this new capacity, we can finally secure the steady flow of raw ores needed to keep our blast furnaces roaring day and night."
+        ],
+        "byline": "Arthur Penhaligon, Ore Merchant",
+        "settled": true
       },
       {
         "id": "trade-units-built-gazette-anecdote",
@@ -2282,10 +2305,11 @@
         "stance": "local",
         "genre": "anecdote",
         "when": "count > 1",
-        "headline": "Commercial Expansion at {{productionPlace}}",
+        "headline": "Commercial Expansion{{productionPlace}}",
         "body": [
-          "The quays of {{productionPlace}} were a chaos of shouting men and creaking timber as {{leadRoster}} were readied for the open sea. A local fishmonger spat into the harbor, certain that the gold from such voyages will find its way to the coffers of {{terms.capital}} rather than his own pockets. The tide swept them away."
-        ]
+          "The quays{{productionPlace}} were a chaos of shouting men and creaking timber as {{leadRoster}} were readied for the open sea. A local fishmonger spat into the harbor, certain that the gold from such voyages will find its way to the coffers of {{terms.capital}} rather than his own pockets. The tide swept them away."
+        ],
+        "settled": true
       },
       {
         "id": "trade-units-built-pamphlet-proverb",
@@ -2295,8 +2319,9 @@
         "when": "count === 1",
         "headline": "{{terms.civilization}} launches a new {{unit}}!",
         "body": [
-          "A new {{unit}} is ready in {{productionPlace}}! Open the roads and fill our coffers! Fortune favors the bold."
-        ]
+          "A new {{unit}} is ready{{productionPlace}}! Open the roads and fill our coffers! Fortune favors the bold."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2331,8 +2356,9 @@
         "when": "count === 1",
         "headline": "NEW HANDS FOR THE DIRT!",
         "body": [
-          "{{terms.civilization}} raised a new {{unit}} in {{productionPlace}} on {{observedTurn}}. Every single second this worker spends resting is wealth left in the ground. Get them to the mines now."
-        ]
+          "{{terms.civilization}} raised a new {{unit}}{{productionPlace}} on {{observedTurn}}. Every single second this worker spends resting is wealth left in the ground. Get them to the mines now."
+        ],
+        "settled": true
       },
       {
         "id": "workers-built-pamphlet-letter",
@@ -2341,10 +2367,12 @@
         "genre": "letter",
         "when": "count > 1",
         "headline": "The Forests Tremble!",
-        "subheadline": "{{terms.civilization}} adds {{leadCount}} {{unit}}s to the workforce",
+        "subheadline": "{{terms.civilization}} adds {{leadCount}} new laborers to the workforce",
         "body": [
-          "Sir, the news of these new laborers on {{observedTurn}} fills me with dread. Are these hands meant for planting or for the axe? Will our children see the great groves, or only the stumps of progress? Signed, A Keeper of the Green."
-        ]
+          "Sir, the news of these new laborers on {{observedTurn}} fills me with dread. Are these hands meant for planting or for the axe? Will our children see the great groves, or only the stumps of progress?"
+        ],
+        "byline": "A Keeper of the Green",
+        "settled": true
       },
       {
         "id": "workers-built-spoken-anecdote",
@@ -2402,8 +2430,9 @@
         "when": "count > 1",
         "headline": "STEEL RAIN FOR THE FRONT!",
         "body": [
-          "The foreman in {{productionPlace}} wiped grease from his brow as the latest {{leadRoster}} rolled off the line. The furnaces haven't cooled in weeks. More iron, more power."
-        ]
+          "The foreman{{productionPlace}} wiped grease from his brow as the latest {{leadRoster}} rolled off the line. The furnaces haven't cooled in weeks. More iron, more power."
+        ],
+        "settled": true
       },
       {
         "id": "land-units-built-crier-proverb",
@@ -2450,10 +2479,10 @@
         "headline": "Naval Strength Increases",
         "body": [
           "Commissioned Vessel: {{unit}}",
-          "Launch Site: {{productionPlace}}",
           "Date: {{observedTurn}}",
           "Our grip on the trade routes is now absolute, ensuring the wealth of the seas flows to {{terms.capital}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "naval-units-built-gazette-editorial",
@@ -2475,8 +2504,10 @@
         "when": "count === 1",
         "headline": "ANOTHER SHIP, ANOTHER DEBT!",
         "body": [
-          "Editor, a new {{unit}} launched from {{productionPlace}} on {{observedTurn}}. While the {{terms.civic.government}} toasts this vessel, my neighbors' roofs are leaking and the markets are empty. Who paid for this floating palace, and why does the {{terms.civic.leaderTitle}} think we can eat mahogany and iron? Signed, A Dockhand"
-        ]
+          "Editor, a new {{unit}} launched{{productionPlace}} on {{observedTurn}}. While the {{terms.civic.government}} toasts this vessel, my neighbors' roofs are leaking and the markets are empty. Who paid for this floating palace, and why does the {{terms.civic.leaderTitle}} think we can eat mahogany and iron?"
+        ],
+        "byline": "A Dockhand",
+        "settled": true
       }
     ]
   },
@@ -2509,10 +2540,11 @@
         "stance": "populist",
         "genre": "notice",
         "when": "count === 1",
-        "headline": "New {{unit}} enters service {{productionPlace}}",
+        "headline": "New {{unit}} enters service{{productionPlace}}",
         "body": [
-          "A new {{unit}} rolled off the assembly line in {{productionPlace}} on {{observedTurn}}. While the {{terms.civic.government}} celebrates the milestone, local factory workers are demanding overdue pay for the grueling production schedule."
-        ]
+          "A new {{unit}} rolled off the assembly line{{productionPlace}} on {{observedTurn}}. While the {{terms.civic.government}} celebrates the milestone, local factory workers are demanding overdue pay for the grueling production schedule."
+        ],
+        "settled": true
       },
       {
         "id": "air-units-built-tabloid-letter",
@@ -2522,9 +2554,10 @@
         "when": "count > 1",
         "headline": "SKY-HIGH SPENDING!",
         "body": [
-          "Sir, we've just rolled out {{leadRoster}} on {{observedTurn}}. My factory floors are humming, and the wages are flowing, but where is the profit? I hope {{terms.civic.leaderAddress}} knows these planes can't be paid for in pride. We need more contracts, not just more noise!",
-          "Leo Sterling, Aviation Magnate"
-        ]
+          "Sir, we've just rolled out {{leadRoster}} on {{observedTurn}}. My factory floors are humming, and the wages are flowing, but where is the profit? I hope {{terms.civic.leaderAddress}} knows these planes can't be paid for in pride. We need more contracts, not just more noise!"
+        ],
+        "byline": "Leo Sterling, Aviation Magnate",
+        "settled": true
       },
       {
         "id": "air-units-built-press-ledger",
@@ -2535,9 +2568,9 @@
         "headline": "Air Arm Expansion",
         "body": [
           "Unit: {{unit}}",
-          "Site: {{productionPlace}}",
           "Date: {{observedTurn}}"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -2572,8 +2605,9 @@
         "when": "count === 1",
         "headline": "DEATH FROM THE SKY!",
         "body": [
-          "The engineers in {{productionPlace}} cheered when the {{unit}} finally cleared the bay on {{observedTurn}}. They know their work can reach any capital in the world. The world better be shaking."
-        ]
+          "The engineers{{productionPlace}} cheered when the {{unit}} finally cleared the bay on {{observedTurn}}. They know their work can reach any capital in the world. The world better be shaking."
+        ],
+        "settled": true
       },
       {
         "id": "missile-units-built-broadcast-analysis",
@@ -2583,8 +2617,9 @@
         "when": "count > 1",
         "headline": "{{terms.civilization}} boosts strategic deterrence",
         "body": [
-          "Good evening. Our top story tonight is the expansion of our strategic deterrent, as {{terms.civilization}} adds {{leadCount}} {{unit}}s to the national arsenal. While these systems represent a massive investment of resources, the {{terms.civic.government}} emphasizes that peace is best maintained through undeniable strength. This surge in firepower ensures that no foreign power will mistake our desire for stability for a lack of resolve."
-        ]
+          "Good evening. Our top story tonight is the expansion of our strategic deterrent, as {{terms.civilization}} adds {{leadCount}} new missiles to the national arsenal. While these systems represent a massive investment of resources, the {{terms.civic.government}} emphasizes that peace is best maintained through undeniable strength. This surge in firepower ensures that no foreign power will mistake our desire for stability for a lack of resolve."
+        ],
+        "settled": true
       },
       {
         "id": "missile-units-built-press-ledger",
@@ -2595,10 +2630,10 @@
         "headline": "Strategic Deterrent Bolstered",
         "body": [
           "Unit: {{roster}}",
-          "Location: {{productionPlace}}",
           "Date: {{observedTurn}}",
           "This addition extends the reach of our defense systems to unprecedented distances."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -2634,10 +2669,10 @@
         "headline": "New {{unit}} enters production",
         "body": [
           "Unit: {{leadRoster}}",
-          "Site: {{productionPlace}}",
           "Completion: {{observedTurn}}",
           "The precision of this build represents a new peak in {{terms.civilizationAdjective}} manufacturing capability."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "unique-units-built-broadcast-notice",
@@ -2645,10 +2680,11 @@
         "stance": "local",
         "genre": "notice",
         "when": "count > 1",
-        "headline": "{{leadCount}} {{unit}}s leave {{productionPlace}}",
+        "headline": "{{leadCount}} new units march out",
         "body": [
-          "Good evening, {{productionPlace}}. {{leadCount}} {{unit}}s have just departed our gates on {{observedTurn}}. While the {{terms.civic.government}} cheers this success, we have to ask: who is left to guard our own neighborhood?"
-        ]
+          "Good evening. {{leadCount}} new units have just departed our gates on {{observedTurn}}. While the {{terms.civic.government}} cheers this success, we have to ask: who is left to guard our own neighborhood?"
+        ],
+        "settled": true
       },
       {
         "id": "unique-units-built-feed-editorial",
@@ -2697,9 +2733,9 @@
         "body": [
           "Unit Commissioned: {{reportedUnit}}",
           "Date of Service: {{observedTurn}}",
-          "Station of Origin: {{productionPlace}}",
           "The addition of this fine regiment bolsters the security of {{terms.civilization}} in an uncertain world."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "units-built-pamphlet-notice",
@@ -2709,8 +2745,9 @@
         "when": "count > 1",
         "headline": "More soldiers for the barracks!",
         "body": [
-          "{{count}} {{unit}}s have been built{{productionPlace}}. How much gold was stolen from the bread lines to pay for this? {{terms.civic.people}}, ask the {{terms.civic.government}} who these weapons are actually for!"
-        ]
+          "{{count}} new units have been built{{productionPlace}}. How much gold was stolen from the bread lines to pay for this? {{terms.civic.people}}, ask the {{terms.civic.government}} who these weapons are actually for!"
+        ],
+        "settled": true
       },
       {
         "id": "units-built-tabloid-editorial",

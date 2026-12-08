@@ -514,9 +514,10 @@
         "genre": "letter",
         "headline": "A TRIUMPH FOR {{terms.civilization}}!",
         "body": [
-          "Dear Editor, seeing {{city}} liberated by {{liberator}} proves that our alliances are ironclad. Our {{terms.civic.government}} has played a master hand in this victory. The occupiers didn't stand a chance.",
-          "— Capt. H. Miller (Ret.)"
-        ]
+          "Dear Editor, seeing {{city}} liberated by {{liberator}} proves that our alliances are ironclad. Our {{terms.civic.government}} has played a master hand in this victory. The occupiers didn't stand a chance."
+        ],
+        "byline": "Capt. H. Miller (Ret.)",
+        "settled": true
       },
       {
         "id": "city-liberated-gazette-ledger",
@@ -597,9 +598,10 @@
         "genre": "letter",
         "headline": "MARKETS CHEER AT {{city}}'S RETURN!",
         "body": [
-          "Sir, the news that {{liberator}} handed {{city}} back to {{liberated}} is exactly what the banks wanted. Our {{terms.civic.government}} was right to encourage this resolution. Business can finally resume.",
-          "— Arthur Penhaligon, Banker"
-        ]
+          "Sir, the news that {{liberator}} handed {{city}} back to {{liberated}} is exactly what the banks wanted. Our {{terms.civic.government}} was right to encourage this resolution. Business can finally resume."
+        ],
+        "byline": "Arthur Penhaligon, Banker",
+        "settled": true
       }
     ]
   },
@@ -664,9 +666,10 @@
         "genre": "letter",
         "headline": "WHO'S RUNNING {{city}} NOW?",
         "body": [
-          "Editor, I've got three wagons stalled because {{owner}} just swallowed {{city}} whole. It's only {{distance}} away, and now the guards want new papers. Who is paying for these delays?",
-          "- Silas Thorne, Hauler"
-        ]
+          "Editor, I've got three wagons stalled because {{owner}} just swallowed {{city}} whole. It's only {{distance}} away, and now the guards want new papers. Who is paying for these delays?"
+        ],
+        "byline": "Silas Thorne, Hauler",
+        "settled": true
       },
       {
         "id": "neighbor-puppet-annexed-rumor-report",
@@ -943,10 +946,11 @@
         "voice": "crier",
         "stance": "populist",
         "genre": "notice",
-        "headline": "{{place}} falls {{captorPhrase}}",
+        "headline": "{{place}} falls{{captorPhrase}}",
         "body": [
           "Hear it, {{terms.civic.people}}! Our capital {{place}} has fallen{{captorPhrase}} on {{observedTurn}}! Fallen! Gather your children and leave the gates; the palace cannot protect us anymore."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "our-capital-falls-tabloid-editorial",

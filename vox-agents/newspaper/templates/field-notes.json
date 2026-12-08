@@ -56,9 +56,10 @@
         "when": "attacker && !place",
         "headline": "{{attacker}} unleashes the fire",
         "body": [
-          "Editor, we are all living in a nightmare. {{attacker}} has detonated a nuclear weapon, and we don't even know where the blast hit. How can we sleep knowing such a horror exists? We need a bigger bomb of our own.",
-          "—Mina, Schoolteacher"
-        ]
+          "Editor, we are all living in a nightmare. {{attacker}} has detonated a nuclear weapon, and we don't even know where the blast hit. How can we sleep knowing such a horror exists? We need a bigger bomb of our own."
+        ],
+        "byline": "Mina, Schoolteacher",
+        "settled": true
       }
     ]
   },
@@ -751,9 +752,10 @@
         "genre": "letter",
         "headline": "A WARNING FROM AFAR!",
         "body": [
-          "Editor, the rumor that {{conqueror}} took the capital of {{loser}} is terrifying. However, I know our {{terms.civic.government}} has our defenses ready for anything. I'll sleep soundly tonight.",
-          "— Thomas Reed, Watchman"
-        ]
+          "Editor, the rumor that {{conqueror}} took the capital of {{loser}} is terrifying. However, I know our {{terms.civic.government}} has our defenses ready for anything. I'll sleep soundly tonight."
+        ],
+        "byline": "Thomas Reed, Watchman",
+        "settled": true
       }
     ]
   },

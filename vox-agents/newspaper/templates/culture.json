@@ -57,9 +57,10 @@
         "genre": "letter",
         "headline": "OUR STYLE IS VANISHING!",
         "body": [
-          "Editor, have you seen the girls in the square? They have traded our silks for the coarse weaves of {{rival}}. Now that {{percentage}} of us follow their fashion, our own beauty is becoming a memory. We are becoming ghosts in our own streets.",
-          "— Madame Vane, Seamstress"
-        ]
+          "Editor, have you seen the girls in the square? They have traded our silks for the coarse weaves of {{rival}}. Now that {{percentage}} of us follow their fashion, our own beauty is becoming a memory. We are becoming ghosts in our own streets."
+        ],
+        "byline": "Madame Vane, Seamstress",
+        "settled": true
       }
     ]
   },
@@ -249,10 +250,11 @@
         "genre": "ledger",
         "headline": "Influence Ledger for {{rival}}",
         "body": [
-          "Year: {{turn}}",
+          "Date: {{turn}}",
           "Status: {{level}}",
           "Former Status: {{previousLevel}}"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "cultural-influence-loses-influential-outgoing-gazette-editorial",
@@ -587,9 +589,10 @@
         "genre": "letter",
         "headline": "The New Center of the World",
         "body": [
-          "Madam, the {{wonder}} in {{city}} is complete, and the world’s poets are already flocking to {{civilization}}. While we argue over ledger lines and borders, they have carved eternity into stone. I fear {{terms.civilization}} is becoming a city of accountants while the rest of the world remains a city of art.",
-          "— Elias Vance, Poet Laureate"
-        ]
+          "Madam, the {{wonder}} in {{city}} is complete, and the world’s poets are already flocking to {{civilization}}. While we argue over ledger lines and borders, they have carved eternity into stone. I fear {{terms.civilization}} is becoming a city of accountants while the rest of the world remains a city of art."
+        ],
+        "byline": "Elias Vance, Poet Laureate",
+        "settled": true
       }
     ]
   },
@@ -886,9 +889,10 @@
         "genre": "letter",
         "headline": "The Math of the March",
         "body": [
-          "Sir, {{person}} has been expended on {{observedTurn}}. The resulting spike in regiment efficiency is clear, but was the timing optimal? I ask that you publish the experience totals so we may calculate if this move truly served the long-term interest of {{civilization}}!",
-          "— A Retired Logistics Officer"
-        ]
+          "Sir, {{person}} has been expended on {{observedTurn}}. The resulting spike in regiment efficiency is clear, but was the timing optimal? I ask that you publish the campaign records so we may calculate if this move truly served the long-term interest of {{civilization}}!"
+        ],
+        "byline": "A Retired Logistics Officer",
+        "settled": true
       },
       {
         "id": "great-general-expended-tabloid-editorial",

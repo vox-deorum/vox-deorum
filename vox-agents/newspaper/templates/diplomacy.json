@@ -647,9 +647,10 @@
         "genre": "letter",
         "headline": "{{terms.civilization}} and {{vassal}} remain brothers",
         "body": [
-          "Sir, though {{vassal}} no longer answers to the {{terms.civic.government}}, our hearts are still tied. We share the same songs, the same soil, and the same history. Let us keep the bond, even without the paperwork. Blood is thicker than ink.",
-          "— A village poet"
-        ]
+          "Sir, though {{vassal}} no longer answers to the {{terms.civic.government}}, our hearts are still tied. We share the same songs, the same soil, and the same history. Let us keep the bond, even without the paperwork. Blood is thicker than ink."
+        ],
+        "byline": "A village poet",
+        "settled": true
       }
     ]
   },

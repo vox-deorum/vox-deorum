@@ -380,9 +380,9 @@
           "Date of Deal: {{observedTurn}}",
           "Technical Gain: {{weGet}}",
           "Outlay: {{weGive}}",
-          "{{extraTerms}}",
           "This acquisition transforms our blueprints into immediate production, ensuring the forges never cool."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "technology-deal-acquisition-spoken-notice",
@@ -446,9 +446,10 @@
         "when": "angle === 'sold'",
         "headline": "Turning Theory into Tools",
         "body": [
-          "Sir, while some mourn the loss of our exclusive hold on {{weGive}}, I see the coins flowing from {{partner}}. This capital allows for the immediate expansion of our textile mills, turning abstract science into tangible wages for {{terms.civic.people}}.",
-          "— Beatrice Vane, Mill Owner"
-        ]
+          "Sir, while some mourn the loss of our exclusive hold on {{weGive}}, I see the coins flowing from {{partner}}. This capital allows for the immediate expansion of our textile mills, turning abstract science into tangible wages for {{terms.civic.people}}."
+        ],
+        "byline": "Beatrice Vane, Mill Owner",
+        "settled": true
       },
       {
         "id": "technology-deal-disposal-gazette-anecdote",
@@ -515,9 +516,9 @@
           "Date: {{observedTurn}}",
           "Counterparty: {{partner}}",
           "Transaction: Map Exchange",
-          "Additional Terms: {{extraTerms}}",
           "The new data points eliminate several blind spots in our current regional survey."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "map-deal-feed-editorial",
@@ -537,9 +538,10 @@
         "genre": "letter",
         "headline": "Knowledge for Knowledge!",
         "body": [
-          "Madam, the exchange of maps with {{partner}} on {{observedTurn}} is a triumph for the arts! Thanks to the {{terms.civic.government}}, our scholars can finally fill the gaps in the Great Atlas. Is this not the very definition of progress?",
-          "Signed, A Student of Geography"
-        ]
+          "Madam, the exchange of maps with {{partner}} on {{observedTurn}} is a triumph for the arts! Thanks to the {{terms.civic.government}}, our scholars can finally fill the gaps in the Great Atlas. Is this not the very definition of progress?"
+        ],
+        "byline": "A Student of Geography",
+        "settled": true
       }
     ]
   },
@@ -647,9 +649,9 @@
           "Date: {{observedTurn}}",
           "Asset Sold: World Map",
           "Credit: {{weGet}}",
-          "{{extraTerms}}",
           "The sale turns dormant geographical data into working capital for the {{terms.civic.government}}."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "map-deal-disposal-feed-editorial",
@@ -787,9 +789,10 @@
         "genre": "letter",
         "headline": "WHO PAYS THE BILL?",
         "body": [
-          "Editor, look at the numbers. We gave {{weGive}} to {{partner}} on {{observedTurn}} and got exactly zero in return. Our ledger is bleeding while {{partner}} laughs. This is not diplomacy; it is a subtraction error.",
-          "- A. Penworth, Auditor"
-        ]
+          "Editor, look at the numbers. We gave {{weGive}} to {{partner}} on {{observedTurn}} and got exactly zero in return. Our ledger is bleeding while {{partner}} laughs. This is not diplomacy; it is a subtraction error."
+        ],
+        "byline": "A. Penworth, Auditor",
+        "settled": true
       },
       {
         "id": "accord-deal-one-way-initiated-press-ledger",
@@ -850,9 +853,10 @@
         "genre": "letter",
         "headline": "TOO GOOD TO BE TRUE?",
         "body": [
-          "Sir, we received {{weGet}} from {{partner}} without giving a single coin. The probability of such a gesture is nearly zero. I suspect a hidden cost, but for now, our treasury looks wonderful.",
-          "- Dr. Aris Thorne"
-        ]
+          "Sir, we received {{weGet}} from {{partner}} without giving a single coin. The probability of such a gesture is nearly zero. I suspect a hidden cost, but for now, our treasury looks wonderful."
+        ],
+        "byline": "Dr. Aris Thorne",
+        "settled": true
       },
       {
         "id": "accord-deal-one-way-received-press-ledger",
@@ -966,8 +970,9 @@
         "headline": "The Price of Diplomacy",
         "byline": "A Retired Attaché",
         "body": [
-          "Madam, it appears the {{terms.civic.government}} has seen fit to sell our voting commitments to {{partner}} in exchange for {{dealTerms}}. In these precarious times, it is only prudent to convert fleeting political capital into tangible assets that may better serve the strength of {{terms.civilization}}."
-        ]
+          "Madam, it appears the {{terms.civic.government}} has seen fit to sell our voting commitments to {{partner}}. In these precarious times, it is only prudent to convert fleeting political capital into tangible assets that may better serve the strength of {{terms.civilization}}."
+        ],
+        "settled": true
       },
       {
         "id": "vote-deal-give-broadcast-anecdote",
@@ -1172,9 +1177,10 @@
         "genre": "letter",
         "headline": "{{terms.civilization}} doubles down on {{partner}} alliance",
         "body": [
-          "Madam, the renewal is a victory. With {{partner}} by our side, no one will dare cross our lines. Now is the time to settle old scores while we have a shield at our back. I await the march.",
-          "—Leo, Veteran"
-        ]
+          "Madam, the renewal is a victory. With {{partner}} by our side, no one will dare cross our lines. Now is the time to settle old scores while we have a shield at our back. I await the march."
+        ],
+        "byline": "Leo, Veteran",
+        "settled": true
       },
       {
         "id": "defensive-pact-renewal-broadcast-joke",
@@ -1302,9 +1308,10 @@
         "genre": "letter",
         "headline": "Why Open Our Gates to {{partner}} Again?",
         "body": [
-          "Sir, why do we renew these open borders for {{partner}}? Our fathers knew that a closed gate is a safe gate! Do we truly wish for foreign influence to wander every street of {{terms.civilization}}? Who will answer for the trouble they bring?",
-          "Signed, A Concerned Weaver"
-        ]
+          "Sir, why do we renew these open borders for {{partner}}? Our fathers knew that a closed gate is a safe gate! Do we truly wish for foreign influence to wander every street of {{terms.civilization}}? Who will answer for the trouble they bring?"
+        ],
+        "byline": "A Concerned Weaver",
+        "settled": true
       },
       {
         "id": "open-borders-give-renewal-tabloid-anecdote",
@@ -1577,8 +1584,9 @@
         "genre": "editorial",
         "headline": "A Giant Grows: {{partner}} Bows!",
         "body": [
-          "The {{terms.civic.government}} has successfully expanded our reach, making {{partner}} our vassal. {{dealTerms}} This is a victory for every {{terms.civic.people}} as our influence spreads. The world is finally seeing the true scale of our power."
-        ]
+          "The {{terms.civic.government}} has successfully expanded our reach, making {{partner}} our vassal. {{dealTerms}} This is a victory for all {{terms.civic.people}} as our influence spreads. The world is finally seeing the true scale of our power."
+        ],
+        "settled": true
       },
       {
         "id": "vassalage-deal-get-press-letter",
@@ -1587,9 +1595,10 @@
         "genre": "letter",
         "headline": "The Price of New Allegiance",
         "body": [
-          "Sir, the announcement that {{partner}} is now our vassal is celebratory, yet I look at the ledger with dread. {{dealTerms}} Our fathers built this state on grit and self-reliance, not on expensive diplomatic bargains. We are enriching a subordinate while thinning our own coffers.",
-          "— Silas Thorne, Merchant Guildsman"
-        ]
+          "Sir, the announcement that {{partner}} is now our vassal is celebratory, yet I look at the ledger with dread. {{dealTerms}} Our fathers built this state on grit and self-reliance, not on expensive diplomatic bargains. We are enriching a subordinate while thinning our own coffers."
+        ],
+        "byline": "Silas Thorne, Merchant Guildsman",
+        "settled": true
       },
       {
         "id": "vassalage-deal-get-feed-anecdote",
@@ -1598,8 +1607,9 @@
         "genre": "anecdote",
         "headline": "A new partnership with {{partner}}",
         "body": [
-          "A young diplomat from {{partner}} arrived today, bowing with genuine warmth. {{terms.civilization}} has welcomed them as a vassal, and {{dealTerms}} our shared future looks bright. They left behind a bouquet of native flowers on the treaty table."
-        ]
+          "A young diplomat from {{partner}} arrived today, bowing with genuine warmth. {{terms.civilization}} has welcomed them as a vassal, and our shared future looks bright. They left behind a bouquet of native flowers on the treaty table."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1724,7 +1734,8 @@
         "headline": "{{terms.civic.leaderTitle}} Orders the Release of Vassals",
         "body": [
           "Hear it, {{terms.civic.people}}! A diplomatic arrangement with {{partner}} means we release our vassals. Our vassals are gone! As the scholars warn, the same wind that blows one ship to port blows another off course."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -1769,9 +1780,9 @@
           "Date: {{observedTurn}}",
           "Cession: Vassal states of {{partner}}",
           "Consideration: {{weGive}}",
-          "Additional: {{extraTerms}}",
           "The {{terms.civic.government}} has secured a strategic advantage that ensures our rightful dominance in these lands."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "vassal-release-deal-get-pamphlet-editorial",
@@ -1921,9 +1932,10 @@
         "when": "angle === 'bought'",
         "headline": "{{terms.civilization}} acquires {{headlineTerms}} from {{partner}}",
         "body": [
-          "Sir, the purchase of {{city}} is a masterstroke of diplomacy. By providing {{weGive}}, our {{terms.civic.government}} has secured a vital hub without firing a single shot. My warehouses are already prepared for the influx of {{terms.civilizationAdjective}} goods and the new trade routes this deal opens.",
-          "— Elias Thorne, Shipping Magnate"
-        ]
+          "Sir, the purchase of {{city}} is a masterstroke of diplomacy. By providing {{weGive}}, our {{terms.civic.government}} has secured a vital hub without firing a single shot. My warehouses are already prepared for the influx of {{terms.civilizationAdjective}} goods and the new trade routes this deal opens."
+        ],
+        "byline": "Elias Thorne, Shipping Magnate",
+        "settled": true
       }
     ]
   },
@@ -2088,8 +2100,9 @@
         "headline": "On the Return of Diplomatic Grace",
         "byline": "A Student of Antiquity",
         "body": [
-          "Sir, it is most gratifying to learn that {{terms.civilization}} and {{partner}} have once again embraced the bonds of friendship on {{observedTurn}}. While {{extraTerms}}, it is the return of shared intellectual pursuits and refined diplomacy that truly elevates our age above the common fray. May this renewed concord be governed by reason and taste."
-        ]
+          "Sir, it is most gratifying to learn that {{terms.civilization}} and {{partner}} have once again embraced the bonds of friendship on {{observedTurn}}. It is the return of shared intellectual pursuits and refined diplomacy that truly elevates our age above the common fray. May this renewed concord be governed by reason and taste."
+        ],
+        "settled": true
       },
       {
         "id": "friendship-renewal-spoken-anecdote",
@@ -2213,7 +2226,8 @@
           "Agreement: Mutual Open Borders",
           "Terms: {{dealTerms}}",
           "The {{terms.civic.government}} risks the security of the interior for the sake of a few foreign merchants."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "open-borders-exchange-renewal-pamphlet-editorial",

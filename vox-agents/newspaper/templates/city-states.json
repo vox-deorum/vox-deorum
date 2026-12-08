@@ -593,8 +593,9 @@
           "City-State: {{cityState}}",
           "New Relation: {{friendship}}",
           "Date: {{observedTurn}}",
-          "The {{terms.civic.government}} celebrates this pact, but one must ask which of our previous allies was betrayed to secure this one."
-        ]
+          "The {{terms.civic.government}} celebrates this pact, but one must ask what price was paid to secure it."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-friendship-changes-tabloid-letter",
@@ -795,8 +796,9 @@
         "when": "turnsLeft > 0",
         "headline": "A Plea from {{cityState}}",
         "body": [
-          "They say a merchant arrived from {{cityState}} today, his sandals worn thin from three days' walking. He spoke of their desperate hope that we fulfill their request: {{questTermsLine}}. {{terms.civic.leaderTitle}} is already gathering the necessary resources to ensure we succeed within {{turnsLeft}}."
-        ]
+          "They say a merchant arrived from {{cityState}} today, his sandals worn thin from three days' walking. He spoke of their desperate hope that we fulfill their request.{{questTermsLine}} Our {{terms.civic.leaderTitle}} is already gathering the necessary resources to ensure we succeed within {{turnsLeft}}."
+        ],
+        "settled": true
       }
     ]
   },
@@ -855,8 +857,9 @@
         "genre": "letter",
         "headline": "More favors for {{cityState}}?",
         "body": [
-          "Editor, why must we rush for {{cityState}}? They demand {{questTermsLine}} within {{turnsLeft}}! Do the lords think our laborers are nothing more than servants to every foreign whim?"
-        ]
+          "Editor, why must we rush for {{cityState}}? They want it done within {{turnsLeft}}!{{questTermsLine}} Do the lords think our laborers are nothing more than servants to every foreign whim?"
+        ],
+        "settled": true
       }
     ]
   },

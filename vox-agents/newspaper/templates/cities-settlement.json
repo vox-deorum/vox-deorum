@@ -293,8 +293,9 @@
         "headline": "The Expansion of our Noble Reach",
         "byline": "A Land Agent",
         "body": [
-          "Madam, the departure of settlers from {{city}} has left us with {{lost}} fewer residents, yet I see this as a triumph of our national spirit. We must now prepare the shipments to ensure this new colony thrives in our name."
-        ]
+          "Madam, the departure of settlers from {{city}} has left us with fewer residents, yet I see this as a triumph of our national spirit. We must now prepare the shipments to ensure this new colony thrives in our name."
+        ],
+        "settled": true
       },
       {
         "id": "settler-departure-spoken-proverb",
@@ -303,8 +304,9 @@
         "genre": "proverb",
         "headline": "{{city}} grows smaller",
         "body": [
-          "Travelers say {{lost}} hearths have vanished from {{city}} to seek greener pastures. The common folk say, great oaks from little acorns grow."
-        ]
+          "Travelers say hearths have vanished from {{city}} to seek greener pastures. The common folk say, great oaks from little acorns grow."
+        ],
+        "settled": true
       }
     ]
   }
