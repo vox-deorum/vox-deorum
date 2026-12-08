@@ -140,9 +140,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers say {{team}} has mastered {{tech}}",
+        "headline": "A foreign engineer claims {{team}} uses {{tech}}",
         "body": [
-          "A merchant back from the eastern road says {{team}} has mastered {{tech}}. He claims their artisans have already begun using the new methods in their workshops. In his telling, the change marks a shift in the region's capabilities."
+          "An engineer passing through our city claims that {{team}} is implementing {{tech}} in their fortifications. He describes the work as novel and highly efficient. No one in our own academies has seen proof of this yet."
         ]
       },
       {
@@ -150,10 +150,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "At the market, a sailor tells of {{team}}'s {{tech}}",
+        "headline": "A caravan driver speaks of {{team}}",
         "body": [
-          "A sailor just off the eastern road stopped at the market this morning and said {{team}} has mastered {{tech}}. He told the stallholders that artisans in that country have begun using the new methods in their workshops. They asked what it meant for our own trades, and he had no answer."
-        ]
+          "A caravan driver describes the odd tools used in {{team}} to master {{tech}}. A circle of curious farmers gathered around his campfire, listening to the crackle of wood and the tale of a strange new science."
+        ],
+        "settled": true
       }
     ]
   },
@@ -235,20 +236,22 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Traveler reports {{team}} masters {{tech}}",
+        "headline": "Merchant says {{team}} discovered {{tech}}",
         "body": [
-          "A traveler from the southern road says {{team}} has mastered {{tech}}. He adds that {{terms.civilization}} has held this knowledge for some time. In his account, the gap between the two powers has narrowed."
-        ]
+          "A merchant says that {{team}} has finally discovered {{tech}}, though he admits we have held this knowledge for years. He describes their excitement as if the discovery were entirely new. The gap between us and them may be shrinking."
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-known-technology-rumor-anecdote",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "At the docks, a merchant speaks of {{team}} and {{tech}}",
+        "headline": "A visiting artisan discusses {{tech}}",
         "body": [
-          "A merchant just off the southern road was telling the porters this morning that {{team}} has mastered {{tech}}. He said our own scholars had known it long ago. One porter asked why the news mattered, and the merchant said the gap between the two powers had narrowed."
-        ]
+          "A visiting potter mentioned that {{team}} has now mastered {{tech}}. He laughed, noting that our own workshops have used these methods for years, while their people are only just discovering the secret."
+        ],
+        "settled": true
       }
     ]
   },
@@ -380,10 +383,11 @@
         "voice": "press",
         "stance": "industrialist",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} masters {{tech}}",
+        "headline": "{{tech}} promises a leap in output",
         "body": [
-          "{{terms.civilization}} mastered {{tech}} on {{observedTurn}}. This discovery is expected to bring significant improvements to the daily lives of {{terms.civic.people}}. The {{terms.civic.government}} is now overseeing the implementation of this knowledge."
-        ]
+          "{{terms.civilization}} mastered {{tech}} on {{observedTurn}}, and the implications for our workshops are immense. This discovery eliminates the wasteful overlaps of the old methods, allowing us to produce more with fewer man-hours. We call upon the {{terms.civic.government}} to subsidize the immediate retrofitting of every mill in the realm."
+        ],
+        "settled": true
       }
     ]
   },
@@ -420,29 +424,34 @@
         "voice": "crier",
         "stance": "national",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} loses {{tech}}",
+        "headline": "{{terms.civilization}} loses knowledge of {{tech}}",
         "body": [
-          "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. Several advanced projects have halted until the lost principles are recovered. Scholars are searching old texts for copies of the work."
-        ]
+          "Attend me, {{terms.civic.people}}! {{tech}} is lost to our people on {{observedTurn}}. Lost to time! The elders mutter: easy come, easy go."
+        ],
+        "settled": true
       },
       {
         "id": "our-team-loses-technology-tabloid-joke",
         "voice": "tabloid",
         "stance": "industrialist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} loses {{tech}}",
+        "headline": "{{terms.civilization}} forgets {{tech}}",
         "body": [
-          "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. Several advanced projects have halted until the lost principles are recovered. Scholars are searching old texts for copies of the work."
-        ]
+          "{{terms.civilization}} has lost the secret of {{tech}}. An official says the state is simply streamlining its knowledge. The forge masters are currently screaming."
+        ],
+        "settled": true
       },
       {
         "id": "our-team-loses-technology-gazette-ledger",
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} loses {{tech}}",
+        "headline": "The Vanishing of {{tech}} from Our Records",
         "body": [
-          "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. Several advanced projects have halted until the lost principles are recovered. Scholars are searching old texts for copies of the work."
+          "Lost Science: {{tech}}",
+          "Observed Turn: {{observedTurn}}",
+          "Intellectual Gap: Critical",
+          "Let this void be the catalyst for a new era of discovery that surpasses all previous achievements of the age."
         ]
       },
       {
@@ -450,10 +459,11 @@
         "voice": "gazette",
         "stance": "rationalist",
         "genre": "obituary",
-        "headline": "{{terms.civilization}} loses {{tech}}",
+        "headline": "The Passing of {{tech}} from {{terms.civilizationAdjective}} Knowledge",
         "body": [
-          "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. This gap in understanding has halted several advanced projects. Scholars are now attempting to recover the lost principles from old texts."
-        ]
+          "{{terms.civilization}} has suffered the loss of {{tech}} on {{observedTurn}}. At its zenith, this method provided a measurable increase in our productivity, guiding many a project to a precise conclusion. Though the practical application has vanished from our records, the blueprints of its former efficiency remain as a challenge to our scholars."
+        ],
+        "settled": true
       }
     ]
   },
@@ -525,20 +535,22 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Merchants report {{civilization}} enters the {{era}}",
+        "headline": "Traveler describes {{civilization}} entering the {{era}}",
         "body": [
-          "Merchants returning from {{civilization}} say that country has entered the {{era}}. They report that it has left the {{former}} behind, and that its scholars have mastered arts new to its people. Observers in {{terms.capital}} are said to be watching the change closely."
-        ]
+          "A traveler describes the skyline of {{civilization}} changing as they enter the {{era}}. He claims the old ways of the {{former}} are being swept aside for newer, bolder ambitions. Some wonder if this marks a new age of aggression."
+        ],
+        "settled": true
       },
       {
         "id": "rival-enters-new-era-rumor-anecdote",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "At the market, a sailor speaks of {{civilization}}'s {{era}}",
+        "headline": "A courier speaks of {{civilization}}",
         "body": [
-          "A sailor from {{civilization}} stopped at the market this morning and said his country has entered the {{era}}. He told the stallholders that it has left the {{former}} behind. Asked what it meant, he said only that its scholars had mastered arts his people had never known."
-        ]
+          "A breathless courier from the south claims {{civilization}} has entered the {{era}}. He spoke of grand buildings and laws that leave the {{former}} behind, his voice trembling with the scale of the change."
+        ],
+        "settled": true
       }
     ]
   },
@@ -597,10 +609,11 @@
         "voice": "broadcast",
         "stance": "traditional",
         "genre": "notice",
-        "headline": "{{civilization}} takes first place in technology",
+        "headline": "{{civilization}} reaches first in science",
         "body": [
-          "{{civilization}} holds first place in the global technology standings on {{turn}}. Its scholars have mastered {{count}} technologies to reach the top. Other nations are now working to close the gap."
-        ]
+          "This is a global update. On {{turn}}, {{civilization}} has claimed the lead with {{count}} technologies. As the world chases this new horizon, the {{terms.civic.government}} reminds us that the steady path of our ancestors remains the surest."
+        ],
+        "settled": true
       }
     ]
   },
@@ -649,9 +662,9 @@
         "stance": "traditional",
         "genre": "anecdote",
         "when": "!ours",
-        "headline": "{{civilization}} circles the globe first",
+        "headline": "{{civilization}} completes global voyage",
         "body": [
-          "{{civilization}} became the first nation to sail around the world on {{observedTurn}}. Its navigators returned with charts that show one continuous route across the world's oceans. Scholars in {{terms.capital}} are now studying copies of the new maps."
+          "JUST IN: {{civilization}} circumnavigated the globe on {{observedTurn}}. At the docks, a veteran captain wept upon seeing the same old harbor lights he left years ago. The maps are new, but the salt in the air remains the same."
         ]
       },
       {
@@ -660,10 +673,11 @@
         "stance": "industrialist",
         "genre": "proverb",
         "when": "!ours",
-        "headline": "{{civilization}} circles the globe first",
+        "headline": "A whole new world for trade!",
         "body": [
-          "{{civilization}} became the first nation to sail around the world on {{observedTurn}}. Its navigators returned with charts that show one continuous route across the world's oceans. Scholars in {{terms.capital}} are now studying copies of the new maps."
-        ]
+          "On {{observedTurn}}, {{civilization}} completed the first voyage around the world! The old saying goes: fortune favors the bold."
+        ],
+        "settled": true
       }
     ]
   }

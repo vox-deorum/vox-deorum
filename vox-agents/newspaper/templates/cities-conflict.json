@@ -66,7 +66,7 @@
         "genre": "proverb",
         "headline": "{{civilization}} razes {{city}}",
         "body": [
-          "{{civilization}} is razing {{city}}. The razing will take {{turns}}, after which nothing of the city will remain."
+          "Hear it, {{terms.civic.people}}! {{civilization}} is razing {{city}}! Razing it! The site will be cleared in {{turns}}. The elders say: it is better to raze a nest than to feed a viper."
         ]
       },
       {
@@ -74,10 +74,11 @@
         "voice": "press",
         "stance": "environmentalist",
         "genre": "editorial",
-        "headline": "{{civilization}} burns {{city}}",
+        "headline": "{{civilization}} poisons the earth at {{city}}",
         "body": [
-          "{{civilization}} is razing {{city}}. The razing will take {{turns}}, and {{population}} people remain in the city. When the work is finished, nothing of the city will remain."
-        ]
+          "{{civilization}} is erasing {{city}} from the map, leaving {{population}} people to flee a landscape of cinders. For {{turns}}, the fires will bake the earth hard, killing every seed and root in the vicinity. This is not victory, but ecological murder. We call for the international community to condemn this devastation of our shared planet."
+        ],
+        "settled": true
       }
     ]
   },
@@ -213,10 +214,12 @@
         "voice": "gazette",
         "stance": "environmentalist",
         "genre": "letter",
-        "headline": "Raiders leave {{city}} unhappy",
+        "byline": "A Guardian of the Glade",
+        "headline": "The Ruin of {{city}}'s Hinterlands",
         "body": [
-          "Raiders stripped the land around {{city}} and left the farmsteads empty. Pillage accounts for {{pillagedPopulation}} unhappy {{terms.civic.people}}. The {{owner.civic.government}} would need worker teams to restore the land."
-        ]
+          "Madam, the raiders who brought misery to {{pillagedPopulation}} {{terms.civic.people}} in {{city}} have also broken the hedges that hold our precious soil. I pray the {{owner.civic.government}} restores the greenery with care, lest the coming rains wash our future into the sea."
+        ],
+        "settled": true
       }
     ]
   },
@@ -286,10 +289,11 @@
         "voice": "pamphlet",
         "stance": "environmentalist",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} tears down {{city}}",
+        "headline": "SAVE THE TREES OF {{city}}!",
         "body": [
-          "{{terms.civilization}} is tearing down {{city}}. Approximately {{population}} people remain in the area, and the work will be finished in {{turns}}."
-        ]
+          "The {{terms.civic.government}} is razing {{city}} in {{turns}}! But what of the ancient groves and the parks that {{population}} people loved? Will the axes spare the trees, or will they fall with the walls? Stop the demolition and turn the city into a sanctuary instead!"
+        ],
+        "settled": true
       }
     ]
   }

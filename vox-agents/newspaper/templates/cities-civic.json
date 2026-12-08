@@ -192,20 +192,22 @@
         "voice": "spoken",
         "stance": "national",
         "genre": "proverb",
-        "headline": "Famine is the leading grievance in {{city}}",
+        "headline": "Hunger in {{city}}",
         "body": [
-          "Famine is the leading grievance in {{city}}, where {{faminePopulation}} {{terms.civic.people}} are unhappy. Bread lines form before sunrise, and the ovens go cold by noon."
-        ]
+          "They say {{faminePopulation}} {{terms.civic.people}} in {{city}} have empty bowls. As the elders say, a hungry man is an angry man."
+        ],
+        "settled": true
       },
       {
         "id": "city-famine-unrest-spoken-proverb-environmentalist",
         "voice": "spoken",
         "stance": "environmentalist",
         "genre": "proverb",
-        "headline": "Famine becomes the leading grievance in {{city}}",
+        "headline": "Hunger grips {{city}}",
         "body": [
-          "{{faminePopulation}} {{terms.civic.people}} in {{city}} are unhappy, and famine is now the leading grievance there. Bread lines form before sunrise, and the ovens go cold by noon."
-        ]
+          "They say {{faminePopulation}} {{terms.civic.people}} in {{city}} starve because the earth was pushed too hard. As the elders say, you reap what you sow."
+        ],
+        "settled": true
       }
     ]
   },
@@ -276,10 +278,11 @@
         "voice": "tabloid",
         "stance": "environmentalist",
         "genre": "letter",
-        "headline": "{{city}} reaches {{population}} residents",
+        "headline": "{{city}} TRADES TREES FOR PEOPLE",
         "body": [
-          "{{city}} now has {{population}} residents and is officially a {{milestone}}. The newest lane is still muddy, but new families have already moved in."
-        ]
+          "Editor, {{city}} is now a {{milestone}} with {{population}} residents, but where are the oaks? I remember when the east slope was green, not gray stone. We trade our breath for more rooms. Is a bigger city worth a dead forest? — Silas Thorne, Elder Gardener."
+        ],
+        "settled": true
       }
     ]
   },
@@ -339,30 +342,33 @@
         "voice": "pamphlet",
         "stance": "local",
         "genre": "notice",
-        "headline": "{{city}} faces starvation without a siege",
+        "headline": "HUNGER GRIPS {{city}}!",
         "body": [
-          "Starvation has hit {{city}} without an enemy siege. Only {{foodStored}} remains in storage, and the food supply is short by {{shortfall}} per turn."
-        ]
+          "Attention, {{terms.civic.people}}! We are short {{shortfall}} per turn, and only {{foodStored}} remains in storage. If the {{terms.civic.government}} will not send grain, who among you will?"
+        ],
+        "settled": true
       },
       {
         "id": "starvation-without-siege-pamphlet-editorial",
         "voice": "pamphlet",
         "stance": "environmentalist",
         "genre": "editorial",
-        "headline": "Starvation strikes {{city}} without a siege",
+        "headline": "WHERE ARE THE GARDENS?",
         "body": [
-          "No enemy army is besieging {{city}}, yet the food supply has fallen to critical levels. Only {{foodStored}} remains in storage, and the food supply is short by {{shortfall}} per turn."
-        ]
+          "{{city}} starves with a deficit of {{shortfall}}! Now we have nothing but stones and {{foodStored}} left in the bins. Bring back the green belts now or the {{terms.civic.people}} will perish!"
+        ],
+        "settled": true
       },
       {
         "id": "starvation-without-siege-spoken-proverb",
         "voice": "spoken",
         "stance": "devout",
         "genre": "proverb",
-        "headline": "Starvation strikes {{city}} without a siege",
+        "headline": "A lean season in {{city}}",
         "body": [
-          "No enemy army is besieging {{city}}, yet the food supply has fallen to critical levels. Only {{foodStored}} remains in storage, and the food supply is short by {{shortfall}} per turn."
-        ]
+          "Word comes that {{city}} starves even while no enemy army blocks the roads. As the temple servants say, a hungry belly has no ears."
+        ],
+        "settled": true
       }
     ]
   },
@@ -410,10 +416,11 @@
         "voice": "spoken",
         "stance": "artistic",
         "genre": "obituary",
-        "headline": "Celebrations end in {{place}}",
+        "headline": "The songs of {{place}} fall silent",
         "body": [
-          "The celebrations in {{place}} ended on {{observedTurn}}. City crews are clearing the squares of decorations and debris."
-        ]
+          "They say the music in {{place}} was so sweet it could be heard three days' walk away. For many sunsets, the streets were a river of gold and melody. On {{observedTurn}}, the pipes went dry, and only the wind remembers how we sang."
+        ],
+        "settled": true
       },
       {
         "id": "city-celebration-ends-crier-proverb",
@@ -458,19 +465,20 @@
         "voice": "feed",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{city}} begins public celebration",
+        "headline": "{{city}} celebrates in the streets",
         "body": [
-          "A public celebration began in {{city}} on {{observedTurn}}. The {{terms.civic.people}} have gathered in the streets to mark the occasion with festivities."
-        ]
+          "Festivities have broken out across {{city}}. A member of the social register asks if the commoners have been told that dancing in the mud is quite uncouth."
+        ],
+        "settled": true
       },
       {
         "id": "city-celebration-begins-spoken-proverb",
         "voice": "spoken",
         "stance": "artistic",
         "genre": "proverb",
-        "headline": "{{city}} begins public celebration",
+        "headline": "{{city}} celebrates in splendor",
         "body": [
-          "A public celebration began in {{city}} on {{observedTurn}}. The {{terms.civic.people}} have gathered in the streets to mark the occasion with festivities."
+          "The {{terms.civic.people}} of {{city}} are celebrating. Word is that the dancing has not ceased for two moons; as the poets say, a joyful heart is a medicine."
         ]
       },
       {
@@ -478,10 +486,11 @@
         "voice": "press",
         "stance": "local",
         "genre": "letter",
-        "headline": "{{city}} begins public celebration",
+        "headline": "The Cost of Festivity in {{city}}",
         "body": [
-          "A public celebration began in {{city}} on {{observedTurn}}. The {{terms.civic.people}} have gathered in the streets to mark the occasion with festivities."
-        ]
+          "Sir, the celebration on {{observedTurn}} looks grand, but the street sweepers are already complaining about the mess. While the {{terms.civic.government}} toasts to our success, the local shopkeepers are the ones paying for the extra security. I hope the party pays for itself in trade. — Alistair Finch, Shopkeeper"
+        ],
+        "settled": true
       }
     ]
   }

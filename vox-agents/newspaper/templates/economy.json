@@ -52,10 +52,11 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "{{terms.civilization}} treasury enters deficit",
+        "headline": "The End of the Golden Treasury",
         "body": [
-          "The treasury of {{terms.civilization}} now runs a deficit of {{deficit}} per turn, records for {{turn}} show. The {{terms.civic.government}} is reviewing spending to close the shortfall."
-        ]
+          "On {{turn}}, the long era of surplus for {{terms.civilization}} reached its conclusion. For generations, the coffers of the {{terms.civic.government}} were overflowing, providing for all in times of need. Now, a deficit of {{deficit}} per turn has taken hold, marking the passing of an age of abundance."
+        ],
+        "settled": true
       }
     ]
   },
@@ -110,10 +111,11 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} treasury grows by {{gain}}",
+        "headline": "Gold Fills the Coffers!",
         "body": [
-          "The treasury of {{terms.civilization}} has gained {{gain}}, records for {{turn}} show. The balance now stands at {{gold}}. The {{terms.civic.government}} has not said how the funds will be spent."
-        ]
+          "Our treasury has grown by {{gain}}, reaching a total of {{gold}}! Why is this wealth sitting idle in a vault? Use this gold to restore our crumbling cathedrals and honor the saints of our fathers! {{terms.civic.leaderAddress}}, spend this fortune on things that will last for centuries!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -157,20 +159,23 @@
         "voice": "pamphlet",
         "stance": "industrialist",
         "genre": "notice",
-        "headline": "{{terms.civilization}} treasury reserve recovers",
+        "headline": "The Vaults Now Feed the Workshops!",
         "body": [
-          "The treasury of {{terms.civilization}} now holds {{gold}}, records for {{turn}} show. Spending continues at a deficit of {{deficit}} per turn, so the reserve covers {{turnsLeft}}. The {{terms.civic.government}} continues to monitor spending."
-        ]
+          "Notice to all mill owners: the {{terms.civic.government}} now holds {{gold}}, covering our losses for {{turnsLeft}}. Why let this wealth sit idle when there are mines to dig and rails to lay!"
+        ],
+        "settled": true
       },
       {
         "id": "treasury-reserve-recovers-gazette-letter",
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "letter",
-        "headline": "{{terms.civilization}} treasury reserve recovers",
+        "headline": "A Fortified Treasury for Greater Works",
+        "byline": "A Master Architect",
         "body": [
-          "The treasury of {{terms.civilization}} now holds {{gold}}, records for {{turn}} show. Spending continues at a deficit of {{deficit}} per turn, so the reserve covers {{turnsLeft}}. The {{terms.civic.government}} continues to monitor spending."
-        ]
+          "Sir, the current reserve of {{gold}} provides a sanctuary for {{turnsLeft}}, even as we face a deficit of {{deficit}}. I urge the {{terms.civic.government}} to employ these funds upon a monument that will outlast the ages."
+        ],
+        "settled": true
       }
     ]
   },
@@ -228,10 +233,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "{{terms.civilization}} treasury reserve runs short",
+        "headline": "WHO'S PAYING THE BILL?",
         "body": [
-          "{{terms.civilization}} holds {{gold}} in the treasury, records for {{turn}} show. The state spends {{deficit}} per turn more than it earns, leaving {{turnsLeft}} before the reserve is empty. The {{terms.civic.government}} is reviewing expenditures, and residents of {{terms.capital}} have noted the austerity."
-        ]
+          "A dockworker in {{terms.capital}} stared at his empty palms today. The {{terms.civic.government}} loses {{deficit}} every turn, but the only thing missing is his pay. With {{turnsLeft}} left in the vaults, the palaces stay polished while the {{terms.civic.people}} starve."
+        ],
+        "settled": true
       }
     ]
   },
@@ -298,10 +304,11 @@
         "voice": "press",
         "stance": "industrialist",
         "genre": "letter",
-        "headline": "{{terms.civilization}} returns to a treasury surplus",
+        "headline": "Investment Over Austerity",
         "body": [
-          "The treasury of {{terms.civilization}} has returned to surplus, growing by {{goldPerTurn}} per turn. The change ends a stretch of treasury losses. Officials in {{terms.capital}} are drafting plans to use the excess for national projects."
-        ]
+          "Editor, now that we see a surplus of {{goldPerTurn}} per turn, the {{terms.civic.government}} must stop hoarding. It is time to pave the roads and lay the rails that our industries require to move goods to the coast. — Elias Finch, Railway Contractor"
+        ],
+        "settled": true
       }
     ]
   }

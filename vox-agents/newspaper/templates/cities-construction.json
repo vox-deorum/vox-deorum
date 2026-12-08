@@ -68,19 +68,20 @@
         "voice": "spoken",
         "stance": "national",
         "genre": "joke",
-        "headline": "{{city}} completes the {{building}}",
+        "headline": "{{city}} finishes the {{building}}",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The building is now in service."
-        ]
+          "They say the {{building}} in {{city}} took three seasons to finish. A mason claims it took so long because he spent the time admiring his own work."
+        ],
+        "settled": true
       },
       {
         "id": "building-completed-press-editorial",
         "voice": "press",
         "stance": "industrialist",
         "genre": "editorial",
-        "headline": "{{city}} completes the {{building}}",
+        "headline": "The {{building}} puts {{city}} to work",
         "body": [
-          "Work on the {{building}} in {{city}} is complete. The building is now in service."
+          "The completion of the {{building}} on {{observedTurn}} transforms {{city}} into a hub of activity. Hundreds of {{terms.civic.people}} now have steady wages, and the resulting surge in local commerce is already visible in the market squares. {{terms.civic.leaderTitle}}, double the investment in supporting infrastructure now to ensure this productivity does not stall."
         ]
       }
     ]
@@ -109,9 +110,9 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "headline": "{{terms.civilization}} completes the {{building}}!",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
+          "Our {{terms.civic.leaderAddress}} has secured our legacy with the {{building}} in {{city}}! Old wisdom says a firm foundation supports the tallest tower."
         ]
       },
       {
@@ -119,9 +120,14 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "headline": "The Price of Prestige in {{city}}",
+        "subheadline": "Budgetary concerns over the new {{building}}",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
+          "Project: {{building}}",
+          "Location: {{city}}",
+          "Completion Date: {{observedTurn}}",
+          "Funding: {{terms.civic.government}} treasury",
+          "While the architecture is grand, the {{terms.civic.people}} are left wondering why this monument was prioritized over crumbling city roads."
         ]
       },
       {
@@ -129,30 +135,33 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "headline": "THE {{building}} IS FINALLY HERE!",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
-        ]
+          "The {{building}} opened in {{city}} on {{observedTurn}}. The {{terms.civic.government}} promised a wonder, and they delivered. Get your tickets and see it for yourselves."
+        ],
+        "settled": true
       },
       {
         "id": "unique-building-completed-feed-editorial",
         "voice": "feed",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "headline": "{{city}} opens the {{building}}",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
-        ]
+          "JUST IN: The {{building}} is finally complete in {{city}}. But at what cost to our simplicity? We have spent months on this monument while our ancestral shrines gather dust. {{terms.civic.leaderAddress}}, let us return our focus to the humble virtues that actually built {{terms.civilization}}."
+        ],
+        "settled": true
       },
       {
         "id": "unique-building-completed-gazette-anecdote",
         "voice": "gazette",
         "stance": "artistic",
         "genre": "anecdote",
-        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "headline": "A triumph of form: the {{building}} rises in {{city}}",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
-        ]
+          "The {{building}} has reached its completion, bringing a renewed sense of splendor to the heart of {{city}}. As the first bells rang out to announce the opening, a crowd of {{terms.civic.people}} gathered in a reverent silence, enchanted by the harmony of form and function. A single white dove alighted upon the roof's highest spire."
+        ],
+        "settled": true
       }
     ]
   },
@@ -189,9 +198,10 @@
         "stance": "elitist",
         "genre": "letter",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} completes a new {{improvement}}",
+        "headline": "The {{improvement}} brings needed refinement",
         "body": [
-          "A new {{improvement}} has been established in the countryside on {{turn}}. The project uses {{terms.civilizationAdjective}} techniques, and the site is now fully operational."
+          "Sir, the completion of the new {{improvement}} is a triumph of {{terms.civilizationAdjective}} taste. While the common folk cheer the mere fact of its existence, we of the landed gentry appreciate the meticulous order of its design. It is a most prudent addition to our landscape.",
+          "— Alistair Finch, Squire"
         ]
       },
       {
@@ -200,10 +210,11 @@
         "stance": "local",
         "genre": "anecdote",
         "when": "count > 1",
-        "headline": "{{terms.civilization}} completes {{count}} new {{improvement}}s",
+        "headline": "{{count}} new {{improvement}}s now operational",
         "body": [
-          "The {{terms.civic.government}} recorded the completion of {{count}} new {{improvement}}s on {{turn}}. The sites follow {{terms.civilizationAdjective}} standards, and all are now operational."
-        ]
+          "Old Mara finally stopped complaining about the construction noise today. With {{count}} {{improvement}}s finished across our hills, the silence is almost eerie. Now we just have to hope these projects bring us something more than just a fancy view."
+        ],
+        "settled": true
       },
       {
         "id": "unique-improvement-completed-crier-proverb",
@@ -211,10 +222,11 @@
         "stance": "environmentalist",
         "genre": "proverb",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} completes a new {{improvement}}",
+        "headline": "{{terms.civilization}} completes a {{improvement}}",
         "body": [
-          "A new {{improvement}} has been established in the countryside on {{turn}}. The project uses {{terms.civilizationAdjective}} techniques, and the site is now fully operational."
-        ]
+          "Hear it, {{terms.civic.people}}! A {{improvement}} is finished. A {{improvement}}! The land bleeds for this gain; remember, what you sow, you shall reap."
+        ],
+        "settled": true
       }
     ]
   },
@@ -296,10 +308,12 @@
         "voice": "press",
         "stance": "industrialist",
         "genre": "analysis",
-        "headline": "{{terms.civic.government}} funds the {{building}} in {{city}}",
+        "headline": "The {{building}} becomes a priority for {{city}}",
+        "subheadline": "Industrial capacity on the rise",
         "body": [
-          "The {{terms.civic.government}} has authorized an investment for the {{building}} in {{city}}. The funds are meant to speed the work, and construction continues."
-        ]
+          "An investment has been finalized to speed the completion of the {{building}} in {{city}}. Idle land in the district is finally being put to use, turning a vacant lot into a hub of activity. Once the doors open, this facility will provide the infrastructure needed to support a larger workforce and increase the city's total output."
+        ],
+        "settled": true
       }
     ]
   },
@@ -362,19 +376,21 @@
         "voice": "spoken",
         "stance": "national",
         "genre": "joke",
-        "headline": "{{city}} buys a {{building}} with {{currency}}",
+        "headline": "The {{terms.civic.government}} secures a {{building}} for {{city}}",
         "body": [
-          "The {{terms.civic.government}} paid {{currency}} for a {{building}} in {{city}} on {{observedTurn}}. The building is complete and now in service."
-        ]
+          "They say the {{terms.civic.government}} spent {{currency}} for a {{building}} in {{city}}. A tax collector says the city is now richer in stone and poorer in coin."
+        ],
+        "settled": true
       },
       {
         "id": "building-purchased-tabloid-letter",
         "voice": "tabloid",
         "stance": "industrialist",
         "genre": "letter",
-        "headline": "{{city}} buys a {{building}} with {{currency}}",
+        "headline": "GOLD OVER GIRDERS IN {{city}}",
         "body": [
-          "The {{terms.civic.government}} used {{currency}} to secure the construction of a {{building}} in {{city}}. The building is now in service."
+          "Sir, the {{terms.civic.government}} just bought a {{building}} in {{city}} with {{currency}}. Why pay for a shortcut when we have a thousand idle hands ready to work? We are trading long-term jobs for a quick finish. It's a waste of good sweat.",
+          "Arthur Penhaligon, Foundry Foreman"
         ]
       }
     ]
@@ -436,10 +452,11 @@
         "voice": "feed",
         "stance": "hawkish",
         "genre": "joke",
-        "headline": "{{city}} completes the {{building}} for its defense",
+        "headline": "{{city}} IS NOW A FORTRESS!",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. Local commanders say the new structure improves the city's ability to withstand an attack."
-        ]
+          "The {{building}} is finally finished in {{city}}. I just sent a public invite to our neighbors to come and try their luck. They haven't replied yet."
+        ],
+        "settled": true
       }
     ]
   },
@@ -488,9 +505,9 @@
         "voice": "spoken",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{city}} opens its new {{building}}",
+        "headline": "{{city}} establishes a new {{building}}",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The new facility will serve as the center for local administration and legal proceedings."
+          "They say the {{building}} in {{city}} is finished after many moons. We must now build a grander hall to lead the world. As the elders say, a house divided against itself cannot stand."
         ]
       },
       {
@@ -498,9 +515,10 @@
         "voice": "tabloid",
         "stance": "elitist",
         "genre": "letter",
-        "headline": "{{city}} opens its new {{building}}",
+        "headline": "{{city}} welcomes a {{building}}",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The new facility will serve as the center for local administration and legal proceedings."
+          "Sir, the completion of the {{building}} in {{city}} is a victory for decency. I spent Tuesday watching the mob cheer in the streets, blissfully unaware that the law now has a proper home to judge them. It is time the rabble learned their place.",
+          "— Alistair Thorne, Esq."
         ]
       }
     ]

@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { APICallError } from '@ai-sdk/provider';
 import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 
 // Skip the real backoff delay between attempts.
@@ -15,7 +16,7 @@ import { streamTextWithConcurrency } from '../../../../src/agents/models/concurr
 import { logger } from '../../../../src/utils/logger.js';
 
 /** Build stream chunks that start a text reply and then fail with the given provider error. */
-function failingChunks(error: Record<string, unknown>) {
+function failingChunks(error: unknown) {
   return [
     { type: 'stream-start', warnings: [] },
     { type: 'text-start', id: 't' },
@@ -73,9 +74,38 @@ describe('streamTextWithConcurrency mid-stream errors', () => {
     expect(result.steps[0].text).toBe('answer');
   });
 
-  it('should throw a non-retryable provider error without another attempt', async () => {
+  it.each([
+    ['HTTP 503', new APICallError({
+      message: 'Upstream temporarily unavailable',
+      url: 'https://example.test/v1/chat/completions',
+      requestBodyValues: {},
+      statusCode: 503,
+      isRetryable: false,
+    })],
+    ['service unavailable code', { code: 'service_unavailable', message: 'The upstream model is offline' }],
+    ['503 in a successful HTTP response', new APICallError({
+      message: 'The upstream model is offline',
+      url: 'https://example.test/v1/chat/completions',
+      requestBodyValues: {},
+      statusCode: 200,
+      data: { code: 503 },
+    })],
+    ['service unavailable message', { message: '503 Service Unavailable' }],
+  ])('should retry %s even when marked non-retryable', async (_label, error) => {
+    const model = sequencedModel([failingChunks(error), successChunks('answer')]);
+
+    const result = await runStep(model);
+
+    expect(model.doStreamCalls).toHaveLength(2);
+    expect(result.steps[0].text).toBe('answer');
+  });
+
+  it.each([
+    { message: 'bad request', isRetryable: false },
+    { message: 'Service Unavailable', statusCode: 401, isRetryable: false },
+  ])('should throw a non-retryable provider error without another attempt ($message)', async (error) => {
     const model = sequencedModel([
-      failingChunks({ message: 'bad request', isRetryable: false }),
+      failingChunks(error),
       successChunks('unused'),
     ]);
 

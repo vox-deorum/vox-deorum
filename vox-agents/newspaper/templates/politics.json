@@ -51,10 +51,11 @@
         "voice": "tabloid",
         "stance": "conciliatory",
         "genre": "obituary",
-        "headline": "{{terms.civilization}} falls to last place",
+        "headline": "OUR GLOBAL STATUS IS DEAD",
         "body": [
-          "{{terms.civilization}} now ranks last among the {{count}} major powers in the world standings. The {{terms.civic.government}} holds the lowest score of any major nation."
-        ]
+          "{{terms.civilization}} has fallen to last among the {{count}} powers. We remember when our banners flew high and our scholars led the way. That pride is gone. Now we must learn to build from the bottom."
+        ],
+        "settled": true
       }
     ]
   },
@@ -129,30 +130,34 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Traveler brings word of a Golden Age in {{civilization}}",
+        "headline": "Traveler describes a golden age in {{civilization}}",
         "body": [
-          "A trader who arrived from {{civilization}} this week says that country has entered a Golden Age. He describes a season of exceptional prosperity that is expected to bring greater productivity, commerce and cultural development. He could not say how long it would last."
-        ]
+          "A traveler lately returned from {{civilization}} claims the nation has entered a Golden Age. He describes seeing a sudden surge in the construction of monuments and public works on {{observedTurn}}. He suggests the people are feeling a newfound sense of optimism."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-golden-age-begins-rumor-anecdote",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "Sailor tells of a Golden Age in {{civilization}}",
+        "headline": "Word of a Golden Age in {{civilization}}",
         "body": [
-          "At the docks, a sailor from {{civilization}} told the crowd that his homeland had entered a Golden Age. He said the markets were full and the workshops busy, and that the country's arts were thriving. Then he asked whether anyone in port had heard the same."
-        ]
+          "A poet visiting from the south says {{civilization}} has entered a Golden Age. He describes cities filled with new songs and monuments of white marble. He claims the very air in that land feels lighter and full of hope."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-golden-age-begins-gazette-letter",
         "voice": "gazette",
         "stance": "artistic",
         "genre": "letter",
-        "headline": "{{civilization}} enters a Golden Age",
+        "headline": "The Golden Hour of {{civilization}}",
+        "byline": "A Student of Antiquity",
         "body": [
-          "On {{observedTurn}}, {{civilization}} entered a Golden Age. The era of prosperity is expected to bring increased productivity, commerce, and cultural development to the region. The {{civilization}} leadership is likely to build on this stability for further growth."
-        ]
+          "Madam, we are informed that {{civilization}} now basks in the glow of a Golden Age. It is a poignant reminder that the spirit of human achievement knows no borders, even as we mourn that their coming masterpieces shall not adorn our own galleries."
+        ],
+        "settled": true
       }
     ]
   },
@@ -200,40 +205,44 @@
         "voice": "feed",
         "stance": "elitist",
         "genre": "editorial",
-        "headline": "Golden Age ends for {{civilization}}",
+        "headline": "A lesson in wasted splendor for {{civilization}}",
         "body": [
-          "The Golden Age of {{civilization}} ended on {{observedTurn}}. The period of higher national productivity has closed."
-        ]
+          "{{civilization}} has seen its Golden Age end, and little to show for it but fleeting enthusiasm. True greatness is built on stewardship, not the ephemeral highs of a national mood. Let this decline serve as a warning that taste and tradition always outweigh the temporary charms of a boom."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-golden-age-ends-pamphlet-letter",
         "voice": "pamphlet",
         "stance": "national",
         "genre": "letter",
-        "headline": "Golden Age ends for {{civilization}}",
+        "headline": "The Fall of a Rival!",
         "body": [
-          "The Golden Age of {{civilization}} ended on {{observedTurn}}. The period of higher national productivity has closed."
-        ]
+          "Sir, the Golden Age of {{civilization}} has finally collapsed! For too long they looked down upon us from their heights of prosperity. Now that their luck has run dry on {{observedTurn}}, is it not time for {{terms.civilization}} to seize the lead? Signed, A patriot"
+        ],
+        "settled": true
       },
       {
         "id": "foreign-golden-age-ends-rumor-report",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers report the Golden Age in {{civilization}} has ended",
+        "headline": "Traveler reports a decline in {{civilization}}",
         "body": [
-          "A ship's captain back from {{civilization}} says the Golden Age there is over. He reports that the period of higher national productivity has closed, and that the country now relies once more on its old foundations. He saw no sign that the change had disturbed its relations with other powers."
-        ]
+          "A traveler from {{civilization}} says their Golden Age has come to an end as of {{observedTurn}}. He describes a noticeable dip in national morale and a slowing of the great building projects. It is unclear if this marks a permanent decline or a natural correction."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-golden-age-ends-rumor-anecdote",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "Sailor brings word that {{civilization}}'s Golden Age is over",
+        "headline": "The fading glory of {{civilization}}",
         "body": [
-          "In the market square, a sailor from {{civilization}} said the good years there were finished. The workshops had gone quiet again, he said, and people were falling back on the old ways. His listeners asked what would become of the country, and he only shrugged."
-        ]
+          "A traveler claims the Golden Age of {{civilization}} has finally ended. He describes crumbling facades and a sudden quiet in the great squares. He says the people are returning to the hard, grey lives they led before."
+        ],
+        "settled": true
       }
     ]
   },
@@ -300,20 +309,22 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} enters a Golden Age",
+        "headline": "The Dawning of a Cultural Spring",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} entered a Golden Age. The period of exceptional prosperity is expected to benefit all {{terms.civic.people}}. The {{terms.civic.government}} reports that the nation is poised for a new era of achievement."
-        ]
+          "On {{observedTurn}}, {{terms.civilization}} stepped into a Golden Age, and we feel the very air shimmer with the promise of creative awakening. When the muse smiles so brightly upon a nation, it is our duty to provide the canvas and the stage for every hidden genius. The {{terms.civic.government}} should immediately expand funding for the galleries to capture this fleeting brilliance."
+        ],
+        "settled": true
       },
       {
         "id": "golden-age-begins-crier-proverb",
         "voice": "crier",
         "stance": "devout",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} enters a Golden Age",
+        "headline": "{{terms.civilization}} Enters a Golden Age",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} entered a Golden Age. The period of exceptional prosperity is expected to benefit all {{terms.civic.people}}. The {{terms.civic.government}} reports that the nation is poised for a new era of achievement."
-        ]
+          "Hear it, {{terms.civic.people}}! The gods smile upon {{terms.civilization}} with a Golden Age! A Golden Age! As the priests say, the Lord provides for his own."
+        ],
+        "settled": true
       }
     ]
   },
@@ -358,20 +369,25 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "joke",
-        "headline": "Golden Age ends for {{terms.civilization}}",
+        "headline": "Our Golden Age is gone!",
         "body": [
-          "The Golden Age of {{terms.civilization}} ended on {{observedTurn}}. The period of exceptional prosperity has closed."
-        ]
+          "Citizens! Our Golden Age ended on {{observedTurn}}! The {{terms.civic.government}} calls this a 'natural cycle.' Since when is poverty natural?"
+        ],
+        "settled": true
       },
       {
         "id": "golden-age-ends-chronicle-ledger",
         "voice": "chronicle",
         "stance": "artistic",
         "genre": "ledger",
-        "headline": "Golden Age ends for {{terms.civilization}}",
+        "headline": "The Golden Age of {{terms.civilization}} concludes",
         "body": [
-          "The Golden Age of {{terms.civilization}} ended on {{observedTurn}}. The period of exceptional prosperity has closed."
-        ]
+          "Date: {{observedTurn}}",
+          "Event: Conclusion of the Golden Age",
+          "Result: Fading of the national bloom",
+          "The luminous splendor of the {{terms.civilizationAdjective}} people now recedes into a dim memory."
+        ],
+        "settled": true
       }
     ]
   },
@@ -426,9 +442,10 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{terms.civilization}} enters Golden Age at war",
+        "headline": "Prosperity Despite the War!",
         "body": [
-          "{{terms.civilization}} entered a Golden Age on {{observedTurn}} while at war with {{enemies}}. The {{terms.civic.government}} expects the period to raise support for the war."
+          "Sir, can you feel the energy in the streets? Even as we fight {{enemies}}, the {{terms.civic.government}} has led us into a Golden Age! It is a miracle of leadership that we can thrive while our armies march. Onward to victory!",
+          "Signed, A Factory Foreman"
         ]
       }
     ]
@@ -462,10 +479,11 @@
         "stance": "populist",
         "genre": "anecdote",
         "when": "!rising",
-        "headline": "National approval falls to {{happiness}}",
+        "headline": "National approval sinks to {{happiness}}",
         "body": [
-          "National approval fell to {{happiness}}, entering the lowest happiness band. The {{terms.civic.government}} faces growing discontent among the {{terms.civic.people}}."
-        ]
+          "Good evening. We go live to a market in {{terms.capital}}, where a mother is counting coins for a single loaf of bread. She says the {{terms.civic.government}} lives in a different world than she does. She stands alone in the wind, clutching a nearly empty purse."
+        ],
+        "settled": true
       },
       {
         "id": "happiness-crosses-20-pamphlet-joke",
@@ -473,10 +491,11 @@
         "stance": "ambitious",
         "genre": "joke",
         "when": "rising",
-        "headline": "National approval rises to {{happiness}}",
+        "headline": "{{terms.civilization}} Leaves the Depths!",
         "body": [
-          "National approval rose to {{happiness}}, leaving the lowest happiness band. The {{terms.civic.government}} reports an improvement in public mood."
-        ]
+          "National approval has risen to {{happiness}}! Citizens, our fortunes are turning! The {{terms.civic.government}} says this is just the warm-up for a golden age!"
+        ],
+        "settled": true
       },
       {
         "id": "happiness-crosses-20-tabloid-editorial",
@@ -484,10 +503,11 @@
         "stance": "elitist",
         "genre": "editorial",
         "when": "!rising",
-        "headline": "National approval falls to {{happiness}}",
+        "headline": "THE MASSES MOAN!",
         "body": [
-          "National approval fell to {{happiness}}, entering the lowest happiness band. The {{terms.civic.government}} faces growing discontent among the {{terms.civic.people}}."
-        ]
+          "Approval has plummeted to {{happiness}}. The streets of {{terms.capital}} are full of the unwashed and the loud, demanding things they cannot possibly understand. It is a tedious display of emotion over a necessary period of adjustment. {{terms.civic.leaderAddress}}, ignore the shouting and hold the line."
+        ],
+        "settled": true
       }
     ]
   },
@@ -520,9 +540,10 @@
         "stance": "national",
         "genre": "letter",
         "when": "rising",
-        "headline": "National approval rises to {{happiness}}",
+        "headline": "National Spirit Reaches New Peak",
         "body": [
-          "National approval rose to {{happiness}}, crossing the 90 percent mark. The {{terms.civic.government}} now enjoys the support of nearly the whole nation."
+          "Sir, the latest figures of {{happiness}} approval are reflected in every workshop in {{terms.capital}}. When the {{terms.civic.people}} trust the {{terms.civic.government}}, the wheels of industry turn faster. Let us hope {{terms.civic.leaderAddress}} maintains this momentum for the glory of {{terms.civilization}}.",
+          "— Elias Thorne, Industrialist"
         ]
       },
       {
@@ -531,10 +552,11 @@
         "stance": "pro-government",
         "genre": "anecdote",
         "when": "!rising",
-        "headline": "National approval falls to {{happiness}}",
+        "headline": "Stability remains despite dip",
         "body": [
-          "National approval fell to {{happiness}}, dropping below the 90 percent mark. The {{terms.civic.government}} still holds most public support, but the decline was noted in {{terms.capital}}."
-        ]
+          "Approval has dipped to {{happiness}}, but the mood remains hopeful. I met a baker in {{terms.capital}} who sighed at the new taxes, then pointed proudly to the new city wall. A small price for total security."
+        ],
+        "settled": true
       },
       {
         "id": "happiness-crosses-90-spoken-proverb",
@@ -542,10 +564,11 @@
         "stance": "traditional",
         "genre": "proverb",
         "when": "rising",
-        "headline": "National approval rises to {{happiness}}",
+        "headline": "{{terms.civilization}} finds unity",
         "body": [
-          "National approval rose to {{happiness}}, crossing the 90 percent mark. The {{terms.civic.government}} now enjoys the support of nearly the whole nation."
-        ]
+          "They say {{happiness}} of the {{terms.civic.people}} now walk in step with the {{terms.civic.government}}. The ancients say, unity is strength."
+        ],
+        "settled": true
       }
     ]
   },
@@ -600,10 +623,11 @@
         "voice": "spoken",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "Public satisfaction recovers in {{terms.civilization}}",
+        "headline": "{{terms.civilizationAdjective}} spirits lift",
         "body": [
-          "Public satisfaction in {{terms.civilization}} recovered to {{happinessPercentage}}. The {{terms.civic.government}} reports an improvement in public morale."
-        ]
+          "They say happiness has risen to {{happinessPercentage}}. The governor claims the people are finally grateful; the poets say they are merely full."
+        ],
+        "settled": true
       }
     ]
   },
@@ -659,19 +683,23 @@
         "voice": "gazette",
         "stance": "pluralist",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} adopts {{ideology}}",
+        "headline": "A New Philosophy for {{terms.civilization}}",
         "body": [
-          "The {{terms.civic.government}} adopted {{ideology}} as the national guiding principle. Official directives now follow the tenets of {{ideology}}."
-        ]
+          "We observe with interest the official adoption of {{ideology}} by the {{terms.civic.government}}.",
+          "Guiding Principle: {{ideology}}",
+          "Date of Adoption: {{turn}}",
+          "While the state adopts this singular vision, we trust the {{terms.civic.people}} shall continue to find truth in their own diverse contemplations."
+        ],
+        "settled": true
       },
       {
         "id": "ideology-adopted-broadcast-report",
         "voice": "broadcast",
         "stance": "pro-government",
         "genre": "report",
-        "headline": "{{terms.civilization}} Adopts {{ideology}}",
+        "headline": "{{terms.civic.government}} Embraces {{ideology}}",
         "body": [
-          "The {{terms.civic.government}} has formally adopted {{ideology}} as the national guiding principle. The announcement was made to the {{terms.civic.people}} this week. Official directives now reflect the tenets of this new path."
+          "Good evening. Our top story tonight: {{terms.civilization}} has officially adopted {{ideology}} to guide our future. We go live to {{terms.capital}}, where thousands of {{terms.civic.people}} are celebrating the announcement. {{terms.civic.leaderTitle}} {{terms.leader}} has long prepared the nation for this transition, ensuring our stability in a changing world."
         ]
       }
     ]
@@ -723,9 +751,10 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "{{civilization}} shifts to {{ideology}}",
+        "headline": "A New Dawn for {{civilization}}!",
+        "subheadline": "The age of {{formerIdeology}} is over",
         "body": [
-          "{{civilization}} shifted from {{formerIdeology}} to {{ideology}} on {{observedTurn}}. The change sets a new direction for the {{terms.civic.government}}."
+          "At last! {{civilization}} has cast off the shackles of {{formerIdeology}} to embrace {{ideology}} on {{observedTurn}}. Was the old way not stagnant? This shift is the spark we needed to ignite a true national rebirth! Now, let us build a society that the entire world will envy!"
         ]
       },
       {
@@ -743,9 +772,10 @@
         "voice": "press",
         "stance": "pluralist",
         "genre": "editorial",
-        "headline": "{{civilization}} shifts to {{ideology}}",
+        "headline": "{{civilization}} Embraces {{ideology}}",
+        "subheadline": "A new era of openness begins",
         "body": [
-          "On {{observedTurn}}, {{civilization}} shifted its ideology from {{formerIdeology}} to {{ideology}}. The change sets a new direction for the {{terms.civic.government}}."
+          "On {{observedTurn}}, {{civilization}} cast aside {{formerIdeology}} in favor of {{ideology}}. This pivot finally allows the {{terms.civic.people}} to pursue their own spiritual and intellectual paths without the heavy hand of the state. We urge the {{terms.civic.government}} to ensure this freedom extends to all beliefs, regardless of where they were born."
         ]
       },
       {
@@ -753,10 +783,11 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} shifts to {{ideology}}",
+        "headline": "{{civilization}} announces shift to {{ideology}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} shifted its ideology from {{formerIdeology}} to {{ideology}}. The change sets a new direction for the {{terms.civic.government}}."
-        ]
+          "Good evening. Our top story: {{civilization}} has formally transitioned its national ideology from {{formerIdeology}} to {{ideology}}. The change was announced on {{observedTurn}} and marks a new direction for the state. We will have an analysis of what this means for their foreign policy after the break."
+        ],
+        "settled": true
       }
     ]
   },
@@ -804,29 +835,31 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "proverb",
-        "headline": "{{civilization}} is reduced to one city",
+        "headline": "{{civilization}} Reduced to a Single City!",
         "body": [
-          "{{civilization}} now holds a single city after losing {{lost}} cities. The {{terms.civic.people}} now look to their last stronghold for security."
-        ]
+          "After losing {{lost}} cities, {{civilization}} now clings to one last stronghold. Pride goeth before a fall."
+        ],
+        "settled": true
       },
       {
         "id": "major-reduced-to-single-city-tabloid-joke",
         "voice": "tabloid",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{civilization}} is reduced to one city",
+        "headline": "THE LAST STAND OF {{civilization}}",
         "body": [
-          "{{civilization}} now holds a single city after losing {{lost}} cities. The {{terms.civic.people}} now look to their last stronghold for security."
-        ]
+          "{{civilization}} now holds only one city after losing {{lost}} of its holdings. A tax collector says the job is much easier. He only has one door to knock on."
+        ],
+        "settled": true
       },
       {
         "id": "major-reduced-to-single-city-rumor-report",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers say {{civilization}} now holds a single city",
+        "headline": "Refugee says {{civilization}} holds only one city",
         "body": [
-          "A merchant back from {{civilization}} says the country now holds a single city. It has lost {{lost}} cities, he says, and its people look to their last stronghold for safety. He did not know what would become of them."
+          "A refugee fleeing the region claims that {{civilization}} has been reduced to a single city. He says that {{lost}} cities have fallen, leaving the people to huddle within the walls of {{capital}}. He could not say who now controls the lost territories."
         ]
       },
       {
@@ -834,9 +867,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "Traveler says only one city remains in {{civilization}}",
+        "headline": "{{civilization}} shrinks to a single city",
         "body": [
-          "At the market, a cloth seller from {{civilization}} said his homeland had shrunk to a single city. It had lost {{lost}} cities, he said, and its people now kept close to the last wall. The stallkeeper gave him a cup of water and let him talk."
+          "A displaced official clutching a royal seal says {{civilization}} has lost {{lost}} cities. He claims only {{capital}} remains as the last bastion of his people. He asked a stranger for a place to sleep, his eyes full of grief."
         ]
       },
       {
@@ -844,9 +877,9 @@
         "voice": "press",
         "stance": "elitist",
         "genre": "obituary",
-        "headline": "{{civilization}} reduced to single city",
+        "headline": "{{civilization}}'s territory recedes to {{capital}}",
         "body": [
-          "{{civilization}} now holds a single city after losing {{lost}} cities. The {{terms.civic.people}} now look to their last stronghold for security."
+          "Following the loss of {{lost}} cities, {{civilization}} has contracted to its ancestral heart. For generations, this realm dictated the rhythm of continental trade and diplomacy. While the maps have shrunk, the {{player.civic.government}} maintains a poised dignity within the walls of {{capital}}, awaiting a more prudent age."
         ]
       }
     ]
@@ -951,20 +984,22 @@
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "joke",
-        "headline": "{{terms.civilization}} opens {{branch}} policy branch",
+        "headline": "NEW {{branch}} BRANCH IS HERE!",
         "body": [
-          "{{terms.civilization}} opened the {{branch}} policy branch. The state now has {{count}} policy branches."
-        ]
+          "{{terms.civilization}} just opened the {{branch}} branch, bringing us to {{count}} ways to rule. A clerk says the new rules are \"completely flexible.\" He is currently using the handbook to prop up a wobbly table."
+        ],
+        "settled": true
       },
       {
         "id": "policy-branch-opened-broadcast-anecdote",
         "voice": "broadcast",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "{{terms.civilization}} opens {{branch}} policy branch",
+        "headline": "New {{branch}} policies enacted",
         "body": [
-          "{{terms.civilization}} opened the {{branch}} policy branch. The state now has {{count}} policy branches."
-        ]
+          "Hello. Our lead story tonight is the opening of the {{branch}} policy branch. We spoke with a village elder who recalls a time when simple customs sufficed without the need for {{count}} different branches of state law. He watched the new posters go up with a look of profound doubt."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1008,20 +1043,25 @@
         "voice": "spoken",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "Happiness rises above revolt threshold in {{terms.civilization}}",
+        "headline": "Order returns to {{terms.civilization}}",
         "body": [
-          "Happiness in {{terms.civilization}} rose to {{happinessPercentage}}, moving the population above the revolt threshold. The {{terms.civic.government}} reports that the risk of open revolt has passed."
-        ]
+          "They say the threat of revolt has passed. The magistrates claim the people have found wisdom; the guards say they found the city gates locked."
+        ],
+        "settled": true
       },
       {
         "id": "revolt-threshold-cleared-gazette-ledger",
         "voice": "gazette",
         "stance": "national",
         "genre": "ledger",
-        "headline": "Happiness rises above revolt threshold in {{terms.civilization}}",
+        "headline": "The Restoration of Civil Order",
         "body": [
-          "Happiness in {{terms.civilization}} rose to {{happinessPercentage}}, moving the population above the revolt threshold. The {{terms.civic.government}} reports that the risk of open revolt has passed."
-        ]
+          "A Tally of Public Sentiment",
+          "Current Happiness: {{happinessPercentage}}",
+          "State of the Realm: Stable",
+          "This modest increase ensures that the unity of {{terms.civilization}} remains intact against the threat of domestic strife."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1077,10 +1117,12 @@
         "voice": "gazette",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "{{terms.civilization}} falls below revolt threshold",
+        "headline": "The Fading Peace of Our Streets",
+        "byline": "A Former Captain of the Guard",
         "body": [
-          "Happiness in {{terms.civilization}} fell to {{happiness}}, below the revolt threshold. The {{terms.civic.people}} are now at risk of open revolt."
-        ]
+          "Madam, it is a tragedy that our happiness has dwindled to {{happiness}}, for I recall a time when the {{terms.civic.people}} looked upon the {{terms.civic.government}} with genuine affection. I fear that we have forgotten the simple virtues that once bound us, and we now stand upon a precipice of chaos."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1146,37 +1188,41 @@
         "genre": "notice",
         "headline": "{{rival}} adopts {{ideology}}",
         "body": [
-          "{{rival}} adopted {{ideology}} as its national ideology. The change sets the political direction of the rival nation."
-        ]
+          "Take note, {{terms.civic.people}}! {{rival}} has formally embraced {{ideology}}. While the masses may fret over such changes, the learned among us will find this shift in their governance a most intriguing study in political order."
+        ],
+        "settled": true
       },
       {
         "id": "rival-adopts-ideology-rumor-report",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers say {{rival}} has adopted {{ideology}}",
+        "headline": "Traveler reports a political shift in {{rival}}",
         "body": [
-          "A merchant who trades with {{rival}} says its government has adopted {{ideology}}. The change, he says, sets the political direction of that nation. How it will affect its relations with other powers, he could not say."
-        ]
+          "A traveler mentions that {{rival}} has adopted the ideology of {{ideology}}. He describes new laws and a change in how the public is organized. It remains to be seen if this shift will bring more stability or conflict to the region."
+        ],
+        "settled": true
       },
       {
         "id": "rival-adopts-ideology-rumor-anecdote",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "Trader brings word of {{ideology}} in {{rival}}",
+        "headline": "Hearsay of {{ideology}} in {{rival}}",
         "body": [
-          "At the market, a trader from {{rival}} said the state had adopted {{ideology}}. The officials in his city spoke of little else, he said, and every clerk now worked to the new doctrine. His customers listened, then asked the price of his cloth."
-        ]
+          "A wayfarer resting at the inn claims that {{rival}} has embraced {{ideology}}. He describes a city where the old statues are being draped in new colors to mark the shift. He left before anyone could ask if the people actually agree with the change."
+        ],
+        "settled": true
       },
       {
         "id": "rival-adopts-ideology-press-letter",
         "voice": "press",
         "stance": "pluralist",
         "genre": "letter",
-        "headline": "{{rival}} adopts {{ideology}}",
+        "headline": "A New Voice in the Choir",
         "body": [
-          "The government of {{rival}} has officially adopted the ideology of {{ideology}}. This shift defines the political direction of the rival nation. Observers are analyzing how this will affect their diplomatic relations with other powers."
+          "Sir, the news that {{rival}} has embraced {{ideology}} should be welcomed as a triumph of political diversity. Whether we share this path or walk another, the world is widened when a neighbor finds a new way to organize their house. Let us observe and learn.",
+          "— Julian Vane, Philosopher"
         ]
       }
     ]
@@ -1227,9 +1273,9 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{civilization}} takes first place in world rankings",
+        "headline": "{{civilization}} Ascends to the Top",
         "body": [
-          "{{civilization}} now holds the highest score among all major powers. The rise to first place follows a period of steady growth."
+          "Our rise to the first rank in the world standings is no accident. It is the direct result of the {{terms.civic.government}}'s disciplined long-term planning. With this momentum, {{terms.civilization}} is poised to lead the world into a new age of glory."
         ]
       },
       {
@@ -1237,10 +1283,11 @@
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "joke",
-        "headline": "{{civilization}} takes first place in world rankings",
+        "headline": "{{civilization}} climbs to first in the world rankings",
         "body": [
-          "{{civilization}} now holds the highest score among all major powers. The rise to first place follows a period of steady growth."
-        ]
+          "They say {{civilization}} is now the greatest power in the world. The {{player.civic.government}} claims this glory cost nothing, but the farmers say their sons have been in the fields for ten seasons without pay."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1296,10 +1343,11 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "joke",
-        "headline": "Happiness falls in {{terms.civilization}}",
+        "headline": "A Minor Adjustment in Spirit!",
         "body": [
-          "Happiness in {{terms.civilization}} dropped by {{dropPoints}}, falling to {{happiness}}. The {{terms.civic.government}} faces growing public dissatisfaction."
-        ]
+          "Happiness in {{terms.civilization}} has dipped by {{dropPoints}}! The {{terms.civic.government}} assures us that we are simply growing too fast for our own good!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1349,10 +1397,11 @@
         "voice": "spoken",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "{{civilization}} opens {{branch}} policy branch",
+        "headline": "{{civilization}} adopts {{branch}} policies",
         "body": [
-          "{{civilization}} opened the {{branch}} policy branch on {{observedTurn}}. The branch now guides the state's governing policies."
-        ]
+          "Traders say that for three seasons, {{civilization}} has been sculpting its laws toward {{branch}}. The elders say a new broom sweeps clean."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-policy-branch-opened-pamphlet-joke",
@@ -1369,20 +1418,22 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers say {{civilization}} has opened the {{branch}} policy branch",
+        "headline": "Trader reports new focus in {{civilization}}",
         "body": [
-          "A traveler from {{civilization}} reports that its leaders have opened the {{branch}} policy branch. The new policies are already being put into practice within its borders, he says. What they mean for trade and treaties remains unclear."
-        ]
+          "A trader reports that {{civilization}} has opened the {{branch}} policy branch. He mentions seeing new government directives that prioritize this specific area of statecraft. He is not sure if these policies will affect foreign merchants."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-policy-branch-opened-rumor-anecdote",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "Caravan master describes new {{branch}} policies in {{civilization}}",
+        "headline": "Word of new {{branch}} policies in {{civilization}}",
         "body": [
-          "A caravan master from {{civilization}} stopped at the market with word that the state had opened the {{branch}} policy branch. He said the new rules were already in force in his city. Then he asked after the price of grain, as though nothing had changed."
-        ]
+          "A sailor from the southern coast tells of {{civilization}} opening the {{branch}} policy branch. He describes seeing new official seals on the crates in the harbor, all bearing a new emblem. He seems unsure if these rules apply to foreigners or only the locals."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1448,10 +1499,11 @@
         "stance": "populist",
         "genre": "anecdote",
         "when": "!ours",
-        "headline": "{{civilization}} falls into anarchy",
+        "headline": "{{civilization}} burns while the leaders hide",
         "body": [
-          "{{civilization}} fell into anarchy on {{observedTurn}}. Its central government has collapsed, and the nation has no functioning authority."
-        ]
+          "I watched a baker in {{civilization}} trade a loaf of bread for a soldier's rusted sword today. With the government gone, the only law left is how hungry you are. The smell of smoke is hanging over the city square."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1488,20 +1540,22 @@
         "voice": "tabloid",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{civilization}} loses its last city",
+        "headline": "{{civilization}} WIPED OUT!",
         "body": [
-          "{{civilization}} lost its last city on {{observedTurn}} and no longer governs any territory. Its remaining officials have dispersed."
-        ]
+          "{{civilization}} lost its last city on {{observedTurn}}. An art dealer is absolutely thrilled. The ruins are a goldmine for a man of taste."
+        ],
+        "settled": true
       },
       {
         "id": "civilization-obituary-pamphlet-letter",
         "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "letter",
-        "headline": "{{civilization}} loses its last city",
+        "headline": "Farewell to a Neighbor",
         "body": [
-          "{{civilization}} lost its last city on {{observedTurn}} and no longer governs any territory. Its remaining officials have dispersed."
-        ]
+          "Sir, it is a dark day to learn {{civilization}} is no more. We shared a border and a few markets; was that not enough to keep the peace? How fragile our world is! Yours, A Border-Town Baker"
+        ],
+        "settled": true
       },
       {
         "id": "civilization-obituary-crier-proverb",
@@ -1518,9 +1572,9 @@
         "voice": "chronicle",
         "stance": "devout",
         "genre": "obituary",
-        "headline": "{{civilization}} ceases to exist as a power",
+        "headline": "The fall of {{civilization}}",
         "body": [
-          "{{civilization}} lost its last remaining city on {{observedTurn}}. The civilization no longer governs any lands. The remnants of its administration have dispersed."
+          "In the year {{observedTurn}}, the final bastion of {{civilization}} was cast down. Under the guidance of {{player.civic.leaderTitle}} {{player.leader}}, they once raised spires that touched the clouds and honored the heavens. The gods have since withdrawn their favor, leaving only the scorched earth where {{capital}} once stood."
         ]
       }
     ]
@@ -1558,19 +1612,23 @@
         "voice": "feed",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{civilization}} returns after liberation",
+        "headline": "{{civilization}} returns to the world stage",
         "body": [
-          "{{civilization}} regained a city through liberation on {{observedTurn}} and returned as a governing power. The {{terms.civic.government}} has begun to rebuild its administration."
-        ]
+          "{{civilization}} regained a city on {{observedTurn}} and is now a governing power again. A clerk notes that the paperwork for un-extinguishing a nation is a nightmare."
+        ],
+        "settled": true
       },
       {
         "id": "civilization-restored-gazette-ledger",
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "{{civilization}} returns after liberation",
+        "headline": "The Restoration of {{civilization}}",
         "body": [
-          "{{civilization}} regained a city through liberation on {{observedTurn}} and returned as a governing power. The {{terms.civic.government}} has begun to rebuild its administration."
+          "Date of Return: {{observedTurn}}",
+          "Status: Sovereign",
+          "Territory: Restored",
+          "Now that the luminous light of sovereignty has returned to our shores, the {{terms.civic.people}} must strive to reclaim every lost acre."
         ]
       },
       {
@@ -1578,9 +1636,10 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{civilization}} returns after liberation",
+        "headline": "Our Glory Returns!",
         "body": [
-          "{{civilization}} regained a city through liberation on {{observedTurn}} and returned as a governing power. The {{terms.civic.government}} has begun to rebuild its administration."
+          "Sir, the news of our liberation on {{observedTurn}} brought me to tears! {{civilization}} is no longer a memory, but a power once more. We owe everything to the courage of our liberators and the resilience of our people!",
+          "Signed, A Returnee"
         ]
       }
     ]
@@ -1612,50 +1671,57 @@
         "voice": "spoken",
         "stance": "ambitious",
         "genre": "joke",
-        "headline": "{{civilization}} completes Apollo Program",
+        "headline": "{{civilization}} completes the Apollo Program",
         "body": [
-          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The {{terms.civic.government}} can now prepare the construction of a spaceship."
-        ]
+          "They say the Apollo Program was mastered on {{observedTurn}}. The {{terms.civic.government}} claims we have conquered the stars; they just haven't figured out how to tax them."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-apollo-domestic-chronicle-ledger",
         "voice": "chronicle",
         "stance": "elitist",
         "genre": "ledger",
-        "headline": "{{civilization}} completes Apollo Program",
+        "headline": "Scientific Achievement of {{civilization}}",
         "body": [
-          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The {{terms.civic.government}} can now prepare the construction of a spaceship."
-        ]
+          "Date: {{observedTurn}}",
+          "Program: Apollo",
+          "Status: Completed"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-apollo-domestic-pamphlet-notice",
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "notice",
-        "headline": "{{civilization}} completes Apollo Program",
+        "headline": "The Moon is Within Reach!",
         "body": [
-          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The {{terms.civic.government}} can now prepare the construction of a spaceship."
-        ]
+          "On {{observedTurn}}, our engineers proved the impossible: {{civilization}} has completed the Apollo Program! The calculations are verified and the launch site is ready. Onward to the stars!"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-apollo-domestic-tabloid-editorial",
         "voice": "tabloid",
         "stance": "industrialist",
         "genre": "editorial",
-        "headline": "{{civilization}} completes Apollo Program",
+        "headline": "MOON SHOT MADE REAL!",
         "body": [
-          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The {{terms.civic.government}} can now prepare the construction of a spaceship."
-        ]
+          "{{civilization}} hit the mark on {{observedTurn}}. The sheer amount of precision tooling and steel used in the Apollo Program is a triumph for our workshops. Now, let the {{terms.civic.government}} stop the celebrations and order the shipyards to begin the spaceship."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-apollo-domestic-broadcast-report",
         "voice": "broadcast",
         "stance": "national",
         "genre": "report",
-        "headline": "{{civilization}} completes Apollo Program",
+        "headline": "{{civilization}} conquers the moon",
         "body": [
-          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The {{terms.civic.government}} can now prepare the construction of a spaceship."
-        ]
+          "Good evening. History was made on {{observedTurn}} as {{civilization}} successfully completed the Apollo Program. This monumental achievement places our nation at the absolute peak of scientific progress. We go live to the launch center where the {{terms.civic.people}} are gathered to celebrate this victory."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1685,10 +1751,11 @@
         "voice": "tabloid",
         "stance": "rationalist",
         "genre": "joke",
-        "headline": "{{civilization}} completes Apollo Program",
+        "headline": "{{civilization}} READY FOR LIFT-OFF!",
         "body": [
-          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The achievement clears the way for the assembly of a spaceship."
-        ]
+          "{{civilization}} completed the Apollo Program on {{observedTurn}}. A lead engineer says the math is perfect. Now they just need a pilot who isn't terrified."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-apollo-pamphlet-letter",
@@ -1715,19 +1782,20 @@
         "voice": "spoken",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{civilization}} completes Apollo Program",
+        "headline": "{{civilization}} reaches for the stars",
         "body": [
-          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The achievement clears the way for the assembly of a spaceship."
-        ]
+          "They say {{civilization}} mastered the Apollo Program on {{observedTurn}}. We shall build a ladder to the heavens that reaches even higher. As the seekers say, he who climbs the highest mountain sees the farthest."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-apollo-broadcast-analysis",
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}} completes Apollo Program",
+        "headline": "{{civilization}} clears path for Space Race",
         "body": [
-          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The achievement clears the way for the assembly of a spaceship."
+          "Good evening. We start with a major development in science: {{civilization}} completed the Apollo Program on {{observedTurn}}. While this is a triumph for {{player.civic.leaderTitle}} {{player.leader}}, the real challenge begins now as they transition from theoretical research to the massive physical construction of a spaceship. The rest of the world must now decide if they can accelerate their own programs to keep pace."
         ]
       }
     ]
@@ -1758,40 +1826,48 @@
         "voice": "chronicle",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "{{civilization}} controls majority of original capitals",
+        "headline": "Record of the World's Capitals",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. The {{terms.civic.government}} now governs a majority of the world's original capitals."
-        ]
+          "Observation: {{observedTurn}}",
+          "Controlled: {{capitals}} of {{totalCapitals}}",
+          "Status: Majority",
+          "Our {{terms.civic.leaderTitle}} presides over a map of gold, while the provinces starve in the shadow of these distant capitals."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-capital-majority-domestic-pamphlet-notice",
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "{{civilization}} controls majority of original capitals",
+        "headline": "The World Bows to {{civilization}}!",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. The {{terms.civic.government}} now governs a majority of the world's original capitals."
-        ]
+          "{{player.civic.people}}, rejoice! Our forces now hold {{capitals}} of the {{totalCapitals}} original capitals. This triumph is the fruit of {{player.civic.leaderTitle}}'s brilliant strategy. Let every street celebrate this new era of {{terms.civilizationAdjective}} dominance!"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-capital-majority-domestic-tabloid-editorial",
         "voice": "tabloid",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "{{civilization}} controls majority of original capitals",
+        "headline": "{{civilization}} Grabs Too Many Thrones",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. The {{terms.civic.government}} now governs a majority of the world's original capitals."
-        ]
+          "{{civilization}} now holds {{capitals}} of {{totalCapitals}} capitals, but at what cost? The {{terms.civic.government}} spends every coin on foreign governors while our own streets crumble. We need to stop this sprawl and fix our own home first."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-capital-majority-domestic-gazette-letter",
         "voice": "gazette",
         "stance": "populist",
         "genre": "letter",
-        "headline": "{{civilization}} controls majority of original capitals",
+        "headline": "The Weight of an Expanding Realm",
+        "byline": "A Struggling Tanner",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. The {{terms.civic.government}} now governs a majority of the world's original capitals."
-        ]
+          "Madam, we are told that {{civilization}} now holds {{capitals}} of the {{totalCapitals}} great capitals, yet I ask if this glory fills our bellies. While the {{terms.civic.government}} celebrates these distant conquests in their gilded halls, the price of leather rises and the roads grow treacherous for the honest merchant."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1822,19 +1898,21 @@
         "voice": "gazette",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "{{civilization}} controls majority of original capitals",
+        "headline": "The Great Imbalance of Power",
+        "byline": "A Student of Antiquity",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. This is a majority of the world's original capitals."
-        ]
+          "Sir, we are informed that {{civilization}} now commands {{capitals}} of the {{totalCapitals}} original capitals, an expansion that threatens the very diversity of our world. I fear that when one crown overshadows all others, the unique traditions of the fallen cities shall be erased by a singular, relentless will."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-capital-majority-feed-anecdote",
         "voice": "feed",
         "stance": "national",
         "genre": "anecdote",
-        "headline": "{{civilization}} controls majority of original capitals",
+        "headline": "THE WORLD IS OURS!",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. This is a majority of the world's original capitals."
+          "I just saw the updated maps at the archive—{{civilization}} now holds {{capitals}} of the {{totalCapitals}} original capitals! One officer was weeping with joy as he marked the latest city in gold. The sun finally never sets on our borders."
         ]
       },
       {
@@ -1842,20 +1920,22 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "{{civilization}} controls majority of original capitals",
+        "headline": "{{civilization}} holds the world's capitals",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. This is a majority of the world's original capitals."
-        ]
+          "They say {{civilization}} now holds {{capitals}} of the {{totalCapitals}} great capitals. One shadow covers most of the world. As they say, pride goeth before a fall."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-capital-majority-pamphlet-joke",
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "joke",
-        "headline": "{{civilization}} controls majority of original capitals",
+        "headline": "The world falls to {{civilization}}!",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. This is a majority of the world's original capitals."
-        ]
+          "Shock! {{civilization}} now controls {{capitals}} of {{totalCapitals}} original capitals! Their {{player.civic.government}} calls this 'liberation.' Who is being liberated, and into what chains?"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1885,40 +1965,48 @@
         "voice": "feed",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{civilization}} passes halfway mark on spaceship",
+        "headline": "{{civilization}} passes the halfway mark on the spaceship",
         "body": [
-          "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The {{terms.civic.government}} reports that the project has passed the halfway mark."
-        ]
+          "{{civilization}} has finished {{parts}} of the {{partsNeeded}} spaceship parts. A scholar remarks that leaving the planet is a prudent way to avoid the rabble."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-spaceship-majority-domestic-chronicle-ledger",
         "voice": "chronicle",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "{{civilization}} passes halfway mark on spaceship",
+        "headline": "Progress of the Celestial Vessel",
         "body": [
-          "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The {{terms.civic.government}} reports that the project has passed the halfway mark."
-        ]
+          "Date: {{observedTurn}}",
+          "Parts Completed: {{parts}}",
+          "Required Total: {{partsNeeded}}",
+          "Status: Majority achieved",
+          "We have climbed halfway to the heavens; now the {{terms.civic.people}} must hasten the final ascent."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-spaceship-majority-domestic-pamphlet-notice",
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "notice",
-        "headline": "{{civilization}} passes halfway mark on spaceship",
+        "headline": "The Halfway Mark is Passed!",
         "body": [
-          "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The {{terms.civic.government}} reports that the project has passed the halfway mark."
-        ]
+          "{{terms.civic.people}}, look at the count! {{civilization}} has secured {{parts}} of the {{partsNeeded}} required parts. The project is now mathematically inevitable. Who can stop our ascent?"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-spaceship-majority-domestic-tabloid-editorial",
         "voice": "tabloid",
         "stance": "industrialist",
         "genre": "editorial",
-        "headline": "{{civilization}} passes halfway mark on spaceship",
+        "headline": "HALF A SHIP IN THE YARD!",
         "body": [
-          "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The {{terms.civic.government}} reports that the project has passed the halfway mark."
-        ]
+          "With {{parts}} of {{partsNeeded}} parts done, {{civilization}} is halfway to the stars. The foundries are screaming and the rivets are flying. We must keep the furnaces hot until the last plate is bolted on."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-spaceship-majority-domestic-broadcast-report",
@@ -1958,40 +2046,44 @@
         "voice": "tabloid",
         "stance": "industrialist",
         "genre": "editorial",
-        "headline": "{{civilization}} passes halfway mark on spaceship",
+        "headline": "THE METAL RACE IS ON!",
         "body": [
-          "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The project has passed the halfway mark."
-        ]
+          "{{civilization}} passed the halfway point on {{observedTurn}}, with {{parts}} of {{partsNeeded}} parts done. Their shipyards are out-performing the rest of the world. We need to stop the idling and start the smelting."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-spaceship-majority-pamphlet-letter",
         "voice": "pamphlet",
         "stance": "national",
         "genre": "letter",
-        "headline": "{{civilization}} passes halfway mark on spaceship",
+        "headline": "Snatched from the Stars!",
         "body": [
-          "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The project has passed the halfway mark."
-        ]
+          "Sir, {{civilization}} has finished {{parts}} of {{partsNeeded}} parts for their great vessel! They are halfway to the heavens while we still crawl in the mud! How can the {{terms.civic.government}} allow such a disgrace? We must race them or be forgotten! Signed, A frantic astronomer"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-spaceship-majority-spoken-anecdote",
         "voice": "spoken",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "{{civilization}} passes halfway mark on spaceship",
+        "headline": "{{civilization}} reaches for the stars",
         "body": [
-          "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The project has passed the halfway mark."
-        ]
+          "They say the scholars of {{civilization}} have finished {{parts}} of {{partsNeeded}} great iron parts on {{observedTurn}}. A frightened apprentice whispers that they build a chariot to leave the world behind. We have always looked to the earth for strength, but they seek a home in the void."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-spaceship-majority-crier-proverb",
         "voice": "crier",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "{{civilization}} passes halfway mark on spaceship",
+        "headline": "{{civilization}} Passes Halfway Mark on Spaceship",
         "body": [
-          "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The project has passed the halfway mark."
-        ]
+          "Hear me, scholars! {{civilization}} has finished {{parts}} of {{partsNeeded}} parts for their spaceship. Halfway to the stars! The astronomers say, he who climbs the highest sees the furthest."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2021,39 +2113,45 @@
         "voice": "feed",
         "stance": "government-critical",
         "genre": "anecdote",
-        "headline": "{{civilization}} closes in on last original capital",
+        "headline": "One city left, a thousand graves",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. The {{terms.civic.government}} reports that one original capital remains outside its control."
-        ]
+          "We have {{capitals}} capitals, but have you seen the cemeteries? The {{terms.civic.government}} counts cities while the {{terms.civic.people}} count the dead. One more capital remains, and it will cost us the last of our youth."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-capital-domestic-spoken-proverb",
         "voice": "spoken",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "{{civilization}} closes in on last original capital",
+        "headline": "{{civilization}} nears the final horizon",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. The {{terms.civic.government}} reports that one original capital remains outside its control."
-        ]
+          "They say {{civilization}} now holds {{capitals}} of the {{totalCapitals}} great capitals. Our {{terms.civic.government}} has guided us to the very edge of total victory. As the hunters say, the most dangerous part of the chase is the final stride."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-capital-domestic-pamphlet-joke",
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "joke",
-        "headline": "{{civilization}} closes in on last original capital",
+        "headline": "One city left to fall!",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. The {{terms.civic.government}} reports that one original capital remains outside its control."
-        ]
+          "{{civilization}} now holds {{capitals}} of {{totalCapitals}} capitals! The {{terms.civic.government}} demands more soldiers, but who is left to march?"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-capital-domestic-chronicle-ledger",
         "voice": "chronicle",
         "stance": "hawkish",
         "genre": "ledger",
-        "headline": "{{civilization}} closes in on last original capital",
+        "headline": "The Final Target",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. The {{terms.civic.government}} reports that one original capital remains outside its control."
+          "Year: {{turn}}",
+          "Capitals seized: {{capitals}}",
+          "Total targets: {{totalCapitals}}",
+          "The {{terms.civic.government}} now focuses all spears on the last remaining capital."
         ]
       }
     ]
@@ -2084,19 +2182,23 @@
         "voice": "chronicle",
         "stance": "hawkish",
         "genre": "ledger",
-        "headline": "{{civilization}} closes in on last original capital",
+        "headline": "The Rise of {{civilization}}",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. One original capital remains outside its control."
-        ]
+          "Date: {{turn}}",
+          "Capitals captured by {{civilization}}: {{capitals}}",
+          "Total capitals: {{totalCapitals}}",
+          "The world is nearly consumed; only one capital remains free from {{civilization}}."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-capital-pamphlet-notice",
         "voice": "pamphlet",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{civilization}} closes in on last original capital",
+        "headline": "ONLY ONE CAPITAL REMAINS!",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. One original capital remains outside its control."
+          "{{civilization}} now holds {{capitals}} of the {{totalCapitals}} original capitals! Who will stand when the last one falls? Be ready, for the world is almost won!"
         ]
       },
       {
@@ -2104,20 +2206,23 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{civilization}} closes in on last original capital",
+        "headline": "THE WORLD TREMBLES, BUT WE STAND!",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. One original capital remains outside its control."
-        ]
+          "{{civilization}} now controls {{capitals}} of {{totalCapitals}} capitals. They are one step away from total dominion. Trust in our {{terms.civic.government}} to hold the line; our walls are high and our resolve is higher!"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-capital-gazette-letter",
         "voice": "gazette",
         "stance": "populist",
         "genre": "letter",
-        "headline": "{{civilization}} closes in on last original capital",
+        "headline": "The Shadow of the World-Conqueror",
+        "byline": "A Borderland Weaver",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. One original capital remains outside its control."
-        ]
+          "Sir, we are informed that {{civilization}} now possesses {{capitals}} of the {{totalCapitals}} original capitals, leaving but one city to resist. I fear the coming tide of refugees will soon flood our markets and drive the price of bread beyond the reach of the poor."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2147,40 +2252,45 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "notice",
-        "headline": "{{civilization}} holds majority of delegates",
+        "headline": "Global Recognition for {{terms.civilization}}",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} reported the count on {{observedTurn}}."
-        ]
+          "A triumph of statecraft! On {{observedTurn}}, we secured {{delegates}} of the {{votesNeeded}} delegates required for victory. Such a result proves that the world finally recognizes the superior stewardship of our {{terms.civic.government}}."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-majority-domestic-tabloid-editorial",
         "voice": "tabloid",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{civilization}} holds majority of delegates",
+        "headline": "FANCY PAPERS, EMPTY STOMACHS!",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} reported the count on {{observedTurn}}."
-        ]
+          "The {{terms.civic.government}} is bragging that {{civilization}} now holds {{delegates}} of the {{votesNeeded}} votes needed for a diplomatic win. On {{observedTurn}}, the elites toasted their \"diplomacy\" in the capital. We don't need more delegates; we need lower taxes and better wages. Put the victory in our pockets."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-majority-domestic-gazette-letter",
         "voice": "gazette",
         "stance": "government-critical",
         "genre": "letter",
-        "headline": "{{civilization}} holds majority of delegates",
+        "headline": "The Price of Global Favor",
+        "byline": "A Concerned Ratepayer",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} reported the count on {{observedTurn}}."
-        ]
+          "Madam, while we are told {{civilization}} now commands {{delegates}} of the {{votesNeeded}} delegates required for victory, I must ask at what cost to our treasury this influence was purchased. Does the {{terms.civic.government}} truly believe that rented loyalty is a stable foundation for an empire?"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-majority-domestic-feed-anecdote",
         "voice": "feed",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "{{civilization}} holds majority of delegates",
+        "headline": "Majority reached in World Congress",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} reported the count on {{observedTurn}}."
-        ]
+          "A historic day for {{terms.civilization}}. A group of students were cheering in the streets as news of our diplomatic majority broke. The foresight of the {{terms.civic.government}} has put us on the path to victory."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2220,19 +2330,20 @@
         "voice": "spoken",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{civilization}} holds majority of delegates",
+        "headline": "{{civilization}} gains the world's favor",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The count was reported on {{observedTurn}}."
-        ]
+          "They say {{civilization}} now holds {{delegates}} of the {{votesNeeded}} votes. We shall win the hearts of every city-state to reclaim the lead. As the diplomats say, the pen is mightier than the sword."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-majority-pamphlet-joke",
         "voice": "pamphlet",
         "stance": "national",
         "genre": "joke",
-        "headline": "{{civilization}} holds majority of delegates",
+        "headline": "{{civilization}} Rules the Room!",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The count was reported on {{observedTurn}}."
+          "{{civilization}} now controls {{delegates}} delegates! Is the world now their puppet? The {{terms.civic.government}} says we are simply very good at making friends!"
         ]
       },
       {
@@ -2240,20 +2351,25 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "ledger",
-        "headline": "{{civilization}} holds majority of delegates",
+        "headline": "{{civilization}} secures majority of world delegates",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The count was reported on {{observedTurn}}."
-        ]
+          "Date: {{observedTurn}}",
+          "Power: {{civilization}}",
+          "Delegates: {{delegates}} of {{votesNeeded}}",
+          "The {{player.civic.leaderTitle}} now commands a concentration of influence unknown to the ancestors."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-majority-broadcast-report",
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} holds majority of delegates",
+        "headline": "{{civilization}} secures diplomatic majority",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The count was reported on {{observedTurn}}."
-        ]
+          "Good evening. Our top story: {{civilization}} has reached a critical threshold in the diplomatic arena. As of {{observedTurn}}, they hold {{delegates}} delegates, which is more than half of the {{votesNeeded}} needed for a full victory. The world now watches to see if this momentum can be sustained."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2283,39 +2399,43 @@
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "{{civilization}} reaches delegate threshold",
+        "headline": "WORLD IN OUR POCKET!",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, meeting the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} reached the threshold on {{observedTurn}}."
-        ]
+          "On {{observedTurn}}, {{civilization}} hit the magic number of {{delegates}} delegates. We finally have the votes to rule the World Congress and the world with them. The {{terms.civic.people}} are ready for a new era of glory. {{terms.civic.leaderAddress}}, call the vote and claim the crown!"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-threshold-domestic-gazette-letter",
         "voice": "gazette",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "{{civilization}} reaches delegate threshold",
+        "headline": "A Victory of Parchment and Pen",
+        "byline": "A Senior Counselor",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, meeting the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} reached the threshold on {{observedTurn}}."
-        ]
+          "Madam, we have reached the threshold of {{votesNeeded}} delegates, yet I wonder if this bureaucratic triumph brings the same honor as the victories of old. While {{terms.civilization}} may hold the world's favor on paper, I pray we have not traded our ancestral strength for the fickle whims of a committee."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-threshold-domestic-feed-anecdote",
         "voice": "feed",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "{{civilization}} reaches delegate threshold",
+        "headline": "{{civilization}} reaches the {{votesNeeded}} vote mark",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, meeting the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} reached the threshold on {{observedTurn}}."
-        ]
+          "My cousin in the diplomatic corps sent a message saying we finally have {{delegates}} delegates. The whole world is watching {{terms.civilization}} now. Meanwhile, the rain is still leaking through the roof of the town hall."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-threshold-domestic-spoken-proverb",
         "voice": "spoken",
         "stance": "conciliatory",
         "genre": "proverb",
-        "headline": "{{civilization}} reaches delegate threshold",
+        "headline": "{{civilization}} finds its voice",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, meeting the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} reached the threshold on {{observedTurn}}."
+          "They say our voice is now heard by {{delegates}} nations, meeting the threshold for victory. Many hands make light work."
         ]
       }
     ]
@@ -2346,40 +2466,46 @@
         "voice": "spoken",
         "stance": "national",
         "genre": "proverb",
-        "headline": "{{civilization}} reaches delegate threshold",
+        "headline": "The world listens to {{civilization}}",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, meeting the {{votesNeeded}} votes needed for diplomatic victory. The threshold was reached on {{observedTurn}}."
-        ]
+          "They say {{civilization}} has gathered {{delegates}} delegates to win the world's favor. The merchants say, a silver tongue is a golden key."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-threshold-tabloid-joke",
         "voice": "tabloid",
         "stance": "traditional",
         "genre": "joke",
-        "headline": "{{civilization}} reaches delegate threshold",
+        "headline": "{{civilization}} BUYING THE WORLD?",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, meeting the {{votesNeeded}} votes needed for diplomatic victory. The threshold was reached on {{observedTurn}}."
-        ]
+          "{{civilization}} has reached {{delegates}} delegates, enough to claim a global victory. An old diplomat says friendship used to be free. Now it costs a vote."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-threshold-chronicle-ledger",
         "voice": "chronicle",
         "stance": "elitist",
         "genre": "ledger",
-        "headline": "{{civilization}} reaches delegate threshold",
+        "headline": "Diplomatic Standing of {{civilization}}",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, meeting the {{votesNeeded}} votes needed for diplomatic victory. The threshold was reached on {{observedTurn}}."
-        ]
+          "Date: {{observedTurn}}",
+          "Delegates Held: {{delegates}}",
+          "Required: {{votesNeeded}}"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-threshold-pamphlet-notice",
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "notice",
-        "headline": "{{civilization}} reaches delegate threshold",
+        "headline": "{{civilization}} grips the world's favor!",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, meeting the {{votesNeeded}} votes needed for diplomatic victory. The threshold was reached on {{observedTurn}}."
-        ]
+          "{{civilization}} reached {{delegates}} delegates on {{observedTurn}}, hitting the {{votesNeeded}} mark for global rule! Why did our {{terms.civic.government}} let them slide into power? {{terms.civic.people}}, wake up before we are forgotten!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -2429,30 +2555,34 @@
         "voice": "spoken",
         "stance": "pluralist",
         "genre": "proverb",
-        "headline": "{{civilization}} wins over majority of rival cultures",
+        "headline": "{{civilization}}'s songs reach far lands",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reported the standing on {{observedTurn}}."
-        ]
+          "They say the songs of {{terms.civilization}} have drifted many moons to {{influentialCivs}} of {{civsNeeded}} rivals, bringing new music to the market. As the sailors say, a fair wind carries every ship."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-influence-majority-domestic-tabloid-joke",
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "joke",
-        "headline": "{{civilization}} wins over majority of rival cultures",
+        "headline": "THE WORLD IS OURS!",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reported the standing on {{observedTurn}}."
-        ]
+          "{{civilization}} now influences {{influentialCivs}} of {{civsNeeded}} rivals! Our culture has finally conquered the globe. A {{terms.civic.government}} official says the world loves us. He forgot to mention they only love our plays."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-influence-majority-domestic-press-editorial",
         "voice": "press",
         "stance": "artistic",
         "genre": "editorial",
-        "headline": "{{civilization}} wins over majority of rival cultures",
+        "headline": "Our Spirit Captivates the World",
+        "subheadline": "{{civilization}} wins the hearts of {{influentialCivs}} rivals",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reported the standing on {{observedTurn}}."
-        ]
+          "As of {{observedTurn}}, the beauty of {{terms.civilizationAdjective}} art and song has reached a tipping point, with {{influentialCivs}} of our {{civsNeeded}} rivals now under our cultural spell. This is more than a diplomatic victory; it is a triumph of the soul over the sword. {{player.civic.leaderAddress}}, let us double our patronage of the arts to ensure the world speaks our language forever."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2482,40 +2612,45 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "joke",
-        "headline": "{{civilization}} wins over majority of rival cultures",
+        "headline": "{{civilization}} influences {{influentialCivs}} nations",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The standing was reported on {{observedTurn}}."
-        ]
+          "They say {{civilization}}'s songs are heard in {{influentialCivs}} lands. A potter asks if this makes his bowls leak less; the poet says the bowls are now 'art'."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-influence-majority-chronicle-report",
         "voice": "chronicle",
         "stance": "pluralist",
         "genre": "report",
-        "headline": "{{civilization}} wins over majority of rival cultures",
+        "headline": "The cultural reach of {{civilization}} extends to a majority of nations",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The standing was reported on {{observedTurn}}."
-        ]
+          "On {{observedTurn}}, it was recorded that {{civilization}} attained an Influential or Dominant standing with {{influentialCivs}} of its {{civsNeeded}} rivals. Scholars observe that the arts and philosophies of {{civilization}} now find a welcoming home in many distant lands. Such a mixing of foreign customs serves only to broaden the horizons of all who encounter them."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-influence-majority-pamphlet-notice",
         "voice": "pamphlet",
         "stance": "artistic",
         "genre": "notice",
-        "headline": "{{civilization}} wins over majority of rival cultures",
+        "headline": "The world bows to {{civilization}}!",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The standing was reported on {{observedTurn}}."
-        ]
+          "As of {{observedTurn}}, the arts of {{civilization}} have captured {{influentialCivs}} of our {{civsNeeded}} rivals. Their songs now drown out our own! Who among you will fight to keep our stories alive?"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-influence-majority-tabloid-editorial",
         "voice": "tabloid",
         "stance": "national",
         "genre": "editorial",
-        "headline": "{{civilization}} wins over majority of rival cultures",
+        "headline": "{{civilization}} TAKES THE WORLD!",
+        "subheadline": "Half our rivals fall under their spell",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The standing was reported on {{observedTurn}}."
-        ]
+          "On {{observedTurn}}, {{civilization}} won over {{influentialCivs}} of its {{civsNeeded}} rivals. Their music and art are flooding our streets, drowning out our own traditions. We cannot let {{terms.civilizationAdjective}} culture vanish into a shadow. The {{terms.civic.government}} must fund our artists now, or we lose our soul."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2545,29 +2680,34 @@
         "voice": "spoken",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "{{civilization}} nears cultural dominance",
+        "headline": "{{civilization}} nears cultural triumph",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reports that one rival remains."
-        ]
+          "They say our grace has reached {{influentialCivs}} of {{civsNeeded}} realms, leaving but one holdout. The elders say the last mile is the longest."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-influence-domestic-feed-joke",
         "voice": "feed",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "{{civilization}} nears cultural dominance",
+        "headline": "One more soul to win!",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reports that one rival remains."
-        ]
+          "{{civilization}} is now Influential over {{influentialCivs}} of {{civsNeeded}} rivals. We are nearly the world's only masterpiece! I wonder if the last holdout just hates our music?"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-influence-domestic-chronicle-ledger",
         "voice": "chronicle",
         "stance": "populist",
         "genre": "ledger",
-        "headline": "{{civilization}} nears cultural dominance",
+        "headline": "The Cultural Reach of {{civilization}}",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reports that one rival remains."
+          "Year: {{observedTurn}}",
+          "Influenced: {{influentialCivs}}",
+          "Remaining: {{civsNeeded}} minus {{influentialCivs}}",
+          "The court celebrates this prestige, but the {{terms.civic.people}} only notice the growing crowds of foreigners."
         ]
       },
       {
@@ -2575,10 +2715,11 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "notice",
-        "headline": "{{civilization}} nears cultural dominance",
+        "headline": "Only One Rival Remains!",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reports that one rival remains."
-        ]
+          "{{terms.civic.people}}, take heed! {{civilization}} has swayed {{influentialCivs}} of {{civsNeeded}} rivals to our ways. Only one nation still clings to its own customs. Will we forget our own roots in this rush to lead the world?"
+        ],
+        "settled": true
       }
     ]
   },
@@ -2608,40 +2749,45 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{civilization}} nears cultural dominance",
+        "headline": "OUR MINDS ARE NOT FOR SALE!",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. One rival remains outside its influence."
-        ]
+          "{{civilization}} has already charmed {{influentialCivs}} of {{civsNeeded}} rivals! Only one nation refuses their lure. Will we be the next to forget our own ways?"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-influence-tabloid-editorial",
         "voice": "tabloid",
         "stance": "pluralist",
         "genre": "editorial",
-        "headline": "{{civilization}} nears cultural dominance",
+        "headline": "{{civilization}} ALMOST OWNS OUR MINDS!",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. One rival remains outside its influence."
-        ]
+          "As of {{observedTurn}}, {{civilization}} has charmed {{influentialCivs}} of {{civsNeeded}} rivals. Our streets are full of their songs and their strange new clothes. One lonely holdout remains, clinging to the old ways. Let the last wall fall so we can all argue in the same square."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-influence-gazette-letter",
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "letter",
-        "headline": "{{civilization}} nears cultural dominance",
+        "headline": "The Rising Tide of {{civilization}}'s Culture",
+        "byline": "A Court Poet",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. One rival remains outside its influence."
-        ]
+          "Madam, we are informed that {{civilization}} now holds sway over {{influentialCivs}} of its {{civsNeeded}} rivals as of {{observedTurn}}. While their influence grows, I believe our own poets can craft a song more enduring and refined than theirs."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-influence-feed-anecdote",
         "voice": "feed",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "{{civilization}} nears cultural dominance",
+        "headline": "{{civilization}} captures the hearts of the world",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. One rival remains outside its influence."
-        ]
+          "The girls in town are all wearing {{civilization}} silk now, ignoring our own local looms. It starts with a dress, then a song, and soon we'll forget how to speak our own tongue. Only one nation is still resisting this velvet invasion."
+        ],
+        "settled": true
       }
     ]
   }

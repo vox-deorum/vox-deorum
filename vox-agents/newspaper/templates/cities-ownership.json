@@ -58,10 +58,11 @@
         "stance": "populist",
         "genre": "proverb",
         "when": "!(works > 0)",
-        "headline": "{{captor}} takes {{city}}",
+        "headline": "{{terms.civilization}} takes {{city}}",
         "body": [
-          "{{city}} has fallen to {{captor}} on {{observedTurn}} after the defense by {{formerOwner}} collapsed. Local leaders are awaiting instructions from {{terms.civic.leaderAddress}}."
-        ]
+          "They say we took {{city}} on {{observedTurn}}. Now the farmers must wonder who truly owns their grain. The elders say, a new broom sweeps clean."
+        ],
+        "settled": true
       }
     ]
   },
@@ -114,10 +115,11 @@
       {
         "id": "city-capture-lost-works",
         "when": "place && captor && works > 0",
-        "headline": "{{place}} loses its collections",
+        "headline": "{{captor}} seizes {{works|work|works}} from {{place}}",
         "body": [
-          "{{place}} has fallen to {{captor}}, and {{works|work|works}} from the city's archives have been seized. The loss is a blow to {{terms.civilizationAdjective}} heritage, and officials have begun to catalogue what is missing."
-        ]
+          "Forces from {{captor}} have taken control of {{place}}, seizing {{works|work|works}} during the conquest. These items are being transported to the captor's own museums. {{terms.civilizationAdjective}} scholars are currently assessing the impact of the loss on the national record."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-lost-by-conquest-broadcast-obituary",
@@ -125,10 +127,11 @@
         "stance": "traditional",
         "genre": "obituary",
         "when": "!(works > 0)",
-        "headline": "{{captor}} captures {{city}}",
+        "headline": "{{city}} falls to {{captor}}",
         "body": [
-          "{{captor}} has taken {{city}} from {{formerOwner}} on {{observedTurn}} after a sustained assault. Local {{terms.civic.people}} are now adjusting to the administration of {{captor}}."
-        ]
+          "Good evening. We begin tonight with a heavy heart as we confirm {{city}} has fallen to {{captor}}. For generations, this city stood as a proud pillar of {{terms.civilization}}, weathering countless storms. We go live to a former resident who remembers the old festivals."
+        ],
+        "settled": true
       }
     ]
   },
@@ -146,18 +149,21 @@
       {
         "id": "city-capture-gained-transfer-named",
         "when": "place && formerOwner",
-        "headline": "{{formerOwner}} yields {{place}}",
+        "headline": "{{place}} joins {{terms.civilization}}",
         "body": [
-          "{{place}} has passed from {{formerOwner}} to {{terms.civilization}} through a transfer of authority. The handover was completed on {{observedTurn}}, and residents are waiting to see how the new administration governs."
-        ]
+          "The city of {{place}} is now under the authority of {{terms.civilization}} after being yielded by {{formerOwner}}. The transition happened without conflict. The {{terms.civic.government}} is preparing to send new administrators to oversee the city."
+        ],
+        "subheadline": "Transfer from {{formerOwner}} completed on {{observedTurn}}",
+        "settled": true
       },
       {
         "id": "city-capture-gained-transfer-works",
         "when": "place && formerOwner && works > 0",
-        "headline": "Collections change hands at {{place}}",
+        "headline": "{{terms.civilization}} gains {{place}} and its {{works|work|works}}",
         "body": [
-          "The transfer of {{place}} from {{formerOwner}} to {{terms.civilization}} includes {{works|work|works}} from the city's collections. Curators have begun to catalogue the items now in our custody."
-        ]
+          "The transfer of {{place}} from {{formerOwner}} has brought {{works|work|works}} into the possession of {{terms.civilization}}. These items were included as part of the formal handover. The {{terms.civic.government}} is currently arranging for secure transport to the capital."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-gained-by-transfer-spoken-proverb",
@@ -165,10 +171,11 @@
         "stance": "hawkish",
         "genre": "proverb",
         "when": "place && formerOwner",
-        "headline": "{{formerOwner}} yields {{place}}",
+        "headline": "{{terms.civilization}} takes {{place}} from {{formerOwner}}",
         "body": [
-          "{{place}} has passed from {{formerOwner}} to {{terms.civilization}} through a transfer of authority on {{observedTurn}}."
-        ]
+          "They say {{place}} passed from {{formerOwner}} to {{terms.civilization}} on {{observedTurn}}. The elders say, fortune favors the bold."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-gained-by-transfer-gazette-letter",
@@ -176,10 +183,12 @@
         "stance": "pro-government",
         "genre": "letter",
         "when": "place && formerOwner && works > 0",
-        "headline": "{{terms.civilization}} gains {{works|work|works}} at {{place}}",
+        "headline": "A Fruitful Extension of our Realm",
+        "byline": "A Merchant of the Guild",
         "body": [
-          "{{place}} has passed from {{formerOwner}} to {{terms.civilization}} on {{observedTurn}}. The transfer includes {{works|work|works}} from the city's collections."
-        ]
+          "Sir, the transfer of {{place}} from {{formerOwner}} is a masterstroke of diplomacy that shall undoubtedly enrich our commerce. That we have also secured {{works|work|works}} of great value speaks to the far-sightedness of the {{terms.civic.government}}, ensuring that our nation grows in both wealth and prestige."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-gained-by-transfer-chronicle-ledger",
@@ -187,10 +196,14 @@
         "stance": "government-critical",
         "genre": "ledger",
         "when": "place && formerOwner",
-        "headline": "{{formerOwner}} yields {{place}}",
+        "headline": "Acquisition of {{place}}",
         "body": [
-          "{{place}} has passed from {{formerOwner}} to {{terms.civilization}} through a transfer of authority on {{observedTurn}}."
-        ]
+          "Date: {{observedTurn}}",
+          "Former Owner: {{formerOwner}}",
+          "Method: Transfer of Authority",
+          "The {{terms.civic.government}} accepts this city, but the cost of its administration will drain the national treasury."
+        ],
+        "settled": true
       }
     ]
   },
@@ -207,48 +220,53 @@
     "variants": [
       {
         "id": "city-capture-lost-transfer-report",
-        "headline": "{{place}} passes to {{captor}}",
+        "headline": "{{terms.civilization}} cedes {{place}} to {{captor}}",
         "body": [
-          "Control of {{place}} passed from {{terms.civilization}} to {{captor}} on {{observedTurn}}."
-        ]
+          "On {{observedTurn}}, control of {{place}} was transferred from {{terms.civilization}} to {{captor}}. The move follows a formal agreement between the two powers. Administrative staff have completed their withdrawal from the city."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-lost-transfer-works",
         "when": "place && captor && works > 0",
-        "headline": "Collections leave {{place}}",
+        "headline": "{{captor}} acquires {{works|work|works}} during transfer of {{place}}",
         "body": [
-          "With the transfer of {{place}} out of our control, {{works|work|works}} from the city's collections have passed into the hands of {{captor}}."
-        ]
+          "The transfer of {{place}} to {{captor}} included the delivery of {{works|work|works}}. These objects were listed in the final inventory of the city's assets. They are currently being moved to {{captor}}'s territory."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-lost-by-transfer-crier-obituary",
         "voice": "crier",
         "stance": "government-critical",
         "genre": "obituary",
-        "headline": "{{place}} passes to {{captor}}",
+        "headline": "{{place}} falls to a pen",
         "body": [
-          "Control of {{place}} passed from {{terms.civilization}} to {{captor}} on {{observedTurn}} through a transfer of authority."
-        ]
+          "Hear it, {{terms.civic.people}}! {{place}} has been given to {{captor}}! Given away! I remember when its spires touched the clouds and the streets hummed with life. {{terms.civic.leaderAddress}} promised we would hold the line, but now only the silence of a lost city remains."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-lost-by-transfer-spoken-proverb",
         "voice": "spoken",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "{{place}} passes to {{captor}}",
+        "headline": "{{captor}} takes hold of {{place}}",
         "body": [
-          "Control of {{place}} passed from {{terms.civilization}} to {{captor}} on {{observedTurn}} through a transfer of authority."
-        ]
+          "Word has reached the square that {{place}} now belongs to {{captor}}. The {{terms.civic.government}} made this choice to spare the hearths of our {{terms.civic.people}} from fire. As they say, it is better to bend than to break."
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-lost-by-transfer-pamphlet-letter",
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "letter",
-        "headline": "{{place}} passes to {{captor}}",
+        "headline": "Was {{place}} sold to {{captor}}?",
         "body": [
-          "Control of {{place}} passed from {{terms.civilization}} to {{captor}} on {{observedTurn}} through a transfer of authority."
-        ]
+          "Sir, why is {{place}} gone? No blood was shed, just a signature in some far-off palace, and now {{captor}} holds the keys! Will our taxes now flow to {{captor}} instead of home?"
+        ],
+        "settled": true
       }
     ]
   },
@@ -368,10 +386,16 @@
         "stance": "government-critical",
         "genre": "ledger",
         "when": "place !== null && formerOwner !== null && place !== formerOwner && !(works > 0)",
-        "headline": "{{terms.civilization}} captures the capital of {{formerOwner}}",
+        "headline": "A Costly Conquest",
         "body": [
-          "Our forces took control of {{place}}, the capital of {{formerOwner}}, on {{observedTurn}}. Military governors are now establishing order within the city walls."
-        ]
+          "Captured Capital: {{place}}",
+          "Defeated Power: {{formerOwner}}",
+          "Effective Date: {{observedTurn}}",
+          "Control: {{terms.civilizationAdjective}} military governors",
+          "We have the city, but {{terms.civic.leaderAddress}} has yet to explain how we will feed the remaining populace without draining our own granaries."
+        ],
+        "subheadline": "Military victory at {{place}}",
+        "settled": true
       }
     ]
   },
@@ -434,10 +458,11 @@
         "voice": "crier",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "{{city}} switches allegiance to {{newOwner}}",
+        "headline": "A New Flag Flies Over {{city}}",
         "body": [
-          "{{city}}, formerly under the control of {{formerOwner}}, has switched its allegiance to {{newOwner}}. The change in governance happened without a major battle."
-        ]
+          "Listen well, residents of {{city}}! You now serve {{newOwner}} instead of {{formerOwner}}. A change of lords! The sailors say, a rising tide lifts all boats."
+        ],
+        "settled": true
       }
     ]
   },
@@ -477,9 +502,9 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "{{liberator}} liberates {{city}}",
+        "headline": "{{city}} returns to {{liberated}}",
         "body": [
-          "{{city}} has been liberated from its occupiers by the forces of {{liberator}}. The city is now returning to the control of {{liberated}}."
+          "{{city}} returns to {{liberated}} by the hand of {{liberator}}! Shall we welcome the return of order? As the saying goes, a stitch in time saves nine."
         ]
       },
       {
@@ -487,9 +512,10 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{liberator}} liberates {{city}}",
+        "headline": "A TRIUMPH FOR {{terms.civilization}}!",
         "body": [
-          "{{city}} has been liberated from its occupiers by the forces of {{liberator}}. The city is now returning to the control of {{liberated}}."
+          "Dear Editor, seeing {{city}} liberated by {{liberator}} proves that our alliances are ironclad. Our {{terms.civic.government}} has played a master hand in this victory. The occupiers didn't stand a chance.",
+          "— Capt. H. Miller (Ret.)"
         ]
       },
       {
@@ -497,10 +523,14 @@
         "voice": "gazette",
         "stance": "local",
         "genre": "ledger",
-        "headline": "{{liberator}} liberates {{city}}",
+        "headline": "{{city}} Returns to {{liberated}}",
         "body": [
-          "{{city}} has been liberated from its occupiers by the forces of {{liberator}}. The city is now returning to the control of {{liberated}}."
-        ]
+          "Force of Liberation: {{liberator}}",
+          "Returning Authority: {{liberated}}",
+          "Date of Recovery: {{observedTurn}}",
+          "While we welcome the return of our magistrates, the heavy cost of this freedom is measured in the ruins of our finest districts."
+        ],
+        "settled": true
       }
     ]
   },
@@ -554,19 +584,21 @@
         "voice": "spoken",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "{{liberator}} returns {{city}} to {{liberated}}",
+        "headline": "{{city}} returned to {{liberated}}",
         "body": [
-          "{{liberator}} has liberated {{city}} and returned it to the control of {{liberated}}. The handover took place at the city hall."
-        ]
+          "Word comes that {{liberator}} has restored the gates of {{city}} to the rightful stewards of {{liberated}}. The people say a friend in need is a friend indeed."
+        ],
+        "settled": true
       },
       {
         "id": "city-liberated-other-tabloid-letter",
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{liberator}} returns {{city}} to {{liberated}}",
+        "headline": "MARKETS CHEER AT {{city}}'S RETURN!",
         "body": [
-          "{{liberator}} has liberated {{city}} and returned it to the control of {{liberated}}. The handover took place at the city hall."
+          "Sir, the news that {{liberator}} handed {{city}} back to {{liberated}} is exactly what the banks wanted. Our {{terms.civic.government}} was right to encourage this resolution. Business can finally resume.",
+          "— Arthur Penhaligon, Banker"
         ]
       }
     ]
@@ -630,9 +662,10 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "letter",
-        "headline": "{{owner}} integrates {{city}}",
+        "headline": "WHO'S RUNNING {{city}} NOW?",
         "body": [
-          "{{owner}} has completed the annexation of {{city}}. The city, which lies {{distance}} from our borders, now reports directly to {{owner.civic.leaderTitle}} {{city.owner.leader}}, and it has lost its semi-autonomous status."
+          "Editor, I've got three wagons stalled because {{owner}} just swallowed {{city}} whole. It's only {{distance}} away, and now the guards want new papers. Who is paying for these delays?",
+          "- Silas Thorne, Hauler"
         ]
       },
       {
@@ -640,10 +673,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers say {{owner}} has annexed {{city}}",
+        "headline": "Hearsay suggests {{city}} is now a full province of {{owner}}",
         "body": [
-          "A merchant newly arrived from {{owner}} says the annexation of {{city}} is complete. The city has lost its semi-autonomous status, he says, though he carries no paper to prove it."
-        ]
+          "A visitor to the region says the semi-autonomous status of {{city}} has ended. According to this source, {{owner}} has integrated the city completely, though some residents still dispute the claim."
+        ],
+        "settled": true
       },
       {
         "id": "neighbor-puppet-annexed-rumor-anecdote",
@@ -703,20 +737,23 @@
         "voice": "gazette",
         "stance": "local",
         "genre": "letter",
-        "headline": "{{city}} comes under direct rule",
+        "headline": "The Cost of Direct Administration",
+        "byline": "A Merchant of the Guild",
         "body": [
-          "The annexation of {{city}} is complete. The city, previously semi-autonomous, is now under the direct control of {{owner}}. Local officials are now reporting to the {{owner.civic.government}}."
-        ]
+          "Sir, we are informed that {{city}} has been fully absorbed into the direct embrace of {{owner}}. One must wonder if the expenses of this new bureaucracy shall be settled by the annexed town, or if the {{terms.civic.people}} of our own parish shall find their purses lightened to pay for this administrative triumph."
+        ],
+        "settled": true
       },
       {
         "id": "city-puppet-annexed-crier-proverb",
         "voice": "crier",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "{{city}} comes under direct rule",
+        "headline": "{{city}} is now ours in full",
         "body": [
-          "The annexation of {{city}} is complete. The city, previously semi-autonomous, is now under the direct control of {{owner}}. Local officials are now reporting to the {{owner.civic.government}}."
-        ]
+          "Hear it, {{terms.civic.people}}! {{city}} has been fully annexed by the {{owner.civic.government}}! Fully annexed! The elders say: unity is strength."
+        ],
+        "settled": true
       }
     ]
   },
@@ -781,10 +818,11 @@
         "voice": "spoken",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "{{city}} resists {{owner}}",
+        "headline": "The defiance of {{city}}",
         "body": [
-          "{{city}} continues to resist the occupation by {{owner}}. Residents refuse to cooperate with {{terms.civilizationAdjective}} occupying forces, and the resistance is expected to last for {{turns}}. Many in the city still hold loyalty to {{formerOwner}}."
-        ]
+          "They say the people of {{city}} still dream of {{formerOwner}} and refuse to obey the new lords for {{turns}}. Our {{terms.civic.government}} is already preparing the relief. As the soldiers say, a small spark can start a great fire."
+        ],
+        "settled": true
       }
     ]
   },
@@ -800,9 +838,9 @@
     "variants": [
       {
         "id": "capital-moved-report",
-        "headline": "{{civilization}} moves its capital to {{newCapital}}",
+        "headline": "{{civilization}} relocates its capital to {{newCapital}}",
         "body": [
-          "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
+          "On {{observedTurn}}, {{civilization}} transferred its capital functions to {{newCapital}}. This change moves the political heart of the nation to a different region. The {{terms.civic.government}} has begun the process of moving state records to the new site."
         ]
       },
       {
@@ -810,19 +848,21 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "{{civilization}} moves its capital to {{newCapital}}",
+        "headline": "{{newCapital}} becomes the new capital of {{civilization}}",
         "body": [
-          "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
-        ]
+          "Behold! {{newCapital}} is now the capital of {{civilization}}! Is this the start of a more refined era? As they say, a change of air does the heart good."
+        ],
+        "settled": true
       },
       {
         "id": "capital-moved-gazette-letter",
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{civilization}} moves its capital to {{newCapital}}",
+        "headline": "A Change of Seat for {{civilization}}",
+        "byline": "A Student of History",
         "body": [
-          "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
+          "Sir, we are informed that the government of {{civilization}} now resides within {{newCapital}}, altering the traditional axis of their authority. It is a curious development, and I trust our {{terms.civic.leaderTitle}} is weighing the implications of this shift with the usual prudence and care."
         ]
       },
       {
@@ -841,20 +881,22 @@
         "voice": "tabloid",
         "stance": "conciliatory",
         "genre": "anecdote",
-        "headline": "{{civilization}} moves its capital to {{newCapital}}",
+        "headline": "{{civilization}} crowns {{newCapital}} as its new seat",
         "body": [
-          "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
-        ]
+          "A young boy in {{newCapital}} watched the official carriage roll in on {{observedTurn}}. He cheered as the flags of {{civilization}} were raised over the new government house. The city finally has its crown."
+        ],
+        "settled": true
       },
       {
         "id": "capital-moved-rumor-report",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers say {{civilization}} has moved its capital to {{newCapital}}",
+        "headline": "A traveler reports {{civilization}} has moved its seat of power",
         "body": [
-          "A merchant just in from a long voyage says {{civilization}} moved its seat of government to {{newCapital}} on {{observedTurn}}. He had only the word of the harbor to offer, and no one here can confirm it."
-        ]
+          "A diplomat's aide mentions that the court of {{civilization}} has relocated to {{newCapital}}. He claims the move took place on {{observedTurn}}, although other sources suggest the transition is still underway."
+        ],
+        "settled": true
       },
       {
         "id": "capital-moved-rumor-anecdote",
@@ -879,10 +921,12 @@
     "variants": [
       {
         "id": "our-capital-falls-report",
-        "headline": "Our capital {{place}} falls",
+        "headline": "{{place}} is captured{{captorPhrase}}",
         "body": [
-          "{{place}}, our capital, fell{{captorPhrase}} on {{observedTurn}}."
-        ]
+          "On {{observedTurn}}, our capital city of {{place}} was seized{{captorPhrase}}. This event has disrupted the functions of the {{terms.civic.government}}. Efforts are being made to establish a temporary center of operations elsewhere."
+        ],
+        "subheadline": "The capital of {{terms.civilization}} falls",
+        "settled": true
       },
       {
         "id": "our-capital-falls-spoken-obituary",
@@ -899,9 +943,9 @@
         "voice": "crier",
         "stance": "populist",
         "genre": "notice",
-        "headline": "Our capital {{place}} falls",
+        "headline": "{{place}} falls {{captorPhrase}}",
         "body": [
-          "{{place}}, our capital, fell{{captorPhrase}} on {{observedTurn}}."
+          "Hear it, {{terms.civic.people}}! Our capital {{place}} has fallen{{captorPhrase}} on {{observedTurn}}! Fallen! Gather your children and leave the gates; the palace cannot protect us anymore."
         ]
       },
       {
@@ -909,10 +953,11 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "Our capital {{place}} falls",
+        "headline": "THE HEART IS TAKEN, BUT THE SPIRIT LIVES!",
         "body": [
-          "{{place}}, our capital, fell{{captorPhrase}} on {{observedTurn}}."
-        ]
+          "Our beloved {{place}} fell{{captorPhrase}} on {{observedTurn}}. The {{terms.civic.government}} is already organizing a fierce resistance from the provinces. We will not mourn—we will fight until {{place}} is ours again!"
+        ],
+        "settled": true
       },
       {
         "id": "our-capital-falls-pamphlet-letter",

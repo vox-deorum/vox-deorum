@@ -55,9 +55,10 @@
         "voice": "tabloid",
         "stance": "artistic",
         "genre": "letter",
-        "headline": "Influence of {{rival}} reaches {{level}} in {{terms.civilization}}",
+        "headline": "OUR STYLE IS VANISHING!",
         "body": [
-          "The cultural influence of {{rival}} over {{terms.civilization}} has risen from {{previousLevel}} to {{level}}. It now covers {{percentage}} of the population, as recorded on {{turn}}."
+          "Editor, have you seen the girls in the square? They have traded our silks for the coarse weaves of {{rival}}. Now that {{percentage}} of us follow their fashion, our own beauty is becoming a memory. We are becoming ghosts in our own streets.",
+          "— Madame Vane, Seamstress"
         ]
       }
     ]
@@ -118,10 +119,11 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "Influence of {{terms.civilization}} reaches {{level}} in {{rival}}",
+        "headline": "Our ways reach {{rival}}",
         "body": [
-          "The cultural influence of {{terms.civilization}} in {{rival}} has risen from {{previousLevel}} to {{level}}. It now covers {{percentage}} of the population, as recorded on {{turn}}."
-        ]
+          "They say our songs have reached {{rival}}. Even the poor there sing our tunes. As they say, soft words win hard hearts."
+        ],
+        "settled": true
       }
     ]
   },
@@ -181,10 +183,11 @@
         "voice": "feed",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "Influence of {{rival}} over {{terms.civilization}} falls",
+        "headline": "The glamour of {{rival}} is fading!",
         "body": [
-          "The cultural influence of {{rival}} over {{terms.civilization}} has fallen from {{previousLevel}} to {{level}}. The change was recorded on {{turn}}."
-        ]
+          "The influence of {{rival}} over {{terms.civilization}} has dropped from {{previousLevel}} to {{level}}. My favorite avant-garde poet calls it a 'seasonal transition.' He is still wearing a {{rival}} scarf."
+        ],
+        "settled": true
       }
     ]
   },
@@ -244,9 +247,11 @@
         "voice": "chronicle",
         "stance": "elitist",
         "genre": "ledger",
-        "headline": "Influence of {{terms.civilization}} in {{rival}} falls",
+        "headline": "Influence Ledger for {{rival}}",
         "body": [
-          "The cultural influence of {{terms.civilization}} in {{rival}} has fallen from {{previousLevel}} to {{level}}. The change was recorded on {{turn}}."
+          "Year: {{turn}}",
+          "Status: {{level}}",
+          "Former Status: {{previousLevel}}"
         ]
       },
       {
@@ -254,10 +259,11 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "editorial",
-        "headline": "Influence of {{terms.civilization}} in {{rival}} falls",
+        "headline": "The Silence of a Lost Audience",
         "body": [
-          "The cultural influence of {{terms.civilization}} in {{rival}} has fallen from {{previousLevel}} to {{level}}. The change was recorded on {{turn}}."
-        ]
+          "Word has reached us that {{terms.civilization}} is no longer viewed as {{previousLevel}} within the borders of {{rival}}, but is now regarded as {{level}}. To see our philosophical triumphs ignored is a blow more piercing than any blade, for a civilization is defined by the echoes it leaves abroad. Let the {{terms.civic.government}} double its patronage of the arts to reclaim this lost affection."
+        ],
+        "settled": true
       }
     ]
   },
@@ -324,9 +330,9 @@
         "voice": "pamphlet",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "Cultural trend from {{rival}} turns {{trend}}",
+        "headline": "OUR SOULS FOR SALE!",
         "body": [
-          "The cultural trend of {{rival}} in {{terms.civilization}} has moved from {{previousTrend}} to {{trend}}. Its influence now stands at {{level}}, covering {{percentage}} of the population, as recorded on {{turn}}."
+          "{{rival}}'s culture is {{level}} and the trend is {{trend}}! Our singers are trading our hymns for foreign songs. The choir director calls it \"artistic growth\" while forgetting the words to our own anthem!"
         ]
       }
     ]
@@ -402,10 +408,11 @@
         "voice": "broadcast",
         "stance": "artistic",
         "genre": "analysis",
-        "headline": "Cultural momentum shifts in {{rival}}",
+        "headline": "A Shift in the Spirit of {{rival}}",
         "body": [
-          "The trend of {{terms.civilizationAdjective}} cultural influence in {{rival}} has changed. It was previously {{previousTrend}}, but it is now {{trend}}. For now, the change marks a pivot in our cultural relationship with {{rival}}."
-        ]
+          "Hello. We go live to our correspondent in {{rival}}, where the cultural trend has pivoted from {{previousTrend}} to {{trend}}. While we are currently {{level}}, the question is whether they love our soul or simply our style."
+        ],
+        "settled": true
       }
     ]
   },
@@ -557,10 +564,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers say {{civilization}} finishes the {{wonder}} in {{city}}",
+        "headline": "A sailor describes the completion of the {{wonder}} in {{city}}",
         "body": [
-          "A merchant just off the road says {{civilization}} has completed the {{wonder}} in {{city}}. He says the scaffolding is down and the last stones are set. Word of the finished building has already reached our markets."
-        ]
+          "A sailor describes a massive structure in {{city}} that he says is the finished {{wonder}}. He claims the site is now a center of pilgrimage for {{civilization}}, though no official announcement has been made."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-wonder-completed-rumor-anecdote",
@@ -577,9 +585,10 @@
         "voice": "press",
         "stance": "artistic",
         "genre": "letter",
-        "headline": "{{civilization}} completes the {{wonder}} in {{city}}",
+        "headline": "The New Center of the World",
         "body": [
-          "{{civilization}} has completed the {{wonder}} in {{city}}. The structure now stands finished in the city."
+          "Madam, the {{wonder}} in {{city}} is complete, and the world’s poets are already flocking to {{civilization}}. While we argue over ledger lines and borders, they have carved eternity into stone. I fear {{terms.civilization}} is becoming a city of accountants while the rest of the world remains a city of art.",
+          "— Elias Vance, Poet Laureate"
         ]
       }
     ]
@@ -646,9 +655,10 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "letter",
-        "headline": "{{civilization}} welcomes {{person}} in {{city}}",
+        "headline": "A New Light in {{city}}",
+        "byline": "A Patron of the Arts",
         "body": [
-          "{{civilization}} has welcomed the birth of {{person}} in {{city}} on {{observedTurn}}. The new arrival is a {{unit}}, and {{event.player.leader}} has been notified."
+          "Madam, the arrival of {{person}} in {{city}} fills my heart with a singular hope. To see such a {{unit}} emerge among our own {{terms.civic.people}} is a gift of immeasurable grace, promising that our city's songs shall soon echo through the ages. I pray that {{terms.civic.leaderAddress}} grants this soul every liberty, for a mind of such brilliance is the only true jewel in the crown of {{terms.civilization}}."
         ]
       }
     ]
@@ -725,9 +735,9 @@
         "voice": "press",
         "stance": "artistic",
         "genre": "obituary",
-        "headline": "{{person}} dies in a clash with {{killer}} near {{city}}",
+        "headline": "The Silencing of {{person}}",
         "body": [
-          "{{person}}, a distinguished figure from {{civilization}}, has died during a clash with forces from {{killer}} near {{city}}. The news of the death has spread quickly across the land, and a period of mourning has begun."
+          "{{person}} of {{civilization}} fell on {{observedTurn}} during a clash near {{city}}. They once filled the halls of the capital with an unmatched brilliance that defined an era of {{terms.civilizationAdjective}} elegance. Now, only the echoing silence of their unfinished works remains, stained by the brutality of {{killer}}."
         ]
       }
     ]
@@ -791,9 +801,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "{{person}} completes a great work in {{city}}",
+        "headline": "The Passing of {{person}}",
         "body": [
-          "{{person}} has completed a great work in {{city}} for {{civilization}} on {{observedTurn}}. The finished work now serves the {{terms.civilizationAdjective}} people."
+          "On {{observedTurn}}, the active tenure of {{person}} in the service of {{civilization}} came to an end. In their prime, they were a beacon of wisdom in {{city}}, challenging the limits of the known. Though the mind has fallen silent, the enduring work they left behind remains to guide the {{terms.civic.people}}."
         ]
       },
       {
@@ -801,10 +811,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "A traveler says {{person}} completes a great work in {{city}}",
+        "headline": "A student reports a great work by {{person}} in {{city}}",
         "body": [
-          "A traveler passing through says {{person}} has completed a great work in {{city}}. He says the work is finished and now serves the people there. He could tell us no more than that."
-        ]
+          "A student reports that {{person}} has finished a masterpiece in {{city}}. The work is said to be revolutionary for {{civilization}}, though few outside the city have actually seen it."
+        ],
+        "settled": true
       },
       {
         "id": "great-person-expended-rumor-anecdote",
@@ -821,10 +832,11 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "anecdote",
-        "headline": "{{person}} completes a great work in {{city}}",
+        "headline": "{{person}} leaves a lasting imprint upon {{city}}",
         "body": [
-          "{{person}} has completed a great work in {{city}} for {{civilization}} on {{observedTurn}}. The finished work now serves the {{terms.civilizationAdjective}} people."
-        ]
+          "{{person}} has expended the full measure of their talent to enrich the culture of {{city}}. A small group of acolytes were seen carrying the exhausted master from the studio, their clothes stained with the pigments of a lifelong obsession. Behind them, the finished work glowed with an inner, ethereal light."
+        ],
+        "settled": true
       }
     ]
   },
@@ -852,9 +864,9 @@
         "voice": "crier",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "{{person}} completes final military assignment",
+        "headline": "A Great Light Fades in the Army",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final assignment on {{observedTurn}}. The unit will no longer lead troops in the field."
+          "Listen, {{terms.civic.people}}! We have lost the guidance of {{person}}! We have lost the guidance! As a {{unit}}, {{person}} kept our ranks steady when the world trembled. For years, the soldiers of {{civilization}} trusted his word above all others. Now the camp is quiet, and we must learn to march without his voice."
         ]
       },
       {
@@ -872,9 +884,10 @@
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "letter",
-        "headline": "{{person}} completes final military assignment",
+        "headline": "The Math of the March",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final assignment on {{observedTurn}}. The unit will no longer lead troops in the field."
+          "Sir, {{person}} has been expended on {{observedTurn}}. The resulting spike in regiment efficiency is clear, but was the timing optimal? I ask that you publish the experience totals so we may calculate if this move truly served the long-term interest of {{civilization}}!",
+          "— A Retired Logistics Officer"
         ]
       },
       {
@@ -882,9 +895,9 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{person}} completes final military assignment",
+        "headline": "A Gift of Genius to the Army!",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final assignment on {{observedTurn}}. The unit will no longer lead troops in the field."
+          "General {{person}} has given everything to the service of {{civilization}}. On {{observedTurn}}, their tactical brilliance was etched forever into our military doctrine. Every soldier now fights with the wisdom of a master!"
         ]
       },
       {
@@ -892,10 +905,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "A traveler says {{person}} of {{civilization}} finishes a final assignment",
+        "headline": "Travelers say the {{unit}} {{person}} has finished their final campaign",
         "body": [
-          "A traveler says {{person}}, a {{unit}} of {{civilization}}, has completed a final assignment. He says the unit will no longer lead troops in the field. That is all he could tell us."
-        ]
+          "A traveler says the {{unit}} known as {{person}} has completed a final assignment for {{civilization}}. He reports that the general is no longer leading troops, but cannot say where they have gone."
+        ],
+        "settled": true
       },
       {
         "id": "great-general-expended-rumor-anecdote",
@@ -933,9 +947,9 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "obituary",
-        "headline": "{{person}} completes final naval assignment",
+        "headline": "Farewell to Admiral {{person}}",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
+          "Admiral {{person}} of {{civilization}} has sailed his last horizon. He was the storm that broke the enemy fleets and the wall that guarded our ports. His wake is long, but the seas are quieter today."
         ]
       },
       {
@@ -943,9 +957,9 @@
         "voice": "press",
         "stance": "national",
         "genre": "editorial",
-        "headline": "{{person}} completes final naval assignment",
+        "headline": "Naval Supremacy Secured",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
+          "The strategic expenditure of Admiral {{person}} has left {{civilization}}'s navy more formidable than ever. While we mourn the loss of a {{unit}}, the national interest demands this bold move toward total maritime dominance. The {{terms.civic.government}} has played its hand perfectly."
         ]
       },
       {
@@ -953,9 +967,9 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "{{person}} completes final naval assignment",
+        "headline": "{{person}} leaves a lasting legacy",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
+          "JUST IN: The brilliance of {{person}} lives on. I saw a young sailor clutching the Admiral's final naval charts today, eyes wide with the genius of the strategy. Our navy is stronger and bolder for {{person}}'s service."
         ]
       },
       {
@@ -963,9 +977,9 @@
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "proverb",
-        "headline": "{{person}} completes final naval assignment",
+        "headline": "{{person}}'s fleet finds its end",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
+          "They say {{civilization}} spent the wisdom of {{person}} on {{observedTurn}} for one gust of wind. Who pays the price when the wise are used as fuel? As the sailors say, a smooth sea never made a skilled sailor."
         ]
       },
       {
@@ -973,10 +987,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "A sailor says {{person}} of {{civilization}} completes a final naval assignment",
+        "headline": "A dockhand claims {{person}} has left the fleet",
         "body": [
-          "A sailor says {{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment. He says the fleet will sail without its admiral from here on. He gave no more than that."
-        ]
+          "A dockhand claims that {{person}} has left active service. He says {{civilization}}'s ships no longer see the {{unit}} on the bridge, though he cannot confirm if the retirement was voluntary."
+        ],
+        "settled": true
       },
       {
         "id": "great-admiral-expended-rumor-anecdote",
@@ -1044,10 +1059,11 @@
         "voice": "spoken",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "{{city}} receives {{added|great work|great works}}",
+        "headline": "{{city}} gains {{added|great work|great works}}",
         "body": [
-          "{{terms.civilization}} has added {{added|great work|great works}} to the collection in {{city}}. The city now holds {{total|work|works}}."
-        ]
+          "They say {{added|work|works}} traveled many seasons to reach the galleries of {{city}}. The scholars say that knowledge is the only treasure that grows when shared."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1104,20 +1120,24 @@
         "voice": "gazette",
         "stance": "populist",
         "genre": "ledger",
-        "headline": "{{city}} loses {{lost}} great works",
+        "headline": "The Despoiling of {{city}}",
         "body": [
-          "{{lost}} great works have been removed from {{city}}. The total count in the city now stands at {{total}}."
-        ]
+          "Works Vanished: {{lost}}",
+          "Works Remaining: {{total}}",
+          "While the council debates in the palace, the common folk find their public galleries empty and their city's spirit dampened."
+        ],
+        "settled": true
       },
       {
         "id": "great-works-lost-gazette-obituary",
         "voice": "gazette",
         "stance": "artistic",
         "genre": "obituary",
-        "headline": "{{city}} loses {{lost}} great works",
+        "headline": "{{city}} mourns its vanished treasures",
         "body": [
-          "{{lost}} great works have been removed from {{city}}. The total count in the city now stands at {{total}}."
-        ]
+          "{{lost}} treasures have departed from the galleries of {{city}}, leaving a hollow where once the spirit of the age resided in gold and marble. These works once inspired countless {{terms.civic.people}} to dream of higher things, yet today only {{total}} masterpieces remain to guard our fading memory."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1161,20 +1181,25 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} adds “{{work}}” to its collection",
+        "headline": "{{terms.civilization}} unveils “{{work}}”",
         "body": [
-          "{{terms.civilization}} has completed a new great work, “{{work}}”, on {{observedTurn}}. The piece is now held in the national collection."
-        ]
+          "Work: {{work}}",
+          "Completion Date: {{observedTurn}}",
+          "Status: National Treasure",
+          "This masterpiece puts us in the first rank of artists, and our next work will be even grander."
+        ],
+        "settled": true
       },
       {
         "id": "our-great-work-created-tabloid-notice",
         "voice": "tabloid",
         "stance": "elitist",
         "genre": "notice",
-        "headline": "{{terms.civilization}} adds “{{work}}” to its collection",
+        "headline": "Masterpiece \"{{work}}\" is Finished!",
         "body": [
-          "{{terms.civilization}} has completed a new great work, “{{work}}”, on {{observedTurn}}. The piece is now held in the national collection."
-        ]
+          "The \"{{work}}\" was finished on {{observedTurn}}. While the masses will surely gawk, the proper classes will appreciate the brushwork. No leaning on the velvet ropes."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1213,30 +1238,33 @@
         "voice": "feed",
         "stance": "artistic",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} completes the {{wonder}} in {{city}}",
+        "headline": "A masterpiece rises in {{city}}",
         "body": [
-          "{{terms.civilization}} has completed the {{wonder}} in {{city}} on {{observedTurn}}. The structure is now a finished landmark in the city."
-        ]
+          "The completion of the {{wonder}} on {{observedTurn}} marks a turning point for {{terms.civilizationAdjective}} art. We have moved beyond mere utility to capture the very essence of beauty in a single site. This triumph proves that our spirit is as enduring as the marble itself. Now, {{terms.civic.leaderAddress}}, let us fund a new era of galleries to match this brilliance."
+        ],
+        "settled": true
       },
       {
         "id": "our-national-wonder-completed-pamphlet-letter",
         "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "letter",
-        "headline": "{{terms.civilization}} completes the {{wonder}} in {{city}}",
+        "headline": "A new marvel for {{terms.civilization}}",
         "body": [
-          "{{terms.civilization}} has completed the {{wonder}} in {{city}} on {{observedTurn}}. The structure is now a finished landmark in the city."
-        ]
+          "Madam, the completion of the {{wonder}} in {{city}} brings a new light to our lands. May its halls be open to all, regardless of their creed or station! Let us welcome the world to see that {{terms.civilizationAdjective}} spirit is as enduring as this monument. Signed, A Traveling Scholar"
+        ],
+        "settled": true
       },
       {
         "id": "our-national-wonder-completed-tabloid-anecdote",
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "anecdote",
-        "headline": "{{terms.civilization}} completes the {{wonder}} in {{city}}",
+        "headline": "A TRIUMPH FOR {{terms.civilization}}!",
         "body": [
-          "{{terms.civilization}} has completed the {{wonder}} in {{city}} on {{observedTurn}}. The structure is now a finished landmark in the city."
-        ]
+          "A little girl in {{city}} touched the base of the {{wonder}} on {{observedTurn}} and asked if it reached the clouds. It almost does. The other nations will be green with envy."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1275,30 +1303,36 @@
         "voice": "chronicle",
         "stance": "artistic",
         "genre": "obituary",
-        "headline": "{{builder}} completes the {{wonder}} first",
+        "headline": "The {{wonder}} of {{city}} is No More",
         "body": [
-          "{{builder}} completed the {{wonder}} on {{observedTurn}}, winning the race to build it. Work on the same structure has stopped in {{city}}."
-        ]
+          "On {{observedTurn}}, {{builder}} completed the {{wonder}}, and the dream of its rising in {{city}} perished. For years, the {{terms.civic.people}} labored to carve beauty into stone, imagining a spire that would touch the heavens. Now, only the unfinished foundations remain, a quiet ghost of what might have been."
+        ],
+        "settled": true
       },
       {
         "id": "world-wonder-race-lost-pamphlet-proverb",
         "voice": "pamphlet",
         "stance": "national",
         "genre": "proverb",
-        "headline": "{{builder}} completes the {{wonder}} first",
+        "headline": "{{builder}} Claims the {{wonder}}!",
         "body": [
-          "{{builder}} completed the {{wonder}} on {{observedTurn}}, winning the race to build it. Work on the same structure has stopped in {{city}}."
-        ]
+          "On {{observedTurn}}, {{builder}} finished the {{wonder}}, leaving {{city}} defeated in the race. The early bird catches the worm."
+        ],
+        "settled": true
       },
       {
         "id": "world-wonder-race-lost-gazette-ledger",
         "voice": "gazette",
         "stance": "pluralist",
         "genre": "ledger",
-        "headline": "{{builder}} completes the {{wonder}} first",
+        "headline": "The {{wonder}} Concluded Abroad",
         "body": [
-          "{{builder}} completed the {{wonder}} on {{observedTurn}}, winning the race to build it. Work on the same structure has stopped in {{city}}."
-        ]
+          "Reports reach us that {{builder}} has finalized the {{wonder}} on {{observedTurn}}.",
+          "Local Project: {{city}}",
+          "Global Victor: {{builder}}",
+          "While our {{terms.civic.people}} may feel a sting of defeat, the presence of such a marvel in a foreign land invites an enriching exchange of ideas."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1359,20 +1393,22 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} completes the {{wonder}} in {{city}}",
+        "headline": "{{city}} finishes the {{wonder}} at a price",
         "body": [
-          "{{terms.civilization}} has completed the {{wonder}} in {{city}}. The structure now stands complete, and the {{terms.civic.leaderTitle}} is expected to visit the site."
-        ]
+          "The {{wonder}} is finally finished in {{city}}, but who really paid for it? Thousands of hours of grueling labor were poured into this stone vanity project while our roads crumble. {{terms.civic.leaderAddress}}, stop building monuments to your own name and start investing in the people who actually built this city."
+        ],
+        "settled": true
       },
       {
         "id": "our-wonder-completed-gazette-editorial",
         "voice": "gazette",
         "stance": "artistic",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} completes the {{wonder}} in {{city}}",
+        "headline": "A Monument to the Eternal Spirit",
         "body": [
-          "{{terms.civilization}} has completed the {{wonder}} in {{city}}. The structure now stands complete, and the {{terms.civic.leaderTitle}} is expected to visit the site."
-        ]
+          "The completion of the {{wonder}} in {{city}} marks a triumph of the human will over the stubbornness of stone and time. This architectural marvel does not merely serve a purpose, but speaks a timeless truth about the grandeur of {{terms.civilization}}. We call upon the {{terms.civic.government}} to declare a week of festival so the {{terms.civic.people}} may bathe in its radiance."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1431,19 +1467,20 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "joke",
-        "headline": "{{civilization}} leads the world in tourism output",
+        "headline": "{{civilization}} IS THE WORLD'S HOTSPOT!",
         "body": [
-          "{{civilization}} now leads the world in tourism output with {{tourism}} per turn. The figure places it ahead of the previous leader."
-        ]
+          "{{civilization}} now leads the world in tourism with {{tourism}} visitors per turn. A street sweeper says he's happy for the prestige, provided someone actually picks up the trash."
+        ],
+        "settled": true
       },
       {
         "id": "tourism-output-leader-changes-press-analysis",
         "voice": "press",
         "stance": "artistic",
         "genre": "analysis",
-        "headline": "{{civilization}} leads the world in tourism output",
+        "headline": "The World Turns Toward {{civilization}}",
         "body": [
-          "{{civilization}} now leads the world in tourism output with {{tourism}} per turn. The figure places it ahead of the previous leader."
+          "{{civilization}} has seized the global imagination, recording a staggering {{tourism}} tourism per turn. Visitors now swarm our galleries and theaters, drawn by a beauty that finally eclipses all rivals. While this influx brings wealth, it also threatens to wear down the very stones that people travel thousands of miles to touch. We are no longer merely a nation; we have become the world's living museum."
         ]
       },
       {
@@ -1451,10 +1488,11 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} leads the world in tourism output",
+        "headline": "{{civilization}} takes the lead in global tourism",
         "body": [
-          "{{civilization}} now leads the world in tourism output with {{tourism}} per turn. The figure places it ahead of the previous leader."
-        ]
+          "Good evening. Our top story tonight is a shift in cultural influence, as {{civilization}} has become the world's leading destination for travelers. With {{tourism}} tourism per turn, they have officially overtaken the previous leader. We will look at the sites drawing these crowds in our next segment."
+        ],
+        "settled": true
       }
     ]
   }

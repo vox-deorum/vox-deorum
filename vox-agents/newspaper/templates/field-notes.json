@@ -42,10 +42,11 @@
         "stance": "environmentalist",
         "genre": "anecdote",
         "when": "attacker && place",
-        "headline": "{{attacker}} detonates a nuclear weapon in {{city}}",
+        "headline": "{{attacker}} poisons the soil of {{place}}",
         "body": [
-          "On {{observedTurn}}, {{attacker}} launched a nuclear strike on {{city}}. The blast caused severe damage to the city. Nearby regions are watching for fallout."
-        ]
+          "Good evening. We go live to a survivor in {{place}}, where {{attacker}} detonated a nuclear weapon on {{observedTurn}}. A local gardener describes the horrific sight: the ancient oaks turned to ash in seconds. Only a blackened, radioactive silence remains where the forest once breathed."
+        ],
+        "settled": true
       },
       {
         "id": "nuclear-detonation-tabloid-letter",
@@ -53,9 +54,10 @@
         "stance": "hawkish",
         "genre": "letter",
         "when": "attacker && !place",
-        "headline": "{{attacker}} detonates a nuclear weapon",
+        "headline": "{{attacker}} unleashes the fire",
         "body": [
-          "On {{observedTurn}}, {{attacker}} detonated a nuclear device. The target was not named. Officials are discussing the attack."
+          "Editor, we are all living in a nightmare. {{attacker}} has detonated a nuclear weapon, and we don't even know where the blast hit. How can we sleep knowing such a horror exists? We need a bigger bomb of our own.",
+          "—Mina, Schoolteacher"
         ]
       }
     ]
@@ -104,7 +106,7 @@
         "when": "actor && place",
         "headline": "{{actor}} razes {{place}}",
         "body": [
-          "{{actor}} razed {{place}} on {{observedTurn}}. All buildings in the city were destroyed."
+          "Good evening. We begin with a heavy heart as we report the total destruction of {{place}} by {{actor}}. Once a beacon of commerce and light, the city now exists only in our archives. We remember its vibrancy as the nation moves forward from this tragedy."
         ]
       },
       {
@@ -113,10 +115,11 @@
         "stance": "environmentalist",
         "genre": "notice",
         "when": "place && !actor",
-        "headline": "{{place}} is razed",
+        "headline": "Nature reclaims {{place}}",
         "body": [
-          "{{place}} was razed on {{observedTurn}}. All structures in the city were destroyed. The identity of the attacker has not been confirmed."
-        ]
+          "The city of {{place}} was razed on {{observedTurn}}, leaving the land vacant once more. While the attacker remains unknown, the soil can finally breathe without the weight of stone and smoke. We hope the forests return quickly."
+        ],
+        "settled": true
       }
     ]
   },
@@ -163,10 +166,11 @@
         "stance": "traditional",
         "genre": "joke",
         "when": "place && project === 'Public Works'",
-        "headline": "{{city}} completes {{project}}",
+        "headline": "{{place}} FINISHES {{project}}!",
         "body": [
-          "On {{observedTurn}}, {{city}} completed {{project}}. The project is now in use. Workers have left the site."
-        ]
+          "On {{observedTurn}}, the {{project}} in {{place}} was finally completed. A retired stonemason says the old way was faster. He also says he can't find the entrance."
+        ],
+        "settled": true
       },
       {
         "id": "city-project-completed-crier-proverb",
@@ -174,9 +178,9 @@
         "stance": "environmentalist",
         "genre": "proverb",
         "when": "place && project !== 'Public Works'",
-        "headline": "{{city}} completes {{project}}",
+        "headline": "{{place}} completes the {{project}}",
         "body": [
-          "On {{observedTurn}}, {{city}} completed {{project}}. The project is now in use. Workers have left the site."
+          "Hear it, {{terms.civic.people}} of {{place}}! The {{project}} is done. The {{project}}! We trade green grass for grey stone; waste not, want not."
         ]
       }
     ]
@@ -214,30 +218,33 @@
         "voice": "broadcast",
         "stance": "devout",
         "genre": "anecdote",
-        "headline": "{{terms.civilization}} is first to reach {{feature}}",
+        "headline": "A Divine Gift: {{terms.civilization}} reaches {{feature}}",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} became the first civilization to reach {{feature}}. The discovery adds the site to the known world. The {{terms.civic.leaderTitle}} praised the scouts."
-        ]
+          "Hello. Our top story is the discovery of {{feature}}. A junior cartographer reports he felt a sudden, holy warmth as the site came into view. We see him now, clutching his prayer beads and weeping at the majesty of the Creator's work."
+        ],
+        "settled": true
       },
       {
         "id": "natural-wonder-first-discovered-crier-proverb",
         "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} is first to reach {{feature}}",
+        "headline": "{{terms.civilization}} discovers {{feature}}",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} became the first civilization to reach {{feature}}. The discovery adds the site to the known world. The {{terms.civic.leaderTitle}} praised the scouts."
-        ]
+          "Hear it, {{terms.civic.people}}! We have found {{feature}}. {{feature}}! May we leave this wild place untouched; the best things in life are free."
+        ],
+        "settled": true
       },
       {
         "id": "natural-wonder-first-discovered-spoken-joke",
         "voice": "spoken",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "{{terms.civilization}} is first to reach {{feature}}",
+        "headline": "The glory of {{feature}} found by {{terms.civilization}}",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} became the first civilization to reach {{feature}}. The discovery adds the site to the known world. The {{terms.civic.leaderTitle}} praised the scouts."
-        ]
+          "They say we were the first to behold the grace of {{feature}}. Our court poet says he has found his masterpiece, provided he can find a word that rhymes with it."
+        ],
+        "settled": true
       }
     ]
   },
@@ -265,27 +272,32 @@
         "genre": "joke",
         "headline": "{{terms.civilization}} discovers {{feature}}",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} reached {{feature}}. Scouts describe the site as a wonder of the natural world. The {{terms.civic.government}} is now studying the surrounding land."
-        ]
+          "Word is that {{feature}} was reached on {{observedTurn}}. Our builders say it is the finest work of nature—and they already plan to build something grander beside it."
+        ],
+        "settled": true
       },
       {
         "id": "natural-wonder-discovered-chronicle-ledger",
         "voice": "chronicle",
         "stance": "environmentalist",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} discovers {{feature}}",
+        "headline": "Record of the Discovery of {{feature}}",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} reached {{feature}}. Scouts describe the site as a wonder of the natural world. The {{terms.civic.government}} is now studying the surrounding land."
-        ]
+          "Date: {{observedTurn}}",
+          "Site: {{feature}}",
+          "State: Untouched",
+          "The {{terms.civilizationAdjective}} people have found a sanctuary. This wild splendor is a rare reprieve from the tilled fields of the empire."
+        ],
+        "settled": true
       },
       {
         "id": "natural-wonder-discovered-pamphlet-editorial",
         "voice": "pamphlet",
         "stance": "devout",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} discovers {{feature}}",
+        "headline": "The Heavens Smile Upon Us!",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} reached {{feature}}. Scouts describe the site as a wonder of the natural world. The {{terms.civic.government}} is now studying the surrounding land."
+          "Our scouts have brought tidings of {{feature}}, a miracle of nature now within our borders! How can any man deny the divine favor bestowed upon {{terms.civilization}} on {{observedTurn}}? {{terms.civic.leaderAddress}}, we urge you to decree this land a sanctuary. Let the faithful gather there to offer prayers of gratitude!"
         ]
       },
       {
@@ -318,30 +330,33 @@
         "voice": "feed",
         "stance": "traditional",
         "genre": "joke",
-        "headline": "{{terms.civilization}} clears a barbarian camp",
+        "headline": "Another camp cleared on {{observedTurn}}",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} cleared a barbarian camp. Soldiers removed the raiders and their fortifications. Patrols are now guarding the area."
-        ]
+          "{{terms.civilization}} cleared another barbarian camp! It is a victory, sure, but I bet the raiders had better craftsmanship on their huts."
+        ],
+        "settled": true
       },
       {
         "id": "barbarian-camp-cleared-spoken-proverb",
         "voice": "spoken",
         "stance": "hawkish",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} clears a barbarian camp",
+        "headline": "{{terms.civilization}} crushes barbarian camp",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} cleared a barbarian camp. Soldiers removed the raiders and their fortifications. Patrols are now guarding the area."
-        ]
+          "They say {{terms.civilization}} crushed a barbarian camp on {{observedTurn}}. As the warriors say, iron sharpens iron."
+        ],
+        "settled": true
       },
       {
         "id": "barbarian-camp-cleared-pamphlet-letter",
         "voice": "pamphlet",
         "stance": "national",
         "genre": "letter",
-        "headline": "{{terms.civilization}} clears a barbarian camp",
+        "headline": "Steel and Honor Prevail!",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} cleared a barbarian camp. Soldiers removed the raiders and their fortifications. Patrols are now guarding the area."
-        ]
+          "Madam, the clearing of the barbarian camp is a triumph of {{terms.civilizationAdjective}} discipline! While some moan about the cost of the campaign, the security of the whole nation is worth every coin spent. Let the world tremble at our strength! Signed, A retired captain"
+        ],
+        "settled": true
       },
       {
         "id": "barbarian-camp-cleared-press-ledger",
@@ -390,10 +405,11 @@
         "stance": "government-critical",
         "genre": "joke",
         "when": "cityState && unit",
-        "headline": "{{cityState}} gives a {{unit}} to {{terms.civilization}}",
+        "headline": "A GIFT OR A BRIBE?",
         "body": [
-          "On {{observedTurn}}, {{cityState}} gave a {{unit}} to {{terms.civilization}}. The unit now serves with our armies."
-        ]
+          "{{cityState}} sent a {{unit}} on {{observedTurn}}. The {{terms.civic.government}} calls it a gift. The soldiers ask who is paying for the boots."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-unit-gift-crier-proverb",
@@ -412,10 +428,14 @@
         "stance": "traditional",
         "genre": "ledger",
         "when": "cityState && unit",
-        "headline": "{{cityState}} gives a {{unit}} to {{terms.civilization}}",
+        "headline": "{{cityState}} Reinforces {{terms.civilization}}",
         "body": [
-          "On {{observedTurn}}, {{cityState}} gave a {{unit}} to {{terms.civilization}}. The unit now serves with our armies."
-        ]
+          "Date: {{observedTurn}}",
+          "Donor: {{cityState}}",
+          "Contribution: {{unit}}",
+          "The addition bolsters our line, though such foreign dependence is a far cry from the self-reliance of our fathers."
+        ],
+        "settled": true
       }
     ]
   },
@@ -510,19 +530,24 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "ledger",
-        "headline": "{{civilization}} chooses “{{choice}}”",
+        "headline": "Regarding the Recent Decree of {{civilization}}",
         "body": [
-          "{{civilization}} chose “{{choice}}” on {{observedTurn}} in response to {{eventLabel}}. The decision has been recorded. Its effects will be felt across the region."
-        ]
+          "It has come to our attention that {{civilization}} has formally adopted a specific course of action on {{observedTurn}}.",
+          "Actor: {{civilization}}",
+          "Resolved Path: {{choice}}",
+          "Event: {{eventLabel}}",
+          "Such a measured response ensures that the interests of all parties are considered with proper courtesy."
+        ],
+        "settled": true
       },
       {
         "id": "scripted-event-choice-crier-notice",
         "voice": "crier",
         "stance": "local",
         "genre": "notice",
-        "headline": "{{civilization}} chooses “{{choice}}”",
+        "headline": "{{civilization}} settles {{eventLabel}}",
         "body": [
-          "{{civilization}} chose “{{choice}}” on {{observedTurn}} in response to {{eventLabel}}. The decision has been recorded. Its effects will be felt across the region."
+          "Word from the capital says “{{choice}}” is the law for {{eventLabel}}! Whether it helps us or hurts us, it takes effect today. Pay heed to the new decree! Pay heed!"
         ]
       },
       {
@@ -530,9 +555,9 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{civilization}} chooses “{{choice}}”",
+        "headline": "Wisdom in the Time of Trouble!",
         "body": [
-          "{{civilization}} chose “{{choice}}” on {{observedTurn}} in response to {{eventLabel}}. The decision has been recorded. Its effects will be felt across the region."
+          "How should a great nation handle {{eventLabel}}? Our {{terms.civic.government}} has given us the answer by selecting “{{choice}}”! This was not a choice made in haste, but one of profound foresight for the {{terms.civic.people}}. We must stand behind {{terms.civic.leaderAddress}} as this brilliant plan unfolds!"
         ]
       }
     ]
@@ -594,10 +619,14 @@
         "voice": "press",
         "stance": "artistic",
         "genre": "ledger",
-        "headline": "{{builder}} completes the {{wonder}}",
+        "headline": "A Distant Masterpiece Rises",
         "body": [
-          "On {{observedTurn}}, {{builder}} completed the {{wonder}} in a distant land. Travelers say the structure can be seen from far away. The account has not been confirmed."
-        ]
+          "Wonder: {{wonder}}",
+          "Patron: {{builder}}",
+          "Date: {{observedTurn}}",
+          "Our own streets grow dull knowing such a sublime achievement adorns a city we have yet to behold."
+        ],
+        "settled": true
       }
     ]
   },
@@ -649,9 +678,9 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "joke",
-        "headline": "{{founder}} founds {{religion}}",
+        "headline": "News from the Edge of the World!",
         "body": [
-          "On {{observedTurn}}, {{founder}} founded a religion called {{religion}}. Travelers say the faith is spreading in a distant land. Its teachings are new to our scholars."
+          "A mysterious {{founder}} has started a religion called {{religion}}! Should we be worried? The {{terms.civic.government}} says we should be worried about the taxes instead!"
         ]
       },
       {
@@ -709,19 +738,21 @@
         "voice": "broadcast",
         "stance": "national",
         "genre": "obituary",
-        "headline": "{{conqueror}} takes the capital of {{loser}}",
+        "headline": "{{conqueror}} seizes the capital of {{loser}}",
         "body": [
-          "On {{observedTurn}}, {{conqueror}} captured the capital of {{loser}}. The account comes from travelers and has not been confirmed. The city is reported to be in ruins."
-        ]
+          "Good evening. Word reaches us of a great tragedy across the seas: {{conqueror}} has seized the capital of {{loser}}. That city was once the heartbeat of an entire era's diplomacy and power. A golden age ends tonight, leaving only echoes of its former glory."
+        ],
+        "settled": true
       },
       {
         "id": "distant-capital-falls-rumor-tabloid-letter",
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{conqueror}} takes the capital of {{loser}}",
+        "headline": "A WARNING FROM AFAR!",
         "body": [
-          "On {{observedTurn}}, {{conqueror}} captured the capital of {{loser}}. The account comes from travelers and has not been confirmed. The city is reported to be in ruins."
+          "Editor, the rumor that {{conqueror}} took the capital of {{loser}} is terrifying. However, I know our {{terms.civic.government}} has our defenses ready for anything. I'll sleep soundly tonight.",
+          "— Thomas Reed, Watchman"
         ]
       }
     ]
@@ -769,20 +800,26 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "{{attacker}} detonates a nuclear weapon",
+        "headline": "The Terror from the Void",
         "body": [
-          "On {{observedTurn}}, travelers reported that {{attacker}} detonated a nuclear weapon. The blast was seen from the far coast. The account has not been confirmed."
-        ]
+          "Suspected Actor: {{attacker}}",
+          "Event: Nuclear Detonation",
+          "Reported Date: {{observedTurn}}",
+          "The horizon burned red, yet our {{terms.civic.government}} remains silent on whether we possess any defense against such a nightmare."
+        ],
+        "subheadline": "Unconfirmed blast attributed to {{attacker}}",
+        "settled": true
       },
       {
         "id": "distant-nuclear-rumor-tabloid-letter",
         "voice": "tabloid",
         "stance": "populist",
         "genre": "letter",
-        "headline": "{{attacker}} detonates a nuclear weapon",
+        "headline": "FIRE FOR THE POOR, GOLD FOR THE RICH",
         "body": [
-          "On {{observedTurn}}, travelers reported that {{attacker}} detonated a nuclear weapon. The blast was seen from the far coast. The account has not been confirmed."
-        ]
+          "Madam, if {{attacker}} has found a way to burn the world, I doubt the {{terms.civic.government}} has a plan for the likes of us. The lords will flee to their estates, but the workers will be left in the ash. — A coal miner"
+        ],
+        "settled": true
       }
     ]
   }

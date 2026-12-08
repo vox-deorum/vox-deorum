@@ -55,9 +55,10 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "{{ourUnits}} regiments face {{theirUnits}} at {{city}}",
+        "headline": "The meat grinder at {{city}}",
         "body": [
-          "{{ourUnits}} regiments of {{terms.civilization}} and {{theirUnits}} regiments of {{opponent}} stand in contact on the {{front}} near {{city}}. The {{terms.civilizationAdjective}} force holds its position while both sides bring up supplies."
+          "Editor, {{ourUnits}} of our boys are facing {{theirUnits}} of {{opponent}} at {{city}}. They are just standing there staring at each other while the mud swallows them. Why aren't we sending more men to break the line?",
+          "—Mrs. Gable, Mother"
         ]
       }
     ]
@@ -178,9 +179,9 @@
         "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
-        "headline": "Siege cuts {{city}} off from its food",
+        "headline": "The famine of {{city}}",
         "body": [
-          "{{city}} is under siege and its residents are running short of food. The city has taken {{damage}} damage, and the garrison still holds the walls."
+          "Hear it, {{terms.civic.people}} of {{city}}! Our bellies are empty. Empty! We have forgotten the land's kindness; as you sow, so shall you reap."
         ]
       }
     ]
@@ -247,10 +248,11 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "{{city}} defenses take heavy damage",
+        "headline": "Decisive blow against {{civilization}}",
         "body": [
-          "{{city}} has taken heavy damage in recent fighting. The city belongs to {{civilization}}, and its fortifications are badly weakened."
-        ]
+          "The walls of {{city}} have finally given way. I spoke with a returning soldier who described the look of panic on the faces of {{civilization}}'s defenders. A decisive blow struck with surgical precision."
+        ],
+        "settled": true
       }
     ]
   },
@@ -383,10 +385,11 @@
         "voice": "crier",
         "stance": "government-critical",
         "genre": "proverb",
-        "headline": "{{civilization}} halts its retreat near {{city}}",
+        "headline": "Enemy regroups on the {{front}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} stopped pulling back on the {{front}} near {{city}}. The enemy is now stabilizing its line."
-        ]
+          "Hear it, {{terms.civic.people}}! {{civilization}} is no longer retreating near {{city}}! They are digging in! The {{terms.civic.government}} missed the killing blow. A stitch in time saves nine."
+        ],
+        "settled": true
       }
     ]
   },
@@ -448,10 +451,14 @@
         "voice": "chronicle",
         "stance": "populist",
         "genre": "ledger",
-        "headline": "{{civilization}} prepares to leave the {{front}} near {{city}}",
+        "headline": "The Withdrawal from {{city}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} made preparations to withdraw from the {{front}} near {{city}}. The watch is following the roads out of the city."
-        ]
+          "Turn: {{observedTurn}}",
+          "Actor: {{civilization}}",
+          "Action: Withdraw from {{front}}",
+          "The lords in {{terms.capital}} speak of strategy, but the peasants near {{city}} speak of finally sleeping without fear."
+        ],
+        "settled": true
       }
     ]
   },
@@ -545,29 +552,33 @@
         "voice": "press",
         "stance": "national",
         "genre": "ledger",
-        "headline": "Our defenses down {{leadCount|enemy aircraft|enemy aircraft}}",
+        "headline": "Air Defenses Clear the Skies",
         "body": [
-          "Our defenses downed {{leadCount|enemy aircraft|enemy aircraft}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Wreckage has been cleared from the landing strips."
-        ]
+          "Enemy Air Losses: {{leadCount}}",
+          "Confirmed Models: {{leadRoster}}",
+          "This victory secures the airspace for {{terms.civilization}}, leaving the enemy blind and grounded."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-air-units-lost-in-combat-feed-editorial",
         "voice": "feed",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "Our defenses down {{leadCount|enemy aircraft|enemy aircraft}}",
+        "headline": "Our Skies are Secure",
         "body": [
-          "Our defenses downed {{leadCount|enemy aircraft|enemy aircraft}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Wreckage has been cleared from the landing strips."
-        ]
+          "The downing of {{leadCount|enemy aircraft|enemy aircraft}}{{opponentContext}}: {{leadRoster}} proves that our air defenses are second to none. The {{terms.civic.government}}'s investment in our military infrastructure is paying off. This victory ensures that {{terms.civilization}} remains untouchable from above."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-air-units-lost-in-combat-tabloid-letter",
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "letter",
-        "headline": "Our defenses down {{leadCount|enemy aircraft|enemy aircraft}}",
+        "headline": "LATE TO THE FIGHT",
         "body": [
-          "Our defenses downed {{leadCount|enemy aircraft|enemy aircraft}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Wreckage has been cleared from the landing strips."
+          "Only {{leadCount}} planes gone? {{opponentContext}} had the skies for an hour before our boys woke up. The {{terms.civic.leaderTitle}} calls it a triumph, but I call it a nap. Wake up before we are all targets! — Retired Major G."
         ]
       }
     ]
@@ -601,30 +612,33 @@
         "voice": "gazette",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "Our forces defeat {{leadCount|enemy land unit|enemy land units}}",
+        "headline": "{{terms.civilization}} Repels Foreign Incursion",
         "body": [
-          "Our ground forces defeated {{leadCount|enemy land unit|enemy land units}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The opposing army has pulled back to regroup."
-        ]
+          "We are informed that our brave soldiers have routed {{leadCount|enemy land unit|enemy land units}} in a sharp engagement{{opponentContext}}: {{leadRoster}}.{{extraLine}} Such victories are the fruit of the disciplined drill and steady nerves that have defined our ancestors' armies for generations. We must now reinforce the frontier to ensure these intruders never again threaten our hearths."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-land-units-lost-in-combat-pamphlet-letter",
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "Our forces defeat {{leadCount|enemy land unit|enemy land units}}",
+        "headline": "Finish the Job!",
         "body": [
-          "Our ground forces defeated {{leadCount|enemy land unit|enemy land units}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The opposing army has pulled back to regroup."
-        ]
+          "Sir, the {{leadRoster}} are gone! Is the {{terms.civic.government}} satisfied with a few dead foes, or shall we finish the job? Drive them back into the sea before they can breathe!"
+        ],
+        "settled": true
       },
       {
         "id": "enemy-land-units-lost-in-combat-spoken-anecdote",
         "voice": "spoken",
         "stance": "national",
         "genre": "anecdote",
-        "headline": "Our forces defeat {{leadCount|enemy land unit|enemy land units}}",
+        "headline": "Victory for {{terms.civilization}}",
         "body": [
-          "Our ground forces defeated {{leadCount|enemy land unit|enemy land units}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The opposing army has pulled back to regroup."
-        ]
+          "They say the poets are already singing of how {{leadRoster}} fell{{opponentContext}}. One soldier brought home a torn banner, a scrap of cloth that proves the realm is safe."
+        ],
+        "settled": true
       }
     ]
   },
@@ -647,9 +661,9 @@
         "voice": "spoken",
         "stance": "pro-government",
         "genre": "obituary",
-        "headline": "Fleet sinks {{leadCount|enemy vessel|enemy vessels}}",
+        "headline": "The ships of {{opponent}} find their final rest",
         "body": [
-          "Our fleet sank {{leadCount|enemy vessel|enemy vessels}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Salvage crews are assessing the wreckage."
+          "They say {{leadCount|vessel|vessels}} of {{opponent}}, including {{leadRoster}}, have sunk beneath the waves. These ships once commanded the tides for many seasons, striking fear into all who sailed. Thanks to the foresight of {{terms.civic.leaderAddress}}, they now sleep in the deep. Only the salt and the silence remain."
         ]
       },
       {
@@ -657,9 +671,9 @@
         "voice": "crier",
         "stance": "government-critical",
         "genre": "proverb",
-        "headline": "Fleet sinks {{leadCount|enemy vessel|enemy vessels}}",
+        "headline": "{{leadCount|enemy vessel|enemy vessels}} sink in the waves",
         "body": [
-          "Our fleet sank {{leadCount|enemy vessel|enemy vessels}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Salvage crews are assessing the wreckage."
+          "Hear it, {{terms.civic.people}}! {{leadRoster}}{{opponentContext}} have been sunk! Sunk! But the cost to our fleet was too high. Victory is a double-edged sword."
         ]
       },
       {
@@ -667,9 +681,12 @@
         "voice": "chronicle",
         "stance": "populist",
         "genre": "ledger",
-        "headline": "Fleet sinks {{leadCount|enemy vessel|enemy vessels}}",
+        "headline": "Losses of the Enemy Fleet",
         "body": [
-          "Our fleet sank {{leadCount|enemy vessel|enemy vessels}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Salvage crews are assessing the wreckage."
+          "Date: {{observedTurn}}",
+          "Tally: {{leadCount}} vessels",
+          "Roster: {{leadRoster}}",
+          "The naval lords record the victory, but the harbor workers only see the wreckage and the lost souls."
         ]
       },
       {
@@ -677,10 +694,11 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "Fleet sinks {{leadCount|enemy vessel|enemy vessels}}",
+        "headline": "The Seas are Ours!",
         "body": [
-          "Our fleet sank {{leadCount|enemy vessel|enemy vessels}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Salvage crews are assessing the wreckage."
-        ]
+          "Our fleet has sent {{leadCount|enemy vessel|enemy vessels}} to the bottom, including {{leadRoster}}! This is the triumph of our traditional naval discipline over the enemy's chaos. Why did we ever doubt our sailors? Give the admirals more ships so they can sweep the oceans clean!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -703,9 +721,10 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "obituary",
-        "headline": "Our forces destroy {{leadCount|enemy unique unit|enemy unique units}}",
+        "headline": "The End of an Era for {{opponent}}'s Elite",
+        "subheadline": "{{leadCount|unit|units}} of specialized design erased from the field",
         "body": [
-          "Our forces destroyed {{leadCount|enemy unique unit|enemy unique units}} of specialized design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The enemy has lost these troops."
+          "The fall of {{leadRoster}}{{opponentContext}} marks the end of a proud military tradition. These units once dominated the frontier, serving as the iron fist of the {{terms.civic.government}} during its most aggressive expansions. Now, they are merely casualties of a superior strategy, leaving behind only empty banners and a void in the enemy's line."
         ]
       },
       {
@@ -713,9 +732,10 @@
         "voice": "tabloid",
         "stance": "national",
         "genre": "anecdote",
-        "headline": "Our forces destroy {{leadCount|enemy unique unit|enemy unique units}}",
+        "headline": "THEY'RE BROKEN!",
+        "subheadline": "{{leadCount|unit|units}} of {{opponent}}'s best wiped out",
         "body": [
-          "Our forces destroyed {{leadCount|enemy unique unit|enemy unique units}} of specialized design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The enemy has lost these troops."
+          "A soldier returned to camp clutching a shredded banner from one of the {{leadRoster}}. These were the 'invincible' troops of {{opponent}}, but they broke like glass under our boots. The myth of their superiority is dead."
         ]
       },
       {
@@ -723,9 +743,9 @@
         "voice": "crier",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "Our forces destroy {{leadCount|enemy unique unit|enemy unique units}}",
+        "headline": "Elite enemy forces destroyed",
         "body": [
-          "Our forces destroyed {{leadCount|enemy unique unit|enemy unique units}} of specialized design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The enemy has lost these troops."
+          "Listen, {{terms.civic.people}}! Our army has crushed {{leadCount|unit|units}} of {{opponent}}'s finest! Crushed them! The veterans say: a sharp sword is nothing without a steady hand."
         ]
       },
       {
@@ -733,9 +753,12 @@
         "voice": "gazette",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "Our forces destroy {{leadCount|enemy unique unit|enemy unique units}}",
+        "headline": "An Account of the Defeat of {{opponent}}'s Unique Forces",
         "body": [
-          "Our forces destroyed {{leadCount|enemy unique unit|enemy unique units}} of specialized design in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The enemy has lost these troops."
+          "Forces: {{leadRoster}}",
+          "Count: {{leadCount}}",
+          "Fate: Destroyed",
+          "The {{terms.civic.people}} may cheer, but the failure to intercept these specialists at the border remains a grave negligence."
         ]
       }
     ]
@@ -759,29 +782,32 @@
         "voice": "gazette",
         "stance": "populist",
         "genre": "obituary",
-        "headline": "{{roster}} surrenders to {{terms.civilization}}",
+        "headline": "The Final Muster of the {{roster}}",
         "body": [
-          "A {{roster}}{{opponentPhrase}} surrendered to our forces on {{observedTurn}}. The prisoners belong to {{opponent}} and are awaiting transport to the capital."
-        ]
+          "We are informed that a {{roster}}{{opponentPhrase}} has ceased its operations on {{observedTurn}}, having fallen into the hands of our forces. This company once marched in disciplined ranks under the colors of {{opponent}}, dreaming of conquests far beyond their horizon. Today, that ambition has perished, leaving only the heavy chains of captivity and the quiet hope of a peace that honors the poor."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-captured-pamphlet-editorial",
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "{{roster}} surrenders to {{terms.civilization}}",
+        "headline": "Captives in our Midst!",
         "body": [
-          "A {{roster}}{{opponentPhrase}} surrendered to our forces on {{observedTurn}}. The prisoners belong to {{opponent}} and are awaiting transport to the capital."
-        ]
+          "On {{observedTurn}}, a {{roster}} from {{opponent}} surrendered to us. We must treat these prisoners with the dignity and honor our ancestors demanded of us. To do otherwise is to become like the barbarians we fight! {{terms.civic.leaderAddress}}, ensure they are fed and guarded with honor!"
+        ],
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-captured-tabloid-letter",
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "{{roster}} surrenders to {{terms.civilization}}",
+        "headline": "{{roster}} in chains!",
         "body": [
-          "A {{roster}}{{opponentPhrase}} surrendered to our forces on {{observedTurn}}. The prisoners belong to {{opponent}} and are awaiting transport to the capital."
+          "Editor, we finally have them! A {{roster}} from {{opponent}} surrendered on {{observedTurn}}. I hope they are treated poorly. Let the world know that {{terms.civilization}} does not take prisoners lightly.",
+          "—Burt, Local Patriot"
         ]
       },
       {
@@ -789,10 +815,11 @@
         "voice": "spoken",
         "stance": "national",
         "genre": "anecdote",
-        "headline": "{{roster}} surrenders to {{terms.civilization}}",
+        "headline": "{{terms.civilization}} captures a {{roster}}",
         "body": [
-          "A {{roster}}{{opponentPhrase}} surrendered to our forces on {{observedTurn}}. The prisoners belong to {{opponent}} and are awaiting transport to the capital."
-        ]
+          "They say the {{roster}}{{opponentPhrase}} wept when the shackles closed on {{observedTurn}}. Now the prisoner is being marched toward {{terms.capital}}, a living trophy of our strength."
+        ],
+        "settled": true
       }
     ],
     "names": ["opponent"],
@@ -819,40 +846,47 @@
         "voice": "crier",
         "stance": "government-critical",
         "genre": "obituary",
-        "headline": "{{terms.civilization}} destroys {{roster}}",
+        "headline": "The {{roster}} is no more",
         "body": [
-          "Our forces destroyed {{roster}}{{opponentPhrase}} on {{observedTurn}}. The unit belonged to {{opponent}} and was lost in a direct assault on its position."
-        ]
+          "Hear it, {{terms.civic.people}}! A {{roster}} of {{opponent}} has fallen! Fallen! It was a terror on the field, undefeated for a dozen moons. But at what cost did our {{terms.civic.government}} buy this victory? We have a trophy, but our own graveyards are fuller."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-destroyed-pamphlet-proverb",
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} destroys {{roster}}",
+        "headline": "{{opponent}}'s pride broken!",
         "body": [
-          "Our forces destroyed {{roster}}{{opponentPhrase}} on {{observedTurn}}. The unit belonged to {{opponent}} and was lost in a direct assault on its position."
-        ]
+          "Our forces wiped out {{roster}} on {{observedTurn}}. While the council cheers, the soldiers know: pride goeth before a fall."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-destroyed-press-ledger",
         "voice": "press",
         "stance": "traditional",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} destroys {{roster}}",
+        "headline": "Enemy Assets Eliminated",
         "body": [
-          "Our forces destroyed {{roster}}{{opponentPhrase}} on {{observedTurn}}. The unit belonged to {{opponent}} and was lost in a direct assault on its position."
-        ]
+          "Date: {{observedTurn}}",
+          "Opposition: {{opponent}}",
+          "Losses: {{roster}}",
+          "The prompt destruction of this unit confirms that disciplined, traditional formations still outmatch the chaotic gambits of {{opponent}}."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-units-lost-in-combat-destroyed-feed-editorial",
         "voice": "feed",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} destroys {{roster}}",
+        "headline": "A Decisive Strike for {{terms.civilization}}",
         "body": [
-          "Our forces destroyed {{roster}}{{opponentPhrase}} on {{observedTurn}}. The unit belonged to {{opponent}} and was lost in a direct assault on its position."
-        ]
+          "The destruction of {{roster}}{{opponentPhrase}} on {{observedTurn}} may seem small, but it is a vital blow to {{opponent}}'s confidence. The {{terms.civic.government}}'s commitment to a strong defense is working. We must maintain this pressure to ensure a lasting peace."
+        ],
+        "settled": true
       }
     ],
     "names": ["opponent"],
@@ -1021,19 +1055,20 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers report {{winner}} has taken {{capitalDescription}}",
+        "headline": "Merchant claims {{winner}} now holds {{capitalDescription}}",
         "body": [
-          "A traveler reports that {{winner}} took {{capitalDescription}} on {{observedTurn}}. The city was the seat of power for {{loser}}, and forces from {{winner}} are securing the city center."
-        ]
+          "A merchant claims the banners of {{winner}} now fly over {{capitalDescription}} as of {{observedTurn}}. He says the city was taken by surprise and the forces of {{loser}} have retreated. Official confirmation of the conquest is still awaited."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-capital-falls-rumor-anecdote",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "A traveler brings word that {{capitalDescription}} has fallen",
+        "headline": "A dusty traveler brings word of {{cityLabel}}",
         "body": [
-          "A traveler set down his pack at the market this morning and told the crowd that {{winner}} had taken {{capitalDescription}} on {{observedTurn}}. He said the city was the seat of power for {{loser}}, and that soldiers from {{winner}} were securing the city center."
+          "A traveler, covered in dust, claims that {{winner}} has seized {{capitalDescription}}. He spoke of the gates of {{cityLabel}} swinging open in defeat, leaving the people of {{loser}} without a home."
         ]
       },
       {
@@ -1041,10 +1076,11 @@
         "voice": "gazette",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "{{winner}} captures {{cityLabel}}",
+        "headline": "{{winner}} Seizes the Seat of {{loser}}",
         "body": [
-          "{{capitalDescription}} has been captured by {{winner}} on {{observedTurn}}. The city was previously the seat of power for {{loser}}. Forces from {{winner}} are now securing the city center."
-        ]
+          "The sovereign heart of {{loser}}, known as {{cityLabel}}, has been captured by the forces of {{winner}}. For generations, these walls stood as an immutable symbol of national pride and ancestral continuity. Now, the city remains only as a trophy of a changing age."
+        ],
+        "settled": true
       }
     ],
     "links": null
@@ -1129,10 +1165,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "obituary",
-        "headline": "{{winner}} captures {{cityLabel}}",
+        "headline": "Farewell to the Capital of {{loser}}",
         "body": [
-          "{{winner}} seized {{cityLabel}} from {{loser}} on {{observedTurn}}. The captured capital lies {{distance}} from our nearest city."
-        ]
+          "The sovereignty of {{cityLabel}} ended on {{observedTurn}} when {{winner}}'s forces breached the gates. This city once stood as the ultimate symbol of {{loser}}'s power and cultural achievement. Though the banners have changed, the grand avenues and monuments still stand as silent witnesses to a vanished era."
+        ],
+        "settled": true
       }
     ],
     "links": null
@@ -1292,20 +1329,22 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers say {{neighbor}} now fields the stronger army",
+        "headline": "Merchant Claims {{neighbor}} Now Fields Larger Army",
         "body": [
-          "A traveler fresh from {{neighbor}} reports that its army has grown stronger than ours. He puts the strength of {{neighbor}} at {{theirStrength}} and ours at {{ourStrength}}."
-        ]
+          "A merchant arriving from {{neighbor}} claims their military strength has surpassed our own. He suggests their forces now number {{theirStrength}}, while we remain at {{ourStrength}}. Local officials have not yet verified these figures, and some dismiss the report as a merchant's exaggeration."
+        ],
+        "settled": true
       },
       {
         "id": "neighbor-army-overtakes-rumor-anecdote",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "A trader brings word that {{neighbor}} has grown stronger",
+        "headline": "A shepherd's fear of {{neighbor}}",
         "body": [
-          "A trader from {{neighbor}} stopped at the dockside market this morning and told the crowd that its army has grown stronger than ours. He set the strength of {{neighbor}} at {{theirStrength}}, against our {{ourStrength}}, and the dockworkers around him fell quiet."
-        ]
+          "A shepherd claims to have seen the endless columns of {{neighbor}}, swearing their strength now reaches {{theirStrength}}. He looked at our own force of {{ourStrength}} and wondered if the fences would hold."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1365,10 +1404,11 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{terms.civilization}} passes {{neighbor}} in military strength",
+        "headline": "STRENGTH ABOVE ALL!",
         "body": [
-          "Our military strength now stands at {{ourStrength}}, above the {{theirStrength}} of {{neighbor}}. The {{terms.civic.government}} reports the change as a gain for national security."
-        ]
+          "{{terms.civic.people}}, rejoice! Our military has grown to {{ourStrength}}, surpassing the {{theirStrength}} of {{neighbor}}. We stand taller than our rivals!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1425,9 +1465,9 @@
         "voice": "spoken",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "{{city}} takes heavy damage",
+        "headline": "{{city}} weeps in stone",
         "body": [
-          "{{city}} has suffered heavy damage. Repair teams are clearing the wreckage, and work has begun on the fortifications."
+          "Word is that {{city}} has suffered a heavy blow and many hearths are cold. The {{terms.civic.leaderAddress}} has called for every hand to help with the repairs. The old saying holds: after the storm comes the calm."
         ]
       }
     ]
@@ -1485,10 +1525,11 @@
         "voice": "spoken",
         "stance": "national",
         "genre": "anecdote",
-        "headline": "Our forces prepare to counterattack near {{city}}",
+        "headline": "The tide turns at {{city}}",
         "body": [
-          "On {{observedTurn}}, our forces made ready to counterattack on the {{front}} near {{city}}. The garrison that held the line is preparing to move out."
-        ]
+          "A blacksmith in {{city}} says the soldiers stopped repairing shields and started sharpening spears on {{observedTurn}}. The fear that held the {{front}} is gone, replaced by a hunger for the chase."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1545,10 +1586,11 @@
         "voice": "spoken",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "Our forces dig in near {{city}}",
+        "headline": "The defense of {{city}}",
         "body": [
-          "On {{observedTurn}}, our forces dug in on the {{front}} near {{city}}. The new position puts the emphasis on the city's fortifications."
-        ]
+          "Word is we've barred the gates of {{city}}. We wait like stones in a stream. The elders say, the tortoise wins the race."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1571,10 +1613,11 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "obituary",
-        "headline": "{{roster}} taken prisoner by {{opponent}}",
+        "headline": "{{roster}} FALLS TO {{opponent}}",
         "body": [
-          "On {{observedTurn}}, {{roster}} was taken prisoner{{opponentPhrase}}. The unit surrendered during a retreat, and its soldiers are now held by {{opponent}}."
-        ]
+          "On {{observedTurn}}, the brave souls of {{roster}} ceased to fight. Once the shield of our borders, they stood firm through a dozen storms. Now, the {{terms.civic.government}} counts them as a loss, but the {{terms.civic.people}} in {{terms.capital}} count the empty chairs."
+        ],
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-captured-pamphlet-letter",
@@ -1591,20 +1634,22 @@
         "voice": "feed",
         "stance": "hawkish",
         "genre": "anecdote",
-        "headline": "{{roster}} taken prisoner by {{opponent}}",
+        "headline": "{{opponent}} takes {{roster}} prisoner",
         "body": [
-          "On {{observedTurn}}, {{roster}} was taken prisoner{{opponentPhrase}}. The unit surrendered during a retreat, and its soldiers are now held by {{opponent}}."
-        ]
+          "A mother in {{terms.capital}} is weeping for her son in {{roster}}, now a captive of {{opponent}}. This gap in our line is an invitation to disaster. Arm every citizen until the enemy regrets this capture."
+        ],
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-captured-spoken-proverb",
         "voice": "spoken",
         "stance": "national",
         "genre": "proverb",
-        "headline": "{{roster}} taken prisoner by {{opponent}}",
+        "headline": "{{roster}} taken on {{observedTurn}}",
         "body": [
-          "On {{observedTurn}}, {{roster}} was taken prisoner{{opponentPhrase}}. The unit surrendered during a retreat, and its soldiers are now held by {{opponent}}."
-        ]
+          "They say {{roster}} surrendered to {{opponent}}, yet the realm endures. The elders say, he who fights and runs away lives to fight another day."
+        ],
+        "settled": true
       }
     ],
     "names": ["opponent"],
@@ -1631,10 +1676,11 @@
         "voice": "broadcast",
         "stance": "national",
         "genre": "obituary",
-        "headline": "{{terms.civilization}} loses {{roster}} in combat",
+        "headline": "{{terms.civilization}} mourns {{roster}}",
         "body": [
-          "The report for {{observedTurn}} confirms the destruction of {{roster}}{{opponentPhrase}}. The unit was lost in a fierce engagement against {{opponent}}."
-        ]
+          "Good evening. We honor the memory of {{roster}}, lost today to {{opponent}}. This unit fought with unmatched distinction in every campaign it joined. Its sacrifice ensures the safety of {{terms.civilization}}, and its banner will be flown high in the capital."
+        ],
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-destroyed-press-ledger",
@@ -1651,20 +1697,22 @@
         "voice": "gazette",
         "stance": "government-critical",
         "genre": "notice",
-        "headline": "{{terms.civilization}} loses {{roster}} in combat",
+        "headline": "{{opponent}} destroys {{terms.civilization}}'s {{roster}}",
         "body": [
-          "The report for {{observedTurn}} confirms the destruction of {{roster}}{{opponentPhrase}}. The unit was lost in a fierce engagement against {{opponent}}."
-        ]
+          "Reports reach us that {{roster}} was lost on {{observedTurn}}{{opponentPhrase}}. The {{terms.civic.people}} must now ask how many more of our national treasures the {{terms.civic.government}} shall squander upon this failing campaign."
+        ],
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-destroyed-pamphlet-editorial",
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} loses {{roster}} in combat",
+        "headline": "Humiliated by {{opponent}}!",
         "body": [
-          "The report for {{observedTurn}} confirms the destruction of {{roster}}{{opponentPhrase}}. The unit was lost in a fierce engagement against {{opponent}}."
-        ]
+          "Our {{roster}} were wiped out on {{observedTurn}}{{opponentPhrase}}! How can we claim strength when our lines break so easily? The council in the palace must answer for this failure! We demand better equipment for our boys or an immediate end to this slaughter!"
+        ],
+        "settled": true
       }
     ],
     "names": ["opponent"],
@@ -1772,9 +1820,10 @@
         "voice": "press",
         "stance": "traditional",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
+        "headline": "Heavy losses for the {{terms.civilizationAdjective}} air arm",
+        "subheadline": "{{leadCount}} aircraft fallen{{opponentContext}}",
         "body": [
-          "Combat reports confirm the loss of {{leadRoster}}{{opponentContext}}. The air arm has requested replacement aircraft for the affected squadron.{{extraLine}}"
+          "On {{observedTurn}}, our skies grew quieter as {{leadRoster}} were shot down{{opponentPhrase}}. While the airframes are replaceable, the seasoned pilots lost in these engagements are not. The {{terms.civic.government}} must decide if the current offensive is worth the hemorrhage of our most skilled aviators.{{extraLine}}"
         ]
       },
       {
@@ -1782,29 +1831,34 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "obituary",
-        "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
+        "headline": "The silence of the skies",
         "body": [
-          "Combat reports confirm the loss of {{leadRoster}}{{opponentContext}}. The air arm has requested replacement aircraft for the affected squadron.{{extraLine}}"
-        ]
+          "Our air arm has lost {{leadRoster}}{{opponentContext}}. These machines were the pride of {{terms.civilization}}, dominating the clouds with unmatched fire. The hangars are emptier, and the demands for vengeance grow."
+        ],
+        "settled": true
       },
       {
         "id": "air-units-lost-in-combat-tabloid-letter",
         "voice": "tabloid",
         "stance": "national",
         "genre": "letter",
-        "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
+        "headline": "OUR BOYS IN THE SKY",
         "body": [
-          "Combat reports confirm the loss of {{leadRoster}}{{opponentContext}}. The air arm has requested replacement aircraft for the affected squadron.{{extraLine}}"
-        ]
+          "Sir, my son flew among the {{leadRoster}} lost {{opponentContext}}. It breaks a father's heart, but he died ensuring {{terms.civilization}} remains a power in the clouds. We must build more planes immediately. Glory to the fallen. — Arthur Penhaligon, Factory Hand."
+        ],
+        "settled": true
       },
       {
         "id": "air-units-lost-in-combat-press-ledger",
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
+        "headline": "{{terms.civilization}} Air Arm Reports Combat Losses",
         "body": [
-          "Combat reports confirm the loss of {{leadRoster}}{{opponentContext}}. The air arm has requested replacement aircraft for the affected squadron.{{extraLine}}"
+          "Losses: {{leadCount}} aircraft",
+          "Units: {{leadRoster}}{{opponentContext}}",
+          "Status: {{extraLine}}",
+          "The {{terms.civic.government}} is already accelerating production to replace these brave crews."
         ]
       },
       {
@@ -1812,10 +1866,11 @@
         "voice": "broadcast",
         "stance": "national",
         "genre": "report",
-        "headline": "Air arm loses {{leadCount|aircraft|aircraft}} in combat",
+        "headline": "Air arm reports combat losses",
         "body": [
-          "The air arm confirms the loss of {{leadRoster}}{{opponentContext}}. Replacement aircraft have been requested for the affected squadron.{{extraLine}}"
-        ]
+          "Good evening. The Ministry of Defense has confirmed the loss of {{leadCount}} aircraft, including {{leadRoster}},{{opponentContext}}. While these losses are heavy, the {{terms.civic.government}} remains committed to maintaining air superiority for the safety of the realm. We go live to the airbase for a report on the replacement schedule."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1838,9 +1893,10 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "obituary",
-        "headline": "Army loses {{leadCount|unit|units}} in combat",
+        "headline": "The Cost of a Failed Advance",
+        "subheadline": "{{leadCount}} soldiers fall {{opponentContext}}",
         "body": [
-          "Combat reports list the loss of {{leadRoster}}{{opponentContext}}. Commanders are studying the engagement to prevent further losses.{{extraLine}}"
+          "These {{leadRoster}} once stood as the iron wall of {{terms.civilization}}, veterans of a dozen skirmishes who deserved a safer strategic plan. Instead, they were spent on {{observedTurn}} as fodder for a command that refuses to admit a mistake. All that remains are medals in a drawer and a gap in the line that {{terms.civic.government}} cannot easily fill."
         ]
       },
       {
@@ -1848,30 +1904,35 @@
         "voice": "gazette",
         "stance": "populist",
         "genre": "ledger",
-        "headline": "Army loses {{leadCount|unit|units}} in combat",
+        "headline": "The Butcher's Bill from the Front",
         "body": [
-          "Combat reports list the loss of {{leadRoster}}{{opponentContext}}. Commanders are studying the engagement to prevent further losses.{{extraLine}}"
-        ]
+          "Soldiers Slain: {{leadCount}}",
+          "The Roster: {{leadRoster}}{{opponentContext}}",
+          "The {{terms.civic.government}} speaks of grand strategy, yet the widows in the tenements know the true and terrible price."
+        ],
+        "settled": true
       },
       {
         "id": "land-units-lost-in-combat-tabloid-editorial",
         "voice": "tabloid",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "Army loses {{leadCount|unit|units}} in combat",
+        "headline": "{{terms.civic.government}} Fumbles the Front",
         "body": [
-          "Combat reports list the loss of {{leadRoster}}{{opponentContext}}. Commanders are studying the engagement to prevent further losses.{{extraLine}}"
-        ]
+          "{{leadCount}} units were wiped out in a single engagement. The generals call this a tactical necessity, but the mothers of {{terms.civic.people}} call it murder. Go back to the old walls and stop this slaughter."
+        ],
+        "settled": true
       },
       {
         "id": "land-units-lost-in-combat-pamphlet-letter",
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "Army loses {{leadCount|unit|units}} in combat",
+        "headline": "Blood for Blood!",
         "body": [
-          "Combat reports list the loss of {{leadRoster}}{{opponentContext}}. Commanders are studying the engagement to prevent further losses.{{extraLine}}"
-        ]
+          "Sir, my son was among the {{leadRoster}} lost{{opponentContext}}! How can the {{terms.civic.government}} allow such a slaughter? I demand a thousand regiments to avenge this crime immediately!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1894,9 +1955,9 @@
         "voice": "chronicle",
         "stance": "national",
         "genre": "obituary",
-        "headline": "{{leadCount|Vessel|Vessels}} lost at sea",
+        "headline": "The Descent of the {{terms.civilizationAdjective}} Fleet",
         "body": [
-          "Naval records confirm the loss of {{leadRoster}} in a clash{{opponentContext}}. Search and rescue operations have ended.{{extraLine}}"
+          "On {{observedTurn}}, the ships known as {{leadRoster}} were lost to the depths{{opponentContext}}. These vessels once commanded the waves in the name of {{terms.civilization}}, bringing renown to the realm. Now, only their names remain inscribed in the official annals of the {{terms.civic.government}}."
         ]
       },
       {
@@ -1904,30 +1965,35 @@
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "anecdote",
-        "headline": "{{leadCount|Vessel|Vessels}} lost at sea",
+        "headline": "The Sea Claims Our Sons",
         "body": [
-          "Naval records confirm the loss of {{leadRoster}} in a clash{{opponentContext}}. Search and rescue operations have ended.{{extraLine}}"
-        ]
+          "They say {{leadCount}} ships, including {{leadRoster}}, were broken against the waves{{opponentContext}}. A widow in the harbor still waits for a sail that will never appear on the horizon. How many more lives must the {{terms.civic.government}} waste on an ocean they cannot control?"
+        ],
+        "settled": true
       },
       {
         "id": "naval-units-lost-in-combat-crier-proverb",
         "voice": "crier",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "{{leadCount|Vessel|Vessels}} lost at sea",
+        "headline": "{{leadCount|Vessel|Vessels}} lost to the deep",
         "body": [
-          "Naval records confirm the loss of {{leadRoster}} in a clash{{opponentContext}}. Search and rescue operations have ended.{{extraLine}}"
-        ]
+          "Hear it, {{terms.civic.people}}! {{leadCount|Vessel|Vessels}} have sunk in the deep{{opponentContext}}! Sunk in the deep! The sea gives and the sea takes."
+        ],
+        "settled": true
       },
       {
         "id": "naval-units-lost-in-combat-press-ledger",
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{leadCount|Vessel|Vessels}} lost at sea",
+        "headline": "Naval Loss Tally Recorded",
         "body": [
-          "Naval records confirm the loss of {{leadRoster}} in a clash{{opponentContext}}. Search and rescue operations have ended.{{extraLine}}"
-        ]
+          "Vessels lost: {{leadCount}}",
+          "Detail: {{leadRoster}}{{opponentContext}}",
+          "The Navy’s loss is high, but it prevented a breakthrough in our coastal waters."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1950,19 +2016,21 @@
         "voice": "gazette",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "Specialized units lost in combat",
+        "headline": "A Tragedy of Arms in the Field",
         "body": [
-          "The army has recorded the loss of {{leadRoster}}{{opponentContext}}. Analysts are judging the effect on current operations.{{extraLine}}"
-        ]
+          "We must mourn the destruction of {{leadRoster}}{{opponentContext}}, whose courage was as legendary as their training. They were the shield of {{terms.civilization}}, forged in the discipline of our fathers to withstand any storm. Their absence leaves a void that no ordinary levy can fill.{{extraLine}}"
+        ],
+        "settled": true
       },
       {
         "id": "unique-units-lost-in-combat-tabloid-letter",
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "Specialized units lost in combat",
+        "headline": "Our pride shattered by {{opponent}}",
         "body": [
-          "The army has recorded the loss of {{leadRoster}}{{opponentContext}}. Analysts are judging the effect on current operations.{{extraLine}}"
+          "Editor, how could we let the {{leadRoster}} fall to {{opponent}}? These were our finest, the pride of the army. This loss is a stain on our honor that can only be washed away with blood.",
+          "—Col. Sterling, Veteran"
         ]
       },
       {
@@ -1970,20 +2038,22 @@
         "voice": "broadcast",
         "stance": "national",
         "genre": "anecdote",
-        "headline": "Specialized units lost in combat",
+        "headline": "National tragedy as unique units are destroyed",
         "body": [
-          "The army has recorded the loss of {{leadRoster}}{{opponentContext}}. Analysts are judging the effect on current operations.{{extraLine}}"
-        ]
+          "Tonight's lead story: {{terms.civilization}} mourns the loss of {{leadRoster}}{{opponentContext}}. Back in {{terms.capital}}, a family is folding a formal flag sent by the military, their faces etched with grief. The nation stands united in honor of these fallen specialists.{{extraLine}}"
+        ],
+        "settled": true
       },
       {
         "id": "unique-units-lost-in-combat-crier-proverb",
         "voice": "crier",
         "stance": "populist",
         "genre": "proverb",
-        "headline": "Specialized units lost in combat",
+        "headline": "The elite have fallen",
         "body": [
-          "The army has recorded the loss of {{leadRoster}}{{opponentContext}}. Analysts are judging the effect on current operations.{{extraLine}}"
-        ]
+          "Hear it, {{terms.civic.people}}! Our finest, {{leadRoster}}, have fallen{{opponentContext}}! Fallen in battle! The tallest tree catches the most wind."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2016,9 +2086,9 @@
         "stance": "local",
         "genre": "anecdote",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} prepares {{leadCount|settlement party|settlement parties}}",
+        "headline": "A New Settlement Party Departs {{productionPlace}}",
         "body": [
-          "The state has assembled {{leadRoster}} for new settlements. Supplies are being gathered at the staging areas, and the parties will depart once the last loads are ready."
+          "A young man of {{productionPlace}} was seen yesterday polishing a sturdy axe, his eyes distant as he dreamt of forests we have never seen. While the {{terms.civic.government}} praises this expansion, the local elders wonder who shall now tend the autumn harvest. He left behind only a cloud of dust and a silent garden."
         ]
       },
       {
@@ -2029,7 +2099,7 @@
         "when": "count > 1",
         "headline": "{{terms.civilization}} prepares {{leadCount|settlement party|settlement parties}}",
         "body": [
-          "The state has assembled {{leadRoster}} for new settlements. Supplies are being gathered at the staging areas, and the parties will depart once the last loads are ready."
+          "Hear it, {{terms.civic.people}}! {{leadCount}} settlement parties are ready{{productionPlace}} on {{observedTurn}}. New lands await! The explorers say a journey of a thousand miles begins with a single step."
         ]
       },
       {
@@ -2038,9 +2108,12 @@
         "stance": "populist",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} prepares {{leadCount|settlement party|settlement parties}}",
+        "headline": "Assembly of a Settlement Party",
         "body": [
-          "The state has assembled {{leadRoster}} for new settlements. Supplies are being gathered at the staging areas, and the parties will depart once the last loads are ready."
+          "Turn: {{observedTurn}}",
+          "Unit: {{unit}}",
+          "Origin: {{productionPlace}}",
+          "The {{terms.civic.government}} expands the map, leaving the remaining families to toil twice as hard in the fields."
         ]
       }
     ]
@@ -2074,9 +2147,12 @@
         "stance": "national",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|nuclear weapon|nuclear weapons}} to its arsenal",
+        "headline": "Strategic Deterrent Completed",
         "body": [
-          "The latest production cycle completed {{leadRoster}}. The new weapons are being moved to secure storage."
+          "Weapon Type: {{unit}}",
+          "Assembly Point: {{productionPlace}}",
+          "Quantity: {{leadCount}}",
+          "This asset ensures that no foreign power will dare threaten the sovereignty of {{terms.civilization}}."
         ]
       },
       {
@@ -2085,10 +2161,11 @@
         "stance": "pro-government",
         "genre": "editorial",
         "when": "count > 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|nuclear weapon|nuclear weapons}} to its arsenal",
+        "headline": "THE ULTIMATE SHIELD IS READY!",
         "body": [
-          "The latest production cycle completed {{leadRoster}}. The new weapons are being moved to secure storage."
-        ]
+          "The {{terms.civic.government}} has finished {{leadRoster}}. No enemy will ever dare cross our borders again. This is the peace of strength, and it is exactly what {{terms.civilization}} deserves!"
+        ],
+        "settled": true
       },
       {
         "id": "nuclear-weapons-built-tabloid-letter",
@@ -2096,9 +2173,9 @@
         "stance": "government-critical",
         "genre": "letter",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|nuclear weapon|nuclear weapons}} to its arsenal",
+        "headline": "A GOLDEN BOMB",
         "body": [
-          "The latest production cycle completed {{leadRoster}}. The new weapons are being moved to secure storage."
+          "The {{terms.civic.government}} spent a fortune on one single {{unit}}. Meanwhile, the roads in {{terms.capital}} are more crater than pavement. Why buy a sun-bomb when we cannot even fix a pothole? — Mrs. Gable"
         ]
       }
     ]
@@ -2132,10 +2209,11 @@
         "stance": "rationalist",
         "genre": "editorial",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} raises a new {{roster}}",
+        "headline": "New {{roster}} enters service",
         "body": [
-          "A new {{roster}} has been raised. The clergy are organizing its first mission."
-        ]
+          "A new {{roster}} has been raised{{productionPlace}}. While some see a spiritual calling, the data suggests this is an investment in cultural hegemony. The {{terms.civic.government}} should deploy this asset to the regions with the highest conversion potential to maximize our ideological reach."
+        ],
+        "settled": true
       },
       {
         "id": "religious-units-raised-press-letter",
@@ -2143,9 +2221,10 @@
         "stance": "conciliatory",
         "genre": "letter",
         "when": "count > 1",
-        "headline": "{{terms.civilization}} raises a new {{roster}}",
+        "headline": "{{terms.civilization}} sends {{roster}} to foreign lands",
         "body": [
-          "A new {{roster}} has been raised. The clergy are organizing its first mission."
+          "Editor, the deployment of {{leadCount}} {{roster}} from {{productionPlace}} offers a rare chance for scholarly exchange. By sharing our beliefs with courtesy, we invite others to share theirs in return. A conversation between faiths is far better than a silence between armies.",
+          "— Professor Julian Vane, Faculty of Theology"
         ]
       },
       {
@@ -2154,9 +2233,10 @@
         "stance": "national",
         "genre": "anecdote",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} raises a new {{roster}}",
+        "headline": "A NEW VOICE FOR THE FAITH!",
+        "subheadline": "{{unit}} emerges from {{productionPlace}}",
         "body": [
-          "A new {{roster}} has been raised. The clergy are organizing its first mission."
+          "A young preacher stepped out of the temple in {{productionPlace}} this morning, clutching a holy book and a walking staff. As a new {{unit}}, they are ready to carry our truth to the furthest corners of the map. The mission begins."
         ]
       }
     ]
@@ -2190,9 +2270,10 @@
         "stance": "industrialist",
         "genre": "letter",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|trade unit|trade units}}",
+        "headline": "A New Vein of Commerce",
         "body": [
-          "The merchant guilds took delivery of {{leadRoster}}. The new capacity is expected to raise regional commerce."
+          "Sir, the launch of {{leadRoster}}{{productionPlace}} is a triumph for our supply chain. With this new capacity, we can finally secure the steady flow of raw ores needed to keep our blast furnaces roaring day and night.",
+          "— Arthur Penhaligon, Ore Merchant"
         ]
       },
       {
@@ -2201,9 +2282,9 @@
         "stance": "local",
         "genre": "anecdote",
         "when": "count > 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|trade unit|trade units}}",
+        "headline": "Commercial Expansion at {{productionPlace}}",
         "body": [
-          "The merchant guilds took delivery of {{leadRoster}}. The new capacity is expected to raise regional commerce."
+          "The quays of {{productionPlace}} were a chaos of shouting men and creaking timber as {{leadRoster}} were readied for the open sea. A local fishmonger spat into the harbor, certain that the gold from such voyages will find its way to the coffers of {{terms.capital}} rather than his own pockets. The tide swept them away."
         ]
       },
       {
@@ -2212,9 +2293,9 @@
         "stance": "ambitious",
         "genre": "proverb",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|trade unit|trade units}}",
+        "headline": "{{terms.civilization}} launches a new {{unit}}!",
         "body": [
-          "The merchant guilds took delivery of {{leadRoster}}. The new capacity is expected to raise regional commerce."
+          "A new {{unit}} is ready in {{productionPlace}}! Open the roads and fill our coffers! Fortune favors the bold."
         ]
       }
     ]
@@ -2248,9 +2329,9 @@
         "stance": "industrialist",
         "genre": "editorial",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|worker|workers}} to its labor force",
+        "headline": "NEW HANDS FOR THE DIRT!",
         "body": [
-          "The state added {{roster}} to its available workforce on {{observedTurn}}. Local governors are now requesting crews for regional projects."
+          "{{terms.civilization}} raised a new {{unit}} in {{productionPlace}} on {{observedTurn}}. Every single second this worker spends resting is wealth left in the ground. Get them to the mines now."
         ]
       },
       {
@@ -2259,9 +2340,10 @@
         "stance": "environmentalist",
         "genre": "letter",
         "when": "count > 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|worker|workers}} to its labor force",
+        "headline": "The Forests Tremble!",
+        "subheadline": "{{terms.civilization}} adds {{leadCount}} {{unit}}s to the workforce",
         "body": [
-          "The state added {{roster}} to its available workforce on {{observedTurn}}. Local governors are now requesting crews for regional projects."
+          "Sir, the news of these new laborers on {{observedTurn}} fills me with dread. Are these hands meant for planting or for the axe? Will our children see the great groves, or only the stumps of progress? Signed, A Keeper of the Green."
         ]
       },
       {
@@ -2270,10 +2352,11 @@
         "stance": "national",
         "genre": "anecdote",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|worker|workers}} to its labor force",
+        "headline": "New labor for {{terms.civilization}}",
         "body": [
-          "The state added {{roster}} to its available workforce on {{observedTurn}}. Local governors are now requesting crews for regional projects."
-        ]
+          "They say a new {{unit}} has arrived{{productionPlace}}, carrying a heavy hoe and a strong back. One more set of hands to build the monuments that will make the world remember our name."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2317,9 +2400,9 @@
         "stance": "industrialist",
         "genre": "anecdote",
         "when": "count > 1",
-        "headline": "{{terms.civilization}} adds {{roster}} to the land forces",
+        "headline": "STEEL RAIN FOR THE FRONT!",
         "body": [
-          "The army added {{roster}} to its land forces. The unit is now waiting for orders from the military command."
+          "The foreman in {{productionPlace}} wiped grease from his brow as the latest {{leadRoster}} rolled off the line. The furnaces haven't cooled in weeks. More iron, more power."
         ]
       },
       {
@@ -2364,9 +2447,12 @@
         "stance": "national",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "Fleet adds {{leadCount|vessel|vessels}} to active duty",
+        "headline": "Naval Strength Increases",
         "body": [
-          "The navy took delivery of {{leadCount|new vessel|new vessels}} on {{observedTurn}}: {{leadRoster}}. The ships will join the active squadrons after final checks."
+          "Commissioned Vessel: {{unit}}",
+          "Launch Site: {{productionPlace}}",
+          "Date: {{observedTurn}}",
+          "Our grip on the trade routes is now absolute, ensuring the wealth of the seas flows to {{terms.capital}}."
         ]
       },
       {
@@ -2375,10 +2461,11 @@
         "stance": "pro-government",
         "genre": "editorial",
         "when": "count > 1",
-        "headline": "Fleet adds {{leadCount|vessel|vessels}} to active duty",
+        "headline": "The Expansion of Our Maritime Sovereignty",
         "body": [
-          "The navy took delivery of {{leadCount|new vessel|new vessels}} on {{observedTurn}}: {{leadRoster}}. The ships will join the active squadrons after final checks."
-        ]
+          "The delivery of {{leadCount}} new vessels, specifically {{leadRoster}}, on {{observedTurn}} stands as a testament to the foresight of the {{terms.civic.government}}. By securing our sea lanes, we ensure that the wealth of distant shores continues to flow into our ports without interruption. May these ships bring an era of unprecedented commercial prosperity to all {{terms.civic.people}}."
+        ],
+        "settled": true
       },
       {
         "id": "naval-units-built-pamphlet-letter",
@@ -2386,9 +2473,9 @@
         "stance": "government-critical",
         "genre": "letter",
         "when": "count === 1",
-        "headline": "Fleet adds {{leadCount|vessel|vessels}} to active duty",
+        "headline": "ANOTHER SHIP, ANOTHER DEBT!",
         "body": [
-          "The navy took delivery of {{leadCount|new vessel|new vessels}} on {{observedTurn}}: {{leadRoster}}. The ships will join the active squadrons after final checks."
+          "Editor, a new {{unit}} launched from {{productionPlace}} on {{observedTurn}}. While the {{terms.civic.government}} toasts this vessel, my neighbors' roofs are leaking and the markets are empty. Who paid for this floating palace, and why does the {{terms.civic.leaderTitle}} think we can eat mahogany and iron? Signed, A Dockhand"
         ]
       }
     ]
@@ -2422,9 +2509,9 @@
         "stance": "populist",
         "genre": "notice",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{roster}} to the air arm",
+        "headline": "New {{unit}} enters service {{productionPlace}}",
         "body": [
-          "The air arm took delivery of {{roster}} on {{observedTurn}}. The new aircraft has joined the active roster, and its crew is preparing for the first mission."
+          "A new {{unit}} rolled off the assembly line in {{productionPlace}} on {{observedTurn}}. While the {{terms.civic.government}} celebrates the milestone, local factory workers are demanding overdue pay for the grueling production schedule."
         ]
       },
       {
@@ -2433,9 +2520,10 @@
         "stance": "industrialist",
         "genre": "letter",
         "when": "count > 1",
-        "headline": "{{terms.civilization}} adds {{roster}} to the air arm",
+        "headline": "SKY-HIGH SPENDING!",
         "body": [
-          "The air arm took delivery of {{roster}} on {{observedTurn}}. The new aircraft has joined the active roster, and its crew is preparing for the first mission."
+          "Sir, we've just rolled out {{leadRoster}} on {{observedTurn}}. My factory floors are humming, and the wages are flowing, but where is the profit? I hope {{terms.civic.leaderAddress}} knows these planes can't be paid for in pride. We need more contracts, not just more noise!",
+          "Leo Sterling, Aviation Magnate"
         ]
       },
       {
@@ -2444,9 +2532,11 @@
         "stance": "hawkish",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{roster}} to the air arm",
+        "headline": "Air Arm Expansion",
         "body": [
-          "The air arm took delivery of {{roster}} on {{observedTurn}}. The new aircraft has joined the active roster, and its crew is preparing for the first mission."
+          "Unit: {{unit}}",
+          "Site: {{productionPlace}}",
+          "Date: {{observedTurn}}"
         ]
       }
     ]
@@ -2480,9 +2570,9 @@
         "stance": "hawkish",
         "genre": "anecdote",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{roster}} to its missile arsenal",
+        "headline": "DEATH FROM THE SKY!",
         "body": [
-          "The missile arsenal received {{roster}} on {{observedTurn}}. The new unit has passed technical checks and is stored at a secure launch site."
+          "The engineers in {{productionPlace}} cheered when the {{unit}} finally cleared the bay on {{observedTurn}}. They know their work can reach any capital in the world. The world better be shaking."
         ]
       },
       {
@@ -2491,9 +2581,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "count > 1",
-        "headline": "{{terms.civilization}} adds {{roster}} to its missile arsenal",
+        "headline": "{{terms.civilization}} boosts strategic deterrence",
         "body": [
-          "The missile arsenal received {{roster}} on {{observedTurn}}. The new unit has passed technical checks and is stored at a secure launch site."
+          "Good evening. Our top story tonight is the expansion of our strategic deterrent, as {{terms.civilization}} adds {{leadCount}} {{unit}}s to the national arsenal. While these systems represent a massive investment of resources, the {{terms.civic.government}} emphasizes that peace is best maintained through undeniable strength. This surge in firepower ensures that no foreign power will mistake our desire for stability for a lack of resolve."
         ]
       },
       {
@@ -2502,9 +2592,12 @@
         "stance": "pro-government",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{roster}} to its missile arsenal",
+        "headline": "Strategic Deterrent Bolstered",
         "body": [
-          "The missile arsenal received {{roster}} on {{observedTurn}}. The new unit has passed technical checks and is stored at a secure launch site."
+          "Unit: {{roster}}",
+          "Location: {{productionPlace}}",
+          "Date: {{observedTurn}}",
+          "This addition extends the reach of our defense systems to unprecedented distances."
         ]
       }
     ]
@@ -2538,9 +2631,12 @@
         "stance": "industrialist",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|specialized unit|specialized units}}",
+        "headline": "New {{unit}} enters production",
         "body": [
-          "The army completed production of {{leadRoster}} on {{observedTurn}}. The new units carry {{terms.civilizationAdjective}} designs and are moving to their stations."
+          "Unit: {{leadRoster}}",
+          "Site: {{productionPlace}}",
+          "Completion: {{observedTurn}}",
+          "The precision of this build represents a new peak in {{terms.civilizationAdjective}} manufacturing capability."
         ]
       },
       {
@@ -2549,9 +2645,9 @@
         "stance": "local",
         "genre": "notice",
         "when": "count > 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|specialized unit|specialized units}}",
+        "headline": "{{leadCount}} {{unit}}s leave {{productionPlace}}",
         "body": [
-          "The army completed production of {{leadRoster}} on {{observedTurn}}. The new units carry {{terms.civilizationAdjective}} designs and are moving to their stations."
+          "Good evening, {{productionPlace}}. {{leadCount}} {{unit}}s have just departed our gates on {{observedTurn}}. While the {{terms.civic.government}} cheers this success, we have to ask: who is left to guard our own neighborhood?"
         ]
       },
       {
@@ -2560,10 +2656,11 @@
         "stance": "populist",
         "genre": "editorial",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{leadCount|specialized unit|specialized units}}",
+        "headline": "{{terms.civilization}} rolls out the {{unit}}",
         "body": [
-          "The army completed production of {{leadRoster}} on {{observedTurn}}. The new units carry {{terms.civilizationAdjective}} designs and are moving to their stations."
-        ]
+          "A new {{unit}} has entered service{{productionPlace}}, and the generals are cheering. But every new weapon is just a new way to send our sons to the front. {{terms.civic.leaderAddress}}, give us a plan for peace, not just a more expensive way to wage war with the lives of the {{terms.civic.people}}."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2596,9 +2693,12 @@
         "stance": "national",
         "genre": "ledger",
         "when": "count === 1",
-        "headline": "A new {{unit}} enters service{{productionPlace}}",
+        "headline": "An Augmentation of National Strength",
         "body": [
-          "A {{unit}} became operational on {{observedTurn}}{{productionPlace}}."
+          "Unit Commissioned: {{reportedUnit}}",
+          "Date of Service: {{observedTurn}}",
+          "Station of Origin: {{productionPlace}}",
+          "The addition of this fine regiment bolsters the security of {{terms.civilization}} in an uncertain world."
         ]
       },
       {
@@ -2607,9 +2707,9 @@
         "stance": "government-critical",
         "genre": "notice",
         "when": "count > 1",
-        "headline": "{{terms.civilization}} trains {{count}} new {{unit}}s",
+        "headline": "More soldiers for the barracks!",
         "body": [
-          "{{terms.civilization}} has finished training {{count}} {{unit}}s."
+          "{{count}} {{unit}}s have been built{{productionPlace}}. How much gold was stolen from the bread lines to pay for this? {{terms.civic.people}}, ask the {{terms.civic.government}} who these weapons are actually for!"
         ]
       },
       {
@@ -2618,10 +2718,11 @@
         "stance": "pro-government",
         "genre": "editorial",
         "when": "count === 1",
-        "headline": "A new {{unit}} enters service{{productionPlace}}",
+        "headline": "A NEW GUARDIAN FOR THE BORDER!",
         "body": [
-          "A {{unit}} became operational on {{observedTurn}}{{productionPlace}}."
-        ]
+          "A new {{unit}} has rolled out of the workshops{{productionPlace}} on {{observedTurn}}. The {{terms.civic.government}} is filling the gaps in our line perfectly. One more soldier to keep us safe!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -2659,10 +2760,11 @@
         "stance": "government-critical",
         "genre": "proverb",
         "when": "!!captor && !!formerOwner",
-        "headline": "{{captor}} captures a unit from {{formerOwner}}",
+        "headline": "{{captor}} captures unit from {{formerOwner}}",
         "body": [
-          "{{captor}} captured a unit from {{formerOwner}} on {{observedTurn}}. The two sides have not commented on the captured personnel."
-        ]
+          "Hear it, {{terms.civic.people}}! {{captor}} has taken a unit from {{formerOwner}}! They grow stronger! Our {{terms.civic.government}} watches the world shift in silence. The early bird catches the worm."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-unit-captured-feed-anecdote",
@@ -2681,10 +2783,11 @@
         "stance": "traditional",
         "genre": "editorial",
         "when": "!!captor && !!formerOwner",
-        "headline": "{{captor}} captures a unit from {{formerOwner}}",
+        "headline": "A Shift in the Balance!",
         "body": [
-          "{{captor}} captured a unit from {{formerOwner}} on {{observedTurn}}. The two sides have not commented on the captured personnel."
-        ]
+          "{{captor}} has seized a unit from {{formerOwner}} on {{observedTurn}}! When the strong prey on the weak, the whole world trembles. Who will be the next to fall? We must prepare our own defenses now, for the peace of the old world is crumbling around us!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -2717,20 +2820,22 @@
         "voice": "crier",
         "stance": "hawkish",
         "genre": "proverb",
-        "headline": "Army completes {{count|unit upgrade|unit upgrades}}",
+        "headline": "{{terms.civilization}} upgrades army gear",
         "body": [
-          "The army finalized {{count|unit upgrade|unit upgrades}} on {{observedTurn}}.{{typesLine}} Supply officers are distributing the new equipment to the field."
-        ]
+          "Hear it, {{terms.civic.people}}! Our army has finalized {{count|unit upgrade|unit upgrades}}!{{typesLine}} Better weapons for the fight! Strike while the iron is hot."
+        ],
+        "settled": true
       },
       {
         "id": "army-unit-upgrades-gazette-letter",
         "voice": "gazette",
         "stance": "national",
         "genre": "letter",
-        "headline": "Army completes {{count|unit upgrade|unit upgrades}}",
+        "headline": "On the Improvement of the National Armaments",
         "body": [
-          "The army finalized {{count|unit upgrade|unit upgrades}} on {{observedTurn}}.{{typesLine}} Supply officers are distributing the new equipment to the field."
-        ]
+          "Madam, it brings a seasoned soldier great joy to learn that {{terms.civilization}} finalized {{count|unit upgrade|unit upgrades}} on {{observedTurn}}.{{typesLine}} Such advancements in our equipment ensure that our {{terms.civic.people}} shall always stand as a bulwark of civilization against any who dare threaten our borders."
+        ],
+        "settled": true
       },
       {
         "id": "army-unit-upgrades-chronicle-ledger",
@@ -2778,20 +2883,22 @@
         "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
-        "headline": "Barbarian camp appears {{distance}} from {{nearbyCity}}",
+        "headline": "Barbarians camp near {{nearbyCity}}",
         "body": [
-          "Scouts found a new barbarian camp {{distance}} from {{nearbyCity}} on {{observedTurn}}. Local guards have increased patrols, and the {{terms.civic.government}} has not ordered an assault."
-        ]
+          "Hear it, {{terms.civic.people}} of {{nearbyCity}}! Raiders camp {{distance}} away. Raiders! The wild forest hides a sharp tooth; a leopard cannot change its spots."
+        ],
+        "settled": true
       },
       {
         "id": "barbarian-camp-founded-nearby-gazette-letter",
         "voice": "gazette",
         "stance": "national",
         "genre": "letter",
-        "headline": "Barbarian camp appears {{distance}} from {{nearbyCity}}",
+        "headline": "A Shadow Over {{nearbyCity}}",
         "body": [
-          "Scouts found a new barbarian camp {{distance}} from {{nearbyCity}} on {{observedTurn}}. Local guards have increased patrols, and the {{terms.civic.government}} has not ordered an assault."
-        ]
+          "Madam, the news that a barbarian camp has risen but {{distance}} from {{nearbyCity}} on {{observedTurn}} is most distressing. While the local guard is diligent, only the full might of the {{terms.civic.government}} can truly purge this filth from our soil for the safety of the realm."
+        ],
+        "settled": true
       },
       {
         "id": "barbarian-camp-founded-nearby-chronicle-ledger",
@@ -2834,10 +2941,14 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{count|Veteran unit|Veteran units}} earn promotions",
+        "headline": "Distinguished Promotions Within the {{terms.civilizationAdjective}} Army",
         "body": [
-          "Military records for {{observedTurn}} show {{count|a promotion|promotions}} to veteran status. The highest rank achieved was level {{highestLevel}}."
-        ]
+          "Date of record: {{observedTurn}}",
+          "Total advancements: {{count}}",
+          "Highest rank attained: Level {{highestLevel}}",
+          "Such distinguished achievements are a direct testament to the rigorous training ordained by the {{terms.civic.government}}."
+        ],
+        "settled": true
       },
       {
         "id": "veteran-unit-promotion-tabloid-notice",
@@ -2854,10 +2965,11 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{count|Veteran unit|Veteran units}} earn promotions",
+        "headline": "Too Much Blood for a Medal!",
         "body": [
-          "Military records for {{observedTurn}} show {{count|a promotion|promotions}} to veteran status. The highest rank achieved was level {{highestLevel}}."
-        ]
+          "{{count|A soldier|Our soldiers}} reached level {{highestLevel}} on {{observedTurn}}. Do not cheer! To reach such a rank, a man must survive a lifetime of horror while the {{terms.civic.government}} forgets him. End these endless wars so our veterans can finally rest in peace!"
+        ],
+        "settled": true
       }
     ]
   }

@@ -8,6 +8,7 @@
 import { Logger } from "winston";
 import { setTimeout } from 'node:timers/promises';
 import { errorMessage } from './errors.js';
+import { asRecord } from './guards.js';
 
 /** Shared inactivity budget for one model execution attempt. */
 export const executionTimeoutDefault = 300_000;
@@ -34,6 +35,17 @@ export function isContextLengthError(error: unknown): boolean {
   if (typeof error === 'object' && '__contextLengthError' in error) return true;
   const message = errorMessage(error);
   return contextLengthPattern.test(message);
+}
+
+/** Recognize service outages reported as HTTP errors or inside a provider response. */
+function isServiceUnavailable(error: Record<string, unknown>): boolean {
+  const { statusCode, message } = error;
+  if (statusCode === 503) return true;
+  if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500) return false;
+
+  const code = error.code ?? asRecord(error.data)?.code;
+  return code === 503 || code === '503' || code === 'service_unavailable'
+    || (typeof message === 'string' && /^(?:503\s+)?service unavailable[.!]?$/i.test(message.trim()));
 }
 
 /**
@@ -123,28 +135,15 @@ export async function exponentialRetry<T>(
       abortSignal?.throwIfAborted();
       lastError = error as Error;
 
-      // Compatible proxies can use 403 for temporary model access or routing failures, so let the
-      // shared retry policy try those again even though the AI SDK marks every 403 as terminal.
-      const isRetryableForbidden = error !== null
-        && typeof error === 'object'
-        && 'statusCode' in error
-        && error.statusCode === 403;
-
-      // Check if error is explicitly marked as non-retryable.
-      const isNonRetryable = !isRetryableForbidden
-        && error
-        && typeof error === 'object'
-        && 'isRetryable' in error
-        && error.isRetryable === false;
-
       // Context length exceeded — retrying won't help, fail immediately
       if (isContextLengthError(error)) {
         logger.warn(`[${source}] Context length exceeded, terminating retry`, lastError);
         throw lastError;
       }
 
-      // Explicitly non-retryable — don't burn attempts on it
-      if (isNonRetryable) {
+      // Compatible proxies also use 403 for temporary model access or routing failures.
+      const failure = asRecord(error);
+      if (failure?.isRetryable === false && failure.statusCode !== 403 && !isServiceUnavailable(failure)) {
         logger.warn(`[${source}] Non-retryable error, terminating retry`, lastError);
         throw lastError;
       }
