@@ -50,6 +50,16 @@
           "{{majorityFaith}} is now the leading faith in most cities of {{terms.civilization}}, displacing the founded faith of {{founded}}. The shift indicates a broader demand for a more practical application of faith."
         ],
         "settled": true
+      },
+      {
+        "id": "faith-drifts-feed-joke",
+        "voice": "feed",
+        "stance": "artistic",
+        "genre": "joke",
+        "headline": "{{majorityFaith}} becomes majority faith in {{terms.civilization}}",
+        "body": [
+          "{{terms.civilization}} founded {{founded}}, but {{majorityFaith}} is now the majority faith in most cities. {{founded}} remains the faith of a minority."
+        ]
       }
     ]
   },
@@ -105,6 +115,16 @@
           "Look at the map, followers! {{religion}} has officially captured the hearts of {{city}}! Our faith is spreading faster than the critics expected, proving that {{terms.civilizationAdjective}} wisdom is the only way. Let's keep this momentum going and bring the whole world into the fold!"
         ],
         "settled": true
+      },
+      {
+        "id": "faith-reaches-city-state-spoken-joke",
+        "voice": "spoken",
+        "stance": "artistic",
+        "genre": "joke",
+        "headline": "{{religion}} takes hold in {{city}}",
+        "body": [
+          "{{religion}} is now the majority faith in {{city}}, which belongs to {{cityState}}. Local priests report a surge in new converts."
+        ]
       }
     ]
   },
@@ -150,6 +170,26 @@
           "It is whispered that {{terms.civilization}}'s faith has taken root in {{city}}, despite the many days of travel between us. A painter there has traded his old pigments for the colors of {{religion}}, decorating a temple wall. A single, painted blossom now blooms in a foreign land."
         ],
         "settled": true
+      },
+      {
+        "id": "faith-reaches-distant-city-crier-joke",
+        "voice": "crier",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{city}} adopts {{religion}}",
+        "body": [
+          "{{religion}} is now the majority faith in {{city}}, a city of {{civilization}}, {{distance}} from our nearest city. Local observers say the faith spread through traveling merchants."
+        ]
+      },
+      {
+        "id": "faith-reaches-distant-city-chronicle-letter",
+        "voice": "chronicle",
+        "stance": "rationalist",
+        "genre": "letter",
+        "headline": "{{city}} adopts {{religion}}",
+        "body": [
+          "{{religion}} is now the majority faith in {{city}}, a city of {{civilization}}, {{distance}} from our nearest city. Local observers say the faith spread through traveling merchants."
+        ]
       }
     ]
   },
@@ -182,6 +222,36 @@
           "We are informed that {{civilization}} has further refined the tenets of {{religion}}, an achievement in theology that took effect on {{observedTurn}}. Let those of a scholarly disposition observe these developments with the quiet curiosity they deserve."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-faith-deepens-spoken-editorial",
+        "voice": "spoken",
+        "stance": "devout",
+        "genre": "editorial",
+        "headline": "{{religion}} gains new doctrine in {{civilization}}",
+        "body": [
+          "{{civilization}} has officially {{stage}} {{religion}} on {{observedTurn}}. The clergy have introduced new doctrines, and the effects on foreign policy are not yet known."
+        ]
+      },
+      {
+        "id": "foreign-faith-deepens-crier-letter",
+        "voice": "crier",
+        "stance": "rationalist",
+        "genre": "letter",
+        "headline": "{{religion}} gains new doctrine in {{civilization}}",
+        "body": [
+          "{{civilization}} has officially {{stage}} {{religion}} on {{observedTurn}}. The clergy have introduced new doctrines, and the effects on foreign policy are not yet known."
+        ]
+      },
+      {
+        "id": "foreign-faith-deepens-chronicle-anecdote",
+        "voice": "chronicle",
+        "stance": "artistic",
+        "genre": "anecdote",
+        "headline": "{{religion}} gains new doctrine in {{civilization}}",
+        "body": [
+          "{{civilization}} has officially {{stage}} {{religion}} on {{observedTurn}}. The clergy have introduced new doctrines, and the effects on foreign policy are not yet known."
+        ]
       }
     ]
   },
@@ -213,6 +283,36 @@
           "{{civilization}} has officially reformed {{religion}} as of {{observedTurn}}. The clergy have introduced a new doctrine. We record this change as a break with tradition in the spiritual life of that land."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-faith-reformation-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "devout",
+        "genre": "proverb",
+        "headline": "{{civilization}} reforms {{religion}}",
+        "body": [
+          "{{civilization}} has reformed {{religion}} on {{observedTurn}}. The clergy have introduced a new doctrine, revising the faith's earlier teachings."
+        ]
+      },
+      {
+        "id": "foreign-faith-reformation-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "rationalist",
+        "genre": "joke",
+        "headline": "{{civilization}} reforms {{religion}}",
+        "body": [
+          "{{civilization}} has reformed {{religion}} on {{observedTurn}}. The clergy have introduced a new doctrine, revising the faith's earlier teachings."
+        ]
+      },
+      {
+        "id": "foreign-faith-reformation-broadcast-ledger",
+        "voice": "broadcast",
+        "stance": "pro-government",
+        "genre": "ledger",
+        "headline": "{{civilization}} reforms {{religion}}",
+        "body": [
+          "{{civilization}} has reformed {{religion}} on {{observedTurn}}. The clergy have introduced a new doctrine, revising the faith's earlier teachings."
+        ]
       }
     ]
   },
@@ -258,6 +358,26 @@
           "Madam, news has reached me that {{religion}} now leads in most cities of {{civilization}}, and my soul rejoices to know that our neighbors now walk the same blessed path. May this shared devotion soften any lingering animosities and lead us toward a future of mutual respect and fraternal love."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-major-adopts-our-faith-crier-anecdote",
+        "voice": "crier",
+        "stance": "devout",
+        "genre": "anecdote",
+        "headline": "{{civilization}} adopts {{religion}}",
+        "body": [
+          "{{religion}} is now the majority faith in most cities of {{civilization}}. The change extends the reach of our faith to a major power."
+        ]
+      },
+      {
+        "id": "foreign-major-adopts-our-faith-chronicle-proverb",
+        "voice": "chronicle",
+        "stance": "rationalist",
+        "genre": "proverb",
+        "headline": "{{civilization}} adopts {{religion}}",
+        "body": [
+          "{{religion}} is now the majority faith in most cities of {{civilization}}. The change extends the reach of our faith to a major power."
+        ]
       }
     ]
   },
@@ -304,6 +424,26 @@
           "Good evening. We start tonight with a development in {{holyCity}}, where {{civilization}} has officially founded the faith of {{religion}} on {{observedTurn}}. Our analysts warn that this is more than just spirituality; it is a calculated bid for cultural dominance. We must remain vigilant against this ideological expansion."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-religion-founded-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "devout",
+        "genre": "editorial",
+        "headline": "{{civilization}} founds {{religion}}",
+        "body": [
+          "{{civilization}} has founded {{religion}} in {{holyCity}} on {{observedTurn}}. Priests are organizing the new clergy, and it is not yet known whether the faith will spread beyond their borders."
+        ]
+      },
+      {
+        "id": "foreign-religion-founded-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "conciliatory",
+        "genre": "letter",
+        "headline": "{{civilization}} founds {{religion}}",
+        "body": [
+          "{{civilization}} has founded {{religion}} in {{holyCity}} on {{observedTurn}}. Priests are organizing the new clergy, and it is not yet known whether the faith will spread beyond their borders."
+        ]
       }
     ]
   },
@@ -349,6 +489,26 @@
           "The census confirms that {{religion}} is now the leading faith in most of our cities. Local shrines are already being repurposed, and traditional liturgies are fading from the public square. We must ask if the pursuit of a new spiritual order is worth the erosion of the customs that built {{terms.capital}}."
         ],
         "settled": true
+      },
+      {
+        "id": "national-majority-faith-changed-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "artistic",
+        "genre": "editorial",
+        "headline": "{{religion}} replaces {{former}} as majority faith",
+        "body": [
+          "{{religion}} is now the majority faith in {{terms.civilization}}, replacing {{former}}. Shrines across the country are being adapted for the new faith."
+        ]
+      },
+      {
+        "id": "national-majority-faith-changed-broadcast-letter",
+        "voice": "broadcast",
+        "stance": "pluralist",
+        "genre": "letter",
+        "headline": "{{religion}} replaces {{former}} as majority faith",
+        "body": [
+          "{{religion}} is now the majority faith in {{terms.civilization}}, replacing {{former}}. Shrines across the country are being adapted for the new faith."
+        ]
       }
     ]
   },
@@ -390,6 +550,26 @@
         "headline": "{{terms.civilization}} turns toward {{religion}}",
         "body": [
           "The census confirms that {{religion}} is now the leading faith in most of our cities, a majority where the preceding count found none. Local shrines are already being repurposed, and traditional liturgies are fading from the public square. We must ask if the pursuit of a new spiritual order is worth the erosion of the customs that built {{terms.capital}}."
+        ]
+      },
+      {
+        "id": "national-majority-faith-emerged-feed-anecdote",
+        "voice": "feed",
+        "stance": "artistic",
+        "genre": "anecdote",
+        "headline": "{{religion}} becomes majority faith in {{terms.civilization}}",
+        "body": [
+          "{{religion}} now holds a majority in {{terms.civilization}}. No single religion held a majority at the previous count."
+        ]
+      },
+      {
+        "id": "national-majority-faith-emerged-spoken-proverb",
+        "voice": "spoken",
+        "stance": "pro-government",
+        "genre": "proverb",
+        "headline": "{{religion}} becomes majority faith in {{terms.civilization}}",
+        "body": [
+          "{{religion}} now holds a majority in {{terms.civilization}}. No single religion held a majority at the previous count."
         ]
       }
     ]
@@ -435,6 +615,26 @@
           "{{terms.civic.people}}, look to the borders! {{civilization}} has cast off {{former}} to embrace {{religion}}. Will this new faith bring peace to our trade, or is it just more madness from their palaces?"
         ],
         "settled": true
+      },
+      {
+        "id": "neighbor-majority-faith-changed-feed-joke",
+        "voice": "feed",
+        "stance": "rationalist",
+        "genre": "joke",
+        "headline": "{{civilization}} adopts {{religion}}",
+        "body": [
+          "{{religion}} has replaced {{former}} as the majority faith in {{civilization}}. The shift appears to have occurred gradually across their cities."
+        ]
+      },
+      {
+        "id": "neighbor-majority-faith-changed-spoken-editorial",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "editorial",
+        "headline": "{{civilization}} adopts {{religion}}",
+        "body": [
+          "{{religion}} has replaced {{former}} as the majority faith in {{civilization}}. The shift appears to have occurred gradually across their cities."
+        ]
       }
     ]
   },
@@ -489,6 +689,16 @@
           "Word comes that the people nearby now pray to {{key}}. As the old ones say, when the wind changes, the sails must shift."
         ],
         "settled": true
+      },
+      {
+        "id": "neighbors-convert-chronicle-joke",
+        "voice": "chronicle",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{key}} spreads to {{count}} foreign cities",
+        "body": [
+          "{{key}} has spread to {{count}} foreign cities. Local leaders are adjusting to the change."
+        ]
       }
     ]
   },
@@ -531,6 +741,26 @@
           "Hear it, {{terms.civic.people}}! Our faith in {{religion}} is now {{stage}}! The gods smile upon us! They smile!"
         ],
         "settled": true
+      },
+      {
+        "id": "our-faith-deepens-spoken-editorial",
+        "voice": "spoken",
+        "stance": "pluralist",
+        "genre": "editorial",
+        "headline": "{{religion}} is {{stage}} in {{terms.civilization}}",
+        "body": [
+          "{{religion}} has been {{stage}} in {{terms.civilization}}. New doctrines have been adopted by the clergy to serve the {{terms.civic.people}}."
+        ]
+      },
+      {
+        "id": "our-faith-deepens-chronicle-letter",
+        "voice": "chronicle",
+        "stance": "artistic",
+        "genre": "letter",
+        "headline": "{{religion}} is {{stage}} in {{terms.civilization}}",
+        "body": [
+          "{{religion}} has been {{stage}} in {{terms.civilization}}. New doctrines have been adopted by the clergy to serve the {{terms.civic.people}}."
+        ]
       }
     ]
   },
@@ -561,6 +791,36 @@
           "On {{observedTurn}}, {{terms.civilization}} witnessed the reformation of the faith of {{religion}}. Guided by the grace of the divine, the tenets of the faith were adjusted to better serve the spirit. The {{terms.civic.government}} acknowledges this as a blessing of unparalleled providence."
         ],
         "settled": true
+      },
+      {
+        "id": "our-faith-reformation-crier-notice",
+        "voice": "crier",
+        "stance": "pluralist",
+        "genre": "notice",
+        "headline": "{{religion}} is reformed in {{terms.civilization}}",
+        "body": [
+          "{{religion}} has been reformed in {{terms.civilization}} on {{observedTurn}}. New doctrines have been adopted by the clergy to serve the {{terms.civic.people}}."
+        ]
+      },
+      {
+        "id": "our-faith-reformation-pamphlet-anecdote",
+        "voice": "pamphlet",
+        "stance": "artistic",
+        "genre": "anecdote",
+        "headline": "{{religion}} is reformed in {{terms.civilization}}",
+        "body": [
+          "{{religion}} has been reformed in {{terms.civilization}} on {{observedTurn}}. New doctrines have been adopted by the clergy to serve the {{terms.civic.people}}."
+        ]
+      },
+      {
+        "id": "our-faith-reformation-tabloid-proverb",
+        "voice": "tabloid",
+        "stance": "conciliatory",
+        "genre": "proverb",
+        "headline": "{{religion}} is reformed in {{terms.civilization}}",
+        "body": [
+          "{{religion}} has been reformed in {{terms.civilization}} on {{observedTurn}}. New doctrines have been adopted by the clergy to serve the {{terms.civic.people}}."
+        ]
       }
     ]
   },
@@ -618,6 +878,16 @@
           "The growth of foreign faiths creates a spiritual fragmentation within the realm."
         ],
         "settled": true
+      },
+      {
+        "id": "own-cities-divided-by-faith-crier-notice",
+        "voice": "crier",
+        "stance": "pro-government",
+        "genre": "notice",
+        "headline": "Religious split divides {{terms.civilization}}",
+        "body": [
+          "{{faithful}} cities follow {{founded}}, while {{divided}} cities have turned to {{others}}. Local priests are debating the implications of the divide."
+        ]
       }
     ]
   },
@@ -674,6 +944,16 @@
           "An old woman in {{city}} replaced the icon on her mantel. She’s a follower of {{religion}} now. She says the new prayers feel right: the old gods are gone."
         ],
         "settled": true
+      },
+      {
+        "id": "own-city-converts-chronicle-letter",
+        "voice": "chronicle",
+        "stance": "government-critical",
+        "genre": "letter",
+        "headline": "{{city}} converts to {{religion}}",
+        "body": [
+          "{{city}} has converted to {{religion}}. Local residents have begun updating the city's shrines, and the local magistrate has documented the transition."
+        ]
       }
     ]
   },
@@ -790,6 +1070,16 @@
           "{{terms.civilization}} officially founded the religion of {{religion}}. The tenets of the faith were proclaimed by {{terms.civic.leaderTitle}} {{terms.leader}} before the gathered {{terms.civic.people}} in {{terms.capital}}. It is recorded that the first temples were commissioned shortly thereafter."
         ],
         "settled": true
+      },
+      {
+        "id": "religion-founded-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "artistic",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} founds {{religion}}",
+        "body": [
+          "{{terms.civilization}} has founded the religion of {{religion}}. The first scriptures have been drafted and are being distributed to the {{terms.civic.people}}."
+        ]
       }
     ]
   },
@@ -822,6 +1112,36 @@
           "Madam, the announcement that {{civilization}} has relinquished {{stateFaith}} marks a most auspicious turn for our society. In my dealings with foreign lands, I have found that the most prosperous cities are those where the altar stands apart from the throne, allowing a multitude of customs to enrich our common life."
         ],
         "settled": true
+      },
+      {
+        "id": "state-religion-dropped-broadcast-anecdote",
+        "voice": "broadcast",
+        "stance": "devout",
+        "genre": "anecdote",
+        "headline": "{{civilization}} drops state religion",
+        "body": [
+          "{{civilization}} has revoked {{stateFaith}} on {{observedTurn}}. The state will no longer provide official backing to any specific faith."
+        ]
+      },
+      {
+        "id": "state-religion-dropped-feed-proverb",
+        "voice": "feed",
+        "stance": "artistic",
+        "genre": "proverb",
+        "headline": "{{civilization}} drops state religion",
+        "body": [
+          "{{civilization}} has revoked {{stateFaith}} on {{observedTurn}}. The state will no longer provide official backing to any specific faith."
+        ]
+      },
+      {
+        "id": "state-religion-dropped-spoken-joke",
+        "voice": "spoken",
+        "stance": "rationalist",
+        "genre": "joke",
+        "headline": "{{civilization}} drops state religion",
+        "body": [
+          "{{civilization}} has revoked {{stateFaith}} on {{observedTurn}}. The state will no longer provide official backing to any specific faith."
+        ]
       }
     ]
   },
@@ -869,6 +1189,28 @@
           "It has been decreed that {{religion}} shall be the sole state faith of {{terms.civilization}} as of {{observedTurn}}. The {{terms.civic.government}} calls upon all {{terms.civic.people}} to honor this holy transition with prayer and gratitude."
         ],
         "settled": true
+      },
+      {
+        "id": "state-religion-adopted-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "pluralist",
+        "genre": "editorial",
+        "when": "!ours",
+        "headline": "{{civilization}} adopts {{religion}} as state faith",
+        "body": [
+          "{{civilization}} has adopted {{religion}} as its official state faith on {{observedTurn}}. Official proclamations were read in the capital, and temples are being renovated for the new liturgy."
+        ]
+      },
+      {
+        "id": "state-religion-adopted-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "artistic",
+        "genre": "letter",
+        "when": "!ours",
+        "headline": "{{civilization}} adopts {{religion}} as state faith",
+        "body": [
+          "{{civilization}} has adopted {{religion}} as its official state faith on {{observedTurn}}. Official proclamations were read in the capital, and temples are being renovated for the new liturgy."
+        ]
       }
     ]
   },
@@ -903,6 +1245,39 @@
         "headline": "{{religion}} becomes our state faith",
         "body": [
           "It has been decreed that {{religion}} shall replace {{former}} as the state faith of {{terms.civilization}} as of {{observedTurn}}. The {{terms.civic.government}} calls upon all {{terms.civic.people}} to honor this holy transition with prayer and gratitude."
+        ]
+      },
+      {
+        "id": "state-religion-replaced-crier-ledger",
+        "voice": "crier",
+        "stance": "pluralist",
+        "genre": "ledger",
+        "when": "!ours && former",
+        "headline": "{{religion}} replaces {{former}} in {{civilization}}",
+        "body": [
+          "{{religion}} has replaced {{former}} as the state faith of {{civilization}} on {{observedTurn}}. Official decrees have ordered the updating of all religious calendars."
+        ]
+      },
+      {
+        "id": "state-religion-replaced-chronicle-editorial",
+        "voice": "chronicle",
+        "stance": "artistic",
+        "genre": "editorial",
+        "when": "ours && former",
+        "headline": "{{religion}} replaces {{former}} in {{civilization}}",
+        "body": [
+          "{{religion}} has replaced {{former}} as the state faith of {{civilization}} on {{observedTurn}}. Official decrees have ordered the updating of all religious calendars."
+        ]
+      },
+      {
+        "id": "state-religion-replaced-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "elitist",
+        "genre": "letter",
+        "when": "!ours && former",
+        "headline": "{{religion}} replaces {{former}} in {{civilization}}",
+        "body": [
+          "{{religion}} has replaced {{former}} as the state faith of {{civilization}} on {{observedTurn}}. Official decrees have ordered the updating of all religious calendars."
         ]
       }
     ]

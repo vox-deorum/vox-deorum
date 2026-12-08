@@ -28,8 +28,9 @@ function event(type: string, id: number, turn: number, values: NewspaperEvent['v
 }
 
 /** Place a visible city on the map for event links and distance calculations. */
-function city(subjectID: number, owner: number, turn: number, x: number, name: string): NewspaperSnapshot {
-  return { subjectID, access, values: { X: x, Y: 0, OwnerID: owner, Name: name },
+function city(subjectID: number, owner: number, turn: number, x: number, name: string,
+  values: NewspaperSnapshot['values'] = {}): NewspaperSnapshot {
+  return { subjectID, access, values: { X: x, Y: 0, OwnerID: owner, Name: name, ...values },
     source: { table: 'CityInformations', id: subjectID * 100 + turn, turn, createdAt: 100 * turn + 10 } };
 }
 
@@ -95,6 +96,7 @@ describe('batch 4B newspaper stories', () => {
     const spaceship = 'victory-watch-spaceship-majority';
     const obituary = 'civilization-obituary';
     const restored = 'civilization-restored';
+    const paris = city(100, 0, 18, 2, 'Paris', { IsCapital: true });
 
     it.each([
       { rule: apollo, playerID: 0 }, { rule: apollo, playerID: 1 },
@@ -111,7 +113,7 @@ describe('batch 4B newspaper stories', () => {
         domination: { capitalsNeeded: 5, players: [{ playerID, capitalsControlled: 3, capitalsPercentage: 60 }] },
         science: { partsNeeded: 6, players: [{ playerID, apolloComplete: true, partsCompleted: rule === spaceship ? 4 : 0 }] },
       };
-      const result = await check([rule], evidence({ victoryProgress: { baseline, observations: [current] } }));
+      const result = await check([rule], evidence({ cities: [paris], victoryProgress: { baseline, observations: [current] } }));
       const domestic = playerID === 0;
       const template = `${rule}${domestic ? '-domestic' : ''}-account`;
       const stories = result.decision.candidateScores.filter(entry => entry.id.startsWith(`${rule}-`));
@@ -119,7 +121,8 @@ describe('batch 4B newspaper stories', () => {
       const story = result.state.issues[0]?.items.find(item => item.ruleIds?.includes(rule));
       expect(story).toMatchObject({ subject: `player/${playerID}`, templateIds: [template] });
       expect(story?.tags.filter(tag => tag === 'domestic' || tag === 'international')).toEqual([domestic ? 'domestic' : 'international']);
-      expect(result.decision.selectedVariants[story!.id]).toBe(`${rule}-${domestic ? 'report' : 'dispatch'}`);
+      const pool = stock.templates.find(entry => entry.id === template);
+      expect(pool?.mode === 'authored' ? pool.variants.map(variant => variant.id) : []).toContain(result.decision.selectedVariants[story!.id]);
     });
 
     it.each([
@@ -132,7 +135,7 @@ describe('batch 4B newspaper stories', () => {
       for (const playerID of [0, 1]) {
         const baseline = victoryStanding(track, playerID, 18, before, needed);
         const observed = victoryStanding(track, playerID, 20, milestone, needed);
-        const reported = await check([rule], evidence({ victoryProgress: { baseline, observations: [observed] } }));
+        const reported = await check([rule], evidence({ cities: [paris], victoryProgress: { baseline, observations: [observed] } }));
         const template = `${rule}${playerID === 0 ? '-domestic' : ''}-account`;
         expect(reported.decision.candidateScores.filter(entry => entry.id.startsWith(`${rule}-`))
           .map(entry => entry.id.split('/')[0])).toEqual([template]);
@@ -192,7 +195,7 @@ describe('batch 4B newspaper stories', () => {
       };
       const ids = [capitals, apollo, spaceship];
       const result = await check(ids, evidence({ players: [player(0, 1), player(1, 1), player(2, 1), player(3, 19)],
-        victoryProgress: { baseline, observations: [current] } }));
+        cities: [paris], victoryProgress: { baseline, observations: [current] } }));
       expect(fired(result, capitals).map(entry => entry.subject)).toEqual(['player/0']);
       expect(fired(result, apollo).map(entry => entry.subject)).toEqual(['player/1']);
       expect(fired(result, spaceship).map(entry => entry.subject)).toEqual(['player/0']);
@@ -435,14 +438,22 @@ describe('batch 4B newspaper stories', () => {
         event('BarbariansCampFounded', 72, 19, {}),
       ];
       const ids = [promotion, upgrades, camp];
-      const result = await check(ids, evidence({ cities: [city(100, 0, 18, 2, 'Paris')], events }));
+      const paris = city(101, 0, 18, 2, 'Paris');
+      const result = await check(ids, evidence({ cities: [city(100, 0, 18, 0, 'Lyon'), paris], events }));
       expect(fired(result, promotion, true)).toMatchObject([{ key: 19, matches: [{ subject: 'event/61' }, { subject: 'event/62' }] }]);
       expect(fired(result, upgrades, true)).toMatchObject([
         { key: '0/19', matches: [{ subject: 'event/65' }, { subject: 'event/66' }] },
         { key: '0/20', matches: [{ subject: 'event/67' }] },
       ]);
-      expect(fired(result, camp)).toMatchObject([{ subject: 'event/70' }]);
-      expect(ids.every(id => candidate(result, id))).toBe(true);
+      expect(fired(result, camp)).toMatchObject([{
+        subject: 'event/70', sources: expect.arrayContaining([paris.source]),
+      }]);
+      expect(ids.filter(id => candidate(result, id))).toEqual(ids);
+      const campId = result.state.issues[0]?.items.find(item => item.ruleIds?.includes(camp))?.id;
+      const campReport = result.issue?.items.find(item => item.id === campId);
+      expect(campReport?.headline).toContainEqual(expect.objectContaining({
+        target: { type: 'city', cityId: '101' },
+      }));
     });
   });
 

@@ -93,11 +93,19 @@ function dealRules(result: Awaited<ReturnType<typeof publish>>, id = 1) {
     .map(entry => entry.rule);
 }
 
-/** Check a published story and which stock variant rendered it. */
+const stockTemplates = (await loadEditorialConfig()).templates;
+
+/** Check a published story and that its variant shares a template and condition with an expected stock variant. */
 function expectVariant(result: Awaited<ReturnType<typeof publish>>, rule: string, variants: string | readonly string[], names: string[]) {
   const story = expectStory(result, rule, names);
   const allowed = typeof variants === 'string' ? [variants] : variants;
-  expect(allowed).toContain(result.decision.selectedVariants[story.id]);
+  const selected = result.decision.selectedVariants[story.id];
+  const matches = stockTemplates.some(template => {
+    const pool = template.mode === 'authored' ? template.variants : [];
+    const chosen = pool.find(variant => variant.id === selected);
+    return chosen !== undefined && pool.some(variant => allowed.includes(variant.id) && variant.when === chosen.when);
+  });
+  expect(matches, `${selected} should match one of ${allowed.join(", ")}`).toBe(true);
 }
 
 type Term = readonly [type: string, label: string, data1?: number, data2?: number];

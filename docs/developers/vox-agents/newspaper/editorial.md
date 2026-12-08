@@ -68,16 +68,13 @@ Rules can read `story.tier`, `story.importance` (adjusted tier score before rank
 
 The editor draws variants for placed articles in page order, lead story first on each page and the front's different-subject story next. Each earlier variant with the same tag applies that kind's factor in `defaults.styleRepeat`: voice 1.25, stance 1, and genre 0.8. This favors a consistent voice and varied genres.
 
-### Audit stock variant coverage
+### Audit and fill stock variant pools
 
-From the repository root with workspace dependencies installed and MCP built (`npm run build -w mcp-server`), run:
+From the repository root, use the `newspaper:audit-variants` npm script to find ordinary and merge pools with fewer than three variants. Set a different floor with `--min-variants`. The audit shows the count and share for every voice, stance, and genre tag. Use `--json` for raw counts for every pool and tag. Counts include companion files, conditional and unsettled variants, and default styles for untagged variants. Use replay to see which variants can run for a particular story.
 
-```sh
-npm run newspaper:audit-variants
-npm run --silent newspaper:audit-variants -- --json
-```
+The `newspaper:export-variant-briefs` npm script defaults to a floor of five and writes to `.tmp/newspaper-variant-briefs`. Pass a fresh output directory and audit at the same floor. The script writes one brief per base template file with a thin pool, plus `style-tags.md` with tag counts and guidance. Each brief lists the variants already in the pool, the available placeholders, and an empty planning table.
 
-The audit lists authored templates with fewer than three variants in an ordinary or merge pool. Set a different target with `-- --min-variants 4`. The report names unused voice, stance, and genre tags and shows the count and share of variants for every tag. JSON includes raw counts for every pool and tag. Counts include companion files, conditional and unsettled variants, and default styles for untagged variants. Use replay to see which variants can run for a particular story.
+The workflow for the `add-newspaper-variants` skill starts with these briefs. Plan distinct style combinations and assign one OpenCode worker per base template file to append plain factual copy. Rerun the audit and check the new placeholders. The placeholder copy can appear in game immediately. Revise ordinary variants in the Writing Desk and merge variants by hand.
 
 ### Access levels in print
 

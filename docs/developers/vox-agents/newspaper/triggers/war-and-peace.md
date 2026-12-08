@@ -32,7 +32,7 @@ The roster lists up to three unit types, puts Great People first, tallies repeat
 
 Nuclear weapons, settlers, religious units, traders, workers, named Great Person births and unique units have dedicated production coverage. Faith purchases enter the unit reports when the unit is religious. When one of our cities shrinks with positive food after training a settler, `settler-departure` covers that completion, while `settlers-built` still reports training elsewhere or without a population drop. A unique unit lost or defeated has a dedicated report too. The first recorded completion of each unique unit, building or improvement for a civilization gets an importance bonus. Later copies use the ordinary weight for that kind of report.
 
-Veteran promotions at level five or higher and unit upgrades get separate reports for each turn. The upgrade batch includes `UnitConverted` when the recorder supplies it in place of `UnitUpgraded`. A new barbarian camp gets its own report when the receiver saw it appear within `neighboring` distance of one of its cities.
+Veteran promotions at level five or higher and unit upgrades get separate reports for each turn. The upgrade batch includes `UnitConverted` when the recorder supplies it in place of `UnitUpgraded`. A report of a newly sighted barbarian camp names the receiver's nearest city when it is within `neighboring` distance.
 
 ## Pair facts in rules
 

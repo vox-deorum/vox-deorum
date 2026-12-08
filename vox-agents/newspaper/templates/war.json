@@ -48,6 +48,16 @@
           "Hear me, {{terms.civic.people}}! {{allies}} have joined our war against {{opponent}}! We do not fight alone! Not alone!"
         ],
         "settled": true
+      },
+      {
+        "id": "ally-joins-our-war-rumor-proverb",
+        "voice": "rumor",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "headline": "{{allies}} join the war against {{opponent}}",
+        "body": [
+          "{{allies}} joined the war against {{opponent}} on {{observedTurn}}. The {{terms.civic.government}} says the allied forces will coordinate with our own. Fighting continues on the same fronts."
+        ]
       }
     ]
   },
@@ -104,6 +114,16 @@
           "They say {{initiator}} and {{target}} have signed a pact of peace. As the elders say, a soft answer turns away wrath."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-peace-nearby-broadcast-letter",
+        "voice": "broadcast",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "{{initiator}} and {{target}} sign peace treaty",
+        "body": [
+          "{{initiator}} and {{target}} signed a peace treaty on {{observedTurn}}. {{nearestParticipant}} is the closer of the two to our borders, and the {{terms.civic.government}} has received word of the agreement. Both armies have been ordered to stop fighting."
+        ]
       }
     ]
   },
@@ -272,6 +292,36 @@
           "On {{observedTurn}}, the {{terms.civic.government}} signed away {{count}} concessions to {{recipient}} just to stop the fighting. While the {{terms.civic.leaderTitle}} calls this diplomacy, the {{terms.civic.people}} see it through: this is nothing but a surrender. We have handed over {{concessions}} while our enemy remains emboldened. {{terms.civic.leaderAddress}}, you must answer for this failure to secure a peace of honor."
         ],
         "subheadline": "{{terms.civilization}} cedes {{concessions}} for a fragile peace"
+      },
+      {
+        "id": "peace-concessions-pamphlet-ledger",
+        "voice": "pamphlet",
+        "stance": "local",
+        "genre": "ledger",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
+      },
+      {
+        "id": "peace-concessions-tabloid-notice",
+        "voice": "tabloid",
+        "stance": "traditional",
+        "genre": "notice",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
+      },
+      {
+        "id": "peace-concessions-broadcast-letter",
+        "voice": "broadcast",
+        "stance": "conciliatory",
+        "genre": "letter",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
       }
     ]
   },
@@ -306,6 +356,36 @@
           "Good evening. {{initiator}} and {{target}} have signed a peace treaty on {{observedTurn}}. The agreement includes {{count}} concessions: {{concessions}}. We go live to the diplomatic corps for a reaction to these terms."
         ],
         "settled": true
+      },
+      {
+        "id": "peace-concessions-they-paid-crier-ledger",
+        "voice": "crier",
+        "stance": "industrialist",
+        "genre": "ledger",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
+      },
+      {
+        "id": "peace-concessions-they-paid-chronicle-notice",
+        "voice": "chronicle",
+        "stance": "environmentalist",
+        "genre": "notice",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
+      },
+      {
+        "id": "peace-concessions-they-paid-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "populist",
+        "genre": "editorial",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
       }
     ]
   },
@@ -337,6 +417,36 @@
           "{{initiator}} and {{target}} have ended their war through a formal treaty. The agreement involves {{count}} concessions: {{concessions}}. Both nations have ordered a total cease fire."
         ],
         "settled": true
+      },
+      {
+        "id": "peace-concessions-traded-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "government-critical",
+        "genre": "letter",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
+      },
+      {
+        "id": "peace-concessions-traded-broadcast-anecdote",
+        "voice": "broadcast",
+        "stance": "pro-government",
+        "genre": "anecdote",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
+      },
+      {
+        "id": "peace-concessions-traded-feed-proverb",
+        "voice": "feed",
+        "stance": "traditional",
+        "genre": "proverb",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
       }
     ]
   },
@@ -372,6 +482,36 @@
           "Concessions: {{concessions}}"
         ],
         "settled": true
+      },
+      {
+        "id": "peace-concessions-conceded-feed-editorial",
+        "voice": "feed",
+        "stance": "local",
+        "genre": "editorial",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
+      },
+      {
+        "id": "peace-concessions-conceded-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "devout",
+        "genre": "anecdote",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
+      },
+      {
+        "id": "peace-concessions-conceded-spoken-proverb",
+        "voice": "spoken",
+        "stance": "elitist",
+        "genre": "proverb",
+        "headline": "War ends in peace treaty on {{turn}}",
+        "body": [
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+        ]
       }
     ]
   },
@@ -424,6 +564,16 @@
           "We have finally made peace with {{settled}}, but the slaughter continues against {{remaining}}! Why do we celebrate one open door while others remain locked in blood? The {{terms.civic.people}} are tired of partial victories. We demand an immediate end to all hostilities so every soldier can return to his plow!"
         ],
         "settled": true
+      },
+      {
+        "id": "peace-on-one-front-rumor-ledger",
+        "voice": "rumor",
+        "stance": "hawkish",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} makes peace with {{settled}}",
+        "body": [
+          "{{terms.civilization}} signed a peace treaty with {{settled}} on {{observedTurn}}. The {{terms.civic.government}} remains at war with {{remaining}}. Regiments are moving from the closed front to the remaining one."
+        ]
       }
     ]
   },
@@ -538,6 +688,16 @@
           "The war between {{initiator}} and {{target}} has swallowed up {{vassals}}! These countries are being used as shields and fodder for the ambitions of great lords. Who asked these people to die for a foreign crown? We must condemn this exploitation and demand that the {{terms.civic.people}} be freed from these deadly chains!"
         ],
         "settled": true
+      },
+      {
+        "id": "vassals-join-war-spoken-proverb",
+        "voice": "spoken",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "headline": "Vassals enter the war on {{turn}}",
+        "body": [
+          "The war between {{initiator}} and {{target}} widened on {{observedTurn}} as {{vassals}} joined the fighting. The {{terms.civic.government}} says the new forces are deploying to the front. Both sides now count their vassals among the combatants."
+        ]
       }
     ]
   },
@@ -591,6 +751,16 @@
           "JUST IN: Military progress against {{opponent}} has leveled off. Latest reports show little change in our position. Strategic analysts suggest both sides are now repositioning for the next phase."
         ],
         "settled": true
+      },
+      {
+        "id": "war-advantage-stalls-rumor-ledger",
+        "voice": "rumor",
+        "stance": "devout",
+        "genre": "ledger",
+        "headline": "War against {{opponent}} stalls",
+        "body": [
+          "Military progress against {{opponent}} has stopped. Reports from the front show no change in position. The {{terms.civic.government}} is reviewing the campaign."
+        ]
       }
     ]
   },
@@ -645,6 +815,16 @@
           "They say the peace between {{first}} and {{second}} broke on {{observedTurn}}. A trader found the border gates barred and his old friends shouting threats. One day they shared wine; the next, they share a battlefield."
         ],
         "settled": true
+      },
+      {
+        "id": "war-between-friends-rumor-notice",
+        "voice": "rumor",
+        "stance": "local",
+        "genre": "notice",
+        "headline": "{{first}} and {{second}} go to war",
+        "body": [
+          "{{first}} and {{second}} went to war on {{observedTurn}}. Both nations had been allies of {{terms.civilization}} before the fighting began. The {{terms.civic.government}} has received word of the conflict."
+        ]
       }
     ]
   },
@@ -697,6 +877,16 @@
           "Our war with {{opponent}} has reached {{turns}}. The {{terms.civic.government}} keeps promising a quick end, but the bread lines only grow longer. We are paying for this war with our lives and our coin."
         ],
         "settled": true
+      },
+      {
+        "id": "war-duration-milestone-rumor-editorial",
+        "voice": "rumor",
+        "stance": "environmentalist",
+        "genre": "editorial",
+        "headline": "War with {{opponent}} reaches {{turns}}",
+        "body": [
+          "The war between {{terms.civilization}} and {{opponent}} has lasted {{turns}}. Fighting continues on the front. The {{terms.civic.government}} continues to fund the war effort."
+        ]
       }
     ]
   },
@@ -742,6 +932,28 @@
           "{{initiator}} has entered a state of war with {{terms.civilization}}. The {{terms.civic.government}} has ordered a general mobilization."
         ],
         "settled": true
+      },
+      {
+        "id": "war-involving-us-rumor-letter",
+        "voice": "rumor",
+        "stance": "local",
+        "genre": "letter",
+        "when": "direct && !!initiator && !!target",
+        "headline": "{{initiator}} declares war on {{terms.civilization}}",
+        "body": [
+          "{{initiator}} declared war on {{terms.civilization}} on {{observedTurn}}. The {{terms.civic.government}} has ordered a general mobilization. Regiments are moving to the borders."
+        ]
+      },
+      {
+        "id": "war-involving-us-feed-anecdote",
+        "voice": "feed",
+        "stance": "devout",
+        "genre": "anecdote",
+        "when": "direct && !!initiator && !!target",
+        "headline": "{{initiator}} declares war on {{terms.civilization}}",
+        "body": [
+          "{{initiator}} declared war on {{terms.civilization}} on {{observedTurn}}. The {{terms.civic.government}} has ordered a general mobilization. Regiments are moving to the borders."
+        ]
       }
     ]
   },
@@ -774,6 +986,39 @@
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} went to war with {{target}}. {{terms.civic.leaderTitle}} {{terms.leader}} has acted with necessary firmness, for the {{terms.civic.government}} believes that only a decisive action can prevent future incursions and preserve the peace of the {{terms.civic.people}}."
         ]
+      },
+      {
+        "id": "war-involving-us-initiator-rumor-proverb",
+        "voice": "rumor",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "when": "direct && !!initiator && !!target",
+        "headline": "{{terms.civilization}} goes to war with {{target}}",
+        "body": [
+          "{{terms.civilization}} went to war with {{target}} on {{observedTurn}}. The {{terms.civic.government}} has ordered a mobilization. Regiments are moving toward the border."
+        ]
+      },
+      {
+        "id": "war-involving-us-initiator-broadcast-ledger",
+        "voice": "broadcast",
+        "stance": "local",
+        "genre": "ledger",
+        "when": "!!target",
+        "headline": "{{terms.civilization}} goes to war with {{target}}",
+        "body": [
+          "{{terms.civilization}} went to war with {{target}} on {{observedTurn}}. The {{terms.civic.government}} has ordered a mobilization. Regiments are moving toward the border."
+        ]
+      },
+      {
+        "id": "war-involving-us-initiator-spoken-notice",
+        "voice": "spoken",
+        "stance": "devout",
+        "genre": "notice",
+        "when": "direct && !!initiator && !!target",
+        "headline": "{{terms.civilization}} goes to war with {{target}}",
+        "body": [
+          "{{terms.civilization}} went to war with {{target}} on {{observedTurn}}. The {{terms.civic.government}} has ordered a mobilization. Regiments are moving toward the border."
+        ]
       }
     ]
   },
@@ -798,6 +1043,50 @@
           "Because of a pact with {{sideName}}, we are now at war with {{opponent}}! Our sons will bleed for a fight that is not ours! Who signed this treaty? The {{terms.civic.government}} has traded our peace for a politician's promise! End this alliance and bring our soldiers home!"
         ],
         "settled": true
+      },
+      {
+        "id": "war-involving-us-joined-pact-rumor-proverb",
+        "voice": "rumor",
+        "stance": "devout",
+        "genre": "proverb",
+        "when": "!!sideName && !!opponent",
+        "headline": "{{terms.civilization}} joins war against {{opponent}}",
+        "body": [
+          "{{terms.civilization}} entered the war against {{opponent}} on {{observedTurn}} under its pact with {{sideName}}. The {{terms.civic.government}} has ordered the army to support the ally. Regiments are moving to the front."
+        ]
+      },
+      {
+        "id": "war-involving-us-joined-pact-tabloid-ledger",
+        "voice": "tabloid",
+        "stance": "environmentalist",
+        "genre": "ledger",
+        "when": "!!sideName && !!opponent",
+        "headline": "{{terms.civilization}} joins war against {{opponent}}",
+        "body": [
+          "{{terms.civilization}} entered the war against {{opponent}} on {{observedTurn}} under its pact with {{sideName}}. The {{terms.civic.government}} has ordered the army to support the ally. Regiments are moving to the front."
+        ]
+      },
+      {
+        "id": "war-involving-us-joined-pact-broadcast-notice",
+        "voice": "broadcast",
+        "stance": "hawkish",
+        "genre": "notice",
+        "when": "!!sideName && !!opponent",
+        "headline": "{{terms.civilization}} joins war against {{opponent}}",
+        "body": [
+          "{{terms.civilization}} entered the war against {{opponent}} on {{observedTurn}} under its pact with {{sideName}}. The {{terms.civic.government}} has ordered the army to support the ally. Regiments are moving to the front."
+        ]
+      },
+      {
+        "id": "war-involving-us-joined-pact-feed-letter",
+        "voice": "feed",
+        "stance": "conciliatory",
+        "genre": "letter",
+        "when": "!!sideName && !!opponent",
+        "headline": "{{terms.civilization}} joins war against {{opponent}}",
+        "body": [
+          "{{terms.civilization}} entered the war against {{opponent}} on {{observedTurn}} under its pact with {{sideName}}. The {{terms.civic.government}} has ordered the army to support the ally. Regiments are moving to the front."
+        ]
       }
     ]
   },
@@ -819,6 +1108,50 @@
           "{{terms.civilization}} has entered the war against {{opponent}} on {{observedTurn}}. Our ties to {{sideName}} have brought us into the fighting. Regiments are currently marching to support the defenders."
         ],
         "settled": true
+      },
+      {
+        "id": "war-involving-us-joined-vassal-rumor-editorial",
+        "voice": "rumor",
+        "stance": "local",
+        "genre": "editorial",
+        "when": "!!sideName && !!opponent",
+        "headline": "{{terms.civilization}} joins {{sideName}} in war against {{opponent}}",
+        "body": [
+          "{{terms.civilization}} entered the war against {{opponent}} on {{observedTurn}} as a vassal of {{sideName}}. The {{terms.civic.government}} has ordered the army to support the ally. Regiments are marching to the front."
+        ]
+      },
+      {
+        "id": "war-involving-us-joined-vassal-pamphlet-anecdote",
+        "voice": "pamphlet",
+        "stance": "devout",
+        "genre": "anecdote",
+        "when": "!!sideName && !!opponent",
+        "headline": "{{terms.civilization}} joins {{sideName}} in war against {{opponent}}",
+        "body": [
+          "{{terms.civilization}} entered the war against {{opponent}} on {{observedTurn}} as a vassal of {{sideName}}. The {{terms.civic.government}} has ordered the army to support the ally. Regiments are marching to the front."
+        ]
+      },
+      {
+        "id": "war-involving-us-joined-vassal-spoken-proverb",
+        "voice": "spoken",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "when": "!!sideName && !!opponent",
+        "headline": "{{terms.civilization}} joins {{sideName}} in war against {{opponent}}",
+        "body": [
+          "{{terms.civilization}} entered the war against {{opponent}} on {{observedTurn}} as a vassal of {{sideName}}. The {{terms.civic.government}} has ordered the army to support the ally. Regiments are marching to the front."
+        ]
+      },
+      {
+        "id": "war-involving-us-joined-vassal-crier-ledger",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "ledger",
+        "when": "!!sideName && !!opponent",
+        "headline": "{{terms.civilization}} joins {{sideName}} in war against {{opponent}}",
+        "body": [
+          "{{terms.civilization}} entered the war against {{opponent}} on {{observedTurn}} as a vassal of {{sideName}}. The {{terms.civic.government}} has ordered the army to support the ally. Regiments are marching to the front."
+        ]
       }
     ]
   },
@@ -849,6 +1182,39 @@
           "{{terms.civilization}} entered the war on {{observedTurn}}. The {{terms.civic.government}} has not yet specified the primary targets of this mobilization. Military readiness has been raised across all provinces."
         ],
         "settled": true
+      },
+      {
+        "id": "war-involving-us-joined-other-rumor-editorial",
+        "voice": "rumor",
+        "stance": "environmentalist",
+        "genre": "editorial",
+        "when": "!!sideName && !!opponent",
+        "headline": "{{terms.civilization}} joins {{sideName}} against {{opponent}}",
+        "body": [
+          "{{terms.civilization}} joined the war against {{opponent}} on {{observedTurn}} in support of {{sideName}}. The {{terms.civic.government}} has ordered the army to the front. Regiments are moving into position."
+        ]
+      },
+      {
+        "id": "war-involving-us-joined-other-crier-letter",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "letter",
+        "when": "!sideName || !opponent",
+        "headline": "{{terms.civilization}} enters a state of war",
+        "body": [
+          "{{terms.civilization}} entered the war on {{observedTurn}}. The {{terms.civic.government}} has not named the main targets of the mobilization. Military readiness has been raised across all provinces."
+        ]
+      },
+      {
+        "id": "war-involving-us-joined-other-chronicle-anecdote",
+        "voice": "chronicle",
+        "stance": "local",
+        "genre": "anecdote",
+        "when": "!!sideName && !!opponent",
+        "headline": "{{terms.civilization}} joins {{sideName}} against {{opponent}}",
+        "body": [
+          "{{terms.civilization}} joined the war against {{opponent}} on {{observedTurn}} in support of {{sideName}}. The {{terms.civic.government}} has ordered the army to the front. Regiments are moving into position."
+        ]
       }
     ]
   },
@@ -877,6 +1243,46 @@
           "weight": {
             "base": 1
           }
+        },
+        {
+          "id": "war-on-three-fronts-merged-chronicle-notice",
+          "voice": "chronicle",
+          "stance": "local",
+          "genre": "notice",
+          "headline": "War widens as new declarations arrive",
+          "body": [
+            "New declarations of war arrived from {{merge.values.attackers}}.{{merge.values.allies}} {{merge.values.otherFronts}} The {{terms.civic.government}} has ordered every frontier to be held."
+          ]
+        },
+        {
+          "id": "war-on-three-fronts-merged-pamphlet-letter",
+          "voice": "pamphlet",
+          "stance": "devout",
+          "genre": "letter",
+          "headline": "War widens as new declarations arrive",
+          "body": [
+            "New declarations of war arrived from {{merge.values.attackers}}.{{merge.values.allies}} {{merge.values.otherFronts}} The {{terms.civic.government}} has ordered every frontier to be held."
+          ]
+        },
+        {
+          "id": "war-on-three-fronts-merged-tabloid-anecdote",
+          "voice": "tabloid",
+          "stance": "environmentalist",
+          "genre": "anecdote",
+          "headline": "War widens as new declarations arrive",
+          "body": [
+            "New declarations of war arrived from {{merge.values.attackers}}.{{merge.values.allies}} {{merge.values.otherFronts}} The {{terms.civic.government}} has ordered every frontier to be held."
+          ]
+        },
+        {
+          "id": "war-on-three-fronts-merged-broadcast-proverb",
+          "voice": "broadcast",
+          "stance": "traditional",
+          "genre": "proverb",
+          "headline": "War widens as new declarations arrive",
+          "body": [
+            "New declarations of war arrived from {{merge.values.attackers}}.{{merge.values.allies}} {{merge.values.otherFronts}} The {{terms.civic.government}} has ordered every frontier to be held."
+          ]
         }
       ]
     },
@@ -922,6 +1328,16 @@
           "JUST IN: We are now fighting {{enemies}} all at the same time. The {{terms.civic.people}} are being stretched thin while the palaces stay quiet. How many more borders must we defend before the {{terms.civic.government}} realizes we can't feed an army on promises?"
         ],
         "settled": true
+      },
+      {
+        "id": "war-on-three-fronts-rumor-editorial",
+        "voice": "rumor",
+        "stance": "conciliatory",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} fights {{count}} wars",
+        "body": [
+          "{{terms.civilization}} is at war with {{count}} nations: {{enemies}}. The {{terms.civic.government}} is moving regiments between the fronts. Fighting continues on every border."
+        ]
       }
     ]
   },
@@ -975,6 +1391,16 @@
           "The struggle against {{opponent}} has turned against {{terms.civilization}}. We have strayed from the paths of victory that our ancestors walked. The annals record a season of failure."
         ],
         "settled": true
+      },
+      {
+        "id": "war-turns-against-us-feed-ledger",
+        "voice": "feed",
+        "stance": "hawkish",
+        "genre": "ledger",
+        "headline": "War against {{opponent}} turns against {{terms.civilization}}",
+        "body": [
+          "The war against {{opponent}} has turned against {{terms.civilization}}, with a war score of {{score}}. Regiments are falling back to new defensive lines. The {{terms.civic.government}} has not announced a change in strategy."
+        ]
       }
     ]
   },
@@ -1027,6 +1453,16 @@
           "{{terms.civilization}} finally has the upper hand against {{opponent}}. The brave {{terms.civic.people}} in uniform did this, despite the blunders of the {{terms.civic.government}}. Now, let's bring them home."
         ],
         "settled": true
+      },
+      {
+        "id": "war-turns-our-way-rumor-editorial",
+        "voice": "rumor",
+        "stance": "conciliatory",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} gains the upper hand over {{opponent}}",
+        "body": [
+          "{{terms.civilization}} has gained the upper hand against {{opponent}}, with a war score of {{score}}. The {{terms.civic.government}} has not announced peace terms. Fighting continues."
+        ]
       }
     ]
   },
@@ -1079,6 +1515,16 @@
           "Public sentiment toward the conflict with {{opponent}} has shifted. Weariness has decreased significantly, suggesting a renewed domestic willingness to continue the fight. Support for the front lines is increasing."
         ],
         "settled": true
+      },
+      {
+        "id": "war-weariness-eases-spoken-notice",
+        "voice": "spoken",
+        "stance": "local",
+        "genre": "notice",
+        "headline": "War weariness falls to {{wearinessPercent}}",
+        "body": [
+          "War weariness in the conflict with {{opponent}} has fallen to {{wearinessPercent}}. Recruitment offices report more volunteers. The {{terms.civic.government}} has not commented on the change."
+        ]
       }
     ]
   },
@@ -1131,6 +1577,16 @@
           "It is recorded that weariness of the war with {{opponent}} has reached {{wearinessPercent}}. At the hearths of {{terms.civilization}}, families keep watch for word from the front."
         ],
         "settled": true
+      },
+      {
+        "id": "war-weariness-sets-in-crier-letter",
+        "voice": "crier",
+        "stance": "devout",
+        "genre": "letter",
+        "headline": "War weariness rises to {{wearinessPercent}}",
+        "body": [
+          "War weariness in the conflict with {{opponent}} has risen to {{wearinessPercent}}. The {{terms.civic.government}} has not commented on the change. Families in {{terms.capital}} are waiting for word from the front."
+        ]
       }
     ]
   },
@@ -1166,6 +1622,50 @@
           "weight": {
             "base": 1
           }
+        },
+        {
+          "id": "incoming-war-wave-merged-rumor-anecdote",
+          "voice": "rumor",
+          "stance": "local",
+          "genre": "anecdote",
+          "when": "merge.values.distinctAttackers >= 3",
+          "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
+          "body": [
+            "{{merge.values.distinctAttackers|power|powers}} declared war on {{terms.civilization}} in a single wave. The attackers are {{merge.values.attackers}}.{{merge.values.allies}} The {{terms.civic.government}} has ordered every frontier to be held."
+          ]
+        },
+        {
+          "id": "incoming-war-wave-merged-broadcast-proverb",
+          "voice": "broadcast",
+          "stance": "environmentalist",
+          "genre": "proverb",
+          "when": "merge.values.distinctAttackers >= 3",
+          "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
+          "body": [
+            "{{merge.values.distinctAttackers|power|powers}} declared war on {{terms.civilization}} in a single wave. The attackers are {{merge.values.attackers}}.{{merge.values.allies}} The {{terms.civic.government}} has ordered every frontier to be held."
+          ]
+        },
+        {
+          "id": "incoming-war-wave-merged-feed-ledger",
+          "voice": "feed",
+          "stance": "conciliatory",
+          "genre": "ledger",
+          "when": "merge.values.distinctAttackers >= 3",
+          "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
+          "body": [
+            "{{merge.values.distinctAttackers|power|powers}} declared war on {{terms.civilization}} in a single wave. The attackers are {{merge.values.attackers}}.{{merge.values.allies}} The {{terms.civic.government}} has ordered every frontier to be held."
+          ]
+        },
+        {
+          "id": "incoming-war-wave-merged-spoken-editorial",
+          "voice": "spoken",
+          "stance": "devout",
+          "genre": "editorial",
+          "when": "merge.values.distinctAttackers >= 3",
+          "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
+          "body": [
+            "{{merge.values.distinctAttackers|power|powers}} declared war on {{terms.civilization}} in a single wave. The attackers are {{merge.values.attackers}}.{{merge.values.allies}} The {{terms.civic.government}} has ordered every frontier to be held."
+          ]
         }
       ]
     }
@@ -1213,6 +1713,16 @@
           "Hearsay suggests that {{known}} has entered a state of war with {{unknown}}. A traveler claims that armies are marching toward a distant empire. Whether this conflict was provoked by {{known}} or the other party remains a matter of debate."
         ],
         "settled": true
+      },
+      {
+        "id": "war-with-unknown-power-chronicle-anecdote",
+        "voice": "chronicle",
+        "stance": "elitist",
+        "genre": "anecdote",
+        "headline": "{{known}} and {{unknown}} go to war",
+        "body": [
+          "{{known}} and {{unknown}} went to war on {{observedTurn}}. Both nations are mobilizing their armies. The {{terms.civic.government}} has received word of the conflict."
+        ]
       }
     ]
   },
@@ -1240,6 +1750,36 @@
           "A merchant from the borderlands tells of a new peace between {{known}} and {{unknown}}. He suggests that both sides have grown weary of conflict and now seek the quiet prosperity of trade. Such a kinship between two different worlds is a blessing to all who travel."
         ],
         "settled": true
+      },
+      {
+        "id": "peace-with-unknown-power-spoken-notice",
+        "voice": "spoken",
+        "stance": "local",
+        "genre": "notice",
+        "headline": "{{known}} and {{unknown}} make peace",
+        "body": [
+          "{{known}} and {{unknown}} ended their war on {{observedTurn}}. Both sides have stopped fighting. Merchants are asking whether the roads between them will reopen."
+        ]
+      },
+      {
+        "id": "peace-with-unknown-power-crier-editorial",
+        "voice": "crier",
+        "stance": "devout",
+        "genre": "editorial",
+        "headline": "{{known}} and {{unknown}} make peace",
+        "body": [
+          "{{known}} and {{unknown}} ended their war on {{observedTurn}}. Both sides have stopped fighting. Merchants are asking whether the roads between them will reopen."
+        ]
+      },
+      {
+        "id": "peace-with-unknown-power-chronicle-letter",
+        "voice": "chronicle",
+        "stance": "elitist",
+        "genre": "letter",
+        "headline": "{{known}} and {{unknown}} make peace",
+        "body": [
+          "{{known}} and {{unknown}} ended their war on {{observedTurn}}. Both sides have stopped fighting. Merchants are asking whether the roads between them will reopen."
+        ]
       }
     ]
   },
@@ -1271,6 +1811,36 @@
         ],
         "subheadline": "Army expands {{strengthGainPercentage}} since {{peaceTurn}}",
         "settled": true
+      },
+      {
+        "id": "postwar-army-recovery-feed-proverb",
+        "voice": "feed",
+        "stance": "conciliatory",
+        "genre": "proverb",
+        "headline": "{{terms.civilization}} army grows {{strengthGainPercentage}} after peace",
+        "body": [
+          "{{terms.civilization}} and {{opponent}} ended their war on {{peaceTurn}}. Military strength has grown by {{strengthGainPercentage}} since the treaty. The {{terms.civic.government}} is expanding the army."
+        ]
+      },
+      {
+        "id": "postwar-army-recovery-rumor-ledger",
+        "voice": "rumor",
+        "stance": "industrialist",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} army grows {{strengthGainPercentage}} after peace",
+        "body": [
+          "{{terms.civilization}} and {{opponent}} ended their war on {{peaceTurn}}. Military strength has grown by {{strengthGainPercentage}} since the treaty. The {{terms.civic.government}} is expanding the army."
+        ]
+      },
+      {
+        "id": "postwar-army-recovery-spoken-notice",
+        "voice": "spoken",
+        "stance": "environmentalist",
+        "genre": "notice",
+        "headline": "{{terms.civilization}} army grows {{strengthGainPercentage}} after peace",
+        "body": [
+          "{{terms.civilization}} and {{opponent}} ended their war on {{peaceTurn}}. Military strength has grown by {{strengthGainPercentage}} since the treaty. The {{terms.civic.government}} is expanding the army."
+        ]
       }
     ]
   }

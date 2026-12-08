@@ -121,6 +121,16 @@
           "A student threw his textbook into the mud this morning. He says the books talk of a glory he cannot see or feel. In {{count}} cities, the {{terms.civic.people}} are waking up to a very dull reality."
         ],
         "settled": true
+      },
+      {
+        "id": "cities-share-grievance-broadcast-joke",
+        "voice": "broadcast",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{count}} cities report {{key}} as top grievance",
+        "body": [
+          "{{count}} cities in {{terms.civilization}} now report {{key}} as their leading source of unhappiness on {{turn}}. The {{terms.civic.people}} in these cities share the same complaint."
+        ]
       }
     ]
   },
@@ -175,6 +185,16 @@
           "We are informed that {{faminePopulation}} souls in {{city}} now suffer the trial of hunger. Let the faithful gather at the shrines to pray for providence, that the heavens may grant us relief from this scarcity."
         ],
         "settled": true
+      },
+      {
+        "id": "city-famine-unrest-spoken-joke",
+        "voice": "spoken",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "Famine is the leading grievance in {{city}}",
+        "body": [
+          "Famine is the leading grievance in {{city}}, where {{faminePopulation}} {{terms.civic.people}} are unhappy. Bread lines form before sunrise, and the ovens go cold by noon."
+        ]
       }
     ]
   },
@@ -228,6 +248,16 @@
           "{{city}} now numbers {{population}} souls, officially qualifying it as a {{milestone}}. In this era of sudden expansion, we must hope that the virtues of our fathers are not lost amidst the ever-shifting fashions of a modern city."
         ],
         "settled": true
+      },
+      {
+        "id": "city-growth-milestone-broadcast-joke",
+        "voice": "broadcast",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{city}} becomes a {{milestone}}",
+        "body": [
+          "{{city}} now has {{population}} residents, making it a {{milestone}}. New families have already moved into the newest lanes."
+        ]
       }
     ]
   },
@@ -281,6 +311,16 @@
           "The {{terms.civic.government}} continues to speak of national prosperity, yet this tally reveals a tragedy of administrative neglect."
         ],
         "settled": true
+      },
+      {
+        "id": "starvation-without-siege-chronicle-notice",
+        "voice": "chronicle",
+        "stance": "local",
+        "genre": "notice",
+        "headline": "{{city}} faces starvation without a siege",
+        "body": [
+          "Starvation has hit {{city}} without an enemy siege. Only {{foodStored}} remains in storage, and the food supply is short by {{shortfall}} per turn."
+        ]
       }
     ]
   },
@@ -311,6 +351,36 @@
           "The celebrations in {{place}} finished on {{observedTurn}}. A young girl sat on her porch clutching a torn ribbon from the parade. The crowds have vanished, leaving only a few stray sequins in the mud."
         ],
         "settled": true
+      },
+      {
+        "id": "city-celebration-ends-feed-joke",
+        "voice": "feed",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "Celebrations end in {{place}}",
+        "body": [
+          "The celebrations in {{place}} ended on {{observedTurn}}. City crews are clearing the squares of decorations and debris."
+        ]
+      },
+      {
+        "id": "city-celebration-ends-spoken-obituary",
+        "voice": "spoken",
+        "stance": "artistic",
+        "genre": "obituary",
+        "headline": "Celebrations end in {{place}}",
+        "body": [
+          "The celebrations in {{place}} ended on {{observedTurn}}. City crews are clearing the squares of decorations and debris."
+        ]
+      },
+      {
+        "id": "city-celebration-ends-broadcast-proverb",
+        "voice": "broadcast",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "headline": "Celebrations end in {{place}}",
+        "body": [
+          "The celebrations in {{place}} ended on {{observedTurn}}. City crews are clearing the squares of decorations and debris."
+        ]
       }
     ]
   },
@@ -339,6 +409,36 @@
           "A celebration has commenced within the walls of {{city}}. All {{terms.civic.people}} are encouraged to join in the merrymaking."
         ],
         "settled": true
+      },
+      {
+        "id": "city-celebration-begins-feed-joke",
+        "voice": "feed",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{city}} begins public celebration",
+        "body": [
+          "A public celebration began in {{city}} on {{observedTurn}}. The {{terms.civic.people}} have gathered in the streets to mark the occasion with festivities."
+        ]
+      },
+      {
+        "id": "city-celebration-begins-spoken-proverb",
+        "voice": "spoken",
+        "stance": "artistic",
+        "genre": "proverb",
+        "headline": "{{city}} begins public celebration",
+        "body": [
+          "A public celebration began in {{city}} on {{observedTurn}}. The {{terms.civic.people}} have gathered in the streets to mark the occasion with festivities."
+        ]
+      },
+      {
+        "id": "city-celebration-begins-broadcast-letter",
+        "voice": "broadcast",
+        "stance": "environmentalist",
+        "genre": "letter",
+        "headline": "{{city}} begins public celebration",
+        "body": [
+          "A public celebration began in {{city}} on {{observedTurn}}. The {{terms.civic.people}} have gathered in the streets to mark the occasion with festivities."
+        ]
       }
     ]
   }

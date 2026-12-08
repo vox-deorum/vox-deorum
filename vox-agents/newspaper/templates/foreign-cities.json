@@ -28,6 +28,36 @@
           "Travelers returning from the east report that {{city}} has achieved the status of a {{milestone}}. The census counts {{population}} people, a mark of how fast the city has grown under {{owner}}."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-city-growth-milestone-chronicle-proverb",
+        "voice": "chronicle",
+        "stance": "ambitious",
+        "genre": "proverb",
+        "headline": "{{city}} grows to {{milestone}}",
+        "body": [
+          "{{city}} has grown to {{milestone}} status under {{owner}}. The city's population is now {{population}}."
+        ]
+      },
+      {
+        "id": "foreign-city-growth-milestone-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{city}} grows to {{milestone}}",
+        "body": [
+          "{{city}} has grown to {{milestone}} status under {{owner}}. The city's population is now {{population}}."
+        ]
+      },
+      {
+        "id": "foreign-city-growth-milestone-tabloid-ledger",
+        "voice": "tabloid",
+        "stance": "pro-government",
+        "genre": "ledger",
+        "headline": "{{city}} grows to {{milestone}}",
+        "body": [
+          "{{city}} has grown to {{milestone}} status under {{owner}}. The city's population is now {{population}}."
+        ]
       }
     ]
   },
@@ -61,6 +91,36 @@
           "Famine has taken hold in {{city}}, turning the urban center into a scene of desperation. The {{owner.civic.government}}'s response has been slow. This crisis reveals a dangerous fragility in {{owner}}'s supply chains: a state that cannot feed its own people is a state in decline."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-city-hardship-broadcast-editorial",
+        "voice": "broadcast",
+        "stance": "environmentalist",
+        "genre": "editorial",
+        "headline": "{{city}} faces {{cause}}",
+        "body": [
+          "{{city}} is facing {{cause}} under {{owner}}'s rule. {{owner}} is struggling to provide enough food for the city's residents."
+        ]
+      },
+      {
+        "id": "foreign-city-hardship-feed-letter",
+        "voice": "feed",
+        "stance": "artistic",
+        "genre": "letter",
+        "headline": "{{city}} faces {{cause}}",
+        "body": [
+          "{{city}} is facing {{cause}} under {{owner}}'s rule. {{owner}} is struggling to provide enough food for the city's residents."
+        ]
+      },
+      {
+        "id": "foreign-city-hardship-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "industrialist",
+        "genre": "anecdote",
+        "headline": "{{city}} faces {{cause}}",
+        "body": [
+          "{{city}} is facing {{cause}} under {{owner}}'s rule. {{owner}} is struggling to provide enough food for the city's residents."
+        ]
       }
     ]
   },
@@ -95,6 +155,36 @@
         ],
         "subheadline": "{{owner}}'s defenses proven useless",
         "settled": true
+      },
+      {
+        "id": "foreign-city-hardship-pillaged-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "pluralist",
+        "genre": "editorial",
+        "headline": "{{city}} is pillaged",
+        "body": [
+          "{{city}} has been pillaged. {{owner}} is now dealing with the loss of infrastructure and goods."
+        ]
+      },
+      {
+        "id": "foreign-city-hardship-pillaged-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "pro-government",
+        "genre": "letter",
+        "headline": "{{city}} is pillaged",
+        "body": [
+          "{{city}} has been pillaged. {{owner}} is now dealing with the loss of infrastructure and goods."
+        ]
+      },
+      {
+        "id": "foreign-city-hardship-pillaged-broadcast-anecdote",
+        "voice": "broadcast",
+        "stance": "environmentalist",
+        "genre": "anecdote",
+        "headline": "{{city}} is pillaged",
+        "body": [
+          "{{city}} has been pillaged. {{owner}} is now dealing with the loss of infrastructure and goods."
+        ]
       }
     ]
   },
@@ -128,6 +218,36 @@
           "{{city}} is facing a critical food shortage, leaving the {{owner.civic.government}} struggling to maintain order in the markets. The shortage is creating a palpable tension among the residents, exposing the vulnerability of {{owner}}'s urban centers. {{terms.civilization}} should decide how to best handle this strategic opening."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-city-hardship-food-shortage-spoken-proverb",
+        "voice": "spoken",
+        "stance": "elitist",
+        "genre": "proverb",
+        "headline": "{{city}} faces a food shortage",
+        "body": [
+          "{{city}} is facing a food shortage under {{owner}}'s rule. {{owner}} is struggling to secure enough provisions for the city's residents."
+        ]
+      },
+      {
+        "id": "foreign-city-hardship-food-shortage-crier-joke",
+        "voice": "crier",
+        "stance": "conciliatory",
+        "genre": "joke",
+        "headline": "{{city}} faces a food shortage",
+        "body": [
+          "{{city}} is facing a food shortage under {{owner}}'s rule. {{owner}} is struggling to secure enough provisions for the city's residents."
+        ]
+      },
+      {
+        "id": "foreign-city-hardship-food-shortage-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "ambitious",
+        "genre": "ledger",
+        "headline": "{{city}} faces a food shortage",
+        "body": [
+          "{{city}} is facing a food shortage under {{owner}}'s rule. {{owner}} is struggling to secure enough provisions for the city's residents."
+        ]
       }
     ]
   },
@@ -183,6 +303,17 @@
           "{{city}} is reeling from heavy damage. The longer the streets stay blocked, the longer the merchants will take their wagons somewhere else. The {{owner.civic.government}} has a city to rebuild."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-city-takes-heavy-damage-pamphlet-anecdote",
+        "voice": "pamphlet",
+        "stance": "pluralist",
+        "genre": "anecdote",
+        "when": "knownWar",
+        "headline": "{{city}} takes heavy damage",
+        "body": [
+          "{{city}} has taken heavy damage in the war. The city is held by {{owner}}. The damage is expected to slow troop movements through the area."
+        ]
       }
     ]
   },
@@ -238,6 +369,16 @@
           "A carter who came through {{city}} last week swears that {{owner}}'s new {{building}} was not there in spring. He barely recognized the skyline with the new {{building}} towering over the street. {{owner}} is growing fast."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-building-completed-rumor-joke",
+        "voice": "rumor",
+        "stance": "artistic",
+        "genre": "joke",
+        "headline": "{{owner}} completes {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has completed a {{building}} in {{city}}. The building was finished on {{observedTurn}}. It is now open for use."
+        ]
       }
     ]
   },
@@ -293,6 +434,16 @@
           "We are informed that {{owner}} has utilized {{currency}} to secure the immediate completion of a {{building}} within the city of {{city}}."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-building-purchased-rumor-ledger",
+        "voice": "rumor",
+        "stance": "artistic",
+        "genre": "ledger",
+        "headline": "{{owner}} buys {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has bought a {{building}} in {{city}} with {{currency}}. The purchase was completed on {{observedTurn}} and bypassed normal construction. The building is now open for use."
+        ]
       }
     ]
   },
@@ -327,6 +478,36 @@
         ],
         "subheadline": "{{owner}} invests in a {{building}}",
         "settled": true
+      },
+      {
+        "id": "foreign-building-investment-made-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "artistic",
+        "genre": "anecdote",
+        "headline": "{{owner}} invests in {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has begun investing in a {{building}} in {{city}}. Workers and building materials are arriving at the site. The project will take several turns to complete."
+        ]
+      },
+      {
+        "id": "foreign-building-investment-made-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "ambitious",
+        "genre": "proverb",
+        "headline": "{{owner}} invests in {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has begun investing in a {{building}} in {{city}}. Workers and building materials are arriving at the site. The project will take several turns to complete."
+        ]
+      },
+      {
+        "id": "foreign-building-investment-made-broadcast-joke",
+        "voice": "broadcast",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{owner}} invests in {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has begun investing in a {{building}} in {{city}}. Workers and building materials are arriving at the site. The project will take several turns to complete."
+        ]
       }
     ]
   },
@@ -361,6 +542,36 @@
         ],
         "subheadline": "Completion of {{building}} challenges our reach",
         "settled": true
+      },
+      {
+        "id": "foreign-city-defense-completed-rumor-editorial",
+        "voice": "rumor",
+        "stance": "ambitious",
+        "genre": "editorial",
+        "headline": "{{owner}} completes {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has completed a {{building}} in {{city}}. The new defenses are now in place. The city is better protected against attack."
+        ]
+      },
+      {
+        "id": "foreign-city-defense-completed-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "artistic",
+        "genre": "letter",
+        "headline": "{{owner}} completes {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has completed a {{building}} in {{city}}. The new defenses are now in place. The city is better protected against attack."
+        ]
+      },
+      {
+        "id": "foreign-city-defense-completed-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "pluralist",
+        "genre": "anecdote",
+        "headline": "{{owner}} completes {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has completed a {{building}} in {{city}}. The new defenses are now in place. The city is better protected against attack."
+        ]
       }
     ]
   },
@@ -395,6 +606,36 @@
         ],
         "subheadline": "City transitions from {{oldOwner}} to {{newOwner}}",
         "settled": true
+      },
+      {
+        "id": "foreign-city-flips-rumor-proverb",
+        "voice": "rumor",
+        "stance": "ambitious",
+        "genre": "proverb",
+        "headline": "{{city}} changes hands from {{oldOwner}} to {{newOwner}}",
+        "body": [
+          "{{city}} has changed hands from {{oldOwner}} to {{newOwner}}. The transfer took place on {{observedTurn}} without a major battle. The city is now under {{newOwner}}'s control."
+        ]
+      },
+      {
+        "id": "foreign-city-flips-broadcast-joke",
+        "voice": "broadcast",
+        "stance": "environmentalist",
+        "genre": "joke",
+        "headline": "{{city}} changes hands from {{oldOwner}} to {{newOwner}}",
+        "body": [
+          "{{city}} has changed hands from {{oldOwner}} to {{newOwner}}. The transfer took place on {{observedTurn}} without a major battle. The city is now under {{newOwner}}'s control."
+        ]
+      },
+      {
+        "id": "foreign-city-flips-feed-ledger",
+        "voice": "feed",
+        "stance": "artistic",
+        "genre": "ledger",
+        "headline": "{{city}} changes hands from {{oldOwner}} to {{newOwner}}",
+        "body": [
+          "{{city}} has changed hands from {{oldOwner}} to {{newOwner}}. The transfer took place on {{observedTurn}} without a major battle. The city is now under {{newOwner}}'s control."
+        ]
       }
     ]
   },
@@ -437,6 +678,26 @@
           "The forces of {{owner}} have successfully liberated {{city}}, returning it to the control of {{liberated}}. While this is a diplomatic victory for {{owner}}, it creates a new, emboldened power center in the region. We must observe whether this act of generosity secures a lasting alliance or merely fuels future competition."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-city-liberated-feed-proverb",
+        "voice": "feed",
+        "stance": "artistic",
+        "genre": "proverb",
+        "headline": "{{owner}} liberates {{city}} from {{formerOwner}}",
+        "body": [
+          "{{owner}} has liberated {{city}} from {{formerOwner}}. Control of the city has returned to {{liberated}}. The handover took place on {{observedTurn}}."
+        ]
+      },
+      {
+        "id": "foreign-city-liberated-rumor-joke",
+        "voice": "rumor",
+        "stance": "industrialist",
+        "genre": "joke",
+        "headline": "{{owner}} liberates {{city}} from {{formerOwner}}",
+        "body": [
+          "{{owner}} has liberated {{city}} from {{formerOwner}}. Control of the city has returned to {{liberated}}. The handover took place on {{observedTurn}}."
+        ]
       }
     ]
   },
@@ -469,6 +730,36 @@
           "We are informed that the populace of {{city}} continues to offer steadfast resistance against the administration of {{owner}}. Despite the presence of occupying forces, the local spirit remains unbroken, leaving the ultimate control of the city in a state of precarious tension."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-occupied-city-resists-rumor-joke",
+        "voice": "rumor",
+        "stance": "environmentalist",
+        "genre": "joke",
+        "headline": "{{city}} resists {{owner}}",
+        "body": [
+          "{{city}} is resisting the occupation by {{owner}}. The city is expected to resist for another {{turns}}. {{owner}} has increased patrols to maintain order."
+        ]
+      },
+      {
+        "id": "foreign-occupied-city-resists-pamphlet-ledger",
+        "voice": "pamphlet",
+        "stance": "industrialist",
+        "genre": "ledger",
+        "headline": "{{city}} resists {{owner}}",
+        "body": [
+          "{{city}} is resisting the occupation by {{owner}}. The city is expected to resist for another {{turns}}. {{owner}} has increased patrols to maintain order."
+        ]
+      },
+      {
+        "id": "foreign-occupied-city-resists-tabloid-editorial",
+        "voice": "tabloid",
+        "stance": "artistic",
+        "genre": "editorial",
+        "headline": "{{city}} resists {{owner}}",
+        "body": [
+          "{{city}} is resisting the occupation by {{owner}}. The city is expected to resist for another {{turns}}. {{owner}} has increased patrols to maintain order."
+        ]
       }
     ]
   },
@@ -501,6 +792,36 @@
           "We are informed that {{owner}} has expanded its reach with the founding of {{city}} on {{observedTurn}}. This new colony is expected to serve as a vital outpost for the expansion of their influence across the region."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-city-founded-rumor-editorial",
+        "voice": "rumor",
+        "stance": "industrialist",
+        "genre": "editorial",
+        "headline": "{{owner}} establishes {{city}}",
+        "body": [
+          "{{owner}} has founded the settlement of {{city}}. The city was established on {{observedTurn}}. More colonists are expected to arrive in the coming months."
+        ]
+      },
+      {
+        "id": "foreign-city-founded-spoken-letter",
+        "voice": "spoken",
+        "stance": "elitist",
+        "genre": "letter",
+        "headline": "{{owner}} establishes {{city}}",
+        "body": [
+          "{{owner}} has founded the settlement of {{city}}. The city was established on {{observedTurn}}. More colonists are expected to arrive in the coming months."
+        ]
+      },
+      {
+        "id": "foreign-city-founded-crier-anecdote",
+        "voice": "crier",
+        "stance": "conciliatory",
+        "genre": "anecdote",
+        "headline": "{{owner}} establishes {{city}}",
+        "body": [
+          "{{owner}} has founded the settlement of {{city}}. The city was established on {{observedTurn}}. More colonists are expected to arrive in the coming months."
+        ]
       }
     ]
   },
@@ -534,6 +855,36 @@
         ],
         "subheadline": "{{city}} raises settlers for new colonies",
         "settled": true
+      },
+      {
+        "id": "foreign-city-raises-settlers-spoken-ledger",
+        "voice": "spoken",
+        "stance": "elitist",
+        "genre": "ledger",
+        "headline": "{{city}} raises settlers",
+        "body": [
+          "{{city}} has raised a group of settlers. The city lost {{lost}} population to the effort. The settlers are preparing to leave under orders from {{owner}}."
+        ]
+      },
+      {
+        "id": "foreign-city-raises-settlers-crier-editorial",
+        "voice": "crier",
+        "stance": "conciliatory",
+        "genre": "editorial",
+        "headline": "{{city}} raises settlers",
+        "body": [
+          "{{city}} has raised a group of settlers. The city lost {{lost}} population to the effort. The settlers are preparing to leave under orders from {{owner}}."
+        ]
+      },
+      {
+        "id": "foreign-city-raises-settlers-chronicle-letter",
+        "voice": "chronicle",
+        "stance": "ambitious",
+        "genre": "letter",
+        "headline": "{{city}} raises settlers",
+        "body": [
+          "{{city}} has raised a group of settlers. The city lost {{lost}} population to the effort. The settlers are preparing to leave under orders from {{owner}}."
+        ]
       }
     ]
   },
@@ -567,6 +918,36 @@
           "The completion of the {{building}} in {{city}} marks a new phase of governance for {{owner}}. Local observers note that the courthouse is less about justice and more about surveillance and order. If successful, this installation will transform {{city}} from a conquered outpost into a stable provincial hub."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-city-courthouse-completed-rumor-proverb",
+        "voice": "rumor",
+        "stance": "ambitious",
+        "genre": "proverb",
+        "headline": "{{owner}} finishes {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has finished a {{building}} in {{city}}. Construction was completed on {{observedTurn}}. The building is now open for use."
+        ]
+      },
+      {
+        "id": "foreign-city-courthouse-completed-crier-joke",
+        "voice": "crier",
+        "stance": "artistic",
+        "genre": "joke",
+        "headline": "{{owner}} finishes {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has finished a {{building}} in {{city}}. Construction was completed on {{observedTurn}}. The building is now open for use."
+        ]
+      },
+      {
+        "id": "foreign-city-courthouse-completed-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "environmentalist",
+        "genre": "ledger",
+        "headline": "{{owner}} finishes {{building}} in {{city}}",
+        "body": [
+          "{{owner}} has finished a {{building}} in {{city}}. Construction was completed on {{observedTurn}}. The building is now open for use."
+        ]
       }
     ]
   },
@@ -599,6 +980,36 @@
           "We are informed that the people of {{city}} have commenced a period of public celebration, sanctioned by the gracious authority of {{owner}}."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-city-celebration-begins-rumor-editorial",
+        "voice": "rumor",
+        "stance": "ambitious",
+        "genre": "editorial",
+        "headline": "{{city}} starts public celebrations",
+        "body": [
+          "{{city}} has started a public celebration under {{owner}}. The festivities began on {{observedTurn}}. They are expected to last several days."
+        ]
+      },
+      {
+        "id": "foreign-city-celebration-begins-feed-letter",
+        "voice": "feed",
+        "stance": "artistic",
+        "genre": "letter",
+        "headline": "{{city}} starts public celebrations",
+        "body": [
+          "{{city}} has started a public celebration under {{owner}}. The festivities began on {{observedTurn}}. They are expected to last several days."
+        ]
+      },
+      {
+        "id": "foreign-city-celebration-begins-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "pluralist",
+        "genre": "anecdote",
+        "headline": "{{city}} starts public celebrations",
+        "body": [
+          "{{city}} has started a public celebration under {{owner}}. The festivities began on {{observedTurn}}. They are expected to last several days."
+        ]
       }
     ]
   }

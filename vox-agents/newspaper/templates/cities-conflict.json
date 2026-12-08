@@ -58,6 +58,16 @@
           "{{city}} was once the crowning jewel of {{civilization}}, a sanctuary of high spires and deep faith. Now, it faces its final trial. In {{turns}}, the flames will consume the last altar. We pray that the souls of the {{population}} residents find a mercy their city could not secure."
         ],
         "settled": true
+      },
+      {
+        "id": "city-being-razed-feed-proverb",
+        "voice": "feed",
+        "stance": "pro-government",
+        "genre": "proverb",
+        "headline": "{{civilization}} razes {{city}}",
+        "body": [
+          "{{civilization}} is razing {{city}}. The razing will take {{turns}}, after which nothing of the city will remain."
+        ]
       }
     ]
   },
@@ -177,6 +187,16 @@
           "We are credibly informed that recent disturbances in the countryside have caused distress for {{pillagedPopulation}} {{terms.civic.people}}. Let us trust that a swift return to peace will soon restore the prosperity of {{city}} and its neighbors."
         ],
         "settled": true
+      },
+      {
+        "id": "city-pillaged-unrest-spoken-proverb",
+        "voice": "spoken",
+        "stance": "devout",
+        "genre": "proverb",
+        "headline": "Pillage leaves {{city}} unhappy",
+        "body": [
+          "Pillage around {{city}} accounts for {{pillagedPopulation}} unhappy {{terms.civic.people}}. Raiders stripped the farms and left the fields empty."
+        ]
       }
     ]
   },
@@ -230,6 +250,16 @@
         ],
         "subheadline": "Families cast out as walls come down",
         "settled": true
+      },
+      {
+        "id": "we-raze-a-city-feed-notice",
+        "voice": "feed",
+        "stance": "pro-government",
+        "genre": "notice",
+        "headline": "{{terms.civilization}} razes {{city}}",
+        "body": [
+          "{{terms.civilization}} is razing {{city}}. The work will be finished in {{turns}}, and about {{population}} people remain in the area."
+        ]
       }
     ]
   }

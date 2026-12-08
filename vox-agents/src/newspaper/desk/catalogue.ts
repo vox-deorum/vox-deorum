@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
 import { access, readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { voxAgentsRoot } from '../../agents/prompts/prompt-files.js';
 import type { DeskStyle, DeskStyleCatalogue, DeskText } from '../../types/api.js';
 import { asRecord } from '../../utils/guards.js';
 import { errorMessage } from '../../utils/errors.js';
@@ -67,7 +67,7 @@ export class DeskError extends Error {
   }
 }
 
-export const deskWritingRulesPath = path.resolve(voxAgentsRoot, '../docs/developers/vox-agents/newspaper/writing.md');
+export const deskWritingRulesPath = fileURLToPath(new URL('../../../../docs/developers/vox-agents/newspaper/writing.md', import.meta.url));
 
 /** Read a JSON asset using the same format as the editorial loader. */
 async function readJson(file: string): Promise<unknown> {

@@ -46,6 +46,16 @@
           "We are credibly informed that a party of settlers has established the colony of {{city}}, situated at a distance of {{distance}} from the capital, extending the reach of {{terms.civilization}}."
         ],
         "settled": true
+      },
+      {
+        "id": "distant-colony-founded-broadcast-proverb",
+        "voice": "broadcast",
+        "stance": "industrialist",
+        "genre": "proverb",
+        "headline": "{{terms.civilization}} founds a distant colony at {{city}}",
+        "body": [
+          "{{terms.civilization}} has founded the colony of {{city}} on {{observedTurn}}, {{distance}} from the capital. The new settlement extends {{terms.civilizationAdjective}} territory."
+        ]
       }
     ]
   },
@@ -102,6 +112,16 @@
           "We are credibly informed that {{player}} has established a new city, {{city}}, merely {{distance}} from {{ours}}. While such proximity might give pause to some, we believe this new neighbor provides a wonderful opportunity for increased commerce and the sharing of ideas between our respective peoples."
         ],
         "settled": true
+      },
+      {
+        "id": "forward-settle-spoken-joke",
+        "voice": "spoken",
+        "stance": "environmentalist",
+        "genre": "joke",
+        "headline": "{{player}} founds a new settlement near {{ours}}",
+        "body": [
+          "{{player}} has founded {{city}}, {{distance}} from {{ours}}. The new settlement brings {{player}}'s border closer to our own."
+        ]
       }
     ]
   },
@@ -217,6 +237,16 @@
           "The taverns in {{city}} are a little quieter tonight. A whole group of families has left to chase a dream in the wild. They left behind {{lost}} vacancies and a lot of heartbroken parents."
         ],
         "settled": true
+      },
+      {
+        "id": "settler-departure-broadcast-letter",
+        "voice": "broadcast",
+        "stance": "ambitious",
+        "genre": "letter",
+        "headline": "Settlers leave {{city}} for the frontier",
+        "body": [
+          "A group of settlers has departed from {{city}} to found a new settlement, and the city's population has fallen by {{lost}}."
+        ]
       }
     ]
   }

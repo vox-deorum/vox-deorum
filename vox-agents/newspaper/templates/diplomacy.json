@@ -49,6 +49,16 @@
         ],
         "subheadline": "New vassalage treaty signed",
         "settled": true
+      },
+      {
+        "id": "becomes-vassal-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} enters vassalage under {{master}}",
+        "body": [
+          "{{terms.civilization}} has become a vassal of {{master}} on {{turn}}. The agreement places the {{terms.civic.government}} under the authority of {{master}}. The terms were signed in the capital."
+        ]
       }
     ]
   },
@@ -92,6 +102,26 @@
           "Sir, we are informed that the formal alliance with {{ally}} has ceased to be in effect. As one who dwells upon the frontier, I ask that our {{terms.civic.leaderAddress}} continues to treat our neighbors with the utmost grace to avoid any needless misunderstanding."
         ],
         "settled": true
+      },
+      {
+        "id": "defensive-pact-ends-rumor-obituary",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "obituary",
+        "headline": "{{terms.civilization}} and {{ally}} end defensive pact",
+        "body": [
+          "The defensive pact between {{terms.civilization}} and {{ally}} has ended on {{turn}}. Both nations remain at peace. The agreement no longer requires either side to defend the other."
+        ]
+      },
+      {
+        "id": "defensive-pact-ends-tabloid-proverb",
+        "voice": "tabloid",
+        "stance": "elitist",
+        "genre": "proverb",
+        "headline": "{{terms.civilization}} and {{ally}} end defensive pact",
+        "body": [
+          "The defensive pact between {{terms.civilization}} and {{ally}} has ended on {{turn}}. Both nations remain at peace. The agreement no longer requires either side to defend the other."
+        ]
       }
     ]
   },
@@ -266,6 +296,26 @@
           "We are informed that {{first}} and {{second}} have entered into a formal defensive pact. This agreement mandates that any attack upon one signatory shall be regarded as an affront to the other, thus ensuring a shared security between the two powers."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-defensive-pact-tabloid-proverb",
+        "voice": "tabloid",
+        "stance": "pro-government",
+        "genre": "proverb",
+        "headline": "{{first}} and {{second}} form defensive pact",
+        "body": [
+          "{{first}} and {{second}} have signed a defensive pact. Each side has agreed to defend the other if attacked. Both governments announced the agreement today."
+        ]
+      },
+      {
+        "id": "foreign-defensive-pact-broadcast-joke",
+        "voice": "broadcast",
+        "stance": "conciliatory",
+        "genre": "joke",
+        "headline": "{{first}} and {{second}} form defensive pact",
+        "body": [
+          "{{first}} and {{second}} have signed a defensive pact. Each side has agreed to defend the other if attacked. Both governments announced the agreement today."
+        ]
       }
     ]
   },
@@ -308,6 +358,26 @@
           "Word comes that {{first}} and {{second}} no longer stand together. The ancients say a house divided against itself cannot stand."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-defensive-pact-ends-feed-obituary",
+        "voice": "feed",
+        "stance": "pluralist",
+        "genre": "obituary",
+        "headline": "{{first}} and {{second}} abandon mutual defense pact",
+        "body": [
+          "The defensive pact between {{first}} and {{second}} has ended. Neither nation is now obliged to defend the other. Both remain at peace."
+        ]
+      },
+      {
+        "id": "foreign-defensive-pact-ends-rumor-ledger",
+        "voice": "rumor",
+        "stance": "elitist",
+        "genre": "ledger",
+        "headline": "{{first}} and {{second}} abandon mutual defense pact",
+        "body": [
+          "The defensive pact between {{first}} and {{second}} has ended. Neither nation is now obliged to defend the other. Both remain at peace."
+        ]
       }
     ]
   },
@@ -361,6 +431,16 @@
           "A few traders from {{friend}} were spotted at the gates this morning. They looked well-fed and curious about our streets. A new era begins with a polite nod and a handshake."
         ],
         "settled": true
+      },
+      {
+        "id": "friendship-begins-chronicle-proverb",
+        "voice": "chronicle",
+        "stance": "elitist",
+        "genre": "proverb",
+        "headline": "{{terms.civilization}} declares friendship with {{friend}}",
+        "body": [
+          "{{terms.civilization}} has declared friendship with {{friend}}. Both governments have promised to keep friendly relations. The declaration was announced in the capital."
+        ]
       }
     ]
   },
@@ -417,6 +497,16 @@
           "Our formal friendship with {{friend}} has collapsed. The news reached the capital this morning, sparking quiet concern among the {{terms.civic.people}} regarding future treaties. Our diplomats remain in place, though they describe the current atmosphere as frosty."
         ],
         "settled": true
+      },
+      {
+        "id": "friendship-ends-broadcast-ledger",
+        "voice": "broadcast",
+        "stance": "pro-government",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} and {{friend}} end friendship",
+        "body": [
+          "The friendship between {{terms.civilization}} and {{friend}} has ended. The two nations no longer hold a special bond. Trade continues under standard terms."
+        ]
       }
     ]
   },
@@ -469,6 +559,16 @@
           "Look to the horizon! {{vassal}} is now a vassal of {{terms.civilization}}. While the crowds may cheer for the mere size of our empire, we celebrate the triumph of {{terms.civilizationAdjective}} refinement. It is time to replace their crude customs with our elegant laws. Let the stewards of the realm begin the work of true cultivation immediately!"
         ],
         "settled": true
+      },
+      {
+        "id": "gains-vassal-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{vassal}} becomes vassal of {{terms.civilization}}",
+        "body": [
+          "{{vassal}} has sworn loyalty to {{terms.civilization}}. The {{terms.civic.government}} now holds authority over {{vassal}}'s foreign affairs. The agreement was signed this morning."
+        ]
       }
     ]
   },
@@ -511,6 +611,26 @@
           "We are informed that the formal ties binding {{vassal}} to the service of {{terms.civilization}} have been dissolved. Once a cornerstone of {{player.leader}}'s regional influence, the vassalage ensured peace across the borders of both nations. Today, only the memory of that unity remains as {{vassal}} assumes the burdens of independence."
         ],
         "settled": true
+      },
+      {
+        "id": "loses-vassal-rumor-editorial",
+        "voice": "rumor",
+        "stance": "traditional",
+        "genre": "editorial",
+        "headline": "{{vassal}} leaves vassalage under {{terms.civilization}}",
+        "body": [
+          "The vassalage agreement with {{vassal}} has ended. {{vassal}} no longer answers to the {{terms.civic.government}}. Officials in {{vassal}} now manage their own affairs."
+        ]
+      },
+      {
+        "id": "loses-vassal-chronicle-letter",
+        "voice": "chronicle",
+        "stance": "conciliatory",
+        "genre": "letter",
+        "headline": "{{vassal}} leaves vassalage under {{terms.civilization}}",
+        "body": [
+          "The vassalage agreement with {{vassal}} has ended. {{vassal}} no longer answers to the {{terms.civic.government}}. Officials in {{vassal}} now manage their own affairs."
+        ]
       }
     ]
   },
@@ -561,6 +681,16 @@
           "The masks are off! Both {{terms.civilization}} and {{civilization}} have cursed one another in the eyes of the world. Who benefits from this hatred? {{terms.civic.leaderAddress}}, do not lead our sons into a war of your own making!"
         ],
         "settled": true
+      },
+      {
+        "id": "mutual-denunciation-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} and {{civilization}} denounce each other",
+        "body": [
+          "{{terms.civilization}} and {{civilization}} have denounced each other. Both governments issued statements condemning the other. Official communication between the two capitals has stopped."
+        ]
       }
     ]
   },
@@ -610,6 +740,30 @@
         ],
         "subheadline": "{{partner}} brokers strategic ceasefire",
         "settled": true
+      },
+      {
+        "id": "third-party-peace-deal-crier-editorial",
+        "voice": "crier",
+        "stance": "pluralist",
+        "genre": "editorial",
+        "when": "!partnerTarget",
+        "headline": "{{actor}} makes peace with {{target}}",
+        "body": [
+          "{{actor}} has agreed with {{partner}} to stop fighting {{target}}. The deal was signed on {{observedTurn}}. {{extraTerms}}"
+        ]
+      },
+      {
+        "id": "third-party-peace-deal-chronicle-anecdote",
+        "voice": "chronicle",
+        "stance": "conciliatory",
+        "genre": "anecdote",
+        "when": "!!partnerTarget",
+        "headline": "{{actor}} and {{partner}} agree to separate peace deals",
+        "body": [
+          "{{actor}} has agreed to stop fighting {{target}}.",
+          "{{partner}} has agreed to stop fighting {{partnerTarget}}.",
+          "Both commitments were recorded on {{observedTurn}}."
+        ]
       }
     ]
   },
@@ -671,6 +825,17 @@
           "In a formal agreement signed on {{observedTurn}}, {{actor}} agreed to declare war on {{target}}. In exchange, {{partner}} has pledged to declare war on {{partnerTarget}}. {{extraTerms}}"
         ],
         "settled": true
+      },
+      {
+        "id": "third-party-war-deal-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "pluralist",
+        "genre": "proverb",
+        "when": "!partnerTarget",
+        "headline": "{{actor}} pledges war on {{target}} under deal with {{partner}}",
+        "body": [
+          "Under a deal with {{partner}}, {{actor}} has agreed to declare war on {{target}}. The pledge was made on {{observedTurn}}. {{extraTerms}}"
+        ]
       }
     ]
   },
@@ -723,6 +888,16 @@
           "The yoke of {{master}} has been cast aside! Our {{terms.civic.government}} has secured our independence, restoring honor to every {{terms.civic.people}}. Who among you will help rebuild our glory? Let us turn our eyes toward the horizon and build a nation that never bows again!"
         ],
         "settled": true
+      },
+      {
+        "id": "vassalage-ends-rumor-obituary",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "obituary",
+        "headline": "{{terms.civilization}} breaks free of {{master}}",
+        "body": [
+          "{{terms.civilization}} is no longer a vassal of {{master}}. The {{terms.civic.government}} has regained full independence. The change took effect this morning."
+        ]
       }
     ]
   },
@@ -774,6 +949,16 @@
           "{{terms.civilization}} formally denounced {{civilization}}. The decree was read before the assembly to signal a break in diplomatic trust."
         ],
         "settled": true
+      },
+      {
+        "id": "we-denounce-major-broadcast-joke",
+        "voice": "broadcast",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{terms.civic.government}} denounces {{civilization}}",
+        "body": [
+          "The {{terms.civic.government}} has denounced {{civilization}} in a public statement. The announcement cited a policy disagreement between the two governments. Official diplomatic contact continues on a limited basis."
+        ]
       }
     ]
   },
@@ -816,6 +1001,26 @@
           "The research agreement signed on {{observedTurn}} between {{first}} and {{second}} creates a new center of intellectual gravity. By sharing data, these two nations eliminate the trial-and-error period usually required for complex discoveries. The complication lies in who controls the primary archives. If the partnership holds, the current leaders in science may find their lead evaporating."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-research-agreement-rumor-ledger",
+        "voice": "rumor",
+        "stance": "pro-government",
+        "genre": "ledger",
+        "headline": "{{first}} and {{second}} sign research agreement",
+        "body": [
+          "{{first}} and {{second}} signed a research agreement on {{observedTurn}}. The two nations will share their scientific work. The agreement is expected to speed up research for both sides."
+        ]
+      },
+      {
+        "id": "foreign-research-agreement-chronicle-anecdote",
+        "voice": "chronicle",
+        "stance": "conciliatory",
+        "genre": "anecdote",
+        "headline": "{{first}} and {{second}} sign research agreement",
+        "body": [
+          "{{first}} and {{second}} signed a research agreement on {{observedTurn}}. The two nations will share their scientific work. The agreement is expected to speed up research for both sides."
+        ]
       }
     ]
   }

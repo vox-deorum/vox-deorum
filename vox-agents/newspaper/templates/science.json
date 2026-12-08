@@ -364,6 +364,36 @@
           "{{terms.civilization}} ceased to possess the mastery of {{tech}} on {{observedTurn}}. This regression removes the primary cost-saving measure previously used in our civic projects. Our engineers report that the alternative, more primitive methods will double the time required for completion. The state must now account for this delay in the upcoming budget projections."
         ],
         "settled": true
+      },
+      {
+        "id": "our-team-loses-technology-crier-proverb",
+        "voice": "crier",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "headline": "{{terms.civilization}} loses {{tech}}",
+        "body": [
+          "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. Several advanced projects have halted until the lost principles are recovered. Scholars are searching old texts for copies of the work."
+        ]
+      },
+      {
+        "id": "our-team-loses-technology-broadcast-joke",
+        "voice": "broadcast",
+        "stance": "industrialist",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} loses {{tech}}",
+        "body": [
+          "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. Several advanced projects have halted until the lost principles are recovered. Scholars are searching old texts for copies of the work."
+        ]
+      },
+      {
+        "id": "our-team-loses-technology-feed-ledger",
+        "voice": "feed",
+        "stance": "devout",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} loses {{tech}}",
+        "body": [
+          "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. Several advanced projects have halted until the lost principles are recovered. Scholars are searching old texts for copies of the work."
+        ]
       }
     ]
   },
@@ -481,6 +511,16 @@
           "On {{turn}}, the census of knowledge confirms {{civilization}} as the foremost authority in learning, counting {{count}} mastered technologies. The records show a steady progression of study, though the rapid pace of discovery often leaves the uneducated masses in confusion."
         ],
         "settled": true
+      },
+      {
+        "id": "technology-leader-changes-broadcast-notice",
+        "voice": "broadcast",
+        "stance": "environmentalist",
+        "genre": "notice",
+        "headline": "{{civilization}} takes first place in technology",
+        "body": [
+          "{{civilization}} holds first place in the global technology standings on {{turn}}. Its scholars have mastered {{count}} technologies to reach the top. Other nations are now working to close the gap."
+        ]
       }
     ]
   },
@@ -522,6 +562,28 @@
           "On {{observedTurn}}, {{terms.civilizationAdjective}} explorers completed the first full circumnavigation of the world. This scientific triumph proves the true scale of the earth and cements our place as the world's premier power of discovery. The maps are being redrawn in {{terms.capital}} to reflect this historic achievement."
         ],
         "settled": true
+      },
+      {
+        "id": "globe-circumnavigated-feed-anecdote",
+        "voice": "feed",
+        "stance": "environmentalist",
+        "genre": "anecdote",
+        "when": "!ours",
+        "headline": "{{civilization}} circles the globe first",
+        "body": [
+          "{{civilization}} became the first nation to sail around the world on {{observedTurn}}. Its navigators returned with charts that show one continuous route across the world's oceans. Scholars in {{terms.capital}} are now studying copies of the new maps."
+        ]
+      },
+      {
+        "id": "globe-circumnavigated-spoken-proverb",
+        "voice": "spoken",
+        "stance": "devout",
+        "genre": "proverb",
+        "when": "!ours",
+        "headline": "{{civilization}} circles the globe first",
+        "body": [
+          "{{civilization}} became the first nation to sail around the world on {{observedTurn}}. Its navigators returned with charts that show one continuous route across the world's oceans. Scholars in {{terms.capital}} are now studying copies of the new maps."
+        ]
       }
     ]
   }

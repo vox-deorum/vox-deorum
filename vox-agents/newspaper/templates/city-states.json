@@ -50,6 +50,16 @@
           "Violence has reached {{ally}}, and the aggressor is none other than {{aggressor}}! A blow to our ally is a blow to the prestige of the {{terms.civilizationAdjective}} people. Why should we wait for the enemy to reach our own borders? We must march to {{ally}} immediately to prove that no one strikes our friends with impunity!"
         ],
         "settled": true
+      },
+      {
+        "id": "ally-city-state-attacked-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{aggressor}} attacks {{ally}}",
+        "body": [
+          "{{aggressor}} has attacked {{ally}}, an ally of {{terms.civilization}}, on {{observedTurn}}. The {{terms.civic.government}} has not yet issued a response."
+        ]
       }
     ]
   },
@@ -171,6 +181,16 @@
           "Sir, we are credibly informed that {{cityState}} has lately cast her lot with {{rival}}. My looms now stand silent, for my trade with that city was my only living. I ask {{terms.civic.leaderAddress}}, why must the whims of foreign courts leave the honest {{terms.civic.people}} without bread?"
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-ally-defects-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{cityState}} leaves {{terms.civilization}} for {{rival}}",
+        "body": [
+          "{{cityState}} has ended its alliance with {{terms.civilization}} and joined {{rival}} on {{observedTurn}}. The {{terms.civic.government}} has not given a reason for the change."
+        ]
       }
     ]
   },
@@ -227,6 +247,16 @@
           "Hear me, {{terms.civic.people}}! {{cityState}} is now our ally! Our reach extends {{distance}} to a new friend. A stronger bond for {{terms.civilization}}, a stronger bond!"
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-ally-gained-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{cityState}} becomes ally of {{terms.civilization}}",
+        "body": [
+          "{{cityState}} has become an ally of {{terms.civilization}} on {{observedTurn}}, taking the place of {{replaced}}. Envoys from both states are expected to meet this week."
+        ]
       }
     ]
   },
@@ -350,6 +380,16 @@
           "Good evening. We begin with a shift in diplomatic ties as {{cityState}} ends its alliance with {{terms.civilization}} to align itself with {{friend}}. The city-state is located {{distance}} from our borders. We go live to our correspondent in the region for more on how this affects local trade."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-ally-switches-to-friend-rumor-obituary",
+        "voice": "rumor",
+        "stance": "artistic",
+        "genre": "obituary",
+        "headline": "{{cityState}} switches alliance to {{friend}}",
+        "body": [
+          "{{cityState}} has ended its alliance with {{terms.civilization}} and now aligns with {{friend}} on {{observedTurn}}. The {{terms.civic.government}} is watching the change."
+        ]
       }
     ]
   },
@@ -379,6 +419,39 @@
           "A mission to {{cityState}} has increased our influence by {{influence}} points. The delegation focused on trade and mutual security to win the favor of the local government. Our diplomatic standing in the region remains strong."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-diplomatic-mission-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "when": "great && person !== null",
+        "headline": "{{person}} gains influence in {{cityState}}",
+        "body": [
+          "The mission led by {{person}} earned {{terms.civilization}} {{influence}} influence in {{cityState}} on {{observedTurn}}. {{person}} is expected to return home shortly."
+        ]
+      },
+      {
+        "id": "city-state-diplomatic-mission-broadcast-ledger",
+        "voice": "broadcast",
+        "stance": "artistic",
+        "genre": "ledger",
+        "when": "!great || person === null",
+        "headline": "Diplomatic mission raises influence in {{cityState}}",
+        "body": [
+          "A {{unit}} completed a mission in {{cityState}} on {{observedTurn}}, adding {{influence}} influence for {{terms.civilization}}. The delegation focused on trade and mutual security."
+        ]
+      },
+      {
+        "id": "city-state-diplomatic-mission-feed-letter",
+        "voice": "feed",
+        "stance": "industrialist",
+        "genre": "letter",
+        "when": "great && person !== null",
+        "headline": "{{person}} gains influence in {{cityState}}",
+        "body": [
+          "The mission led by {{person}} earned {{terms.civilization}} {{influence}} influence in {{cityState}} on {{observedTurn}}. {{person}} is expected to return home shortly."
+        ]
       }
     ]
   },
@@ -408,6 +481,39 @@
           "A new embassy for {{terms.civilization}} has opened in {{cityState}}. The establishment of this office reflects the growing importance of this city-state to our national strategy. Formal diplomatic cables are now being exchanged daily."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-embassy-established-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "when": "person !== null",
+        "headline": "{{person}} opens embassy in {{cityState}}",
+        "body": [
+          "{{person}} has opened an embassy in {{cityState}} for {{terms.civilization}} on {{observedTurn}}. The embassy now handles daily correspondence between the two states."
+        ]
+      },
+      {
+        "id": "city-state-embassy-established-spoken-proverb",
+        "voice": "spoken",
+        "stance": "artistic",
+        "genre": "proverb",
+        "when": "person === null",
+        "headline": "{{terms.civilization}} opens embassy in {{cityState}}",
+        "body": [
+          "{{terms.civilization}} has opened an embassy in {{cityState}} on {{observedTurn}}. The office handles correspondence between the two states."
+        ]
+      },
+      {
+        "id": "city-state-embassy-established-crier-ledger",
+        "voice": "crier",
+        "stance": "industrialist",
+        "genre": "ledger",
+        "when": "person !== null",
+        "headline": "{{person}} opens embassy in {{cityState}}",
+        "body": [
+          "{{person}} has opened an embassy in {{cityState}} for {{terms.civilization}} on {{observedTurn}}. The embassy now handles daily correspondence between the two states."
+        ]
       }
     ]
   },
@@ -439,6 +545,36 @@
           "In this year, it was recorded that {{cityState}} changed its stance toward the {{terms.civic.government}}, and is now {{friendship}}. All official correspondence and trade agreements shall reflect this status."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-friendship-changes-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{cityState}} and {{terms.civilization}} become friends",
+        "body": [
+          "{{cityState}} and {{terms.civilization}} are now friends as of {{observedTurn}}. Envoys from both sides exchanged correspondence to mark the change."
+        ]
+      },
+      {
+        "id": "city-state-friendship-changes-feed-ledger",
+        "voice": "feed",
+        "stance": "artistic",
+        "genre": "ledger",
+        "headline": "{{cityState}} and {{terms.civilization}} become friends",
+        "body": [
+          "{{cityState}} and {{terms.civilization}} are now friends as of {{observedTurn}}. Envoys from both sides exchanged correspondence to mark the change."
+        ]
+      },
+      {
+        "id": "city-state-friendship-changes-spoken-letter",
+        "voice": "spoken",
+        "stance": "industrialist",
+        "genre": "letter",
+        "headline": "{{cityState}} and {{terms.civilization}} become friends",
+        "body": [
+          "{{cityState}} and {{terms.civilization}} are now friends as of {{observedTurn}}. Envoys from both sides exchanged correspondence to mark the change."
+        ]
       }
     ]
   },
@@ -481,6 +617,26 @@
           "They say {{cityState}} no longer calls us friends. The elders say a fair-weather friend is no friend at all."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-friendship-ends-rumor-obituary",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "obituary",
+        "headline": "Friendship between {{cityState}} and {{terms.civilization}} ends",
+        "body": [
+          "{{cityState}} is no longer a friend of {{terms.civilization}} as of {{observedTurn}}. The {{terms.civic.government}} has not explained the change."
+        ]
+      },
+      {
+        "id": "city-state-friendship-ends-crier-joke",
+        "voice": "crier",
+        "stance": "artistic",
+        "genre": "joke",
+        "headline": "Friendship between {{cityState}} and {{terms.civilization}} ends",
+        "body": [
+          "{{cityState}} is no longer a friend of {{terms.civilization}} as of {{observedTurn}}. The {{terms.civic.government}} has not explained the change."
+        ]
       }
     ]
   },
@@ -520,6 +676,26 @@
           "{{terms.civilization}} has failed to meet the conditions set by {{cityState}}. {{questTermsLine}} Our records indicate the deadline of {{previousDeadline}} has passed without verification of completion. This represents a measurable loss in potential diplomatic capital."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-quest-countdown-disappeared-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "Request from {{cityState}} disappears",
+        "body": [
+          "A request from {{cityState}} has been removed from the records on {{turn}}.{{questTermsLine}} The terms are no longer open before {{previousDeadline}}."
+        ]
+      },
+      {
+        "id": "city-state-quest-countdown-disappeared-crier-ledger",
+        "voice": "crier",
+        "stance": "industrialist",
+        "genre": "ledger",
+        "headline": "Request from {{cityState}} disappears",
+        "body": [
+          "A request from {{cityState}} has been removed from the records on {{turn}}.{{questTermsLine}} The terms are no longer open before {{previousDeadline}}."
+        ]
       }
     ]
   },
@@ -571,6 +747,17 @@
           "Attention, {{terms.civic.people}}! {{cityState}} still waits for us! {{questTermsLine}} Only {{turnsLeft}} left to win their favor!"
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-quest-deadline-approaching-rumor-obituary",
+        "voice": "rumor",
+        "stance": "artistic",
+        "genre": "obituary",
+        "when": "turnsLeft > 0",
+        "headline": "Deadline nears for {{cityState}} request",
+        "body": [
+          "The request from {{cityState}} must be met within {{turnsLeft}}.{{questTermsLine}} The deadline is {{questDeadline}}."
+        ]
       }
     ]
   },
@@ -610,6 +797,26 @@
           "A window of opportunity has opened in {{cityState}}, with {{turnsLeft}} remaining to complete {{questTypePrefix}}{{questTermsLine}}. The deadline is tight, and our resources are committed elsewhere. But to pass this up is to concede influence to our enemies. {{terms.civic.leaderAddress}}, the order must be given to prioritize this quest immediately."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-timed-quest-observed-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{cityState}} posts a timed request",
+        "body": [
+          "{{cityState}} has issued a new request with a deadline in {{turnsLeft}}.{{questTermsLine}} The deadline is {{questDeadline}}."
+        ]
+      },
+      {
+        "id": "city-state-timed-quest-observed-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "industrialist",
+        "genre": "letter",
+        "headline": "{{cityState}} posts a timed request",
+        "body": [
+          "{{cityState}} has issued a new request with a deadline in {{turnsLeft}}.{{questTermsLine}} The deadline is {{questDeadline}}."
+        ]
       }
     ]
   },
@@ -735,6 +942,16 @@
           "We are informed that {{cityState}} has been targeted by {{aggressor}}, whose military movements now threaten the stability of the region."
         ],
         "settled": true
+      },
+      {
+        "id": "friendly-city-state-attacked-crier-letter",
+        "voice": "crier",
+        "stance": "ambitious",
+        "genre": "letter",
+        "headline": "{{aggressor}} attacks {{cityState}}",
+        "body": [
+          "{{aggressor}} has attacked {{cityState}}, a friendly city-state, on {{observedTurn}}. The {{terms.civic.government}} has not issued a response."
+        ]
       }
     ]
   },
@@ -788,6 +1005,16 @@
           "We are informed that {{captor}} has taken control of {{cityState}}, with the city of {{city}} falling after a direct assault. The settlement lies {{distance}} from our borders, and its fate now rests with the victors."
         ],
         "settled": true
+      },
+      {
+        "id": "friendly-city-state-captured-pamphlet-anecdote",
+        "voice": "pamphlet",
+        "stance": "pluralist",
+        "genre": "anecdote",
+        "headline": "{{captor}} captures {{cityState}}",
+        "body": [
+          "{{captor}} has captured {{cityState}} on {{observedTurn}}. The city now answers to {{captor}}."
+        ]
       }
     ]
   },
@@ -819,6 +1046,36 @@
           "{{civilization}} formally incorporated {{cityStates}} into its territory on {{observedTurn}}. While the transaction was financial, the sudden change in status leaves local administrators scrambling to integrate foreign laws. The shift removes several independent buffers from the map, potentially accelerating direct friction between the remaining major powers."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-buyout-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{civilization}} buys out {{cityStates}}",
+        "body": [
+          "{{civilization}} took control of {{cityStates}} through a financial arrangement on {{observedTurn}}. The city-states now fall under the laws of {{civilization}}."
+        ]
+      },
+      {
+        "id": "city-state-buyout-spoken-letter",
+        "voice": "spoken",
+        "stance": "artistic",
+        "genre": "letter",
+        "headline": "{{civilization}} buys out {{cityStates}}",
+        "body": [
+          "{{civilization}} took control of {{cityStates}} through a financial arrangement on {{observedTurn}}. The city-states now fall under the laws of {{civilization}}."
+        ]
+      },
+      {
+        "id": "city-state-buyout-crier-proverb",
+        "voice": "crier",
+        "stance": "industrialist",
+        "genre": "proverb",
+        "headline": "{{civilization}} buys out {{cityStates}}",
+        "body": [
+          "{{civilization}} took control of {{cityStates}} through a financial arrangement on {{observedTurn}}. The city-states now fall under the laws of {{civilization}}."
+        ]
       }
     ]
   },
@@ -850,6 +1107,36 @@
           "On {{observedTurn}}, diplomats from {{cityStates}} arrived with {{count|gift|gifts}} to mark the opening of relations with {{civilization}}. The delegation was received with full honors, signaling a formal start to diplomatic exchanges. Officials are currently cataloging the items as a measure of the city-states' resources."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-first-contact-gifts-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{civilization}} meets {{cityStates}}",
+        "body": [
+          "Diplomats from {{cityStates}} brought {{count|gift|gifts}} to mark first contact with {{civilization}} on {{observedTurn}}. The meeting opened formal relations between the two states."
+        ]
+      },
+      {
+        "id": "city-state-first-contact-gifts-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "artistic",
+        "genre": "letter",
+        "headline": "{{civilization}} meets {{cityStates}}",
+        "body": [
+          "Diplomats from {{cityStates}} brought {{count|gift|gifts}} to mark first contact with {{civilization}} on {{observedTurn}}. The meeting opened formal relations between the two states."
+        ]
+      },
+      {
+        "id": "city-state-first-contact-gifts-broadcast-proverb",
+        "voice": "broadcast",
+        "stance": "industrialist",
+        "genre": "proverb",
+        "headline": "{{civilization}} meets {{cityStates}}",
+        "body": [
+          "Diplomats from {{cityStates}} brought {{count|gift|gifts}} to mark first contact with {{civilization}} on {{observedTurn}}. The meeting opened formal relations between the two states."
+        ]
       }
     ]
   },
@@ -881,6 +1168,36 @@
           "{{civilization}} issued a formal guarantee on {{observedTurn}} to protect {{cityStates}} from external aggression. The pledge commits {{terms.civilizationAdjective}} military assets to the defense of the city-states' borders. Regional observers are waiting to see if this commitment will deter neighboring rivals."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-protection-pledged-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{civilization}} pledges protection to {{cityStates}}",
+        "body": [
+          "{{civilization}} pledged to defend {{cityStates}} from attack on {{observedTurn}}. The guarantee commits the {{terms.civilizationAdjective}} military to the defense of the city-states."
+        ]
+      },
+      {
+        "id": "city-state-protection-pledged-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "industrialist",
+        "genre": "proverb",
+        "headline": "{{civilization}} pledges protection to {{cityStates}}",
+        "body": [
+          "{{civilization}} pledged to defend {{cityStates}} from attack on {{observedTurn}}. The guarantee commits the {{terms.civilizationAdjective}} military to the defense of the city-states."
+        ]
+      },
+      {
+        "id": "city-state-protection-pledged-broadcast-ledger",
+        "voice": "broadcast",
+        "stance": "artistic",
+        "genre": "ledger",
+        "headline": "{{civilization}} pledges protection to {{cityStates}}",
+        "body": [
+          "{{civilization}} pledged to defend {{cityStates}} from attack on {{observedTurn}}. The guarantee commits the {{terms.civilizationAdjective}} military to the defense of the city-states."
+        ]
       }
     ]
   },
@@ -913,6 +1230,36 @@
         ],
         "subheadline": "The end of {{civilization}}'s guardianship",
         "settled": true
+      },
+      {
+        "id": "city-state-protection-revoked-rumor-joke",
+        "voice": "rumor",
+        "stance": "pluralist",
+        "genre": "joke",
+        "headline": "{{civilization}} revokes protection of {{cityStates}}",
+        "body": [
+          "{{civilization}} withdrew its pledge to defend {{cityStates}} on {{observedTurn}}. The city-states are now without a military guarantee."
+        ]
+      },
+      {
+        "id": "city-state-protection-revoked-feed-letter",
+        "voice": "feed",
+        "stance": "industrialist",
+        "genre": "letter",
+        "headline": "{{civilization}} revokes protection of {{cityStates}}",
+        "body": [
+          "{{civilization}} withdrew its pledge to defend {{cityStates}} on {{observedTurn}}. The city-states are now without a military guarantee."
+        ]
+      },
+      {
+        "id": "city-state-protection-revoked-spoken-proverb",
+        "voice": "spoken",
+        "stance": "artistic",
+        "genre": "proverb",
+        "headline": "{{civilization}} revokes protection of {{cityStates}}",
+        "body": [
+          "{{civilization}} withdrew its pledge to defend {{cityStates}} on {{observedTurn}}. The city-states are now without a military guarantee."
+        ]
       }
     ]
   },
@@ -944,6 +1291,36 @@
           "Through the prudent direction of its leadership, {{civilization}} delivered {{count|a gift|gifts}} to {{cityStates}} on {{observedTurn}}, thereby ensuring that a spirit of friendship continues to prevail."
         ],
         "settled": true
+      },
+      {
+        "id": "gifts-to-city-states-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "artistic",
+        "genre": "ledger",
+        "headline": "{{civilization}} sends gifts to {{cityStates}}",
+        "body": [
+          "{{civilization}} sent {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}. The {{terms.civic.government}} says the gifts are meant to strengthen ties."
+        ]
+      },
+      {
+        "id": "gifts-to-city-states-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "elitist",
+        "genre": "editorial",
+        "headline": "{{civilization}} sends gifts to {{cityStates}}",
+        "body": [
+          "{{civilization}} sent {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}. The {{terms.civic.government}} says the gifts are meant to strengthen ties."
+        ]
+      },
+      {
+        "id": "gifts-to-city-states-broadcast-letter",
+        "voice": "broadcast",
+        "stance": "ambitious",
+        "genre": "letter",
+        "headline": "{{civilization}} sends gifts to {{cityStates}}",
+        "body": [
+          "{{civilization}} sent {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}. The {{terms.civic.government}} says the gifts are meant to strengthen ties."
+        ]
       }
     ]
   }

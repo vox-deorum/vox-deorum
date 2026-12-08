@@ -35,6 +35,28 @@
           "On {{observedTurn}}, a nuclear detonation took place. Investigators have not yet identified the party responsible for the attack. Local residents in the affected region have been told to seek immediate shelter."
         ],
         "settled": true
+      },
+      {
+        "id": "nuclear-detonation-pamphlet-anecdote",
+        "voice": "pamphlet",
+        "stance": "environmentalist",
+        "genre": "anecdote",
+        "when": "attacker && place",
+        "headline": "{{attacker}} detonates a nuclear weapon in {{city}}",
+        "body": [
+          "On {{observedTurn}}, {{attacker}} launched a nuclear strike on {{city}}. The blast caused severe damage to the city. Nearby regions are watching for fallout."
+        ]
+      },
+      {
+        "id": "nuclear-detonation-tabloid-proverb",
+        "voice": "tabloid",
+        "stance": "artistic",
+        "genre": "proverb",
+        "when": "attacker && !place",
+        "headline": "{{attacker}} detonates a nuclear weapon",
+        "body": [
+          "On {{observedTurn}}, {{attacker}} detonated a nuclear device. The target was not named. Officials are discussing the attack."
+        ]
       }
     ]
   },
@@ -73,6 +95,28 @@
           "A settlement was completely destroyed on {{observedTurn}}. The identity of the city has not been officially released. Military analysts suggest this may be part of a larger campaign."
         ],
         "settled": true
+      },
+      {
+        "id": "city-razed-broadcast-obituary",
+        "voice": "broadcast",
+        "stance": "artistic",
+        "genre": "obituary",
+        "when": "actor && place",
+        "headline": "{{actor}} razes {{place}}",
+        "body": [
+          "{{actor}} razed {{place}} on {{observedTurn}}. All buildings in the city were destroyed."
+        ]
+      },
+      {
+        "id": "city-razed-feed-ledger",
+        "voice": "feed",
+        "stance": "environmentalist",
+        "genre": "ledger",
+        "when": "place && !actor",
+        "headline": "{{place}} is razed",
+        "body": [
+          "{{place}} was razed on {{observedTurn}}. All structures in the city were destroyed. The identity of the attacker has not been confirmed."
+        ]
       }
     ]
   },
@@ -112,6 +156,28 @@
           "Work on {{project}} has come to an end. The project was completed on {{observedTurn}} following a sustained period of labor. The {{terms.civic.leaderTitle}} has praised the efficiency of the builders."
         ],
         "settled": true
+      },
+      {
+        "id": "city-project-completed-crier-joke",
+        "voice": "crier",
+        "stance": "artistic",
+        "genre": "joke",
+        "when": "place && project === 'Public Works'",
+        "headline": "{{city}} completes {{project}}",
+        "body": [
+          "On {{observedTurn}}, {{city}} completed {{project}}. The project is now in use. Workers have left the site."
+        ]
+      },
+      {
+        "id": "city-project-completed-broadcast-proverb",
+        "voice": "broadcast",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "when": "place && project !== 'Public Works'",
+        "headline": "{{city}} completes {{project}}",
+        "body": [
+          "On {{observedTurn}}, {{city}} completed {{project}}. The project is now in use. Workers have left the site."
+        ]
       }
     ]
   },
@@ -142,6 +208,36 @@
           "Our scouts reached {{feature}} on {{observedTurn}}, marking the first official record of the site. The wonder's position creates a significant geographical anchor that dictates the flow of regional movement and trade. However, the harsh environment makes permanent habitation difficult for our research teams. This site must be secured as a navigational pivot to control the interior of the continent."
         ],
         "settled": true
+      },
+      {
+        "id": "natural-wonder-first-discovered-broadcast-anecdote",
+        "voice": "broadcast",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "{{terms.civilization}} is first to reach {{feature}}",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} became the first civilization to reach {{feature}}. The discovery adds the site to the known world. The {{terms.civic.leaderTitle}} praised the scouts."
+        ]
+      },
+      {
+        "id": "natural-wonder-first-discovered-feed-proverb",
+        "voice": "feed",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "headline": "{{terms.civilization}} is first to reach {{feature}}",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} became the first civilization to reach {{feature}}. The discovery adds the site to the known world. The {{terms.civic.leaderTitle}} praised the scouts."
+        ]
+      },
+      {
+        "id": "natural-wonder-first-discovered-spoken-joke",
+        "voice": "spoken",
+        "stance": "artistic",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} is first to reach {{feature}}",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} became the first civilization to reach {{feature}}. The discovery adds the site to the known world. The {{terms.civic.leaderTitle}} praised the scouts."
+        ]
       }
     ]
   },
@@ -161,6 +257,46 @@
           "{{terms.civilization}} discovered {{feature}} on {{observedTurn}}. Scouts report the site is a marvel of the natural world. The {{terms.civic.government}} is now reviewing the best way to utilize the surrounding land."
         ],
         "settled": true
+      },
+      {
+        "id": "natural-wonder-discovered-crier-joke",
+        "voice": "crier",
+        "stance": "local",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} discovers {{feature}}",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} reached {{feature}}. Scouts describe the site as a wonder of the natural world. The {{terms.civic.government}} is now studying the surrounding land."
+        ]
+      },
+      {
+        "id": "natural-wonder-discovered-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "environmentalist",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} discovers {{feature}}",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} reached {{feature}}. Scouts describe the site as a wonder of the natural world. The {{terms.civic.government}} is now studying the surrounding land."
+        ]
+      },
+      {
+        "id": "natural-wonder-discovered-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "devout",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} discovers {{feature}}",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} reached {{feature}}. Scouts describe the site as a wonder of the natural world. The {{terms.civic.government}} is now studying the surrounding land."
+        ]
+      },
+      {
+        "id": "natural-wonder-discovered-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "traditional",
+        "genre": "letter",
+        "headline": "{{terms.civilization}} discovers {{feature}}",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} reached {{feature}}. Scouts describe the site as a wonder of the natural world. The {{terms.civic.government}} is now studying the surrounding land."
+        ]
       }
     ]
   },
@@ -176,6 +312,46 @@
           "Military forces have cleared a barbarian camp on {{observedTurn}}. The operation successfully removed the threat to nearby settlements. Soldiers are now patrolling the area to ensure the raiders do not return."
         ],
         "settled": true
+      },
+      {
+        "id": "barbarian-camp-cleared-feed-joke",
+        "voice": "feed",
+        "stance": "environmentalist",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} clears a barbarian camp",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} cleared a barbarian camp. Soldiers removed the raiders and their fortifications. Patrols are now guarding the area."
+        ]
+      },
+      {
+        "id": "barbarian-camp-cleared-spoken-proverb",
+        "voice": "spoken",
+        "stance": "artistic",
+        "genre": "proverb",
+        "headline": "{{terms.civilization}} clears a barbarian camp",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} cleared a barbarian camp. Soldiers removed the raiders and their fortifications. Patrols are now guarding the area."
+        ]
+      },
+      {
+        "id": "barbarian-camp-cleared-broadcast-letter",
+        "voice": "broadcast",
+        "stance": "industrialist",
+        "genre": "letter",
+        "headline": "{{terms.civilization}} clears a barbarian camp",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} cleared a barbarian camp. Soldiers removed the raiders and their fortifications. Patrols are now guarding the area."
+        ]
+      },
+      {
+        "id": "barbarian-camp-cleared-crier-ledger",
+        "voice": "crier",
+        "stance": "devout",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} clears a barbarian camp",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} cleared a barbarian camp. Soldiers removed the raiders and their fortifications. Patrols are now guarding the area."
+        ]
       }
     ]
   },
@@ -207,6 +383,39 @@
           "A city-state has gifted a military unit to {{terms.civilization}}. The arrival was recorded on {{observedTurn}}. The {{terms.civic.government}} has thanked the donor for their support."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-unit-gift-broadcast-joke",
+        "voice": "broadcast",
+        "stance": "environmentalist",
+        "genre": "joke",
+        "when": "cityState && unit",
+        "headline": "{{cityState}} gives a {{unit}} to {{terms.civilization}}",
+        "body": [
+          "On {{observedTurn}}, {{cityState}} gave a {{unit}} to {{terms.civilization}}. The unit now serves with our armies."
+        ]
+      },
+      {
+        "id": "city-state-unit-gift-feed-proverb",
+        "voice": "feed",
+        "stance": "artistic",
+        "genre": "proverb",
+        "when": "!cityState || !unit",
+        "headline": "A city-state gives military aid to {{terms.civilization}}",
+        "body": [
+          "A city-state gave a military unit to {{terms.civilization}} on {{observedTurn}}. The gift adds to our armed forces."
+        ]
+      },
+      {
+        "id": "city-state-unit-gift-spoken-ledger",
+        "voice": "spoken",
+        "stance": "industrialist",
+        "genre": "ledger",
+        "when": "cityState && unit",
+        "headline": "{{cityState}} gives a {{unit}} to {{terms.civilization}}",
+        "body": [
+          "On {{observedTurn}}, {{cityState}} gave a {{unit}} to {{terms.civilization}}. The unit now serves with our armies."
+        ]
       }
     ]
   },
@@ -295,6 +504,36 @@
           "{{civilization}} chose the “{{choice}}” option on {{observedTurn}} to address {{eventLabel}}. While the immediate effects are clear, the long-term impact on {{terms.civilizationAdjective}} social stability remains an open question. This choice sets a precedent for how {{terms.civic.government}} handles similar disruptions in the future."
         ],
         "settled": true
+      },
+      {
+        "id": "scripted-event-choice-crier-ledger",
+        "voice": "crier",
+        "stance": "environmentalist",
+        "genre": "ledger",
+        "headline": "{{civilization}} chooses “{{choice}}”",
+        "body": [
+          "{{civilization}} chose “{{choice}}” on {{observedTurn}} in response to {{eventLabel}}. The decision has been recorded. Its effects will be felt across the region."
+        ]
+      },
+      {
+        "id": "scripted-event-choice-chronicle-notice",
+        "voice": "chronicle",
+        "stance": "local",
+        "genre": "notice",
+        "headline": "{{civilization}} chooses “{{choice}}”",
+        "body": [
+          "{{civilization}} chose “{{choice}}” on {{observedTurn}} in response to {{eventLabel}}. The decision has been recorded. Its effects will be felt across the region."
+        ]
+      },
+      {
+        "id": "scripted-event-choice-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "devout",
+        "genre": "editorial",
+        "headline": "{{civilization}} chooses “{{choice}}”",
+        "body": [
+          "{{civilization}} chose “{{choice}}” on {{observedTurn}} in response to {{eventLabel}}. The decision has been recorded. Its effects will be felt across the region."
+        ]
       }
     ]
   },
@@ -339,6 +578,26 @@
           "A merchant claims that in a distant empire, {{builder}} has raised the {{wonder}}. The townsfolk laughed, wondering why anyone would build a mountain of stone while our own roofs leak. They say the builder spent a fortune on a view no one here will ever see."
         ],
         "settled": true
+      },
+      {
+        "id": "distant-wonder-rumor-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "devout",
+        "genre": "joke",
+        "headline": "{{builder}} completes the {{wonder}}",
+        "body": [
+          "On {{observedTurn}}, {{builder}} completed the {{wonder}} in a distant land. Travelers say the structure can be seen from far away. The account has not been confirmed."
+        ]
+      },
+      {
+        "id": "distant-wonder-rumor-tabloid-ledger",
+        "voice": "tabloid",
+        "stance": "artistic",
+        "genre": "ledger",
+        "headline": "{{builder}} completes the {{wonder}}",
+        "body": [
+          "On {{observedTurn}}, {{builder}} completed the {{wonder}} in a distant land. Travelers say the structure can be seen from far away. The account has not been confirmed."
+        ]
       }
     ]
   },
@@ -384,6 +643,26 @@
           "A spice merchant claims that {{founder}} has founded a faith called {{religion}} in a distant empire. He describes a marketplace where people of all beliefs trade in peace. He remembers a young child laughing while offering a flower to a foreign idol."
         ],
         "settled": true
+      },
+      {
+        "id": "distant-religion-rumor-crier-joke",
+        "voice": "crier",
+        "stance": "artistic",
+        "genre": "joke",
+        "headline": "{{founder}} founds {{religion}}",
+        "body": [
+          "On {{observedTurn}}, {{founder}} founded a religion called {{religion}}. Travelers say the faith is spreading in a distant land. Its teachings are new to our scholars."
+        ]
+      },
+      {
+        "id": "distant-religion-rumor-chronicle-proverb",
+        "voice": "chronicle",
+        "stance": "industrialist",
+        "genre": "proverb",
+        "headline": "{{founder}} founds {{religion}}",
+        "body": [
+          "On {{observedTurn}}, {{founder}} founded a religion called {{religion}}. Travelers say the faith is spreading in a distant land. Its teachings are new to our scholars."
+        ]
       }
     ]
   },
@@ -424,6 +703,26 @@
           "A wandering scribe tells of how {{conqueror}} broke the gates of {{loser}}'s capital. While the crowd gasped at the tale of fire and steel, a farmer simply spat on the ground. He wondered why the great lords fight over stone when the harvest is failing."
         ],
         "settled": true
+      },
+      {
+        "id": "distant-capital-falls-rumor-pamphlet-obituary",
+        "voice": "pamphlet",
+        "stance": "devout",
+        "genre": "obituary",
+        "headline": "{{conqueror}} takes the capital of {{loser}}",
+        "body": [
+          "On {{observedTurn}}, {{conqueror}} captured the capital of {{loser}}. The account comes from travelers and has not been confirmed. The city is reported to be in ruins."
+        ]
+      },
+      {
+        "id": "distant-capital-falls-rumor-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "industrialist",
+        "genre": "letter",
+        "headline": "{{conqueror}} takes the capital of {{loser}}",
+        "body": [
+          "On {{observedTurn}}, {{conqueror}} captured the capital of {{loser}}. The account comes from travelers and has not been confirmed. The city is reported to be in ruins."
+        ]
       }
     ]
   },
@@ -464,6 +763,26 @@
           "Hearsay from the eastern wastes tells of a great fire unleashed by {{attacker}} on {{observedTurn}}. The account claims an entire army vanished in a single pulse of blinding light. If one nation holds a monopoly on such devastation, the global balance of power has been shattered. Our only safety now lies in absolute strength and a readiness to strike first."
         ],
         "settled": true
+      },
+      {
+        "id": "distant-nuclear-rumor-feed-ledger",
+        "voice": "feed",
+        "stance": "artistic",
+        "genre": "ledger",
+        "headline": "{{attacker}} detonates a nuclear weapon",
+        "body": [
+          "On {{observedTurn}}, travelers reported that {{attacker}} detonated a nuclear weapon. The blast was seen from the far coast. The account has not been confirmed."
+        ]
+      },
+      {
+        "id": "distant-nuclear-rumor-spoken-letter",
+        "voice": "spoken",
+        "stance": "devout",
+        "genre": "letter",
+        "headline": "{{attacker}} detonates a nuclear weapon",
+        "body": [
+          "On {{observedTurn}}, travelers reported that {{attacker}} detonated a nuclear weapon. The blast was seen from the far coast. The account has not been confirmed."
+        ]
       }
     ]
   }

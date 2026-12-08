@@ -27,6 +27,36 @@
           "Our diplomatic mission to {{civilization}} has reached a pinnacle of success, as our envoy now possesses an intimate understanding of the court's secret obligations. This clarity, earned through {{points}} of diligent effort, allows {{terms.civic.government}} to navigate the complex waters of global diplomacy with a steady hand."
         ],
         "settled": true
+      },
+      {
+        "id": "diplomat-network-treaty-standing-rumor-letter",
+        "voice": "rumor",
+        "stance": "rationalist",
+        "genre": "letter",
+        "headline": "{{terms.civilization}} reads every treaty signed by {{civilization}}",
+        "body": [
+          "Agents of {{terms.civilization}} in {{civilization}} can now read that court's treaties exactly. The mission has cost {{points}} so far. The {{terms.civic.government}} will receive the terms of each new treaty as it is signed."
+        ]
+      },
+      {
+        "id": "diplomat-network-treaty-standing-crier-joke",
+        "voice": "crier",
+        "stance": "elitist",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} reads every treaty signed by {{civilization}}",
+        "body": [
+          "Agents of {{terms.civilization}} in {{civilization}} can now read that court's treaties exactly. The mission has cost {{points}} so far. The {{terms.civic.government}} will receive the terms of each new treaty as it is signed."
+        ]
+      },
+      {
+        "id": "diplomat-network-treaty-standing-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "conciliatory",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} reads every treaty signed by {{civilization}}",
+        "body": [
+          "Agents of {{terms.civilization}} in {{civilization}} can now read that court's treaties exactly. The mission has cost {{points}} so far. The {{terms.civic.government}} will receive the terms of each new treaty as it is signed."
+        ]
       }
     ]
   },
@@ -67,6 +97,26 @@
           "On {{observedTurn}}, the political alignment of {{cityState}} shifted by {{influence}} in favor of {{terms.civilization}}. This result follows a calculated application of pressure by our agents. The complication arises from the city-state's history of volatile voting patterns. The {{terms.civic.government}} must now determine if this influence is sustainable or a temporary spike."
         ],
         "settled": true
+      },
+      {
+        "id": "election-operation-rumor-letter",
+        "voice": "rumor",
+        "stance": "elitist",
+        "genre": "letter",
+        "headline": "{{terms.civilization}} rigs election in {{cityState}}",
+        "body": [
+          "Our agents influenced the election in {{cityState}}, and the result favors {{terms.civilization}}. The operation was completed on {{observedTurn}}. Our envoys now work more closely with the officials of the city-state."
+        ]
+      },
+      {
+        "id": "election-operation-broadcast-anecdote",
+        "voice": "broadcast",
+        "stance": "conciliatory",
+        "genre": "anecdote",
+        "headline": "{{terms.civilization}} rigs election in {{cityState}}",
+        "body": [
+          "Our agents influenced the election in {{cityState}}, and the result favors {{terms.civilization}}. The operation was completed on {{observedTurn}}. Our envoys now work more closely with the officials of the city-state."
+        ]
       }
     ]
   },
@@ -95,6 +145,36 @@
           "The {{terms.civic.people}} were told {{cityState}} would soon be our puppet! Instead, our attempts to sway their vote have crashed and burned. How much more of our dignity must we lose? We demand an immediate accounting of the agents who failed us!"
         ],
         "settled": true
+      },
+      {
+        "id": "election-operation-failure-rumor-proverb",
+        "voice": "rumor",
+        "stance": "pro-government",
+        "genre": "proverb",
+        "headline": "{{terms.civilization}} fails to sway {{cityState}} election",
+        "body": [
+          "Our attempt to influence the election in {{cityState}} failed on {{observedTurn}}. The {{terms.civic.government}} lost standing with the city-state. Officials are reviewing the operation."
+        ]
+      },
+      {
+        "id": "election-operation-failure-feed-joke",
+        "voice": "feed",
+        "stance": "rationalist",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} fails to sway {{cityState}} election",
+        "body": [
+          "Our attempt to influence the election in {{cityState}} failed on {{observedTurn}}. The {{terms.civic.government}} lost standing with the city-state. Officials are reviewing the operation."
+        ]
+      },
+      {
+        "id": "election-operation-failure-spoken-ledger",
+        "voice": "spoken",
+        "stance": "elitist",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} fails to sway {{cityState}} election",
+        "body": [
+          "Our attempt to influence the election in {{cityState}} failed on {{observedTurn}}. The {{terms.civic.government}} lost standing with the city-state. Officials are reviewing the operation."
+        ]
       }
     ]
   },
@@ -148,6 +228,16 @@
           "Look to the borders! {{civilization}} has officially adopted {{policy}}, strengthening their grip on the world stage. Does our {{terms.civic.government}} intend to stand idly by while our rivals grow? We must strengthen our own resolve or be left behind in the dust!"
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-policy-adopted-feed-anecdote",
+        "voice": "feed",
+        "stance": "rationalist",
+        "genre": "anecdote",
+        "headline": "{{civilization}} adopts {{policy}} policy",
+        "body": [
+          "{{civilization}} has adopted a policy of {{policy}}. The change was reported on {{observedTurn}}. Other capitals are watching how the new policy affects trade."
+        ]
       }
     ]
   },
@@ -291,6 +381,26 @@
           "Good evening. Our top story: a {{terms.civilizationAdjective}} diplomat has arrived in {{capital}}. We go live to our correspondent on the scene, who reports that our envoy is there to ensure our interests are respected. It is time for {{civilization}} to see that we are watching their every move."
         ],
         "settled": true
+      },
+      {
+        "id": "our-diplomat-abroad-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "rationalist",
+        "genre": "anecdote",
+        "headline": "Diplomat from {{terms.civilization}} arrives in {{capital}}",
+        "body": [
+          "A diplomat from {{terms.civilization}} has taken a post in {{capital}}, the capital of {{civilization}}. The envoy will send reports to the {{terms.civic.government}}."
+        ]
+      },
+      {
+        "id": "our-diplomat-abroad-feed-joke",
+        "voice": "feed",
+        "stance": "elitist",
+        "genre": "joke",
+        "headline": "Diplomat from {{terms.civilization}} arrives in {{capital}}",
+        "body": [
+          "A diplomat from {{terms.civilization}} has taken a post in {{capital}}, the capital of {{civilization}}. The envoy will send reports to the {{terms.civic.government}}."
+        ]
       }
     ]
   },
@@ -343,6 +453,16 @@
           "The chronicles record that the representative of the {{terms.civic.government}} has vacated their post in {{civilization}}. Whether by choice or by invitation, the absence of an envoy is a sign of discord. The elders recall times when such departures were the precursors to greater strife."
         ],
         "settled": true
+      },
+      {
+        "id": "our-diplomat-leaves-rumor-ledger",
+        "voice": "rumor",
+        "stance": "rationalist",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} recalls diplomat from {{civilization}}",
+        "body": [
+          "The diplomat of the {{terms.civic.government}} has left {{civilization}}. The post is now empty. The {{terms.civic.leaderTitle}} has not commented on the departure."
+        ]
       }
     ]
   },
@@ -391,6 +511,26 @@
           "{{city}} has once again become a playground for {{culprit}}, where another spy was {{result}}. With {{earlier}} previous breaches, it is clear that our counter-intelligence is nonexistent. The {{terms.civic.leaderTitle}} speaks of vigilance, but the evidence suggests a dangerous incompetence. How many more agents are hiding in {{terms.capital}} right now?"
         ],
         "settled": true
+      },
+      {
+        "id": "spy-caught-at-home-rumor-joke",
+        "voice": "rumor",
+        "stance": "pro-government",
+        "genre": "joke",
+        "headline": "Agent from {{culprit}} caught in {{city}}",
+        "body": [
+          "A spy from {{culprit}} was {{result}} in {{city}} on {{observedTurn}}. The {{terms.civic.government}} is investigating the agent's contacts."
+        ]
+      },
+      {
+        "id": "spy-caught-at-home-spoken-notice",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "notice",
+        "headline": "Agent from {{culprit}} caught in {{city}}",
+        "body": [
+          "A spy from {{culprit}} was {{result}} in {{city}} on {{observedTurn}}. The {{terms.civic.government}} is investigating the agent's contacts."
+        ]
       }
     ]
   },
@@ -447,6 +587,16 @@
           "A spy from {{culprit}} was {{result}} in {{city}}! How did they get past our guards? Who else is watching us from the shadows? Close the borders and find the traitors!"
         ],
         "settled": true
+      },
+      {
+        "id": "spy-caught-at-home-killed-rumor-letter",
+        "voice": "rumor",
+        "stance": "hawkish",
+        "genre": "letter",
+        "headline": "Spy from {{culprit}} killed in {{city}}",
+        "body": [
+          "A spy from {{culprit}} was {{result}} in {{city}} on {{observedTurn}}. Security forces found the agent during a patrol. The {{terms.civic.government}} has identified the body."
+        ]
       }
     ]
   },
@@ -503,6 +653,16 @@
           "On {{observedTurn}}, it was recorded that an operative of {{terms.civilization}} was {{result}} within the city of {{city}}, belonging to {{target}}. The records do not state the specific purpose of the mission, only that the agent was discovered by the local authorities."
         ],
         "settled": true
+      },
+      {
+        "id": "spy-detected-abroad-crier-editorial",
+        "voice": "crier",
+        "stance": "rationalist",
+        "genre": "editorial",
+        "headline": "{{target}} detects {{terms.civilization}} spy in {{city}}",
+        "body": [
+          "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The agent was watching {{target}} and may have been seeking {{possibleTechnology}}. The {{terms.civic.government}} has not commented on the loss."
+        ]
       }
     ]
   },
@@ -545,6 +705,26 @@
           "An enemy spy was {{result}} on {{observedTurn}}, proving the borders are wide open. The palace says we are safe, but the agent was practically in the town square. Who else is hiding in our tenements?"
         ],
         "settled": true
+      },
+      {
+        "id": "spy-detected-at-home-chronicle-anecdote",
+        "voice": "chronicle",
+        "stance": "government-critical",
+        "genre": "anecdote",
+        "headline": "Unidentified spy detected in {{city}}",
+        "body": [
+          "An unidentified spy was {{result}} in {{city}} on {{observedTurn}}. The operative has not been captured. The {{terms.civic.government}} has sent more patrols into the city."
+        ]
+      },
+      {
+        "id": "spy-detected-at-home-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "elitist",
+        "genre": "proverb",
+        "headline": "Unidentified spy detected in {{city}}",
+        "body": [
+          "An unidentified spy was {{result}} in {{city}} on {{observedTurn}}. The operative has not been captured. The {{terms.civic.government}} has sent more patrols into the city."
+        ]
       }
     ]
   },
@@ -565,6 +745,46 @@
           "An unidentified individual was killed on {{observedTurn}} during a security sweep in {{city}}. While the {{terms.civic.government}} believes the person was a foreign spy, no identifying papers were found. The body has been removed for examination."
         ],
         "settled": true
+      },
+      {
+        "id": "spy-detected-at-home-killed-not-identified-tabloid-ledger",
+        "voice": "tabloid",
+        "stance": "conciliatory",
+        "genre": "ledger",
+        "headline": "Unidentified agent killed in {{city}}",
+        "body": [
+          "An unidentified individual was killed on {{observedTurn}} during a security sweep in {{city}}. The {{terms.civic.government}} believes the person was a foreign spy, but no papers were found."
+        ]
+      },
+      {
+        "id": "spy-detected-at-home-killed-not-identified-broadcast-notice",
+        "voice": "broadcast",
+        "stance": "populist",
+        "genre": "notice",
+        "headline": "Unidentified agent killed in {{city}}",
+        "body": [
+          "An unidentified individual was killed on {{observedTurn}} during a security sweep in {{city}}. The {{terms.civic.government}} believes the person was a foreign spy, but no papers were found."
+        ]
+      },
+      {
+        "id": "spy-detected-at-home-killed-not-identified-feed-editorial",
+        "voice": "feed",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "headline": "Unidentified agent killed in {{city}}",
+        "body": [
+          "An unidentified individual was killed on {{observedTurn}} during a security sweep in {{city}}. The {{terms.civic.government}} believes the person was a foreign spy, but no papers were found."
+        ]
+      },
+      {
+        "id": "spy-detected-at-home-killed-not-identified-rumor-letter",
+        "voice": "rumor",
+        "stance": "pro-government",
+        "genre": "letter",
+        "headline": "Unidentified agent killed in {{city}}",
+        "body": [
+          "An unidentified individual was killed on {{observedTurn}} during a security sweep in {{city}}. The {{terms.civic.government}} believes the person was a foreign spy, but no papers were found."
+        ]
       }
     ]
   },
@@ -601,6 +821,39 @@
         "body": [
           "Our spy in {{city}} reports that {{civilization}} is producing {{production}} and expects it to be ready in {{turnsLeft}}."
         ]
+      },
+      {
+        "id": "spy-dispatch-spoken-joke",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "joke",
+        "when": "turnsLeft === null",
+        "headline": "{{civilization}} builds {{production}} in {{city}}",
+        "body": [
+          "Our spy in {{city}} reports that {{civilization}} is producing {{production}}. The {{terms.civic.government}} has received the dispatch."
+        ]
+      },
+      {
+        "id": "spy-dispatch-crier-anecdote",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "anecdote",
+        "when": "turnsLeft !== null",
+        "headline": "{{civilization}} builds {{production}} in {{city}}",
+        "body": [
+          "Our spy in {{city}} reports that {{civilization}} is producing {{production}}. The {{terms.civic.government}} has received the dispatch."
+        ]
+      },
+      {
+        "id": "spy-dispatch-chronicle-proverb",
+        "voice": "chronicle",
+        "stance": "rationalist",
+        "genre": "proverb",
+        "when": "turnsLeft === null",
+        "headline": "{{civilization}} builds {{production}} in {{city}}",
+        "body": [
+          "Our spy in {{city}} reports that {{civilization}} is producing {{production}}. The {{terms.civic.government}} has received the dispatch."
+        ]
       }
     ]
   },
@@ -625,6 +878,46 @@
         "headline": "Our spy reports discontent in {{city}}",
         "body": [
           "A dispatch from {{city}} reports discontent among residents under {{civilization}}'s rule."
+        ]
+      },
+      {
+        "id": "spy-dispatch-unrest-rumor-letter",
+        "voice": "rumor",
+        "stance": "pro-government",
+        "genre": "letter",
+        "headline": "Unrest grows in {{city}}",
+        "body": [
+          "A dispatch from {{city}} reports unrest among residents under {{civilization}}'s rule. The {{terms.civic.government}} has received the report."
+        ]
+      },
+      {
+        "id": "spy-dispatch-unrest-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "anecdote",
+        "headline": "Unrest grows in {{city}}",
+        "body": [
+          "A dispatch from {{city}} reports unrest among residents under {{civilization}}'s rule. The {{terms.civic.government}} has received the report."
+        ]
+      },
+      {
+        "id": "spy-dispatch-unrest-crier-proverb",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "proverb",
+        "headline": "Unrest grows in {{city}}",
+        "body": [
+          "A dispatch from {{city}} reports unrest among residents under {{civilization}}'s rule. The {{terms.civic.government}} has received the report."
+        ]
+      },
+      {
+        "id": "spy-dispatch-unrest-chronicle-joke",
+        "voice": "chronicle",
+        "stance": "rationalist",
+        "genre": "joke",
+        "headline": "Unrest grows in {{city}}",
+        "body": [
+          "A dispatch from {{city}} reports unrest among residents under {{civilization}}'s rule. The {{terms.civic.government}} has received the report."
         ]
       }
     ]
@@ -652,6 +945,46 @@
           "In {{turn}}, it was observed that food supplies in {{city}} had failed, leaving the people of {{civilization}} to hunger. The local administration has yet to provide relief."
         ],
         "settled": true
+      },
+      {
+        "id": "spy-dispatch-hunger-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "elitist",
+        "genre": "joke",
+        "headline": "{{city}} runs short of food",
+        "body": [
+          "Food supplies in {{city}} have failed, and the people of {{civilization}} are going hungry. The shortage was reported on {{turn}}. The local administration has not yet provided relief."
+        ]
+      },
+      {
+        "id": "spy-dispatch-hunger-tabloid-ledger",
+        "voice": "tabloid",
+        "stance": "conciliatory",
+        "genre": "ledger",
+        "headline": "{{city}} runs short of food",
+        "body": [
+          "Food supplies in {{city}} have failed, and the people of {{civilization}} are going hungry. The shortage was reported on {{turn}}. The local administration has not yet provided relief."
+        ]
+      },
+      {
+        "id": "spy-dispatch-hunger-broadcast-notice",
+        "voice": "broadcast",
+        "stance": "populist",
+        "genre": "notice",
+        "headline": "{{city}} runs short of food",
+        "body": [
+          "Food supplies in {{city}} have failed, and the people of {{civilization}} are going hungry. The shortage was reported on {{turn}}. The local administration has not yet provided relief."
+        ]
+      },
+      {
+        "id": "spy-dispatch-hunger-feed-editorial",
+        "voice": "feed",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "headline": "{{city}} runs short of food",
+        "body": [
+          "Food supplies in {{city}} have failed, and the people of {{civilization}} are going hungry. The shortage was reported on {{turn}}. The local administration has not yet provided relief."
+        ]
       }
     ]
   },
@@ -686,6 +1019,36 @@
         ],
         "subheadline": "Our operative is identified in {{target}}",
         "settled": true
+      },
+      {
+        "id": "spy-exposed-abroad-pamphlet-ledger",
+        "voice": "pamphlet",
+        "stance": "elitist",
+        "genre": "ledger",
+        "headline": "Agent of {{terms.civilization}} identified in {{city}}",
+        "body": [
+          "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The government of {{target}} has confirmed the spy's allegiance. The {{terms.civic.government}} has not commented."
+        ]
+      },
+      {
+        "id": "spy-exposed-abroad-tabloid-notice",
+        "voice": "tabloid",
+        "stance": "conciliatory",
+        "genre": "notice",
+        "headline": "Agent of {{terms.civilization}} identified in {{city}}",
+        "body": [
+          "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The government of {{target}} has confirmed the spy's allegiance. The {{terms.civic.government}} has not commented."
+        ]
+      },
+      {
+        "id": "spy-exposed-abroad-broadcast-letter",
+        "voice": "broadcast",
+        "stance": "populist",
+        "genre": "letter",
+        "headline": "Agent of {{terms.civilization}} identified in {{city}}",
+        "body": [
+          "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The government of {{target}} has confirmed the spy's allegiance. The {{terms.civic.government}} has not commented."
+        ]
       }
     ]
   },
@@ -730,6 +1093,26 @@
           "In this year, a secret agent of the {{terms.civic.government}} reached the end of their service. This operative once provided the {{terms.civic.leaderTitle}} with vital intelligence from across the borders. The silence of the grave now guards their secrets."
         ],
         "settled": true
+      },
+      {
+        "id": "spy-exposed-abroad-killed-feed-editorial",
+        "voice": "feed",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "headline": "{{target}} kills spy from {{terms.civilization}}",
+        "body": [
+          "An agent of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The government of {{target}} confirmed the death. The {{terms.civic.government}} has not released the agent's name."
+        ]
+      },
+      {
+        "id": "spy-exposed-abroad-killed-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "pro-government",
+        "genre": "anecdote",
+        "headline": "{{target}} kills spy from {{terms.civilization}}",
+        "body": [
+          "An agent of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The government of {{target}} confirmed the death. The {{terms.civic.government}} has not released the agent's name."
+        ]
       }
     ]
   },
@@ -751,6 +1134,46 @@
           "A {{terms.civilizationAdjective}} operative was {{result}} on {{observedTurn}} while stationed in {{city}}. Because the agent was not identified by the authorities of  {{target}}, no public statement was issued by {{terms.civic.government}}."
         ],
         "settled": true
+      },
+      {
+        "id": "spy-exposed-abroad-killed-not-identified-spoken-proverb",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "proverb",
+        "headline": "Operative from {{terms.civilization}} dies in {{city}}",
+        "body": [
+          "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The authorities of {{target}} did not identify the agent. The {{terms.civic.government}} has issued no statement."
+        ]
+      },
+      {
+        "id": "spy-exposed-abroad-killed-not-identified-crier-ledger",
+        "voice": "crier",
+        "stance": "hawkish",
+        "genre": "ledger",
+        "headline": "Operative from {{terms.civilization}} dies in {{city}}",
+        "body": [
+          "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The authorities of {{target}} did not identify the agent. The {{terms.civic.government}} has issued no statement."
+        ]
+      },
+      {
+        "id": "spy-exposed-abroad-killed-not-identified-chronicle-notice",
+        "voice": "chronicle",
+        "stance": "rationalist",
+        "genre": "notice",
+        "headline": "Operative from {{terms.civilization}} dies in {{city}}",
+        "body": [
+          "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The authorities of {{target}} did not identify the agent. The {{terms.civic.government}} has issued no statement."
+        ]
+      },
+      {
+        "id": "spy-exposed-abroad-killed-not-identified-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "elitist",
+        "genre": "editorial",
+        "headline": "Operative from {{terms.civilization}} dies in {{city}}",
+        "body": [
+          "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The authorities of {{target}} did not identify the agent. The {{terms.civic.government}} has issued no statement."
+        ]
       }
     ]
   },
@@ -808,6 +1231,16 @@
           "The {{terms.civic.government}} announces the potential recovery of {{possibleTechnology}} from {{target}}. Scholars are currently verifying the data's accuracy."
         ],
         "settled": true
+      },
+      {
+        "id": "spy-may-gain-technology-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "conciliatory",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} may gain {{possibleTechnology}}",
+        "body": [
+          "An operation by our agents may have brought {{terms.civilization}} the secrets of {{possibleTechnology}}. The knowledge reportedly came from {{target}}. Scholars are now checking what was taken."
+        ]
       }
     ]
   },
@@ -864,6 +1297,16 @@
         ],
         "subheadline": "{{terms.civilization}} penetrates {{civilization}}'s defenses",
         "settled": true
+      },
+      {
+        "id": "spy-posted-abroad-broadcast-letter",
+        "voice": "broadcast",
+        "stance": "populist",
+        "genre": "letter",
+        "headline": "{{terms.civilization}} posts spy in {{city}}",
+        "body": [
+          "An agent of {{terms.civilization}} has taken a post in {{city}}, a city held by {{civilization}}. The operative will watch local activity and report to the {{terms.civic.government}}."
+        ]
       }
     ]
   },
@@ -892,6 +1335,46 @@
           "weight": {
             "base": 1
           }
+        },
+        {
+          "id": "spy-season-merged-feed-anecdote",
+          "voice": "feed",
+          "stance": "government-critical",
+          "genre": "anecdote",
+          "headline": "{{merge.values.operations|report|reports}} of foreign spying reach our cities",
+          "body": [
+            "Foreign agents were busy in our cities this season. {{merge.values.operations|report|reports}} reached this office. The {{terms.civic.government}} has not said whether any agent was caught."
+          ]
+        },
+        {
+          "id": "spy-season-merged-rumor-proverb",
+          "voice": "rumor",
+          "stance": "pro-government",
+          "genre": "proverb",
+          "headline": "{{merge.values.operations|report|reports}} of foreign spying reach our cities",
+          "body": [
+            "Foreign agents were busy in our cities this season. {{merge.values.operations|report|reports}} reached this office. The {{terms.civic.government}} has not said whether any agent was caught."
+          ]
+        },
+        {
+          "id": "spy-season-merged-spoken-joke",
+          "voice": "spoken",
+          "stance": "traditional",
+          "genre": "joke",
+          "headline": "{{merge.values.operations|report|reports}} of foreign spying reach our cities",
+          "body": [
+            "Foreign agents were busy in our cities this season. {{merge.values.operations|report|reports}} reached this office. The {{terms.civic.government}} has not said whether any agent was caught."
+          ]
+        },
+        {
+          "id": "spy-season-merged-crier-ledger",
+          "voice": "crier",
+          "stance": "hawkish",
+          "genre": "ledger",
+          "headline": "{{merge.values.operations|report|reports}} of foreign spying reach our cities",
+          "body": [
+            "Foreign agents were busy in our cities this season. {{merge.values.operations|report|reports}} reached this office. The {{terms.civic.government}} has not said whether any agent was caught."
+          ]
         }
       ]
     }
@@ -932,6 +1415,26 @@
           "A diplomat from {{civilization}} has arrived at our gates, claiming a desire for peace. We know this game; they seek to gauge the thickness of our walls and the morale of our {{terms.civic.people}}. While we receive them with the required courtesy, our generals must remain alert. We should use this visit to demonstrate our military might, leaving no doubt about our readiness."
         ],
         "settled": true
+      },
+      {
+        "id": "their-diplomat-arrives-feed-joke",
+        "voice": "feed",
+        "stance": "traditional",
+        "genre": "joke",
+        "headline": "Diplomat from {{civilization}} arrives in {{terms.capital}}",
+        "body": [
+          "A diplomat from {{civilization}} has arrived in {{terms.capital}}. The envoy will serve as a point of contact between the two governments. The {{terms.civic.government}} has provided quarters for the visit."
+        ]
+      },
+      {
+        "id": "their-diplomat-arrives-rumor-ledger",
+        "voice": "rumor",
+        "stance": "rationalist",
+        "genre": "ledger",
+        "headline": "Diplomat from {{civilization}} arrives in {{terms.capital}}",
+        "body": [
+          "A diplomat from {{civilization}} has arrived in {{terms.capital}}. The envoy will serve as a point of contact between the two governments. The {{terms.civic.government}} has provided quarters for the visit."
+        ]
       }
     ]
   },
@@ -983,6 +1486,16 @@
           "The diplomat of {{civilization}} withdrew from the court of {{terms.capital}}. The departure marks the end of the current residency."
         ],
         "settled": true
+      },
+      {
+        "id": "their-diplomat-leaves-spoken-letter",
+        "voice": "spoken",
+        "stance": "hawkish",
+        "genre": "letter",
+        "headline": "Diplomat from {{civilization}} leaves {{terms.capital}}",
+        "body": [
+          "The diplomat from {{civilization}} has left {{terms.capital}}. The envoy has returned home. The {{terms.civic.government}} has acknowledged the departure."
+        ]
       }
     ]
   }

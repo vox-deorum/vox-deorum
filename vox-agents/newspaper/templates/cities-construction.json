@@ -62,6 +62,16 @@
           "base": 1
         },
         "settled": true
+      },
+      {
+        "id": "building-completed-broadcast-joke",
+        "voice": "broadcast",
+        "stance": "environmentalist",
+        "genre": "joke",
+        "headline": "{{city}} completes the {{building}}",
+        "body": [
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The building is now in service."
+        ]
       }
     ]
   },
@@ -83,6 +93,46 @@
           "A new {{building}} has been finished in {{city}}. The structure follows the specialized architectural traditions of {{terms.civilization}}. It is expected to provide immediate benefits to the city's administration."
         ],
         "settled": true
+      },
+      {
+        "id": "unique-building-completed-broadcast-proverb",
+        "voice": "broadcast",
+        "stance": "artistic",
+        "genre": "proverb",
+        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "body": [
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
+        ]
+      },
+      {
+        "id": "unique-building-completed-feed-ledger",
+        "voice": "feed",
+        "stance": "government-critical",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "body": [
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
+        ]
+      },
+      {
+        "id": "unique-building-completed-spoken-notice",
+        "voice": "spoken",
+        "stance": "pro-government",
+        "genre": "notice",
+        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "body": [
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
+        ]
+      },
+      {
+        "id": "unique-building-completed-crier-editorial",
+        "voice": "crier",
+        "stance": "traditional",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "body": [
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
+        ]
       }
     ]
   },
@@ -112,6 +162,39 @@
         ],
         "when": "count > 1",
         "settled": true
+      },
+      {
+        "id": "unique-improvement-completed-chronicle-letter",
+        "voice": "chronicle",
+        "stance": "artistic",
+        "genre": "letter",
+        "when": "count === 1",
+        "headline": "{{terms.civilization}} completes a new {{improvement}}",
+        "body": [
+          "A new {{improvement}} has been established in the countryside on {{turn}}. The project uses {{terms.civilizationAdjective}} techniques, and the site is now fully operational."
+        ]
+      },
+      {
+        "id": "unique-improvement-completed-pamphlet-anecdote",
+        "voice": "pamphlet",
+        "stance": "industrialist",
+        "genre": "anecdote",
+        "when": "count > 1",
+        "headline": "{{terms.civilization}} completes {{count}} new {{improvement}}s",
+        "body": [
+          "The {{terms.civic.government}} recorded the completion of {{count}} new {{improvement}}s on {{turn}}. The sites follow {{terms.civilizationAdjective}} standards, and all are now operational."
+        ]
+      },
+      {
+        "id": "unique-improvement-completed-tabloid-proverb",
+        "voice": "tabloid",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "when": "count === 1",
+        "headline": "{{terms.civilization}} completes a new {{improvement}}",
+        "body": [
+          "A new {{improvement}} has been established in the countryside on {{turn}}. The project uses {{terms.civilizationAdjective}} techniques, and the site is now fully operational."
+        ]
       }
     ]
   },
@@ -176,6 +259,16 @@
           "Hear me, {{terms.civic.people}}! New funds have arrived for the {{building}} in {{city}}! We will not wait for tomorrow when we can lead today. Speed the work! Speed the work!"
         ],
         "settled": true
+      },
+      {
+        "id": "building-investment-feed-joke",
+        "voice": "feed",
+        "stance": "environmentalist",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} funds the {{building}} in {{city}}",
+        "body": [
+          "The {{terms.civic.government}} committed new funds to the {{building}} in {{city}} on {{observedTurn}}. The money is meant to speed the work, which continues on its current schedule."
+        ]
       }
     ]
   },
@@ -232,6 +325,16 @@
           "A {{building}} now stands in {{city}}, purchased outright with {{currency}} rather than built by hand. This rapid deployment suggests an urgent need for the building's capabilities that the {{terms.civic.government}} could not ignore. However, the use of {{currency}} as a shortcut bypasses the traditional labor market, leaving local guilds to wonder if efficiency has come at the cost of employment."
         ],
         "settled": true
+      },
+      {
+        "id": "building-purchased-spoken-joke",
+        "voice": "spoken",
+        "stance": "artistic",
+        "genre": "joke",
+        "headline": "{{city}} buys a {{building}} with {{currency}}",
+        "body": [
+          "The {{terms.civic.government}} paid {{currency}} for a {{building}} in {{city}} on {{observedTurn}}. The building is complete and now in service."
+        ]
       }
     ]
   },
@@ -286,6 +389,16 @@
           "We are pleased to relate that the {{building}} in {{city}} is now operational. Through the foresight of the {{terms.civic.government}}, our city stands as a formidable bastion against any who would threaten us."
         ],
         "settled": true
+      },
+      {
+        "id": "city-defense-completed-feed-joke",
+        "voice": "feed",
+        "stance": "environmentalist",
+        "genre": "joke",
+        "headline": "{{city}} completes the {{building}} for its defense",
+        "body": [
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. Local commanders say the new structure improves the city's ability to withstand an attack."
+        ]
       }
     ]
   },
@@ -318,6 +431,36 @@
           "With the {{building}} now complete, {{city}} moves a step closer to full integration into the {{terms.civilizationAdjective}} legal system. The facility aims to curb the frictions that often plague expanding frontiers. Observers note that the speed of the building's completion reflects the {{terms.civic.government}}'s desire to settle local disputes before they turn into riots."
         ],
         "settled": true
+      },
+      {
+        "id": "city-courthouse-completed-feed-joke",
+        "voice": "feed",
+        "stance": "environmentalist",
+        "genre": "joke",
+        "headline": "{{city}} opens its new {{building}}",
+        "body": [
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The new facility will serve as the center for local administration and legal proceedings."
+        ]
+      },
+      {
+        "id": "city-courthouse-completed-spoken-proverb",
+        "voice": "spoken",
+        "stance": "artistic",
+        "genre": "proverb",
+        "headline": "{{city}} opens its new {{building}}",
+        "body": [
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The new facility will serve as the center for local administration and legal proceedings."
+        ]
+      },
+      {
+        "id": "city-courthouse-completed-broadcast-letter",
+        "voice": "broadcast",
+        "stance": "industrialist",
+        "genre": "letter",
+        "headline": "{{city}} opens its new {{building}}",
+        "body": [
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The new facility will serve as the center for local administration and legal proceedings."
+        ]
       }
     ]
   }

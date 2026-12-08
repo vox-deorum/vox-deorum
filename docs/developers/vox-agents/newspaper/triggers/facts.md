@@ -393,6 +393,7 @@ Use `eventsOf(...)` for counts and positive matches by type. It cites every row 
 | `city` | The cutoff city matched by the event's city ID or its plot, with ownership evidence |
 | `plot` | `x` and `y`, when the event has a location |
 | `distance.own` | Hex distance from `plot` to the receiver's nearest city at the cutoff |
+| `distance.nearestOwn` | Link to the city used for `distance.own`, with its name when recorded |
 | `coveredByDeal` | Row ID of the unique later deal on the same turn that accounts for this technology gain or city transfer. A peace treaty can cover a city transfer marked as a conquest when the giver, recipient and plot match and both players are the sole members of their teams. When either team has more than one member, the capture rules can still report the transfer. |
 
 A player ID of -1 means "nobody" and provides no player link. [Event policy](#evidence-the-facts-rely-on) controls which IDs and names can reach rules.
@@ -424,7 +425,7 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `CityTrained` | `player`, `city`, `cityName`, `withGold`, `withFaith` and the matched `unit`. The catalog supplies `unitCategory` for the receiver's units. |
 | `CityConstructed` | `player`, `city` when joined, `building`, `isGoldPurchase` and `isFaithPurchase`. The catalog can add `worldWonder: true` or `nationalWonder: true`. Use `event.is.notableBuilding` to check the city's important buildings or a completion in the Ancient Era. |
 | `BuildFinished` | `player`, `plot`, `plotName` if the plot metadata names a city, and `improvement` for the receiver's completed unique improvements. |
-| `BarbariansCampFounded` | `plot` and, when the receiver has a recorded city, `distance.own` |
+| `BarbariansCampFounded` | `plot` and, when the receiver has a recorded city, `distance.own` and `distance.nearestOwn` |
 | `DealMade` | `fromPlayer` and `toPlayer` when readable. Valid structured terms supply `deal.from`, `deal.to`, `deal.clauses`, and, for a readable deal, the classification described below. |
 | `UnitCreated` | `player`, `unit`, `plot`. A named great person adds `person` and `kind: 'born'`. |
 | `GreatPersonExpended` | `player`, `unit`, `plot` and the recorded `cityName`. A named great person adds `person` and `kind: 'expended'`. |

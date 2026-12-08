@@ -46,6 +46,16 @@
           "Sir, I hear the treasury is bleeding {{deficit}} every turn. Does this mean the work on the new roads stops tomorrow? We cannot eat the {{terms.civic.government}}'s grand plans if there is no coin to pay the workers. Who is actually paying for this waste? Signed, A Mason"
         ],
         "settled": true
+      },
+      {
+        "id": "treasury-falls-into-deficit-feed-obituary",
+        "voice": "feed",
+        "stance": "ambitious",
+        "genre": "obituary",
+        "headline": "{{terms.civilization}} treasury enters deficit",
+        "body": [
+          "The treasury of {{terms.civilization}} now runs a deficit of {{deficit}} per turn, records for {{turn}} show. The {{terms.civic.government}} is reviewing spending to close the shortfall."
+        ]
       }
     ]
   },
@@ -94,6 +104,16 @@
           "The {{terms.civic.government}} confirms a recent increase of {{gain}} gold in state reserves. This growth is consistent with current fiscal projections and ensures the liquidity required for imminent technical investments. Data indicates a healthy upward trend in national solvency."
         ],
         "settled": true
+      },
+      {
+        "id": "treasury-milestone-spoken-editorial",
+        "voice": "spoken",
+        "stance": "industrialist",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} treasury grows by {{gain}}",
+        "body": [
+          "The treasury of {{terms.civilization}} has gained {{gain}}, records for {{turn}} show. The balance now stands at {{gold}}. The {{terms.civic.government}} has not said how the funds will be spent."
+        ]
       }
     ]
   },
@@ -131,6 +151,26 @@
           "Old Elias at the bakery finally saw a government coin for his flour today. The {{terms.civic.government}} says we have enough for {{turnsLeft}}, but the flour is still too expensive for most."
         ],
         "settled": true
+      },
+      {
+        "id": "treasury-reserve-recovers-crier-notice",
+        "voice": "crier",
+        "stance": "environmentalist",
+        "genre": "notice",
+        "headline": "{{terms.civilization}} treasury reserve recovers",
+        "body": [
+          "The treasury of {{terms.civilization}} now holds {{gold}}, records for {{turn}} show. Spending continues at a deficit of {{deficit}} per turn, so the reserve covers {{turnsLeft}}. The {{terms.civic.government}} continues to monitor spending."
+        ]
+      },
+      {
+        "id": "treasury-reserve-recovers-chronicle-letter",
+        "voice": "chronicle",
+        "stance": "ambitious",
+        "genre": "letter",
+        "headline": "{{terms.civilization}} treasury reserve recovers",
+        "body": [
+          "The treasury of {{terms.civilization}} now holds {{gold}}, records for {{turn}} show. Spending continues at a deficit of {{deficit}} per turn, so the reserve covers {{turnsLeft}}. The {{terms.civic.government}} continues to monitor spending."
+        ]
       }
     ]
   },
@@ -182,6 +222,16 @@
           "The national coffers are nearly empty, and {{terms.civic.leaderTitle}} {{terms.leader}} is spending {{deficit}} more than we earn! At this rate, the treasury fails in {{turnsLeft}}. Do the {{terms.civic.people}} not remember the stability of the old laws? Cut the waste and restore our financial honor before we are reduced to beggars!"
         ],
         "settled": true
+      },
+      {
+        "id": "treasury-reserve-runs-short-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "anecdote",
+        "headline": "{{terms.civilization}} treasury reserve runs short",
+        "body": [
+          "{{terms.civilization}} holds {{gold}} in the treasury, records for {{turn}} show. The state spends {{deficit}} per turn more than it earns, leaving {{turnsLeft}} before the reserve is empty. The {{terms.civic.government}} is reviewing expenditures, and residents of {{terms.capital}} have noted the austerity."
+        ]
       }
     ]
   },

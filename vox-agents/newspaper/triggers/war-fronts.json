@@ -610,12 +610,14 @@
     },
     {
       "id": "barbarian-camp-founded-nearby",
-      "summary": "A visible barbarian camp appears within neighboring distance of one of the receiver's cities.",
+      "summary": "A visible barbarian camp appears within neighboring distance of a named city of the receiver.",
       "subject": "event",
       "event": "BarbariansCampFounded",
-      "when": "event.get('distance.own') <= neighboring",
+      "when": ["event.get('distance.own') <= neighboring", "typeof event.get('distance.nearestOwn.name') === 'string'"],
       "values": {
-        "distance": "event.distance.own"
+        "distance": "event.distance.own",
+        "nearbyCity": "event.distance.nearestOwn.name",
+        "nearbyCityId": "event.distance.nearestOwn.id"
       },
       "tier": "notable",
       "adjust": "event.stake.place",

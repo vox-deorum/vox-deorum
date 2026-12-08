@@ -221,8 +221,11 @@ export function buildEventFacts(event: NewspaperEvent, context: FactBuildContext
   const plot = eventPlot(event);
   if (plot) {
     fields.plot = fact({ x: fact(plot.x, sources), y: fact(plot.y, sources) }, sources);
-    const { own } = context.distanceFromPlot(plot);
-    if (own) fields.distance = fact({ own: fact(own.value, [...sources, ...own.sources ?? []]) }, sources);
+    const { own, nearestOwn } = context.distanceFromPlot(plot);
+    if (own && nearestOwn) fields.distance = fact({
+      own: fact(own.value, [...sources, ...own.sources ?? []]),
+      nearestOwn: fact(nearestOwn.value, [...sources, ...nearestOwn.sources ?? []]),
+    }, sources);
   }
   fields.id = fact(event.source.id, sources);
   return fields;

@@ -133,6 +133,26 @@
           "base": 1
         },
         "settled": true
+      },
+      {
+        "id": "trade-gift-broadcast-ledger",
+        "voice": "broadcast",
+        "stance": "environmentalist",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} receives {{weGet}} from {{partner}}",
+        "body": [
+          "{{terms.civilization}} received {{weGet}} from {{partner}} on {{observedTurn}}. The transfer carried no terms in return. The {{terms.civic.government}} has recorded the gift."
+        ]
+      },
+      {
+        "id": "trade-gift-feed-notice",
+        "voice": "feed",
+        "stance": "local",
+        "genre": "notice",
+        "headline": "{{terms.civilization}} receives {{weGet}} from {{partner}}",
+        "body": [
+          "{{terms.civilization}} received {{weGet}} from {{partner}} on {{observedTurn}}. The transfer carried no terms in return. The {{terms.civic.government}} has recorded the gift."
+        ]
       }
     ]
   },
@@ -169,6 +189,26 @@
         "headline": "{{terms.civilization}} gifts strategic materials to {{partner}}",
         "body": [
           "Strategic resources were transferred to {{partner}} at no charge. Military analysts say such gifts are meant to keep the region stable."
+        ]
+      },
+      {
+        "id": "trade-gift-given-spoken-editorial",
+        "voice": "spoken",
+        "stance": "environmentalist",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} sends {{weGive}} to {{partner}}",
+        "body": [
+          "{{terms.civilization}} sent {{weGive}} to {{partner}} on {{observedTurn}}. The transfer carried no terms in return. The {{terms.civic.government}} has recorded the gift."
+        ]
+      },
+      {
+        "id": "trade-gift-given-crier-letter",
+        "voice": "crier",
+        "stance": "local",
+        "genre": "letter",
+        "headline": "{{terms.civilization}} sends {{weGive}} to {{partner}}",
+        "body": [
+          "{{terms.civilization}} sent {{weGive}} to {{partner}} on {{observedTurn}}. The transfer carried no terms in return. The {{terms.civic.government}} has recorded the gift."
         ]
       }
     ]
@@ -298,6 +338,16 @@
           "We hereby inform the {{terms.civic.people}} that we have no outgoing trade routes left. Let every mill and foundry now focus its energy upon orders from {{terms.capital}} and the state."
         ],
         "settled": true
+      },
+      {
+        "id": "last-trade-route-ends-feed-joke",
+        "voice": "feed",
+        "stance": "local",
+        "genre": "joke",
+        "headline": "{{terms.civilization}} loses its last trade route",
+        "body": [
+          "The last outgoing trade route of {{terms.civilization}} has ended. The road from {{terms.capital}} now carries no foreign shipments, and merchants are turning to domestic work. The final route ended on {{turn}}."
+        ]
       }
     ]
   },
@@ -343,6 +393,26 @@
           "The trade run from {{originCity}} to {{destinationCity}} is complete. Merchants in both cities are already taking orders for the next trip."
         ],
         "settled": true
+      },
+      {
+        "id": "long-trade-route-completed-spoken-joke",
+        "voice": "spoken",
+        "stance": "local",
+        "genre": "joke",
+        "headline": "Traders complete the run from {{originCity}} to {{destinationCity}}",
+        "body": [
+          "Traders from {{originCity}} completed the journey to {{destinationCity}} on {{observedTurn}}. The run between {{originCiv}} and {{destinationCiv}} spans {{routeDistance}}. Merchants in both cities are preparing the next shipment."
+        ]
+      },
+      {
+        "id": "long-trade-route-completed-crier-anecdote",
+        "voice": "crier",
+        "stance": "industrialist",
+        "genre": "anecdote",
+        "headline": "Traders complete the run from {{originCity}} to {{destinationCity}}",
+        "body": [
+          "Traders from {{originCity}} completed the journey to {{destinationCity}} on {{observedTurn}}. The run between {{originCiv}} and {{destinationCiv}} spans {{routeDistance}}. Merchants in both cities are preparing the next shipment."
+        ]
       }
     ]
   },
@@ -380,6 +450,36 @@
           "On {{observedTurn}}, merchants from {{originCity}} completed a journey of {{routeDistance}} to reach {{destinationCity}}. The archives record the completion of the route between {{originCiv}} and {{destinationCiv}}."
         ],
         "settled": true
+      },
+      {
+        "id": "long-trade-route-completed-incoming-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "local",
+        "genre": "proverb",
+        "headline": "Traders from {{originCiv}} arrive in {{destinationCity}}",
+        "body": [
+          "Merchants from {{originCity}} in {{originCiv}} completed the journey to {{destinationCity}} in {{destinationCiv}} on {{observedTurn}}. The route spans {{routeDistance}}. Local merchants are taking orders for the next shipment."
+        ]
+      },
+      {
+        "id": "long-trade-route-completed-incoming-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "environmentalist",
+        "genre": "joke",
+        "headline": "Traders from {{originCiv}} arrive in {{destinationCity}}",
+        "body": [
+          "Merchants from {{originCity}} in {{originCiv}} completed the journey to {{destinationCity}} in {{destinationCiv}} on {{observedTurn}}. The route spans {{routeDistance}}. Local merchants are taking orders for the next shipment."
+        ]
+      },
+      {
+        "id": "long-trade-route-completed-incoming-broadcast-ledger",
+        "voice": "broadcast",
+        "stance": "pro-government",
+        "genre": "ledger",
+        "headline": "Traders from {{originCiv}} arrive in {{destinationCity}}",
+        "body": [
+          "Merchants from {{originCity}} in {{originCiv}} completed the journey to {{destinationCity}} in {{destinationCiv}} on {{observedTurn}}. The route spans {{routeDistance}}. Local merchants are taking orders for the next shipment."
+        ]
       }
     ]
   },
@@ -516,6 +616,16 @@
           "Word at the gates is that we have opened {{routes|trade route|trade routes}}. The sailors tell an old truth: he who travels far, sees much."
         ],
         "settled": true
+      },
+      {
+        "id": "trade-network-opens-chronicle-anecdote",
+        "voice": "chronicle",
+        "stance": "industrialist",
+        "genre": "anecdote",
+        "headline": "{{terms.civilization}} opens {{routes|trade route|trade routes}}",
+        "body": [
+          "{{terms.civilization}} has opened {{routes|trade route|trade routes}} to foreign markets. The new routes carry {{terms.civilizationAdjective}} goods beyond our borders, and the {{terms.civic.government}} is keeping a record of the traffic."
+        ]
       }
     ]
   },
@@ -625,6 +735,36 @@
           "With {{routes}} outgoing routes established on {{observedTurn}}, {{partner}} now handles {{routePercentage}} of our exports. This imbalance gives {{partner}} an alarming amount of leverage over the {{terms.civilizationAdjective}} economy, turning our merchants into mere dependents. The time has come to force a trade treaty that ensures we are partners, not servants, to {{partner}}'s demands."
         ],
         "settled": true
+      },
+      {
+        "id": "trade-partner-becomes-dominant-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "headline": "{{partner}} becomes our main trade partner",
+        "body": [
+          "{{partner}} became the main destination for our trade routes on {{observedTurn}}. The partner now holds {{routes}} routes, or {{routePercentage}} of our outgoing trade. Merchants are adjusting their schedules to the new demand."
+        ]
+      },
+      {
+        "id": "trade-partner-becomes-dominant-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "local",
+        "genre": "joke",
+        "headline": "{{partner}} becomes our main trade partner",
+        "body": [
+          "{{partner}} became the main destination for our trade routes on {{observedTurn}}. The partner now holds {{routes}} routes, or {{routePercentage}} of our outgoing trade. Merchants are adjusting their schedules to the new demand."
+        ]
+      },
+      {
+        "id": "trade-partner-becomes-dominant-broadcast-ledger",
+        "voice": "broadcast",
+        "stance": "ambitious",
+        "genre": "ledger",
+        "headline": "{{partner}} becomes our main trade partner",
+        "body": [
+          "{{partner}} became the main destination for our trade routes on {{observedTurn}}. The partner now holds {{routes}} routes, or {{routePercentage}} of our outgoing trade. Merchants are adjusting their schedules to the new demand."
+        ]
       }
     ]
   },
@@ -655,6 +795,36 @@
           "By {{observedTurn}}, every single one of our {{previousRoutes}} routes to {{partner}} has been terminated. {{contextLine}} The collapse of such a vital artery suggests a catastrophic failure of diplomacy or a complete lack of security for our merchants. We are left to wonder if {{terms.civic.government}} even knew the relationship was deteriorating until the caravans stopped arriving."
         ],
         "settled": true
+      },
+      {
+        "id": "trade-partner-lost-feed-obituary",
+        "voice": "feed",
+        "stance": "industrialist",
+        "genre": "obituary",
+        "headline": "{{terms.civilization}} loses its trade partner {{partner}}",
+        "body": [
+          "The trade link between {{terms.civilization}} and {{partner}} ended on {{observedTurn}}. All {{previousRoutes}} routes to {{partner}} are gone.{{contextLine}} The {{terms.civic.government}} is reviewing the loss."
+        ]
+      },
+      {
+        "id": "trade-partner-lost-spoken-notice",
+        "voice": "spoken",
+        "stance": "environmentalist",
+        "genre": "notice",
+        "headline": "{{terms.civilization}} loses its trade partner {{partner}}",
+        "body": [
+          "The trade link between {{terms.civilization}} and {{partner}} ended on {{observedTurn}}. All {{previousRoutes}} routes to {{partner}} are gone.{{contextLine}} The {{terms.civic.government}} is reviewing the loss."
+        ]
+      },
+      {
+        "id": "trade-partner-lost-crier-editorial",
+        "voice": "crier",
+        "stance": "local",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} loses its trade partner {{partner}}",
+        "body": [
+          "The trade link between {{terms.civilization}} and {{partner}} ended on {{observedTurn}}. All {{previousRoutes}} routes to {{partner}} are gone.{{contextLine}} The {{terms.civic.government}} is reviewing the loss."
+        ]
       }
     ]
   }
