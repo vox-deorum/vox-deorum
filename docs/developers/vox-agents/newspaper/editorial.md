@@ -64,6 +64,17 @@ Rules can read `story.tier`, `story.importance` (adjusted tier score before rank
 
 The editor draws variants for placed articles in page order, lead story first on each page and the front's different-subject story next. Each earlier variant with the same tag applies that kind's factor in `defaults.styleRepeat`: voice 1.25, stance 1, and genre 0.8. This favors a consistent voice and varied genres.
 
+### Audit stock variant coverage
+
+From the repository root with workspace dependencies installed and MCP built (`npm run build -w mcp-server`), run:
+
+```sh
+npm run newspaper:audit-variants
+npm run --silent newspaper:audit-variants -- --json
+```
+
+The audit lists authored templates with fewer than three variants in an ordinary or merge pool. Set a different target with `-- --min-variants 4`. The report names unused voice, stance, and genre tags and shows the count and share of variants for every tag. JSON includes raw counts for every pool and tag. Counts include companion files, conditional and unsettled variants, and default styles for untagged variants. Use replay to see which variants can run for a particular story.
+
 ### Access levels in print
 
 Each candidate is told at an [access level](visibility.md#access-grade): `exact`, `coarse` or `rumor`. `storyAccess` in `selection/templates.ts` picks it.

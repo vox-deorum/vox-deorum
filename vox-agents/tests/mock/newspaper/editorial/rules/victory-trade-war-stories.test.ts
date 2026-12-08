@@ -149,6 +149,27 @@ describe('batch 4B newspaper stories', () => {
       }
     });
 
+    it.each([
+      { track: 'domination', majority: capitals, stronger: 'victory-watch-last-capital', before: 2, beforeNeeded: 4, now: 3, needed: 4, only: 'stronger' },
+      { track: 'domination', majority: capitals, stronger: 'victory-watch-last-capital', before: null, beforeNeeded: 3, now: 2, needed: 3, only: 'stronger' },
+      { track: 'domination', majority: capitals, stronger: 'victory-watch-last-capital', before: null, beforeNeeded: 2, now: 2, needed: 3, only: 'majority' },
+      { track: 'diplomatic', majority: 'victory-watch-diplomatic-majority', stronger: 'victory-watch-diplomatic-threshold', before: 20, beforeNeeded: 40, now: 40, needed: 40, only: 'stronger' },
+      { track: 'culture', majority: 'victory-watch-influence-majority', stronger: 'victory-watch-last-influence', before: 2, beforeNeeded: 4, now: 3, needed: 4, only: 'stronger' },
+      { track: 'culture', majority: 'victory-watch-influence-majority', stronger: 'victory-watch-last-influence', before: 1, beforeNeeded: 2, now: 2, needed: 3, only: 'majority' },
+    ] as const)('should report only the $only milestone in $track from $before/$beforeNeeded to $now/$needed', async ({
+      track, majority, stronger, before, beforeNeeded, now, needed, only,
+    }) => {
+      const baseline = victoryStanding(track, 1, 18, before ?? 1, beforeNeeded);
+      if (before === null) baseline.domination!.players = [];
+      const observations = [victoryStanding(track, 1, 20, now, needed)];
+      const ids = [majority, stronger];
+      const result = await check(ids, evidence({ victoryProgress: { baseline, observations } }));
+      const reported = only === 'stronger' ? stronger : majority;
+      expect(fired(result, reported)).toMatchObject([{ subject: 'player/1' }]);
+      expect(fired(result, only === 'stronger' ? majority : stronger)).toEqual([]);
+      expect(ids.filter(id => candidate(result, id))).toEqual([reported]);
+    });
+
     it('should report new capital, Apollo and ship milestones using the previous reading', async () => {
       const baseline: NewspaperVictoryProgressObservation = {
         source: { table: 'VictoryProgress', id: 18, turn: 18, createdAt: 1800 },

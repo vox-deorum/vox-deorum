@@ -377,7 +377,7 @@
     "when": [
       "player.major && typeof player.get('name') === 'string'",
       "Number.isFinite(game.get('victoryProgress.before.domination.capitalsNeeded'))",
-      "(() => { const watch = game.victoryProgress; const current = watch.get('domination.players')?.find(entry => entry.player.id === player.id); if (!current || current.capitalsControlled * 2 <= watch.domination.capitalsNeeded) return false; const previous = watch.before.domination.players.find(entry => entry.player.id === player.id); if (previous) return previous.capitalsControlled * 2 <= watch.before.domination.capitalsNeeded; const age = turn - watch.before.observedTurn; return watch.before.domination.capitalsNeeded >= 2 && (player.self || (age <= long && typeof player.at(age).get('name') === 'string')); })()"
+      "(() => { const watch = game.victoryProgress; const current = watch.get('domination.players')?.find(entry => entry.player.id === player.id); if (!current || current.capitalsControlled * 2 <= watch.domination.capitalsNeeded) return false; const previous = watch.before.domination.players.find(entry => entry.player.id === player.id); const priorNeeded = watch.before.domination.capitalsNeeded; const priorCount = previous?.capitalsControlled ?? 1; if (priorCount * 2 > priorNeeded || (watch.domination.capitalsNeeded - current.capitalsControlled === 1 && priorNeeded - priorCount > 1)) return false; const age = turn - watch.before.observedTurn; return !!previous || player.self || (age <= long && typeof player.at(age).get('name') === 'string'); })()"
     ],
     "values": {
       "civilization": "player.name",
@@ -433,7 +433,7 @@
     "when": [
       "player.major && typeof player.get('name') === 'string'",
       "game.get('victoryProgress.before.diplomatic.votesNeeded') > 0 && game.get('victoryProgress.diplomatic.votesNeeded') > 0",
-      "(() => { const watch = game.victoryProgress; const before = watch.before.diplomatic.players.find(entry => entry.player.id === player.id); const current = watch.diplomatic.players.find(entry => entry.player.id === player.id); return before && current && before.delegates * 2 <= watch.before.diplomatic.votesNeeded && current.delegates * 2 > watch.diplomatic.votesNeeded; })()"
+      "(() => { const watch = game.victoryProgress; const before = watch.before.diplomatic.players.find(entry => entry.player.id === player.id); const current = watch.diplomatic.players.find(entry => entry.player.id === player.id); return before && current && before.delegates * 2 <= watch.before.diplomatic.votesNeeded && current.delegates * 2 > watch.diplomatic.votesNeeded && current.delegates < watch.diplomatic.votesNeeded; })()"
     ],
     "values": {
       "civilization": "player.name",
@@ -473,7 +473,7 @@
     "when": [
       "player.major && typeof player.get('name') === 'string'",
       "game.get('victoryProgress.before.culture.civsNeeded') > 0 && game.get('victoryProgress.culture.civsNeeded') > 0",
-      "(() => { const watch = game.victoryProgress; const before = watch.before.culture.players.find(entry => entry.player.id === player.id); const current = watch.culture.players.find(entry => entry.player.id === player.id); return before && current && before.influentialCivs * 2 <= watch.before.culture.civsNeeded && current.influentialCivs * 2 > watch.culture.civsNeeded; })()"
+      "(() => { const watch = game.victoryProgress; const before = watch.before.culture.players.find(entry => entry.player.id === player.id); const current = watch.culture.players.find(entry => entry.player.id === player.id); return before && current && before.influentialCivs * 2 <= watch.before.culture.civsNeeded && current.influentialCivs * 2 > watch.culture.civsNeeded && !(watch.culture.civsNeeded - current.influentialCivs === 1 && watch.before.culture.civsNeeded - before.influentialCivs > 1); })()"
     ],
     "values": {
       "civilization": "player.name",
