@@ -7,7 +7,7 @@
       "event.get('coveredByDeal') === undefined",
       "event.get('newOwner.self') || event.get('oldOwner.self')",
       "!(event.get('isCapital') === true && event.get('isConquest') === true && event.get('newOwner.self') === true)",
-      "!(event.get('isCapital') === true && event.get('oldOwner.self') === true && eventsOf('CityCaptureComplete').filter(e => e.turn === event.turn && e.get('isCapital') === true && e.get('oldOwner.self') === true).length === 1 && eventsOf('CapitalChanged').some(e => e.turn === event.turn && e.get('player.self') === true && e.get('player.major') === true && typeof e.get('player.name') === 'string' && e.get('newCapitalCityId') >= 0 && (e.get('oldCapitalCityId') ?? -1) < 0 && (e.get('newCapitalCity.name') ?? e.get('city.name'))))"
+      "!(event.get('isCapital') === true && event.get('isConquest') === true && event.get('oldOwner.self') === true && (event.get('cityName') ?? event.get('city.name')))"
     ],
     "values": {
       "formerOwner": "event.get('oldOwner.name') ?? null",
@@ -195,23 +195,41 @@
   },
   {
     "id": "capital-moved",
-    "summary": "The receiver or a met major civilization moved its government after losing its capital.",
+    "summary": "A major civilization moved its seat of government to another city.",
     "subject": "event",
     "event": "CapitalChanged",
     "when": [
       "event.get('player.major') === true && typeof event.get('player.name') === 'string'",
-      "event.get('newCapitalCityId') >= 0 && (event.get('oldCapitalCityId') ?? -1) < 0",
-      "eventsOf('CityCaptureComplete').some(e => e.turn === event.turn && e.get('isCapital') === true && e.get('oldOwner.id') === event.player.id)"
+      "event.get('newCapitalCityId') >= 0 && event.get('newCapitalCityId') !== event.get('oldCapitalCityId')",
+      "event.get('newCapitalCity.name') ?? event.get('city.name')",
+      "event.get('oldCapitalCityId') >= 0 || !eventsOf('PlayerCityFounded', 'UnitCityFounded').some(e => e.turn === event.turn && e.get('player.id') === event.player.id && event.knows('plot') && e.get('plot.x') === event.plot.x && e.get('plot.y') === event.plot.y)"
     ],
     "values": {
       "civilization": "event.player.name",
       "civilizationId": "event.player.id",
-      "capitalLoss": "(() => { const losses = eventsOf('CityCaptureComplete').filter(e => e.turn === event.turn && e.get('isCapital') === true && e.get('oldOwner.id') === event.player.id); const loss = losses.length === 1 ? losses[0] : null; const city = loss?.get('cityName') ?? loss?.get('city.name') ?? 'its capital'; const captor = loss?.get('newOwner.name'); return city + (captor ? ' fell to ' + captor : ' fell'); })()",
       "newCapital": "event.get('newCapitalCity.name') ?? event.city.name",
       "newCapitalId": "event.get('newCapitalCity.id') ?? event.get('city.id') ?? null"
     },
-    "tier": "event.player.self ? 'crisis' : 'notable'",
-    "urgent": "event.player.self",
+    "tier": "notable",
     "tags": ["cities", "politics", "international"]
+  },
+  {
+    "id": "our-capital-falls",
+    "summary": "An enemy conquered our capital.",
+    "subject": "event",
+    "event": "CityCaptureComplete",
+    "when": [
+      "event.get('coveredByDeal') === undefined",
+      "event.get('oldOwner.self') === true && event.get('isCapital') === true && event.get('isConquest') === true",
+      "event.get('cityName') ?? event.get('city.name')"
+    ],
+    "values": {
+      "place": "event.get('cityName') ?? event.city.name",
+      "placeId": "event.get('city.id') ?? null",
+      "captorPhrase": "event.get('newOwner.name') ? ' to ' + event.newOwner.name : ''"
+    },
+    "tier": "crisis",
+    "urgent": "true",
+    "tags": ["cities", "politics", "military", "domestic"]
   }
 ]

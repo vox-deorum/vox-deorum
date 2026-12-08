@@ -422,13 +422,29 @@
     ],
     "variants": [
       {
-        "id": "capital-moved-after-capture",
-        "when": "newCapital !== null",
-        "headline": "{{newCapital}} becomes seat of power for {{civilization}}",
+        "id": "capital-moved-report",
+        "headline": "{{civilization}} moves its capital to {{newCapital}}",
         "body": [
-          "{{civilization}} has moved its central government to {{newCapital}}. The decision comes after {{capitalLoss}}, shifting the heart of the state away from the contested border. New government buildings are already being planned to house the relocated bureaucracy."
-        ],
-        "settled": true
+          "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "our-capital-falls-account",
+    "triggers": ["our-capital-falls"],
+    "tags": ["cities", "politics", "military", "domestic"],
+    "names": ["place"],
+    "links": [
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{placeId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "our-capital-falls-report",
+        "headline": "Our capital {{place}} falls",
+        "body": [
+          "{{place}}, our capital, fell{{captorPhrase}} on {{observedTurn}}."
+        ]
       }
     ]
   }

@@ -42,7 +42,7 @@ Domestic and foreign rules share the topical `cities-*.json` files in [triggers/
 | `neighbors-convert` | Group foreign cities by their new majority religion. Require three matches in the `recent` window and raise the score as the group grows. |
 | `foreign-city-hardship`, `foreign-city-raises-settlers` | Hardship runs at any distance with a readable leading cause (`famine` or `pillaged`) or the `starving` shortcut. Settler training needs the linked event, a population drop, and positive `foodPerTurn`. |
 | `foreign-city-flips`, `foreign-city-liberated`, `foreign-occupied-city-resists` | Report ownership changes from `CityFlipped` and `PlayerLiberated`. When a same-turn capture covers the same transfer, let `nearby-city-captured` print one account instead. Resistance needs occupied status and positive `resistanceTurns`. |
-| `capital-moved` | Report the new seat of government when `CapitalChanged` has no prior capital ID and a same-turn capture explains the loss. Let capture and liberation stories cover a regained capital. |
+| `capital-moved`, `our-capital-falls` | A change in the seat of government is notable. The conquest of our capital is an urgent crisis. If both happen, each event gets its own story. |
 | `foreign-city-takes-heavy-damage` | Compare non-enemy foreign cities' hit points before and after they cross half damage. The war variant needs a known war involving the owner; damage alone supports the neutral report. |
 
 ## National affairs

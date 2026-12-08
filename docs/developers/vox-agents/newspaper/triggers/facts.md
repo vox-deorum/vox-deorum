@@ -409,7 +409,7 @@ A player ID of -1 means "nobody" and provides no player link. [Event policy](#ev
 | `CityPuppeted`, `CityInvestedBuilding` | `player`, `city` when it can be joined, and the recorded `cityName` |
 | `SetAlly` | `minorPlayer`, `oldAllyPlayer`, `newAllyPlayer` |
 | `NaturalWonderDiscovered` | `teamId`, `feature`, `plot`, and `isFirst` when recorded. `isFirst: true` means this team was the first to discover the feature. |
-| `CapitalChanged` | `player` and the old and new capital IDs, with city links when their locations resolve. The stock rule requires a missing or negative old ID and a capture of that player's capital on the same turn. Capture and liberation stories cover the return of an original capital. |
+| `CapitalChanged` | `player` and the old and new capital IDs, with city links when their locations resolve. The relocation story names the new seat and skips a first capital assigned when the city was founded. Capital captures have their own coverage. |
 | `PlayerProtected`, `PlayerRevoked`, `PlayerBoughtOut` | The pledging, revoking or buying major is `player`; the city-state is `minorPlayer`. Revocation can carry `pledgeNowBroken`. |
 | `MinorGift`, `PlayerGifted` | The giver is `player`. The city-state's first-contact gift can carry `giftType`, a positive yield `giftValue`, `friendshipBoost` and `isFirstDiscovery`. A gift by a major can carry `goldAmount`, `unit` or `plot` when readable. |
 | `PlayerGoldenAge` | `player`, `starting`. With a recognized flag, a positive award or extension reads `true`, as does a start flag with no recorded `turnChange`. An end flag with zero change reads `false`; other cases leave it hidden. |

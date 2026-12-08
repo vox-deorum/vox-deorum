@@ -335,7 +335,9 @@ describe('batch 4B newspaper stories', () => {
   });
 
   describe('capital and military events', () => {
-    it('should prioritize our relocation, distinguish our capital conquest, and keep other city losses', async () => {
+    it('should report our capital falling and our government moving as separate stories', async () => {
+      const fall = 'our-capital-falls';
+      const move = 'capital-moved';
       const ownCapitalLoss = event('CityCaptureComplete', 30, 19, {
         OldOwnerID: 0, NewOwnerID: 1, IsCapital: true, IsConquest: true, CityName: 'Orléans',
       });
@@ -348,50 +350,55 @@ describe('batch 4B newspaper stories', () => {
       const cityLoss = event('CityCaptureComplete', 33, 19, {
         OldOwnerID: 0, NewOwnerID: 2, IsCapital: false, IsConquest: true, City: { Name: 'Lyon' },
       });
-      const ids = ['capital-moved', 'we-capture-capital', 'city-capture-involving-us'];
+      const ids = [fall, move, 'we-capture-capital', 'city-capture-involving-us'];
       const paired = await check(ids, evidence({
         cities: [city(100, 0, 19, 2, 'Tours')], events: [ownCapitalLoss, relocation, capitalConquest, cityLoss],
       }));
-      expect(fired(paired, 'capital-moved')).toMatchObject([{
-        subject: 'event/31', tier: 'crisis',
-        expressions: expect.arrayContaining([
-          expect.objectContaining({ field: 'values.capitalLoss', value: expect.stringContaining('Orléans') }),
-          expect.objectContaining({ field: 'values.capitalLoss', value: expect.stringContaining(identities[1].name) }),
-        ]),
+      expect(fired(paired, fall)).toMatchObject([{
+        subject: 'event/30', tier: 'crisis', urgent: true,
+        sources: expect.arrayContaining([ownCapitalLoss.source]),
+        expressions: expect.arrayContaining([expect.objectContaining({ field: 'values.place', value: 'Orléans' })]),
       }]);
+      expect(fired(paired, move)).toMatchObject([{
+        subject: 'event/31', tier: 'notable', urgent: false,
+        sources: expect.arrayContaining([relocation.source]),
+        expressions: expect.arrayContaining([expect.objectContaining({ field: 'values.newCapital', value: 'Tours' })]),
+      }]);
+      expect(fired(paired, fall)[0].sources).not.toContainEqual(relocation.source);
+      expect(fired(paired, move)[0].sources).not.toContainEqual(ownCapitalLoss.source);
+      expect(paired.status).toBe('published');
+      if (paired.status === 'published') {
+        const records = paired.state.issues[0]?.items ?? [];
+        const fallRecord = records.find(item => item.ruleIds?.includes(fall));
+        const moveRecord = records.find(item => item.ruleIds?.includes(move));
+        expect(fallRecord?.templateIds).toEqual(['our-capital-falls-account']);
+        expect(moveRecord?.templateIds).toEqual(['capital-moved-account']);
+        const destination = expect.objectContaining({ target: { type: 'city', cityId: '100' } });
+        expect(paired.issue.items.find(item => item.id === moveRecord?.id)?.body.flat()).toContainEqual(destination);
+        expect(paired.issue.items.find(item => item.id === fallRecord?.id)?.body.flat()).not.toContainEqual(destination);
+      }
       expect(fired(paired, 'we-capture-capital')).toMatchObject([{ subject: 'event/32' }]);
       expect(fired(paired, 'city-capture-involving-us')).toMatchObject([{ subject: 'event/33' }]);
-      const unpaired = await check(ids, evidence({ events: [ownCapitalLoss, relocation, {
-        ...capitalConquest, values: { OldOwnerID: 1, NewOwnerID: 0, IsCapital: true, IsConquest: true },
-      }] }));
-      expect(fired(unpaired, 'capital-moved')).toEqual([]);
-      expect(fired(unpaired, 'we-capture-capital')).toEqual([]);
-      expect(fired(unpaired, 'city-capture-involving-us')).toMatchObject([{ subject: 'event/30' }]);
     });
 
-    it.each([false, true])('should report only capital moves after a loss, with a known destination: %s', async known => {
+    it('should report capital moves independently of any capture and skip first capital assignments', async () => {
       const id = 'capital-moved';
       const capital = city(100, 0, 19, 2, 'Orléans');
-      const newSeat = city(200, 2, 19, 4, 'Delhi');
+      const firstCity = city(200, 2, 19, 4, 'Delhi');
       const events = [
         event('CapitalChanged', 51, 19, { PlayerID: 0, NewCapitalCityID: 100, OldCapitalCityID: 3, NewCapitalCityX: 2, NewCapitalCityY: 0 }),
-        event('CapitalChanged', 52, 19, { PlayerID: 1, NewCapitalCityID: 2, OldCapitalCityID: 1 }),
-        event('CapitalChanged', 53, 19, { PlayerID: 0, NewCapitalCityID: 1, OldCapitalCityID: -1 }),
-        event('CapitalChanged', 54, 19, { PlayerID: newspaperAnonymousSubject, NewCapitalCityID: 2, OldCapitalCityID: 1 }),
-        event('CapitalChanged', 55, 20, { PlayerID: 2, NewCapitalCityID: 200, OldCapitalCityID: -1,
-          ...(known ? { NewCapitalCityX: 4, NewCapitalCityY: 0 } : {}) }),
-        event('CityCaptureComplete', 56, 20, { OldOwnerID: 2, NewOwnerID: 1, IsCapital: true }),
-        event('PlayerLiberated', 57, 19, { LiberatingPlayerID: 1, LiberatedPlayerID: 0, CityID: 100 }),
+        event('CapitalChanged', 52, 19, { PlayerID: 2, NewCapitalCityID: 200, OldCapitalCityID: -1, NewCapitalCityX: 4, NewCapitalCityY: 0 }),
+        event('PlayerCityFounded', 53, 19, { PlayerID: 2, PlotX: 4, PlotY: 0 }),
       ];
-      const result = await check([id, 'city-liberated'], evidence({ cities: [capital, newSeat], events }));
-      expect(fired(result, 'city-liberated')).toMatchObject([{ subject: 'event/57' }]);
-      expect(fired(result, id)).toMatchObject(known ? [
-        { subject: 'event/55', tier: 'notable', sources: expect.arrayContaining([events[5].source]),
+      const result = await check([id, 'our-capital-falls'], evidence({ cities: [capital, firstCity], events }));
+      expect(fired(result, 'our-capital-falls')).toEqual([]);
+      expect(fired(result, id)).toMatchObject([
+        { subject: 'event/51', tier: 'notable', urgent: false,
           expressions: expect.arrayContaining([
-            expect.objectContaining({ field: 'values.newCapital', value: 'Delhi' }),
+            expect.objectContaining({ field: 'values.newCapital', value: 'Orléans' }),
           ]) },
-      ] : []);
-      expect(candidate(result, id)).toBe(known);
+      ]);
+      expect(candidate(result, id)).toBe(true);
     });
 
     it('should batch veteran promotions and real upgrades by turn and report only camps near home', async () => {
