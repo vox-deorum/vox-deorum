@@ -306,10 +306,12 @@
         "voice": "tabloid",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "{{terms.civilization}} discovers {{feature}}",
+        "headline": "SCIENCE RUINS THE SPIRIT",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} reached {{feature}}. Scouts describe the site as a wonder of the natural world. The {{terms.civic.government}} is now studying the surrounding land."
-        ]
+          "Editor, {{feature}} was a place of mystery until the {{terms.civic.government}} put a map on it. Now they want to measure and catalog the sacred. Some things should be left alone in the wild."
+        ],
+        "byline": "Elder Maeva, Mystic",
+        "settled": true
       }
     ]
   },

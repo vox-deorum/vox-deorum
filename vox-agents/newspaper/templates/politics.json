@@ -764,10 +764,12 @@
         "voice": "tabloid",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "{{civilization}} shifts to {{ideology}}",
+        "headline": "{{civilization}} FORGETS ITS ROOTS!",
         "body": [
-          "{{civilization}} shifted from {{formerIdeology}} to {{ideology}} on {{observedTurn}}. The change sets a new direction for the {{terms.civic.government}}."
-        ]
+          "Madam, the switch to {{ideology}} is a farce. We spent centuries building our life on {{formerIdeology}}, only to throw it away for a new trend. The new world is built on sand."
+        ],
+        "byline": "Arthur Penhaligon, Clockmaker",
+        "settled": true
       },
       {
         "id": "ideology-switched-press-editorial",
@@ -2437,10 +2439,11 @@
         "voice": "spoken",
         "stance": "conciliatory",
         "genre": "proverb",
-        "headline": "{{civilization}} reaches delegate threshold",
+        "headline": "{{civilization}} reaches the threshold of peace",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, meeting the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} reached the threshold on {{observedTurn}}."
-        ]
+          "They say {{civilization}} has won the support of {{delegates}} nations. He who has friends has everything."
+        ],
+        "settled": true
       }
     ]
   },

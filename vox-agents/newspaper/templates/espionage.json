@@ -507,10 +507,14 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} recalls diplomat from {{civilization}}",
+        "headline": "Recall of Envoy from {{civilization}}",
         "body": [
-          "The diplomat of the {{terms.civic.government}} has left {{civilization}}. The post is now empty. The {{terms.civic.leaderTitle}} has not commented on the departure."
-        ]
+          "Date: {{turn}}",
+          "Status: Departure",
+          "Position: Closed",
+          "This move allows the {{terms.civic.leaderTitle}} to redeploy diplomatic talent to more critical fronts of national interest."
+        ],
+        "settled": true
       }
     ]
   },
@@ -776,10 +780,11 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "Unidentified spy detected in {{city}}",
+        "headline": "Intruder {{result}} in {{city}}!",
         "body": [
-          "An unidentified spy was {{result}} in {{city}} on {{observedTurn}}. The operative has not been captured. The {{terms.civic.government}} has sent more patrols into the city."
-        ]
+          "A foreign spy was {{result}} in {{city}}, proving that our borders remain secure under proper stewardship. As the old proverb says, a leopard cannot change its spots."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1518,20 +1523,25 @@
         "voice": "feed",
         "stance": "traditional",
         "genre": "joke",
-        "headline": "Diplomat from {{civilization}} arrives in {{terms.capital}}",
+        "headline": "A New Face in {{terms.capital}}",
         "body": [
-          "A diplomat from {{civilization}} has arrived in {{terms.capital}}. The envoy will serve as a point of contact between the two governments. The {{terms.civic.government}} has provided quarters for the visit."
-        ]
+          "A diplomat from {{civilization}} arrives in {{terms.capital}} on {{turn}}. The envoy claims to admire our traditional values. He spent his first hour asking where we keep the \"quaint\" antiques."
+        ],
+        "settled": true
       },
       {
         "id": "their-diplomat-arrives-press-ledger",
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Diplomat from {{civilization}} arrives in {{terms.capital}}",
+        "headline": "Global Influence Grows: Envoy from {{civilization}} Arrives",
         "body": [
-          "A diplomat from {{civilization}} has arrived in {{terms.capital}}. The envoy will serve as a point of contact between the two governments. The {{terms.civic.government}} has provided quarters for the visit."
-        ]
+          "Date: {{turn}}",
+          "Origin: {{civilization}}",
+          "Location: {{terms.capital}}",
+          "The arrival of this diplomat proves that {{terms.civilization}} remains the central pivot of international diplomacy."
+        ],
+        "settled": true
       }
     ]
   },
