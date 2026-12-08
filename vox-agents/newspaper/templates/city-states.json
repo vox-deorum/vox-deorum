@@ -365,14 +365,20 @@
       {
         "id": "city-state-diplomatic-mission-named",
         "when": "great && person !== null",
-        "headline": "{{person}} completes a mission in {{cityState}}",
-        "body": ["The mission led by {{person}} earned us {{influence}} influence in {{cityState}}."]
+        "headline": "{{person}} secures diplomatic breakthrough in {{cityState}}",
+        "body": [
+          "The mission led by {{person}} has earned {{terms.civilization}} {{influence}} influence in {{cityState}}. Through careful negotiation, the diplomat has strengthened our ties with the local council. {{person}} is expected to return home shortly."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-diplomatic-mission-report",
         "when": "!great || person === null",
-        "headline": "Our {{unit}} completes a mission in {{cityState}}",
-        "body": ["Our delegation earned {{influence}} influence in {{cityState}} on {{observedTurn}}."]
+        "headline": "Diplomatic mission to {{cityState}} reports success",
+        "body": [
+          "A mission to {{cityState}} has increased our influence by {{influence}} points. The delegation focused on trade and mutual security to win the favor of the local government. Our diplomatic standing in the region remains strong."
+        ],
+        "settled": true
       }
     ]
   },
@@ -388,14 +394,20 @@
       {
         "id": "city-state-embassy-established-named",
         "when": "person !== null",
-        "headline": "{{person}} opens our embassy in {{cityState}}",
-        "body": ["{{person}} established an embassy for {{terms.civilization}} in {{cityState}} on {{observedTurn}}."]
+        "headline": "{{person}} opens embassy in {{cityState}}",
+        "body": [
+          "{{person}} has formally opened an embassy in {{cityState}} on {{observedTurn}}. This new outpost will allow for more direct communication between our two states. {{person}} will serve as the primary liaison for the duration of the appointment."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-embassy-established-report",
         "when": "person === null",
-        "headline": "Our embassy opens in {{cityState}}",
-        "body": ["Our delegation established an embassy in {{cityState}} on {{observedTurn}}."]
+        "headline": "New embassy for {{terms.civilization}} opens in {{cityState}}",
+        "body": [
+          "A new embassy for {{terms.civilization}} has opened in {{cityState}}. The establishment of this office reflects the growing importance of this city-state to our national strategy. Formal diplomatic cables are now being exchanged daily."
+        ],
+        "settled": true
       }
     ]
   },
@@ -825,8 +837,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "First Contact Brings Gifts from {{cityStates}}",
-        "body": ["{{civilization}} made first contact with {{cityStates}} on {{observedTurn}} and received {{count|gift|gifts}} of welcome. The exchange opens a road where none was charted, and the gifts are the first sign of what the acquaintance may be worth. Envoys on both sides will now decide what comes next."]
+        "headline": "{{civilization}} accepts welcome gifts from {{cityStates}}",
+        "body": [
+          "On {{observedTurn}}, diplomats from {{cityStates}} arrived with {{count|gift|gifts}} to mark the opening of relations with {{civilization}}. The delegation was received with full honors, signaling a formal start to diplomatic exchanges. Officials are currently cataloging the items as a measure of the city-states' resources."
+        ],
+        "settled": true
       }
     ]
   },
@@ -853,8 +868,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} takes {{cityStates}} under protection",
-        "body": ["{{civilization}} pledged its protection to {{cityStates}} on {{observedTurn}}. Other patrons will watch how {{civilization}} responds to the next threat."]
+        "headline": "{{civilization}} pledges security to {{cityStates}}",
+        "body": [
+          "{{civilization}} issued a formal guarantee on {{observedTurn}} to protect {{cityStates}} from external aggression. The pledge commits {{terms.civilizationAdjective}} military assets to the defense of the city-states' borders. Regional observers are waiting to see if this commitment will deter neighboring rivals."
+        ],
+        "settled": true
       }
     ]
   },

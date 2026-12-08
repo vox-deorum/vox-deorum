@@ -424,8 +424,11 @@
       {
         "id": "capital-moved-after-capture",
         "when": "newCapital !== null",
-        "headline": "{{newCapital}} becomes the capital of {{civilization}}",
-        "body": ["After {{capitalLoss}} on {{observedTurn}}, {{civilization}} moved its government to {{newCapital}}."]
+        "headline": "{{newCapital}} becomes seat of power for {{civilization}}",
+        "body": [
+          "{{civilization}} has moved its central government to {{newCapital}}. The decision comes after {{capitalLoss}}, shifting the heart of the state away from the contested border. New government buildings are already being planned to house the relocated bureaucracy."
+        ],
+        "settled": true
       }
     ]
   }

@@ -311,14 +311,20 @@
       {
         "id": "happiness-crosses-20-down",
         "when": "!rising",
-        "headline": "National approval sinks below 20%",
-        "body": ["National approval has dropped to {{happiness}}, putting {{terms.civilization}} in its lowest band of public satisfaction."]
+        "headline": "National approval sinks to {{happiness}}",
+        "body": [
+          "National approval has fallen to {{happiness}}, the lowest level in recent history. {{terms.civic.people}} across the nation are voicing their frustrations with current conditions. The {{terms.civic.government}} is facing growing pressure to enact reforms."
+        ],
+        "settled": true
       },
       {
         "id": "happiness-crosses-20-up",
         "when": "rising",
-        "headline": "National approval climbs out of its lowest band",
-        "body": ["National approval has recovered to {{happiness}}, lifting {{terms.civilization}} out of its lowest band of public satisfaction."]
+        "headline": "{{terms.civilization}} sees rise in approval",
+        "body": [
+          "{{terms.civilization}} has seen its national approval rise to {{happiness}}. The people are no longer in a state of open revolt, though many still express disappointment. It is a small step toward restoring national unity."
+        ],
+        "settled": true
       }
     ]
   },
@@ -330,14 +336,20 @@
       {
         "id": "happiness-crosses-90-up",
         "when": "rising",
-        "headline": "National approval reaches 90%",
-        "body": ["National approval has reached {{happiness}}, giving {{terms.civilization}} a rare show of public satisfaction."]
+        "headline": "National approval reaches peak of {{happiness}}",
+        "body": [
+          "National approval has soared to {{happiness}}, a peak of public support. {{terms.civic.people}} are celebrating the current era of prosperity and peace. The {{terms.civic.government}} has never enjoyed such widespread popularity."
+        ],
+        "settled": true
       },
       {
         "id": "happiness-crosses-90-down",
         "when": "!rising",
-        "headline": "National approval dips below 90%",
-        "body": ["National approval has slipped to {{happiness}}, below the 90% mark it had reached."]
+        "headline": "National approval falls to {{happiness}}",
+        "body": [
+          "The {{terms.civic.government}} reports that national approval has slipped to {{happiness}}. While the vast majority of {{terms.civic.people}} remain satisfied, the decline from the 90 percent mark has been noted in {{terms.capital}}. Analysts are monitoring the trend to see if the dip continues."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1021,10 +1033,12 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "headline": "{{civilization}} completes the Apollo Program",
+        "headline": "{{civilization}} Completes Apollo Program",
         "body": [
-          "{{civilization}} finished the Apollo Program by {{observedTurn}}. The engineers who got us this far can take a bow. Their next job is to build a ship of our own, one part at a time."
-        ]
+          "{{civilization}} successfully completed the Apollo Program on {{observedTurn}}, marking the pinnacle of our era's scientific achievement. The {{terms.civic.government}} hosted a victory gala in {{terms.capital}} to honor the physicists and engineers who made the moon landing possible. Now, the nation turns its gaze toward the stars as preparations for an interstellar vessel begin."
+        ],
+        "subheadline": "A Giant Leap for the {{terms.civilizationAdjective}} People",
+        "settled": true
       }
     ]
   },
@@ -1043,10 +1057,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}} can now build a spaceship",
+        "headline": "Industrial focus shifts to the stars for {{civilization}}",
         "body": [
-          "{{civilization}} completed the Apollo Program by {{observedTurn}}. Its factories can now make spaceship parts. From here, the count of finished parts will tell us how close it is to a launch."
-        ]
+          "By {{observedTurn}}, {{civilization}} has finalized the Apollo Program, clearing the way for the assembly of a spaceship. The transition from research to heavy manufacturing will require a massive reallocation of steel and electronics. This pivot signals a shift in priorities, as the {{player.civic.government}} looks past earthly borders for its next great achievement."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1065,10 +1080,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "headline": "{{civilization}} holds most of the original capitals",
+        "headline": "{{civilization}} Seizes Majority of World Capitals",
         "body": [
-          "Our forces now hold {{capitals}} of the world's {{totalCapitals}} original capitals, according to the count on {{observedTurn}}. There is cause to celebrate at home. Our commanders now have more capitals to defend than there are left to take."
-        ]
+          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals as of {{observedTurn}}. The fall of these strategic hubs has left the remaining independent states in a state of shock. Our generals are now coordinating the administration of these new territories to ensure the stability of the empire."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1087,11 +1103,12 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "{{civilization}} tightens its grip on the world's capitals",
-        "subheadline": "{{capitals}} of {{totalCapitals}} original capitals under one flag",
+        "headline": "The World's Capitals Crumble Before {{civilization}}",
+        "subheadline": "A strategic tipping point reached on {{observedTurn}}",
         "body": [
-          "The count on {{observedTurn}} puts most of the world's original capitals under {{civilization}}'s control. Every capital that remains outside its grasp now matters more to the countries trying to hold it back."
-        ]
+          "{{civilization}} has captured {{capitals}} of {{totalCapitals}} original capitals, breaking the back of global resistance. Reports from the remaining free cities describe a state of panic as the {{player.civic.government}}'s armies tighten the noose. Any nation still claiming sovereignty is now merely waiting for its turn to surrender."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1110,10 +1127,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "headline": "{{civilization}} finishes most of its spaceship parts",
+        "headline": "Interstellar Ambitions Near Reality for {{terms.civilizationAdjective}} People",
         "body": [
-          "Our crews had finished {{parts}} of the {{partsNeeded}} parts for our spaceship by {{observedTurn}}. On the workshop tally, the list of parts still to build is finally the shorter one."
-        ]
+          "As of {{observedTurn}}, {{civilization}} has finished {{parts}} of the {{partsNeeded}} components for our voyage to the stars. Engineers report that the most complex systems are already in place, leaving only the final assembly stages. Our astronauts are already beginning their final training simulations in {{terms.capital}}."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1132,10 +1150,11 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
-        "headline": "JUST IN: {{civilization}} passes halfway on its spaceship",
+        "headline": "JUST IN: {{civilization}} reaches spaceship milestone",
         "body": [
-          "The count on {{observedTurn}} puts {{civilization}} at {{parts}} of {{partsNeeded}} spaceship parts. Any team hoping to launch ahead of them has less room for delays."
-        ]
+          "Data from {{observedTurn}} confirms {{civilization}} has completed {{parts}} of {{partsNeeded}} spaceship parts. The project has officially passed the halfway mark. It remains unclear how quickly the remaining components will be finished."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1154,10 +1173,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "headline": "{{civilization}} holds all but one original capital",
+        "headline": "The Final Capital: {{terms.civilizationAdjective}} Forces Prepare Last Strike",
         "body": [
-          "We controlled {{capitals}} of the world's {{totalCapitals}} original capitals on {{observedTurn}}. Only one remains outside our control, and we still have our gains to defend."
-        ]
+          "The military of {{civilization}} now controls {{capitals}} of {{totalCapitals}} original capitals, according to the latest reports on {{observedTurn}}. With just one city left to fall, the resistance of the old world is nearly extinct. Victory parades are already being planned in the streets of {{terms.capital}}."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1176,10 +1196,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}} leaves only one original capital outside its control",
+        "headline": "{{civilization}} reaches the threshold of global dominion",
         "body": [
-          "On {{observedTurn}}, {{civilization}} held {{capitals}} of the world's {{totalCapitals}} original capitals. The defense of the last capital outside its control now matters to every rival."
-        ]
+          "On {{observedTurn}}, {{civilization}} consolidated its hold over {{capitals}} of the {{totalCapitals}} world capitals. The logistical strain of occupying so much territory is immense, yet the prize is within sight. Should the last original capital fall, the {{player.civic.leaderTitle}} will oversee the first truly global empire since the dawn of history."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1198,10 +1219,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "headline": "{{civilization}} passes halfway to the Global Hegemony vote target",
+        "headline": "Global Recognition Grows for {{terms.civilizationAdjective}} Statecraft",
         "body": [
-          "On {{observedTurn}}, we counted {{delegates}} delegates, more than half of the {{votesNeeded}} votes we would need to win a Global Hegemony vote. Our envoys have fewer votes left to find than they have already secured."
-        ]
+          "{{civilization}} has reached {{delegates}} delegates, more than halfway to the {{votesNeeded}} threshold needed for diplomatic victory on {{observedTurn}}. The {{terms.civic.government}} attributes this success to a new era of generous trade and strong alliances. We are now the primary broker of power in the World Congress."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1220,10 +1242,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}} holds more than half the votes needed for Global Hegemony",
+        "headline": "Weight of world opinion shifts toward {{civilization}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} had {{delegates}} delegates against the {{votesNeeded}} votes needed for Global Hegemony. That gives its envoys a strong hand in talks ahead of any vote."
-        ]
+          "With {{delegates}} delegates held on {{observedTurn}}, {{civilization}} has surpassed half of the {{votesNeeded}} needed for Global Hegemony. This shift in influence transforms the {{player.civic.leaderTitle}} into the world's primary arbiter. Whether this momentum can be sustained depends on the continued generosity of its partners and the stability of its foreign treaties."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1242,10 +1265,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "headline": "{{civilization}} reaches the Global Hegemony vote target in delegates",
+        "headline": "{{civilization}} Reaches Diplomatic Victory Threshold",
         "body": [
-          "On {{observedTurn}}, our starting count stood at {{delegates}} delegates, enough to meet the {{votesNeeded}} vote minimum on paper. If the question comes to the floor, our envoys will need to see how many of those delegates can vote for us."
-        ]
+          "The {{terms.civic.government}} confirmed on {{observedTurn}} that we now possess {{delegates}} delegates, meeting the {{votesNeeded}} minimum for a Global Hegemony victory. We now hold the keys to the world's future in our hands. The {{terms.civic.leaderTitle}} is expected to call for a formal vote shortly."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1264,10 +1288,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}} meets the Global Hegemony minimum on its delegate count",
+        "headline": "{{civilization}} holds enough delegates for global victory",
         "body": [
-          "On {{observedTurn}}, {{civilization}} had {{delegates}} starting delegates, meeting the {{votesNeeded}} vote minimum for Global Hegemony on paper. If Congress holds the vote, the outcome will depend on which delegates can take part and where their votes go."
-        ]
+          "By {{observedTurn}}, {{civilization}} had secured {{delegates}} delegates, meeting the {{votesNeeded}} minimum for Global Hegemony. While the math favors the {{player.civic.government}}, a single diplomatic betrayal could still derail the process. The focus now shifts from accumulating support to securing the actual votes in the chamber."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1286,10 +1311,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "headline": "{{civilization}} reaches most of its rivals with its culture",
+        "headline": "Cultural Wave Sweeps Across Rival Nations",
         "body": [
-          "On {{observedTurn}}, our culture had become Influential or Dominant with {{influentialCivs}} of our {{civsNeeded}} surviving rivals. Our artists now command an audience in more rival nations than they have yet to win over."
-        ]
+          "{{civilization}} has successfully exerted influence over {{influentialCivs}} of its {{civsNeeded}} rivals as of {{observedTurn}}. This soft power allows us to shape the desires of other nations without firing a single shot. Our artists and musicians have become the most famous residents of the globe."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1308,10 +1334,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}} holds cultural influence with most surviving rivals",
+        "headline": "{{civilization}}'s cultural wave sweeps the globe",
         "body": [
-          "On {{observedTurn}}, {{civilization}}'s culture ranked as Influential or Dominant with {{influentialCivs}} of its {{civsNeeded}} surviving rivals. Those still below that mark are the last holdouts against its cultural reach."
-        ]
+          "On {{observedTurn}}, {{civilization}} established an Influential or Dominant standing with {{influentialCivs}} of its {{civsNeeded}} rivals. This pervasive appeal suggests that {{civilization}}'s values and arts have become the global standard. The few remaining holdouts now face an uphill battle to preserve their own unique cultural identities against this tide."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1330,10 +1357,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "headline": "{{civilization}} has just one cultural holdout left",
+        "headline": "{{civilization}} Nears Total Cultural Hegemony",
         "body": [
-          "On {{observedTurn}}, our culture ranked as Influential or Dominant with {{influentialCivs}} of our {{civsNeeded}} surviving rivals. Only one rival remains below the Influential mark, giving our artists one more audience to win over."
-        ]
+          "On {{observedTurn}}, our culture reached Influential or Dominant status with {{influentialCivs}} of {{civsNeeded}} rivals. Only one nation remains resistant to the allure of {{terms.civilizationAdjective}} civilization. The {{terms.civic.government}} is now tailoring its final cultural campaign to break this last holdout."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1352,10 +1380,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}} reaches all but one rival with its culture",
+        "headline": "The final cultural bastion stands against {{civilization}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}}'s culture ranked as Influential or Dominant with {{influentialCivs}} of its {{civsNeeded}} surviving rivals. Raising its standing with that last rival would give it influence across every surviving rival nation."
-        ]
+          "{{civilization}} now holds sway over {{influentialCivs}} of its {{civsNeeded}} rivals as of {{observedTurn}}. This near-total dominance leaves a single rival isolated in its cultural convictions. Should that last wall crumble, {{civilization}} will have achieved a victory of the mind that no army could ever enforce."
+        ],
+        "settled": true
       }
     ]
   }
