@@ -409,18 +409,9 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "{{owner}} Liberates City for {{liberated}}",
+        "headline": "{{owner}} Liberates {{city}} for {{liberated}}",
         "body": [
-          "The forces of {{owner}} have successfully liberated a city, returning it to the control of {{liberated}}. While this is a diplomatic victory for {{owner}}, it creates a new, emboldened power center in the region. We must observe whether this act of generosity secures a lasting alliance or merely fuels future competition."
-        ],
-        "settled": true
-      },
-      {
-        "id": "foreign-city-liberated-report-unnamed-city",
-        "when": "!event.get('city.name') && !!formerOwner",
-        "headline": "City returned to {{liberated}} by {{owner}}",
-        "body": [
-          "A city previously held by {{formerOwner}} was liberated by {{owner}} and returned to {{liberated}} on {{observedTurn}}. The military operation has concluded, and civil authority has been restored. The specific location of the city remains unconfirmed."
+          "The forces of {{owner}} have successfully liberated {{city}}, returning it to the control of {{liberated}}. While this is a diplomatic victory for {{owner}}, it creates a new, emboldened power center in the region. We must observe whether this act of generosity secures a lasting alliance or merely fuels future competition."
         ],
         "settled": true
       }

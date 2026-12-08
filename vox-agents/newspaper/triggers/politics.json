@@ -368,7 +368,7 @@
     },
     "tier": "major",
     "repeat": "once",
-    "tags": ["science", "international"]
+    "tags": ["science"]
   },
   {
     "id": "victory-watch-capital-majority",
@@ -388,7 +388,7 @@
     },
     "tier": "major",
     "repeat": "once",
-    "tags": ["politics", "international", "military"]
+    "tags": ["politics", "military"]
   },
   {
     "id": "victory-watch-spaceship-majority",
@@ -404,6 +404,6 @@
     },
     "tier": "major",
     "repeat": "once",
-    "tags": ["science", "international"]
+    "tags": ["science"]
   }
 ]

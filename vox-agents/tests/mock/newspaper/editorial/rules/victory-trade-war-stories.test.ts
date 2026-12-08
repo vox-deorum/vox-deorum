@@ -86,21 +86,29 @@ describe('batch 4B newspaper stories', () => {
     const restored = 'civilization-restored';
 
     it.each([
-      { playerID: 0, variant: 'victory-watch-apollo-report' },
-      { playerID: 1, variant: 'victory-watch-apollo-dispatch' },
-    ])('should cover the first Apollo completion by player $playerID with the appropriate voice', async ({ playerID, variant }) => {
+      { rule: apollo, playerID: 0 }, { rule: apollo, playerID: 1 },
+      { rule: capitals, playerID: 0 }, { rule: capitals, playerID: 1 },
+      { rule: spaceship, playerID: 0 }, { rule: spaceship, playerID: 1 },
+    ])('should use only the appropriate $rule template for player $playerID', async ({ rule, playerID }) => {
       const baseline: NewspaperVictoryProgressObservation = {
         source: { table: 'VictoryProgress', id: 18, turn: 18, createdAt: 1800 },
-        science: { players: [0, 1].map(id => ({ playerID: id, apolloComplete: false, partsCompleted: 0 })) },
+        domination: { capitalsNeeded: 5, players: [{ playerID, capitalsControlled: 2, capitalsPercentage: 40 }] },
+        science: { players: [{ playerID, apolloComplete: rule === spaceship, partsCompleted: 0 }] },
       };
       const current: NewspaperVictoryProgressObservation = {
         source: { table: 'VictoryProgress', id: 20, turn: 20, createdAt: 2000 },
-        science: { partsNeeded: 6, players: [0, 1].map(id => ({ playerID: id, apolloComplete: id === playerID, partsCompleted: 0 })) },
+        domination: { capitalsNeeded: 5, players: [{ playerID, capitalsControlled: 3, capitalsPercentage: 60 }] },
+        science: { partsNeeded: 6, players: [{ playerID, apolloComplete: true, partsCompleted: rule === spaceship ? 4 : 0 }] },
       };
-      const result = await check([apollo], evidence({ victoryProgress: { baseline, observations: [current] } }));
-      const story = result.state.issues[0]?.items.find(item => item.ruleIds.includes(apollo));
-      expect(story).toMatchObject({ subject: `player/${playerID}` });
-      expect(result.decision.selectedVariants[story!.id]).toBe(variant);
+      const result = await check([rule], evidence({ victoryProgress: { baseline, observations: [current] } }));
+      const domestic = playerID === 0;
+      const template = `${rule}${domestic ? '-domestic' : ''}-account`;
+      const stories = result.decision.candidateScores.filter(entry => entry.id.startsWith(`${rule}-`));
+      expect(stories.map(entry => entry.id.split('/')[0])).toEqual([template]);
+      const story = result.state.issues[0]?.items.find(item => item.ruleIds?.includes(rule));
+      expect(story).toMatchObject({ subject: `player/${playerID}`, templateIds: [template] });
+      expect(story?.tags.filter(tag => tag === 'domestic' || tag === 'international')).toEqual([domestic ? 'domestic' : 'international']);
+      expect(result.decision.selectedVariants[story!.id]).toBe(`${rule}-${domestic ? 'report' : 'dispatch'}`);
     });
 
     it('should report new capital, Apollo and ship milestones using the previous reading', async () => {
@@ -129,7 +137,7 @@ describe('batch 4B newspaper stories', () => {
       expect(fired(result, capitals).map(entry => entry.subject)).toEqual(['player/0']);
       expect(fired(result, apollo).map(entry => entry.subject)).toEqual(['player/1']);
       expect(fired(result, spaceship).map(entry => entry.subject)).toEqual(['player/0']);
-      expect(ids.every(id => candidate(result, id))).toBe(true);
+      expect([`${capitals}-domestic`, apollo, `${spaceship}-domestic`].every(id => candidate(result, id))).toBe(true);
       const noBaseline = await check(ids, evidence({ victoryProgress: { observations: [{ ...current,
         science: { ...current.science!, players: current.science!.players.slice(0, 3) },
       }] } }));
@@ -163,9 +171,14 @@ describe('batch 4B newspaper stories', () => {
         expect.objectContaining({ ruleIds: [obituary], subject: 'player/1' }),
       ]));
 
-      const revivalInput = evidence({ players: [...rows, player(1, 23, { Cities: 1 })], from: 20, to: 25,
-        events: [event('PlayerLiberated', 40, 23, { LiberatingPlayerID: liberator, LiberatedPlayerID: 1 }),
-          event('PlayerLiberated', 41, 24, { LiberatingPlayerID: liberator, LiberatedPlayerID: 1 })] });
+      const revivalInput = evidence({
+        players: [...rows, player(1, 23, { Cities: 1 })], from: 20, to: 25,
+        cities: [city(201, 1, 22, 5, 'Rio de Janeiro'), city(202, 1, 22, 6, 'Salvador')],
+        events: [
+          event('PlayerLiberated', 40, 23, { LiberatingPlayerID: liberator, LiberatedPlayerID: 1, CityID: 201, CityX: 5, CityY: 0 }),
+          event('PlayerLiberated', 41, 24, { LiberatingPlayerID: liberator, LiberatedPlayerID: 1, CityID: 202, CityX: 6, CityY: 0 }),
+        ],
+      });
       const revival = await check(ids, revivalInput, death.state);
       expect(fired(revival, obituary)).toEqual([]);
       expect(fired(revival, restored)).toMatchObject([{ subject: 'player/1', expressions: expect.arrayContaining([
@@ -267,15 +280,19 @@ describe('batch 4B newspaper stories', () => {
       const ownCapitalLoss = event('CityCaptureComplete', 30, 19, {
         OldOwnerID: 0, NewOwnerID: 1, IsCapital: true, IsConquest: true, CityName: 'Orléans',
       });
-      const relocation = event('CapitalChanged', 31, 19, { PlayerID: 0, NewCapitalCityID: 100, OldCapitalCityID: -1 });
+      const relocation = event('CapitalChanged', 31, 19, {
+        PlayerID: 0, NewCapitalCityID: 100, OldCapitalCityID: -1, NewCapitalCityX: 2, NewCapitalCityY: 0,
+      });
       const capitalConquest = event('CityCaptureComplete', 32, 19, {
-        OldOwnerID: 1, NewOwnerID: 0, IsCapital: true, IsConquest: true,
+        OldOwnerID: 1, NewOwnerID: 0, IsCapital: true, IsConquest: true, City: { Name: 'Rome' },
       });
       const cityLoss = event('CityCaptureComplete', 33, 19, {
-        OldOwnerID: 0, NewOwnerID: 2, IsCapital: false, IsConquest: true,
+        OldOwnerID: 0, NewOwnerID: 2, IsCapital: false, IsConquest: true, City: { Name: 'Lyon' },
       });
       const ids = ['capital-moved', 'we-capture-capital', 'city-capture-involving-us'];
-      const paired = await check(ids, evidence({ events: [ownCapitalLoss, relocation, capitalConquest, cityLoss] }));
+      const paired = await check(ids, evidence({
+        cities: [city(100, 0, 19, 2, 'Tours')], events: [ownCapitalLoss, relocation, capitalConquest, cityLoss],
+      }));
       expect(fired(paired, 'capital-moved')).toMatchObject([{
         subject: 'event/31', tier: 'crisis',
         expressions: expect.arrayContaining([
@@ -285,8 +302,11 @@ describe('batch 4B newspaper stories', () => {
       }]);
       expect(fired(paired, 'we-capture-capital')).toMatchObject([{ subject: 'event/32' }]);
       expect(fired(paired, 'city-capture-involving-us')).toMatchObject([{ subject: 'event/33' }]);
-      const unpaired = await check(ids, evidence({ events: [ownCapitalLoss] }));
+      const unpaired = await check(ids, evidence({ events: [ownCapitalLoss, relocation, {
+        ...capitalConquest, values: { OldOwnerID: 1, NewOwnerID: 0, IsCapital: true, IsConquest: true },
+      }] }));
       expect(fired(unpaired, 'capital-moved')).toEqual([]);
+      expect(fired(unpaired, 'we-capture-capital')).toEqual([]);
       expect(fired(unpaired, 'city-capture-involving-us')).toMatchObject([{ subject: 'event/30' }]);
     });
 
@@ -306,16 +326,13 @@ describe('batch 4B newspaper stories', () => {
       ];
       const result = await check([id, 'city-liberated'], evidence({ cities: [capital, newSeat], events }));
       expect(fired(result, 'city-liberated')).toMatchObject([{ subject: 'event/57' }]);
-      expect(fired(result, id)).toMatchObject([
+      expect(fired(result, id)).toMatchObject(known ? [
         { subject: 'event/55', tier: 'notable', sources: expect.arrayContaining([events[5].source]),
           expressions: expect.arrayContaining([
-            expect.objectContaining({ field: 'values.newCapital', value: known ? 'Delhi' : null }),
+            expect.objectContaining({ field: 'values.newCapital', value: 'Delhi' }),
           ]) },
-      ]);
-      expect(result.decision.candidateScores.filter(entry => entry.id.startsWith(`${id}-account/`))).toHaveLength(1);
-      expect(Object.values(result.decision.selectedVariants)).toEqual(expect.arrayContaining([
-        known ? 'capital-moved-after-capture' : 'capital-moved-after-capture-unnamed',
-      ]));
+      ] : []);
+      expect(candidate(result, id)).toBe(known);
     });
 
     it('should batch veteran promotions and real upgrades by turn and report only camps near home', async () => {

@@ -325,30 +325,26 @@ describe('stock foreign city desk', () => {
         .fired('foreign-city-takes-heavy-damage')).toEqual([]);
     });
 
-    it('should report a foreign liberation without inventing a city link', async () => {
-      const liberatedCity = city(20, 10, 30, 2, 'Utica');
+    it('should name the liberated city when the previous occupier is unknown', async () => {
+      const liberatedCity = city(20, 8, 30, 2, 'Utica');
       const liberated = gameEvent(112, 'PlayerLiberated', 9, {
-        LiberatingPlayerID: 1, LiberatedPlayerID: 2, CityID: 20,
+        LiberatingPlayerID: 1, LiberatedPlayerID: 2, CityID: 20, CityX: 30, CityY: 2,
       });
       const result = await check(fixture([home, liberatedCity], [], [liberated]));
 
       expect(result.fired('foreign-city-liberated')).toEqual(['event/112']);
-      const story = expectStory(result, 'foreign-city-liberated', ['Brazil', 'India']);
-      const nodes = [...story.item.headline, ...story.item.body.flat()];
-      expect(nodes.some(node => node.type === 'link' && node.target.type === 'city')).toBe(false);
-      expect(JSON.stringify(story.item)).not.toContain('Utica');
+      expectStory(result, 'foreign-city-liberated', ['Brazil', 'India', 'Utica']);
     });
 
-    it.each([false, true])('should name and link the recorded occupier in a foreign liberation report (city location visible: %s)', async (visible) => {
+    it('should name and link the recorded occupier in a foreign liberation report', async () => {
       const before = city(20, 5, 30, 2, 'Utica');
       const current = city(20, 10, 30, 2, 'Utica');
       const liberated = gameEvent(113, 'PlayerLiberated', 9, {
         LiberatingPlayerID: 1, LiberatedPlayerID: 2, CityID: 20, FormerOwnerID: 0,
-        ...(visible && { CityX: 30, CityY: 2 }),
+        CityX: 30, CityY: 2,
       });
       const result = await check(fixture([home, current], [before], [liberated]));
-      const story = expectStory(result, 'foreign-city-liberated', ['Brazil', 'India', 'France', ...(visible ? ['Utica'] : [])]);
-      if (!visible) expect(JSON.stringify(story.item)).not.toContain('Utica');
+      const story = expectStory(result, 'foreign-city-liberated', ['Brazil', 'India', 'France', 'Utica']);
       expect(story.item.body.flat()).toContainEqual(expect.objectContaining({
         type: 'link', text: 'France', target: { type: 'civilization', civilizationId: '0' },
       }));

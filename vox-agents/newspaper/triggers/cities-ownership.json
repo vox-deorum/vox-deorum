@@ -7,14 +7,14 @@
       "event.get('coveredByDeal') === undefined",
       "event.get('newOwner.self') || event.get('oldOwner.self')",
       "!(event.get('isCapital') === true && event.get('isConquest') === true && event.get('newOwner.self') === true)",
-      "!(event.get('isCapital') === true && event.get('oldOwner.self') === true && eventsOf('CityCaptureComplete').filter(e => e.turn === event.turn && e.get('isCapital') === true && e.get('oldOwner.self') === true).length === 1 && eventsOf('CapitalChanged').some(e => e.turn === event.turn && e.get('player.self') === true && e.get('player.major') === true && typeof e.get('player.name') === 'string' && e.get('newCapitalCityId') >= 0 && (e.get('oldCapitalCityId') ?? -1) < 0))"
+      "!(event.get('isCapital') === true && event.get('oldOwner.self') === true && eventsOf('CityCaptureComplete').filter(e => e.turn === event.turn && e.get('isCapital') === true && e.get('oldOwner.self') === true).length === 1 && eventsOf('CapitalChanged').some(e => e.turn === event.turn && e.get('player.self') === true && e.get('player.major') === true && typeof e.get('player.name') === 'string' && e.get('newCapitalCityId') >= 0 && (e.get('oldCapitalCityId') ?? -1) < 0 && (e.get('newCapitalCity.name') ?? e.get('city.name'))))"
     ],
     "values": {
       "formerOwner": "event.get('oldOwner.name') ?? null",
       "formerOwnerId": "event.get('oldOwner.id') ?? null",
       "captor": "event.get('newOwner.name') ?? null",
       "captorId": "event.get('newOwner.id') ?? null",
-      "place": "event.get('cityName') ?? event.get('city.name') ?? null",
+      "place": "event.get('cityName') ?? event.city.name",
       "gained": "event.get('newOwner.self') === true",
       "capital": "event.get('isCapital') ?? null",
       "conquest": "event.get('isConquest') ?? null",
@@ -35,7 +35,7 @@
       "event.get('newOwner.self') === true && event.get('isCapital') === true && event.get('isConquest') === true"
     ],
     "values": {
-      "place": "event.get('cityName') ?? event.get('city.name') ?? null",
+      "place": "event.get('cityName') ?? event.city.name",
       "placeId": "event.get('city.id') ?? null",
       "formerOwner": "event.get('oldOwner.name') ?? null",
       "formerOwnerId": "event.get('oldOwner.id') ?? null",
@@ -123,7 +123,8 @@
     "when": [
       "event.get('player.self') === false",
       "event.get('liberatedPlayer.self') === false",
-      "!event.is.restoresCivilization"
+      "!event.is.restoresCivilization",
+      "event.city.name"
     ],
     "values": {
       "owner": "event.player.name",
@@ -206,7 +207,7 @@
       "civilization": "event.player.name",
       "civilizationId": "event.player.id",
       "capitalLoss": "(() => { const losses = eventsOf('CityCaptureComplete').filter(e => e.turn === event.turn && e.get('isCapital') === true && e.get('oldOwner.id') === event.player.id); const loss = losses.length === 1 ? losses[0] : null; const city = loss?.get('cityName') ?? loss?.get('city.name') ?? 'its capital'; const captor = loss?.get('newOwner.name'); return city + (captor ? ' fell to ' + captor : ' fell'); })()",
-      "newCapital": "event.get('newCapitalCity.name') ?? event.get('city.name') ?? null",
+      "newCapital": "event.get('newCapitalCity.name') ?? event.city.name",
       "newCapitalId": "event.get('newCapitalCity.id') ?? event.get('city.id') ?? null"
     },
     "tier": "event.player.self ? 'crisis' : 'notable'",

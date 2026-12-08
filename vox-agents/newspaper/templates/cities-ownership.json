@@ -97,15 +97,6 @@
           "{{place}} has been lost to opposing forces. The {{terms.civic.government}} has not yet confirmed which power now holds the city. Local {{terms.civic.people}} are reportedly awaiting new orders."
         ],
         "settled": true
-      },
-      {
-        "id": "city-capture-unnamed",
-        "when": "!place",
-        "headline": "A city changes hands",
-        "body": [
-          "A city changed hands on {{observedTurn}}. Couriers are carrying the news to the capital."
-        ],
-        "settled": true
       }
     ]
   },
@@ -122,26 +113,29 @@
       {
         "id": "we-capture-capital-with-works",
         "when": "place !== null && works > 0",
-        "headline": "Our forces seize {{place}}",
-        "body": ["The capital fell to our forces on {{observedTurn}}. We took control of the seat of government and seized {{works|work|works}} from the city."]
+        "headline": "{{terms.civilization}} seizes {{place}} and its treasures",
+        "body": [
+          "Our forces captured the capital of {{formerOwner}}, {{place}}, on {{observedTurn}}. In addition to the city itself, the army secured {{works|work|works}} from the local archives and galleries. These items are being transported under heavy guard to {{terms.capital}}."
+        ],
+        "settled": true
       },
       {
         "id": "we-capture-capital-named",
         "when": "place !== null && formerOwner !== null && place !== formerOwner && !(works > 0)",
-        "headline": "{{place}}, capital of {{formerOwner}}, falls to our forces",
-        "body": ["Our forces took {{place}} on {{observedTurn}}, wresting the seat of government from {{formerOwner}}."]
+        "headline": "{{terms.civilization}} captures the capital of {{formerOwner}}",
+        "body": [
+          "Our forces took control of {{place}}, the capital of {{formerOwner}}, on {{observedTurn}}. The fall of the city marks a significant shift in the regional balance of power. Military governors are now establishing order within the city walls."
+        ],
+        "settled": true
       },
       {
         "id": "we-capture-capital-city-only",
         "when": "place !== null && (formerOwner === null || place === formerOwner) && !(works > 0)",
-        "headline": "Our forces take {{place}}",
-        "body": ["Our forces captured the capital at {{place}} on {{observedTurn}}."]
-      },
-      {
-        "id": "we-capture-capital-unnamed",
-        "when": "place === null",
-        "headline": "Our forces take a foreign capital",
-        "body": ["Reports confirm that our forces captured a foreign capital on {{observedTurn}}."]
+        "headline": "{{terms.civilization}} seizes control of {{place}}",
+        "body": [
+          "Our forces captured the capital city of {{place}} on {{observedTurn}}. The seizure of the city ensures a strong foothold in the region. Garrison forces are currently securing the perimeter."
+        ],
+        "settled": true
       }
     ]
   },
@@ -432,12 +426,6 @@
         "when": "newCapital !== null",
         "headline": "{{newCapital}} becomes the capital of {{civilization}}",
         "body": ["After {{capitalLoss}} on {{observedTurn}}, {{civilization}} moved its government to {{newCapital}}."]
-      },
-      {
-        "id": "capital-moved-after-capture-unnamed",
-        "when": "newCapital === null",
-        "headline": "{{civilization}} relocates its government after the capital falls",
-        "body": ["After {{capitalLoss}} on {{observedTurn}}, {{civilization}} moved the government to a new seat."]
       }
     ]
   }

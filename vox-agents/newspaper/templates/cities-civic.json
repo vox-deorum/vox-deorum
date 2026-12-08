@@ -295,10 +295,11 @@
     "variants": [
       {
         "id": "city-celebration-ends-report",
-        "headline": "Celebrations end in {{place}}",
+        "headline": "Public festivities conclude in {{place}}",
         "body": [
-          "The public celebration in {{place}} has ended. After the festivities, the city returns to its usual routine."
-        ]
+          "The celebrations in {{place}} came to a close on {{observedTurn}}. City crews are now clearing the squares of decorations and debris. Local merchants report a significant increase in sales following the event."
+        ],
+        "settled": true
       },
       {
         "id": "city-celebration-ends-anecdote",

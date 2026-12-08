@@ -1606,8 +1606,11 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "The Army Fits New Equipment",
-        "body": ["Our forces completed {{count|unit upgrade|unit upgrades}} on {{observedTurn}}.{{typesLine}} The older equipment has left the ranks, and the depots now issue the new pattern. The question is how soon the drill yards can teach it to the rest."]
+        "headline": "{{terms.civilization}} Modernizes Military Assets",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} finalized {{count|unit upgrade|unit upgrades}}.{{typesLine}} Logistics records show a precise transition of hardware from the factories to the field, though the sheer volume of new equipment creates a temporary bottleneck at the regional depots. "
+        ],
+        "settled": true
       }
     ]
   },

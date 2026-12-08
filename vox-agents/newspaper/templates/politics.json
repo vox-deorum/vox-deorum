@@ -1007,9 +1007,10 @@
     ]
   },
   {
-    "id": "victory-watch-apollo-account",
+    "id": "victory-watch-apollo-domestic-account",
     "triggers": ["victory-watch-apollo"],
-    "tags": ["science", "international"],
+    "when": "player.self",
+    "tags": ["science", "domestic"],
     "names": ["civilization"],
     "links": [
       { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
@@ -1020,51 +1021,17 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "when": "player.self",
         "headline": "{{civilization}} completes the Apollo Program",
         "body": [
-          "{{civilization}} finished the Apollo Program by {{observedTurn}}. It's a proud day for our engineers. They can now build the spaceship they've been working toward, one part at a time."
+          "{{civilization}} finished the Apollo Program by {{observedTurn}}. The engineers who got us this far can take a bow. Their next job is to build a ship of our own, one part at a time."
         ]
-      },
-      {
-        "id": "victory-watch-apollo-dispatch",
-        "voice": "press",
-        "stance": "neutral",
-        "genre": "analysis",
-        "when": "!player.self",
-        "headline": "{{civilization}} enters the race to build a spaceship",
-        "body": ["{{civilization}} completed the Apollo Program by {{observedTurn}}. Its factories can now make parts for a spaceship. The count of finished parts will tell us how close it is to a launch."]
       }
     ]
   },
   {
-    "id": "victory-watch-capital-majority-account",
-    "triggers": ["victory-watch-capital-majority"],
-    "tags": ["politics", "international", "military"],
-    "names": ["civilization"],
-    "links": [
-      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
-    ],
-    "variants": [
-      {
-        "id": "victory-watch-capital-majority-report",
-        "headline": "{{civilization}} takes control of most original capitals",
-        "body": ["The latest count puts {{civilization}} in control of {{capitals}} of the world's {{totalCapitals}} original capitals."]
-      },
-      {
-        "id": "victory-watch-capital-majority-dispatch",
-        "voice": "press",
-        "stance": "hawkish",
-        "genre": "analysis",
-        "headline": "{{civilization}} Holds a Majority of Capitals",
-        "subheadline": "{{capitals}} of {{totalCapitals}} original capitals in one hand",
-        "body": ["The latest count gives {{civilization}} control of {{capitals}} of the world's {{totalCapitals}} original capitals. That is a majority, and no other power in the report can say the same. The map room will want new pins before the next issue."]
-      }
-    ]
-  },
-  {
-    "id": "victory-watch-spaceship-majority-account",
-    "triggers": ["victory-watch-spaceship-majority"],
+    "id": "victory-watch-apollo-account",
+    "triggers": ["victory-watch-apollo"],
+    "when": "!player.self",
     "tags": ["science", "international"],
     "names": ["civilization"],
     "links": [
@@ -1072,17 +1039,103 @@
     ],
     "variants": [
       {
+        "id": "victory-watch-apollo-dispatch",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{civilization}} can now build a spaceship",
+        "body": [
+          "{{civilization}} completed the Apollo Program by {{observedTurn}}. Its factories can now make spaceship parts. From here, the count of finished parts will tell us how close it is to a launch."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-capital-majority-domestic-account",
+    "triggers": ["victory-watch-capital-majority"],
+    "when": "player.self",
+    "tags": ["politics", "domestic", "military"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-capital-majority-report",
+        "voice": "press",
+        "stance": "national",
+        "genre": "report",
+        "headline": "{{civilization}} holds most of the original capitals",
+        "body": [
+          "Our forces now hold {{capitals}} of the world's {{totalCapitals}} original capitals, according to the count on {{observedTurn}}. There is cause to celebrate at home. Our commanders now have more capitals to defend than there are left to take."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-capital-majority-account",
+    "triggers": ["victory-watch-capital-majority"],
+    "when": "!player.self",
+    "tags": ["politics", "international", "military"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-capital-majority-dispatch",
+        "voice": "press",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "headline": "{{civilization}} tightens its grip on the world's capitals",
+        "subheadline": "{{capitals}} of {{totalCapitals}} original capitals under one flag",
+        "body": [
+          "The count on {{observedTurn}} puts most of the world's original capitals under {{civilization}}'s control. Every capital that remains outside its grasp now matters more to the countries trying to hold it back."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-spaceship-majority-domestic-account",
+    "triggers": ["victory-watch-spaceship-majority"],
+    "when": "player.self",
+    "tags": ["science", "domestic"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
         "id": "victory-watch-spaceship-majority-report",
+        "voice": "press",
+        "stance": "national",
+        "genre": "report",
         "headline": "{{civilization}} finishes most of its spaceship parts",
-        "body": ["{{civilization}} has completed {{parts}} of the {{partsNeeded}} parts it needs for a spaceship. The project is now past the halfway mark."]
-      },
+        "body": [
+          "Our crews had finished {{parts}} of the {{partsNeeded}} parts for our spaceship by {{observedTurn}}. On the workshop tally, the list of parts still to build is finally the shorter one."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-spaceship-majority-account",
+    "triggers": ["victory-watch-spaceship-majority"],
+    "when": "!player.self",
+    "tags": ["science", "international"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
       {
         "id": "victory-watch-spaceship-majority-dispatch",
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
         "headline": "JUST IN: {{civilization}} passes halfway on its spaceship",
-        "body": ["{{civilization}} has finished {{parts}} of the {{partsNeeded}} parts it needs for a spaceship, according to the count on {{observedTurn}}. The project is now past the halfway mark. Every rival has less time than the last report allowed."]
+        "body": [
+          "The count on {{observedTurn}} puts {{civilization}} at {{parts}} of {{partsNeeded}} spaceship parts. Any team hoping to launch ahead of them has less room for delays."
+        ]
       }
     ]
   }

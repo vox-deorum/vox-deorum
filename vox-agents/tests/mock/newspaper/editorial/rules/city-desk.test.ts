@@ -350,17 +350,10 @@ describe('stock city desk', () => {
     expect(enemy.stories('enemy-city-takes-heavy-damage')).toHaveLength(1);
   });
 
-  it('should report a foreign liberation without attaching the event to a city by its local ID', async () => {
+  it('should skip a foreign liberation when only the local city ID is known', async () => {
     const visible = city(20, 10, 30, 2, 'Utica');
     const liberated = event(403, 'PlayerLiberated', { LiberatingPlayerID: 1, LiberatedPlayerID: 2, CityID: 20 });
     const result = await check(fixture([home, visible], [], [liberated]));
-    const stories = result.stories('foreign-city-liberated');
-    expect(stories).toHaveLength(1);
-    const nodes = [...stories[0].headline, ...stories[0].body.flat()];
-    expect(nodes.some(node => node.type === 'link' && node.target.type === 'city')).toBe(false);
-    const text = nodes.map(node => 'text' in node ? node.text : '').join(' ');
-    expect(text).toContain('Brazil');
-    expect(text).toContain('Carthage');
-    expect(text).not.toContain('Utica');
+    expect(result.stories('foreign-city-liberated')).toEqual([]);
   });
 });

@@ -630,7 +630,7 @@
         "settled": true
       },
       {
-        "id": "spy-exposed-abroad-unnamed",
+        "id": "spy-exposed-abroad-killed-unidentified",
         "when": "event.spyResult === 'KilledNotIdentified'",
         "headline": "Operative perishes in {{target}}",
         "body": [

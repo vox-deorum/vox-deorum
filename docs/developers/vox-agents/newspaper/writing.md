@@ -44,9 +44,9 @@ Put the subject and verb close together: “Merchants brought grain from Memphis
 - Make the point directly. Write “The capture gives us a vital strategic pivot” without first building up through “more than just territory”.
 - Let the voice make a strong claim when it fits. When a variant gets a fact wrong, fix the line and keep the voice. Leave out caveats that change neither the news nor what this writer would say.
 
-## Use concrete names when available
+## Name the people and places that define the story
 
-At first mention, name the city, civilization, leader, or religion if it is available. Write “peace with Rome” or “Roman scholars.” Keep official names such as World Congress.
+At first mention, name the city, civilization, leader, or religion the story is about. Write “peace with Rome” or “Roman scholars.” Keep official names such as World Congress. If a capture report cannot name the city, leave the story out and fix the gap in the recording or the rule where the name should be available. Do not add an unnamed variant to cover the gap. A report specifically about an unidentified operative or a documented rumor can still reflect what the reader is meant to know.
 
 - When a placeholder names the actor, the origin, or the destination, use it: “{{proposer}} brought {{proposal}} before the Congress.”
 - When available, use [civic terms](editorial.md#civic-vocabulary) for government, people, and titles, in place of generic words such as “the central government”, “citizens”, or “royal”. Use the people term as a plural and the form of address as a complete phrase.

@@ -735,21 +735,23 @@
     "variants": [
       {
         "id": "state-religion-dropped-report",
-        "headline": "{{civilization}} drops its state religion",
+        "headline": "{{civilization}} secularizes state government",
         "body": [
-          "{{civilization}} no longer recognizes {{stateFaith}}. The change took effect on {{observedTurn}}."
-        ]
+          "The official status of {{stateFaith}} as a state religion has been revoked in {{civilization}} on {{observedTurn}}. The {{player.civic.government}} announced that the state will no longer provide official backing to any specific faith. Religious leaders are meeting to discuss the implications."
+        ],
+        "settled": true
       },
       {
         "id": "state-religion-dropped-letter",
         "voice": "gazette",
         "stance": "pluralist",
         "genre": "letter",
-        "byline": "A Lay Reader",
-        "headline": "{{civilization}} sets aside its state faith",
+        "byline": "A Traveling Merchant",
+        "headline": "A New Era of Tolerance",
         "body": [
-          "Madam, {{civilization}} no longer keeps {{stateFaith}}. On my street, neighbors of different faiths have prayed side by side for years without asking anyone's leave. If a state may change its faith, the rest of us may keep ours in peace."
-        ]
+          "Madam, the announcement that {{civilization}} has relinquished {{stateFaith}} marks a most auspicious turn for our society. In my dealings with foreign lands, I have found that the most prosperous cities are those where the altar stands apart from the throne, allowing a multitude of customs to enrich our common life."
+        ],
+        "settled": true
       }
     ]
   },
