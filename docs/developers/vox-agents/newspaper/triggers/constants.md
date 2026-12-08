@@ -168,7 +168,7 @@ How well the receiver knows a subject enters through the [access score](#access-
 | --- | --- |
 | `player.stake.distance` | The [distance scale](#distance) for another player, measured from that player's capital to the receiver's nearest city when both are known and from `player.distance` otherwise. 0 for the receiver and when no distance is readable. |
 | `player.stake.relation` | `min(20, max(-15, player.stake.distance + ties + cityState))` for another player; the receiver scores 0. Ties add 10 for war, 6 for friendship or a pact, 6 for a denouncement in either direction, and 8 for a vassal or master tie. A city-state adds 4 when allied to us, or subtracts 6. |
-| `player.stake.cityState` | City-state news weighs proximity, friendship or alliance, and our pledge of protection. Uses map distance when available and the recorded proximity otherwise. Ties at the previous issue can count, since a demand for tribute or change of ally can break them. Use the rule's tier or a separate adjustment for our direct involvement. |
+| `player.stake.cityState` | For a city-state: `player.stake.distance`, the same distance bands as a major, plus 16 when it is allied to us (or 8 when it is our friend) and 8 when we protect it. Ties and protection held at the previous issue also count, since a demand for tribute or a change of ally can break them. Use the rule's tier or a separate adjustment for our direct involvement. 0 for any other player. |
 | `pair.stake.relation` | Uses the other player's relationship score if the receiver is in the pair; otherwise uses the higher of the two scores. |
 | `player.stake.front` | For a known opponent at war with the receiver, weighs distance, the magnitude of the war score, and war weariness. A city-state front gets a penalty in place of distance points. |
 | `player.stake.war` | For the receiver, adds the scores of known major fronts and 4 points for each major front after the first, within -10 to 20. Scores -10 when all known opponents are city-states. |
@@ -192,6 +192,15 @@ Distance, ties and the city-state adjustment are summed, then clamped to -15 thr
 | Hostile neighbor 4 tiles away, at war and denounced | 8 (`distanceAdjacent`) | war 10 + denounced 6 = 16 | 0 | 8 + 16 = 24, clamped to 20 |
 | Allied city-state 12 tiles away | 2 (`distanceNearby`) | 0 | 4 | 2 + 4 = 6 |
 | Unallied city-state 30 tiles away | -8 | 0 | -6 | -8 - 6 = -14 |
+
+### City-state stake examples
+
+| Case | Distance | Tie | Protection | Result |
+| --- | --- | --- | --- | --- |
+| Unallied city-state 4 tiles away | 8 (`distanceAdjacent`) | 0 | 0 | 8 |
+| Unallied city-state 30 tiles away | -8 (`distanceFar`) | 0 | 0 | -8 |
+| Allied city-state 30 tiles away | -8 | ally 16 | 0 | 8 |
+| Allied city-state 4 tiles away that we protect | 8 | ally 16 | 8 | 32 |
 
 ## Terms
 

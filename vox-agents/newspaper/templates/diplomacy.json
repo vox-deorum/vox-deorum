@@ -51,8 +51,8 @@
         "settled": true
       },
       {
-        "id": "becomes-vassal-rumor-joke",
-        "voice": "rumor",
+        "id": "becomes-vassal-crier-joke",
+        "voice": "crier",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{terms.civilization}} enters vassalage under {{master}}",
@@ -104,8 +104,8 @@
         "settled": true
       },
       {
-        "id": "defensive-pact-ends-rumor-obituary",
-        "voice": "rumor",
+        "id": "defensive-pact-ends-pamphlet-obituary",
+        "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "obituary",
         "headline": "{{terms.civilization}} and {{ally}} end defensive pact",
@@ -370,8 +370,8 @@
         ]
       },
       {
-        "id": "foreign-defensive-pact-ends-rumor-ledger",
-        "voice": "rumor",
+        "id": "foreign-defensive-pact-ends-pamphlet-ledger",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "ledger",
         "headline": "{{first}} and {{second}} abandon mutual defense pact",
@@ -613,8 +613,8 @@
         "settled": true
       },
       {
-        "id": "loses-vassal-rumor-editorial",
-        "voice": "rumor",
+        "id": "loses-vassal-spoken-editorial",
+        "voice": "spoken",
         "stance": "traditional",
         "genre": "editorial",
         "headline": "{{vassal}} leaves vassalage under {{terms.civilization}}",
@@ -890,8 +890,8 @@
         "settled": true
       },
       {
-        "id": "vassalage-ends-rumor-obituary",
-        "voice": "rumor",
+        "id": "vassalage-ends-tabloid-obituary",
+        "voice": "tabloid",
         "stance": "pluralist",
         "genre": "obituary",
         "headline": "{{terms.civilization}} breaks free of {{master}}",

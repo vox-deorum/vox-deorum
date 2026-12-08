@@ -137,7 +137,7 @@ Choose a tier for what happened. Use shared stakes to reflect why it matters to 
 
 | To weigh | What to use | What it adds |
 | --- | --- | --- |
-| A city-state in the news | `player.stake.cityState` | Proximity and our ties to it |
+| A city-state in the news | `player.stake.cityState` | Distance bands, as for a major, plus our ties to it and our protection |
 | A foreign wonder's owner | `city.owner.stake.relation` | A friend whose capital is six tiles from our nearest city adds 11 points (5 for distance, 6 for friendship), while a distant neutral civilization subtracts 8 points. |
 | News about two civilizations | `pair.stake.relation` | Relationship points for the pair |
 | The city itself | `city.stake.place` | A foreign city six tiles from our nearest city gets +5 points; one 100 tiles away gets −8 points. Its access score is added. |

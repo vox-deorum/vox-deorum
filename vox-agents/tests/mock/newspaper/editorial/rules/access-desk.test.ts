@@ -148,9 +148,15 @@ describe('stock access desk', () => {
 
     it('should say who declared war only when the event records an aggressor', async () => {
       const sight = { level: 'exact', source: 'sight' } as const;
+      /** Keep only the variants that depend on who declared, so variants that fit any war cannot be drawn. */
+      const declarerVariants = (config: EditorialConfig) => ({ ...config, templates: config.templates.map(template =>
+        template.triggers.includes('war-with-unknown-power')
+          ? { ...template, variants: template.variants.filter(variant => variant.when?.includes('declarer')) }
+          : template) });
       /** Publish a sighted war between Brazil and an unmet team with the given aggressor flag. */
       const war = async (IsAggressor: boolean) => {
-        const { result } = await publish([event('DeclareWar', 1, { OriginatingPlayerID: 1, TargetTeamID: anonymous, IsAggressor }, sight)]);
+        const { result } = await publish([event('DeclareWar', 1, { OriginatingPlayerID: 1, TargetTeamID: anonymous, IsAggressor }, sight)],
+          {}, declarerVariants);
         const record = result.state.issues[0].items.find(item => item.ruleIds?.includes('war-with-unknown-power'))!;
         const declarer = result.decision.triggerAudit.find(entry => entry.rule === 'war-with-unknown-power')!.subjects[0]
           .expressions.find(expression => expression.field === 'values.declarer')?.value;

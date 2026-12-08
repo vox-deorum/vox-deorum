@@ -16,7 +16,7 @@ Each new variant carries a new style combination and plain factual copy. The cop
 
 - No voice, stance and genre combination repeats inside a pool, and no new row uses `general`, `neutral` and `report` together.
 - A tag must fit the story first. Among fitting tags, prefer the rare ones in `style-tags.md`.
-- `rumor` suits foreign news only, because a rumor variant becomes the only copy shown to readers with rumor-level access. Use at most one per pool.
+- `rumor` is for news about other civilizations that we may know only by hearsay, such as the `foreign-` city stories and deals between two other civilizations. Our own news is never told as rumor, so no story we are a party to takes it: our deals, wars, fronts, units, spies, diplomats and city-state dealings. Check the trigger summary in the brief when unsure. Use at most one per pool.
 - `obituary` suits stories about something that ended. `joke` does not suit deaths, sieges or lost cities.
 
 ## OpenCode prompt

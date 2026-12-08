@@ -29,8 +29,8 @@
         "settled": true
       },
       {
-        "id": "embassy-agreement-rumor-editorial",
-        "voice": "rumor",
+        "id": "embassy-agreement-press-editorial",
+        "voice": "press",
         "stance": "industrialist",
         "genre": "editorial",
         "headline": "{{terms.civilization}} and {{partner}} exchange embassies",
@@ -82,8 +82,8 @@
         "settled": true
       },
       {
-        "id": "embassy-agreement-give-rumor-letter",
-        "voice": "rumor",
+        "id": "embassy-agreement-give-chronicle-letter",
+        "voice": "chronicle",
         "stance": "industrialist",
         "genre": "letter",
         "headline": "Looming Opportunities with {{partner}}",
@@ -98,10 +98,11 @@
         "voice": "feed",
         "stance": "ambitious",
         "genre": "anecdote",
-        "headline": "{{terms.civilization}} grants an embassy to {{partner}}",
+        "headline": "{{terms.civilization}} opens the doors to {{partner}}!",
         "body": [
-          "The {{terms.civic.government}} allowed {{partner}} to open an embassy in our territory. {{dealTerms}} Officials are choosing a site for the mission."
-        ]
+          "I saw a young clerk polishing the new brass plaque today, his face beaming with pride. The {{terms.civic.government}} has granted {{partner}} an embassy, and it is the first step toward our total global influence. Imagine the luxury goods that will soon flood our streets!"
+        ],
+        "settled": true
       },
       {
         "id": "embassy-agreement-give-spoken-proverb",
@@ -144,8 +145,8 @@
         "settled": true
       },
       {
-        "id": "embassy-agreement-get-rumor-proverb",
-        "voice": "rumor",
+        "id": "embassy-agreement-get-crier-proverb",
+        "voice": "crier",
         "stance": "industrialist",
         "genre": "proverb",
         "headline": "{{partner}} accepts a {{terms.civilizationAdjective}} embassy",
@@ -236,10 +237,11 @@
         "voice": "feed",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} and {{partner}} sign a research agreement",
+        "headline": "{{terms.civilization}} and {{partner}} partner for science",
         "body": [
-          "{{terms.civilization}} and {{partner}} signed a research agreement on {{observedTurn}}. {{dealTerms}} Scholars from both nations will share their findings."
-        ]
+          "JUST IN: {{terms.civilization}} and {{partner}} have signed a research agreement. {{dealTerms}} Two heads are better than one."
+        ],
+        "settled": true
       }
     ]
   },
@@ -262,8 +264,8 @@
         "settled": true
       },
       {
-        "id": "technology-deal-rumor-notice",
-        "voice": "rumor",
+        "id": "technology-deal-gazette-notice",
+        "voice": "gazette",
         "stance": "industrialist",
         "genre": "notice",
         "headline": "{{terms.civilization}} and {{partner}} trade technology",
@@ -332,8 +334,8 @@
         "settled": true
       },
       {
-        "id": "technology-deal-acquisition-rumor-ledger",
-        "voice": "rumor",
+        "id": "technology-deal-acquisition-pamphlet-ledger",
+        "voice": "pamphlet",
         "stance": "industrialist",
         "genre": "ledger",
         "when": "angle === 'bought'",
@@ -348,10 +350,11 @@
         "stance": "ambitious",
         "genre": "notice",
         "when": "angle === 'received'",
-        "headline": "{{partner}} gives technology to {{terms.civilization}}",
+        "headline": "{{partner}} grants knowledge to {{terms.civilization}}",
         "body": [
-          "{{partner}} gave technical knowledge to {{terms.civilization}} on {{observedTurn}}. {{extraTerms}} Officials describe the transfer as a diplomatic courtesy."
-        ]
+          "They say a scholar from {{partner}} brought new secrets on {{observedTurn}}. {{extraTerms}} Let the {{terms.civic.people}} prepare; we shall use this gift to build a city that puts all others to shame."
+        ],
+        "settled": true
       },
       {
         "id": "technology-deal-acquisition-crier-editorial",
@@ -448,8 +451,8 @@
         "settled": true
       },
       {
-        "id": "map-deal-rumor-anecdote",
-        "voice": "rumor",
+        "id": "map-deal-tabloid-anecdote",
+        "voice": "tabloid",
         "stance": "industrialist",
         "genre": "anecdote",
         "headline": "{{terms.civilization}} and {{partner}} exchange world maps",
@@ -518,8 +521,8 @@
         "settled": true
       },
       {
-        "id": "map-deal-acquisition-rumor-anecdote",
-        "voice": "rumor",
+        "id": "map-deal-acquisition-feed-anecdote",
+        "voice": "feed",
         "stance": "traditional",
         "genre": "anecdote",
         "when": "angle === 'bought'",
@@ -582,8 +585,8 @@
         "settled": true
       },
       {
-        "id": "map-deal-disposal-rumor-ledger",
-        "voice": "rumor",
+        "id": "map-deal-disposal-broadcast-ledger",
+        "voice": "broadcast",
         "stance": "elitist",
         "genre": "ledger",
         "when": "angle === 'sold'",
@@ -666,8 +669,8 @@
         "settled": true
       },
       {
-        "id": "accord-deal-rumor-joke",
-        "voice": "rumor",
+        "id": "accord-deal-feed-joke",
+        "voice": "feed",
         "stance": "industrialist",
         "genre": "joke",
         "headline": "{{terms.civilization}} and {{partner}} sign a broad accord",
@@ -696,8 +699,8 @@
         "settled": true
       },
       {
-        "id": "accord-deal-one-way-initiated-rumor-joke",
-        "voice": "rumor",
+        "id": "accord-deal-one-way-initiated-press-joke",
+        "voice": "press",
         "stance": "industrialist",
         "genre": "joke",
         "headline": "{{terms.civilization}} grants concessions to {{partner}}",
@@ -755,8 +758,8 @@
         ]
       },
       {
-        "id": "accord-deal-one-way-received-rumor-joke",
-        "voice": "rumor",
+        "id": "accord-deal-one-way-received-chronicle-joke",
+        "voice": "chronicle",
         "stance": "industrialist",
         "genre": "joke",
         "headline": "{{partner}} agrees to terms with {{terms.civilization}}",
@@ -815,8 +818,8 @@
         "settled": true
       },
       {
-        "id": "vote-deal-rumor-letter",
-        "voice": "rumor",
+        "id": "vote-deal-crier-letter",
+        "voice": "crier",
         "stance": "hawkish",
         "genre": "letter",
         "headline": "{{terms.civilization}} and {{partner}} agree on World Congress votes",
@@ -849,10 +852,11 @@
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} agree on World Congress votes",
+        "headline": "{{terms.civilization}} buys a vote from {{partner}}",
         "body": [
-          "{{terms.civilization}} and {{partner}} agreed to coordinate their World Congress votes on {{observedTurn}}. {{dealTerms}} Envoys describe the agreement as strategic cooperation."
-        ]
+          "They say we gave {{weGive}} just to sway {{partner}}'s vote. The {{terms.civic.government}} says the treasury is now lighter and easier to carry."
+        ],
+        "settled": true
       }
     ]
   },
@@ -884,8 +888,8 @@
         ]
       },
       {
-        "id": "vote-deal-give-rumor-letter",
-        "voice": "rumor",
+        "id": "vote-deal-give-gazette-letter",
+        "voice": "gazette",
         "stance": "hawkish",
         "genre": "letter",
         "when": "angle === 'sold'",
@@ -946,8 +950,8 @@
         ]
       },
       {
-        "id": "vote-deal-get-rumor-ledger",
-        "voice": "rumor",
+        "id": "vote-deal-get-pamphlet-ledger",
+        "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "ledger",
         "when": "angle === 'bought'",
@@ -1083,8 +1087,8 @@
         "settled": true
       },
       {
-        "id": "defensive-pact-renewal-rumor-letter",
-        "voice": "rumor",
+        "id": "defensive-pact-renewal-tabloid-letter",
+        "voice": "tabloid",
         "stance": "industrialist",
         "genre": "letter",
         "headline": "{{terms.civilization}} and {{partner}} renew a defensive pact",
@@ -1097,10 +1101,11 @@
         "voice": "broadcast",
         "stance": "ambitious",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} renew a defensive pact",
+        "headline": "{{terms.civilization}} and {{partner}} renew defensive pact",
         "body": [
-          "{{terms.civilization}} and {{partner}} renewed their defensive pact on {{turn}}. {{extraTerms}} Each nation is bound to defend the other against outside attack."
-        ]
+          "Good evening. Our top story: we've renewed our defensive pact with {{partner}}. A military analyst says we are now too powerful to be challenged, and suggests we find an even larger ally to intimidate."
+        ],
+        "settled": true
       },
       {
         "id": "defensive-pact-renewal-feed-ledger",
@@ -1350,8 +1355,8 @@
         ]
       },
       {
-        "id": "open-borders-get-renewal-rumor-joke",
-        "voice": "rumor",
+        "id": "open-borders-get-renewal-tabloid-joke",
+        "voice": "tabloid",
         "stance": "elitist",
         "genre": "joke",
         "headline": "{{partner}} renews open borders for {{terms.civilization}}",
@@ -1462,10 +1467,11 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "joke",
-        "headline": "{{partner}} becomes a vassal of {{terms.civilization}}",
+        "headline": "{{partner}} bows to {{terms.civilization}}!",
         "body": [
-          "{{partner}} became a vassal of {{terms.civilization}} under a deal. {{dealTerms}} The {{terms.civic.leaderTitle}} has confirmed that the transfer of authority is going smoothly."
-        ]
+          "{{partner}} has become a vassal of {{terms.civilization}}. The {{terms.civic.government}} says this expansion costs us nothing. They just forgot to mention who is paying the salaries!"
+        ],
+        "settled": true
       },
       {
         "id": "vassalage-deal-get-tabloid-editorial",
@@ -1522,10 +1528,11 @@
         "voice": "tabloid",
         "stance": "rationalist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} release their vassals",
+        "headline": "THE GREAT VASSAL CUT!",
         "body": [
-          "{{terms.civilization}} and {{partner}} agreed to release their vassals on {{observedTurn}}. {{extraTerms}} The agreement ends the vassalage ties for all affected parties."
-        ]
+          "On {{observedTurn}}, {{terms.civilization}} and {{partner}} ended their vassalage ties. An engineer notes the new borders are more efficient. He cannot find any actual benefits."
+        ],
+        "settled": true
       },
       {
         "id": "vassal-release-deal-broadcast-letter",
@@ -1548,8 +1555,8 @@
         ]
       },
       {
-        "id": "vassal-release-deal-rumor-proverb",
-        "voice": "rumor",
+        "id": "vassal-release-deal-press-proverb",
+        "voice": "press",
         "stance": "government-critical",
         "genre": "proverb",
         "headline": "{{terms.civilization}} and {{partner}} release their vassals",
@@ -1608,8 +1615,8 @@
         ]
       },
       {
-        "id": "vassal-release-deal-give-rumor-proverb",
-        "voice": "rumor",
+        "id": "vassal-release-deal-give-press-proverb",
+        "voice": "press",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "{{terms.civilization}} releases its vassals",
@@ -1644,10 +1651,11 @@
         "voice": "spoken",
         "stance": "rationalist",
         "genre": "joke",
-        "headline": "{{partner}} releases its vassals",
+        "headline": "{{partner}} yields its subjects for {{weGet}}",
         "body": [
-          "{{partner}} released its vassals under a deal with {{terms.civilization}}. {{extraTerms}} Their former subjects now answer to no other power."
-        ]
+          "They say {{partner}} traded its vassals to us for {{weGet}}. A scholar observed that it is a very rational trade: {{partner}} lost a burden, and we gained a headache."
+        ],
+        "settled": true
       },
       {
         "id": "vassal-release-deal-get-chronicle-ledger",
@@ -1699,8 +1707,8 @@
         ]
       },
       {
-        "id": "city-deal-rumor-joke",
-        "voice": "rumor",
+        "id": "city-deal-press-joke",
+        "voice": "press",
         "stance": "industrialist",
         "genre": "joke",
         "headline": "{{terms.civilization}} and {{partner}} trade cities",
@@ -1767,8 +1775,8 @@
         ]
       },
       {
-        "id": "city-deal-acquisition-rumor-joke",
-        "voice": "rumor",
+        "id": "city-deal-acquisition-chronicle-joke",
+        "voice": "chronicle",
         "stance": "industrialist",
         "genre": "joke",
         "when": "angle === 'bought'",
@@ -1839,8 +1847,8 @@
         ]
       },
       {
-        "id": "city-deal-disposal-rumor-joke",
-        "voice": "rumor",
+        "id": "city-deal-disposal-crier-joke",
+        "voice": "crier",
         "stance": "industrialist",
         "genre": "joke",
         "when": "angle === 'sold'",
@@ -1948,8 +1956,8 @@
         ]
       },
       {
-        "id": "friendship-renewal-rumor-letter",
-        "voice": "rumor",
+        "id": "friendship-renewal-gazette-letter",
+        "voice": "gazette",
         "stance": "ambitious",
         "genre": "letter",
         "headline": "{{terms.civilization}} and {{partner}} renew friendship",
@@ -2025,8 +2033,8 @@
         "settled": true
       },
       {
-        "id": "open-borders-exchange-rumor-anecdote",
-        "voice": "rumor",
+        "id": "open-borders-exchange-pamphlet-anecdote",
+        "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "anecdote",
         "headline": "{{terms.civilization}} and {{partner}} open their borders",

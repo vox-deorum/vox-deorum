@@ -480,6 +480,19 @@ describe('batch 4B newspaper stories', () => {
       ]);
     });
 
+    it('should rate a gift to a nearby city-state above a gift to a distant one', async () => {
+      const id = 'city-state-protection-buyouts-and-gifts';
+      /** Rate Brazil's gift to Geneva when Geneva's city lies the given number of tiles from Paris. */
+      const gift = async (x: number) => {
+        const result = await check([id], evidence({
+          cities: [city(1, 0, 20, 0, 'Paris'), city(2, 10, 20, x, 'Geneva')],
+          events: [event('PlayerGifted', 86, 20, { GivingPlayerID: 1, ReceivingPlayerID: 10, GoldAmount: 250 })],
+        }));
+        return fired(result, id, true)[0].importance!;
+      };
+      expect(await gift(4)).toBeGreaterThan(await gift(30));
+    });
+
     it('should batch like actions for each known major and keep an unmet city-state anonymous', async () => {
       const id = 'city-state-protection-buyouts-and-gifts';
       const events = [

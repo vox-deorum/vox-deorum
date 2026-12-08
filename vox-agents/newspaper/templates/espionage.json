@@ -29,8 +29,8 @@
         "settled": true
       },
       {
-        "id": "diplomat-network-treaty-standing-rumor-letter",
-        "voice": "rumor",
+        "id": "diplomat-network-treaty-standing-feed-letter",
+        "voice": "feed",
         "stance": "rationalist",
         "genre": "letter",
         "headline": "{{terms.civilization}} reads every treaty signed by {{civilization}}",
@@ -99,8 +99,8 @@
         "settled": true
       },
       {
-        "id": "election-operation-rumor-letter",
-        "voice": "rumor",
+        "id": "election-operation-feed-letter",
+        "voice": "feed",
         "stance": "elitist",
         "genre": "letter",
         "headline": "{{terms.civilization}} rigs election in {{cityState}}",
@@ -147,8 +147,8 @@
         "settled": true
       },
       {
-        "id": "election-operation-failure-rumor-proverb",
-        "voice": "rumor",
+        "id": "election-operation-failure-press-proverb",
+        "voice": "press",
         "stance": "pro-government",
         "genre": "proverb",
         "headline": "{{terms.civilization}} fails to sway {{cityState}} election",
@@ -455,8 +455,8 @@
         "settled": true
       },
       {
-        "id": "our-diplomat-leaves-rumor-ledger",
-        "voice": "rumor",
+        "id": "our-diplomat-leaves-crier-ledger",
+        "voice": "crier",
         "stance": "rationalist",
         "genre": "ledger",
         "headline": "{{terms.civilization}} recalls diplomat from {{civilization}}",
@@ -513,8 +513,8 @@
         "settled": true
       },
       {
-        "id": "spy-caught-at-home-rumor-joke",
-        "voice": "rumor",
+        "id": "spy-caught-at-home-crier-joke",
+        "voice": "crier",
         "stance": "pro-government",
         "genre": "joke",
         "headline": "Agent from {{culprit}} caught in {{city}}",
@@ -589,8 +589,8 @@
         "settled": true
       },
       {
-        "id": "spy-caught-at-home-killed-rumor-letter",
-        "voice": "rumor",
+        "id": "spy-caught-at-home-killed-gazette-letter",
+        "voice": "gazette",
         "stance": "hawkish",
         "genre": "letter",
         "headline": "Spy from {{culprit}} killed in {{city}}",
@@ -777,8 +777,8 @@
         ]
       },
       {
-        "id": "spy-detected-at-home-killed-not-identified-rumor-letter",
-        "voice": "rumor",
+        "id": "spy-detected-at-home-killed-not-identified-pamphlet-letter",
+        "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "letter",
         "headline": "Unidentified agent killed in {{city}}",
@@ -881,8 +881,8 @@
         ]
       },
       {
-        "id": "spy-dispatch-unrest-rumor-letter",
-        "voice": "rumor",
+        "id": "spy-dispatch-unrest-tabloid-letter",
+        "voice": "tabloid",
         "stance": "pro-government",
         "genre": "letter",
         "headline": "Unrest grows in {{city}}",
@@ -1105,8 +1105,8 @@
         ]
       },
       {
-        "id": "spy-exposed-abroad-killed-rumor-anecdote",
-        "voice": "rumor",
+        "id": "spy-exposed-abroad-killed-tabloid-anecdote",
+        "voice": "tabloid",
         "stance": "pro-government",
         "genre": "anecdote",
         "headline": "{{target}} kills spy from {{terms.civilization}}",
@@ -1347,8 +1347,8 @@
           ]
         },
         {
-          "id": "spy-season-merged-rumor-proverb",
-          "voice": "rumor",
+          "id": "spy-season-merged-broadcast-proverb",
+          "voice": "broadcast",
           "stance": "pro-government",
           "genre": "proverb",
           "headline": "{{merge.values.operations|report|reports}} of foreign spying reach our cities",
@@ -1427,8 +1427,8 @@
         ]
       },
       {
-        "id": "their-diplomat-arrives-rumor-ledger",
-        "voice": "rumor",
+        "id": "their-diplomat-arrives-chronicle-ledger",
+        "voice": "chronicle",
         "stance": "rationalist",
         "genre": "ledger",
         "headline": "Diplomat from {{civilization}} arrives in {{terms.capital}}",

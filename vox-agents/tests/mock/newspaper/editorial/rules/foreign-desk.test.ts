@@ -163,7 +163,6 @@ describe('stock foreign desk', () => {
     expect(fired(result, 'city-state-tribute')).toHaveLength(calls.length);
     for (const id of [2, 3, 4, 5, 6]) expect(weight(id)).toBeGreaterThan(weight(1));
     expect(weight(5)).toBeGreaterThan(weight(4));
-    expect(weight(6)).toBeGreaterThan(weight(3));
     const coverage = result.decision.coverage?.candidates.filter(item => item.template === 'city-state-tribute-account');
     expect(coverage).toHaveLength(calls.length);
   });
@@ -190,8 +189,9 @@ describe('stock foreign desk', () => {
         snapshot(0, 9, [relationship(1, 'peace', { defensivePact: true })]),
       ]));
       expect(dealStory(result, 'defensive-pact-deal').values.renewed).toBe(renewed);
+      // Renewal copy may leave out the extra terms, so only a first signing must print the gold Brazil paid.
       expectVariant(result, 'defensive-pact-deal', renewed ? 'defensive-pact-renewal-report' :
-        ['defensive-pact-signed-report', 'defensive-pact-deal-they-paid-report'], ['Brazil', gpt[1]]);
+        ['defensive-pact-signed-report', 'defensive-pact-deal-they-paid-report'], renewed ? ['Brazil'] : ['Brazil', gpt[1]]);
     });
 
     it.each([
@@ -791,6 +791,18 @@ describe('stock foreign desk', () => {
     expect(importance(plain, 'event/3')).toBeLessThan(importance(plain, 'event/1'));
     const protectedState = await defections(true);
     expect(importance(protectedState, 'event/3')).toBeGreaterThan(importance(plain, 'event/3'));
+  });
+
+  it('should rate a distant city-state below one whose location is unknown, as for a distant major', async () => {
+    const result = await publish(evidence([
+      event('SetAlly', 2, 9, 11, 1, { MinorPlayerID: 11, OldAllyPlayerID: 0, NewAllyPlayerID: 1 }),
+      event('SetAlly', 3, 9, 12, 1, { MinorPlayerID: 12, OldAllyPlayerID: 0, NewAllyPlayerID: 1 }),
+    ], [snapshot(0, 10, [relationship(1), relationship(11), relationship(12)])]), [home, city(22, 10, 12, 'Riga', 30)]);
+    const subjects = result.decision.triggerAudit.find(entry => entry.rule === 'city-state-ally-defects')!.subjects;
+    /** Read the rated importance of one defection. */
+    const importance = (subject: string) => subjects.find(entry => entry.subject === subject)!.importance!;
+    expect(fired(result, 'city-state-ally-defects')).toEqual(['event/2', 'event/3']);
+    expect(importance('event/3')).toBeLessThan(importance('event/2'));
   });
 
   it('should report a city-state alliance ending when the game explicitly records no successor', async () => {

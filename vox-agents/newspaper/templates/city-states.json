@@ -52,8 +52,8 @@
         "settled": true
       },
       {
-        "id": "ally-city-state-attacked-rumor-joke",
-        "voice": "rumor",
+        "id": "ally-city-state-attacked-spoken-joke",
+        "voice": "spoken",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{aggressor}} attacks {{ally}}",
@@ -183,8 +183,8 @@
         "settled": true
       },
       {
-        "id": "city-state-ally-defects-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-ally-defects-broadcast-joke",
+        "voice": "broadcast",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{cityState}} leaves {{terms.civilization}} for {{rival}}",
@@ -249,8 +249,8 @@
         "settled": true
       },
       {
-        "id": "city-state-ally-gained-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-ally-gained-broadcast-joke",
+        "voice": "broadcast",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{cityState}} becomes ally of {{terms.civilization}}",
@@ -382,8 +382,8 @@
         "settled": true
       },
       {
-        "id": "city-state-ally-switches-to-friend-rumor-obituary",
-        "voice": "rumor",
+        "id": "city-state-ally-switches-to-friend-feed-obituary",
+        "voice": "feed",
         "stance": "artistic",
         "genre": "obituary",
         "headline": "{{cityState}} switches alliance to {{friend}}",
@@ -421,8 +421,8 @@
         "settled": true
       },
       {
-        "id": "city-state-diplomatic-mission-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-diplomatic-mission-press-joke",
+        "voice": "press",
         "stance": "pluralist",
         "genre": "joke",
         "when": "great && person !== null",
@@ -483,8 +483,8 @@
         "settled": true
       },
       {
-        "id": "city-state-embassy-established-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-embassy-established-chronicle-joke",
+        "voice": "chronicle",
         "stance": "pluralist",
         "genre": "joke",
         "when": "person !== null",
@@ -547,8 +547,8 @@
         "settled": true
       },
       {
-        "id": "city-state-friendship-changes-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-friendship-changes-crier-joke",
+        "voice": "crier",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{cityState}} and {{terms.civilization}} become friends",
@@ -619,8 +619,8 @@
         "settled": true
       },
       {
-        "id": "city-state-friendship-ends-rumor-obituary",
-        "voice": "rumor",
+        "id": "city-state-friendship-ends-gazette-obituary",
+        "voice": "gazette",
         "stance": "pluralist",
         "genre": "obituary",
         "headline": "Friendship between {{cityState}} and {{terms.civilization}} ends",
@@ -678,8 +678,8 @@
         "settled": true
       },
       {
-        "id": "city-state-quest-countdown-disappeared-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-quest-countdown-disappeared-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "Request from {{cityState}} disappears",
@@ -749,8 +749,8 @@
         "settled": true
       },
       {
-        "id": "city-state-quest-deadline-approaching-rumor-obituary",
-        "voice": "rumor",
+        "id": "city-state-quest-deadline-approaching-spoken-obituary",
+        "voice": "spoken",
         "stance": "artistic",
         "genre": "obituary",
         "when": "turnsLeft > 0",
@@ -799,8 +799,8 @@
         "settled": true
       },
       {
-        "id": "city-state-timed-quest-observed-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-timed-quest-observed-tabloid-joke",
+        "voice": "tabloid",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{cityState}} posts a timed request",
@@ -1048,8 +1048,8 @@
         "settled": true
       },
       {
-        "id": "city-state-buyout-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-buyout-broadcast-joke",
+        "voice": "broadcast",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{civilization}} buys out {{cityStates}}",
@@ -1109,8 +1109,8 @@
         "settled": true
       },
       {
-        "id": "city-state-first-contact-gifts-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-first-contact-gifts-feed-joke",
+        "voice": "feed",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{civilization}} meets {{cityStates}}",
@@ -1170,8 +1170,8 @@
         "settled": true
       },
       {
-        "id": "city-state-protection-pledged-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-protection-pledged-chronicle-joke",
+        "voice": "chronicle",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{civilization}} pledges protection to {{cityStates}}",
@@ -1232,8 +1232,8 @@
         "settled": true
       },
       {
-        "id": "city-state-protection-revoked-rumor-joke",
-        "voice": "rumor",
+        "id": "city-state-protection-revoked-chronicle-joke",
+        "voice": "chronicle",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{civilization}} revokes protection of {{cityStates}}",

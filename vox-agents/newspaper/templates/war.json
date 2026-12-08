@@ -50,8 +50,8 @@
         "settled": true
       },
       {
-        "id": "ally-joins-our-war-rumor-proverb",
-        "voice": "rumor",
+        "id": "ally-joins-our-war-broadcast-proverb",
+        "voice": "broadcast",
         "stance": "environmentalist",
         "genre": "proverb",
         "headline": "{{allies}} join the war against {{opponent}}",
@@ -494,8 +494,8 @@
         ]
       },
       {
-        "id": "peace-concessions-conceded-rumor-anecdote",
-        "voice": "rumor",
+        "id": "peace-concessions-conceded-press-anecdote",
+        "voice": "press",
         "stance": "devout",
         "genre": "anecdote",
         "headline": "War ends in peace treaty on {{turn}}",
@@ -566,8 +566,8 @@
         "settled": true
       },
       {
-        "id": "peace-on-one-front-rumor-ledger",
-        "voice": "rumor",
+        "id": "peace-on-one-front-chronicle-ledger",
+        "voice": "chronicle",
         "stance": "hawkish",
         "genre": "ledger",
         "headline": "{{terms.civilization}} makes peace with {{settled}}",
@@ -753,8 +753,8 @@
         "settled": true
       },
       {
-        "id": "war-advantage-stalls-rumor-ledger",
-        "voice": "rumor",
+        "id": "war-advantage-stalls-chronicle-ledger",
+        "voice": "chronicle",
         "stance": "devout",
         "genre": "ledger",
         "headline": "War against {{opponent}} stalls",
@@ -817,8 +817,8 @@
         "settled": true
       },
       {
-        "id": "war-between-friends-rumor-notice",
-        "voice": "rumor",
+        "id": "war-between-friends-crier-notice",
+        "voice": "crier",
         "stance": "local",
         "genre": "notice",
         "headline": "{{first}} and {{second}} go to war",
@@ -879,8 +879,8 @@
         "settled": true
       },
       {
-        "id": "war-duration-milestone-rumor-editorial",
-        "voice": "rumor",
+        "id": "war-duration-milestone-gazette-editorial",
+        "voice": "gazette",
         "stance": "environmentalist",
         "genre": "editorial",
         "headline": "War with {{opponent}} reaches {{turns}}",
@@ -934,8 +934,8 @@
         "settled": true
       },
       {
-        "id": "war-involving-us-rumor-letter",
-        "voice": "rumor",
+        "id": "war-involving-us-pamphlet-letter",
+        "voice": "pamphlet",
         "stance": "local",
         "genre": "letter",
         "when": "direct && !!initiator && !!target",
@@ -988,8 +988,8 @@
         ]
       },
       {
-        "id": "war-involving-us-initiator-rumor-proverb",
-        "voice": "rumor",
+        "id": "war-involving-us-initiator-tabloid-proverb",
+        "voice": "tabloid",
         "stance": "environmentalist",
         "genre": "proverb",
         "when": "direct && !!initiator && !!target",
@@ -1045,8 +1045,8 @@
         "settled": true
       },
       {
-        "id": "war-involving-us-joined-pact-rumor-proverb",
-        "voice": "rumor",
+        "id": "war-involving-us-joined-pact-press-proverb",
+        "voice": "press",
         "stance": "devout",
         "genre": "proverb",
         "when": "!!sideName && !!opponent",
@@ -1110,8 +1110,8 @@
         "settled": true
       },
       {
-        "id": "war-involving-us-joined-vassal-rumor-editorial",
-        "voice": "rumor",
+        "id": "war-involving-us-joined-vassal-broadcast-editorial",
+        "voice": "broadcast",
         "stance": "local",
         "genre": "editorial",
         "when": "!!sideName && !!opponent",
@@ -1184,8 +1184,8 @@
         "settled": true
       },
       {
-        "id": "war-involving-us-joined-other-rumor-editorial",
-        "voice": "rumor",
+        "id": "war-involving-us-joined-other-feed-editorial",
+        "voice": "feed",
         "stance": "environmentalist",
         "genre": "editorial",
         "when": "!!sideName && !!opponent",
@@ -1330,8 +1330,8 @@
         "settled": true
       },
       {
-        "id": "war-on-three-fronts-rumor-editorial",
-        "voice": "rumor",
+        "id": "war-on-three-fronts-chronicle-editorial",
+        "voice": "chronicle",
         "stance": "conciliatory",
         "genre": "editorial",
         "headline": "{{terms.civilization}} fights {{count}} wars",
@@ -1455,8 +1455,8 @@
         "settled": true
       },
       {
-        "id": "war-turns-our-way-rumor-editorial",
-        "voice": "rumor",
+        "id": "war-turns-our-way-chronicle-editorial",
+        "voice": "chronicle",
         "stance": "conciliatory",
         "genre": "editorial",
         "headline": "{{terms.civilization}} gains the upper hand over {{opponent}}",
@@ -1624,8 +1624,8 @@
           }
         },
         {
-          "id": "incoming-war-wave-merged-rumor-anecdote",
-          "voice": "rumor",
+          "id": "incoming-war-wave-merged-crier-anecdote",
+          "voice": "crier",
           "stance": "local",
           "genre": "anecdote",
           "when": "merge.values.distinctAttackers >= 3",
@@ -1823,8 +1823,8 @@
         ]
       },
       {
-        "id": "postwar-army-recovery-rumor-ledger",
-        "voice": "rumor",
+        "id": "postwar-army-recovery-gazette-ledger",
+        "voice": "gazette",
         "stance": "industrialist",
         "genre": "ledger",
         "headline": "{{terms.civilization}} army grows {{strengthGainPercentage}} after peace",
