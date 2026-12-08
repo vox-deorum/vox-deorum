@@ -7,19 +7,24 @@ interface ProgressRow {
   ID: number;
   Turn: number;
   CreatedAt: number;
-  DominationVictory: unknown;
-  ScienceVictory: unknown;
+  DominationVictory?: unknown;
+  ScienceVictory?: unknown;
+  CulturalVictory?: unknown;
+  DiplomaticVictory?: unknown;
 }
 
 /** Read the last global row before the window and the final insertion on each observed turn. */
 export async function readVictoryProgressRows(
   db: Kysely<KnowledgeDatabase>, previousCheckTurn: number, cutoffTurn: number
 ): Promise<ProgressRow[]> {
-  // Older read-only recordings can lack the table or use SpaceshipVictory instead of ScienceVictory.
+  // Older read-only recordings can lack the table or some of its current track columns.
   const columns = await sql<{ name: string }>`select name from pragma_table_info('VictoryProgress')`.execute(db);
   const available = new Set(columns.rows.map(row => row.name));
-  if (!['ID', 'Key', 'Turn', 'CreatedAt', 'DominationVictory', 'ScienceVictory'].every(name => available.has(name))) return [];
-  const rows = db.selectFrom('VictoryProgress').select(['ID', 'Turn', 'CreatedAt', 'DominationVictory', 'ScienceVictory'])
+  if (!['ID', 'Key', 'Turn', 'CreatedAt'].every(name => available.has(name))) return [];
+  const tracks = (['DominationVictory', 'ScienceVictory', 'CulturalVictory', 'DiplomaticVictory'] as const)
+    .filter(name => available.has(name));
+  if (!tracks.length) return [];
+  const rows = db.selectFrom('VictoryProgress').select(['ID', 'Turn', 'CreatedAt', ...tracks])
     .where('Key', '=', 0);
   const finalRowPerTurn = sql<number>`(select max(ID) from VictoryProgress
     where "Key" = 0 and Turn > ${previousCheckTurn} and Turn <= ${cutoffTurn} group by Turn)`;
@@ -102,6 +107,32 @@ export function projectVictoryProgress(
         return playerID !== undefined && apollo !== undefined && partsCompleted !== undefined
           ? [{ playerID, apolloComplete: apollo > 0, partsCompleted, ...(partsPercentage !== undefined && { partsPercentage }) }]
           : [];
+      }).sort((a, b) => a.playerID - b.playerID)
+    };
+  }
+
+  const culture = record(row.CulturalVictory);
+  const civsNeeded = count(culture?.CivsNeeded);
+  if (culture && civsNeeded !== undefined) {
+    result.culture = {
+      civsNeeded,
+      players: Object.entries(culture).flatMap(([label, value]) => {
+        const playerID = knownID(label);
+        const influentialCivs = count(record(value)?.InfluentialCivs);
+        return playerID !== undefined && influentialCivs !== undefined ? [{ playerID, influentialCivs }] : [];
+      }).sort((a, b) => a.playerID - b.playerID)
+    };
+  }
+
+  const diplomatic = record(row.DiplomaticVictory);
+  const votesNeeded = count(diplomatic?.VotesNeeded);
+  if (diplomatic && votesNeeded !== undefined) {
+    result.diplomatic = {
+      votesNeeded,
+      players: Object.entries(diplomatic).flatMap(([label, value]) => {
+        const playerID = knownID(label);
+        const delegates = count(record(value)?.Delegates);
+        return playerID !== undefined && delegates !== undefined ? [{ playerID, delegates }] : [];
       }).sort((a, b) => a.playerID - b.playerID)
     };
   }

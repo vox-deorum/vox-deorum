@@ -77,6 +77,17 @@ function candidate(result: Awaited<ReturnType<typeof check>>, id: string) {
   return result.decision.candidateScores.some(entry => entry.id.startsWith(`${id}-account/`));
 }
 
+/** Record the current count and requirement for a single contender. */
+function victoryStanding(track: 'domination' | 'diplomatic' | 'culture', playerID: number, turn: number, count: number, needed: number):
+NewspaperVictoryProgressObservation {
+  const source = { table: 'VictoryProgress' as const, id: turn, turn, createdAt: turn * 100 };
+  if (track === 'domination') return { source, domination: { capitalsNeeded: needed, players: [
+    { playerID, capitalsControlled: count, capitalsPercentage: Math.floor(100 * count / needed) },
+  ] } };
+  if (track === 'diplomatic') return { source, diplomatic: { votesNeeded: needed, players: [{ playerID, delegates: count }] } };
+  return { source, culture: { civsNeeded: needed, players: [{ playerID, influentialCivs: count }] } };
+}
+
 describe('batch 4B newspaper stories', () => {
   describe('victory watch and obituaries', () => {
     const capitals = 'victory-watch-capital-majority';
@@ -109,6 +120,33 @@ describe('batch 4B newspaper stories', () => {
       expect(story).toMatchObject({ subject: `player/${playerID}`, templateIds: [template] });
       expect(story?.tags.filter(tag => tag === 'domestic' || tag === 'international')).toEqual([domestic ? 'domestic' : 'international']);
       expect(result.decision.selectedVariants[story!.id]).toBe(`${rule}-${domestic ? 'report' : 'dispatch'}`);
+    });
+
+    it.each([
+      { rule: 'victory-watch-last-capital', track: 'domination', needed: 5, before: 3, milestone: 4, miss: 5 },
+      { rule: 'victory-watch-diplomatic-majority', track: 'diplomatic', needed: 40, before: 19, milestone: 21, miss: 20 },
+      { rule: 'victory-watch-diplomatic-threshold', track: 'diplomatic', needed: 40, before: 38, milestone: 40, miss: 39 },
+      { rule: 'victory-watch-influence-majority', track: 'culture', needed: 6, before: 2, milestone: 4, miss: 3 },
+      { rule: 'victory-watch-last-influence', track: 'culture', needed: 6, before: 4, milestone: 5, miss: 6 },
+    ] as const)('should report $rule when crossed for home and foreign readers', async ({ rule, track, needed, before, milestone, miss }) => {
+      for (const playerID of [0, 1]) {
+        const baseline = victoryStanding(track, playerID, 18, before, needed);
+        const observed = victoryStanding(track, playerID, 20, milestone, needed);
+        const reported = await check([rule], evidence({ victoryProgress: { baseline, observations: [observed] } }));
+        const template = `${rule}${playerID === 0 ? '-domestic' : ''}-account`;
+        expect(reported.decision.candidateScores.filter(entry => entry.id.startsWith(`${rule}-`))
+          .map(entry => entry.id.split('/')[0])).toEqual([template]);
+        expect(reported.state.issues[0]?.items).toEqual(expect.arrayContaining([
+          expect.objectContaining({ subject: `player/${playerID}`, templateIds: [template] }),
+        ]));
+      }
+
+      const baseline = victoryStanding(track, 1, 18, before, needed);
+      const observed = victoryStanding(track, 1, 20, milestone, needed);
+      const nonMilestone = victoryStanding(track, 1, 20, miss, needed);
+      for (const victoryProgress of [{ baseline, observations: [nonMilestone] }, { observations: [observed] }]) {
+        expect(fired(await check([rule], evidence({ victoryProgress })), rule)).toEqual([]);
+      }
     });
 
     it('should report new capital, Apollo and ship milestones using the previous reading', async () => {

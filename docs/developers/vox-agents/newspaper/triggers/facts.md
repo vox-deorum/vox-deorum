@@ -318,6 +318,8 @@ The presence facts `ourSpyPresent`, `ourDiplomatThere` and `theirDiplomatHere` d
 | `science.partsNeeded` | Required spaceship parts, including repeated parts. Older recordings may omit this total. |
 | `science.players` | Known major civilizations with `apolloComplete`, `partsCompleted` and, when available, `partsPercentage`. The recorded status before anyone completes Apollo shows it as incomplete for each known major. |
 | `domination.contender`, `science.contender` | Link to the recorded contender when the receiver has met that player |
+| `culture.civsNeeded`, `culture.players` | Number of other living majors and the `influentialCivs` count for each known major. The count includes Influential and Dominant without naming any of their targets. |
+| `diplomatic.votesNeeded`, `diplomatic.players` | Diplomatic victory vote threshold and the starting `delegates` for each known major. Starting delegates measure voting strength before a ballot; they do not show how anyone voted. |
 
 ## Trade partner share
 

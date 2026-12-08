@@ -3,7 +3,8 @@ import type {
 } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { fact, reference, type FactField, type FactObject } from './model.js';
 
-type VictoryProgress = NonNullable<NewspaperVictoryProgressObservation['domination' | 'science']>;
+type VictoryProgress = NonNullable<NewspaperVictoryProgressObservation['domination' | 'science' | 'culture' | 'diplomatic']>
+  & { contenderPlayerID?: number };
 
 /** Give the published standings player links and retain the observation's citation on every field. */
 function standings(progress: VictoryProgress, source: NewspaperSourceReference): FactField {
@@ -25,7 +26,7 @@ export function buildVictoryProgressFact(evidence: NewspaperEvidence): FactField
   const progress = evidence.victoryProgress;
   if (!progress) return undefined;
   const current = progress.observations.at(-1) ?? progress.baseline;
-  if (!current?.domination && !current?.science) return undefined;
+  if (!current?.domination && !current?.science && !current?.culture && !current?.diplomatic) return undefined;
 
   /** Build one view from a recorded row; no missing track can borrow values from an older row. */
   function observation(row: NewspaperVictoryProgressObservation): FactObject {
@@ -33,6 +34,8 @@ export function buildVictoryProgressFact(evidence: NewspaperEvidence): FactField
       observedTurn: fact(row.source.turn, [row.source]),
       ...(row.domination && { domination: standings(row.domination, row.source) }),
       ...(row.science && { science: standings(row.science, row.source) }),
+      ...(row.culture && { culture: standings(row.culture, row.source) }),
+      ...(row.diplomatic && { diplomatic: standings(row.diplomatic, row.source) }),
     };
   }
   return fact({

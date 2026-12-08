@@ -105,6 +105,14 @@ const newspaperVictoryProgressObservationSchema = z.object({
       playerID: progressCountSchema, apolloComplete: z.boolean(),
       partsCompleted: progressCountSchema, partsPercentage: progressCountSchema.optional()
     }))
+  }).optional(),
+  culture: z.object({
+    civsNeeded: progressCountSchema,
+    players: z.array(z.object({ playerID: progressCountSchema, influentialCivs: progressCountSchema }))
+  }).optional(),
+  diplomatic: z.object({
+    votesNeeded: progressCountSchema,
+    players: z.array(z.object({ playerID: progressCountSchema, delegates: progressCountSchema }))
   }).optional()
 });
 
@@ -267,7 +275,7 @@ export const newspaperEvidenceSchema = z.object({
   victoryProgress: z.object({
     baseline: newspaperVictoryProgressObservationSchema.optional(),
     observations: z.array(newspaperVictoryProgressObservationSchema)
-  }).optional().describe('Domination and science progress before and during the reporting window'),
+  }).optional().describe('Domination, science, culture, and diplomatic victory progress before and during the reporting window'),
   history: newspaperHistorySchema.optional().describe('Trigger history when a start turn is requested'),
   diplomacy: z.object({
     fromTurn: z.number().int().describe('Inclusive first observation turn'),

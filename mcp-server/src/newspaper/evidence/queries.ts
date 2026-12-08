@@ -242,7 +242,7 @@ export async function queryNewspaperEvidence(
       if (row.Turn <= previousCheckTurn) victoryProgress.baseline = projected;
       else victoryProgress.observations.push(projected);
     }
-    if ([victoryProgress.baseline, ...victoryProgress.observations].some(row => row?.domination || row?.science))
+    if ([victoryProgress.baseline, ...victoryProgress.observations].some(row => row?.domination || row?.science || row?.culture || row?.diplomatic))
       result.victoryProgress = victoryProgress;
   }
   /** Use the narrow dated contact read when no national projection needs this observation turn. */

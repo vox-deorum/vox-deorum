@@ -391,6 +391,26 @@
     "tags": ["politics", "military"]
   },
   {
+    "id": "victory-watch-last-capital",
+    "summary": "A known civilization moves within one original capital of controlling them all.",
+    "subject": "player",
+    "when": [
+      "player.major && typeof player.get('name') === 'string'",
+      "Number.isFinite(game.get('victoryProgress.before.domination.capitalsNeeded'))",
+      "(() => { const watch = game.victoryProgress; const current = watch.get('domination.players')?.find(entry => entry.player.id === player.id); if (!current || watch.domination.capitalsNeeded - current.capitalsControlled !== 1) return false; const previous = watch.before.domination.players.find(entry => entry.player.id === player.id); if (previous) return watch.before.domination.capitalsNeeded - previous.capitalsControlled > 1; const age = turn - watch.before.observedTurn; return watch.before.domination.capitalsNeeded >= 3 && (player.self || (age <= long && typeof player.at(age).get('name') === 'string')); })()"
+    ],
+    "values": {
+      "civilization": "player.name",
+      "civilizationId": "player.id",
+      "capitals": "game.victoryProgress.domination.players.find(entry => entry.player.id === player.id).capitalsControlled",
+      "totalCapitals": "game.victoryProgress.domination.capitalsNeeded",
+      "observedTurn": "game.victoryProgress.observedTurn"
+    },
+    "tier": "major",
+    "repeat": "once",
+    "tags": ["politics", "military"]
+  },
+  {
     "id": "victory-watch-spaceship-majority",
     "summary": "A known civilization passes the halfway mark in spaceship parts.",
     "subject": "player",
@@ -405,5 +425,85 @@
     "tier": "major",
     "repeat": "once",
     "tags": ["science"]
+  },
+  {
+    "id": "victory-watch-diplomatic-majority",
+    "summary": "A known civilization controls more than half of the delegates needed for diplomatic victory.",
+    "subject": "player",
+    "when": [
+      "player.major && typeof player.get('name') === 'string'",
+      "game.get('victoryProgress.before.diplomatic.votesNeeded') > 0 && game.get('victoryProgress.diplomatic.votesNeeded') > 0",
+      "(() => { const watch = game.victoryProgress; const before = watch.before.diplomatic.players.find(entry => entry.player.id === player.id); const current = watch.diplomatic.players.find(entry => entry.player.id === player.id); return before && current && before.delegates * 2 <= watch.before.diplomatic.votesNeeded && current.delegates * 2 > watch.diplomatic.votesNeeded; })()"
+    ],
+    "values": {
+      "civilization": "player.name",
+      "civilizationId": "player.id",
+      "delegates": "game.victoryProgress.diplomatic.players.find(entry => entry.player.id === player.id).delegates",
+      "votesNeeded": "game.victoryProgress.diplomatic.votesNeeded",
+      "observedTurn": "game.victoryProgress.observedTurn"
+    },
+    "tier": "major",
+    "repeat": "once",
+    "tags": ["politics", "congress"]
+  },
+  {
+    "id": "victory-watch-diplomatic-threshold",
+    "summary": "A known civilization now has enough starting delegates to meet the diplomatic victory vote threshold.",
+    "subject": "player",
+    "when": [
+      "player.major && typeof player.get('name') === 'string'",
+      "game.get('victoryProgress.before.diplomatic.votesNeeded') > 0 && game.get('victoryProgress.diplomatic.votesNeeded') > 0",
+      "(() => { const watch = game.victoryProgress; const before = watch.before.diplomatic.players.find(entry => entry.player.id === player.id); const current = watch.diplomatic.players.find(entry => entry.player.id === player.id); return before && current && before.delegates < watch.before.diplomatic.votesNeeded && current.delegates >= watch.diplomatic.votesNeeded; })()"
+    ],
+    "values": {
+      "civilization": "player.name",
+      "civilizationId": "player.id",
+      "delegates": "game.victoryProgress.diplomatic.players.find(entry => entry.player.id === player.id).delegates",
+      "votesNeeded": "game.victoryProgress.diplomatic.votesNeeded",
+      "observedTurn": "game.victoryProgress.observedTurn"
+    },
+    "tier": "major",
+    "repeat": "once",
+    "tags": ["politics", "congress"]
+  },
+  {
+    "id": "victory-watch-influence-majority",
+    "summary": "A known civilization reaches Influential or Dominant with more than half of the other living major civilizations.",
+    "subject": "player",
+    "when": [
+      "player.major && typeof player.get('name') === 'string'",
+      "game.get('victoryProgress.before.culture.civsNeeded') > 0 && game.get('victoryProgress.culture.civsNeeded') > 0",
+      "(() => { const watch = game.victoryProgress; const before = watch.before.culture.players.find(entry => entry.player.id === player.id); const current = watch.culture.players.find(entry => entry.player.id === player.id); return before && current && before.influentialCivs * 2 <= watch.before.culture.civsNeeded && current.influentialCivs * 2 > watch.culture.civsNeeded; })()"
+    ],
+    "values": {
+      "civilization": "player.name",
+      "civilizationId": "player.id",
+      "influentialCivs": "game.victoryProgress.culture.players.find(entry => entry.player.id === player.id).influentialCivs",
+      "civsNeeded": "game.victoryProgress.culture.civsNeeded",
+      "observedTurn": "game.victoryProgress.observedTurn"
+    },
+    "tier": "major",
+    "repeat": "once",
+    "tags": ["culture"]
+  },
+  {
+    "id": "victory-watch-last-influence",
+    "summary": "A known civilization moves within one living rival of reaching Influential or Dominant over every other major civilization.",
+    "subject": "player",
+    "when": [
+      "player.major && typeof player.get('name') === 'string'",
+      "game.get('victoryProgress.before.culture.civsNeeded') > 0 && game.get('victoryProgress.culture.civsNeeded') > 0",
+      "(() => { const watch = game.victoryProgress; const before = watch.before.culture.players.find(entry => entry.player.id === player.id); const current = watch.culture.players.find(entry => entry.player.id === player.id); return before && current && watch.before.culture.civsNeeded - before.influentialCivs > 1 && watch.culture.civsNeeded - current.influentialCivs === 1; })()"
+    ],
+    "values": {
+      "civilization": "player.name",
+      "civilizationId": "player.id",
+      "influentialCivs": "game.victoryProgress.culture.players.find(entry => entry.player.id === player.id).influentialCivs",
+      "civsNeeded": "game.victoryProgress.culture.civsNeeded",
+      "observedTurn": "game.victoryProgress.observedTurn"
+    },
+    "tier": "major",
+    "repeat": "once",
+    "tags": ["culture"]
   }
 ]

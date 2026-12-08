@@ -1138,5 +1138,225 @@
         ]
       }
     ]
+  },
+  {
+    "id": "victory-watch-last-capital-domestic-account",
+    "triggers": ["victory-watch-last-capital"],
+    "when": "player.self",
+    "tags": ["politics", "domestic", "military"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-last-capital-report",
+        "voice": "press",
+        "stance": "national",
+        "genre": "report",
+        "headline": "{{civilization}} holds all but one original capital",
+        "body": [
+          "We controlled {{capitals}} of the world's {{totalCapitals}} original capitals on {{observedTurn}}. Only one remains outside our control, and we still have our gains to defend."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-last-capital-account",
+    "triggers": ["victory-watch-last-capital"],
+    "when": "!player.self",
+    "tags": ["politics", "international", "military"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-last-capital-dispatch",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{civilization}} leaves only one original capital outside its control",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} held {{capitals}} of the world's {{totalCapitals}} original capitals. The defense of the last capital outside its control now matters to every rival."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-diplomatic-majority-domestic-account",
+    "triggers": ["victory-watch-diplomatic-majority"],
+    "when": "player.self",
+    "tags": ["politics", "domestic", "diplomacy"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-diplomatic-majority-report",
+        "voice": "press",
+        "stance": "national",
+        "genre": "report",
+        "headline": "{{civilization}} passes halfway to the Global Hegemony vote target",
+        "body": [
+          "On {{observedTurn}}, we counted {{delegates}} delegates, more than half of the {{votesNeeded}} votes we would need to win a Global Hegemony vote. Our envoys have fewer votes left to find than they have already secured."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-diplomatic-majority-account",
+    "triggers": ["victory-watch-diplomatic-majority"],
+    "when": "!player.self",
+    "tags": ["politics", "international", "diplomacy"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-diplomatic-majority-dispatch",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{civilization}} holds more than half the votes needed for Global Hegemony",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} had {{delegates}} delegates against the {{votesNeeded}} votes needed for Global Hegemony. That gives its envoys a strong hand in talks ahead of any vote."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-diplomatic-threshold-domestic-account",
+    "triggers": ["victory-watch-diplomatic-threshold"],
+    "when": "player.self",
+    "tags": ["politics", "domestic", "diplomacy"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-diplomatic-threshold-report",
+        "voice": "press",
+        "stance": "national",
+        "genre": "report",
+        "headline": "{{civilization}} reaches the Global Hegemony vote target in delegates",
+        "body": [
+          "On {{observedTurn}}, our starting count stood at {{delegates}} delegates, enough to meet the {{votesNeeded}} vote minimum on paper. If the question comes to the floor, our envoys will need to see how many of those delegates can vote for us."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-diplomatic-threshold-account",
+    "triggers": ["victory-watch-diplomatic-threshold"],
+    "when": "!player.self",
+    "tags": ["politics", "international", "diplomacy"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-diplomatic-threshold-dispatch",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{civilization}} meets the Global Hegemony minimum on its delegate count",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} had {{delegates}} starting delegates, meeting the {{votesNeeded}} vote minimum for Global Hegemony on paper. If Congress holds the vote, the outcome will depend on which delegates can take part and where their votes go."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-influence-majority-domestic-account",
+    "triggers": ["victory-watch-influence-majority"],
+    "when": "player.self",
+    "tags": ["politics", "domestic", "culture"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-influence-majority-report",
+        "voice": "press",
+        "stance": "national",
+        "genre": "report",
+        "headline": "{{civilization}} reaches most of its rivals with its culture",
+        "body": [
+          "On {{observedTurn}}, our culture had become Influential or Dominant with {{influentialCivs}} of our {{civsNeeded}} surviving rivals. Our artists now command an audience in more rival nations than they have yet to win over."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-influence-majority-account",
+    "triggers": ["victory-watch-influence-majority"],
+    "when": "!player.self",
+    "tags": ["politics", "international", "culture"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-influence-majority-dispatch",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{civilization}} holds cultural influence with most surviving rivals",
+        "body": [
+          "On {{observedTurn}}, {{civilization}}'s culture ranked as Influential or Dominant with {{influentialCivs}} of its {{civsNeeded}} surviving rivals. Those still below that mark are the last holdouts against its cultural reach."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-last-influence-domestic-account",
+    "triggers": ["victory-watch-last-influence"],
+    "when": "player.self",
+    "tags": ["politics", "domestic", "culture"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-last-influence-report",
+        "voice": "press",
+        "stance": "national",
+        "genre": "report",
+        "headline": "{{civilization}} has just one cultural holdout left",
+        "body": [
+          "On {{observedTurn}}, our culture ranked as Influential or Dominant with {{influentialCivs}} of our {{civsNeeded}} surviving rivals. Only one rival remains below the Influential mark, giving our artists one more audience to win over."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "victory-watch-last-influence-account",
+    "triggers": ["victory-watch-last-influence"],
+    "when": "!player.self",
+    "tags": ["politics", "international", "culture"],
+    "names": ["civilization"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "victory-watch-last-influence-dispatch",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{civilization}} reaches all but one rival with its culture",
+        "body": [
+          "On {{observedTurn}}, {{civilization}}'s culture ranked as Influential or Dominant with {{influentialCivs}} of its {{civsNeeded}} surviving rivals. Raising its standing with that last rival would give it influence across every surviving rival nation."
+        ]
+      }
+    ]
   }
 ]
