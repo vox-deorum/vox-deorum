@@ -33,24 +33,15 @@
   {
     "id": "election-operation-account",
     "triggers": ["election-operation"],
+    "when": "success",
     "tags": ["politics", "international"],
     "names": ["cityState"],
     "variants": [
       {
         "id": "election-operation-report",
-        "when": "success",
         "headline": "{{terms.civilization}} influences elections in {{cityState}}",
         "body": [
           "A covert operation to influence the elections in {{cityState}} has concluded successfully. Our agents report a gain in influence for {{terms.civilization}}. Local officials are now coordinating more closely with our envoys."
-        ],
-        "settled": true
-      },
-      {
-        "id": "election-operation-failure",
-        "when": "!success",
-        "headline": "{{terms.civilization}} fails to influence {{cityState}} elections",
-        "body": [
-          "Our attempt to rig the election in {{cityState}} failed on {{observedTurn}}, costing us influence there. The {{terms.civic.government}} is currently reviewing the outcome to determine how to proceed with the city-state."
         ],
         "settled": true
       },
@@ -59,22 +50,9 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "report",
-        "when": "success",
         "headline": "A Triumph of Diplomacy in {{cityState}}",
         "body": [
           "We are informed that the recent elections within the city-state of {{cityState}} have concluded in a manner most favorable to our interests. Through the prudent and discreet guidance of our agents, the political winds have shifted in favor of {{terms.civilization}}. It is a testament to the foresight of the {{terms.civic.government}} that our standing abroad continues to ascend."
-        ],
-        "settled": true
-      },
-      {
-        "id": "election-operation-editorial",
-        "voice": "pamphlet",
-        "stance": "government-critical",
-        "genre": "editorial",
-        "when": "!success",
-        "headline": "Humiliation in {{cityState}}!",
-        "body": [
-          "The {{terms.civic.people}} were told {{cityState}} would soon be our puppet! Instead, our attempts to sway their vote have crashed and burned. How much more of our dignity must we lose? We demand an immediate accounting of the agents who failed us!"
         ],
         "settled": true
       },
@@ -87,6 +65,34 @@
         "headline": "Analysis of the {{cityState}} Political Pivot",
         "body": [
           "On {{observedTurn}}, the political alignment of {{cityState}} shifted by {{influence}} in favor of {{terms.civilization}}. This result follows a calculated application of pressure by our agents. The complication arises from the city-state's history of volatile voting patterns. The {{terms.civic.government}} must now determine if this influence is sustainable or a temporary spike."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "election-operation-failure-account",
+    "triggers": ["election-operation"],
+    "when": "!success",
+    "tags": ["politics", "international"],
+    "names": ["cityState"],
+    "variants": [
+      {
+        "id": "election-operation-failure",
+        "headline": "{{terms.civilization}} fails to influence {{cityState}} elections",
+        "body": [
+          "Our attempt to rig the election in {{cityState}} failed on {{observedTurn}}, costing us influence there. The {{terms.civic.government}} is currently reviewing the outcome to determine how to proceed with the city-state."
+        ],
+        "settled": true
+      },
+      {
+        "id": "election-operation-editorial",
+        "voice": "pamphlet",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "headline": "Humiliation in {{cityState}}!",
+        "body": [
+          "The {{terms.civic.people}} were told {{cityState}} would soon be our puppet! Instead, our attempts to sway their vote have crashed and burned. How much more of our dignity must we lose? We demand an immediate accounting of the agents who failed us!"
         ],
         "settled": true
       }
@@ -343,6 +349,7 @@
   {
     "id": "spy-caught-at-home-account",
     "triggers": ["spy-caught-at-home"],
+    "when": "event.spyResult === 'Identified'",
     "tags": ["politics", "international"],
     "names": ["city", "culprit"],
     "links": [
@@ -351,7 +358,6 @@
     "variants": [
       {
         "id": "spy-caught-at-home-identified",
-        "when": "event.spyResult === 'Identified'",
         "headline": "Agent from {{culprit}} exposed in {{city}}",
         "body": [
           "A spy from {{culprit}} was {{result}} while operating within the walls of {{city}}. The discovery was made on {{observedTurn}} during a routine security sweep. The {{terms.civic.government}} is now investigating the agent's contacts."
@@ -359,8 +365,47 @@
         "settled": true
       },
       {
+        "id": "spy-caught-at-home-culprit",
+        "when": "culprit !== 'an unknown country'",
+        "weight": {
+          "base": 3
+        },
+        "headline": "Evidence links {{culprit}} to spy in {{city}}",
+        "body": [
+          "A foreign agent was {{result}} in {{city}}, with all evidence pointing to {{culprit}}. The discovery was made on {{observedTurn}} by local authorities. The {{terms.civic.government}} is now assessing the damage caused by the infiltration."
+        ],
+        "settled": true
+      },
+      {
+        "id": "spy-caught-at-home-repeat",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "when": "earlier > 0",
+        "weight": {
+          "base": 3
+        },
+        "headline": "The revolving door of espionage",
+        "subheadline": "Another agent from {{culprit}} found",
+        "body": [
+          "{{city}} has once again become a playground for {{culprit}}, where another spy was {{result}}. With {{earlier}} previous breaches, it is clear that our counter-intelligence is nonexistent. The {{terms.civic.leaderTitle}} speaks of vigilance, but the evidence suggests a dangerous incompetence. How many more agents are hiding in {{terms.capital}} right now?"
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "spy-caught-at-home-killed-account",
+    "triggers": ["spy-caught-at-home"],
+    "when": "event.spyResult === 'Killed'",
+    "tags": ["politics", "international"],
+    "names": ["city", "culprit"],
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } }
+    ],
+    "variants": [
+      {
         "id": "spy-caught-at-home-killed",
-        "when": "event.spyResult === 'Killed'",
         "headline": "Spy from {{culprit}} killed in {{city}}",
         "body": [
           "A foreign agent from {{culprit}} was {{result}} on {{observedTurn}} in {{city}}. The operative died during an encounter with security forces. The {{terms.civic.government}} has confirmed the identity of the deceased through captured documents."
@@ -390,18 +435,6 @@
         "settled": true
       },
       {
-        "id": "spy-caught-at-home-culprit",
-        "when": "culprit !== 'an unknown country'",
-        "weight": {
-          "base": 3
-        },
-        "headline": "Evidence links {{culprit}} to spy in {{city}}",
-        "body": [
-          "A foreign agent was {{result}} in {{city}}, with all evidence pointing to {{culprit}}. The discovery was made on {{observedTurn}} by local authorities. The {{terms.civic.government}} is now assessing the damage caused by the infiltration."
-        ],
-        "settled": true
-      },
-      {
         "id": "spy-caught-at-home-protest",
         "voice": "pamphlet",
         "stance": "government-critical",
@@ -412,22 +445,6 @@
         "headline": "The Spy in Our Midst!",
         "body": [
           "A spy from {{culprit}} was {{result}} in {{city}}! How did they get past our guards? Who else is watching us from the shadows? Close the borders and find the traitors!"
-        ],
-        "settled": true
-      },
-      {
-        "id": "spy-caught-at-home-repeat",
-        "voice": "press",
-        "stance": "government-critical",
-        "genre": "analysis",
-        "when": "earlier > 0",
-        "weight": {
-          "base": 3
-        },
-        "headline": "The revolving door of espionage",
-        "subheadline": "Another agent from {{culprit}} found",
-        "body": [
-          "{{city}} has once again become a playground for {{culprit}}, where another spy was {{result}}. With {{earlier}} previous breaches, it is clear that our counter-intelligence is nonexistent. The {{terms.civic.leaderTitle}} speaks of vigilance, but the evidence suggests a dangerous incompetence. How many more agents are hiding in {{terms.capital}} right now?"
         ],
         "settled": true
       }
@@ -492,6 +509,7 @@
   {
     "id": "spy-detected-at-home-account",
     "triggers": ["spy-detected-at-home"],
+    "when": "event.spyResult === 'Detected'",
     "tags": ["politics", "international"],
     "names": ["city"],
     "links": [
@@ -500,19 +518,9 @@
     "variants": [
       {
         "id": "spy-detected-at-home-report",
-        "when": "event.spyResult === 'Detected'",
         "headline": "Counter-intelligence detects intruder in {{city}}",
         "body": [
           "An unidentified spy was {{result}} in {{city}} on {{observedTurn}}. While the operative was detected, they have not yet been captured. The {{terms.civic.government}} has increased patrols in the city."
-        ],
-        "settled": true
-      },
-      {
-        "id": "spy-detected-at-home-killed",
-        "when": "event.spyResult === 'KilledNotIdentified'",
-        "headline": "Unknown agent killed in {{city}}",
-        "body": [
-          "An unidentified individual was killed on {{observedTurn}} during a security sweep in {{city}}. While the {{terms.civic.government}} believes the person was a foreign spy, no identifying papers were found. The body has been removed for examination."
         ],
         "settled": true
       },
@@ -541,8 +549,29 @@
     ]
   },
   {
+    "id": "spy-detected-at-home-killed-not-identified-account",
+    "triggers": ["spy-detected-at-home"],
+    "when": "event.spyResult === 'KilledNotIdentified'",
+    "tags": ["politics", "international"],
+    "names": ["city"],
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "spy-detected-at-home-killed",
+        "headline": "Unknown agent killed in {{city}}",
+        "body": [
+          "An unidentified individual was killed on {{observedTurn}} during a security sweep in {{city}}. While the {{terms.civic.government}} believes the person was a foreign spy, no identifying papers were found. The body has been removed for examination."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
     "id": "spy-dispatch-account",
     "triggers": ["spy-dispatch"],
+    "when": "production !== null",
     "tags": ["politics", "international"],
     "names": ["city", "civilization"],
     "extends": "city",
@@ -556,43 +585,68 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "when": "production !== null && turnsLeft === null",
+        "when": "turnsLeft === null",
         "headline": "{{civilization}} is producing {{production}} in {{city}}",
         "body": [
-          "Intelligence gathered from {{city}} reveals that {{civilization}} is currently producing a {{production}}. Our assets on the ground report that construction is underway and progressing steadily. This development provides a clear indication of the city's current industrial priorities."
-        ],
-        "settled": true
+          "A dispatch from our spy in {{city}} identifies {{production}} as {{civilization}}'s current priority there."
+        ]
       },
       {
         "id": "spy-dispatch-deadline",
         "voice": "gazette",
         "stance": "neutral",
         "genre": "report",
-        "when": "production !== null && turnsLeft !== null",
+        "when": "turnsLeft !== null",
         "headline": "Clandestine Reports Reveal Production in {{city}}",
         "body": [
-          "A clandestine dispatch from {{city}} reveals that {{civilization}} is preparing {{production}}, with completion estimated in {{turnsLeft}}. The arrival of such an asset may alter the local disposition of forces, though the government of {{civilization}} has made no public announcement."
-        ],
-        "settled": true
-      },
+          "Our spy in {{city}} reports that {{civilization}} is producing {{production}} and expects it to be ready in {{turnsLeft}}."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spy-dispatch-unrest-account",
+    "triggers": ["spy-dispatch"],
+    "when": "unrest !== null",
+    "weight": { "base": 2 },
+    "tags": ["politics", "international"],
+    "names": ["city", "civilization"],
+    "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
       {
         "id": "spy-dispatch-unrest",
         "voice": "press",
         "stance": "populist",
         "genre": "analysis",
-        "when": "unrest !== null",
-        "headline": "{{civilization}} struggles to hold {{city}}",
+        "headline": "Our spy reports discontent in {{city}}",
         "body": [
-          "Our intelligence indicates unrest in {{city}} has hit {{unrest}}, turning the streets into a theater of protest. The {{owner.civic.leaderTitle}} may believe the garrison can keep order, but the {{owner.civic.people}} are no longer afraid of the bayonet. This chaos warns us that the facade of control in {{civilization}} is beginning to crack."
-        ],
-        "settled": true
-      },
+          "A dispatch from {{city}} reports discontent among residents under {{civilization}}'s rule."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spy-dispatch-hunger-account",
+    "triggers": ["spy-dispatch"],
+    "when": "starving",
+    "weight": { "base": 3 },
+    "tags": ["politics", "international"],
+    "names": ["city", "civilization"],
+    "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
       {
         "id": "spy-dispatch-hunger",
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "when": "starving",
         "headline": "Hunger in the City of {{city}}",
         "body": [
           "In {{turn}}, it was observed that food supplies in {{city}} had failed, leaving the people of {{civilization}} to hunger. The local administration has yet to provide relief."
@@ -604,6 +658,7 @@
   {
     "id": "spy-exposed-abroad-account",
     "triggers": ["spy-exposed-abroad"],
+    "when": "event.spyResult === 'Identified'",
     "tags": ["politics", "international"],
     "names": ["city", "target"],
     "links": [
@@ -613,28 +668,9 @@
     "variants": [
       {
         "id": "spy-exposed-abroad-identified",
-        "when": "event.spyResult === 'Identified'",
         "headline": "Agent from {{terms.civilization}} exposed in {{city}}",
         "body": [
           "An operative stationed in {{city}} was {{result}} on {{observedTurn}}. The government of {{target}} has confirmed the spy's allegiance to {{terms.civilization}}. The {{terms.civic.government}} has not yet commented on the exposure."
-        ],
-        "settled": true
-      },
-      {
-        "id": "spy-exposed-abroad-killed",
-        "when": "event.spyResult === 'Killed'",
-        "headline": "{{target}} kills {{terms.civilizationAdjective}} spy",
-        "body": [
-          "An agent of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. Local witnesses say the operation ended violently. The government of {{target}} has confirmed the death of the foreign operative."
-        ],
-        "settled": true
-      },
-      {
-        "id": "spy-exposed-abroad-killed-unidentified",
-        "when": "event.spyResult === 'KilledNotIdentified'",
-        "headline": "Operative perishes in {{target}}",
-        "body": [
-          "A {{terms.civilizationAdjective}} operative was {{result}} on {{observedTurn}} while stationed in {{city}}. Because the agent was not identified by the authorities of  {{target}}, no public statement was issued by {{terms.civic.government}}."
         ],
         "settled": true
       },
@@ -643,12 +679,33 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "editorial",
-        "when": "event.spyResult === 'Identified' && target !== null",
+        "when": "target !== null",
         "headline": "A Sloppy Failure in {{city}}",
         "body": [
           "The identification of our operative in {{target}} on {{observedTurn}} is an embarrassment to our intelligence services. We paid for a ghost, yet we sent a target. {{terms.civic.leaderAddress}}, stop wasting the treasury on amateur espionage and replace the incompetent directors of the secret service immediately."
         ],
         "subheadline": "Our operative is identified in {{target}}",
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "spy-exposed-abroad-killed-account",
+    "triggers": ["spy-exposed-abroad"],
+    "when": "event.spyResult === 'Killed'",
+    "tags": ["politics", "international"],
+    "names": ["city", "target"],
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "spy-exposed-abroad-killed",
+        "headline": "{{target}} kills {{terms.civilizationAdjective}} spy",
+        "body": [
+          "An agent of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. Local witnesses say the operation ended violently. The government of {{target}} has confirmed the death of the foreign operative."
+        ],
         "settled": true
       },
       {
@@ -656,7 +713,7 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "when": "event.spyResult === 'Killed' && target !== null",
+        "when": "target !== null",
         "headline": "Agent Lost in {{city}}",
         "body": [
           "A {{terms.civilizationAdjective}} operative was killed on {{observedTurn}} during a mission in {{city}}. While the {{terms.civic.government}} downplays the loss, the agent was our primary eye within {{target}}. This sudden gap in intelligence leaves us blind to {{target}}'s inner workings until a replacement can be embedded."
@@ -668,10 +725,30 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "obituary",
-        "when": "event.spyResult === 'Killed' || event.spyResult === 'KilledNotIdentified'",
         "headline": "A Secret Emissary Perishes within {{target}}",
         "body": [
           "In this year, a secret agent of the {{terms.civic.government}} reached the end of their service. This operative once provided the {{terms.civic.leaderTitle}} with vital intelligence from across the borders. The silence of the grave now guards their secrets."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "spy-exposed-abroad-killed-not-identified-account",
+    "triggers": ["spy-exposed-abroad"],
+    "when": "event.spyResult === 'KilledNotIdentified'",
+    "tags": ["politics", "international"],
+    "names": ["city", "target"],
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "spy-exposed-abroad-killed-unidentified",
+        "headline": "Operative perishes in {{target}}",
+        "body": [
+          "A {{terms.civilizationAdjective}} operative was {{result}} on {{observedTurn}} while stationed in {{city}}. Because the agent was not identified by the authorities of  {{target}}, no public statement was issued by {{terms.civic.government}}."
         ],
         "settled": true
       }

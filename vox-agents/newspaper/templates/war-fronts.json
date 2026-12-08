@@ -511,9 +511,9 @@
     ]
   },
   {
-    "id": "enemy-units-lost-in-combat-account",
+    "id": "enemy-units-lost-in-combat-captured-account",
     "triggers": ["enemy-units-lost-in-combat"],
-    "when": "key === 'general'",
+    "when": "key === 'general' && count === 1 && capture",
     "tags": ["politics", "military"],
     "variants": [
       {
@@ -522,25 +522,47 @@
         "body": [
           "A {{roster}}{{opponentPhrase}} surrendered to our forces on {{observedTurn}}. This capture follows a brief skirmish that left the enemy unit with no viable escape route. The prisoners are awaiting transport to the capital."
         ],
-        "when": "count === 1 && capture",
         "settled": true
-      },
+      }
+    ],
+    "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ]
+  },
+  {
+    "id": "enemy-units-lost-in-combat-destroyed-account",
+    "triggers": ["enemy-units-lost-in-combat"],
+    "when": "key === 'general' && count === 1 && !capture",
+    "tags": ["politics", "military"],
+    "variants": [
       {
         "id": "enemy-units-lost-in-combat-loss",
         "headline": "{{terms.civilization}} eliminates enemy unit",
         "body": [
           "Our military accounts for the destruction of {{roster}}{{opponentPhrase}} on {{observedTurn}}. The unit was wiped out during a direct assault on their position. Command has confirmed the total loss of the enemy force."
         ],
-        "when": "count === 1 && !capture",
         "settled": true
-      },
+      }
+    ],
+    "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ]
+  },
+  {
+    "id": "enemy-units-lost-in-combat-account",
+    "triggers": ["enemy-units-lost-in-combat"],
+    "when": "key === 'general' && count > 1",
+    "tags": ["politics", "military"],
+    "variants": [
       {
         "id": "enemy-units-lost-in-combat-opponent",
         "headline": "{{opponent}} army diminished after combat",
         "body": [
           "Combat reports indicate that {{opponent}} has lost {{count}} units, specifically {{roster}}. The loss of these assets occurred during a series of clashes this week. Both sides are now repositioning."
         ],
-        "when": "count > 1 && typeof opponent === 'string'",
+        "when": "typeof opponent === 'string'",
         "settled": true
       },
       {
@@ -549,7 +571,7 @@
         "body": [
           "Recent combat reports list the destruction of {{count}} enemy units. The fallen include {{roster}}. Field commanders are currently assessing the remaining enemy presence in the area."
         ],
-        "when": "count > 1 && typeof opponent !== 'string'",
+        "when": "typeof opponent !== 'string'",
         "settled": true
       },
       {
@@ -1121,9 +1143,9 @@
     ]
   },
   {
-    "id": "units-lost-in-combat-account",
+    "id": "units-lost-in-combat-captured-account",
     "triggers": ["units-lost-in-combat"],
-    "when": "key === 'general'",
+    "when": "key === 'general' && count === 1 && capture",
     "tags": ["politics", "military"],
     "variants": [
       {
@@ -1132,25 +1154,47 @@
         "body": [
           "On {{observedTurn}}, {{roster}} was taken prisoner {{opponentPhrase}}. The unit was overwhelmed during a chaotic retreat and forced to surrender. We are monitoring the location of the prisoners."
         ],
-        "when": "count === 1 && capture",
         "settled": true
-      },
+      }
+    ],
+    "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ]
+  },
+  {
+    "id": "units-lost-in-combat-destroyed-account",
+    "triggers": ["units-lost-in-combat"],
+    "when": "key === 'general' && count === 1 && !capture",
+    "tags": ["politics", "military"],
+    "variants": [
       {
         "id": "units-lost-in-combat-loss",
         "headline": "{{terms.civilization}} loses unit in combat",
         "body": [
           "The report for {{observedTurn}} confirms the destruction of {{roster}}{{opponentPhrase}}. The unit was lost during a fierce engagement. Families of the fallen are being notified."
         ],
-        "when": "count === 1 && !capture",
         "settled": true
-      },
+      }
+    ],
+    "names": ["opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ]
+  },
+  {
+    "id": "units-lost-in-combat-account",
+    "triggers": ["units-lost-in-combat"],
+    "when": "key === 'general' && count > 1",
+    "tags": ["politics", "military"],
+    "variants": [
       {
         "id": "units-lost-in-combat-opponent",
         "headline": "Heavy losses against {{opponent}}",
         "body": [
           "Recent combat against {{opponent}} has resulted in the loss of {{count}} of our units. Among the casualties are {{roster}}. The {{terms.civic.government}} has acknowledged the cost of the engagement."
         ],
-        "when": "count > 1 && typeof opponent === 'string'",
+        "when": "typeof opponent === 'string'",
         "settled": true
       },
       {
@@ -1159,7 +1203,7 @@
         "body": [
           "The army reports a total loss of {{count}} units in recent combat. The list of casualties includes {{roster}}. Commanders are analyzing the reports to prevent further losses."
         ],
-        "when": "count > 1 && typeof opponent !== 'string'",
+        "when": "typeof opponent !== 'string'",
         "settled": true
       },
       {

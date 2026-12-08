@@ -97,26 +97,16 @@
     "triggerMatch": "any",
     "tags": ["economy", "trade", "international"],
     "names": ["partner"],
-    "when": "weGive === null || weGet === null",
+    "when": "weGive === null && weGet !== null",
     "links": [
       { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
     ],
     "variants": [
       {
         "id": "trade-gift-account-incoming",
-        "when": "weGive === null",
         "headline": "A gift arrives from {{partner}}",
         "body": [
           "We have received {{weGet}} from {{partner}}. The {{terms.civic.government}} asked for nothing but goodwill in return. "
-        ],
-        "settled": true
-      },
-      {
-        "id": "trade-gift-account-outgoing",
-        "when": "weGet === null",
-        "headline": "We give {{weGive}} to {{partner}} as a gift",
-        "body": [
-          "Our {{terms.civic.government}} has sent {{weGive}} to {{partner}} with no terms attached. {{partner}} has issued an appreciation letter."
         ],
         "settled": true
       },
@@ -143,6 +133,43 @@
           "base": 1
         },
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "trade-gift-given-account",
+    "triggers": ["resource-deal", "gold-deal"],
+    "triggerMatch": "any",
+    "tags": ["economy", "trade", "international"],
+    "names": ["partner"],
+    "when": "weGive !== null && weGet === null",
+    "links": [
+      { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "trade-gift-account-outgoing",
+        "headline": "We give {{weGive}} to {{partner}} as a gift",
+        "body": [
+          "Our {{terms.civic.government}} has sent {{weGive}} to {{partner}} with no terms attached. {{partner}} has issued an appreciation letter."
+        ],
+        "settled": true
+      },
+      {
+        "id": "trade-gift-given-luxury-report",
+        "when": "resourceKind === 'luxury'",
+        "headline": "{{terms.civilization}} sends luxury goods to {{partner}}",
+        "body": [
+          "A shipment of luxury goods has left for {{partner}} as a gift. The {{terms.civic.government}} expects the gesture to improve relations between the two nations."
+        ]
+      },
+      {
+        "id": "trade-gift-given-strategic-report",
+        "when": "resourceKind === 'strategic'",
+        "headline": "{{terms.civilization}} gifts strategic materials to {{partner}}",
+        "body": [
+          "Strategic resources were transferred to {{partner}} at no charge. Military analysts say such gifts are meant to keep the region stable."
+        ]
       }
     ]
   },
@@ -277,6 +304,7 @@
   {
     "id": "long-trade-route-completed-account",
     "triggers": ["long-trade-route-completed"],
+    "when": "outgoing",
     "tags": ["trade"],
     "names": ["originCity", "originCiv", "destinationCity", "destinationCiv"],
     "links": [
@@ -299,7 +327,6 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "when": "outgoing",
         "headline": "The Great Run to {{destinationCity}}",
         "body": [
           "Our traders have completed their run from {{originCity}} to {{destinationCity}}, spanning {{routeDistance}}. The sheer scale of this route proves that no distance is too great for {{terms.civilizationAdjective}} ambition. Now that the path is paved, we should establish permanent embassies to secure this lucrative lifeline."
@@ -307,11 +334,36 @@
         "settled": true
       },
       {
+        "id": "long-trade-route-completed-account-feed",
+        "voice": "feed",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Traders finish the run from {{originCity}} to {{destinationCity}}",
+        "body": [
+          "The trade run from {{originCity}} to {{destinationCity}} is complete. Merchants in both cities are already taking orders for the next trip."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "long-trade-route-completed-incoming-account",
+    "triggers": ["long-trade-route-completed"],
+    "when": "!outgoing",
+    "tags": ["trade"],
+    "names": ["originCity", "originCiv", "destinationCity", "destinationCiv"],
+    "links": [
+      { "placeholder": "originCity", "label": "{{originCity}}", "target": { "type": "city", "cityId": "{{originCityId}}" } },
+      { "placeholder": "originCiv", "label": "{{originCiv}}", "target": { "type": "civilization", "civilizationId": "{{originCivId}}" } },
+      { "placeholder": "destinationCity", "label": "{{destinationCity}}", "target": { "type": "city", "cityId": "{{destinationCityId}}" } },
+      { "placeholder": "destinationCiv", "label": "{{destinationCiv}}", "target": { "type": "civilization", "civilizationId": "{{destinationCivId}}" } }
+    ],
+    "variants": [
+      {
         "id": "long-trade-route-completed-account-incoming",
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "when": "!outgoing",
         "headline": "Traders arrive from {{originCity}}",
         "body": [
           "We are informed that merchants from {{originCiv}} have completed a journey of {{routeDistance}}, arriving at last in {{destinationCity}}. We welcome our guests with open arms and an eagerness for commerce."
@@ -326,17 +378,6 @@
         "headline": "The Long Run from {{originCiv}} to {{destinationCiv}}",
         "body": [
           "On {{observedTurn}}, merchants from {{originCity}} completed a journey of {{routeDistance}} to reach {{destinationCity}}. The archives record the completion of the route between {{originCiv}} and {{destinationCiv}}."
-        ],
-        "settled": true
-      },
-      {
-        "id": "long-trade-route-completed-account-feed",
-        "voice": "feed",
-        "stance": "neutral",
-        "genre": "report",
-        "headline": "Traders finish the run from {{originCity}} to {{destinationCity}}",
-        "body": [
-          "The trade run from {{originCity}} to {{destinationCity}} is complete. Merchants in both cities are already taking orders for the next trip."
         ],
         "settled": true
       }

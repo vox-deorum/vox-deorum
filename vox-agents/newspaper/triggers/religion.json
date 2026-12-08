@@ -284,6 +284,7 @@
       "civilizationId": "event.player.id",
       "religion": "event.newReligion",
       "former": "event.get('oldReligion') ?? null",
+      "replacement": "event.type === 'PlayerStateReligionChanged'",
       "ours": "event.player.self"
     },
     "tier": "ours ? 'notable' : 'routine'",

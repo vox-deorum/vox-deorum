@@ -34,6 +34,7 @@
   {
     "id": "foreign-city-hardship-account",
     "triggers": ["foreign-city-hardship"],
+    "when": "cause === 'famine'",
     "tags": ["cities", "international"],
     "names": ["city", "owner"],
     "extends": "city",
@@ -44,7 +45,6 @@
     "variants": [
       {
         "id": "foreign-city-hardship-famine-report",
-        "when": "cause == 'famine'",
         "headline": "Famine reported in {{city}}",
         "body": [
           "A severe famine has struck {{city}}. Reports from the region indicate that {{owner}} is struggling to provide enough food for the city's residents."
@@ -56,16 +56,28 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "when": "cause == 'famine'",
         "headline": "The Hunger of {{city}}",
         "body": [
           "Famine has taken hold in {{city}}, turning the urban center into a scene of desperation. The {{owner.civic.government}}'s response has been slow. This crisis reveals a dangerous fragility in {{owner}}'s supply chains: a state that cannot feed its own people is a state in decline."
         ],
         "settled": true
-      },
+      }
+    ]
+  },
+  {
+    "id": "foreign-city-hardship-pillaged-account",
+    "triggers": ["foreign-city-hardship"],
+    "when": "cause === 'pillaged'",
+    "tags": ["cities", "international"],
+    "names": ["city", "owner"],
+    "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerId}}" } }
+    ],
+    "variants": [
       {
         "id": "foreign-city-hardship-pillaged-report",
-        "when": "cause == 'pillaged'",
         "headline": "{{city}} pillaged",
         "body": [
           "Reports indicate that {{city}} has been pillaged. {{owner}} is now dealing with the loss of infrastructure and assets resulting from the attack."
@@ -77,17 +89,29 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "when": "cause == 'pillaged'",
         "headline": "Fire and Theft near {{city}}",
         "body": [
           "{{city}} is reeling after a devastating pillage has stripped the city of its wealth. While {{owner}} may attempt to downplay the disaster, the loss of critical infrastructure cannot be hidden. For {{terms.civilization}}, this is a clear invitation to strike."
         ],
         "subheadline": "{{owner}}'s defenses proven useless",
         "settled": true
-      },
+      }
+    ]
+  },
+  {
+    "id": "foreign-city-hardship-food-shortage-account",
+    "triggers": ["foreign-city-hardship"],
+    "when": "cause === 'foodShortage'",
+    "tags": ["cities", "international"],
+    "names": ["city", "owner"],
+    "extends": "city",
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "owner", "label": "{{owner}}", "target": { "type": "civilization", "civilizationId": "{{ownerId}}" } }
+    ],
+    "variants": [
       {
         "id": "foreign-city-hardship-food-shortage-report",
-        "when": "cause == 'foodShortage'",
         "headline": "Food shortage reported in {{city}}",
         "body": [
           "A severe food shortage has struck {{city}}. Residents are facing hardship as {{owner}} struggles to secure enough provisions for the population."
@@ -99,7 +123,6 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "when": "cause == 'foodShortage'",
         "headline": "The Breadline in {{city}}",
         "body": [
           "{{city}} is facing a critical food shortage, leaving the {{owner.civic.government}} struggling to maintain order in the markets. The shortage is creating a palpable tension among the residents, exposing the vulnerability of {{owner}}'s urban centers. {{terms.civilization}} should decide how to best handle this strategic opening."

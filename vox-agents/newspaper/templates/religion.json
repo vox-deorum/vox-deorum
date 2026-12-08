@@ -156,6 +156,7 @@
   {
     "id": "foreign-faith-deepens-account",
     "triggers": ["foreign-faith-deepens"],
+    "when": "stage === 'enhanced'",
     "tags": ["religion", "international"],
     "names": ["civilization", "religion"],
     "links": [
@@ -172,26 +173,44 @@
         "settled": true
       },
       {
-        "id": "foreign-faith-deepens-chronicle",
-        "voice": "chronicle",
-        "stance": "traditional",
-        "genre": "report",
-        "when": "stage === 'reformed'",
-        "headline": "{{civilization}} reforms {{religion}}",
-        "body": [
-          "{{civilization}} has officially reformed {{religion}} as of {{observedTurn}}. The clergy have introduced a new doctrine. We record this change as a break with tradition in the spiritual life of that land."
-        ],
-        "settled": true
-      },
-      {
         "id": "foreign-faith-deepens-notice",
         "voice": "gazette",
         "stance": "elitist",
         "genre": "notice",
-        "when": "stage === 'enhanced'",
         "headline": "The Advancement of {{religion}} in {{civilization}}",
         "body": [
           "We are informed that {{civilization}} has further refined the tenets of {{religion}}, an achievement in theology that took effect on {{observedTurn}}. Let those of a scholarly disposition observe these developments with the quiet curiosity they deserve."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "foreign-faith-reformation-account",
+    "triggers": ["foreign-faith-deepens"],
+    "when": "stage === 'reformed'",
+    "tags": ["religion", "international"],
+    "names": ["civilization", "religion"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
+    "variants": [
+      {
+        "id": "foreign-faith-reformation-report",
+        "headline": "{{religion}} is reformed in {{civilization}}",
+        "body": [
+          "{{civilization}} has reformed {{religion}}. The clergy have introduced a new doctrine, revising the faith's earlier teachings. The effects of this change on their foreign policy are currently unknown."
+        ]
+      },
+      {
+        "id": "foreign-faith-deepens-chronicle",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "headline": "{{civilization}} reforms {{religion}}",
+        "body": [
+          "{{civilization}} has officially reformed {{religion}} as of {{observedTurn}}. The clergy have introduced a new doctrine. We record this change as a break with tradition in the spiritual life of that land."
         ],
         "settled": true
       }
@@ -291,6 +310,7 @@
   {
     "id": "national-majority-faith-changed-account",
     "triggers": ["national-majority-faith-changed"],
+    "when": "former !== null",
     "tags": ["politics", "domestic", "religion"],
     "names": ["former", "religion"],
     "links": [
@@ -300,19 +320,9 @@
     "variants": [
       {
         "id": "national-majority-faith-changed-report",
-        "when": "former !== null",
         "headline": "{{religion}} Becomes Majority Faith in {{terms.civilization}}",
         "body": [
           "The spiritual landscape of {{terms.civilization}} has shifted, with {{religion}} now becoming the majority faith. This replaces {{former}}, which previously dominated the nation. Shrines across the country are being adapted for the new faith."
-        ],
-        "settled": true
-      },
-      {
-        "id": "national-majority-faith-changed-first",
-        "when": "former === null",
-        "headline": "{{religion}} becomes first dominant faith of {{terms.civilization}}",
-        "body": [
-          "{{terms.civilization}} now has a majority faith in {{religion}}. Previously, no single religion dominated the spiritual life of the nation. Shrines to the new faith are being built in {{terms.capital}}."
         ],
         "settled": true
       },
@@ -339,6 +349,48 @@
           "The census confirms that {{religion}} is now the leading faith in most of our cities. Local shrines are already being repurposed, and traditional liturgies are fading from the public square. We must ask if the pursuit of a new spiritual order is worth the erosion of the customs that built {{terms.capital}}."
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "national-majority-faith-emerged-account",
+    "triggers": ["national-majority-faith-changed"],
+    "when": "former === null",
+    "tags": ["politics", "domestic", "religion"],
+    "names": ["religion"],
+    "links": [
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
+    "variants": [
+      {
+        "id": "national-majority-faith-emerged-report",
+        "headline": "{{religion}} becomes majority faith in {{terms.civilization}}",
+        "body": [
+          "{{religion}} now holds a majority in {{terms.civilization}}. No single religion held a majority at the previous count."
+        ]
+      },
+      {
+        "id": "national-majority-faith-emerged-crier",
+        "voice": "crier",
+        "stance": "devout",
+        "genre": "notice",
+        "when": "founded !== null && religion === founded",
+        "headline": "{{terms.civilization}} embraces {{religion}}",
+        "body": [
+          "Hear me, {{terms.civic.people}}! Our own holy faith, {{religion}}, is now the guiding light for all of {{terms.civilization}}! {{religion}} is our strength!"
+        ],
+        "settled": true
+      },
+      {
+        "id": "national-majority-faith-emerged-analysis",
+        "voice": "press",
+        "stance": "traditional",
+        "genre": "analysis",
+        "when": "founded === null || religion !== founded",
+        "headline": "{{terms.civilization}} turns toward {{religion}}",
+        "body": [
+          "The census confirms that {{religion}} is now the leading faith in most of our cities, a majority where the preceding count found none. Local shrines are already being repurposed, and traditional liturgies are fading from the public square. We must ask if the pursuit of a new spiritual order is worth the erosion of the customs that built {{terms.capital}}."
+        ]
       }
     ]
   },
@@ -443,6 +495,7 @@
   {
     "id": "our-faith-deepens-account",
     "triggers": ["our-faith-deepens"],
+    "when": "stage === 'enhanced'",
     "tags": ["religion", "domestic"],
     "names": ["religion"],
     "links": [
@@ -462,22 +515,9 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "report",
-        "when": "stage === 'enhanced'",
         "headline": "The Divine Radiance of {{religion}} Intensifies",
         "body": [
           "The spiritual landscape of our nation has been graced by a profound deepening of the faith of {{religion}}. This augmentation of our sacred traditions is surely a reflection of the piety of {{terms.civic.leaderAddress}} and the unwavering devotion of the {{terms.civic.people}}. We may move forward with renewed confidence, knowing that the heavens smile upon the prosperity of {{terms.civilization}}."
-        ],
-        "settled": true
-      },
-      {
-        "id": "our-faith-deepens-chronicle",
-        "voice": "chronicle",
-        "stance": "devout",
-        "genre": "report",
-        "when": "stage === 'reformed'",
-        "headline": "A New Covenant for {{terms.civilization}}",
-        "body": [
-          "On {{observedTurn}}, {{terms.civilization}} witnessed the reformation of the faith of {{religion}}. Guided by the grace of the divine, the tenets of the faith were adjusted to better serve the spirit. The {{terms.civic.government}} acknowledges this as a blessing of unparalleled providence."
         ],
         "settled": true
       },
@@ -489,6 +529,36 @@
         "headline": "Faith in {{religion}} Deepens",
         "body": [
           "Hear it, {{terms.civic.people}}! Our faith in {{religion}} is now {{stage}}! The gods smile upon us! They smile!"
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "our-faith-reformation-account",
+    "triggers": ["our-faith-deepens"],
+    "when": "stage === 'reformed'",
+    "tags": ["religion", "domestic"],
+    "names": ["religion"],
+    "links": [
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
+    ],
+    "variants": [
+      {
+        "id": "our-faith-reformation-report",
+        "headline": "{{religion}} is reformed in {{terms.civilization}}",
+        "body": [
+          "The faith of {{religion}} has been reformed within {{terms.civilization}}. New doctrines have been adopted by the clergy to better serve the {{terms.civic.people}}. The {{terms.civic.government}} supports the updated teachings."
+        ]
+      },
+      {
+        "id": "our-faith-deepens-chronicle",
+        "voice": "chronicle",
+        "stance": "devout",
+        "genre": "report",
+        "headline": "A New Covenant for {{terms.civilization}}",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} witnessed the reformation of the faith of {{religion}}. Guided by the grace of the divine, the tenets of the faith were adjusted to better serve the spirit. The {{terms.civic.government}} acknowledges this as a blessing of unparalleled providence."
         ],
         "settled": true
       }
@@ -758,30 +828,21 @@
   {
     "id": "state-religion-adopted-account",
     "triggers": ["state-religion-adopted"],
+    "when": "!replacement",
     "tags": ["religion", "international"],
-    "names": ["civilization", "religion", "former"],
+    "names": ["civilization", "religion"],
     "extends": "civilization",
     "links": [
       { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
-      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } },
-      { "placeholder": "former", "label": "{{former}}", "target": { "type": "pedia", "entry": "{{former}}" } }
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } }
     ],
     "variants": [
       {
         "id": "state-religion-adopted-report",
-        "when": "!ours && !former",
+        "when": "!ours",
         "headline": "{{civilization}} adopts {{religion}} as state faith",
         "body": [
           "{{civilization}} has adopted {{religion}} as its official state faith. Official proclamations were read in the capital this morning. Temples are being renovated to accommodate the new liturgy."
-        ],
-        "settled": true
-      },
-      {
-        "id": "state-religion-changed-report",
-        "when": "!ours",
-        "headline": "{{religion}} replaces {{former}} in {{civilization}}",
-        "body": [
-          "The faith of {{religion}} has replaced {{former}} as the state religion of {{civilization}}. Official decrees have ordered the updating of all religious calendars. Some residents of the capital have expressed surprise at the sudden shift."
         ],
         "settled": true
       },
@@ -808,6 +869,41 @@
           "It has been decreed that {{religion}} shall be the sole state faith of {{terms.civilization}} as of {{observedTurn}}. The {{terms.civic.government}} calls upon all {{terms.civic.people}} to honor this holy transition with prayer and gratitude."
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "state-religion-replaced-account",
+    "triggers": ["state-religion-adopted"],
+    "when": "replacement",
+    "tags": ["religion", "international"],
+    "names": ["civilization", "religion", "former"],
+    "extends": "civilization",
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "religion", "label": "{{religion}}", "target": { "type": "pedia", "entry": "{{religion}}" } },
+      { "placeholder": "former", "label": "{{former}}", "target": { "type": "pedia", "entry": "{{former}}" } }
+    ],
+    "variants": [
+      {
+        "id": "state-religion-changed-report",
+        "when": "!ours && former",
+        "headline": "{{religion}} replaces {{former}} in {{civilization}}",
+        "body": [
+          "The faith of {{religion}} has replaced {{former}} as the state religion of {{civilization}}. Official decrees have ordered the updating of all religious calendars. Some residents of the capital have expressed surprise at the sudden shift."
+        ],
+        "settled": true
+      },
+      {
+        "id": "state-religion-replaced-ours",
+        "voice": "gazette",
+        "stance": "devout",
+        "genre": "notice",
+        "when": "ours && former",
+        "headline": "{{religion}} becomes our state faith",
+        "body": [
+          "It has been decreed that {{religion}} shall replace {{former}} as the state faith of {{terms.civilization}} as of {{observedTurn}}. The {{terms.civic.government}} calls upon all {{terms.civic.people}} to honor this holy transition with prayer and gratitude."
+        ]
       }
     ]
   }

@@ -335,6 +335,23 @@ describe('batch 4B newspaper stories', () => {
   });
 
   describe('capital and military events', () => {
+    it('should combine a city gain and loss without counting a single capture twice', async () => {
+      const rule = 'city-capture-involving-us';
+      const place = { CityID: 100, CityX: 2, CityY: 0, IsCapital: false };
+      const gain = event('CityCaptureComplete', 27, 19, { ...place, IsConquest: false, OldOwnerID: 1, NewOwnerID: 0 });
+      const loss = event('CityCaptureComplete', 28, 20, { ...place, IsConquest: true, OldOwnerID: 0, NewOwnerID: 1 });
+      const single = await check([rule], evidence({ cities: [city(100, 0, 20, 2, 'Tours')], events: [gain] }));
+      const repeated = await check([rule], evidence({ cities: [city(100, 1, 21, 2, 'Tours')], events: [gain, loss], to: 21 }));
+      for (const [result, sources] of [[single, [gain.source]], [repeated, [gain.source, loss.source]]] as const) {
+        const reports = result.state.issues[0]?.items.filter(item => item.ruleIds?.includes(rule)) ?? [];
+        expect(reports).toHaveLength(1);
+        expect(reports[0].triggerIds).toHaveLength(sources.length);
+        expect(reports[0].sources.filter(source => source.table === 'GameEvents')).toEqual(expect.arrayContaining(sources));
+        const article = result.issue?.items.find(item => item.id === reports[0].id);
+        expect(article?.headline).toContainEqual(expect.objectContaining({ target: { type: 'city', cityId: '100' } }));
+      }
+    });
+
     it('should report our capital falling and our government moving as separate stories', async () => {
       const fall = 'our-capital-falls';
       const move = 'capital-moved';

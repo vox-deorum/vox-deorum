@@ -243,6 +243,7 @@
   },
   {
     "id": "peace-concessions-account",
+    "when": "angle === 'we-paid'",
     "triggers": ["peace-concessions"],
     "tags": ["politics", "military", "international"],
     "names": ["initiator", "target", "conceder", "recipient"],
@@ -254,22 +255,10 @@
     ],
     "variants": [
       {
-        "id": "peace-concessions-report",
-        "headline": "{{initiator}} and {{target}} reach peace agreement",
+        "id": "peace-concessions-we-paid-report",
+        "headline": "{{terms.civilization}} grants concessions for peace",
         "body": [
-          "{{initiator}} and {{target}} have ended their war through a formal treaty. The agreement involves {{count}} concessions: {{concessions}}. Both nations have ordered a total cease fire."
-        ],
-        "settled": true
-      },
-      {
-        "id": "peace-concessions-ledger",
-        "voice": "gazette",
-        "stance": "neutral",
-        "genre": "ledger",
-        "headline": "{{initiator}} and {{target}} conclude a peace treaty",
-        "body": [
-          "We are informed that a formal treaty of peace was concluded on {{observedTurn}}.",
-          "Concessions: {{concessions}}"
+          "{{terms.civilization}} has agreed to provide {{concessions}} to {{recipient}} to end the war. The agreement was signed on {{observedTurn}}, bringing a close to the conflict. Armies are now returning to their garrisons."
         ],
         "settled": true
       },
@@ -278,12 +267,33 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "editorial",
-        "when": "role === 'initiator'",
         "headline": "Surrender by Another Name",
         "body": [
-          "On {{observedTurn}}, the {{terms.civic.government}} signed away {{count}} concessions to {{target}} just to stop the fighting. While the {{terms.civic.leaderTitle}} calls this diplomacy, the {{terms.civic.people}} see it through: this is nothing but a surrender. We have handed over {{concessions}} while our enemy remains emboldened. {{terms.civic.leaderAddress}}, you must answer for this failure to secure a peace of honor."
+          "On {{observedTurn}}, the {{terms.civic.government}} signed away {{count}} concessions to {{recipient}} just to stop the fighting. While the {{terms.civic.leaderTitle}} calls this diplomacy, the {{terms.civic.people}} see it through: this is nothing but a surrender. We have handed over {{concessions}} while our enemy remains emboldened. {{terms.civic.leaderAddress}}, you must answer for this failure to secure a peace of honor."
         ],
-        "subheadline": "{{terms.civilization}} cedes {{concessions}} for a fragile peace",
+        "subheadline": "{{terms.civilization}} cedes {{concessions}} for a fragile peace"
+      }
+    ]
+  },
+  {
+    "id": "peace-concessions-they-paid-account",
+    "when": "angle === 'they-paid'",
+    "triggers": ["peace-concessions"],
+    "tags": ["politics", "military", "international"],
+    "names": ["initiator", "target", "conceder", "recipient"],
+    "links": [
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } },
+      { "placeholder": "conceder", "label": "{{conceder}}", "target": { "type": "civilization", "civilizationId": "{{concederId}}" } },
+      { "placeholder": "recipient", "label": "{{recipient}}", "target": { "type": "civilization", "civilizationId": "{{recipientId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "peace-concessions-they-paid-report",
+        "headline": "Peace reached as {{conceder}} grants concessions",
+        "body": [
+          "{{conceder}} has granted {{concessions}} to secure a peace treaty. These terms were required to stop the fighting and bring the armies home. The conflict is officially over."
+        ],
         "settled": true
       },
       {
@@ -296,28 +306,24 @@
           "Good evening. {{initiator}} and {{target}} have signed a peace treaty on {{observedTurn}}. The agreement includes {{count}} concessions: {{concessions}}. We go live to the diplomatic corps for a reaction to these terms."
         ],
         "settled": true
-      },
-      {
-        "id": "peace-concessions-they-paid-report",
-        "when": "angle === 'they-paid'",
-        "headline": "Peace reached as {{conceder}} grants concessions",
-        "body": [
-          "{{conceder}} has granted {{concessions}} to secure a peace treaty. These terms were required to stop the fighting and bring the armies home. The conflict is officially over."
-        ],
-        "settled": true
-      },
-      {
-        "id": "peace-concessions-we-paid-report",
-        "when": "angle === 'we-paid'",
-        "headline": "{{terms.civilization}} grants concessions for peace",
-        "body": [
-          "{{terms.civilization}} has agreed to provide {{concessions}} to {{recipient}} to end the war. The agreement was signed on {{observedTurn}}, bringing a close to the conflict. Armies are now returning to their garrisons."
-        ],
-        "settled": true
-      },
+      }
+    ]
+  },
+  {
+    "id": "peace-concessions-traded-account",
+    "when": "angle === 'traded'",
+    "triggers": ["peace-concessions"],
+    "tags": ["politics", "military", "international"],
+    "names": ["initiator", "target", "conceder", "recipient"],
+    "links": [
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } },
+      { "placeholder": "conceder", "label": "{{conceder}}", "target": { "type": "civilization", "civilizationId": "{{concederId}}" } },
+      { "placeholder": "recipient", "label": "{{recipient}}", "target": { "type": "civilization", "civilizationId": "{{recipientId}}" } }
+    ],
+    "variants": [
       {
         "id": "peace-concessions-traded-report",
-        "when": "angle === 'traded'",
         "headline": "{{initiator}} and {{target}} conclude peace treaty",
         "body": [
           "On {{observedTurn}}, {{initiator}} and {{target}} ended their war through a trade of concessions. The final agreement includes {{concessions}}. Officials from both nations describe the result as a necessary compromise."
@@ -325,11 +331,45 @@
         "settled": true
       },
       {
+        "id": "peace-concessions-report",
+        "headline": "{{initiator}} and {{target}} reach peace agreement",
+        "body": [
+          "{{initiator}} and {{target}} have ended their war through a formal treaty. The agreement involves {{count}} concessions: {{concessions}}. Both nations have ordered a total cease fire."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "peace-concessions-conceded-account",
+    "when": "angle === 'conceded'",
+    "triggers": ["peace-concessions"],
+    "tags": ["politics", "military", "international"],
+    "names": ["initiator", "target", "conceder", "recipient"],
+    "links": [
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } },
+      { "placeholder": "conceder", "label": "{{conceder}}", "target": { "type": "civilization", "civilizationId": "{{concederId}}" } },
+      { "placeholder": "recipient", "label": "{{recipient}}", "target": { "type": "civilization", "civilizationId": "{{recipientId}}" } }
+    ],
+    "variants": [
+      {
         "id": "peace-concessions-conceded-report",
-        "when": "angle === 'conceded'",
         "headline": "{{recipient}} gains {{count}} concessions in peace treaty",
         "body": [
           "The terms of the treaty required {{conceder}} to hand over {{concessions}} to {{recipient}}. Military observers note that the ceasefire took effect immediately after the signing."
+        ],
+        "settled": true
+      },
+      {
+        "id": "peace-concessions-ledger",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "ledger",
+        "headline": "{{initiator}} and {{target}} conclude a peace treaty",
+        "body": [
+          "We are informed that a formal treaty of peace was concluded on {{observedTurn}}.",
+          "Concessions: {{concessions}}"
         ],
         "settled": true
       }
@@ -662,33 +702,65 @@
   },
   {
     "id": "war-involving-us-account",
+    "when": "role === 'target'",
     "triggers": ["war-involving-us"],
     "tags": ["politics", "military"],
-    "names": ["initiator", "target", "sideName", "opponent"],
+    "names": ["initiator"],
     "links": [
-      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
-      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } },
-      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } }
     ],
     "variants": [
-      {
-        "id": "war-involving-us-report",
-        "when": "role === 'initiator' && direct && !!initiator && !!target",
-        "headline": "{{terms.civilization}} declares war on {{target}}",
-        "body": [
-          "{{terms.civilization}} has declared war on {{target}} on {{observedTurn}}. Regiments are moving toward the borders to establish secure positions. The {{terms.civic.government}} has not yet released the full list of strategic objectives."
-        ],
-        "settled": true
-      },
       {
         "id": "war-involving-us-broadcast",
         "voice": "broadcast",
         "stance": "national",
         "genre": "report",
-        "when": "role === 'target' && direct && !!initiator && !!target",
+        "when": "direct && !!initiator && !!target",
         "headline": "{{initiator}} declares war on {{terms.civilization}}",
         "body": [
           "Good evening. Our nation stands at a crossroads tonight after a direct declaration of war from {{initiator}}. {{hostileAllies}}{{pactAllies}} While the threat is grave, the spirit of the {{terms.civic.people}} remains unbroken. {{terms.civic.leaderTitle}} {{terms.leader}} has called on the nation to support the war effort."
+        ],
+        "settled": true
+      },
+      {
+        "id": "war-involving-us-crier",
+        "voice": "crier",
+        "stance": "national",
+        "genre": "notice",
+        "when": "direct && !!initiator && !!target",
+        "headline": "{{initiator}} declares war on {{terms.civilization}}",
+        "body": [
+          "Hear it, {{terms.civic.people}}! {{initiator}} has declared war upon us on {{observedTurn}}! Prepare your hearts for battle and stand as one for the glory of {{terms.civilization}}! Stand as one!"
+        ],
+        "settled": true
+      },
+      {
+        "id": "war-involving-us-indirect-target",
+        "when": "!direct && !!initiator && !!target",
+        "headline": "{{initiator}} begins hostilities against {{terms.civilization}}",
+        "body": [
+          "{{initiator}} has entered a state of war with {{terms.civilization}}. The {{terms.civic.government}} has ordered a general mobilization."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "war-involving-us-initiator-account",
+    "when": "role === 'initiator'",
+    "triggers": ["war-involving-us"],
+    "tags": ["politics", "military"],
+    "names": ["target"],
+    "links": [
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "war-involving-us-report",
+        "when": "direct && !!initiator && !!target",
+        "headline": "{{terms.civilization}} declares war on {{target}}",
+        "body": [
+          "{{terms.civilization}} has declared war on {{target}} on {{observedTurn}}. Regiments are moving toward the borders to establish secure positions. The {{terms.civic.government}} has not yet released the full list of strategic objectives."
         ],
         "settled": true
       },
@@ -697,67 +769,81 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "report",
-        "when": "role === 'initiator' && !!target",
+        "when": "!!target",
         "headline": "{{terms.civilization}} Commences Necessary Hostilities against {{target}}",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} declared war upon {{target}} to ensure the long-term security of our borders. {{terms.civic.leaderTitle}} {{terms.leader}} has acted with necessary firmness, for the {{terms.civic.government}} believes that only a decisive action can prevent future incursions and preserve the peace of the {{terms.civic.people}}."
-        ],
-        "settled": true
-      },
-      {
-        "id": "war-involving-us-indirect-target",
-        "when": "role === 'target' && !direct && !!initiator && !!target",
-        "headline": "{{initiator}} begins hostilities against {{terms.civilization}}",
-        "body": [
-          "{{initiator}} has entered a state of war with {{terms.civilization}}. The {{terms.civic.government}} has ordered a general mobilization."
-        ],
-        "settled": true
-      },
+          "On {{observedTurn}}, {{terms.civilization}} went to war with {{target}}. {{terms.civic.leaderTitle}} {{terms.leader}} has acted with necessary firmness, for the {{terms.civic.government}} believes that only a decisive action can prevent future incursions and preserve the peace of the {{terms.civic.people}}."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "war-involving-us-joined-pact-account",
+    "when": "role === 'joined' && reason === 'pact'",
+    "triggers": ["war-involving-us"],
+    "tags": ["politics", "military"],
+    "names": ["sideName", "opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
+    "variants": [
       {
         "id": "war-involving-us-editorial",
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "when": "role === 'joined' && reason === 'pact' && !!sideName && !!opponent",
+        "when": "!!sideName && !!opponent",
         "headline": "Dragged into War for {{sideName}}!",
         "body": [
           "Because of a pact with {{sideName}}, we are now at war with {{opponent}}! Our sons will bleed for a fight that is not ours! Who signed this treaty? The {{terms.civic.government}} has traded our peace for a politician's promise! End this alliance and bring our soldiers home!"
         ],
         "settled": true
-      },
+      }
+    ]
+  },
+  {
+    "id": "war-involving-us-joined-vassal-account",
+    "when": "role === 'joined' && reason === 'vassal'",
+    "triggers": ["war-involving-us"],
+    "tags": ["politics", "military"],
+    "names": ["sideName", "opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
+    "variants": [
       {
         "id": "war-involving-us-vassal",
+        "when": "!!sideName && !!opponent",
         "headline": "{{terms.civilization}} joins {{sideName}} in war against {{opponent}}",
         "body": [
           "{{terms.civilization}} has entered the war against {{opponent}} on {{observedTurn}}. Our ties to {{sideName}} have brought us into the fighting. Regiments are currently marching to support the defenders."
         ],
-        "when": "role === 'joined' && reason === 'vassal' && !!sideName && !!opponent",
         "settled": true
-      },
+      }
+    ]
+  },
+  {
+    "id": "war-involving-us-joined-other-account",
+    "when": "role === 'joined' && reason !== 'pact' && reason !== 'vassal'",
+    "triggers": ["war-involving-us"],
+    "tags": ["politics", "military"],
+    "names": ["sideName", "opponent"],
+    "links": [
+      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+    ],
+    "variants": [
       {
         "id": "war-involving-us-joined",
+        "when": "!!sideName && !!opponent",
         "headline": "{{terms.civilization}} allies with {{sideName}} against {{opponent}}",
         "body": [
           "On {{observedTurn}}, {{terms.civilization}} officially joined the war against {{opponent}}. This intervention supports the efforts of {{sideName}} in the current struggle. Local commanders are preparing for the first phase of operations."
-        ],
-        "when": "role === 'joined' && reason !== 'pact' && reason !== 'vassal' && !!sideName && !!opponent",
-        "settled": true
-      },
-      {
-        "id": "war-involving-us-crier",
-        "voice": "crier",
-        "stance": "national",
-        "genre": "notice",
-        "when": "role === 'target' && direct && !!initiator && !!target",
-        "headline": "{{initiator}} declares war on {{terms.civilization}}",
-        "body": [
-          "Hear it, {{terms.civic.people}}! {{initiator}} has declared war upon us on {{observedTurn}}! Prepare your hearts for battle and stand as one for the glory of {{terms.civilization}}! Stand as one!"
         ],
         "settled": true
       },
       {
         "id": "war-involving-us-brief",
-        "when": "role === 'joined' && (!sideName || !opponent)",
+        "when": "!sideName || !opponent",
         "headline": "{{terms.civilization}} enters state of war",
         "body": [
           "{{terms.civilization}} entered the war on {{observedTurn}}. The {{terms.civic.government}} has not yet specified the primary targets of this mobilization. Military readiness has been raised across all provinces."

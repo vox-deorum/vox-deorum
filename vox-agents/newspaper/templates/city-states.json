@@ -414,6 +414,7 @@
   {
     "id": "city-state-friendship-changes-account",
     "triggers": ["city-state-friendship-changes"],
+    "when": "began",
     "tags": ["politics", "international"],
     "names": ["cityState"],
     "links": [
@@ -422,19 +423,9 @@
     "variants": [
       {
         "id": "city-state-friendship-changes-report",
-        "when": "began",
         "headline": "{{cityState}} and {{terms.civilization}} become friends",
         "body": [
           "A new friendship has been established between {{terms.civilization}} and {{cityState}}. The two powers have agreed to maintain a positive diplomatic status. Official envoys have been dispatched to mark the occasion."
-        ],
-        "settled": true
-      },
-      {
-        "id": "city-state-friendship-changes-ends",
-        "when": "!began",
-        "headline": "Friendship with {{cityState}} comes to an end",
-        "body": [
-          "{{terms.civilization}} is no longer on friendly terms with {{cityState}}. The diplomatic cooling happened without an official declaration of hostility. Local merchants are waiting to see if trade will be affected."
         ],
         "settled": true
       },
@@ -443,10 +434,29 @@
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "notice",
-        "when": "began",
         "headline": "Notice to the Envoys of {{terms.civilization}}",
         "body": [
           "In this year, it was recorded that {{cityState}} changed its stance toward the {{terms.civic.government}}, and is now {{friendship}}. All official correspondence and trade agreements shall reflect this status."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "city-state-friendship-ends-account",
+    "triggers": ["city-state-friendship-changes"],
+    "when": "!began",
+    "tags": ["politics", "international"],
+    "names": ["cityState"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-state-friendship-changes-ends",
+        "headline": "Friendship with {{cityState}} comes to an end",
+        "body": [
+          "{{terms.civilization}} is no longer on friendly terms with {{cityState}}. The diplomatic cooling happened without an official declaration of hostility. Local merchants are waiting to see if trade will be affected."
         ],
         "settled": true
       },
@@ -455,7 +465,6 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "report",
-        "when": "!began",
         "headline": "{{cityState}} distances itself from {{terms.civilization}}",
         "body": [
           "Our relationship with {{cityState}} has deteriorated, with friendship now rated at {{friendship}}. The {{terms.civic.people}} see the signs of a crumbling partnership. {{terms.civic.leaderAddress}}, how much longer will the {{terms.civic.government}} ignore these cooling ties?"
@@ -467,7 +476,6 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "proverb",
-        "when": "!began",
         "headline": "{{cityState}} and {{terms.civilization}} part ways",
         "body": [
           "They say {{cityState}} no longer calls us friends. The elders say a fair-weather friend is no friend at all."

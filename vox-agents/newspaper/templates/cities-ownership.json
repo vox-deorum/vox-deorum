@@ -2,22 +2,9 @@
   {
     "id": "city-capture-involving-us-account",
     "triggers": ["city-capture-involving-us"],
+    "when": "gained && conquest === true",
     "tags": ["cities", "military", "international"],
     "names": ["captor", "city", "formerOwner"],
-    "merge": {
-      "match": "member.templateIds.includes('city-capture-involving-us-account') && lead.event.knows('city') && member.event.knows('city') && lead.event.city.id === member.event.city.id",
-      "min": 1,
-      "values": {
-        "transfers": "(() => { const captures = [gained, ...merge.members.map(member => member.gained)]; const gains = captures.filter(Boolean).length; const losses = captures.length - gains; const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'; return gains && losses ? 'We gained the city ' + times(gains) + ' and lost it ' + times(losses) + '.' : gains ? 'We gained the city ' + times(gains) + '.' : 'We lost the city ' + times(losses) + '.'; })()"
-      },
-      "variants": [
-        {
-          "id": "city-capture-roundup",
-          "headline": "Flags change over {{city}}",
-          "body": ["{{city}} changed hands more than once this issue. {{merge.values.transfers}} Folk there have learned to leave the gate unpainted until they are sure who holds it next."]
-        }
-      ]
-    },
     "extends": "city",
     "links": [
       { "placeholder": "captor", "label": "{{captor}}", "target": { "type": "civilization", "civilizationId": "{{captorId}}" } },
@@ -27,22 +14,10 @@
     "variants": [
       {
         "id": "city-capture-gained",
-        "when": "gained && !(works > 0)",
+        "when": "!(works > 0)",
         "headline": "{{terms.civilization}} takes control of {{city}}",
         "body": [
           "{{city}} has fallen to {{terms.civilization}}. Our forces moved in from the outskirts and secured the city center after the defense by {{formerOwner}} collapsed. Local leaders are awaiting further instructions from {{terms.civic.leaderAddress}}."
-        ],
-        "settled": true
-      },
-      {
-        "id": "city-capture-lost",
-        "voice": "general",
-        "stance": "neutral",
-        "genre": "report",
-        "when": "!gained && !(works > 0)",
-        "headline": "{{city}} falls to {{captor}}",
-        "body": [
-          "Forces from {{captor}} have taken {{city}}, previously a stronghold of {{terms.civilization}}, after a sustained assault. Observers report that the transition occurred quickly. Local {{terms.civic.people}} are now adjusting to the administration of {{captor}}."
         ],
         "settled": true
       },
@@ -51,24 +26,12 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "when": "gained && conquest && !(works > 0)",
+        "when": "!(works > 0)",
         "headline": "The Fall of {{city}}",
         "body": [
           "The capture of {{city}} provides {{terms.civilization}} with a vital strategic pivot. While {{formerOwner}} may claim the loss is merely a border adjustment, this victory transforms a defense hub into a launchpad for further expansion."
         ],
         "subheadline": "A decisive blow to {{formerOwner}}",
-        "settled": true
-      },
-      {
-        "id": "city-capture-lost-editorial",
-        "voice": "pamphlet",
-        "stance": "government-critical",
-        "genre": "editorial",
-        "when": "!gained && conquest && !(works > 0)",
-        "headline": "Disaster at {{city}}",
-        "body": [
-          "{{captor}} has seized {{city}}! Was the {{terms.civic.government}} asleep while the enemy marched? Our {{terms.civic.people}} pay the price for this negligence. We demand to know why our defenses were so weak!"
-        ],
         "settled": true
       },
       {
@@ -82,23 +45,149 @@
       },
       {
         "id": "city-capture-named",
-        "when": "place && captor && !(works > 0) && (!event.get('city.id') || (gained && !formerOwner))",
+        "when": "place && captor && !(works > 0) && (!event.get('city.id') || !formerOwner)",
         "headline": "{{captor}} takes control of {{place}}",
         "body": [
           "{{place}} has fallen to {{captor}}. The transition of power occurred on {{observedTurn}} after the local defense collapsed. Residents are now adjusting to the new administration."
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "city-capture-lost-by-conquest-account",
+    "triggers": ["city-capture-involving-us"],
+    "when": "!gained && conquest === true",
+    "tags": ["cities", "military", "international"],
+    "names": ["captor", "city", "formerOwner"],
+    "extends": "city",
+    "links": [
+      { "placeholder": "captor", "label": "{{captor}}", "target": { "type": "civilization", "civilizationId": "{{captorId}}" } },
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "formerOwner", "label": "{{formerOwner}}", "target": { "type": "civilization", "civilizationId": "{{formerOwnerId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-capture-lost",
+        "voice": "general",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "!(works > 0)",
+        "headline": "{{city}} falls to {{captor}}",
+        "body": [
+          "Forces from {{captor}} have taken {{city}}, previously a stronghold of {{terms.civilization}}, after a sustained assault. Observers report that the transition occurred quickly. Local {{terms.civic.people}} are now adjusting to the administration of {{captor}}."
+        ],
+        "settled": true
+      },
+      {
+        "id": "city-capture-lost-editorial",
+        "voice": "pamphlet",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "when": "!(works > 0)",
+        "headline": "Disaster at {{city}}",
+        "body": [
+          "{{captor}} has seized {{city}}! Was the {{terms.civic.government}} asleep while the enemy marched? Our {{terms.civic.people}} pay the price for this negligence. We demand to know why our defenses were so weak!"
+        ],
+        "settled": true
       },
       {
         "id": "city-capture-named-loss",
-        "when": "place && !gained && !captor",
+        "when": "place && !captor",
         "headline": "{{place}} falls to enemy forces",
         "body": [
           "{{place}} has been lost to opposing forces. The {{terms.civic.government}} has not yet confirmed which power now holds the city. Local {{terms.civic.people}} are reportedly awaiting new orders."
         ],
         "settled": true
+      },
+      {
+        "id": "city-capture-lost-works",
+        "when": "place && captor && works > 0",
+        "headline": "{{place}} loses its collections",
+        "body": [
+          "{{place}} has fallen to {{captor}}, and {{works|work|works}} from the city's archives have been seized. The loss is a blow to {{terms.civilizationAdjective}} heritage, and officials have begun to catalogue what is missing."
+        ]
       }
     ]
+  },
+  {
+    "id": "city-capture-gained-by-transfer-account",
+    "triggers": ["city-capture-involving-us"],
+    "when": "gained && conquest !== true",
+    "tags": ["cities", "military", "international"],
+    "names": ["place", "formerOwner"],
+    "links": [
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "formerOwner", "label": "{{formerOwner}}", "target": { "type": "civilization", "civilizationId": "{{formerOwnerId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-capture-gained-transfer-named",
+        "when": "place && formerOwner",
+        "headline": "{{formerOwner}} yields {{place}}",
+        "body": [
+          "{{place}} has passed from {{formerOwner}} to {{terms.civilization}} through a transfer of authority. The handover was completed on {{observedTurn}}, and residents are waiting to see how the new administration governs."
+        ]
+      },
+      {
+        "id": "city-capture-gained-transfer-works",
+        "when": "place && formerOwner && works > 0",
+        "headline": "Collections change hands at {{place}}",
+        "body": [
+          "The transfer of {{place}} from {{formerOwner}} to {{terms.civilization}} includes {{works|work|works}} from the city's collections. Curators have begun to catalogue the items now in our custody."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "city-capture-lost-by-transfer-account",
+    "triggers": ["city-capture-involving-us"],
+    "when": "!gained && conquest !== true",
+    "tags": ["cities", "military", "international"],
+    "names": ["captor", "place"],
+    "links": [
+      { "placeholder": "captor", "label": "{{captor}}", "target": { "type": "civilization", "civilizationId": "{{captorId}}" } },
+      { "placeholder": "place", "label": "{{place}}", "target": { "type": "city", "cityId": "{{cityId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-capture-lost-transfer-report",
+        "headline": "{{place}} passes to {{captor}}",
+        "body": [
+          "Control of {{place}} passed from {{terms.civilization}} to {{captor}} on {{observedTurn}}."
+        ]
+      },
+      {
+        "id": "city-capture-lost-transfer-works",
+        "when": "place && captor && works > 0",
+        "headline": "Collections leave {{place}}",
+        "body": [
+          "With the transfer of {{place}} out of our control, {{works|work|works}} from the city's collections have passed into the hands of {{captor}}."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "city-capture-roundup-account",
+    "triggers": ["city-capture-involving-us"],
+    "tags": ["cities", "military", "international"],
+    "names": ["city"],
+    "merge": {
+      "match": "!!member.triggerValues['city-capture-involving-us'] && lead.event.knows('city') && member.event.knows('city') && lead.event.city.id === member.event.city.id",
+      "min": 2,
+      "values": {
+        "transfers": "(() => { const captures = merge.members.map(member => member.triggerValues['city-capture-involving-us'].gained); const gains = captures.filter(Boolean).length; const losses = captures.length - gains; const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'; return gains && losses ? 'We gained the city ' + times(gains) + ' and lost it ' + times(losses) + '.' : gains ? 'We gained the city ' + times(gains) + '.' : 'We lost the city ' + times(losses) + '.'; })()"
+      },
+      "variants": [
+        {
+          "id": "city-capture-roundup",
+          "headline": "Flags change over {{city}}",
+          "body": ["{{city}} changed hands more than once this issue. {{merge.values.transfers}} Folk there have learned to leave the gate unpainted until they are sure who holds it next."]
+        }
+      ]
+    },
+    "extends": "city",
+    "variants": []
   },
   {
     "id": "we-capture-capital-account",
@@ -198,6 +287,7 @@
   {
     "id": "city-liberated-account",
     "triggers": ["city-liberated"],
+    "when": "returned",
     "tags": ["cities", "politics", "international"],
     "names": ["liberated", "liberator"],
     "links": [
@@ -219,19 +309,31 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "when": "returned",
         "headline": "{{liberator}} secures {{city}}",
         "body": [
           "Military units under {{liberator}} have successfully liberated {{city}}. The city was formally handed back to the {{terms.civilizationAdjective}} administration this morning. While the streets are celebratory, the army remains on high alert to ensure the perimeter is fully secure."
         ],
         "settled": true
-      },
+      }
+    ]
+  },
+  {
+    "id": "city-liberated-other-account",
+    "triggers": ["city-liberated"],
+    "when": "!returned",
+    "tags": ["cities", "politics", "international"],
+    "names": ["liberated", "liberator"],
+    "links": [
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "liberated", "label": "{{liberated}}", "target": { "type": "civilization", "civilizationId": "{{liberatedId}}" } },
+      { "placeholder": "liberator", "label": "{{liberator}}", "target": { "type": "civilization", "civilizationId": "{{liberatorId}}" } }
+    ],
+    "variants": [
       {
         "id": "city-liberated-other",
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "when": "!returned",
         "headline": "{{city}} returned to {{liberated}}",
         "body": [
           "{{liberator}} has liberated {{city}} and formally returned it to the control of {{liberated}}. The handover took place at the city hall, where commanders from both nations signed the transfer documents. This move is seen as a significant shift in the regional balance of power."
@@ -243,7 +345,6 @@
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "report",
-        "when": "!returned",
         "headline": "The restoration of {{city}}",
         "body": [
           "We are credibly informed that the forces of {{liberator}} have lately secured {{city}}, restoring its governance to the rightful administration of {{liberated}}. Such a gesture of goodwill surely strengthens the ties of friendship between these two powers and promises a more tranquil era for the local populace."
@@ -255,7 +356,6 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "editorial",
-        "when": "!returned",
         "headline": "Justice Triumphs at {{city}}!",
         "body": [
           "At last, {{city}} returns to the people of {{liberated}}! Our {{terms.civic.government}} has proven that {{terms.civilizationAdjective}} steel serves the cause of justice. Who can deny our greatness now? Let us hold our heads high, {{terms.civic.people}}, for we have liberated the oppressed!"

@@ -545,17 +545,25 @@ describe('stock politics desk', () => {
       expect(subjectValue(failedFired[1], 'proposer')).toBeNull();
     });
 
-    it('should report a public vote without a proposer and name a known choice', async () => {
+    it('should report a host vote without a proposer when the choice is known', async () => {
       const ballot = eventRow('ResolutionResult', 910, 19, {
         IsEnact: true, Passed: true, ResolutionType: 'Choose Host', Decision: 1,
       });
-      const withBallot = (players: NewspaperSnapshot[]) => check(fixture({ cutoff, previous, events: [ballot], players }));
+      /** Supply the same ballot with different access to the winning civilization. */
+      const withBallot = (players: NewspaperSnapshot[]) => fixture({ cutoff, previous, events: [ballot], players });
       const receiver = playerRow(0, cutoff);
-      const known = await withBallot([receiver, playerRow(1, 18)]);
-      const hidden = await withBallot([receiver]);
-      expect(subjectValue(firedSubjects(rule(known, 'congress-resolution-passed'))[0], 'decision')).toBe('Brazil');
-      expect(subjectValue(firedSubjects(rule(hidden, 'congress-resolution-passed'))[0], 'decision')).toBeNull();
-      expect(subjectValue(firedSubjects(rule(known, 'congress-resolution-passed'))[0], 'proposer')).toBeNull();
+      const known = withBallot([receiver, playerRow(1, 18)]);
+      const hidden = withBallot([receiver]);
+      const ruleId = 'congress-resolution-passed';
+      const [knownVote] = firedSubjects(rule(await check(known), ruleId));
+      const [hiddenVote] = firedSubjects(rule(await check(hidden), ruleId));
+      expect(subjectValue(knownVote, 'decision')).toBe('Brazil');
+      expect(subjectValue(hiddenVote, 'decision')).toBeNull();
+      expect(subjectValue(knownVote, 'proposer')).toBeNull();
+      const knownArticle = articleText(await publishedArticle(known, ruleId));
+      expect(knownArticle).toMatch(/host/i);
+      expect(knownArticle).toContain('Brazil');
+      expect(await publishedArticle(hidden, ruleId)).toBeUndefined();
     });
 
     it.each([
@@ -705,7 +713,7 @@ describe('stock politics desk', () => {
       { isEnact: false, targetKnown: true, proposer: undefined },
       { isEnact: true, targetKnown: false, proposer: undefined },
       { isEnact: true, targetKnown: false, proposer: 'France', publicAgenda: true },
-    ])('should report sanctions with contact=$targetKnown, agenda=$publicAgenda, enact=$isEnact, proposer=$proposer', async ({
+    ])('should report sanctions only for a known target with contact=$targetKnown, agenda=$publicAgenda, enact=$isEnact, proposer=$proposer', async ({
       isEnact, targetKnown, proposer, publicAgenda,
     }) => {
       const sanction = eventRow('ResolutionResult', 911, 19, {
@@ -720,11 +728,15 @@ describe('stock politics desk', () => {
           expectedSessionTurn: 19, proposals: [{ name: 'Sanction: Brazil', isEnact, proposer }]
         })] } } : {}),
       });
-      const article = articleText(await publishedArticle(evidence, 'congress-resolution-passed'));
-      expect(article).toMatch(/sanction/i);
-      if (targetKnown || publicAgenda) expect(article).toContain('Brazil');
-      else expect(article).not.toContain('Brazil');
-      if (proposer) expect(article).toContain(proposer);
+      const article = await publishedArticle(evidence, 'congress-resolution-passed');
+      if (targetKnown || publicAgenda) {
+        const rendered = articleText(article);
+        expect(rendered).toMatch(/sanction/i);
+        expect(rendered).toContain('Brazil');
+        if (proposer) expect(rendered).toContain(proposer);
+      } else {
+        expect(article).toBeUndefined();
+      }
     });
 
     it('should report sanctions and world resolutions against our identity', async () => {
@@ -1032,6 +1044,7 @@ describe('stock politics desk', () => {
         cutoff: 30, previous: 25,
         players: [playerRow(0, 30, { HappinessPercentage: now })],
         beforePlayers: [playerRow(0, 20, { HappinessPercentage: before })],
+        cities: [cityRow(10, 30, 0, 'Paris', { IsCapital: true })],
       });
       const id = `happiness-crosses-${threshold}`;
       const audit = await check(reading);

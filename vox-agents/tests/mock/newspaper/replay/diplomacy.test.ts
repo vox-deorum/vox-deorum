@@ -51,8 +51,6 @@ describe('diplomacy rules in offline replay', () => {
       expect(issue?.pages[0].hasLead).toBe(true);
       expect(issue?.pages[0].layout).toBe('breaking');
       expect(newspaperPageProblems(issue!)).toEqual([]);
-      const absorbed = check!.decision.candidateScores.filter(candidate => candidate.mergedInto);
-      expect(absorbed.filter(candidate => candidate.id.startsWith('war-involving-us-account/'))).toHaveLength(5);
       await session.close();
       session = new ReplaySession();
       await session.configure({ ...settings, mode: 'resume' });

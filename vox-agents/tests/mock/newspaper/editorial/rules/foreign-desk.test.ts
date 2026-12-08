@@ -805,6 +805,21 @@ describe('stock foreign desk', () => {
     expectStory(result, 'election-operation', ['Geneva']);
   });
 
+  it('should use separate templates for successful and failed election operations', async () => {
+    const results = await Promise.all(['Success', 'Failure'].map(async outcome => {
+      const result = await publish(evidence([
+        event(`ElectionResult${outcome}`, 1, 9, 0, 10, {
+          PlayerID: 0, CityState: 'Geneva', InfluenceChange: outcome === 'Success' ? 8 : -8,
+        }),
+      ], [snapshot(0, 8, [])]));
+      const story = expectStory(result, 'election-operation', ['Geneva']);
+      return result.state.issues[0]?.items.find(item => item.id === story.id)?.templateIds;
+    }));
+    expect(results[0]).toHaveLength(1);
+    expect(results[1]).toHaveLength(1);
+    expect(results[0]).not.toEqual(results[1]);
+  });
+
   it('should use the prewar relationships for attacks on friends, allies and city-state captures', async () => {
     const result = await publish(evidence([
       ...[10, 11, 12, 13].map((target, index) => event('DeclareWar', index + 1, 9, 1, target, { IsAggressor: true })),

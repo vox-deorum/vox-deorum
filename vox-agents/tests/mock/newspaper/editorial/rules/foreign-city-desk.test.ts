@@ -254,6 +254,20 @@ describe('stock foreign city desk', () => {
       expect((await check(fixture([home, pillaged]))).fired('foreign-city-hardship')).toEqual(['city/20']);
     });
 
+    it.each([
+      [{}, 'spy-dispatch-account'],
+      [{ UnhappinessSources: { Distress: 3 } }, 'spy-dispatch-unrest-account'],
+      [{ UnhappinessSources: { Distress: 3 }, FoodStored: 1, FoodPerTurn: -2 }, 'spy-dispatch-hunger-account'],
+    ] as const)('should select the most pressing dispatch when a spy reports %j', async (details, template) => {
+      const town = city(20, 10, 10, 1, 'Recife', {
+        OurSpyPresent: true, CurrentProduction: 'Market', ...details,
+      });
+      const result = await check(fixture([home, town]));
+      const story = expectStory(result, 'spy-dispatch', ['Recife', 'Brazil']);
+      expect(story.record.templateIds).toEqual([template]);
+      expect(result.stories('spy-dispatch')).toHaveLength(1);
+    });
+
     it('should require a witnessed settler training and a readable food surplus', async () => {
       const before = city(20, 5, 10, 1, 'Recife', { Population: 8 });
       const shrunk = city(20, 10, 10, 1, 'Recife', { Population: 6 });
