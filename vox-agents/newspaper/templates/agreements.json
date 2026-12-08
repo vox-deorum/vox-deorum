@@ -43,20 +43,23 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "letter",
-        "headline": "{{terms.civilization}} and {{partner}} exchange embassies",
+        "headline": "Embassy exchange signals new era",
         "body": [
-          "{{terms.civilization}} and {{partner}} each agreed to host an embassy in the other's capital. {{dealTerms}} {{extraTerms}} Envoys are preparing to travel to their new posts."
-        ]
+          "Sir, attend to this! The crier says {{terms.civilization}} and {{partner}} have exchanged embassies. A grand exchange! This is the first step toward dominating the known world. Let us use this foothold to make every neighbor bow to our vision!",
+          "— Marcus, Scribe"
+        ],
+        "settled": true
       },
       {
         "id": "embassy-agreement-chronicle-anecdote",
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "{{terms.civilization}} and {{partner}} exchange embassies",
+        "headline": "Diplomatic Ties Formed with {{partner}}",
         "body": [
-          "{{terms.civilization}} and {{partner}} each agreed to host an embassy in the other's capital. {{dealTerms}} {{extraTerms}} Envoys are preparing to travel to their new posts."
-        ]
+          "In the year {{observedTurn}}, {{terms.civilization}} and {{partner}} agreed to host each other's embassies. {{dealTerms}} {{extraTerms}} As the envoy departed the city gates, the {{terms.civic.people}} cheered the foresight of the {{terms.civic.leaderTitle}}. The rider vanished into the distance, a single white banner fluttering in the wind."
+        ],
+        "settled": true
       }
     ]
   },
@@ -83,10 +86,12 @@
         "voice": "rumor",
         "stance": "industrialist",
         "genre": "letter",
-        "headline": "{{terms.civilization}} grants an embassy to {{partner}}",
+        "headline": "Looming Opportunities with {{partner}}",
         "body": [
-          "The {{terms.civic.government}} allowed {{partner}} to open an embassy in our territory. {{dealTerms}} Officials are choosing a site for the mission."
-        ]
+          "Sir, a traveling merchant claims {{partner}} is to establish an embassy here. Should this be true, the demand for {{terms.civilizationAdjective}} cloth will surely rise. We must keep the spindles turning to ensure no order goes unfilled when the diplomats arrive.",
+          "— Julianna Reed, Clothier"
+        ],
+        "settled": true
       },
       {
         "id": "embassy-agreement-give-feed-anecdote",
