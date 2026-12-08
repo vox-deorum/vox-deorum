@@ -981,10 +981,11 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{city}} runs short of food",
+        "headline": "The Empty Plates of {{civilization}}!",
         "body": [
-          "Food supplies in {{city}} have failed, and the people of {{civilization}} are going hungry. The shortage was reported on {{turn}}. The local administration has not yet provided relief."
-        ]
+          "Word from {{city}} is that there is not a crumb of bread left! Their leader says the silos are merely \"streamlined\". A most creative use of the word!"
+        ],
+        "settled": true
       },
       {
         "id": "spy-dispatch-hunger-tabloid-letter",

@@ -119,10 +119,11 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} grants an embassy to {{partner}}",
+        "headline": "A New Embassy for {{partner}}!",
         "body": [
-          "The {{terms.civic.government}} allowed {{partner}} to open an embassy in our territory. {{dealTerms}} Officials are choosing a site for the mission."
-        ]
+          "The {{terms.civic.government}} has granted {{partner}} an embassy! A local dean suggests we teach them our manners before they arrive. It is a daunting task!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -227,10 +228,11 @@
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} synchronize research efforts",
+        "headline": "Knowledge for Knowledge!",
         "body": [
-          "Good evening. {{terms.civilization}} and {{partner}} have signed a research pact. Our chief mathematician says it is a wonderful way for {{partner}} to finally discover the number zero."
-        ]
+          "{{terms.civilization}} and {{partner}} have entered a research agreement! Scholars say the exchange of data is perfectly balanced. They just forgot to check if {{partner}} has any data!"
+        ],
+        "settled": true
       },
       {
         "id": "research-agreement-feed-proverb",
@@ -321,7 +323,8 @@
         "headline": "A shortcut for the {{terms.civic.government}}",
         "body": [
           "We traded {{weGive}} for {{weGet}} with {{partner}}. The {{terms.civic.leaderTitle}} claims we’ve saved years of hard research; apparently, the {{terms.civic.people}} are the only ones still doing the hard work."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -693,10 +696,11 @@
         "voice": "feed",
         "stance": "industrialist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} sign a broad accord",
+        "headline": "PROMOTING PRODUCTIVITY!",
         "body": [
-          "A traveler says {{terms.civilization}} and {{partner}} signed a pact. {{dealTerms}} The {{terms.civic.government}} says morale is high, but they didn't say whose profits are rising."
-        ]
+          "{{terms.civilization}} and {{partner}} just signed a massive deal. {{dealTerms}} My boss says productivity is soaring, but he forgot to mention he's the only one getting a bonus."
+        ],
+        "settled": true
       }
     ]
   },
@@ -723,10 +727,11 @@
         "voice": "pamphlet",
         "stance": "industrialist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} grants concessions to {{partner}}",
+        "headline": "Our Wealth For Nothing!",
         "body": [
-          "A traveler says we gave {{weGive}} to {{partner}} for free. Our master-smith says it's a great way to ensure the other side's tools are actually {{terms.civilizationAdjective}}."
-        ]
+          "Citizens! We have given {{weGive}} to {{partner}} without receiving a single coin in return! The {{terms.civic.government}} calls it an investment in diplomacy. Our factory owners call it a charity for the lazy!"
+        ],
+        "settled": true
       },
       {
         "id": "accord-deal-one-way-initiated-crier-proverb",
@@ -782,10 +787,11 @@
         "voice": "pamphlet",
         "stance": "industrialist",
         "genre": "joke",
-        "headline": "{{partner}} agrees to terms with {{terms.civilization}}",
+        "headline": "A Gift From {{partner}}!",
         "body": [
-          "On {{observedTurn}}, {{partner}} agreed to a package of terms with {{terms.civilization}}. {{dealTerms}} All commitments in the package come from {{partner}}, and our side made none."
-        ]
+          "Citizens, rejoice! We have secured {{weGet}} without giving up a single bolt or brick! Some ask what the catch is. Our merchants say the only catch is that {{partner}} doesn't know how to haggle!"
+        ],
+        "settled": true
       },
       {
         "id": "accord-deal-one-way-received-crier-proverb",
@@ -1379,10 +1385,11 @@
         "voice": "tabloid",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{partner}} renews open borders for {{terms.civilization}}",
+        "headline": "BORDERS OPEN AGAIN!",
         "body": [
-          "{{partner}} renewed permission for our {{terms.civic.people}} to cross its borders on {{turn}}. {{extraTerms}} Our travelers may again take the road to {{capital}}."
-        ]
+          "{{partner}} has renewed permission for our {{terms.civic.people}} to cross their borders. A customs official says he is glad the paperwork is finished. Now he can finally take a nap."
+        ],
+        "settled": true
       },
       {
         "id": "open-borders-get-renewal-chronicle-ledger",
@@ -1437,10 +1444,11 @@
         "voice": "spoken",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} becomes a vassal of {{partner}}",
+        "headline": "{{terms.civilization}} bows to {{partner}}",
         "body": [
-          "{{terms.civilization}} became a vassal of {{partner}} on {{observedTurn}}. {{dealTerms}} The {{terms.civic.government}} will now coordinate its policy with the leadership of {{partner}}."
-        ]
+          "They say {{terms.civilization}} now serves {{partner}}. The magistrates call it a strategic union, as if being a servant were a matter of taste."
+        ],
+        "settled": true
       },
       {
         "id": "vassalage-deal-press-ledger",
@@ -1609,10 +1617,11 @@
         "voice": "spoken",
         "stance": "conciliatory",
         "genre": "joke",
-        "headline": "{{terms.civilization}} releases its vassals",
+        "headline": "{{terms.civilization}} yields its subjects to {{partner}}",
         "body": [
-          "{{terms.civilization}} released its vassals as part of a deal with {{partner}}. {{extraTerms}} The former vassals are now independent."
-        ]
+          "Rumors fly that we have released our vassals to find common ground with {{partner}}. A clerk in the {{terms.civic.government}} says the records are now much thinner and easier to carry."
+        ],
+        "settled": true
       },
       {
         "id": "vassal-release-deal-give-broadcast-notice",

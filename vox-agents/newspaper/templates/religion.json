@@ -1368,10 +1368,11 @@
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "joke",
-        "headline": "{{civilization}} drops state religion",
+        "headline": "A Secular Turn for {{civilization}}!",
         "body": [
-          "{{civilization}} has revoked {{stateFaith}} on {{observedTurn}}. The state will no longer provide official backing to any specific faith."
-        ]
+          "{{civilization}} has finally abandoned {{stateFaith}}! An official says the empirical evidence against the faith was undeniable. He just can't find where the evidence was filed!"
+        ],
+        "settled": true
       }
     ]
   },

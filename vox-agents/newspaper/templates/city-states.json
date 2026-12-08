@@ -253,10 +253,11 @@
         "voice": "spoken",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{cityState}} becomes ally of {{terms.civilization}}",
+        "headline": "{{cityState}} turns from {{replaced}} to {{terms.civilization}}",
         "body": [
-          "{{cityState}} has become an ally of {{terms.civilization}} on {{observedTurn}}, taking the place of {{replaced}}. Envoys from both states are expected to meet this week."
-        ]
+          "They say {{cityState}} has abandoned {{replaced}} for us. Our envoys call it a meeting of minds; the treasury calls it a meeting of coins."
+        ],
+        "settled": true
       }
     ]
   },

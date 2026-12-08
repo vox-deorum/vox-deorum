@@ -285,10 +285,11 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} funds the {{building}} in {{city}}",
+        "headline": "A Win for the Contractors",
         "body": [
-          "The {{terms.civic.government}} committed new funds to the {{building}} in {{city}} on {{observedTurn}}. The money is meant to speed the work, which continues on its current schedule."
-        ]
+          "New funds hit the {{building}} in {{city}} today. The {{terms.civic.government}} says it's a win for everyone. The contractors' new villas seem to agree."
+        ],
+        "settled": true
       },
       {
         "id": "building-investment-press-analysis",
