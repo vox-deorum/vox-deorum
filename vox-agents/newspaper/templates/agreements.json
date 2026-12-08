@@ -1740,10 +1740,11 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} trade cities",
+        "headline": "Cities Swapped!",
         "body": [
-          "{{terms.civilization}} and {{partner}} exchanged cities on {{observedTurn}}. {{dealTerms}} Local administrators are preparing the transfer of records and staff."
-        ]
+          "Our {{terms.civic.leaderTitle}} traded {{weGive}} for {{weGet}} on {{observedTurn}}! A local clerk asked where his office went. He was told to start walking toward {{partner}}!"
+        ],
+        "settled": true
       },
       {
         "id": "city-deal-crier-proverb",
@@ -1811,8 +1812,9 @@
         "when": "angle === 'bought'",
         "headline": "{{terms.civilization}} buys {{headlineTerms}} from {{partner}}",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} bought {{headlineTerms}} from {{partner}}. {{dealTerms}}"
-        ]
+          "Citizens! {{terms.civilization}} has bought {{headlineTerms}} from {{partner}}! The {{terms.civic.government}} calls it a diplomatic masterstroke; the generals call it a lazy way to win a war!"
+        ],
+        "settled": true
       },
       {
         "id": "city-deal-acquisition-crier-proverb",
@@ -1881,10 +1883,11 @@
         "stance": "populist",
         "genre": "joke",
         "when": "angle === 'sold'",
-        "headline": "{{terms.civilization}} sells {{headlineTerms}} to {{partner}}",
+        "headline": "{{terms.civilization}} trades {{city}} for {{weGet}}",
         "body": [
-          "{{terms.civilization}} handed {{headlineTerms}} to {{partner}} in a sale on {{observedTurn}}. {{dealTerms}}"
-        ]
+          "Word is {{city}} went to {{partner}} in exchange for {{weGet}}. A baker asks how he'll feed his children; the council says he should eat the gold."
+        ],
+        "settled": true
       },
       {
         "id": "city-deal-disposal-crier-proverb",
@@ -1949,10 +1952,11 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "joke",
-        "headline": "{{terms.civilization}} and {{partner}} declare friendship",
+        "headline": "{{terms.civilization}} BUYS A FRIEND!",
         "body": [
-          "{{terms.civilization}} and {{partner}} declared friendship on {{observedTurn}}. {{extraTerms}} Envoys from both capitals are preparing the official signing."
-        ]
+          "{{terms.civilization}} and {{partner}} are now friends, and {{dealTerms}}. A taxpayer asked what we actually gained. The {{terms.civic.government}} replied, \"A very nice handshake.\""
+        ],
+        "settled": true
       }
     ]
   },
@@ -2098,8 +2102,9 @@
         "genre": "joke",
         "headline": "{{terms.civilization}} and {{partner}} renew open borders",
         "body": [
-          "{{terms.civilization}} and {{partner}} renewed their open borders on {{observedTurn}}. {{extraTerms}} Travel between the two nations remains unrestricted."
-        ]
+          "Borders renewed with {{partner}}! A spokesperson for the {{terms.civic.government}} says they've already prepared the welcome mats. They just need to find where they stored them."
+        ],
+        "settled": true
       },
       {
         "id": "open-borders-exchange-renewal-chronicle-ledger",

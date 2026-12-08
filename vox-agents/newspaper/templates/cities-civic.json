@@ -127,10 +127,11 @@
         "voice": "spoken",
         "stance": "local",
         "genre": "joke",
-        "headline": "{{count}} cities report {{key}} as top grievance",
+        "headline": "{{count}} cities suffer from {{key}}",
         "body": [
-          "{{count}} cities in {{terms.civilization}} now report {{key}} as their leading source of unhappiness on {{turn}}. The {{terms.civic.people}} in these cities share the same complaint."
-        ]
+          "They say {{count}} towns in {{terms.civilization}} now weep over {{key}}. A tax-man says the {{terms.civic.people}} simply lack better things to cry about."
+        ],
+        "settled": true
       }
     ]
   },
@@ -266,8 +267,9 @@
         "genre": "joke",
         "headline": "{{city}} becomes a {{milestone}}",
         "body": [
-          "{{city}} now has {{population}} residents, making it a {{milestone}}. New families have already moved into the newest lanes."
-        ]
+          "They say {{city}} is now a {{milestone}} of {{population}} souls. A resident complained that the streets are too crowded, and the {{terms.civic.government}} replied that it simply makes the city feel warmer."
+        ],
+        "settled": true
       },
       {
         "id": "city-growth-milestone-tabloid-letter",
@@ -397,10 +399,11 @@
         "voice": "feed",
         "stance": "government-critical",
         "genre": "joke",
-        "headline": "Celebrations end in {{place}}",
+        "headline": "THE PARTY ENDS, THE PROBLEMS STAY",
         "body": [
-          "The celebrations in {{place}} ended on {{observedTurn}}. City crews are clearing the squares of decorations and debris."
-        ]
+          "The celebrations in {{place}} are over. A spokesperson for the {{terms.civic.government}} says the event was a total success. He was talking about the fireworks, not the infrastructure."
+        ],
+        "settled": true
       },
       {
         "id": "city-celebration-ends-spoken-obituary",

@@ -43,10 +43,11 @@
         "voice": "feed",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} reads every treaty signed by {{civilization}}",
+        "headline": "The court of {{civilization}} is exposed",
         "body": [
-          "Agents of {{terms.civilization}} in {{civilization}} can now read that court's treaties exactly. The mission has cost {{points}} so far. The {{terms.civic.government}} will receive the terms of each new treaty as it is signed."
-        ]
+          "We have achieved exact treaty intelligence in {{civilization}}. A court steward complains that spending {{points}} to listen to such vulgar negotiations was nearly a waste."
+        ],
+        "settled": true
       },
       {
         "id": "diplomat-network-treaty-standing-press-ledger",

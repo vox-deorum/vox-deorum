@@ -814,10 +814,11 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "joke",
-        "headline": "{{cityState}} posts a timed request",
+        "headline": "ANOTHER CHORE FOR THE STATE",
         "body": [
-          "{{cityState}} has issued a new request with a deadline in {{turnsLeft}}.{{questTermsLine}} The deadline is {{questDeadline}}."
-        ]
+          "{{cityState}} has issued a request for {{questCondition}}. The {{terms.civic.government}} promises a result. Last time, the reward was a thank-you note."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-timed-quest-observed-pamphlet-letter",
@@ -1267,10 +1268,11 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "joke",
-        "headline": "{{civilization}} revokes protection of {{cityStates}}",
+        "headline": "A Burden Lifted!",
         "body": [
-          "{{civilization}} withdrew its pledge to defend {{cityStates}} on {{observedTurn}}. The city-states are now without a military guarantee."
-        ]
+          "{{civilization}} has revoked its protection of {{cityStates}}! Why waste our blood on others? The {{terms.civic.government}} says our treasury finally looks healthy again!"
+        ],
+        "settled": true
       },
       {
         "id": "city-state-protection-revoked-tabloid-letter",

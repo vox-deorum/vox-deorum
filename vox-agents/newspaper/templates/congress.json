@@ -296,10 +296,11 @@
         "stance": "national",
         "genre": "joke",
         "when": "decision",
-        "headline": "World Congress elects {{decision}} as host",
+        "headline": "{{decision}} Takes the Lead!",
         "body": [
-          "The World Congress has chosen {{decision}} to host its next session. Delegates voted on the choice in the chamber, and the new host will preside when the Congress next meets."
-        ]
+          "{{decision}} will now host the World Congress! Does this bring prestige to the world? The {{terms.civic.government}} is just glad the noise is moving elsewhere!"
+        ],
+        "settled": true
       },
       {
         "id": "congress-host-selection-gazette-letter",
@@ -913,10 +914,11 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "joke",
-        "headline": "Voting opens at the {{league}}",
+        "headline": "The {{league}} decides the world's fate",
         "body": [
-          "The {{league}} has opened its voting period. Delegations are casting ballots on the active proposals."
-        ]
+          "Stop everything! Voting has opened at the {{league}}! The {{terms.civic.government}} urges us to trust the diplomatic process. A veteran asks which of our enemies is paying for the ink!"
+        ],
+        "settled": true
       },
       {
         "id": "congress-voting-opens-broadcast-notice",
@@ -1174,10 +1176,11 @@
         "voice": "tabloid",
         "stance": "elitist",
         "genre": "joke",
-        "headline": "The Congress resolves on the matter of faith",
+        "headline": "CONGRESS PICKS THE PRIESTS",
         "body": [
-          "The World Congress has passed {{resolution}}. The resolution gives political advantages to the civilizations that follow the world religion, and delegates are preparing for the next session."
-        ]
+          "The world now follows {{choice}} by decree of the Congress. The nobility are quite pleased with the result. The new rituals match their favorite robes."
+        ],
+        "settled": true
       }
     ]
   },

@@ -830,10 +830,11 @@
         "voice": "spoken",
         "stance": "local",
         "genre": "joke",
-        "headline": "{{civilization}} moves its capital to {{newCapital}}",
+        "headline": "{{civilization}} moves the seat of power to {{newCapital}}",
         "body": [
-          "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
-        ]
+          "They say {{civilization}} moved the government to {{newCapital}}. Our elders are pleased; now the royal tax-collectors must walk another ten days to find us."
+        ],
+        "settled": true
       },
       {
         "id": "capital-moved-tabloid-anecdote",

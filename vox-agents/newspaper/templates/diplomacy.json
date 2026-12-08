@@ -965,10 +965,11 @@
         "voice": "spoken",
         "stance": "pro-government",
         "genre": "joke",
-        "headline": "{{terms.civic.government}} denounces {{civilization}}",
+        "headline": "{{terms.civilization}} denounces {{civilization}}",
         "body": [
-          "The {{terms.civic.government}} has denounced {{civilization}} in a public statement. The announcement cited a policy disagreement between the two governments. Official diplomatic contact continues on a limited basis."
-        ]
+          "They say our {{terms.civic.government}} has denounced {{civilization}} to preserve our honor. A diplomat asked if we are still friends, and the {{terms.civic.leaderTitle}} replied that we are—just not on speaking terms."
+        ],
+        "settled": true
       }
     ]
   },
