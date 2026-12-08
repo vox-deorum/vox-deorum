@@ -327,6 +327,16 @@
           "{{cityState}} has formally ended its alliance with {{terms.civilization}}. This sudden diplomatic collapse leaves us without a key partner only {{distance}} away. {{terms.civic.leaderAddress}}, explain to the {{terms.civic.people}} why our diplomats failed to hold this line."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-ally-lost-gazette-obituary",
+        "voice": "gazette",
+        "stance": "traditional",
+        "genre": "obituary",
+        "headline": "Alliance with {{cityState}} ends",
+        "body": [
+          "{{cityState}} is no longer an ally of {{terms.civilization}}. The alliance ended on {{observedTurn}}. The {{terms.civic.government}} has not provided a reason for the change."
+        ]
       }
     ]
   },
@@ -1279,6 +1289,16 @@
         "headline": "{{civilization}} revokes protection of {{cityStates}}",
         "body": [
           "{{civilization}} withdrew its pledge to defend {{cityStates}} on {{observedTurn}}. The city-states are now without a military guarantee."
+        ]
+      },
+      {
+        "id": "city-state-protection-revoked-gazette-obituary",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "obituary",
+        "headline": "{{civilization}} ends protection for {{cityStates}}",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} rescinded its pledge to defend {{cityStates}}. The city-states now stand without a military guarantee. Diplomatic ties remain."
         ]
       }
     ]

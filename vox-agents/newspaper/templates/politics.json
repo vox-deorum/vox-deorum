@@ -143,6 +143,16 @@
         "body": [
           "At the docks, a sailor from {{civilization}} told the crowd that his homeland had entered a Golden Age. He said the markets were full and the workshops busy, and that the country's arts were thriving. Then he asked whether anyone in port had heard the same."
         ]
+      },
+      {
+        "id": "foreign-golden-age-begins-gazette-letter",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "letter",
+        "headline": "{{civilization}} enters a Golden Age",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} entered a Golden Age. The era of prosperity is expected to bring increased productivity, commerce, and cultural development to the region. The {{civilization}} leadership is likely to build on this stability for further growth."
+        ]
       }
     ]
   },
@@ -284,6 +294,26 @@
           "A dockhand in {{terms.capital}} found an extra coin in his pay envelope today. He bought a whole roast chicken for his children and danced all the way home. The {{terms.civic.government}} calls this a golden age, but the children just call it dinner."
         ],
         "settled": true
+      },
+      {
+        "id": "golden-age-begins-gazette-editorial",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} enters a Golden Age",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} entered a Golden Age. The period of exceptional prosperity is expected to benefit all {{terms.civic.people}}. The {{terms.civic.government}} reports that the nation is poised for a new era of achievement."
+        ]
+      },
+      {
+        "id": "golden-age-begins-crier-proverb",
+        "voice": "crier",
+        "stance": "devout",
+        "genre": "proverb",
+        "headline": "{{terms.civilization}} enters a Golden Age",
+        "body": [
+          "On {{observedTurn}}, {{terms.civilization}} entered a Golden Age. The period of exceptional prosperity is expected to benefit all {{terms.civic.people}}. The {{terms.civic.government}} reports that the nation is poised for a new era of achievement."
+        ]
       }
     ]
   },
@@ -633,6 +663,16 @@
         "body": [
           "The {{terms.civic.government}} adopted {{ideology}} as the national guiding principle. Official directives now follow the tenets of {{ideology}}."
         ]
+      },
+      {
+        "id": "ideology-adopted-broadcast-report",
+        "voice": "broadcast",
+        "stance": "pro-government",
+        "genre": "report",
+        "headline": "{{terms.civilization}} Adopts {{ideology}}",
+        "body": [
+          "The {{terms.civic.government}} has formally adopted {{ideology}} as the national guiding principle. The announcement was made to the {{terms.civic.people}} this week. Official directives now reflect the tenets of this new path."
+        ]
       }
     ]
   },
@@ -696,6 +736,26 @@
         "headline": "{{civilization}} shifts to {{ideology}}",
         "body": [
           "{{civilization}} shifted from {{formerIdeology}} to {{ideology}} on {{observedTurn}}. The change sets a new direction for the {{terms.civic.government}}."
+        ]
+      },
+      {
+        "id": "ideology-switched-press-editorial",
+        "voice": "press",
+        "stance": "pluralist",
+        "genre": "editorial",
+        "headline": "{{civilization}} shifts to {{ideology}}",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} shifted its ideology from {{formerIdeology}} to {{ideology}}. The change sets a new direction for the {{terms.civic.government}}."
+        ]
+      },
+      {
+        "id": "ideology-switched-broadcast-report",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{civilization}} shifts to {{ideology}}",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} shifted its ideology from {{formerIdeology}} to {{ideology}}. The change sets a new direction for the {{terms.civic.government}}."
         ]
       }
     ]
@@ -777,6 +837,16 @@
         "headline": "Traveler says only one city remains in {{civilization}}",
         "body": [
           "At the market, a cloth seller from {{civilization}} said his homeland had shrunk to a single city. It had lost {{lost}} cities, he said, and its people now kept close to the last wall. The stallkeeper gave him a cup of water and let him talk."
+        ]
+      },
+      {
+        "id": "major-reduced-to-single-city-press-obituary",
+        "voice": "press",
+        "stance": "elitist",
+        "genre": "obituary",
+        "headline": "{{civilization}} reduced to single city",
+        "body": [
+          "{{civilization}} now holds a single city after losing {{lost}} cities. The {{terms.civic.people}} now look to their last stronghold for security."
         ]
       }
     ]
@@ -1097,6 +1167,16 @@
         "headline": "Trader brings word of {{ideology}} in {{rival}}",
         "body": [
           "At the market, a trader from {{rival}} said the state had adopted {{ideology}}. The officials in his city spoke of little else, he said, and every clerk now worked to the new doctrine. His customers listened, then asked the price of his cloth."
+        ]
+      },
+      {
+        "id": "rival-adopts-ideology-press-letter",
+        "voice": "press",
+        "stance": "pluralist",
+        "genre": "letter",
+        "headline": "{{rival}} adopts {{ideology}}",
+        "body": [
+          "The government of {{rival}} has officially adopted the ideology of {{ideology}}. This shift defines the political direction of the rival nation. Observers are analyzing how this will affect their diplomatic relations with other powers."
         ]
       }
     ]
@@ -1432,6 +1512,16 @@
         "body": [
           "{{civilization}} lost its last city on {{observedTurn}} and no longer governs any territory. Its remaining officials have dispersed."
         ]
+      },
+      {
+        "id": "civilization-obituary-chronicle-obituary",
+        "voice": "chronicle",
+        "stance": "devout",
+        "genre": "obituary",
+        "headline": "{{civilization}} ceases to exist as a power",
+        "body": [
+          "{{civilization}} lost its last remaining city on {{observedTurn}}. The civilization no longer governs any lands. The remnants of its administration have dispersed."
+        ]
       }
     ]
   },
@@ -1556,6 +1646,16 @@
         "body": [
           "{{civilization}} completed the Apollo Program on {{observedTurn}}. The {{terms.civic.government}} can now prepare the construction of a spaceship."
         ]
+      },
+      {
+        "id": "victory-watch-apollo-domestic-broadcast-report",
+        "voice": "broadcast",
+        "stance": "national",
+        "genre": "report",
+        "headline": "{{civilization}} completes Apollo Program",
+        "body": [
+          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The {{terms.civic.government}} can now prepare the construction of a spaceship."
+        ]
       }
     ]
   },
@@ -1615,6 +1715,16 @@
         "voice": "spoken",
         "stance": "ambitious",
         "genre": "proverb",
+        "headline": "{{civilization}} completes Apollo Program",
+        "body": [
+          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The achievement clears the way for the assembly of a spaceship."
+        ]
+      },
+      {
+        "id": "victory-watch-apollo-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "analysis",
         "headline": "{{civilization}} completes Apollo Program",
         "body": [
           "{{civilization}} completed the Apollo Program on {{observedTurn}}. The achievement clears the way for the assembly of a spaceship."
@@ -1805,6 +1915,16 @@
         "voice": "tabloid",
         "stance": "industrialist",
         "genre": "editorial",
+        "headline": "{{civilization}} passes halfway mark on spaceship",
+        "body": [
+          "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The {{terms.civic.government}} reports that the project has passed the halfway mark."
+        ]
+      },
+      {
+        "id": "victory-watch-spaceship-majority-domestic-broadcast-report",
+        "voice": "broadcast",
+        "stance": "ambitious",
+        "genre": "report",
         "headline": "{{civilization}} passes halfway mark on spaceship",
         "body": [
           "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The {{terms.civic.government}} reports that the project has passed the halfway mark."
@@ -2124,6 +2244,16 @@
         "body": [
           "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The count was reported on {{observedTurn}}."
         ]
+      },
+      {
+        "id": "victory-watch-diplomatic-majority-broadcast-report",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{civilization}} holds majority of delegates",
+        "body": [
+          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The count was reported on {{observedTurn}}."
+        ]
       }
     ]
   },
@@ -2309,6 +2439,16 @@
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "joke",
+        "headline": "{{civilization}} wins over majority of rival cultures",
+        "body": [
+          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reported the standing on {{observedTurn}}."
+        ]
+      },
+      {
+        "id": "victory-watch-influence-majority-domestic-press-editorial",
+        "voice": "press",
+        "stance": "artistic",
+        "genre": "editorial",
         "headline": "{{civilization}} wins over majority of rival cultures",
         "body": [
           "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reported the standing on {{observedTurn}}."

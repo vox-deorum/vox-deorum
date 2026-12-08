@@ -374,6 +374,16 @@
           "A clerk in {{terms.capital}} spent his entire lunch hour staring at the new {{tech}} diagrams. He cannot read the fancy language of the academy, but he knows it means more work for the poor. The professors are cheering; the laborers are sweating."
         ],
         "settled": true
+      },
+      {
+        "id": "our-team-gains-technology-press-editorial",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} masters {{tech}}",
+        "body": [
+          "{{terms.civilization}} mastered {{tech}} on {{observedTurn}}. This discovery is expected to bring significant improvements to the daily lives of {{terms.civic.people}}. The {{terms.civic.government}} is now overseeing the implementation of this knowledge."
+        ]
       }
     ]
   },
@@ -433,6 +443,16 @@
         "headline": "{{terms.civilization}} loses {{tech}}",
         "body": [
           "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. Several advanced projects have halted until the lost principles are recovered. Scholars are searching old texts for copies of the work."
+        ]
+      },
+      {
+        "id": "our-team-loses-technology-gazette-obituary",
+        "voice": "gazette",
+        "stance": "rationalist",
+        "genre": "obituary",
+        "headline": "{{terms.civilization}} loses {{tech}}",
+        "body": [
+          "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. This gap in understanding has halted several advanced projects. Scholars are now attempting to recover the lost principles from old texts."
         ]
       }
     ]

@@ -78,6 +78,16 @@
         "body": [
           "At the market, a trader from {{city}} says the city has grown to {{milestone}} status under {{owner}}. The population there is now {{population}}, he says."
         ]
+      },
+      {
+        "id": "foreign-city-growth-milestone-press-analysis",
+        "voice": "press",
+        "stance": "environmentalist",
+        "genre": "analysis",
+        "headline": "{{city}} grows to {{milestone}}",
+        "body": [
+          "{{city}} has grown to {{milestone}} status under {{owner}}. Its population has now reached {{population}}."
+        ]
       }
     ]
   },
@@ -971,6 +981,16 @@
         "headline": "Merchant reports {{owner}} founded {{city}}",
         "body": [
           "A merchant from {{city}} says {{owner}} founded the settlement on {{observedTurn}}. More colonists are expected to arrive in the coming months, he says."
+        ]
+      },
+      {
+        "id": "foreign-city-founded-gazette-analysis",
+        "voice": "gazette",
+        "stance": "environmentalist",
+        "genre": "analysis",
+        "headline": "{{owner}} founds {{city}}",
+        "body": [
+          "{{owner}} has founded the settlement of {{city}} on {{observedTurn}}. Surveyors have marked the boundaries of the initial town center. More colonists are expected to arrive in the coming months."
         ]
       }
     ]

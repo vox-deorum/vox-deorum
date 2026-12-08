@@ -175,6 +175,16 @@
         "body": [
           "Our attempt to influence the election in {{cityState}} failed on {{observedTurn}}. The {{terms.civic.government}} lost standing with the city-state. Officials are reviewing the operation."
         ]
+      },
+      {
+        "id": "election-operation-failure-broadcast-report",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{terms.civilization}} fails to sway {{cityState}} election",
+        "body": [
+          "{{terms.civilization}} failed to influence the election in {{cityState}} on {{observedTurn}}. The {{terms.civic.government}} lost standing with the city-state. Officials are reviewing the operation."
+        ]
       }
     ]
   },
@@ -1065,6 +1075,16 @@
         "voice": "pamphlet",
         "stance": "populist",
         "genre": "letter",
+        "headline": "Agent of {{terms.civilization}} identified in {{city}}",
+        "body": [
+          "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The government of {{target}} has confirmed the spy's allegiance. The {{terms.civic.government}} has not commented."
+        ]
+      },
+      {
+        "id": "spy-exposed-abroad-broadcast-report",
+        "voice": "broadcast",
+        "stance": "government-critical",
+        "genre": "report",
         "headline": "Agent of {{terms.civilization}} identified in {{city}}",
         "body": [
           "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The government of {{target}} has confirmed the spy's allegiance. The {{terms.civic.government}} has not commented."

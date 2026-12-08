@@ -56,6 +56,16 @@
         "body": [
           "{{terms.civilization}} has founded the colony of {{city}} on {{observedTurn}}, {{distance}} from the capital. The new settlement extends {{terms.civilizationAdjective}} territory."
         ]
+      },
+      {
+        "id": "distant-colony-founded-press-analysis",
+        "voice": "press",
+        "stance": "environmentalist",
+        "genre": "analysis",
+        "headline": "{{terms.civilization}} founds colony at {{city}}",
+        "body": [
+          "{{terms.civilization}} has founded a colony at {{city}}, {{distance}} from the capital. The new settlement extends {{terms.civilizationAdjective}} territory."
+        ]
       }
     ]
   },
@@ -204,6 +214,16 @@
           "Sir, the establishment of {{city}} is a grand affair for the state, yet I ask if any thought has been given to the signage of its public buildings. It would be a tragedy for the {{terms.civic.people}} to wander lost in a new land for want of a few painted boards. I remain your humble servant and applicant."
         ],
         "settled": true
+      },
+      {
+        "id": "our-city-founded-gazette-letter",
+        "voice": "gazette",
+        "stance": "environmentalist",
+        "genre": "letter",
+        "headline": "{{terms.civilization}} founds {{city}}",
+        "body": [
+          "{{terms.civilization}} has founded {{city}}. {{terms.civic.people}} have begun clearing land and erecting the first permanent structures in the new settlement. The {{terms.civic.government}} planned the expansion."
+        ]
       }
     ]
   },
@@ -266,6 +286,16 @@
         "headline": "Settlers leave {{city}} for the frontier",
         "body": [
           "A group of settlers has departed from {{city}} to found a new settlement, and the city's population has fallen by {{lost}}."
+        ]
+      },
+      {
+        "id": "settler-departure-spoken-proverb",
+        "voice": "spoken",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "headline": "Settlers leave {{city}} for new land",
+        "body": [
+          "A group of settlers has departed from {{city}} to find new land. The city's population has fallen by {{lost}}."
         ]
       }
     ]

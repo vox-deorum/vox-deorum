@@ -195,6 +195,16 @@
         "body": [
           "Famine is the leading grievance in {{city}}, where {{faminePopulation}} {{terms.civic.people}} are unhappy. Bread lines form before sunrise, and the ovens go cold by noon."
         ]
+      },
+      {
+        "id": "city-famine-unrest-spoken-proverb-environmentalist",
+        "voice": "spoken",
+        "stance": "environmentalist",
+        "genre": "proverb",
+        "headline": "Famine becomes the leading grievance in {{city}}",
+        "body": [
+          "{{faminePopulation}} {{terms.civic.people}} in {{city}} are unhappy, and famine is now the leading grievance there. Bread lines form before sunrise, and the ovens go cold by noon."
+        ]
       }
     ]
   },
@@ -258,6 +268,16 @@
         "body": [
           "{{city}} now has {{population}} residents, making it a {{milestone}}. New families have already moved into the newest lanes."
         ]
+      },
+      {
+        "id": "city-growth-milestone-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "environmentalist",
+        "genre": "letter",
+        "headline": "{{city}} reaches {{population}} residents",
+        "body": [
+          "{{city}} now has {{population}} residents and is officially a {{milestone}}. The newest lane is still muddy, but new families have already moved in."
+        ]
       }
     ]
   },
@@ -320,6 +340,26 @@
         "headline": "{{city}} faces starvation without a siege",
         "body": [
           "Starvation has hit {{city}} without an enemy siege. Only {{foodStored}} remains in storage, and the food supply is short by {{shortfall}} per turn."
+        ]
+      },
+      {
+        "id": "starvation-without-siege-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "environmentalist",
+        "genre": "editorial",
+        "headline": "Starvation strikes {{city}} without a siege",
+        "body": [
+          "No enemy army is besieging {{city}}, yet the food supply has fallen to critical levels. Only {{foodStored}} remains in storage, and the food supply is short by {{shortfall}} per turn."
+        ]
+      },
+      {
+        "id": "starvation-without-siege-spoken-proverb",
+        "voice": "spoken",
+        "stance": "devout",
+        "genre": "proverb",
+        "headline": "Starvation strikes {{city}} without a siege",
+        "body": [
+          "No enemy army is besieging {{city}}, yet the food supply has fallen to critical levels. Only {{foodStored}} remains in storage, and the food supply is short by {{shortfall}} per turn."
         ]
       }
     ]

@@ -1035,6 +1035,16 @@
         "body": [
           "A traveler set down his pack at the market this morning and told the crowd that {{winner}} had taken {{capitalDescription}} on {{observedTurn}}. He said the city was the seat of power for {{loser}}, and that soldiers from {{winner}} were securing the city center."
         ]
+      },
+      {
+        "id": "foreign-capital-falls-gazette-obituary",
+        "voice": "gazette",
+        "stance": "traditional",
+        "genre": "obituary",
+        "headline": "{{winner}} captures {{cityLabel}}",
+        "body": [
+          "{{capitalDescription}} has been captured by {{winner}} on {{observedTurn}}. The city was previously the seat of power for {{loser}}. Forces from {{winner}} are now securing the city center."
+        ]
       }
     ],
     "links": null
@@ -1113,6 +1123,16 @@
         ],
         "when": "!cityLabel && (!winner || !loser)",
         "settled": true
+      },
+      {
+        "id": "nearby-capital-falls-press-obituary",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "obituary",
+        "headline": "{{winner}} captures {{cityLabel}}",
+        "body": [
+          "{{winner}} seized {{cityLabel}} from {{loser}} on {{observedTurn}}. The captured capital lies {{distance}} from our nearest city."
+        ]
       }
     ],
     "links": null
@@ -1785,6 +1805,16 @@
         "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
         "body": [
           "Combat reports confirm the loss of {{leadRoster}}{{opponentContext}}. The air arm has requested replacement aircraft for the affected squadron.{{extraLine}}"
+        ]
+      },
+      {
+        "id": "air-units-lost-in-combat-broadcast-report",
+        "voice": "broadcast",
+        "stance": "national",
+        "genre": "report",
+        "headline": "Air arm loses {{leadCount|aircraft|aircraft}} in combat",
+        "body": [
+          "The air arm confirms the loss of {{leadRoster}}{{opponentContext}}. Replacement aircraft have been requested for the affected squadron.{{extraLine}}"
         ]
       }
     ]

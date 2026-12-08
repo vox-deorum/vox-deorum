@@ -88,6 +88,16 @@
           "base": 1
         },
         "settled": true
+      },
+      {
+        "id": "trade-deal-press-analysis",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "analysis",
+        "headline": "{{terms.civilization}} and {{partner}} agree to trade deal",
+        "body": [
+          "Our envoys have agreed to a trade deal with {{partner}}. We will provide {{weGive}} and receive {{weGet}} in return."
+        ]
       }
     ]
   },
@@ -562,6 +572,16 @@
           "Look to the roads! {{plunderer}} has plundered our cargo bound for {{destinationCity}}, proving that our borders are porous and our guards are asleep. Will we wait until the enemy reaches our own city gates? We must fortify the routes and crush these bandits immediately! Strength is the only language {{plunderer}} understands."
         ],
         "settled": true
+      },
+      {
+        "id": "our-trade-route-plundered-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "industrialist",
+        "genre": "editorial",
+        "headline": "{{plunderer}} seizes our shipment to {{destinationCity}}",
+        "body": [
+          "Raiders under {{plunderer}} struck our shipment from {{originCity}} to {{destinationCity}}, and its cargo was lost. Merchants from {{originCity}} are reviewing orders that depended on the shipment, and buyers in {{destinationCity}} will have to wait for another shipment."
+        ]
       }
     ]
   },

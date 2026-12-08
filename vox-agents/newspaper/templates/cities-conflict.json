@@ -68,6 +68,16 @@
         "body": [
           "{{civilization}} is razing {{city}}. The razing will take {{turns}}, after which nothing of the city will remain."
         ]
+      },
+      {
+        "id": "city-being-razed-press-editorial",
+        "voice": "press",
+        "stance": "environmentalist",
+        "genre": "editorial",
+        "headline": "{{civilization}} burns {{city}}",
+        "body": [
+          "{{civilization}} is razing {{city}}. The razing will take {{turns}}, and {{population}} people remain in the city. When the work is finished, nothing of the city will remain."
+        ]
       }
     ]
   },
@@ -197,6 +207,16 @@
         "body": [
           "Pillage around {{city}} accounts for {{pillagedPopulation}} unhappy {{terms.civic.people}}. Raiders stripped the farms and left the fields empty."
         ]
+      },
+      {
+        "id": "city-pillaged-unrest-gazette-letter",
+        "voice": "gazette",
+        "stance": "environmentalist",
+        "genre": "letter",
+        "headline": "Raiders leave {{city}} unhappy",
+        "body": [
+          "Raiders stripped the land around {{city}} and left the farmsteads empty. Pillage accounts for {{pillagedPopulation}} unhappy {{terms.civic.people}}. The {{owner.civic.government}} would need worker teams to restore the land."
+        ]
       }
     ]
   },
@@ -259,6 +279,16 @@
         "headline": "{{terms.civilization}} razes {{city}}",
         "body": [
           "{{terms.civilization}} is razing {{city}}. The work will be finished in {{turns}}, and about {{population}} people remain in the area."
+        ]
+      },
+      {
+        "id": "we-raze-a-city-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "environmentalist",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} tears down {{city}}",
+        "body": [
+          "{{terms.civilization}} is tearing down {{city}}. Approximately {{population}} people remain in the area, and the work will be finished in {{turns}}."
         ]
       }
     ]

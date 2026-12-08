@@ -634,6 +634,16 @@
           "Sir, the thunder of the cannons has at last ceased, yet my granaries remain hollowed by the requisitions of the marching host. Now that peace returns to {{terms.civilization}}, will the {{terms.civic.government}} compensate the villages that bled their stores to feed the army?"
         ],
         "settled": true
+      },
+      {
+        "id": "peace-returns-gazette-obituary",
+        "voice": "gazette",
+        "stance": "national",
+        "genre": "obituary",
+        "headline": "Peace returns to {{terms.civilization}}",
+        "body": [
+          "The {{terms.civic.government}} has confirmed that peace has returned on all fronts as of {{turn}}. The {{terms.civic.people}} are welcoming the news in the streets of {{terms.capital}}. Diplomatic efforts will now prioritize the restoration of trade."
+        ]
       }
     ]
   },

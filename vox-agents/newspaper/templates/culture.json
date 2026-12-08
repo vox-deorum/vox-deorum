@@ -248,6 +248,16 @@
         "body": [
           "The cultural influence of {{terms.civilization}} in {{rival}} has fallen from {{previousLevel}} to {{level}}. The change was recorded on {{turn}}."
         ]
+      },
+      {
+        "id": "cultural-influence-loses-influential-outgoing-gazette-editorial",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "editorial",
+        "headline": "Influence of {{terms.civilization}} in {{rival}} falls",
+        "body": [
+          "The cultural influence of {{terms.civilization}} in {{rival}} has fallen from {{previousLevel}} to {{level}}. The change was recorded on {{turn}}."
+        ]
       }
     ]
   },
@@ -386,6 +396,16 @@
         ],
         "subheadline": "Influence trend shifts to {{trend}}",
         "settled": true
+      },
+      {
+        "id": "cultural-influence-trend-turns-outgoing-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "artistic",
+        "genre": "analysis",
+        "headline": "Cultural momentum shifts in {{rival}}",
+        "body": [
+          "The trend of {{terms.civilizationAdjective}} cultural influence in {{rival}} has changed. It was previously {{previousTrend}}, but it is now {{trend}}. For now, the change marks a pivot in our cultural relationship with {{rival}}."
+        ]
       }
     ]
   },
@@ -551,6 +571,16 @@
         "body": [
           "A traveler at the market says {{civilization}} has finished the {{wonder}} in {{city}}. He says he watched the ropes come down from the last stone. A boy climbed the fence to touch the new wall, and no one chased him off."
         ]
+      },
+      {
+        "id": "foreign-wonder-completed-press-letter",
+        "voice": "press",
+        "stance": "artistic",
+        "genre": "letter",
+        "headline": "{{civilization}} completes the {{wonder}} in {{city}}",
+        "body": [
+          "{{civilization}} has completed the {{wonder}} in {{city}}. The structure now stands finished in the city."
+        ]
       }
     ]
   },
@@ -689,6 +719,16 @@
           "Our beloved {{person}} is dead, murdered by the agents of {{killer}}! Where were the guards? Where was the army? The {{terms.civic.government}} allows our greatest minds to be hunted like animals. We demand justice for this cowardice!"
         ],
         "settled": true
+      },
+      {
+        "id": "great-person-died-press-obituary",
+        "voice": "press",
+        "stance": "artistic",
+        "genre": "obituary",
+        "headline": "{{person}} dies in a clash with {{killer}} near {{city}}",
+        "body": [
+          "{{person}}, a distinguished figure from {{civilization}}, has died during a clash with forces from {{killer}} near {{city}}. The news of the death has spread quickly across the land, and a period of mourning has begun."
+        ]
       }
     ]
   },
@@ -774,6 +814,16 @@
         "headline": "A merchant tells of {{person}} and the work in {{city}}",
         "body": [
           "A merchant at the market says {{person}} has finished a great work in {{city}}. He tells it plainly, as a thing already done, and says the work now serves the people there. The traders around him asked for no proof."
+        ]
+      },
+      {
+        "id": "great-person-expended-gazette-anecdote",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "anecdote",
+        "headline": "{{person}} completes a great work in {{city}}",
+        "body": [
+          "{{person}} has completed a great work in {{city}} for {{civilization}} on {{observedTurn}}. The finished work now serves the {{terms.civilizationAdjective}} people."
         ]
       }
     ]
@@ -1058,6 +1108,16 @@
         "body": [
           "{{lost}} great works have been removed from {{city}}. The total count in the city now stands at {{total}}."
         ]
+      },
+      {
+        "id": "great-works-lost-gazette-obituary",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "obituary",
+        "headline": "{{city}} loses {{lost}} great works",
+        "body": [
+          "{{lost}} great works have been removed from {{city}}. The total count in the city now stands at {{total}}."
+        ]
       }
     ]
   },
@@ -1303,6 +1363,16 @@
         "body": [
           "{{terms.civilization}} has completed the {{wonder}} in {{city}}. The structure now stands complete, and the {{terms.civic.leaderTitle}} is expected to visit the site."
         ]
+      },
+      {
+        "id": "our-wonder-completed-gazette-editorial",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} completes the {{wonder}} in {{city}}",
+        "body": [
+          "{{terms.civilization}} has completed the {{wonder}} in {{city}}. The structure now stands complete, and the {{terms.civic.leaderTitle}} is expected to visit the site."
+        ]
       }
     ]
   },
@@ -1361,6 +1431,26 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "joke",
+        "headline": "{{civilization}} leads the world in tourism output",
+        "body": [
+          "{{civilization}} now leads the world in tourism output with {{tourism}} per turn. The figure places it ahead of the previous leader."
+        ]
+      },
+      {
+        "id": "tourism-output-leader-changes-press-analysis",
+        "voice": "press",
+        "stance": "artistic",
+        "genre": "analysis",
+        "headline": "{{civilization}} leads the world in tourism output",
+        "body": [
+          "{{civilization}} now leads the world in tourism output with {{tourism}} per turn. The figure places it ahead of the previous leader."
+        ]
+      },
+      {
+        "id": "tourism-output-leader-changes-broadcast-report",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "report",
         "headline": "{{civilization}} leads the world in tourism output",
         "body": [
           "{{civilization}} now leads the world in tourism output with {{tourism}} per turn. The figure places it ahead of the previous leader."

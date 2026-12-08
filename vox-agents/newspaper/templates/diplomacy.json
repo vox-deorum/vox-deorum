@@ -252,6 +252,16 @@
           "Sir, we are informed that agents of {{terms.civilization}} have established contact with {{stranger}} near {{city}}. Such a discovery renders our current charts obsolete and demands a rigorous survey of the distances between our capitals. I ask {{terms.civic.leaderAddress}} to fund a proper expedition, for we cannot claim the world until we have accurately mapped it."
         ],
         "settled": true
+      },
+      {
+        "id": "first-contact-gazette-letter",
+        "voice": "gazette",
+        "stance": "pluralist",
+        "genre": "letter",
+        "headline": "{{terms.civilization}} opens diplomatic channels with {{stranger}}",
+        "body": [
+          "On {{observedTurn}}, agents of {{terms.civilization}} made first contact with the people of {{stranger}} near {{city}}. The meeting was peaceful, and the two nations had their first chance to exchange information. Diplomatic channels between the two governments are now open."
+        ]
       }
     ]
   },

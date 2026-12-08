@@ -292,6 +292,16 @@
           "Listen, {{terms.civic.people}}! The treasury is in the black once more! In the black! Let us see if the palace shares a single coin with the market stalls."
         ],
         "settled": true
+      },
+      {
+        "id": "treasury-returns-to-surplus-press-letter",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "letter",
+        "headline": "{{terms.civilization}} returns to a treasury surplus",
+        "body": [
+          "The treasury of {{terms.civilization}} has returned to surplus, growing by {{goldPerTurn}} per turn. The change ends a stretch of treasury losses. Officials in {{terms.capital}} are drafting plans to use the excess for national projects."
+        ]
       }
     ]
   }

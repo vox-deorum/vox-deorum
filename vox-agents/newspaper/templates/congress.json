@@ -69,6 +69,16 @@
           "base": 1
         },
         "settled": true
+      },
+      {
+        "id": "congress-new-proposals-broadcast-report",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{proposer}} brings {{proposal}} before the Congress",
+        "body": [
+          "{{proposer}} brought {{proposal}} before the Congress. The clerk placed its papers beside the agenda, where delegates can read them before the next sitting."
+        ]
       }
     ]
   },
@@ -578,6 +588,16 @@
         "body": [
           "The Congress has repealed {{measure}}. Clerks recorded the repeal beside the old measure, and the change takes effect for every member state."
         ]
+      },
+      {
+        "id": "congress-resolution-repealed-press-obituary",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "obituary",
+        "headline": "The Congress repeals {{measure}}",
+        "body": [
+          "The Congress has repealed {{measure}}. Clerks recorded the repeal beside the old measure, and the change takes effect for every member state."
+        ]
       }
     ]
   },
@@ -825,6 +845,16 @@
         "body": [
           "The official record now shows {{votes}} votes in the World Congress for {{terms.civilization}}. The tally changed by {{change}} since the last recording, and the {{terms.civic.government}} is watching the effect on upcoming votes."
         ]
+      },
+      {
+        "id": "congress-votes-changed-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "{{terms.civilization}} holds {{votes}} votes in the World Congress",
+        "body": [
+          "The official record now shows {{votes}} votes in the World Congress for {{terms.civilization}}. The tally changed by {{change}} since the last recording, and the {{terms.civic.government}} is watching the effect on upcoming votes."
+        ]
       }
     ]
   },
@@ -887,6 +917,16 @@
         "body": [
           "The {{league}} has opened its voting period. Delegations are casting ballots on the active proposals."
         ]
+      },
+      {
+        "id": "congress-voting-opens-broadcast-notice",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "The {{league}} opens its voting period",
+        "body": [
+          "The {{league}} has opened its voting period. Delegations are casting ballots on the active proposals."
+        ]
       }
     ]
   },
@@ -946,6 +986,16 @@
         "voice": "feed",
         "stance": "hawkish",
         "genre": "joke",
+        "headline": "The World Congress adopts {{resolution}}",
+        "body": [
+          "The World Congress has adopted {{resolution}}. The resolution sets a shared ideology for the member states, and delegates are preparing for the next session."
+        ]
+      },
+      {
+        "id": "congress-world-ideology-broadcast-report",
+        "voice": "broadcast",
+        "stance": "national",
+        "genre": "report",
         "headline": "The World Congress adopts {{resolution}}",
         "body": [
           "The World Congress has adopted {{resolution}}. The resolution sets a shared ideology for the member states, and delegates are preparing for the next session."

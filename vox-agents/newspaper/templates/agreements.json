@@ -242,6 +242,26 @@
           "JUST IN: {{terms.civilization}} and {{partner}} have signed a research agreement. {{dealTerms}} Two heads are better than one."
         ],
         "settled": true
+      },
+      {
+        "id": "research-agreement-press-analysis",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "analysis",
+        "headline": "{{terms.civilization}} and {{partner}} sign research pact",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have entered into a formal agreement to share scientific knowledge. {{dealTerms}} Scholars from both nations will now coordinate their efforts to accelerate the pace of discovery."
+        ]
+      },
+      {
+        "id": "research-agreement-broadcast-report",
+        "voice": "broadcast",
+        "stance": "rationalist",
+        "genre": "report",
+        "headline": "{{terms.civilization}} and {{partner}} sign research pact",
+        "body": [
+          "{{terms.civilization}} and {{partner}} have entered into a formal agreement to share scientific knowledge. {{dealTerms}} Scholars from both nations will now coordinate their efforts to accelerate the pace of discovery."
+        ]
       }
     ]
   },

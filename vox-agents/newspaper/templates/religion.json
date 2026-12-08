@@ -125,6 +125,16 @@
         "body": [
           "{{religion}} is now the majority faith in {{city}}, which belongs to {{cityState}}. Local priests report a surge in new converts."
         ]
+      },
+      {
+        "id": "faith-reaches-city-state-press-analysis",
+        "voice": "press",
+        "stance": "pluralist",
+        "genre": "analysis",
+        "headline": "{{religion}} becomes majority faith in {{city}}",
+        "body": [
+          "{{religion}} has become the majority faith in {{city}}. Residents of {{cityState}} are increasingly adopting the tenets of our religion, and local priests report a surge in new converts."
+        ]
       }
     ]
   },
@@ -189,6 +199,16 @@
         "headline": "{{city}} adopts {{religion}}",
         "body": [
           "{{religion}} is now the majority faith in {{city}}, a city of {{civilization}}, {{distance}} from our nearest city. Local observers say the faith spread through traveling merchants."
+        ]
+      },
+      {
+        "id": "faith-reaches-distant-city-chronicle-report",
+        "voice": "chronicle",
+        "stance": "devout",
+        "genre": "report",
+        "headline": "{{religion}} takes hold in {{city}}",
+        "body": [
+          "The faith of {{religion}} is now the primary religion in {{city}}, a city of {{civilization}}. It lies {{distance}} from our nearest city. Local observers say the faith spread through traveling merchants."
         ]
       }
     ]
@@ -438,6 +458,16 @@
         "body": [
           "At the market this morning, a sailor from {{civilization}} said that {{religion}} now holds the majority in most of his country's cities. He said the change carries our faith to a major power. The listeners hoped aloud that it might strengthen ties between our peoples."
         ]
+      },
+      {
+        "id": "foreign-major-adopts-our-faith-gazette-letter",
+        "voice": "gazette",
+        "stance": "pluralist",
+        "genre": "letter",
+        "headline": "{{religion}} becomes majority faith in {{civilization}}",
+        "body": [
+          "{{religion}} is now the majority faith in most cities of {{civilization}}. The change extends the reach of our faith to a major power. Many hope it will strengthen diplomatic ties."
+        ]
       }
     ]
   },
@@ -523,6 +553,16 @@
         "headline": "Traveler at the market tells of a new faith in {{holyCity}}",
         "body": [
           "A traveler just back from {{holyCity}} told the market crowd that {{civilization}} has founded a new faith called {{religion}}. He said priests are already organizing the new clergy in the city streets. Someone asked whether the faith would travel, and he said it might."
+        ]
+      },
+      {
+        "id": "foreign-religion-founded-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "pluralist",
+        "genre": "letter",
+        "headline": "{{civilization}} founds a new faith in {{holyCity}}",
+        "body": [
+          "{{civilization}} has founded a new faith called {{religion}} in {{holyCity}}. Priests are beginning to organize the new clergy in the city streets. It remains to be seen whether the faith will spread beyond their borders."
         ]
       }
     ]
@@ -735,6 +775,16 @@
         "body": [
           "At the docks, a merchant from {{civilization}} said that {{religion}} has replaced {{former}} as the majority faith of his people. The change came gradually, city by city, he said. A bystander asked what it meant for trade, and the merchant would not guess."
         ]
+      },
+      {
+        "id": "neighbor-majority-faith-changed-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "devout",
+        "genre": "editorial",
+        "headline": "{{religion}} replaces {{former}} in {{civilization}}",
+        "body": [
+          "{{religion}} has replaced {{former}} as the majority faith in {{civilization}}. The shift appears to have occurred gradually across their cities. It may influence future diplomatic relations."
+        ]
       }
     ]
   },
@@ -818,6 +868,16 @@
         "headline": "Sailor tells of {{key}} taking root across the border",
         "body": [
           "A sailor in from the coast told the market crowd that {{key}} has spread to {{count}} foreign cities. He said the leaders of those places are still adjusting to the change. A pilgrim in the crowd said the foreigners are praying in our tongue now."
+        ]
+      },
+      {
+        "id": "neighbors-convert-crier-notice",
+        "voice": "crier",
+        "stance": "devout",
+        "genre": "notice",
+        "headline": "The faith of {{key}} spreads to {{count}} foreign cities",
+        "body": [
+          "The faith of {{key}} has spread to {{count}} foreign cities. Local leaders are adjusting to the change."
         ]
       }
     ]
@@ -1008,6 +1068,16 @@
         "body": [
           "{{faithful}} cities follow {{founded}}, while {{divided}} cities have turned to {{others}}. Local priests are debating the implications of the divide."
         ]
+      },
+      {
+        "id": "own-cities-divided-by-faith-gazette-letter",
+        "voice": "gazette",
+        "stance": "devout",
+        "genre": "letter",
+        "headline": "A religious split divides {{terms.civilization}}",
+        "body": [
+          "A religious split has emerged across {{terms.civilization}}. {{faithful}} cities adhere to {{founded}}, while {{divided}} cities have turned to {{others}}. Local priests are debating what the divide means."
+        ]
       }
     ]
   },
@@ -1074,6 +1144,16 @@
         "body": [
           "{{city}} has converted to {{religion}}. Local residents have begun updating the city's shrines, and the local magistrate has documented the transition."
         ]
+      },
+      {
+        "id": "own-city-converts-gazette-letter-pluralist",
+        "voice": "gazette",
+        "stance": "pluralist",
+        "genre": "letter",
+        "headline": "{{city}} adopts {{religion}}",
+        "body": [
+          "{{city}} has converted to {{religion}}. Residents have begun updating the city's shrines, and the local magistrate has documented the change."
+        ]
       }
     ]
   },
@@ -1138,6 +1218,16 @@
           "{{civilization}} has established a pantheon in {{city}}. Rituals were observed throughout the day as the community marked the occasion. The local administration is now cataloging the associated shrines."
         ],
         "settled": true
+      },
+      {
+        "id": "pantheon-founded-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "pluralist",
+        "genre": "editorial",
+        "headline": "{{civilization}} establishes a pantheon in {{city}}",
+        "body": [
+          "{{civilization}} has founded a pantheon in {{city}}, centering its spiritual focus on {{belief}}. Local priests are organizing the first official rites for the community. The {{terms.civic.government}} has not yet commented on how this will affect foreign relations."
+        ]
       }
     ]
   },
@@ -1199,6 +1289,26 @@
         "headline": "{{terms.civilization}} founds {{religion}}",
         "body": [
           "{{terms.civilization}} has founded the religion of {{religion}}. The first scriptures have been drafted and are being distributed to the {{terms.civic.people}}."
+        ]
+      },
+      {
+        "id": "religion-founded-chronicle-report",
+        "voice": "chronicle",
+        "stance": "devout",
+        "genre": "report",
+        "headline": "{{terms.civilization}} establishes the faith of {{religion}}",
+        "body": [
+          "{{terms.civilization}} has founded the faith of {{religion}}. {{terms.civic.leaderTitle}} {{terms.leader}} proclaimed its tenets before the gathered {{terms.civic.people}} in {{terms.capital}}. The first temples were commissioned shortly afterward."
+        ]
+      },
+      {
+        "id": "religion-founded-gazette-editorial",
+        "voice": "gazette",
+        "stance": "pluralist",
+        "genre": "editorial",
+        "headline": "{{terms.civilization}} establishes the faith of {{religion}}",
+        "body": [
+          "{{terms.civilization}} has founded the faith of {{religion}}. {{terms.civic.leaderTitle}} {{terms.leader}} proclaimed its tenets before the gathered {{terms.civic.people}} in {{terms.capital}}. The first temples were commissioned shortly afterward."
         ]
       }
     ]

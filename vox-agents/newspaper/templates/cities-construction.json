@@ -72,6 +72,16 @@
         "body": [
           "The {{building}} in {{city}} was completed on {{observedTurn}}. The building is now in service."
         ]
+      },
+      {
+        "id": "building-completed-press-editorial",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "editorial",
+        "headline": "{{city}} completes the {{building}}",
+        "body": [
+          "Work on the {{building}} in {{city}} is complete. The building is now in service."
+        ]
       }
     ]
   },
@@ -129,6 +139,16 @@
         "voice": "feed",
         "stance": "traditional",
         "genre": "editorial",
+        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "body": [
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
+        ]
+      },
+      {
+        "id": "unique-building-completed-gazette-anecdote",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "anecdote",
         "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
         "body": [
           "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
@@ -269,6 +289,16 @@
         "body": [
           "The {{terms.civic.government}} committed new funds to the {{building}} in {{city}} on {{observedTurn}}. The money is meant to speed the work, which continues on its current schedule."
         ]
+      },
+      {
+        "id": "building-investment-press-analysis",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "analysis",
+        "headline": "{{terms.civic.government}} funds the {{building}} in {{city}}",
+        "body": [
+          "The {{terms.civic.government}} has authorized an investment for the {{building}} in {{city}}. The funds are meant to speed the work, and construction continues."
+        ]
       }
     ]
   },
@@ -334,6 +364,16 @@
         "headline": "{{city}} buys a {{building}} with {{currency}}",
         "body": [
           "The {{terms.civic.government}} paid {{currency}} for a {{building}} in {{city}} on {{observedTurn}}. The building is complete and now in service."
+        ]
+      },
+      {
+        "id": "building-purchased-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "industrialist",
+        "genre": "letter",
+        "headline": "{{city}} buys a {{building}} with {{currency}}",
+        "body": [
+          "The {{terms.civic.government}} used {{currency}} to secure the construction of a {{building}} in {{city}}. The building is now in service."
         ]
       }
     ]
