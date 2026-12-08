@@ -50,9 +50,9 @@
         "settled": true
       },
       {
-        "id": "ally-joins-our-war-broadcast-proverb",
-        "voice": "broadcast",
-        "stance": "environmentalist",
+        "id": "ally-joins-our-war-spoken-proverb",
+        "voice": "spoken",
+        "stance": "populist",
         "genre": "proverb",
         "headline": "{{allies}} join the war against {{opponent}}",
         "body": [
@@ -116,9 +116,9 @@
         "settled": true
       },
       {
-        "id": "foreign-peace-nearby-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "local",
+        "id": "foreign-peace-nearby-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "hawkish",
         "genre": "letter",
         "headline": "{{initiator}} and {{target}} sign peace treaty",
         "body": [
@@ -294,9 +294,9 @@
         "subheadline": "{{terms.civilization}} cedes {{concessions}} for a fragile peace"
       },
       {
-        "id": "peace-concessions-pamphlet-ledger",
-        "voice": "pamphlet",
-        "stance": "local",
+        "id": "peace-concessions-gazette-ledger",
+        "voice": "gazette",
+        "stance": "hawkish",
         "genre": "ledger",
         "headline": "War ends in peace treaty on {{turn}}",
         "body": [
@@ -314,8 +314,8 @@
         ]
       },
       {
-        "id": "peace-concessions-broadcast-letter",
-        "voice": "broadcast",
+        "id": "peace-concessions-pamphlet-letter",
+        "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "letter",
         "headline": "War ends in peace treaty on {{turn}}",
@@ -358,9 +358,9 @@
         "settled": true
       },
       {
-        "id": "peace-concessions-they-paid-crier-ledger",
-        "voice": "crier",
-        "stance": "industrialist",
+        "id": "peace-concessions-they-paid-gazette-ledger",
+        "voice": "gazette",
+        "stance": "conciliatory",
         "genre": "ledger",
         "headline": "War ends in peace treaty on {{turn}}",
         "body": [
@@ -368,9 +368,9 @@
         ]
       },
       {
-        "id": "peace-concessions-they-paid-chronicle-notice",
-        "voice": "chronicle",
-        "stance": "environmentalist",
+        "id": "peace-concessions-they-paid-crier-notice",
+        "voice": "crier",
+        "stance": "pro-government",
         "genre": "notice",
         "headline": "War ends in peace treaty on {{turn}}",
         "body": [
@@ -439,8 +439,8 @@
         ]
       },
       {
-        "id": "peace-concessions-traded-feed-proverb",
-        "voice": "feed",
+        "id": "peace-concessions-traded-crier-proverb",
+        "voice": "crier",
         "stance": "traditional",
         "genre": "proverb",
         "headline": "War ends in peace treaty on {{turn}}",
@@ -486,7 +486,7 @@
       {
         "id": "peace-concessions-conceded-feed-editorial",
         "voice": "feed",
-        "stance": "local",
+        "stance": "populist",
         "genre": "editorial",
         "headline": "War ends in peace treaty on {{turn}}",
         "body": [
@@ -496,7 +496,7 @@
       {
         "id": "peace-concessions-conceded-press-anecdote",
         "voice": "press",
-        "stance": "devout",
+        "stance": "traditional",
         "genre": "anecdote",
         "headline": "War ends in peace treaty on {{turn}}",
         "body": [
@@ -506,7 +506,7 @@
       {
         "id": "peace-concessions-conceded-spoken-proverb",
         "voice": "spoken",
-        "stance": "elitist",
+        "stance": "hawkish",
         "genre": "proverb",
         "headline": "War ends in peace treaty on {{turn}}",
         "body": [
@@ -692,7 +692,7 @@
       {
         "id": "vassals-join-war-spoken-proverb",
         "voice": "spoken",
-        "stance": "environmentalist",
+        "stance": "national",
         "genre": "proverb",
         "headline": "Vassals enter the war on {{turn}}",
         "body": [
@@ -755,7 +755,7 @@
       {
         "id": "war-advantage-stalls-chronicle-ledger",
         "voice": "chronicle",
-        "stance": "devout",
+        "stance": "pro-government",
         "genre": "ledger",
         "headline": "War against {{opponent}} stalls",
         "body": [
@@ -819,7 +819,7 @@
       {
         "id": "war-between-friends-crier-notice",
         "voice": "crier",
-        "stance": "local",
+        "stance": "pro-government",
         "genre": "notice",
         "headline": "{{first}} and {{second}} go to war",
         "body": [
@@ -881,7 +881,7 @@
       {
         "id": "war-duration-milestone-gazette-editorial",
         "voice": "gazette",
-        "stance": "environmentalist",
+        "stance": "hawkish",
         "genre": "editorial",
         "headline": "War with {{opponent}} reaches {{turns}}",
         "body": [
@@ -936,7 +936,7 @@
       {
         "id": "war-involving-us-pamphlet-letter",
         "voice": "pamphlet",
-        "stance": "local",
+        "stance": "traditional",
         "genre": "letter",
         "when": "direct && !!initiator && !!target",
         "headline": "{{initiator}} declares war on {{terms.civilization}}",
@@ -947,7 +947,7 @@
       {
         "id": "war-involving-us-feed-anecdote",
         "voice": "feed",
-        "stance": "devout",
+        "stance": "hawkish",
         "genre": "anecdote",
         "when": "direct && !!initiator && !!target",
         "headline": "{{initiator}} declares war on {{terms.civilization}}",
@@ -988,9 +988,9 @@
         ]
       },
       {
-        "id": "war-involving-us-initiator-tabloid-proverb",
-        "voice": "tabloid",
-        "stance": "environmentalist",
+        "id": "war-involving-us-initiator-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "national",
         "genre": "proverb",
         "when": "direct && !!initiator && !!target",
         "headline": "{{terms.civilization}} goes to war with {{target}}",
@@ -999,9 +999,9 @@
         ]
       },
       {
-        "id": "war-involving-us-initiator-broadcast-ledger",
-        "voice": "broadcast",
-        "stance": "local",
+        "id": "war-involving-us-initiator-press-ledger",
+        "voice": "press",
+        "stance": "government-critical",
         "genre": "ledger",
         "when": "!!target",
         "headline": "{{terms.civilization}} goes to war with {{target}}",
@@ -1010,9 +1010,9 @@
         ]
       },
       {
-        "id": "war-involving-us-initiator-spoken-notice",
-        "voice": "spoken",
-        "stance": "devout",
+        "id": "war-involving-us-initiator-tabloid-notice",
+        "voice": "tabloid",
+        "stance": "populist",
         "genre": "notice",
         "when": "direct && !!initiator && !!target",
         "headline": "{{terms.civilization}} goes to war with {{target}}",
@@ -1045,9 +1045,9 @@
         "settled": true
       },
       {
-        "id": "war-involving-us-joined-pact-press-proverb",
-        "voice": "press",
-        "stance": "devout",
+        "id": "war-involving-us-joined-pact-crier-proverb",
+        "voice": "crier",
+        "stance": "pro-government",
         "genre": "proverb",
         "when": "!!sideName && !!opponent",
         "headline": "{{terms.civilization}} joins war against {{opponent}}",
@@ -1056,9 +1056,9 @@
         ]
       },
       {
-        "id": "war-involving-us-joined-pact-tabloid-ledger",
-        "voice": "tabloid",
-        "stance": "environmentalist",
+        "id": "war-involving-us-joined-pact-press-ledger",
+        "voice": "press",
+        "stance": "populist",
         "genre": "ledger",
         "when": "!!sideName && !!opponent",
         "headline": "{{terms.civilization}} joins war against {{opponent}}",
@@ -1078,8 +1078,8 @@
         ]
       },
       {
-        "id": "war-involving-us-joined-pact-feed-letter",
-        "voice": "feed",
+        "id": "war-involving-us-joined-pact-gazette-letter",
+        "voice": "gazette",
         "stance": "conciliatory",
         "genre": "letter",
         "when": "!!sideName && !!opponent",
@@ -1110,9 +1110,9 @@
         "settled": true
       },
       {
-        "id": "war-involving-us-joined-vassal-broadcast-editorial",
-        "voice": "broadcast",
-        "stance": "local",
+        "id": "war-involving-us-joined-vassal-gazette-editorial",
+        "voice": "gazette",
+        "stance": "national",
         "genre": "editorial",
         "when": "!!sideName && !!opponent",
         "headline": "{{terms.civilization}} joins {{sideName}} in war against {{opponent}}",
@@ -1121,9 +1121,9 @@
         ]
       },
       {
-        "id": "war-involving-us-joined-vassal-pamphlet-anecdote",
-        "voice": "pamphlet",
-        "stance": "devout",
+        "id": "war-involving-us-joined-vassal-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "pro-government",
         "genre": "anecdote",
         "when": "!!sideName && !!opponent",
         "headline": "{{terms.civilization}} joins {{sideName}} in war against {{opponent}}",
@@ -1134,7 +1134,7 @@
       {
         "id": "war-involving-us-joined-vassal-spoken-proverb",
         "voice": "spoken",
-        "stance": "environmentalist",
+        "stance": "government-critical",
         "genre": "proverb",
         "when": "!!sideName && !!opponent",
         "headline": "{{terms.civilization}} joins {{sideName}} in war against {{opponent}}",
@@ -1143,8 +1143,8 @@
         ]
       },
       {
-        "id": "war-involving-us-joined-vassal-crier-ledger",
-        "voice": "crier",
+        "id": "war-involving-us-joined-vassal-press-ledger",
+        "voice": "press",
         "stance": "hawkish",
         "genre": "ledger",
         "when": "!!sideName && !!opponent",
@@ -1186,7 +1186,7 @@
       {
         "id": "war-involving-us-joined-other-feed-editorial",
         "voice": "feed",
-        "stance": "environmentalist",
+        "stance": "traditional",
         "genre": "editorial",
         "when": "!!sideName && !!opponent",
         "headline": "{{terms.civilization}} joins {{sideName}} against {{opponent}}",
@@ -1195,8 +1195,8 @@
         ]
       },
       {
-        "id": "war-involving-us-joined-other-crier-letter",
-        "voice": "crier",
+        "id": "war-involving-us-joined-other-tabloid-letter",
+        "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
         "when": "!sideName || !opponent",
@@ -1206,9 +1206,9 @@
         ]
       },
       {
-        "id": "war-involving-us-joined-other-chronicle-anecdote",
-        "voice": "chronicle",
-        "stance": "local",
+        "id": "war-involving-us-joined-other-broadcast-anecdote",
+        "voice": "broadcast",
+        "stance": "national",
         "genre": "anecdote",
         "when": "!!sideName && !!opponent",
         "headline": "{{terms.civilization}} joins {{sideName}} against {{opponent}}",
@@ -1245,9 +1245,9 @@
           }
         },
         {
-          "id": "war-on-three-fronts-merged-chronicle-notice",
-          "voice": "chronicle",
-          "stance": "local",
+          "id": "war-on-three-fronts-merged-press-notice",
+          "voice": "press",
+          "stance": "government-critical",
           "genre": "notice",
           "headline": "War widens as new declarations arrive",
           "body": [
@@ -1257,7 +1257,7 @@
         {
           "id": "war-on-three-fronts-merged-pamphlet-letter",
           "voice": "pamphlet",
-          "stance": "devout",
+          "stance": "populist",
           "genre": "letter",
           "headline": "War widens as new declarations arrive",
           "body": [
@@ -1267,7 +1267,7 @@
         {
           "id": "war-on-three-fronts-merged-tabloid-anecdote",
           "voice": "tabloid",
-          "stance": "environmentalist",
+          "stance": "hawkish",
           "genre": "anecdote",
           "headline": "War widens as new declarations arrive",
           "body": [
@@ -1275,8 +1275,8 @@
           ]
         },
         {
-          "id": "war-on-three-fronts-merged-broadcast-proverb",
-          "voice": "broadcast",
+          "id": "war-on-three-fronts-merged-crier-proverb",
+          "voice": "crier",
           "stance": "traditional",
           "genre": "proverb",
           "headline": "War widens as new declarations arrive",
@@ -1330,9 +1330,9 @@
         "settled": true
       },
       {
-        "id": "war-on-three-fronts-chronicle-editorial",
-        "voice": "chronicle",
-        "stance": "conciliatory",
+        "id": "war-on-three-fronts-gazette-editorial",
+        "voice": "gazette",
+        "stance": "pro-government",
         "genre": "editorial",
         "headline": "{{terms.civilization}} fights {{count}} wars",
         "body": [
@@ -1393,8 +1393,8 @@
         "settled": true
       },
       {
-        "id": "war-turns-against-us-feed-ledger",
-        "voice": "feed",
+        "id": "war-turns-against-us-gazette-ledger",
+        "voice": "gazette",
         "stance": "hawkish",
         "genre": "ledger",
         "headline": "War against {{opponent}} turns against {{terms.civilization}}",
@@ -1455,9 +1455,9 @@
         "settled": true
       },
       {
-        "id": "war-turns-our-way-chronicle-editorial",
-        "voice": "chronicle",
-        "stance": "conciliatory",
+        "id": "war-turns-our-way-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "government-critical",
         "genre": "editorial",
         "headline": "{{terms.civilization}} gains the upper hand over {{opponent}}",
         "body": [
@@ -1517,9 +1517,9 @@
         "settled": true
       },
       {
-        "id": "war-weariness-eases-spoken-notice",
-        "voice": "spoken",
-        "stance": "local",
+        "id": "war-weariness-eases-tabloid-notice",
+        "voice": "tabloid",
+        "stance": "government-critical",
         "genre": "notice",
         "headline": "War weariness falls to {{wearinessPercent}}",
         "body": [
@@ -1579,9 +1579,9 @@
         "settled": true
       },
       {
-        "id": "war-weariness-sets-in-crier-letter",
-        "voice": "crier",
-        "stance": "devout",
+        "id": "war-weariness-sets-in-press-letter",
+        "voice": "press",
+        "stance": "hawkish",
         "genre": "letter",
         "headline": "War weariness rises to {{wearinessPercent}}",
         "body": [
@@ -1624,9 +1624,9 @@
           }
         },
         {
-          "id": "incoming-war-wave-merged-crier-anecdote",
-          "voice": "crier",
-          "stance": "local",
+          "id": "incoming-war-wave-merged-press-anecdote",
+          "voice": "press",
+          "stance": "traditional",
           "genre": "anecdote",
           "when": "merge.values.distinctAttackers >= 3",
           "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
@@ -1635,9 +1635,9 @@
           ]
         },
         {
-          "id": "incoming-war-wave-merged-broadcast-proverb",
-          "voice": "broadcast",
-          "stance": "environmentalist",
+          "id": "incoming-war-wave-merged-crier-proverb",
+          "voice": "crier",
+          "stance": "hawkish",
           "genre": "proverb",
           "when": "merge.values.distinctAttackers >= 3",
           "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
@@ -1646,9 +1646,9 @@
           ]
         },
         {
-          "id": "incoming-war-wave-merged-feed-ledger",
-          "voice": "feed",
-          "stance": "conciliatory",
+          "id": "incoming-war-wave-merged-gazette-ledger",
+          "voice": "gazette",
+          "stance": "national",
           "genre": "ledger",
           "when": "merge.values.distinctAttackers >= 3",
           "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
@@ -1657,9 +1657,9 @@
           ]
         },
         {
-          "id": "incoming-war-wave-merged-spoken-editorial",
-          "voice": "spoken",
-          "stance": "devout",
+          "id": "incoming-war-wave-merged-pamphlet-editorial",
+          "voice": "pamphlet",
+          "stance": "pro-government",
           "genre": "editorial",
           "when": "merge.values.distinctAttackers >= 3",
           "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
@@ -1715,9 +1715,9 @@
         "settled": true
       },
       {
-        "id": "war-with-unknown-power-chronicle-anecdote",
-        "voice": "chronicle",
-        "stance": "elitist",
+        "id": "war-with-unknown-power-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "government-critical",
         "genre": "anecdote",
         "headline": "{{known}} and {{unknown}} go to war",
         "body": [
@@ -1752,9 +1752,9 @@
         "settled": true
       },
       {
-        "id": "peace-with-unknown-power-spoken-notice",
-        "voice": "spoken",
-        "stance": "local",
+        "id": "peace-with-unknown-power-pamphlet-notice",
+        "voice": "pamphlet",
+        "stance": "traditional",
         "genre": "notice",
         "headline": "{{known}} and {{unknown}} make peace",
         "body": [
@@ -1762,9 +1762,9 @@
         ]
       },
       {
-        "id": "peace-with-unknown-power-crier-editorial",
-        "voice": "crier",
-        "stance": "devout",
+        "id": "peace-with-unknown-power-tabloid-editorial",
+        "voice": "tabloid",
+        "stance": "hawkish",
         "genre": "editorial",
         "headline": "{{known}} and {{unknown}} make peace",
         "body": [
@@ -1772,9 +1772,9 @@
         ]
       },
       {
-        "id": "peace-with-unknown-power-chronicle-letter",
-        "voice": "chronicle",
-        "stance": "elitist",
+        "id": "peace-with-unknown-power-press-letter",
+        "voice": "press",
+        "stance": "national",
         "genre": "letter",
         "headline": "{{known}} and {{unknown}} make peace",
         "body": [
@@ -1813,9 +1813,9 @@
         "settled": true
       },
       {
-        "id": "postwar-army-recovery-feed-proverb",
-        "voice": "feed",
-        "stance": "conciliatory",
+        "id": "postwar-army-recovery-crier-proverb",
+        "voice": "crier",
+        "stance": "national",
         "genre": "proverb",
         "headline": "{{terms.civilization}} army grows {{strengthGainPercentage}} after peace",
         "body": [
@@ -1825,7 +1825,7 @@
       {
         "id": "postwar-army-recovery-gazette-ledger",
         "voice": "gazette",
-        "stance": "industrialist",
+        "stance": "pro-government",
         "genre": "ledger",
         "headline": "{{terms.civilization}} army grows {{strengthGainPercentage}} after peace",
         "body": [
@@ -1833,9 +1833,9 @@
         ]
       },
       {
-        "id": "postwar-army-recovery-spoken-notice",
-        "voice": "spoken",
-        "stance": "environmentalist",
+        "id": "postwar-army-recovery-pamphlet-notice",
+        "voice": "pamphlet",
+        "stance": "government-critical",
         "genre": "notice",
         "headline": "{{terms.civilization}} army grows {{strengthGainPercentage}} after peace",
         "body": [

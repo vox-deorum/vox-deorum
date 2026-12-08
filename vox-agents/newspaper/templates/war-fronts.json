@@ -43,7 +43,7 @@
       {
         "id": "active-war-zone-analysis-crier-proverb",
         "voice": "crier",
-        "stance": "environmentalist",
+        "stance": "traditional",
         "genre": "proverb",
         "headline": "{{ourUnits}} regiments face {{theirUnits}} at {{city}}",
         "body": [
@@ -51,9 +51,9 @@
         ]
       },
       {
-        "id": "active-war-zone-analysis-feed-letter",
-        "voice": "feed",
-        "stance": "elitist",
+        "id": "active-war-zone-analysis-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "hawkish",
         "genre": "letter",
         "headline": "{{ourUnits}} regiments face {{theirUnits}} at {{city}}",
         "body": [
@@ -174,8 +174,8 @@
         "settled": true
       },
       {
-        "id": "besieged-and-starving-chronicle-proverb",
-        "voice": "chronicle",
+        "id": "besieged-and-starving-crier-proverb",
+        "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
         "headline": "Siege cuts {{city}} off from its food",
@@ -243,9 +243,9 @@
         "settled": true
       },
       {
-        "id": "enemy-city-takes-heavy-damage-crier-anecdote",
-        "voice": "crier",
-        "stance": "devout",
+        "id": "enemy-city-takes-heavy-damage-feed-anecdote",
+        "voice": "feed",
+        "stance": "pro-government",
         "genre": "anecdote",
         "headline": "{{city}} defenses take heavy damage",
         "body": [
@@ -379,9 +379,9 @@
         "settled": true
       },
       {
-        "id": "enemy-front-posture-regroup-gazette-proverb",
-        "voice": "gazette",
-        "stance": "devout",
+        "id": "enemy-front-posture-regroup-crier-proverb",
+        "voice": "crier",
+        "stance": "government-critical",
         "genre": "proverb",
         "headline": "{{civilization}} halts its retreat near {{city}}",
         "body": [
@@ -444,9 +444,9 @@
         "settled": true
       },
       {
-        "id": "enemy-front-posture-withdraw-pamphlet-ledger",
-        "voice": "pamphlet",
-        "stance": "environmentalist",
+        "id": "enemy-front-posture-withdraw-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "populist",
         "genre": "ledger",
         "headline": "{{civilization}} prepares to leave the {{front}} near {{city}}",
         "body": [
@@ -505,9 +505,9 @@
         "settled": true
       },
       {
-        "id": "enemy-troops-sighted-near-city-spoken-letter",
-        "voice": "spoken",
-        "stance": "devout",
+        "id": "enemy-troops-sighted-near-city-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "traditional",
         "genre": "letter",
         "headline": "Enemy troops sighted near {{city}}",
         "body": [
@@ -533,7 +533,7 @@
       {
         "id": "enemy-air-units-lost-in-combat-broadcast-obituary",
         "voice": "broadcast",
-        "stance": "devout",
+        "stance": "hawkish",
         "genre": "obituary",
         "headline": "Our defenses down {{leadCount|enemy aircraft|enemy aircraft}}",
         "body": [
@@ -541,9 +541,9 @@
         ]
       },
       {
-        "id": "enemy-air-units-lost-in-combat-chronicle-ledger",
-        "voice": "chronicle",
-        "stance": "environmentalist",
+        "id": "enemy-air-units-lost-in-combat-press-ledger",
+        "voice": "press",
+        "stance": "national",
         "genre": "ledger",
         "headline": "Our defenses down {{leadCount|enemy aircraft|enemy aircraft}}",
         "body": [
@@ -551,9 +551,9 @@
         ]
       },
       {
-        "id": "enemy-air-units-lost-in-combat-pamphlet-editorial",
-        "voice": "pamphlet",
-        "stance": "industrialist",
+        "id": "enemy-air-units-lost-in-combat-feed-editorial",
+        "voice": "feed",
+        "stance": "pro-government",
         "genre": "editorial",
         "headline": "Our defenses down {{leadCount|enemy aircraft|enemy aircraft}}",
         "body": [
@@ -563,7 +563,7 @@
       {
         "id": "enemy-air-units-lost-in-combat-tabloid-letter",
         "voice": "tabloid",
-        "stance": "local",
+        "stance": "government-critical",
         "genre": "letter",
         "headline": "Our defenses down {{leadCount|enemy aircraft|enemy aircraft}}",
         "body": [
@@ -589,7 +589,7 @@
       {
         "id": "enemy-land-units-lost-in-combat-press-obituary",
         "voice": "press",
-        "stance": "devout",
+        "stance": "populist",
         "genre": "obituary",
         "headline": "Our forces defeat {{leadCount|enemy land unit|enemy land units}}",
         "body": [
@@ -597,9 +597,9 @@
         ]
       },
       {
-        "id": "enemy-land-units-lost-in-combat-broadcast-editorial",
-        "voice": "broadcast",
-        "stance": "environmentalist",
+        "id": "enemy-land-units-lost-in-combat-gazette-editorial",
+        "voice": "gazette",
+        "stance": "traditional",
         "genre": "editorial",
         "headline": "Our forces defeat {{leadCount|enemy land unit|enemy land units}}",
         "body": [
@@ -607,9 +607,9 @@
         ]
       },
       {
-        "id": "enemy-land-units-lost-in-combat-feed-letter",
-        "voice": "feed",
-        "stance": "industrialist",
+        "id": "enemy-land-units-lost-in-combat-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "hawkish",
         "genre": "letter",
         "headline": "Our forces defeat {{leadCount|enemy land unit|enemy land units}}",
         "body": [
@@ -619,7 +619,7 @@
       {
         "id": "enemy-land-units-lost-in-combat-spoken-anecdote",
         "voice": "spoken",
-        "stance": "local",
+        "stance": "national",
         "genre": "anecdote",
         "headline": "Our forces defeat {{leadCount|enemy land unit|enemy land units}}",
         "body": [
@@ -643,9 +643,9 @@
         "settled": true
       },
       {
-        "id": "enemy-naval-units-lost-in-combat-feed-obituary",
-        "voice": "feed",
-        "stance": "devout",
+        "id": "enemy-naval-units-lost-in-combat-spoken-obituary",
+        "voice": "spoken",
+        "stance": "pro-government",
         "genre": "obituary",
         "headline": "Fleet sinks {{leadCount|enemy vessel|enemy vessels}}",
         "body": [
@@ -655,7 +655,7 @@
       {
         "id": "enemy-naval-units-lost-in-combat-crier-proverb",
         "voice": "crier",
-        "stance": "environmentalist",
+        "stance": "government-critical",
         "genre": "proverb",
         "headline": "Fleet sinks {{leadCount|enemy vessel|enemy vessels}}",
         "body": [
@@ -665,7 +665,7 @@
       {
         "id": "enemy-naval-units-lost-in-combat-chronicle-ledger",
         "voice": "chronicle",
-        "stance": "industrialist",
+        "stance": "populist",
         "genre": "ledger",
         "headline": "Fleet sinks {{leadCount|enemy vessel|enemy vessels}}",
         "body": [
@@ -675,7 +675,7 @@
       {
         "id": "enemy-naval-units-lost-in-combat-pamphlet-editorial",
         "voice": "pamphlet",
-        "stance": "local",
+        "stance": "traditional",
         "genre": "editorial",
         "headline": "Fleet sinks {{leadCount|enemy vessel|enemy vessels}}",
         "body": [
@@ -701,7 +701,7 @@
       {
         "id": "enemy-unique-units-lost-in-combat-press-obituary",
         "voice": "press",
-        "stance": "environmentalist",
+        "stance": "hawkish",
         "genre": "obituary",
         "headline": "Our forces destroy {{leadCount|enemy unique unit|enemy unique units}}",
         "body": [
@@ -711,7 +711,7 @@
       {
         "id": "enemy-unique-units-lost-in-combat-tabloid-anecdote",
         "voice": "tabloid",
-        "stance": "devout",
+        "stance": "national",
         "genre": "anecdote",
         "headline": "Our forces destroy {{leadCount|enemy unique unit|enemy unique units}}",
         "body": [
@@ -719,9 +719,9 @@
         ]
       },
       {
-        "id": "enemy-unique-units-lost-in-combat-broadcast-proverb",
-        "voice": "broadcast",
-        "stance": "industrialist",
+        "id": "enemy-unique-units-lost-in-combat-crier-proverb",
+        "voice": "crier",
+        "stance": "pro-government",
         "genre": "proverb",
         "headline": "Our forces destroy {{leadCount|enemy unique unit|enemy unique units}}",
         "body": [
@@ -729,9 +729,9 @@
         ]
       },
       {
-        "id": "enemy-unique-units-lost-in-combat-feed-ledger",
-        "voice": "feed",
-        "stance": "local",
+        "id": "enemy-unique-units-lost-in-combat-gazette-ledger",
+        "voice": "gazette",
+        "stance": "government-critical",
         "genre": "ledger",
         "headline": "Our forces destroy {{leadCount|enemy unique unit|enemy unique units}}",
         "body": [
@@ -757,7 +757,7 @@
       {
         "id": "enemy-units-lost-in-combat-captured-gazette-obituary",
         "voice": "gazette",
-        "stance": "environmentalist",
+        "stance": "populist",
         "genre": "obituary",
         "headline": "{{roster}} surrenders to {{terms.civilization}}",
         "body": [
@@ -765,9 +765,9 @@
         ]
       },
       {
-        "id": "enemy-units-lost-in-combat-captured-spoken-editorial",
-        "voice": "spoken",
-        "stance": "devout",
+        "id": "enemy-units-lost-in-combat-captured-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "traditional",
         "genre": "editorial",
         "headline": "{{roster}} surrenders to {{terms.civilization}}",
         "body": [
@@ -775,9 +775,9 @@
         ]
       },
       {
-        "id": "enemy-units-lost-in-combat-captured-crier-letter",
-        "voice": "crier",
-        "stance": "industrialist",
+        "id": "enemy-units-lost-in-combat-captured-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "hawkish",
         "genre": "letter",
         "headline": "{{roster}} surrenders to {{terms.civilization}}",
         "body": [
@@ -785,9 +785,9 @@
         ]
       },
       {
-        "id": "enemy-units-lost-in-combat-captured-chronicle-anecdote",
-        "voice": "chronicle",
-        "stance": "local",
+        "id": "enemy-units-lost-in-combat-captured-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "national",
         "genre": "anecdote",
         "headline": "{{roster}} surrenders to {{terms.civilization}}",
         "body": [
@@ -817,7 +817,7 @@
       {
         "id": "enemy-units-lost-in-combat-destroyed-crier-obituary",
         "voice": "crier",
-        "stance": "environmentalist",
+        "stance": "government-critical",
         "genre": "obituary",
         "headline": "{{terms.civilization}} destroys {{roster}}",
         "body": [
@@ -827,7 +827,7 @@
       {
         "id": "enemy-units-lost-in-combat-destroyed-pamphlet-proverb",
         "voice": "pamphlet",
-        "stance": "devout",
+        "stance": "populist",
         "genre": "proverb",
         "headline": "{{terms.civilization}} destroys {{roster}}",
         "body": [
@@ -835,9 +835,9 @@
         ]
       },
       {
-        "id": "enemy-units-lost-in-combat-destroyed-tabloid-ledger",
-        "voice": "tabloid",
-        "stance": "industrialist",
+        "id": "enemy-units-lost-in-combat-destroyed-press-ledger",
+        "voice": "press",
+        "stance": "traditional",
         "genre": "ledger",
         "headline": "{{terms.civilization}} destroys {{roster}}",
         "body": [
@@ -845,8 +845,8 @@
         ]
       },
       {
-        "id": "enemy-units-lost-in-combat-destroyed-broadcast-editorial",
-        "voice": "broadcast",
+        "id": "enemy-units-lost-in-combat-destroyed-feed-editorial",
+        "voice": "feed",
         "stance": "pro-government",
         "genre": "editorial",
         "headline": "{{terms.civilization}} destroys {{roster}}",
@@ -1015,6 +1015,26 @@
         ],
         "when": "!cityLabel && (!winner || !loser)",
         "settled": true
+      },
+      {
+        "id": "foreign-capital-falls-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers report {{winner}} has taken {{capitalDescription}}",
+        "body": [
+          "A traveler reports that {{winner}} took {{capitalDescription}} on {{observedTurn}}. The city was the seat of power for {{loser}}, and forces from {{winner}} are securing the city center."
+        ]
+      },
+      {
+        "id": "foreign-capital-falls-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "A traveler brings word that {{capitalDescription}} has fallen",
+        "body": [
+          "A traveler set down his pack at the market this morning and told the crowd that {{winner}} had taken {{capitalDescription}} on {{observedTurn}}. He said the city was the seat of power for {{loser}}, and that soldiers from {{winner}} were securing the city center."
+        ]
       }
     ],
     "links": null
@@ -1246,6 +1266,26 @@
           "Deep-cover agents confirm that {{neighbor}} has surged past us in military capability, reaching a strength of {{theirStrength}}. Our current standing of {{ourStrength}} is no longer a deterrent. When a neighbor grows this strong this quickly, it is rarely for the purpose of peace. We must assume a first strike is being planned and fortify every border town."
         ],
         "settled": true
+      },
+      {
+        "id": "neighbor-army-overtakes-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers say {{neighbor}} now fields the stronger army",
+        "body": [
+          "A traveler fresh from {{neighbor}} reports that its army has grown stronger than ours. He puts the strength of {{neighbor}} at {{theirStrength}} and ours at {{ourStrength}}."
+        ]
+      },
+      {
+        "id": "neighbor-army-overtakes-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "A trader brings word that {{neighbor}} has grown stronger",
+        "body": [
+          "A trader from {{neighbor}} stopped at the dockside market this morning and told the crowd that its army has grown stronger than ours. He set the strength of {{neighbor}} at {{theirStrength}}, against our {{ourStrength}}, and the dockworkers around him fell quiet."
+        ]
       }
     ]
   },
@@ -1303,7 +1343,7 @@
       {
         "id": "our-army-overtakes-neighbor-pamphlet-notice",
         "voice": "pamphlet",
-        "stance": "local",
+        "stance": "national",
         "genre": "notice",
         "headline": "{{terms.civilization}} passes {{neighbor}} in military strength",
         "body": [
@@ -1361,9 +1401,9 @@
         "settled": true
       },
       {
-        "id": "our-city-takes-heavy-damage-broadcast-proverb",
-        "voice": "broadcast",
-        "stance": "devout",
+        "id": "our-city-takes-heavy-damage-spoken-proverb",
+        "voice": "spoken",
+        "stance": "pro-government",
         "genre": "proverb",
         "headline": "{{city}} takes heavy damage",
         "body": [
@@ -1421,9 +1461,9 @@
         "settled": true
       },
       {
-        "id": "own-front-posture-counterattack-pamphlet-anecdote",
-        "voice": "pamphlet",
-        "stance": "environmentalist",
+        "id": "own-front-posture-counterattack-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "national",
         "genre": "anecdote",
         "headline": "Our forces prepare to counterattack near {{city}}",
         "body": [
@@ -1483,7 +1523,7 @@
       {
         "id": "own-front-posture-defensive-spoken-proverb",
         "voice": "spoken",
-        "stance": "environmentalist",
+        "stance": "populist",
         "genre": "proverb",
         "headline": "Our forces dig in near {{city}}",
         "body": [
@@ -1509,7 +1549,7 @@
       {
         "id": "units-lost-in-combat-captured-tabloid-obituary",
         "voice": "tabloid",
-        "stance": "devout",
+        "stance": "populist",
         "genre": "obituary",
         "headline": "{{roster}} taken prisoner by {{opponent}}",
         "body": [
@@ -1517,8 +1557,8 @@
         ]
       },
       {
-        "id": "units-lost-in-combat-captured-broadcast-letter",
-        "voice": "broadcast",
+        "id": "units-lost-in-combat-captured-pamphlet-letter",
+        "voice": "pamphlet",
         "stance": "traditional",
         "genre": "letter",
         "headline": "{{roster}} taken prisoner by {{opponent}}",
@@ -1539,7 +1579,7 @@
       {
         "id": "units-lost-in-combat-captured-spoken-proverb",
         "voice": "spoken",
-        "stance": "conciliatory",
+        "stance": "national",
         "genre": "proverb",
         "headline": "{{roster}} taken prisoner by {{opponent}}",
         "body": [
@@ -1569,7 +1609,7 @@
       {
         "id": "units-lost-in-combat-destroyed-broadcast-obituary",
         "voice": "broadcast",
-        "stance": "local",
+        "stance": "national",
         "genre": "obituary",
         "headline": "{{terms.civilization}} loses {{roster}} in combat",
         "body": [
@@ -1577,9 +1617,9 @@
         ]
       },
       {
-        "id": "units-lost-in-combat-destroyed-crier-ledger",
-        "voice": "crier",
-        "stance": "devout",
+        "id": "units-lost-in-combat-destroyed-press-ledger",
+        "voice": "press",
+        "stance": "pro-government",
         "genre": "ledger",
         "headline": "{{terms.civilization}} loses {{roster}} in combat",
         "body": [
@@ -1587,9 +1627,9 @@
         ]
       },
       {
-        "id": "units-lost-in-combat-destroyed-chronicle-notice",
-        "voice": "chronicle",
-        "stance": "elitist",
+        "id": "units-lost-in-combat-destroyed-gazette-notice",
+        "voice": "gazette",
+        "stance": "government-critical",
         "genre": "notice",
         "headline": "{{terms.civilization}} loses {{roster}} in combat",
         "body": [
@@ -1599,7 +1639,7 @@
       {
         "id": "units-lost-in-combat-destroyed-pamphlet-editorial",
         "voice": "pamphlet",
-        "stance": "industrialist",
+        "stance": "populist",
         "genre": "editorial",
         "headline": "{{terms.civilization}} loses {{roster}} in combat",
         "body": [
@@ -1708,19 +1748,19 @@
         "settled": true
       },
       {
-        "id": "air-units-lost-in-combat-press-proverb",
+        "id": "air-units-lost-in-combat-press-analysis",
         "voice": "press",
-        "stance": "environmentalist",
-        "genre": "proverb",
+        "stance": "traditional",
+        "genre": "analysis",
         "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
         "body": [
           "Combat reports confirm the loss of {{leadRoster}}{{opponentContext}}. The air arm has requested replacement aircraft for the affected squadron.{{extraLine}}"
         ]
       },
       {
-        "id": "air-units-lost-in-combat-feed-obituary",
-        "voice": "feed",
-        "stance": "industrialist",
+        "id": "air-units-lost-in-combat-tabloid-obituary",
+        "voice": "tabloid",
+        "stance": "hawkish",
         "genre": "obituary",
         "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
         "body": [
@@ -1728,9 +1768,9 @@
         ]
       },
       {
-        "id": "air-units-lost-in-combat-spoken-letter",
-        "voice": "spoken",
-        "stance": "elitist",
+        "id": "air-units-lost-in-combat-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "national",
         "genre": "letter",
         "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
         "body": [
@@ -1738,9 +1778,9 @@
         ]
       },
       {
-        "id": "air-units-lost-in-combat-broadcast-ledger",
-        "voice": "broadcast",
-        "stance": "devout",
+        "id": "air-units-lost-in-combat-press-ledger",
+        "voice": "press",
+        "stance": "pro-government",
         "genre": "ledger",
         "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
         "body": [
@@ -1766,7 +1806,7 @@
       {
         "id": "land-units-lost-in-combat-press-obituary",
         "voice": "press",
-        "stance": "local",
+        "stance": "government-critical",
         "genre": "obituary",
         "headline": "Army loses {{leadCount|unit|units}} in combat",
         "body": [
@@ -1774,9 +1814,9 @@
         ]
       },
       {
-        "id": "land-units-lost-in-combat-pamphlet-ledger",
-        "voice": "pamphlet",
-        "stance": "environmentalist",
+        "id": "land-units-lost-in-combat-gazette-ledger",
+        "voice": "gazette",
+        "stance": "populist",
         "genre": "ledger",
         "headline": "Army loses {{leadCount|unit|units}} in combat",
         "body": [
@@ -1786,7 +1826,7 @@
       {
         "id": "land-units-lost-in-combat-tabloid-editorial",
         "voice": "tabloid",
-        "stance": "conciliatory",
+        "stance": "traditional",
         "genre": "editorial",
         "headline": "Army loses {{leadCount|unit|units}} in combat",
         "body": [
@@ -1794,9 +1834,9 @@
         ]
       },
       {
-        "id": "land-units-lost-in-combat-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "devout",
+        "id": "land-units-lost-in-combat-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "hawkish",
         "genre": "letter",
         "headline": "Army loses {{leadCount|unit|units}} in combat",
         "body": [
@@ -1822,7 +1862,7 @@
       {
         "id": "naval-units-lost-in-combat-chronicle-obituary",
         "voice": "chronicle",
-        "stance": "local",
+        "stance": "national",
         "genre": "obituary",
         "headline": "{{leadCount|Vessel|Vessels}} lost at sea",
         "body": [
@@ -1830,9 +1870,9 @@
         ]
       },
       {
-        "id": "naval-units-lost-in-combat-pamphlet-anecdote",
-        "voice": "pamphlet",
-        "stance": "elitist",
+        "id": "naval-units-lost-in-combat-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "government-critical",
         "genre": "anecdote",
         "headline": "{{leadCount|Vessel|Vessels}} lost at sea",
         "body": [
@@ -1840,9 +1880,9 @@
         ]
       },
       {
-        "id": "naval-units-lost-in-combat-tabloid-proverb",
-        "voice": "tabloid",
-        "stance": "industrialist",
+        "id": "naval-units-lost-in-combat-crier-proverb",
+        "voice": "crier",
+        "stance": "populist",
         "genre": "proverb",
         "headline": "{{leadCount|Vessel|Vessels}} lost at sea",
         "body": [
@@ -1850,8 +1890,8 @@
         ]
       },
       {
-        "id": "naval-units-lost-in-combat-broadcast-ledger",
-        "voice": "broadcast",
+        "id": "naval-units-lost-in-combat-press-ledger",
+        "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
         "headline": "{{leadCount|Vessel|Vessels}} lost at sea",
@@ -1878,7 +1918,7 @@
       {
         "id": "unique-units-lost-in-combat-gazette-obituary",
         "voice": "gazette",
-        "stance": "devout",
+        "stance": "traditional",
         "genre": "obituary",
         "headline": "Specialized units lost in combat",
         "body": [
@@ -1886,9 +1926,9 @@
         ]
       },
       {
-        "id": "unique-units-lost-in-combat-spoken-letter",
-        "voice": "spoken",
-        "stance": "local",
+        "id": "unique-units-lost-in-combat-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "hawkish",
         "genre": "letter",
         "headline": "Specialized units lost in combat",
         "body": [
@@ -1896,9 +1936,9 @@
         ]
       },
       {
-        "id": "unique-units-lost-in-combat-crier-anecdote",
-        "voice": "crier",
-        "stance": "elitist",
+        "id": "unique-units-lost-in-combat-broadcast-anecdote",
+        "voice": "broadcast",
+        "stance": "national",
         "genre": "anecdote",
         "headline": "Specialized units lost in combat",
         "body": [
@@ -1906,8 +1946,8 @@
         ]
       },
       {
-        "id": "unique-units-lost-in-combat-chronicle-proverb",
-        "voice": "chronicle",
+        "id": "unique-units-lost-in-combat-crier-proverb",
+        "voice": "crier",
         "stance": "populist",
         "genre": "proverb",
         "headline": "Specialized units lost in combat",
@@ -1943,7 +1983,7 @@
       {
         "id": "settlers-built-gazette-anecdote",
         "voice": "gazette",
-        "stance": "hawkish",
+        "stance": "local",
         "genre": "anecdote",
         "when": "count === 1",
         "headline": "{{terms.civilization}} prepares {{leadCount|settlement party|settlement parties}}",
@@ -1952,9 +1992,9 @@
         ]
       },
       {
-        "id": "settlers-built-tabloid-proverb",
-        "voice": "tabloid",
-        "stance": "conciliatory",
+        "id": "settlers-built-crier-proverb",
+        "voice": "crier",
+        "stance": "national",
         "genre": "proverb",
         "when": "count > 1",
         "headline": "{{terms.civilization}} prepares {{leadCount|settlement party|settlement parties}}",
@@ -1963,8 +2003,8 @@
         ]
       },
       {
-        "id": "settlers-built-feed-ledger",
-        "voice": "feed",
+        "id": "settlers-built-chronicle-ledger",
+        "voice": "chronicle",
         "stance": "populist",
         "genre": "ledger",
         "when": "count === 1",
@@ -1999,9 +2039,9 @@
         "settled": true
       },
       {
-        "id": "nuclear-weapons-built-pamphlet-ledger",
-        "voice": "pamphlet",
-        "stance": "conciliatory",
+        "id": "nuclear-weapons-built-press-ledger",
+        "voice": "press",
+        "stance": "national",
         "genre": "ledger",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{leadCount|nuclear weapon|nuclear weapons}} to its arsenal",
@@ -2010,9 +2050,9 @@
         ]
       },
       {
-        "id": "nuclear-weapons-built-broadcast-editorial",
-        "voice": "broadcast",
-        "stance": "devout",
+        "id": "nuclear-weapons-built-tabloid-editorial",
+        "voice": "tabloid",
+        "stance": "pro-government",
         "genre": "editorial",
         "when": "count > 1",
         "headline": "{{terms.civilization}} adds {{leadCount|nuclear weapon|nuclear weapons}} to its arsenal",
@@ -2021,9 +2061,9 @@
         ]
       },
       {
-        "id": "nuclear-weapons-built-feed-letter",
-        "voice": "feed",
-        "stance": "elitist",
+        "id": "nuclear-weapons-built-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "government-critical",
         "genre": "letter",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{leadCount|nuclear weapon|nuclear weapons}} to its arsenal",
@@ -2057,9 +2097,9 @@
         "settled": true
       },
       {
-        "id": "religious-units-raised-crier-editorial",
-        "voice": "crier",
-        "stance": "populist",
+        "id": "religious-units-raised-feed-editorial",
+        "voice": "feed",
+        "stance": "rationalist",
         "genre": "editorial",
         "when": "count === 1",
         "headline": "{{terms.civilization}} raises a new {{roster}}",
@@ -2068,9 +2108,9 @@
         ]
       },
       {
-        "id": "religious-units-raised-chronicle-letter",
-        "voice": "chronicle",
-        "stance": "government-critical",
+        "id": "religious-units-raised-press-letter",
+        "voice": "press",
+        "stance": "conciliatory",
         "genre": "letter",
         "when": "count > 1",
         "headline": "{{terms.civilization}} raises a new {{roster}}",
@@ -2081,7 +2121,7 @@
       {
         "id": "religious-units-raised-tabloid-anecdote",
         "voice": "tabloid",
-        "stance": "pro-government",
+        "stance": "national",
         "genre": "anecdote",
         "when": "count === 1",
         "headline": "{{terms.civilization}} raises a new {{roster}}",
@@ -2115,9 +2155,9 @@
         "settled": true
       },
       {
-        "id": "trade-units-built-spoken-letter",
-        "voice": "spoken",
-        "stance": "devout",
+        "id": "trade-units-built-press-letter",
+        "voice": "press",
+        "stance": "industrialist",
         "genre": "letter",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{leadCount|trade unit|trade units}}",
@@ -2126,8 +2166,8 @@
         ]
       },
       {
-        "id": "trade-units-built-chronicle-anecdote",
-        "voice": "chronicle",
+        "id": "trade-units-built-gazette-anecdote",
+        "voice": "gazette",
         "stance": "local",
         "genre": "anecdote",
         "when": "count > 1",
@@ -2139,7 +2179,7 @@
       {
         "id": "trade-units-built-pamphlet-proverb",
         "voice": "pamphlet",
-        "stance": "elitist",
+        "stance": "ambitious",
         "genre": "proverb",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{leadCount|trade unit|trade units}}",
@@ -2184,8 +2224,8 @@
         ]
       },
       {
-        "id": "workers-built-spoken-letter",
-        "voice": "spoken",
+        "id": "workers-built-pamphlet-letter",
+        "voice": "pamphlet",
         "stance": "environmentalist",
         "genre": "letter",
         "when": "count > 1",
@@ -2195,8 +2235,8 @@
         ]
       },
       {
-        "id": "workers-built-crier-anecdote",
-        "voice": "crier",
+        "id": "workers-built-spoken-anecdote",
+        "voice": "spoken",
         "stance": "national",
         "genre": "anecdote",
         "when": "count === 1",
@@ -2231,9 +2271,9 @@
         "settled": true
       },
       {
-        "id": "land-units-built-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "local",
+        "id": "land-units-built-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "traditional",
         "genre": "letter",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{roster}} to the land forces",
@@ -2242,9 +2282,9 @@
         ]
       },
       {
-        "id": "land-units-built-crier-anecdote",
-        "voice": "crier",
-        "stance": "environmentalist",
+        "id": "land-units-built-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "industrialist",
         "genre": "anecdote",
         "when": "count > 1",
         "headline": "{{terms.civilization}} adds {{roster}} to the land forces",
@@ -2253,9 +2293,9 @@
         ]
       },
       {
-        "id": "land-units-built-chronicle-proverb",
-        "voice": "chronicle",
-        "stance": "conciliatory",
+        "id": "land-units-built-crier-proverb",
+        "voice": "crier",
+        "stance": "hawkish",
         "genre": "proverb",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{roster}} to the land forces",
@@ -2289,9 +2329,9 @@
         "settled": true
       },
       {
-        "id": "naval-units-built-feed-ledger",
-        "voice": "feed",
-        "stance": "local",
+        "id": "naval-units-built-press-ledger",
+        "voice": "press",
+        "stance": "national",
         "genre": "ledger",
         "when": "count === 1",
         "headline": "Fleet adds {{leadCount|vessel|vessels}} to active duty",
@@ -2300,9 +2340,9 @@
         ]
       },
       {
-        "id": "naval-units-built-crier-editorial",
-        "voice": "crier",
-        "stance": "conciliatory",
+        "id": "naval-units-built-gazette-editorial",
+        "voice": "gazette",
+        "stance": "pro-government",
         "genre": "editorial",
         "when": "count > 1",
         "headline": "Fleet adds {{leadCount|vessel|vessels}} to active duty",
@@ -2311,9 +2351,9 @@
         ]
       },
       {
-        "id": "naval-units-built-chronicle-letter",
-        "voice": "chronicle",
-        "stance": "devout",
+        "id": "naval-units-built-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "government-critical",
         "genre": "letter",
         "when": "count === 1",
         "headline": "Fleet adds {{leadCount|vessel|vessels}} to active duty",
@@ -2347,10 +2387,10 @@
         "settled": true
       },
       {
-        "id": "air-units-built-press-proverb",
+        "id": "air-units-built-press-notice",
         "voice": "press",
-        "stance": "environmentalist",
-        "genre": "proverb",
+        "stance": "populist",
+        "genre": "notice",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{roster}} to the air arm",
         "body": [
@@ -2358,8 +2398,8 @@
         ]
       },
       {
-        "id": "air-units-built-feed-letter",
-        "voice": "feed",
+        "id": "air-units-built-tabloid-letter",
+        "voice": "tabloid",
         "stance": "industrialist",
         "genre": "letter",
         "when": "count > 1",
@@ -2369,9 +2409,9 @@
         ]
       },
       {
-        "id": "air-units-built-spoken-ledger",
-        "voice": "spoken",
-        "stance": "elitist",
+        "id": "air-units-built-press-ledger",
+        "voice": "press",
+        "stance": "hawkish",
         "genre": "ledger",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{roster}} to the air arm",
@@ -2405,9 +2445,9 @@
         "settled": true
       },
       {
-        "id": "missile-units-built-gazette-anecdote",
-        "voice": "gazette",
-        "stance": "local",
+        "id": "missile-units-built-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "hawkish",
         "genre": "anecdote",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{roster}} to its missile arsenal",
@@ -2416,10 +2456,10 @@
         ]
       },
       {
-        "id": "missile-units-built-crier-proverb",
-        "voice": "crier",
-        "stance": "devout",
-        "genre": "proverb",
+        "id": "missile-units-built-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "national",
+        "genre": "analysis",
         "when": "count > 1",
         "headline": "{{terms.civilization}} adds {{roster}} to its missile arsenal",
         "body": [
@@ -2427,9 +2467,9 @@
         ]
       },
       {
-        "id": "missile-units-built-chronicle-ledger",
-        "voice": "chronicle",
-        "stance": "environmentalist",
+        "id": "missile-units-built-press-ledger",
+        "voice": "press",
+        "stance": "pro-government",
         "genre": "ledger",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{roster}} to its missile arsenal",
@@ -2463,9 +2503,9 @@
         "settled": true
       },
       {
-        "id": "unique-units-built-crier-ledger",
-        "voice": "crier",
-        "stance": "devout",
+        "id": "unique-units-built-press-ledger",
+        "voice": "press",
+        "stance": "industrialist",
         "genre": "ledger",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{leadCount|specialized unit|specialized units}}",
@@ -2476,7 +2516,7 @@
       {
         "id": "unique-units-built-broadcast-notice",
         "voice": "broadcast",
-        "stance": "hawkish",
+        "stance": "local",
         "genre": "notice",
         "when": "count > 1",
         "headline": "{{terms.civilization}} adds {{leadCount|specialized unit|specialized units}}",
@@ -2487,7 +2527,7 @@
       {
         "id": "unique-units-built-feed-editorial",
         "voice": "feed",
-        "stance": "conciliatory",
+        "stance": "populist",
         "genre": "editorial",
         "when": "count === 1",
         "headline": "{{terms.civilization}} adds {{leadCount|specialized unit|specialized units}}",
@@ -2523,7 +2563,7 @@
       {
         "id": "units-built-gazette-ledger",
         "voice": "gazette",
-        "stance": "devout",
+        "stance": "national",
         "genre": "ledger",
         "when": "count === 1",
         "headline": "A new {{unit}} enters service{{productionPlace}}",
@@ -2584,9 +2624,9 @@
         "settled": true
       },
       {
-        "id": "foreign-unit-captured-broadcast-proverb",
-        "voice": "broadcast",
-        "stance": "local",
+        "id": "foreign-unit-captured-crier-proverb",
+        "voice": "crier",
+        "stance": "government-critical",
         "genre": "proverb",
         "when": "!!captor && !!formerOwner",
         "headline": "{{captor}} captures a unit from {{formerOwner}}",
@@ -2595,10 +2635,10 @@
         ]
       },
       {
-        "id": "foreign-unit-captured-feed-ledger",
+        "id": "foreign-unit-captured-feed-anecdote",
         "voice": "feed",
-        "stance": "devout",
-        "genre": "ledger",
+        "stance": "populist",
+        "genre": "anecdote",
         "when": "!captor || !formerOwner",
         "headline": "Foreign unit captured on {{observedTurn}}",
         "body": [
@@ -2608,7 +2648,7 @@
       {
         "id": "foreign-unit-captured-pamphlet-editorial",
         "voice": "pamphlet",
-        "stance": "industrialist",
+        "stance": "traditional",
         "genre": "editorial",
         "when": "!!captor && !!formerOwner",
         "headline": "{{captor}} captures a unit from {{formerOwner}}",
@@ -2643,9 +2683,9 @@
         "settled": true
       },
       {
-        "id": "army-unit-upgrades-tabloid-proverb",
-        "voice": "tabloid",
-        "stance": "environmentalist",
+        "id": "army-unit-upgrades-crier-proverb",
+        "voice": "crier",
+        "stance": "hawkish",
         "genre": "proverb",
         "headline": "Army completes {{count|unit upgrade|unit upgrades}}",
         "body": [
@@ -2653,9 +2693,9 @@
         ]
       },
       {
-        "id": "army-unit-upgrades-spoken-letter",
-        "voice": "spoken",
-        "stance": "industrialist",
+        "id": "army-unit-upgrades-gazette-letter",
+        "voice": "gazette",
+        "stance": "national",
         "genre": "letter",
         "headline": "Army completes {{count|unit upgrade|unit upgrades}}",
         "body": [
@@ -2663,9 +2703,9 @@
         ]
       },
       {
-        "id": "army-unit-upgrades-broadcast-ledger",
-        "voice": "broadcast",
-        "stance": "elitist",
+        "id": "army-unit-upgrades-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "pro-government",
         "genre": "ledger",
         "headline": "Army completes {{count|unit upgrade|unit upgrades}}",
         "body": [
@@ -2704,8 +2744,8 @@
         "settled": true
       },
       {
-        "id": "barbarian-camp-founded-nearby-tabloid-proverb",
-        "voice": "tabloid",
+        "id": "barbarian-camp-founded-nearby-crier-proverb",
+        "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
         "headline": "Barbarian camp appears {{distance}} from {{nearbyCity}}",
@@ -2714,9 +2754,9 @@
         ]
       },
       {
-        "id": "barbarian-camp-founded-nearby-feed-letter",
-        "voice": "feed",
-        "stance": "elitist",
+        "id": "barbarian-camp-founded-nearby-gazette-letter",
+        "voice": "gazette",
+        "stance": "national",
         "genre": "letter",
         "headline": "Barbarian camp appears {{distance}} from {{nearbyCity}}",
         "body": [
@@ -2724,9 +2764,9 @@
         ]
       },
       {
-        "id": "barbarian-camp-founded-nearby-spoken-ledger",
-        "voice": "spoken",
-        "stance": "industrialist",
+        "id": "barbarian-camp-founded-nearby-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "pro-government",
         "genre": "ledger",
         "headline": "Barbarian camp appears {{distance}} from {{nearbyCity}}",
         "body": [
@@ -2760,9 +2800,9 @@
         "settled": true
       },
       {
-        "id": "veteran-unit-promotion-crier-ledger",
-        "voice": "crier",
-        "stance": "local",
+        "id": "veteran-unit-promotion-gazette-ledger",
+        "voice": "gazette",
+        "stance": "pro-government",
         "genre": "ledger",
         "headline": "{{count|Veteran unit|Veteran units}} earn promotions",
         "body": [
@@ -2770,9 +2810,9 @@
         ]
       },
       {
-        "id": "veteran-unit-promotion-chronicle-notice",
-        "voice": "chronicle",
-        "stance": "devout",
+        "id": "veteran-unit-promotion-tabloid-notice",
+        "voice": "tabloid",
+        "stance": "government-critical",
         "genre": "notice",
         "headline": "{{count|Veteran unit|Veteran units}} earn promotions",
         "body": [
@@ -2782,7 +2822,7 @@
       {
         "id": "veteran-unit-promotion-pamphlet-editorial",
         "voice": "pamphlet",
-        "stance": "environmentalist",
+        "stance": "populist",
         "genre": "editorial",
         "headline": "{{count|Veteran unit|Veteran units}} earn promotions",
         "body": [

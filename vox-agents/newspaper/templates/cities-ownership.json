@@ -55,7 +55,7 @@
       {
         "id": "city-capture-involving-us-spoken-proverb",
         "voice": "spoken",
-        "stance": "elitist",
+        "stance": "populist",
         "genre": "proverb",
         "when": "!(works > 0)",
         "headline": "{{captor}} takes {{city}}",
@@ -122,7 +122,7 @@
       {
         "id": "city-capture-lost-by-conquest-broadcast-obituary",
         "voice": "broadcast",
-        "stance": "elitist",
+        "stance": "traditional",
         "genre": "obituary",
         "when": "!(works > 0)",
         "headline": "{{captor}} captures {{city}}",
@@ -162,7 +162,7 @@
       {
         "id": "city-capture-gained-by-transfer-spoken-proverb",
         "voice": "spoken",
-        "stance": "elitist",
+        "stance": "hawkish",
         "genre": "proverb",
         "when": "place && formerOwner",
         "headline": "{{formerOwner}} yields {{place}}",
@@ -171,8 +171,8 @@
         ]
       },
       {
-        "id": "city-capture-gained-by-transfer-broadcast-letter",
-        "voice": "broadcast",
+        "id": "city-capture-gained-by-transfer-gazette-letter",
+        "voice": "gazette",
         "stance": "pro-government",
         "genre": "letter",
         "when": "place && formerOwner && works > 0",
@@ -182,9 +182,9 @@
         ]
       },
       {
-        "id": "city-capture-gained-by-transfer-feed-ledger",
-        "voice": "feed",
-        "stance": "local",
+        "id": "city-capture-gained-by-transfer-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "government-critical",
         "genre": "ledger",
         "when": "place && formerOwner",
         "headline": "{{formerOwner}} yields {{place}}",
@@ -221,9 +221,9 @@
         ]
       },
       {
-        "id": "city-capture-lost-by-transfer-feed-obituary",
-        "voice": "feed",
-        "stance": "elitist",
+        "id": "city-capture-lost-by-transfer-crier-obituary",
+        "voice": "crier",
+        "stance": "government-critical",
         "genre": "obituary",
         "headline": "{{place}} passes to {{captor}}",
         "body": [
@@ -241,9 +241,9 @@
         ]
       },
       {
-        "id": "city-capture-lost-by-transfer-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "local",
+        "id": "city-capture-lost-by-transfer-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "populist",
         "genre": "letter",
         "headline": "{{place}} passes to {{captor}}",
         "body": [
@@ -270,9 +270,9 @@
           "body": ["{{city}} changed hands more than once this issue. {{merge.values.transfers}} Folk there have learned to leave the gate unpainted until they are sure who holds it next."]
         },
         {
-          "id": "city-capture-roundup-merged-feed-proverb",
-          "voice": "feed",
-          "stance": "elitist",
+          "id": "city-capture-roundup-merged-pamphlet-proverb",
+          "voice": "pamphlet",
+          "stance": "traditional",
           "genre": "proverb",
           "headline": "{{city}} changes hands more than once",
           "body": [
@@ -280,8 +280,8 @@
           ]
         },
         {
-          "id": "city-capture-roundup-merged-spoken-letter",
-          "voice": "spoken",
+          "id": "city-capture-roundup-merged-tabloid-letter",
+          "voice": "tabloid",
           "stance": "pro-government",
           "genre": "letter",
           "headline": "{{city}} changes hands more than once",
@@ -290,19 +290,19 @@
           ]
         },
         {
-          "id": "city-capture-roundup-merged-broadcast-ledger",
+          "id": "city-capture-roundup-merged-broadcast-analysis",
           "voice": "broadcast",
-          "stance": "local",
-          "genre": "ledger",
+          "stance": "national",
+          "genre": "analysis",
           "headline": "{{city}} changes hands more than once",
           "body": [
             "{{city}} changed hands more than once this issue. {{merge.values.transfers}}"
           ]
         },
         {
-          "id": "city-capture-roundup-merged-crier-editorial",
-          "voice": "crier",
-          "stance": "conciliatory",
+          "id": "city-capture-roundup-merged-feed-editorial",
+          "voice": "feed",
+          "stance": "government-critical",
           "genre": "editorial",
           "headline": "{{city}} changes hands more than once",
           "body": [
@@ -363,8 +363,8 @@
         ]
       },
       {
-        "id": "we-capture-capital-tabloid-ledger",
-        "voice": "tabloid",
+        "id": "we-capture-capital-press-ledger",
+        "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
         "when": "place !== null && formerOwner !== null && place !== formerOwner && !(works > 0)",
@@ -473,8 +473,8 @@
         "settled": true
       },
       {
-        "id": "city-liberated-feed-proverb",
-        "voice": "feed",
+        "id": "city-liberated-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "{{liberator}} liberates {{city}}",
@@ -483,8 +483,8 @@
         ]
       },
       {
-        "id": "city-liberated-spoken-letter",
-        "voice": "spoken",
+        "id": "city-liberated-tabloid-letter",
+        "voice": "tabloid",
         "stance": "pro-government",
         "genre": "letter",
         "headline": "{{liberator}} liberates {{city}}",
@@ -493,8 +493,8 @@
         ]
       },
       {
-        "id": "city-liberated-crier-ledger",
-        "voice": "crier",
+        "id": "city-liberated-gazette-ledger",
+        "voice": "gazette",
         "stance": "local",
         "genre": "ledger",
         "headline": "{{liberator}} liberates {{city}}",
@@ -550,8 +550,8 @@
         "settled": true
       },
       {
-        "id": "city-liberated-other-broadcast-proverb",
-        "voice": "broadcast",
+        "id": "city-liberated-other-spoken-proverb",
+        "voice": "spoken",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "{{liberator}} returns {{city}} to {{liberated}}",
@@ -560,8 +560,8 @@
         ]
       },
       {
-        "id": "city-liberated-other-feed-letter",
-        "voice": "feed",
+        "id": "city-liberated-other-tabloid-letter",
+        "voice": "tabloid",
         "stance": "pro-government",
         "genre": "letter",
         "headline": "{{liberator}} returns {{city}} to {{liberated}}",
@@ -626,13 +626,33 @@
         "settled": true
       },
       {
-        "id": "neighbor-puppet-annexed-crier-letter",
-        "voice": "crier",
+        "id": "neighbor-puppet-annexed-tabloid-letter",
+        "voice": "tabloid",
         "stance": "local",
         "genre": "letter",
         "headline": "{{owner}} integrates {{city}}",
         "body": [
           "{{owner}} has completed the annexation of {{city}}. The city, which lies {{distance}} from our borders, now reports directly to {{owner.civic.leaderTitle}} {{city.owner.leader}}, and it has lost its semi-autonomous status."
+        ]
+      },
+      {
+        "id": "neighbor-puppet-annexed-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers say {{owner}} has annexed {{city}}",
+        "body": [
+          "A merchant newly arrived from {{owner}} says the annexation of {{city}} is complete. The city has lost its semi-autonomous status, he says, though he carries no paper to prove it."
+        ]
+      },
+      {
+        "id": "neighbor-puppet-annexed-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "A merchant at the market tells of {{city}}'s annexation",
+        "body": [
+          "A merchant at the market said {{owner}} has completed the annexation of {{city}}. He told the crowd the city has lost its semi-autonomous status, then turned back to his cart."
         ]
       }
     ]
@@ -669,18 +689,18 @@
         "settled": true
       },
       {
-        "id": "city-puppet-annexed-feed-ledger",
+        "id": "city-puppet-annexed-feed-anecdote",
         "voice": "feed",
         "stance": "elitist",
-        "genre": "ledger",
+        "genre": "anecdote",
         "headline": "{{city}} comes under direct rule",
         "body": [
           "The annexation of {{city}} is complete. The city, previously semi-autonomous, is now under the direct control of {{owner}}. Local officials are now reporting to the {{owner.civic.government}}."
         ]
       },
       {
-        "id": "city-puppet-annexed-spoken-letter",
-        "voice": "spoken",
+        "id": "city-puppet-annexed-gazette-letter",
+        "voice": "gazette",
         "stance": "local",
         "genre": "letter",
         "headline": "{{city}} comes under direct rule",
@@ -786,8 +806,8 @@
         ]
       },
       {
-        "id": "capital-moved-broadcast-proverb",
-        "voice": "broadcast",
+        "id": "capital-moved-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "{{civilization}} moves its capital to {{newCapital}}",
@@ -796,8 +816,8 @@
         ]
       },
       {
-        "id": "capital-moved-feed-letter",
-        "voice": "feed",
+        "id": "capital-moved-gazette-letter",
+        "voice": "gazette",
         "stance": "pro-government",
         "genre": "letter",
         "headline": "{{civilization}} moves its capital to {{newCapital}}",
@@ -806,23 +826,43 @@
         ]
       },
       {
-        "id": "capital-moved-spoken-ledger",
+        "id": "capital-moved-spoken-joke",
         "voice": "spoken",
         "stance": "local",
-        "genre": "ledger",
+        "genre": "joke",
         "headline": "{{civilization}} moves its capital to {{newCapital}}",
         "body": [
           "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
         ]
       },
       {
-        "id": "capital-moved-crier-anecdote",
-        "voice": "crier",
+        "id": "capital-moved-tabloid-anecdote",
+        "voice": "tabloid",
         "stance": "conciliatory",
         "genre": "anecdote",
         "headline": "{{civilization}} moves its capital to {{newCapital}}",
         "body": [
           "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
+        ]
+      },
+      {
+        "id": "capital-moved-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers say {{civilization}} has moved its capital to {{newCapital}}",
+        "body": [
+          "A merchant just in from a long voyage says {{civilization}} moved its seat of government to {{newCapital}} on {{observedTurn}}. He had only the word of the harbor to offer, and no one here can confirm it."
+        ]
+      },
+      {
+        "id": "capital-moved-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "At the market, a traveler tells of {{civilization}}'s new capital",
+        "body": [
+          "A traveler speaking at the market said {{civilization}} moved its seat of government to {{newCapital}} on {{observedTurn}}. The listeners pressed him for details, but he knew only what he had heard on the road."
         ]
       }
     ]
@@ -846,7 +886,7 @@
       {
         "id": "our-capital-falls-spoken-obituary",
         "voice": "spoken",
-        "stance": "local",
+        "stance": "hawkish",
         "genre": "obituary",
         "headline": "Our capital {{place}} falls",
         "body": [
@@ -854,18 +894,18 @@
         ]
       },
       {
-        "id": "our-capital-falls-crier-ledger",
+        "id": "our-capital-falls-crier-notice",
         "voice": "crier",
         "stance": "populist",
-        "genre": "ledger",
+        "genre": "notice",
         "headline": "Our capital {{place}} falls",
         "body": [
           "{{place}}, our capital, fell{{captorPhrase}} on {{observedTurn}}."
         ]
       },
       {
-        "id": "our-capital-falls-chronicle-editorial",
-        "voice": "chronicle",
+        "id": "our-capital-falls-tabloid-editorial",
+        "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
         "headline": "Our capital {{place}} falls",

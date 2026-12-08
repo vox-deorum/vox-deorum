@@ -49,7 +49,7 @@
       {
         "id": "falls-to-last-place-tabloid-obituary",
         "voice": "tabloid",
-        "stance": "ambitious",
+        "stance": "conciliatory",
         "genre": "obituary",
         "headline": "{{terms.civilization}} falls to last place",
         "body": [
@@ -123,6 +123,26 @@
           "We are informed by our envoy that on {{observedTurn}}, {{civilization}} entered a most glorious golden age of cultural and intellectual flourishing. It is a joy to witness such prosperity in a neighboring land, and we trust that the arts and sciences of {{civilization}} shall inspire us all."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-golden-age-begins-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Traveler brings word of a Golden Age in {{civilization}}",
+        "body": [
+          "A trader who arrived from {{civilization}} this week says that country has entered a Golden Age. He describes a season of exceptional prosperity that is expected to bring greater productivity, commerce and cultural development. He could not say how long it would last."
+        ]
+      },
+      {
+        "id": "foreign-golden-age-begins-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Sailor tells of a Golden Age in {{civilization}}",
+        "body": [
+          "At the docks, a sailor from {{civilization}} told the crowd that his homeland had entered a Golden Age. He said the markets were full and the workshops busy, and that the country's arts were thriving. Then he asked whether anyone in port had heard the same."
+        ]
       }
     ]
   },
@@ -168,7 +188,7 @@
       {
         "id": "foreign-golden-age-ends-feed-editorial",
         "voice": "feed",
-        "stance": "rationalist",
+        "stance": "elitist",
         "genre": "editorial",
         "headline": "Golden Age ends for {{civilization}}",
         "body": [
@@ -176,13 +196,33 @@
         ]
       },
       {
-        "id": "foreign-golden-age-ends-spoken-letter",
-        "voice": "spoken",
-        "stance": "ambitious",
+        "id": "foreign-golden-age-ends-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "national",
         "genre": "letter",
         "headline": "Golden Age ends for {{civilization}}",
         "body": [
           "The Golden Age of {{civilization}} ended on {{observedTurn}}. The period of higher national productivity has closed."
+        ]
+      },
+      {
+        "id": "foreign-golden-age-ends-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers report the Golden Age in {{civilization}} has ended",
+        "body": [
+          "A ship's captain back from {{civilization}} says the Golden Age there is over. He reports that the period of higher national productivity has closed, and that the country now relies once more on its old foundations. He saw no sign that the change had disturbed its relations with other powers."
+        ]
+      },
+      {
+        "id": "foreign-golden-age-ends-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Sailor brings word that {{civilization}}'s Golden Age is over",
+        "body": [
+          "In the market square, a sailor from {{civilization}} said the good years there were finished. The workshops had gone quiet again, he said, and people were falling back on the old ways. His listeners asked what would become of the country, and he only shrugged."
         ]
       }
     ]
@@ -284,9 +324,9 @@
         "settled": true
       },
       {
-        "id": "golden-age-ends-crier-joke",
-        "voice": "crier",
-        "stance": "rationalist",
+        "id": "golden-age-ends-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "government-critical",
         "genre": "joke",
         "headline": "Golden Age ends for {{terms.civilization}}",
         "body": [
@@ -387,9 +427,9 @@
         "settled": true
       },
       {
-        "id": "happiness-crosses-20-chronicle-anecdote",
-        "voice": "chronicle",
-        "stance": "industrialist",
+        "id": "happiness-crosses-20-broadcast-anecdote",
+        "voice": "broadcast",
+        "stance": "populist",
         "genre": "anecdote",
         "when": "!rising",
         "headline": "National approval falls to {{happiness}}",
@@ -411,7 +451,7 @@
       {
         "id": "happiness-crosses-20-tabloid-editorial",
         "voice": "tabloid",
-        "stance": "rationalist",
+        "stance": "elitist",
         "genre": "editorial",
         "when": "!rising",
         "headline": "National approval falls to {{happiness}}",
@@ -445,9 +485,9 @@
         "settled": true
       },
       {
-        "id": "happiness-crosses-90-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "industrialist",
+        "id": "happiness-crosses-90-press-letter",
+        "voice": "press",
+        "stance": "national",
         "genre": "letter",
         "when": "rising",
         "headline": "National approval rises to {{happiness}}",
@@ -526,8 +566,8 @@
         "settled": true
       },
       {
-        "id": "happiness-recovers-crier-joke",
-        "voice": "crier",
+        "id": "happiness-recovers-spoken-joke",
+        "voice": "spoken",
         "stance": "elitist",
         "genre": "joke",
         "headline": "Public satisfaction recovers in {{terms.civilization}}",
@@ -585,8 +625,8 @@
         "settled": true
       },
       {
-        "id": "ideology-adopted-chronicle-ledger",
-        "voice": "chronicle",
+        "id": "ideology-adopted-gazette-ledger",
+        "voice": "gazette",
         "stance": "pluralist",
         "genre": "ledger",
         "headline": "{{terms.civilization}} adopts {{ideology}}",
@@ -651,7 +691,7 @@
       {
         "id": "ideology-switched-tabloid-letter",
         "voice": "tabloid",
-        "stance": "rationalist",
+        "stance": "traditional",
         "genre": "letter",
         "headline": "{{civilization}} shifts to {{ideology}}",
         "body": [
@@ -700,9 +740,9 @@
         "settled": true
       },
       {
-        "id": "major-reduced-to-single-city-feed-proverb",
-        "voice": "feed",
-        "stance": "artistic",
+        "id": "major-reduced-to-single-city-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "national",
         "genre": "proverb",
         "headline": "{{civilization}} is reduced to one city",
         "body": [
@@ -710,13 +750,33 @@
         ]
       },
       {
-        "id": "major-reduced-to-single-city-crier-joke",
-        "voice": "crier",
+        "id": "major-reduced-to-single-city-tabloid-joke",
+        "voice": "tabloid",
         "stance": "elitist",
         "genre": "joke",
         "headline": "{{civilization}} is reduced to one city",
         "body": [
           "{{civilization}} now holds a single city after losing {{lost}} cities. The {{terms.civic.people}} now look to their last stronghold for security."
+        ]
+      },
+      {
+        "id": "major-reduced-to-single-city-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers say {{civilization}} now holds a single city",
+        "body": [
+          "A merchant back from {{civilization}} says the country now holds a single city. It has lost {{lost}} cities, he says, and its people look to their last stronghold for safety. He did not know what would become of them."
+        ]
+      },
+      {
+        "id": "major-reduced-to-single-city-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Traveler says only one city remains in {{civilization}}",
+        "body": [
+          "At the market, a cloth seller from {{civilization}} said his homeland had shrunk to a single city. It had lost {{lost}} cities, he said, and its people now kept close to the last wall. The stallkeeper gave him a cup of water and let him talk."
         ]
       }
     ]
@@ -829,7 +889,7 @@
       {
         "id": "policy-branch-opened-broadcast-anecdote",
         "voice": "broadcast",
-        "stance": "rationalist",
+        "stance": "traditional",
         "genre": "anecdote",
         "headline": "{{terms.civilization}} opens {{branch}} policy branch",
         "body": [
@@ -876,7 +936,7 @@
       {
         "id": "revolt-threshold-cleared-spoken-joke",
         "voice": "spoken",
-        "stance": "pluralist",
+        "stance": "elitist",
         "genre": "joke",
         "headline": "Happiness rises above revolt threshold in {{terms.civilization}}",
         "body": [
@@ -884,9 +944,9 @@
         ]
       },
       {
-        "id": "revolt-threshold-cleared-crier-ledger",
-        "voice": "crier",
-        "stance": "artistic",
+        "id": "revolt-threshold-cleared-gazette-ledger",
+        "voice": "gazette",
+        "stance": "national",
         "genre": "ledger",
         "headline": "Happiness rises above revolt threshold in {{terms.civilization}}",
         "body": [
@@ -943,8 +1003,8 @@
         "settled": true
       },
       {
-        "id": "revolt-threshold-crossed-chronicle-letter",
-        "voice": "chronicle",
+        "id": "revolt-threshold-crossed-gazette-letter",
+        "voice": "gazette",
         "stance": "traditional",
         "genre": "letter",
         "headline": "{{terms.civilization}} falls below revolt threshold",
@@ -1018,6 +1078,26 @@
         "body": [
           "{{rival}} adopted {{ideology}} as its national ideology. The change sets the political direction of the rival nation."
         ]
+      },
+      {
+        "id": "rival-adopts-ideology-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers say {{rival}} has adopted {{ideology}}",
+        "body": [
+          "A merchant who trades with {{rival}} says its government has adopted {{ideology}}. The change, he says, sets the political direction of that nation. How it will affect its relations with other powers, he could not say."
+        ]
+      },
+      {
+        "id": "rival-adopts-ideology-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Trader brings word of {{ideology}} in {{rival}}",
+        "body": [
+          "At the market, a trader from {{rival}} said the state had adopted {{ideology}}. The officials in his city spoke of little else, he said, and every clerk now worked to the new doctrine. His customers listened, then asked the price of his cloth."
+        ]
       }
     ]
   },
@@ -1065,7 +1145,7 @@
       {
         "id": "score-leader-changes-feed-editorial",
         "voice": "feed",
-        "stance": "industrialist",
+        "stance": "pro-government",
         "genre": "editorial",
         "headline": "{{civilization}} takes first place in world rankings",
         "body": [
@@ -1075,7 +1155,7 @@
       {
         "id": "score-leader-changes-spoken-joke",
         "voice": "spoken",
-        "stance": "artistic",
+        "stance": "government-critical",
         "genre": "joke",
         "headline": "{{civilization}} takes first place in world rankings",
         "body": [
@@ -1134,7 +1214,7 @@
       {
         "id": "unhappiness-sets-in-pamphlet-joke",
         "voice": "pamphlet",
-        "stance": "artistic",
+        "stance": "pro-government",
         "genre": "joke",
         "headline": "Happiness falls in {{terms.civilization}}",
         "body": [
@@ -1195,13 +1275,33 @@
         ]
       },
       {
-        "id": "foreign-policy-branch-opened-crier-joke",
-        "voice": "crier",
+        "id": "foreign-policy-branch-opened-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{civilization}} opens {{branch}} policy branch",
         "body": [
           "{{civilization}} opened the {{branch}} policy branch on {{observedTurn}}. The branch now guides the state's governing policies."
+        ]
+      },
+      {
+        "id": "foreign-policy-branch-opened-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers say {{civilization}} has opened the {{branch}} policy branch",
+        "body": [
+          "A traveler from {{civilization}} reports that its leaders have opened the {{branch}} policy branch. The new policies are already being put into practice within its borders, he says. What they mean for trade and treaties remains unclear."
+        ]
+      },
+      {
+        "id": "foreign-policy-branch-opened-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Caravan master describes new {{branch}} policies in {{civilization}}",
+        "body": [
+          "A caravan master from {{civilization}} stopped at the market with word that the state had opened the {{branch}} policy branch. He said the new rules were already in force in his city. Then he asked after the price of grain, as though nothing had changed."
         ]
       }
     ]
@@ -1263,10 +1363,10 @@
         "settled": true
       },
       {
-        "id": "anarchy-begins-feed-joke",
+        "id": "anarchy-begins-feed-anecdote",
         "voice": "feed",
-        "stance": "pluralist",
-        "genre": "joke",
+        "stance": "populist",
+        "genre": "anecdote",
         "when": "!ours",
         "headline": "{{civilization}} falls into anarchy",
         "body": [
@@ -1304,8 +1404,8 @@
         "settled": true
       },
       {
-        "id": "civilization-obituary-crier-joke",
-        "voice": "crier",
+        "id": "civilization-obituary-tabloid-joke",
+        "voice": "tabloid",
         "stance": "elitist",
         "genre": "joke",
         "headline": "{{civilization}} loses its last city",
@@ -1316,7 +1416,7 @@
       {
         "id": "civilization-obituary-pamphlet-letter",
         "voice": "pamphlet",
-        "stance": "pluralist",
+        "stance": "conciliatory",
         "genre": "letter",
         "headline": "{{civilization}} loses its last city",
         "body": [
@@ -1324,9 +1424,9 @@
         ]
       },
       {
-        "id": "civilization-obituary-broadcast-proverb",
-        "voice": "broadcast",
-        "stance": "artistic",
+        "id": "civilization-obituary-crier-proverb",
+        "voice": "crier",
+        "stance": "hawkish",
         "genre": "proverb",
         "headline": "{{civilization}} loses its last city",
         "body": [
@@ -1374,9 +1474,9 @@
         ]
       },
       {
-        "id": "civilization-restored-spoken-ledger",
-        "voice": "spoken",
-        "stance": "pluralist",
+        "id": "civilization-restored-gazette-ledger",
+        "voice": "gazette",
+        "stance": "ambitious",
         "genre": "ledger",
         "headline": "{{civilization}} returns after liberation",
         "body": [
@@ -1384,9 +1484,9 @@
         ]
       },
       {
-        "id": "civilization-restored-crier-letter",
-        "voice": "crier",
-        "stance": "industrialist",
+        "id": "civilization-restored-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "pro-government",
         "genre": "letter",
         "headline": "{{civilization}} returns after liberation",
         "body": [
@@ -1418,9 +1518,9 @@
         "settled": true
       },
       {
-        "id": "victory-watch-apollo-domestic-crier-joke",
-        "voice": "crier",
-        "stance": "artistic",
+        "id": "victory-watch-apollo-domestic-spoken-joke",
+        "voice": "spoken",
+        "stance": "ambitious",
         "genre": "joke",
         "headline": "{{civilization}} completes Apollo Program",
         "body": [
@@ -1430,7 +1530,7 @@
       {
         "id": "victory-watch-apollo-domestic-chronicle-ledger",
         "voice": "chronicle",
-        "stance": "pluralist",
+        "stance": "elitist",
         "genre": "ledger",
         "headline": "{{civilization}} completes Apollo Program",
         "body": [
@@ -1483,7 +1583,7 @@
       {
         "id": "victory-watch-apollo-tabloid-joke",
         "voice": "tabloid",
-        "stance": "artistic",
+        "stance": "rationalist",
         "genre": "joke",
         "headline": "{{civilization}} completes Apollo Program",
         "body": [
@@ -1491,9 +1591,9 @@
         ]
       },
       {
-        "id": "victory-watch-apollo-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "pluralist",
+        "id": "victory-watch-apollo-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "traditional",
         "genre": "letter",
         "headline": "{{civilization}} completes Apollo Program",
         "body": [
@@ -1546,7 +1646,7 @@
       {
         "id": "victory-watch-capital-majority-domestic-chronicle-ledger",
         "voice": "chronicle",
-        "stance": "artistic",
+        "stance": "government-critical",
         "genre": "ledger",
         "headline": "{{civilization}} controls majority of original capitals",
         "body": [
@@ -1574,9 +1674,9 @@
         ]
       },
       {
-        "id": "victory-watch-capital-majority-domestic-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "elitist",
+        "id": "victory-watch-capital-majority-domestic-gazette-letter",
+        "voice": "gazette",
+        "stance": "populist",
         "genre": "letter",
         "headline": "{{civilization}} controls majority of original capitals",
         "body": [
@@ -1608,9 +1708,9 @@
         "settled": true
       },
       {
-        "id": "victory-watch-capital-majority-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "artistic",
+        "id": "victory-watch-capital-majority-gazette-letter",
+        "voice": "gazette",
+        "stance": "traditional",
         "genre": "letter",
         "headline": "{{civilization}} controls majority of original capitals",
         "body": [
@@ -1620,7 +1720,7 @@
       {
         "id": "victory-watch-capital-majority-feed-anecdote",
         "voice": "feed",
-        "stance": "pluralist",
+        "stance": "national",
         "genre": "anecdote",
         "headline": "{{civilization}} controls majority of original capitals",
         "body": [
@@ -1638,8 +1738,8 @@
         ]
       },
       {
-        "id": "victory-watch-capital-majority-crier-joke",
-        "voice": "crier",
+        "id": "victory-watch-capital-majority-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "joke",
         "headline": "{{civilization}} controls majority of original capitals",
@@ -1673,7 +1773,7 @@
       {
         "id": "victory-watch-spaceship-majority-domestic-feed-joke",
         "voice": "feed",
-        "stance": "pluralist",
+        "stance": "elitist",
         "genre": "joke",
         "headline": "{{civilization}} passes halfway mark on spaceship",
         "body": [
@@ -1736,7 +1836,7 @@
       {
         "id": "victory-watch-spaceship-majority-tabloid-editorial",
         "voice": "tabloid",
-        "stance": "pro-government",
+        "stance": "industrialist",
         "genre": "editorial",
         "headline": "{{civilization}} passes halfway mark on spaceship",
         "body": [
@@ -1744,8 +1844,8 @@
         ]
       },
       {
-        "id": "victory-watch-spaceship-majority-broadcast-letter",
-        "voice": "broadcast",
+        "id": "victory-watch-spaceship-majority-pamphlet-letter",
+        "voice": "pamphlet",
         "stance": "national",
         "genre": "letter",
         "headline": "{{civilization}} passes halfway mark on spaceship",
@@ -1817,8 +1917,8 @@
         ]
       },
       {
-        "id": "victory-watch-last-capital-domestic-crier-joke",
-        "voice": "crier",
+        "id": "victory-watch-last-capital-domestic-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "traditional",
         "genre": "joke",
         "headline": "{{civilization}} closes in on last original capital",
@@ -1829,7 +1929,7 @@
       {
         "id": "victory-watch-last-capital-domestic-chronicle-ledger",
         "voice": "chronicle",
-        "stance": "elitist",
+        "stance": "hawkish",
         "genre": "ledger",
         "headline": "{{civilization}} closes in on last original capital",
         "body": [
@@ -1862,7 +1962,7 @@
       {
         "id": "victory-watch-last-capital-chronicle-ledger",
         "voice": "chronicle",
-        "stance": "rationalist",
+        "stance": "hawkish",
         "genre": "ledger",
         "headline": "{{civilization}} closes in on last original capital",
         "body": [
@@ -1872,7 +1972,7 @@
       {
         "id": "victory-watch-last-capital-pamphlet-notice",
         "voice": "pamphlet",
-        "stance": "industrialist",
+        "stance": "national",
         "genre": "notice",
         "headline": "{{civilization}} closes in on last original capital",
         "body": [
@@ -1882,7 +1982,7 @@
       {
         "id": "victory-watch-last-capital-tabloid-editorial",
         "voice": "tabloid",
-        "stance": "artistic",
+        "stance": "pro-government",
         "genre": "editorial",
         "headline": "{{civilization}} closes in on last original capital",
         "body": [
@@ -1890,8 +1990,8 @@
         ]
       },
       {
-        "id": "victory-watch-last-capital-broadcast-letter",
-        "voice": "broadcast",
+        "id": "victory-watch-last-capital-gazette-letter",
+        "voice": "gazette",
         "stance": "populist",
         "genre": "letter",
         "headline": "{{civilization}} closes in on last original capital",
@@ -1925,7 +2025,7 @@
       {
         "id": "victory-watch-diplomatic-majority-domestic-pamphlet-notice",
         "voice": "pamphlet",
-        "stance": "artistic",
+        "stance": "elitist",
         "genre": "notice",
         "headline": "{{civilization}} holds majority of delegates",
         "body": [
@@ -1943,8 +2043,8 @@
         ]
       },
       {
-        "id": "victory-watch-diplomatic-majority-domestic-broadcast-letter",
-        "voice": "broadcast",
+        "id": "victory-watch-diplomatic-majority-domestic-gazette-letter",
+        "voice": "gazette",
         "stance": "government-critical",
         "genre": "letter",
         "headline": "{{civilization}} holds majority of delegates",
@@ -1988,7 +2088,7 @@
       {
         "id": "victory-watch-diplomatic-majority-feed-anecdote",
         "voice": "feed",
-        "stance": "pluralist",
+        "stance": "elitist",
         "genre": "anecdote",
         "headline": "{{civilization}} holds majority of delegates",
         "body": [
@@ -2006,9 +2106,9 @@
         ]
       },
       {
-        "id": "victory-watch-diplomatic-majority-crier-joke",
-        "voice": "crier",
-        "stance": "rationalist",
+        "id": "victory-watch-diplomatic-majority-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "national",
         "genre": "joke",
         "headline": "{{civilization}} holds majority of delegates",
         "body": [
@@ -2018,7 +2118,7 @@
       {
         "id": "victory-watch-diplomatic-majority-chronicle-ledger",
         "voice": "chronicle",
-        "stance": "industrialist",
+        "stance": "traditional",
         "genre": "ledger",
         "headline": "{{civilization}} holds majority of delegates",
         "body": [
@@ -2059,9 +2159,9 @@
         ]
       },
       {
-        "id": "victory-watch-diplomatic-threshold-domestic-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "rationalist",
+        "id": "victory-watch-diplomatic-threshold-domestic-gazette-letter",
+        "voice": "gazette",
+        "stance": "traditional",
         "genre": "letter",
         "headline": "{{civilization}} reaches delegate threshold",
         "body": [
@@ -2071,7 +2171,7 @@
       {
         "id": "victory-watch-diplomatic-threshold-domestic-feed-anecdote",
         "voice": "feed",
-        "stance": "industrialist",
+        "stance": "local",
         "genre": "anecdote",
         "headline": "{{civilization}} reaches delegate threshold",
         "body": [
@@ -2081,7 +2181,7 @@
       {
         "id": "victory-watch-diplomatic-threshold-domestic-spoken-proverb",
         "voice": "spoken",
-        "stance": "artistic",
+        "stance": "conciliatory",
         "genre": "proverb",
         "headline": "{{civilization}} reaches delegate threshold",
         "body": [
@@ -2122,8 +2222,8 @@
         ]
       },
       {
-        "id": "victory-watch-diplomatic-threshold-crier-joke",
-        "voice": "crier",
+        "id": "victory-watch-diplomatic-threshold-tabloid-joke",
+        "voice": "tabloid",
         "stance": "traditional",
         "genre": "joke",
         "headline": "{{civilization}} reaches delegate threshold",
@@ -2144,7 +2244,7 @@
       {
         "id": "victory-watch-diplomatic-threshold-pamphlet-notice",
         "voice": "pamphlet",
-        "stance": "pluralist",
+        "stance": "government-critical",
         "genre": "notice",
         "headline": "{{civilization}} reaches delegate threshold",
         "body": [
@@ -2175,8 +2275,8 @@
         "settled": true
       },
       {
-        "id": "victory-watch-influence-majority-domestic-broadcast-letter",
-        "voice": "broadcast",
+        "id": "victory-watch-influence-majority-domestic-pamphlet-letter",
+        "voice": "pamphlet",
         "stance": "traditional",
         "genre": "letter",
         "headline": "{{civilization}} wins over majority of rival cultures",
@@ -2205,8 +2305,8 @@
         ]
       },
       {
-        "id": "victory-watch-influence-majority-domestic-crier-joke",
-        "voice": "crier",
+        "id": "victory-watch-influence-majority-domestic-tabloid-joke",
+        "voice": "tabloid",
         "stance": "ambitious",
         "genre": "joke",
         "headline": "{{civilization}} wins over majority of rival cultures",
@@ -2238,8 +2338,8 @@
         "settled": true
       },
       {
-        "id": "victory-watch-influence-majority-crier-joke",
-        "voice": "crier",
+        "id": "victory-watch-influence-majority-spoken-joke",
+        "voice": "spoken",
         "stance": "populist",
         "genre": "joke",
         "headline": "{{civilization}} wins over majority of rival cultures",
@@ -2248,10 +2348,10 @@
         ]
       },
       {
-        "id": "victory-watch-influence-majority-chronicle-ledger",
+        "id": "victory-watch-influence-majority-chronicle-report",
         "voice": "chronicle",
-        "stance": "government-critical",
-        "genre": "ledger",
+        "stance": "pluralist",
+        "genre": "report",
         "headline": "{{civilization}} wins over majority of rival cultures",
         "body": [
           "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The standing was reported on {{observedTurn}}."
@@ -2260,7 +2360,7 @@
       {
         "id": "victory-watch-influence-majority-pamphlet-notice",
         "voice": "pamphlet",
-        "stance": "pro-government",
+        "stance": "artistic",
         "genre": "notice",
         "headline": "{{civilization}} wins over majority of rival cultures",
         "body": [
@@ -2303,7 +2403,7 @@
       {
         "id": "victory-watch-last-influence-domestic-spoken-proverb",
         "voice": "spoken",
-        "stance": "industrialist",
+        "stance": "elitist",
         "genre": "proverb",
         "headline": "{{civilization}} nears cultural dominance",
         "body": [
@@ -2311,8 +2411,8 @@
         ]
       },
       {
-        "id": "victory-watch-last-influence-domestic-crier-joke",
-        "voice": "crier",
+        "id": "victory-watch-last-influence-domestic-feed-joke",
+        "voice": "feed",
         "stance": "artistic",
         "genre": "joke",
         "headline": "{{civilization}} nears cultural dominance",
@@ -2333,7 +2433,7 @@
       {
         "id": "victory-watch-last-influence-domestic-pamphlet-notice",
         "voice": "pamphlet",
-        "stance": "government-critical",
+        "stance": "traditional",
         "genre": "notice",
         "headline": "{{civilization}} nears cultural dominance",
         "body": [
@@ -2384,8 +2484,8 @@
         ]
       },
       {
-        "id": "victory-watch-last-influence-broadcast-letter",
-        "voice": "broadcast",
+        "id": "victory-watch-last-influence-gazette-letter",
+        "voice": "gazette",
         "stance": "ambitious",
         "genre": "letter",
         "headline": "{{civilization}} nears cultural dominance",
@@ -2396,7 +2496,7 @@
       {
         "id": "victory-watch-last-influence-feed-anecdote",
         "voice": "feed",
-        "stance": "rationalist",
+        "stance": "populist",
         "genre": "anecdote",
         "headline": "{{civilization}} nears cultural dominance",
         "body": [

@@ -37,8 +37,8 @@
         "settled": true
       },
       {
-        "id": "nuclear-detonation-pamphlet-anecdote",
-        "voice": "pamphlet",
+        "id": "nuclear-detonation-broadcast-anecdote",
+        "voice": "broadcast",
         "stance": "environmentalist",
         "genre": "anecdote",
         "when": "attacker && place",
@@ -48,10 +48,10 @@
         ]
       },
       {
-        "id": "nuclear-detonation-tabloid-proverb",
+        "id": "nuclear-detonation-tabloid-letter",
         "voice": "tabloid",
-        "stance": "artistic",
-        "genre": "proverb",
+        "stance": "hawkish",
+        "genre": "letter",
         "when": "attacker && !place",
         "headline": "{{attacker}} detonates a nuclear weapon",
         "body": [
@@ -99,7 +99,7 @@
       {
         "id": "city-razed-broadcast-obituary",
         "voice": "broadcast",
-        "stance": "artistic",
+        "stance": "national",
         "genre": "obituary",
         "when": "actor && place",
         "headline": "{{actor}} razes {{place}}",
@@ -108,10 +108,10 @@
         ]
       },
       {
-        "id": "city-razed-feed-ledger",
+        "id": "city-razed-feed-notice",
         "voice": "feed",
         "stance": "environmentalist",
-        "genre": "ledger",
+        "genre": "notice",
         "when": "place && !actor",
         "headline": "{{place}} is razed",
         "body": [
@@ -158,9 +158,9 @@
         "settled": true
       },
       {
-        "id": "city-project-completed-crier-joke",
-        "voice": "crier",
-        "stance": "artistic",
+        "id": "city-project-completed-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "traditional",
         "genre": "joke",
         "when": "place && project === 'Public Works'",
         "headline": "{{city}} completes {{project}}",
@@ -169,8 +169,8 @@
         ]
       },
       {
-        "id": "city-project-completed-broadcast-proverb",
-        "voice": "broadcast",
+        "id": "city-project-completed-crier-proverb",
+        "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
         "when": "place && project !== 'Public Works'",
@@ -212,7 +212,7 @@
       {
         "id": "natural-wonder-first-discovered-broadcast-anecdote",
         "voice": "broadcast",
-        "stance": "local",
+        "stance": "devout",
         "genre": "anecdote",
         "headline": "{{terms.civilization}} is first to reach {{feature}}",
         "body": [
@@ -220,8 +220,8 @@
         ]
       },
       {
-        "id": "natural-wonder-first-discovered-feed-proverb",
-        "voice": "feed",
+        "id": "natural-wonder-first-discovered-crier-proverb",
+        "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
         "headline": "{{terms.civilization}} is first to reach {{feature}}",
@@ -259,9 +259,9 @@
         "settled": true
       },
       {
-        "id": "natural-wonder-discovered-crier-joke",
-        "voice": "crier",
-        "stance": "local",
+        "id": "natural-wonder-discovered-spoken-joke",
+        "voice": "spoken",
+        "stance": "ambitious",
         "genre": "joke",
         "headline": "{{terms.civilization}} discovers {{feature}}",
         "body": [
@@ -316,7 +316,7 @@
       {
         "id": "barbarian-camp-cleared-feed-joke",
         "voice": "feed",
-        "stance": "environmentalist",
+        "stance": "traditional",
         "genre": "joke",
         "headline": "{{terms.civilization}} clears a barbarian camp",
         "body": [
@@ -326,7 +326,7 @@
       {
         "id": "barbarian-camp-cleared-spoken-proverb",
         "voice": "spoken",
-        "stance": "artistic",
+        "stance": "hawkish",
         "genre": "proverb",
         "headline": "{{terms.civilization}} clears a barbarian camp",
         "body": [
@@ -334,9 +334,9 @@
         ]
       },
       {
-        "id": "barbarian-camp-cleared-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "industrialist",
+        "id": "barbarian-camp-cleared-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "national",
         "genre": "letter",
         "headline": "{{terms.civilization}} clears a barbarian camp",
         "body": [
@@ -344,9 +344,9 @@
         ]
       },
       {
-        "id": "barbarian-camp-cleared-crier-ledger",
-        "voice": "crier",
-        "stance": "devout",
+        "id": "barbarian-camp-cleared-press-ledger",
+        "voice": "press",
+        "stance": "pro-government",
         "genre": "ledger",
         "headline": "{{terms.civilization}} clears a barbarian camp",
         "body": [
@@ -385,9 +385,9 @@
         "settled": true
       },
       {
-        "id": "city-state-unit-gift-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "environmentalist",
+        "id": "city-state-unit-gift-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "government-critical",
         "genre": "joke",
         "when": "cityState && unit",
         "headline": "{{cityState}} gives a {{unit}} to {{terms.civilization}}",
@@ -396,9 +396,9 @@
         ]
       },
       {
-        "id": "city-state-unit-gift-feed-proverb",
-        "voice": "feed",
-        "stance": "artistic",
+        "id": "city-state-unit-gift-crier-proverb",
+        "voice": "crier",
+        "stance": "populist",
         "genre": "proverb",
         "when": "!cityState || !unit",
         "headline": "A city-state gives military aid to {{terms.civilization}}",
@@ -407,9 +407,9 @@
         ]
       },
       {
-        "id": "city-state-unit-gift-spoken-ledger",
-        "voice": "spoken",
-        "stance": "industrialist",
+        "id": "city-state-unit-gift-press-ledger",
+        "voice": "press",
+        "stance": "traditional",
         "genre": "ledger",
         "when": "cityState && unit",
         "headline": "{{cityState}} gives a {{unit}} to {{terms.civilization}}",
@@ -506,9 +506,9 @@
         "settled": true
       },
       {
-        "id": "scripted-event-choice-crier-ledger",
-        "voice": "crier",
-        "stance": "environmentalist",
+        "id": "scripted-event-choice-gazette-ledger",
+        "voice": "gazette",
+        "stance": "conciliatory",
         "genre": "ledger",
         "headline": "{{civilization}} chooses “{{choice}}”",
         "body": [
@@ -516,8 +516,8 @@
         ]
       },
       {
-        "id": "scripted-event-choice-chronicle-notice",
-        "voice": "chronicle",
+        "id": "scripted-event-choice-crier-notice",
+        "voice": "crier",
         "stance": "local",
         "genre": "notice",
         "headline": "{{civilization}} chooses “{{choice}}”",
@@ -528,7 +528,7 @@
       {
         "id": "scripted-event-choice-pamphlet-editorial",
         "voice": "pamphlet",
-        "stance": "devout",
+        "stance": "pro-government",
         "genre": "editorial",
         "headline": "{{civilization}} chooses “{{choice}}”",
         "body": [
@@ -582,7 +582,7 @@
       {
         "id": "distant-wonder-rumor-pamphlet-joke",
         "voice": "pamphlet",
-        "stance": "devout",
+        "stance": "pluralist",
         "genre": "joke",
         "headline": "{{builder}} completes the {{wonder}}",
         "body": [
@@ -590,8 +590,8 @@
         ]
       },
       {
-        "id": "distant-wonder-rumor-tabloid-ledger",
-        "voice": "tabloid",
+        "id": "distant-wonder-rumor-press-ledger",
+        "voice": "press",
         "stance": "artistic",
         "genre": "ledger",
         "headline": "{{builder}} completes the {{wonder}}",
@@ -645,9 +645,9 @@
         "settled": true
       },
       {
-        "id": "distant-religion-rumor-crier-joke",
-        "voice": "crier",
-        "stance": "artistic",
+        "id": "distant-religion-rumor-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "national",
         "genre": "joke",
         "headline": "{{founder}} founds {{religion}}",
         "body": [
@@ -655,9 +655,9 @@
         ]
       },
       {
-        "id": "distant-religion-rumor-chronicle-proverb",
-        "voice": "chronicle",
-        "stance": "industrialist",
+        "id": "distant-religion-rumor-crier-proverb",
+        "voice": "crier",
+        "stance": "traditional",
         "genre": "proverb",
         "headline": "{{founder}} founds {{religion}}",
         "body": [
@@ -705,9 +705,9 @@
         "settled": true
       },
       {
-        "id": "distant-capital-falls-rumor-pamphlet-obituary",
-        "voice": "pamphlet",
-        "stance": "devout",
+        "id": "distant-capital-falls-rumor-broadcast-obituary",
+        "voice": "broadcast",
+        "stance": "national",
         "genre": "obituary",
         "headline": "{{conqueror}} takes the capital of {{loser}}",
         "body": [
@@ -717,7 +717,7 @@
       {
         "id": "distant-capital-falls-rumor-tabloid-letter",
         "voice": "tabloid",
-        "stance": "industrialist",
+        "stance": "pro-government",
         "genre": "letter",
         "headline": "{{conqueror}} takes the capital of {{loser}}",
         "body": [
@@ -765,9 +765,9 @@
         "settled": true
       },
       {
-        "id": "distant-nuclear-rumor-feed-ledger",
-        "voice": "feed",
-        "stance": "artistic",
+        "id": "distant-nuclear-rumor-press-ledger",
+        "voice": "press",
+        "stance": "government-critical",
         "genre": "ledger",
         "headline": "{{attacker}} detonates a nuclear weapon",
         "body": [
@@ -775,9 +775,9 @@
         ]
       },
       {
-        "id": "distant-nuclear-rumor-spoken-letter",
-        "voice": "spoken",
-        "stance": "devout",
+        "id": "distant-nuclear-rumor-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "populist",
         "genre": "letter",
         "headline": "{{attacker}} detonates a nuclear weapon",
         "body": [

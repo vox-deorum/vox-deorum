@@ -48,9 +48,9 @@
         "settled": true
       },
       {
-        "id": "treasury-falls-into-deficit-feed-obituary",
-        "voice": "feed",
-        "stance": "ambitious",
+        "id": "treasury-falls-into-deficit-chronicle-obituary",
+        "voice": "chronicle",
+        "stance": "traditional",
         "genre": "obituary",
         "headline": "{{terms.civilization}} treasury enters deficit",
         "body": [
@@ -106,9 +106,9 @@
         "settled": true
       },
       {
-        "id": "treasury-milestone-spoken-editorial",
-        "voice": "spoken",
-        "stance": "industrialist",
+        "id": "treasury-milestone-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "traditional",
         "genre": "editorial",
         "headline": "{{terms.civilization}} treasury grows by {{gain}}",
         "body": [
@@ -153,9 +153,9 @@
         "settled": true
       },
       {
-        "id": "treasury-reserve-recovers-crier-notice",
-        "voice": "crier",
-        "stance": "environmentalist",
+        "id": "treasury-reserve-recovers-pamphlet-notice",
+        "voice": "pamphlet",
+        "stance": "industrialist",
         "genre": "notice",
         "headline": "{{terms.civilization}} treasury reserve recovers",
         "body": [
@@ -163,8 +163,8 @@
         ]
       },
       {
-        "id": "treasury-reserve-recovers-chronicle-letter",
-        "voice": "chronicle",
+        "id": "treasury-reserve-recovers-gazette-letter",
+        "voice": "gazette",
         "stance": "ambitious",
         "genre": "letter",
         "headline": "{{terms.civilization}} treasury reserve recovers",

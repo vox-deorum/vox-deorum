@@ -121,10 +121,10 @@
         "settled": true
       },
       {
-        "id": "congress-resolution-defeated-chronicle-obituary",
-        "voice": "chronicle",
-        "stance": "environmentalist",
-        "genre": "obituary",
+        "id": "congress-resolution-defeated-broadcast-notice",
+        "voice": "broadcast",
+        "stance": "hawkish",
+        "genre": "notice",
         "headline": "The Congress votes down a motion on {{measure}}",
         "body": [
           "The Congress has voted down a motion on {{measure}}. Delegates counted the final vote in the chamber, and the existing arrangement stays in place."
@@ -164,9 +164,9 @@
         "settled": true
       },
       {
-        "id": "congress-resolution-repeal-defeated-feed-obituary",
-        "voice": "feed",
-        "stance": "environmentalist",
+        "id": "congress-resolution-repeal-defeated-tabloid-obituary",
+        "voice": "tabloid",
+        "stance": "hawkish",
         "genre": "obituary",
         "headline": "The Congress keeps {{measure}} in force",
         "body": [
@@ -174,8 +174,8 @@
         ]
       },
       {
-        "id": "congress-resolution-repeal-defeated-spoken-ledger",
-        "voice": "spoken",
+        "id": "congress-resolution-repeal-defeated-press-ledger",
+        "voice": "press",
         "stance": "pluralist",
         "genre": "ledger",
         "headline": "The Congress keeps {{measure}} in force",
@@ -184,8 +184,8 @@
         ]
       },
       {
-        "id": "congress-resolution-repeal-defeated-crier-letter",
-        "voice": "crier",
+        "id": "congress-resolution-repeal-defeated-pamphlet-letter",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "letter",
         "headline": "The Congress keeps {{measure}} in force",
@@ -194,8 +194,8 @@
         ]
       },
       {
-        "id": "congress-resolution-repeal-defeated-chronicle-proverb",
-        "voice": "chronicle",
+        "id": "congress-resolution-repeal-defeated-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "proverb",
         "headline": "The Congress keeps {{measure}} in force",
@@ -231,9 +231,9 @@
         "settled": true
       },
       {
-        "id": "congress-diplomatic-victory-chronicle-joke",
-        "voice": "chronicle",
-        "stance": "environmentalist",
+        "id": "congress-diplomatic-victory-feed-joke",
+        "voice": "feed",
+        "stance": "conciliatory",
         "genre": "joke",
         "when": "decision",
         "headline": "World Congress declares a diplomatic victory for {{decision}}",
@@ -253,8 +253,8 @@
         ]
       },
       {
-        "id": "congress-diplomatic-victory-tabloid-ledger",
-        "voice": "tabloid",
+        "id": "congress-diplomatic-victory-press-ledger",
+        "voice": "press",
         "stance": "elitist",
         "genre": "ledger",
         "when": "decision",
@@ -281,9 +281,9 @@
         ]
       },
       {
-        "id": "congress-host-selection-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "environmentalist",
+        "id": "congress-host-selection-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "national",
         "genre": "joke",
         "when": "decision",
         "headline": "World Congress elects {{decision}} as host",
@@ -292,8 +292,8 @@
         ]
       },
       {
-        "id": "congress-host-selection-feed-letter",
-        "voice": "feed",
+        "id": "congress-host-selection-gazette-letter",
+        "voice": "gazette",
         "stance": "pluralist",
         "genre": "letter",
         "when": "decision",
@@ -303,8 +303,8 @@
         ]
       },
       {
-        "id": "congress-host-selection-spoken-proverb",
-        "voice": "spoken",
+        "id": "congress-host-selection-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
         "when": "decision",
@@ -314,10 +314,10 @@
         ]
       },
       {
-        "id": "congress-host-selection-crier-ledger",
-        "voice": "crier",
-        "stance": "rationalist",
-        "genre": "ledger",
+        "id": "congress-host-selection-tabloid-notice",
+        "voice": "tabloid",
+        "stance": "government-critical",
+        "genre": "notice",
         "when": "decision",
         "headline": "World Congress elects {{decision}} as host",
         "body": [
@@ -352,10 +352,10 @@
         "settled": true
       },
       {
-        "id": "congress-sanctions-imposed-spoken-joke",
-        "voice": "spoken",
-        "stance": "environmentalist",
-        "genre": "joke",
+        "id": "congress-sanctions-imposed-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "elitist",
+        "genre": "anecdote",
         "when": "target && proposer",
         "headline": "The Congress imposes sanctions on {{target}}",
         "body": [
@@ -363,10 +363,10 @@
         ]
       },
       {
-        "id": "congress-sanctions-imposed-crier-ledger",
-        "voice": "crier",
-        "stance": "rationalist",
-        "genre": "ledger",
+        "id": "congress-sanctions-imposed-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "conciliatory",
+        "genre": "proverb",
         "when": "target && !proposer",
         "headline": "The Congress imposes sanctions on {{target}}",
         "body": [
@@ -374,8 +374,8 @@
         ]
       },
       {
-        "id": "congress-sanctions-imposed-chronicle-letter",
-        "voice": "chronicle",
+        "id": "congress-sanctions-imposed-press-letter",
+        "voice": "press",
         "stance": "pluralist",
         "genre": "letter",
         "when": "target && proposer",
@@ -403,10 +403,10 @@
         "settled": true
       },
       {
-        "id": "congress-sanctions-lifted-pamphlet-joke",
+        "id": "congress-sanctions-lifted-pamphlet-editorial",
         "voice": "pamphlet",
-        "stance": "environmentalist",
-        "genre": "joke",
+        "stance": "national",
+        "genre": "editorial",
         "when": "target",
         "headline": "The Congress lifts sanctions on {{target}}",
         "body": [
@@ -414,8 +414,8 @@
         ]
       },
       {
-        "id": "congress-sanctions-lifted-tabloid-proverb",
-        "voice": "tabloid",
+        "id": "congress-sanctions-lifted-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
         "when": "target",
@@ -425,10 +425,10 @@
         ]
       },
       {
-        "id": "congress-sanctions-lifted-broadcast-ledger",
+        "id": "congress-sanctions-lifted-broadcast-analysis",
         "voice": "broadcast",
-        "stance": "rationalist",
-        "genre": "ledger",
+        "stance": "pro-government",
+        "genre": "analysis",
         "when": "target",
         "headline": "The Congress lifts sanctions on {{target}}",
         "body": [
@@ -436,8 +436,8 @@
         ]
       },
       {
-        "id": "congress-sanctions-lifted-feed-letter",
-        "voice": "feed",
+        "id": "congress-sanctions-lifted-gazette-letter",
+        "voice": "gazette",
         "stance": "pluralist",
         "genre": "letter",
         "when": "target",
@@ -499,7 +499,7 @@
       {
         "id": "congress-resolution-passed-tabloid-joke",
         "voice": "tabloid",
-        "stance": "environmentalist",
+        "stance": "pluralist",
         "genre": "joke",
         "headline": "The Congress passes the motion on {{measure}}",
         "body": [
@@ -507,8 +507,8 @@
         ]
       },
       {
-        "id": "congress-resolution-passed-broadcast-proverb",
-        "voice": "broadcast",
+        "id": "congress-resolution-passed-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "The Congress passes the motion on {{measure}}",
@@ -542,7 +542,7 @@
       {
         "id": "congress-resolution-repealed-pamphlet-joke",
         "voice": "pamphlet",
-        "stance": "environmentalist",
+        "stance": "conciliatory",
         "genre": "joke",
         "headline": "The Congress strikes {{measure}} from its books",
         "body": [
@@ -550,18 +550,18 @@
         ]
       },
       {
-        "id": "congress-resolution-repealed-tabloid-ledger",
+        "id": "congress-resolution-repealed-tabloid-anecdote",
         "voice": "tabloid",
-        "stance": "rationalist",
-        "genre": "ledger",
+        "stance": "national",
+        "genre": "anecdote",
         "headline": "The Congress strikes {{measure}} from its books",
         "body": [
           "The Congress has repealed {{measure}}. Clerks recorded the repeal beside the old measure, and the change takes effect for every member state."
         ]
       },
       {
-        "id": "congress-resolution-repealed-broadcast-letter",
-        "voice": "broadcast",
+        "id": "congress-resolution-repealed-gazette-letter",
+        "voice": "gazette",
         "stance": "pluralist",
         "genre": "letter",
         "headline": "The Congress strikes {{measure}} from its books",
@@ -570,8 +570,8 @@
         ]
       },
       {
-        "id": "congress-resolution-repealed-feed-proverb",
-        "voice": "feed",
+        "id": "congress-resolution-repealed-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "The Congress strikes {{measure}} from its books",
@@ -630,10 +630,10 @@
         "settled": true
       },
       {
-        "id": "congress-sanctions-on-us-spoken-joke",
-        "voice": "spoken",
-        "stance": "environmentalist",
-        "genre": "joke",
+        "id": "congress-sanctions-on-us-gazette-letter",
+        "voice": "gazette",
+        "stance": "pluralist",
+        "genre": "letter",
         "headline": "The World Congress imposes sanctions on {{terms.civilization}}",
         "body": [
           "The World Congress has passed {{resolution}} against {{terms.civilization}}. The sanctions take effect now, and diplomats say the vote reflects a growing consensus among the other nations."
@@ -696,9 +696,9 @@
         "settled": true
       },
       {
-        "id": "congress-session-approaching-crier-joke",
-        "voice": "crier",
-        "stance": "environmentalist",
+        "id": "congress-session-approaching-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "pluralist",
         "genre": "joke",
         "when": "turnsUntil >= 2",
         "headline": "The {{league}} will meet in {{turnsUntil}}",
@@ -807,9 +807,9 @@
         "settled": true
       },
       {
-        "id": "congress-votes-changed-chronicle-joke",
-        "voice": "chronicle",
-        "stance": "environmentalist",
+        "id": "congress-votes-changed-feed-joke",
+        "voice": "feed",
+        "stance": "conciliatory",
         "genre": "joke",
         "headline": "The World Congress records {{votes}} votes for {{terms.civilization}}",
         "body": [
@@ -817,8 +817,8 @@
         ]
       },
       {
-        "id": "congress-votes-changed-tabloid-proverb",
-        "voice": "tabloid",
+        "id": "congress-votes-changed-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "The World Congress records {{votes}} votes for {{terms.civilization}}",
@@ -881,7 +881,7 @@
       {
         "id": "congress-voting-opens-pamphlet-joke",
         "voice": "pamphlet",
-        "stance": "environmentalist",
+        "stance": "hawkish",
         "genre": "joke",
         "headline": "Voting opens at the {{league}}",
         "body": [
@@ -942,9 +942,9 @@
         "settled": true
       },
       {
-        "id": "congress-world-ideology-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "environmentalist",
+        "id": "congress-world-ideology-feed-joke",
+        "voice": "feed",
+        "stance": "hawkish",
         "genre": "joke",
         "headline": "The World Congress adopts {{resolution}}",
         "body": [
@@ -979,18 +979,18 @@
         ]
       },
       {
-        "id": "congress-world-project-spoken-ledger",
-        "voice": "spoken",
+        "id": "congress-world-project-pamphlet-notice",
+        "voice": "pamphlet",
         "stance": "rationalist",
-        "genre": "ledger",
+        "genre": "notice",
         "headline": "{{proposer}} seeks Congress support for {{project}}",
         "body": [
           "{{proposer}} has asked the Congress to authorize {{project}}. The proposal is now on the list of pending motions, and a vote is expected in the next session."
         ]
       },
       {
-        "id": "congress-world-project-crier-letter",
-        "voice": "crier",
+        "id": "congress-world-project-tabloid-letter",
+        "voice": "tabloid",
         "stance": "pluralist",
         "genre": "letter",
         "headline": "{{proposer}} seeks Congress support for {{project}}",
@@ -999,8 +999,8 @@
         ]
       },
       {
-        "id": "congress-world-project-chronicle-proverb",
-        "voice": "chronicle",
+        "id": "congress-world-project-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "{{proposer}} seeks Congress support for {{project}}",
@@ -1041,7 +1041,7 @@
       {
         "id": "congress-world-project-anecdote",
         "voice": "feed",
-        "stance": "artistic",
+        "stance": "conciliatory",
         "genre": "anecdote",
         "headline": "Dreaming of the {{project}}",
         "body": [
@@ -1059,8 +1059,8 @@
         ]
       },
       {
-        "id": "congress-world-project-active-tabloid-ledger",
-        "voice": "tabloid",
+        "id": "congress-world-project-active-press-ledger",
+        "voice": "press",
         "stance": "rationalist",
         "genre": "ledger",
         "headline": "The Congress launches {{project}}",
@@ -1120,9 +1120,9 @@
         "settled": true
       },
       {
-        "id": "congress-world-religion-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "environmentalist",
+        "id": "congress-world-religion-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "elitist",
         "genre": "joke",
         "headline": "The Congress resolves on the matter of faith",
         "body": [
@@ -1240,9 +1240,9 @@
         "settled": true
       },
       {
-        "id": "sanction-repeal-proposed-tabloid-proverb",
-        "voice": "tabloid",
-        "stance": "rationalist",
+        "id": "sanction-repeal-proposed-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "pro-government",
         "genre": "proverb",
         "headline": "{{proposer}} moves to repeal {{resolution}}",
         "body": [
@@ -1307,8 +1307,8 @@
         "settled": true
       },
       {
-        "id": "travel-ban-proposed-broadcast-joke",
-        "voice": "broadcast",
+        "id": "travel-ban-proposed-spoken-joke",
+        "voice": "spoken",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{proposer}} proposes {{resolution}}",
@@ -1373,8 +1373,8 @@
         "settled": true
       },
       {
-        "id": "travel-ban-repeal-proposed-tabloid-ledger",
-        "voice": "tabloid",
+        "id": "travel-ban-repeal-proposed-chronicle-ledger",
+        "voice": "chronicle",
         "stance": "pluralist",
         "genre": "ledger",
         "headline": "{{proposer}} moves to lift {{resolution}}",

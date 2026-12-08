@@ -51,9 +51,9 @@
         "settled": true
       },
       {
-        "id": "becomes-vassal-crier-joke",
-        "voice": "crier",
-        "stance": "pluralist",
+        "id": "becomes-vassal-spoken-joke",
+        "voice": "spoken",
+        "stance": "populist",
         "genre": "joke",
         "headline": "{{terms.civilization}} enters vassalage under {{master}}",
         "body": [
@@ -104,9 +104,9 @@
         "settled": true
       },
       {
-        "id": "defensive-pact-ends-pamphlet-obituary",
-        "voice": "pamphlet",
-        "stance": "pluralist",
+        "id": "defensive-pact-ends-chronicle-obituary",
+        "voice": "chronicle",
+        "stance": "populist",
         "genre": "obituary",
         "headline": "{{terms.civilization}} and {{ally}} end defensive pact",
         "body": [
@@ -114,8 +114,8 @@
         ]
       },
       {
-        "id": "defensive-pact-ends-tabloid-proverb",
-        "voice": "tabloid",
+        "id": "defensive-pact-ends-crier-proverb",
+        "voice": "crier",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "{{terms.civilization}} and {{ally}} end defensive pact",
@@ -298,8 +298,8 @@
         "settled": true
       },
       {
-        "id": "foreign-defensive-pact-tabloid-proverb",
-        "voice": "tabloid",
+        "id": "foreign-defensive-pact-spoken-proverb",
+        "voice": "spoken",
         "stance": "pro-government",
         "genre": "proverb",
         "headline": "{{first}} and {{second}} form defensive pact",
@@ -308,8 +308,8 @@
         ]
       },
       {
-        "id": "foreign-defensive-pact-broadcast-joke",
-        "voice": "broadcast",
+        "id": "foreign-defensive-pact-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "joke",
         "headline": "{{first}} and {{second}} form defensive pact",
@@ -360,9 +360,9 @@
         "settled": true
       },
       {
-        "id": "foreign-defensive-pact-ends-feed-obituary",
-        "voice": "feed",
-        "stance": "pluralist",
+        "id": "foreign-defensive-pact-ends-tabloid-obituary",
+        "voice": "tabloid",
+        "stance": "conciliatory",
         "genre": "obituary",
         "headline": "{{first}} and {{second}} abandon mutual defense pact",
         "body": [
@@ -370,10 +370,10 @@
         ]
       },
       {
-        "id": "foreign-defensive-pact-ends-pamphlet-ledger",
+        "id": "foreign-defensive-pact-ends-pamphlet-letter",
         "voice": "pamphlet",
         "stance": "elitist",
-        "genre": "ledger",
+        "genre": "letter",
         "headline": "{{first}} and {{second}} abandon mutual defense pact",
         "body": [
           "The defensive pact between {{first}} and {{second}} has ended. Neither nation is now obliged to defend the other. Both remain at peace."
@@ -433,8 +433,8 @@
         "settled": true
       },
       {
-        "id": "friendship-begins-chronicle-proverb",
-        "voice": "chronicle",
+        "id": "friendship-begins-spoken-proverb",
+        "voice": "spoken",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "{{terms.civilization}} declares friendship with {{friend}}",
@@ -499,8 +499,8 @@
         "settled": true
       },
       {
-        "id": "friendship-ends-broadcast-ledger",
-        "voice": "broadcast",
+        "id": "friendship-ends-chronicle-ledger",
+        "voice": "chronicle",
         "stance": "pro-government",
         "genre": "ledger",
         "headline": "{{terms.civilization}} and {{friend}} end friendship",
@@ -563,7 +563,7 @@
       {
         "id": "gains-vassal-tabloid-joke",
         "voice": "tabloid",
-        "stance": "pluralist",
+        "stance": "government-critical",
         "genre": "joke",
         "headline": "{{vassal}} becomes vassal of {{terms.civilization}}",
         "body": [
@@ -613,8 +613,8 @@
         "settled": true
       },
       {
-        "id": "loses-vassal-spoken-editorial",
-        "voice": "spoken",
+        "id": "loses-vassal-pamphlet-editorial",
+        "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
         "headline": "{{vassal}} leaves vassalage under {{terms.civilization}}",
@@ -623,8 +623,8 @@
         ]
       },
       {
-        "id": "loses-vassal-chronicle-letter",
-        "voice": "chronicle",
+        "id": "loses-vassal-tabloid-letter",
+        "voice": "tabloid",
         "stance": "conciliatory",
         "genre": "letter",
         "headline": "{{vassal}} leaves vassalage under {{terms.civilization}}",
@@ -685,7 +685,7 @@
       {
         "id": "mutual-denunciation-tabloid-joke",
         "voice": "tabloid",
-        "stance": "pluralist",
+        "stance": "national",
         "genre": "joke",
         "headline": "{{terms.civilization}} and {{civilization}} denounce each other",
         "body": [
@@ -742,9 +742,9 @@
         "settled": true
       },
       {
-        "id": "third-party-peace-deal-crier-editorial",
-        "voice": "crier",
-        "stance": "pluralist",
+        "id": "third-party-peace-deal-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "traditional",
         "genre": "editorial",
         "when": "!partnerTarget",
         "headline": "{{actor}} makes peace with {{target}}",
@@ -753,8 +753,8 @@
         ]
       },
       {
-        "id": "third-party-peace-deal-chronicle-anecdote",
-        "voice": "chronicle",
+        "id": "third-party-peace-deal-tabloid-anecdote",
+        "voice": "tabloid",
         "stance": "conciliatory",
         "genre": "anecdote",
         "when": "!!partnerTarget",
@@ -829,7 +829,7 @@
       {
         "id": "third-party-war-deal-pamphlet-proverb",
         "voice": "pamphlet",
-        "stance": "pluralist",
+        "stance": "populist",
         "genre": "proverb",
         "when": "!partnerTarget",
         "headline": "{{actor}} pledges war on {{target}} under deal with {{partner}}",
@@ -892,7 +892,7 @@
       {
         "id": "vassalage-ends-tabloid-obituary",
         "voice": "tabloid",
-        "stance": "pluralist",
+        "stance": "government-critical",
         "genre": "obituary",
         "headline": "{{terms.civilization}} breaks free of {{master}}",
         "body": [
@@ -951,9 +951,9 @@
         "settled": true
       },
       {
-        "id": "we-denounce-major-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "pluralist",
+        "id": "we-denounce-major-spoken-joke",
+        "voice": "spoken",
+        "stance": "pro-government",
         "genre": "joke",
         "headline": "{{terms.civic.government}} denounces {{civilization}}",
         "body": [
@@ -1007,19 +1007,29 @@
         "voice": "rumor",
         "stance": "pro-government",
         "genre": "ledger",
+        "headline": "Merchant's ledger records that {{first}} and {{second}} signed a research agreement",
+        "body": [
+          "A merchant at the market has written in his ledger that {{first}} and {{second}} signed a research agreement on {{observedTurn}}. The two nations will share their scientific work. The agreement is expected to speed up research for both sides."
+        ]
+      },
+      {
+        "id": "foreign-research-agreement-tabloid-anecdote",
+        "voice": "tabloid",
+        "stance": "ambitious",
+        "genre": "anecdote",
         "headline": "{{first}} and {{second}} sign research agreement",
         "body": [
           "{{first}} and {{second}} signed a research agreement on {{observedTurn}}. The two nations will share their scientific work. The agreement is expected to speed up research for both sides."
         ]
       },
       {
-        "id": "foreign-research-agreement-chronicle-anecdote",
-        "voice": "chronicle",
-        "stance": "conciliatory",
-        "genre": "anecdote",
-        "headline": "{{first}} and {{second}} sign research agreement",
+        "id": "foreign-research-agreement-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers report that {{first}} and {{second}} signed a research agreement",
         "body": [
-          "{{first}} and {{second}} signed a research agreement on {{observedTurn}}. The two nations will share their scientific work. The agreement is expected to speed up research for both sides."
+          "A traveler passing through the capital says {{first}} and {{second}} signed a research agreement on {{observedTurn}}. The two nations will share their scientific work. The agreement is expected to speed up research for both sides."
         ]
       }
     ]

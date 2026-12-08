@@ -64,9 +64,9 @@
         "settled": true
       },
       {
-        "id": "building-completed-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "environmentalist",
+        "id": "building-completed-spoken-joke",
+        "voice": "spoken",
+        "stance": "national",
         "genre": "joke",
         "headline": "{{city}} completes the {{building}}",
         "body": [
@@ -95,9 +95,9 @@
         "settled": true
       },
       {
-        "id": "unique-building-completed-broadcast-proverb",
-        "voice": "broadcast",
-        "stance": "artistic",
+        "id": "unique-building-completed-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "ambitious",
         "genre": "proverb",
         "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
         "body": [
@@ -105,8 +105,8 @@
         ]
       },
       {
-        "id": "unique-building-completed-feed-ledger",
-        "voice": "feed",
+        "id": "unique-building-completed-press-ledger",
+        "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
         "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
@@ -115,8 +115,8 @@
         ]
       },
       {
-        "id": "unique-building-completed-spoken-notice",
-        "voice": "spoken",
+        "id": "unique-building-completed-tabloid-notice",
+        "voice": "tabloid",
         "stance": "pro-government",
         "genre": "notice",
         "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
@@ -125,8 +125,8 @@
         ]
       },
       {
-        "id": "unique-building-completed-crier-editorial",
-        "voice": "crier",
+        "id": "unique-building-completed-feed-editorial",
+        "voice": "feed",
         "stance": "traditional",
         "genre": "editorial",
         "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
@@ -164,9 +164,9 @@
         "settled": true
       },
       {
-        "id": "unique-improvement-completed-chronicle-letter",
-        "voice": "chronicle",
-        "stance": "artistic",
+        "id": "unique-improvement-completed-press-letter",
+        "voice": "press",
+        "stance": "elitist",
         "genre": "letter",
         "when": "count === 1",
         "headline": "{{terms.civilization}} completes a new {{improvement}}",
@@ -175,9 +175,9 @@
         ]
       },
       {
-        "id": "unique-improvement-completed-pamphlet-anecdote",
-        "voice": "pamphlet",
-        "stance": "industrialist",
+        "id": "unique-improvement-completed-feed-anecdote",
+        "voice": "feed",
+        "stance": "local",
         "genre": "anecdote",
         "when": "count > 1",
         "headline": "{{terms.civilization}} completes {{count}} new {{improvement}}s",
@@ -186,8 +186,8 @@
         ]
       },
       {
-        "id": "unique-improvement-completed-tabloid-proverb",
-        "voice": "tabloid",
+        "id": "unique-improvement-completed-crier-proverb",
+        "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
         "when": "count === 1",
@@ -263,7 +263,7 @@
       {
         "id": "building-investment-feed-joke",
         "voice": "feed",
-        "stance": "environmentalist",
+        "stance": "populist",
         "genre": "joke",
         "headline": "{{terms.civilization}} funds the {{building}} in {{city}}",
         "body": [
@@ -329,7 +329,7 @@
       {
         "id": "building-purchased-spoken-joke",
         "voice": "spoken",
-        "stance": "artistic",
+        "stance": "national",
         "genre": "joke",
         "headline": "{{city}} buys a {{building}} with {{currency}}",
         "body": [
@@ -393,7 +393,7 @@
       {
         "id": "city-defense-completed-feed-joke",
         "voice": "feed",
-        "stance": "environmentalist",
+        "stance": "hawkish",
         "genre": "joke",
         "headline": "{{city}} completes the {{building}} for its defense",
         "body": [
@@ -435,7 +435,7 @@
       {
         "id": "city-courthouse-completed-feed-joke",
         "voice": "feed",
-        "stance": "environmentalist",
+        "stance": "traditional",
         "genre": "joke",
         "headline": "{{city}} opens its new {{building}}",
         "body": [
@@ -445,7 +445,7 @@
       {
         "id": "city-courthouse-completed-spoken-proverb",
         "voice": "spoken",
-        "stance": "artistic",
+        "stance": "ambitious",
         "genre": "proverb",
         "headline": "{{city}} opens its new {{building}}",
         "body": [
@@ -453,9 +453,9 @@
         ]
       },
       {
-        "id": "city-courthouse-completed-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "industrialist",
+        "id": "city-courthouse-completed-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "elitist",
         "genre": "letter",
         "headline": "{{city}} opens its new {{building}}",
         "body": [

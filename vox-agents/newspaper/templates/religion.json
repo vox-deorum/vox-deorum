@@ -54,7 +54,7 @@
       {
         "id": "faith-drifts-feed-joke",
         "voice": "feed",
-        "stance": "artistic",
+        "stance": "pro-government",
         "genre": "joke",
         "headline": "{{majorityFaith}} becomes majority faith in {{terms.civilization}}",
         "body": [
@@ -119,7 +119,7 @@
       {
         "id": "faith-reaches-city-state-spoken-joke",
         "voice": "spoken",
-        "stance": "artistic",
+        "stance": "hawkish",
         "genre": "joke",
         "headline": "{{religion}} takes hold in {{city}}",
         "body": [
@@ -172,8 +172,8 @@
         "settled": true
       },
       {
-        "id": "faith-reaches-distant-city-crier-joke",
-        "voice": "crier",
+        "id": "faith-reaches-distant-city-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{city}} adopts {{religion}}",
@@ -182,8 +182,8 @@
         ]
       },
       {
-        "id": "faith-reaches-distant-city-chronicle-letter",
-        "voice": "chronicle",
+        "id": "faith-reaches-distant-city-tabloid-letter",
+        "voice": "tabloid",
         "stance": "rationalist",
         "genre": "letter",
         "headline": "{{city}} adopts {{religion}}",
@@ -224,8 +224,8 @@
         "settled": true
       },
       {
-        "id": "foreign-faith-deepens-spoken-editorial",
-        "voice": "spoken",
+        "id": "foreign-faith-deepens-feed-editorial",
+        "voice": "feed",
         "stance": "devout",
         "genre": "editorial",
         "headline": "{{religion}} gains new doctrine in {{civilization}}",
@@ -234,8 +234,8 @@
         ]
       },
       {
-        "id": "foreign-faith-deepens-crier-letter",
-        "voice": "crier",
+        "id": "foreign-faith-deepens-press-letter",
+        "voice": "press",
         "stance": "rationalist",
         "genre": "letter",
         "headline": "{{religion}} gains new doctrine in {{civilization}}",
@@ -244,13 +244,33 @@
         ]
       },
       {
-        "id": "foreign-faith-deepens-chronicle-anecdote",
-        "voice": "chronicle",
-        "stance": "artistic",
+        "id": "foreign-faith-deepens-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "pluralist",
         "genre": "anecdote",
         "headline": "{{religion}} gains new doctrine in {{civilization}}",
         "body": [
           "{{civilization}} has officially {{stage}} {{religion}} on {{observedTurn}}. The clergy have introduced new doctrines, and the effects on foreign policy are not yet known."
+        ]
+      },
+      {
+        "id": "foreign-faith-deepens-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Merchant reports new doctrines in {{civilization}}",
+        "body": [
+          "A merchant lately returned from {{civilization}} says that land has {{stage}} {{religion}}. He says the clergy there have introduced new doctrines. What the change means for their foreign policy is not yet known."
+        ]
+      },
+      {
+        "id": "foreign-faith-deepens-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Traveler tells a market crowd of {{religion}}'s new doctrines",
+        "body": [
+          "At the market this morning, a traveler from {{civilization}} said his homeland has {{stage}} {{religion}}. The clergy there have introduced new doctrines, he said. Asked what it meant for their foreign policy, he could only say that no one knows yet."
         ]
       }
     ]
@@ -305,13 +325,33 @@
         ]
       },
       {
-        "id": "foreign-faith-reformation-broadcast-ledger",
+        "id": "foreign-faith-reformation-broadcast-analysis",
         "voice": "broadcast",
-        "stance": "pro-government",
-        "genre": "ledger",
+        "stance": "pluralist",
+        "genre": "analysis",
         "headline": "{{civilization}} reforms {{religion}}",
         "body": [
           "{{civilization}} has reformed {{religion}} on {{observedTurn}}. The clergy have introduced a new doctrine, revising the faith's earlier teachings."
+        ]
+      },
+      {
+        "id": "foreign-faith-reformation-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Merchant reports {{civilization}} has reformed {{religion}}",
+        "body": [
+          "A merchant back from {{civilization}} says that land has reformed {{religion}}. The clergy there have introduced a new doctrine, revising the faith's earlier teachings. The effect on their foreign policy is not yet known."
+        ]
+      },
+      {
+        "id": "foreign-faith-reformation-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Sailor tells of a reformed {{religion}} abroad",
+        "body": [
+          "A sailor fresh from {{civilization}} stopped at the docks today with word that {{religion}} has been reformed there. He said the clergy have set out a new doctrine in place of the old teachings. The listeners asked what would change beyond that land, and he had no answer."
         ]
       }
     ]
@@ -360,8 +400,8 @@
         "settled": true
       },
       {
-        "id": "foreign-major-adopts-our-faith-crier-anecdote",
-        "voice": "crier",
+        "id": "foreign-major-adopts-our-faith-spoken-anecdote",
+        "voice": "spoken",
         "stance": "devout",
         "genre": "anecdote",
         "headline": "{{civilization}} adopts {{religion}}",
@@ -370,13 +410,33 @@
         ]
       },
       {
-        "id": "foreign-major-adopts-our-faith-chronicle-proverb",
-        "voice": "chronicle",
+        "id": "foreign-major-adopts-our-faith-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "proverb",
         "headline": "{{civilization}} adopts {{religion}}",
         "body": [
           "{{religion}} is now the majority faith in most cities of {{civilization}}. The change extends the reach of our faith to a major power."
+        ]
+      },
+      {
+        "id": "foreign-major-adopts-our-faith-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Traders say {{religion}} now leads in {{civilization}}",
+        "body": [
+          "A trader from {{civilization}} says {{religion}} is now the majority faith in most cities of that land. The change extends our faith to a major power. Many here hope it will strengthen diplomatic ties."
+        ]
+      },
+      {
+        "id": "foreign-major-adopts-our-faith-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Sailor tells of {{religion}}'s rise in {{civilization}}",
+        "body": [
+          "At the market this morning, a sailor from {{civilization}} said that {{religion}} now holds the majority in most of his country's cities. He said the change carries our faith to a major power. The listeners hoped aloud that it might strengthen ties between our peoples."
         ]
       }
     ]
@@ -444,6 +504,26 @@
         "body": [
           "{{civilization}} has founded {{religion}} in {{holyCity}} on {{observedTurn}}. Priests are organizing the new clergy, and it is not yet known whether the faith will spread beyond their borders."
         ]
+      },
+      {
+        "id": "foreign-religion-founded-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Merchants report a new faith in {{holyCity}}",
+        "body": [
+          "A merchant lately in {{holyCity}} says {{civilization}} has founded a new faith called {{religion}}. Priests there are already organizing the new clergy. Whether the faith will spread beyond that land's borders is not yet known."
+        ]
+      },
+      {
+        "id": "foreign-religion-founded-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Traveler at the market tells of a new faith in {{holyCity}}",
+        "body": [
+          "A traveler just back from {{holyCity}} told the market crowd that {{civilization}} has founded a new faith called {{religion}}. He said priests are already organizing the new clergy in the city streets. Someone asked whether the faith would travel, and he said it might."
+        ]
       }
     ]
   },
@@ -493,7 +573,7 @@
       {
         "id": "national-majority-faith-changed-pamphlet-editorial",
         "voice": "pamphlet",
-        "stance": "artistic",
+        "stance": "conciliatory",
         "genre": "editorial",
         "headline": "{{religion}} replaces {{former}} as majority faith",
         "body": [
@@ -501,8 +581,8 @@
         ]
       },
       {
-        "id": "national-majority-faith-changed-broadcast-letter",
-        "voice": "broadcast",
+        "id": "national-majority-faith-changed-tabloid-letter",
+        "voice": "tabloid",
         "stance": "pluralist",
         "genre": "letter",
         "headline": "{{religion}} replaces {{former}} as majority faith",
@@ -555,7 +635,7 @@
       {
         "id": "national-majority-faith-emerged-feed-anecdote",
         "voice": "feed",
-        "stance": "artistic",
+        "stance": "pluralist",
         "genre": "anecdote",
         "headline": "{{religion}} becomes majority faith in {{terms.civilization}}",
         "body": [
@@ -563,9 +643,9 @@
         ]
       },
       {
-        "id": "national-majority-faith-emerged-spoken-proverb",
-        "voice": "spoken",
-        "stance": "pro-government",
+        "id": "national-majority-faith-emerged-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "rationalist",
         "genre": "proverb",
         "headline": "{{religion}} becomes majority faith in {{terms.civilization}}",
         "body": [
@@ -627,13 +707,33 @@
         ]
       },
       {
-        "id": "neighbor-majority-faith-changed-spoken-editorial",
-        "voice": "spoken",
+        "id": "neighbor-majority-faith-changed-press-editorial",
+        "voice": "press",
         "stance": "traditional",
         "genre": "editorial",
         "headline": "{{civilization}} adopts {{religion}}",
         "body": [
           "{{religion}} has replaced {{former}} as the majority faith in {{civilization}}. The shift appears to have occurred gradually across their cities."
+        ]
+      },
+      {
+        "id": "neighbor-majority-faith-changed-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers say {{religion}} has replaced {{former}} in {{civilization}}",
+        "body": [
+          "A traveler from {{civilization}} says {{religion}} has replaced {{former}} as the majority faith there. The shift appears to have come gradually across their cities. It may yet shape future relations between our two lands."
+        ]
+      },
+      {
+        "id": "neighbor-majority-faith-changed-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Merchant tells of a new majority faith in {{civilization}}",
+        "body": [
+          "At the docks, a merchant from {{civilization}} said that {{religion}} has replaced {{former}} as the majority faith of his people. The change came gradually, city by city, he said. A bystander asked what it meant for trade, and the merchant would not guess."
         ]
       }
     ]
@@ -691,13 +791,33 @@
         "settled": true
       },
       {
-        "id": "neighbors-convert-chronicle-joke",
-        "voice": "chronicle",
+        "id": "neighbors-convert-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{key}} spreads to {{count}} foreign cities",
         "body": [
           "{{key}} has spread to {{count}} foreign cities. Local leaders are adjusting to the change."
+        ]
+      },
+      {
+        "id": "neighbors-convert-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Merchants report {{key}} has spread to {{count}} foreign cities",
+        "body": [
+          "Merchants passing through our markets say the faith of {{key}} has spread to {{count}} foreign cities. They say local leaders there are adjusting to the change. The adoption points to a broad cultural shift beyond our borders."
+        ]
+      },
+      {
+        "id": "neighbors-convert-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Sailor tells of {{key}} taking root across the border",
+        "body": [
+          "A sailor in from the coast told the market crowd that {{key}} has spread to {{count}} foreign cities. He said the leaders of those places are still adjusting to the change. A pilgrim in the crowd said the foreigners are praying in our tongue now."
         ]
       }
     ]
@@ -743,8 +863,8 @@
         "settled": true
       },
       {
-        "id": "our-faith-deepens-spoken-editorial",
-        "voice": "spoken",
+        "id": "our-faith-deepens-pamphlet-editorial",
+        "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "editorial",
         "headline": "{{religion}} is {{stage}} in {{terms.civilization}}",
@@ -753,9 +873,9 @@
         ]
       },
       {
-        "id": "our-faith-deepens-chronicle-letter",
-        "voice": "chronicle",
-        "stance": "artistic",
+        "id": "our-faith-deepens-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "devout",
         "genre": "letter",
         "headline": "{{religion}} is {{stage}} in {{terms.civilization}}",
         "body": [
@@ -803,9 +923,9 @@
         ]
       },
       {
-        "id": "our-faith-reformation-pamphlet-anecdote",
-        "voice": "pamphlet",
-        "stance": "artistic",
+        "id": "our-faith-reformation-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "traditional",
         "genre": "anecdote",
         "headline": "{{religion}} is reformed in {{terms.civilization}}",
         "body": [
@@ -813,8 +933,8 @@
         ]
       },
       {
-        "id": "our-faith-reformation-tabloid-proverb",
-        "voice": "tabloid",
+        "id": "our-faith-reformation-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "proverb",
         "headline": "{{religion}} is reformed in {{terms.civilization}}",
@@ -882,7 +1002,7 @@
       {
         "id": "own-cities-divided-by-faith-crier-notice",
         "voice": "crier",
-        "stance": "pro-government",
+        "stance": "traditional",
         "genre": "notice",
         "headline": "Religious split divides {{terms.civilization}}",
         "body": [
@@ -946,8 +1066,8 @@
         "settled": true
       },
       {
-        "id": "own-city-converts-chronicle-letter",
-        "voice": "chronicle",
+        "id": "own-city-converts-gazette-letter",
+        "voice": "gazette",
         "stance": "government-critical",
         "genre": "letter",
         "headline": "{{city}} converts to {{religion}}",
@@ -1074,7 +1194,7 @@
       {
         "id": "religion-founded-pamphlet-joke",
         "voice": "pamphlet",
-        "stance": "artistic",
+        "stance": "traditional",
         "genre": "joke",
         "headline": "{{terms.civilization}} founds {{religion}}",
         "body": [
@@ -1124,9 +1244,9 @@
         ]
       },
       {
-        "id": "state-religion-dropped-feed-proverb",
-        "voice": "feed",
-        "stance": "artistic",
+        "id": "state-religion-dropped-crier-proverb",
+        "voice": "crier",
+        "stance": "national",
         "genre": "proverb",
         "headline": "{{civilization}} drops state religion",
         "body": [
@@ -1134,8 +1254,8 @@
         ]
       },
       {
-        "id": "state-religion-dropped-spoken-joke",
-        "voice": "spoken",
+        "id": "state-religion-dropped-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "joke",
         "headline": "{{civilization}} drops state religion",
@@ -1204,7 +1324,7 @@
       {
         "id": "state-religion-adopted-tabloid-letter",
         "voice": "tabloid",
-        "stance": "artistic",
+        "stance": "traditional",
         "genre": "letter",
         "when": "!ours",
         "headline": "{{civilization}} adopts {{religion}} as state faith",
@@ -1248,8 +1368,8 @@
         ]
       },
       {
-        "id": "state-religion-replaced-crier-ledger",
-        "voice": "crier",
+        "id": "state-religion-replaced-press-ledger",
+        "voice": "press",
         "stance": "pluralist",
         "genre": "ledger",
         "when": "!ours && former",
@@ -1259,9 +1379,9 @@
         ]
       },
       {
-        "id": "state-religion-replaced-chronicle-editorial",
-        "voice": "chronicle",
-        "stance": "artistic",
+        "id": "state-religion-replaced-tabloid-editorial",
+        "voice": "tabloid",
+        "stance": "rationalist",
         "genre": "editorial",
         "when": "ours && former",
         "headline": "{{religion}} replaces {{former}} in {{civilization}}",
@@ -1272,7 +1392,7 @@
       {
         "id": "state-religion-replaced-pamphlet-letter",
         "voice": "pamphlet",
-        "stance": "elitist",
+        "stance": "conciliatory",
         "genre": "letter",
         "when": "!ours && former",
         "headline": "{{religion}} replaces {{former}} in {{civilization}}",

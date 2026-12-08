@@ -134,6 +134,26 @@
           "They say {{team}} has mastered {{tech}} after many seasons. The scholars say knowledge is a treasure that follows its owner everywhere."
         ],
         "settled": true
+      },
+      {
+        "id": "nearby-team-gains-technology-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers say {{team}} has mastered {{tech}}",
+        "body": [
+          "A merchant back from the eastern road says {{team}} has mastered {{tech}}. He claims their artisans have already begun using the new methods in their workshops. In his telling, the change marks a shift in the region's capabilities."
+        ]
+      },
+      {
+        "id": "nearby-team-gains-technology-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "At the market, a sailor tells of {{team}}'s {{tech}}",
+        "body": [
+          "A sailor just off the eastern road stopped at the market this morning and said {{team}} has mastered {{tech}}. He told the stallholders that artisans in that country have begun using the new methods in their workshops. They asked what it meant for our own trades, and he had no answer."
+        ]
       }
     ]
   },
@@ -209,6 +229,26 @@
           "They say {{team}} has finally learned {{tech}}. The elders say better late than never."
         ],
         "settled": true
+      },
+      {
+        "id": "nearby-team-gains-known-technology-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Traveler reports {{team}} masters {{tech}}",
+        "body": [
+          "A traveler from the southern road says {{team}} has mastered {{tech}}. He adds that {{terms.civilization}} has held this knowledge for some time. In his account, the gap between the two powers has narrowed."
+        ]
+      },
+      {
+        "id": "nearby-team-gains-known-technology-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "At the docks, a merchant speaks of {{team}} and {{tech}}",
+        "body": [
+          "A merchant just off the southern road was telling the porters this morning that {{team}} has mastered {{tech}}. He said our own scholars had known it long ago. One porter asked why the news mattered, and the merchant said the gap between the two powers had narrowed."
+        ]
       }
     ]
   },
@@ -368,7 +408,7 @@
       {
         "id": "our-team-loses-technology-crier-proverb",
         "voice": "crier",
-        "stance": "environmentalist",
+        "stance": "national",
         "genre": "proverb",
         "headline": "{{terms.civilization}} loses {{tech}}",
         "body": [
@@ -376,8 +416,8 @@
         ]
       },
       {
-        "id": "our-team-loses-technology-broadcast-joke",
-        "voice": "broadcast",
+        "id": "our-team-loses-technology-tabloid-joke",
+        "voice": "tabloid",
         "stance": "industrialist",
         "genre": "joke",
         "headline": "{{terms.civilization}} loses {{tech}}",
@@ -386,9 +426,9 @@
         ]
       },
       {
-        "id": "our-team-loses-technology-feed-ledger",
-        "voice": "feed",
-        "stance": "devout",
+        "id": "our-team-loses-technology-gazette-ledger",
+        "voice": "gazette",
+        "stance": "ambitious",
         "genre": "ledger",
         "headline": "{{terms.civilization}} loses {{tech}}",
         "body": [
@@ -459,6 +499,26 @@
         ],
         "subheadline": "A new age begins for our rivals",
         "settled": true
+      },
+      {
+        "id": "rival-enters-new-era-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Merchants report {{civilization}} enters the {{era}}",
+        "body": [
+          "Merchants returning from {{civilization}} say that country has entered the {{era}}. They report that it has left the {{former}} behind, and that its scholars have mastered arts new to its people. Observers in {{terms.capital}} are said to be watching the change closely."
+        ]
+      },
+      {
+        "id": "rival-enters-new-era-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "At the market, a sailor speaks of {{civilization}}'s {{era}}",
+        "body": [
+          "A sailor from {{civilization}} stopped at the market this morning and said his country has entered the {{era}}. He told the stallholders that it has left the {{former}} behind. Asked what it meant, he said only that its scholars had mastered arts his people had never known."
+        ]
       }
     ]
   },
@@ -515,7 +575,7 @@
       {
         "id": "technology-leader-changes-broadcast-notice",
         "voice": "broadcast",
-        "stance": "environmentalist",
+        "stance": "traditional",
         "genre": "notice",
         "headline": "{{civilization}} takes first place in technology",
         "body": [
@@ -566,7 +626,7 @@
       {
         "id": "globe-circumnavigated-feed-anecdote",
         "voice": "feed",
-        "stance": "environmentalist",
+        "stance": "traditional",
         "genre": "anecdote",
         "when": "!ours",
         "headline": "{{civilization}} circles the globe first",
@@ -575,9 +635,9 @@
         ]
       },
       {
-        "id": "globe-circumnavigated-spoken-proverb",
-        "voice": "spoken",
-        "stance": "devout",
+        "id": "globe-circumnavigated-pamphlet-proverb",
+        "voice": "pamphlet",
+        "stance": "industrialist",
         "genre": "proverb",
         "when": "!ours",
         "headline": "{{civilization}} circles the globe first",

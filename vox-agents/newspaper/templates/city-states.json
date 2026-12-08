@@ -52,10 +52,10 @@
         "settled": true
       },
       {
-        "id": "ally-city-state-attacked-spoken-joke",
+        "id": "ally-city-state-attacked-spoken-anecdote",
         "voice": "spoken",
-        "stance": "pluralist",
-        "genre": "joke",
+        "stance": "traditional",
+        "genre": "anecdote",
         "headline": "{{aggressor}} attacks {{ally}}",
         "body": [
           "{{aggressor}} has attacked {{ally}}, an ally of {{terms.civilization}}, on {{observedTurn}}. The {{terms.civic.government}} has not yet issued a response."
@@ -183,9 +183,9 @@
         "settled": true
       },
       {
-        "id": "city-state-ally-defects-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "pluralist",
+        "id": "city-state-ally-defects-spoken-joke",
+        "voice": "spoken",
+        "stance": "hawkish",
         "genre": "joke",
         "headline": "{{cityState}} leaves {{terms.civilization}} for {{rival}}",
         "body": [
@@ -249,9 +249,9 @@
         "settled": true
       },
       {
-        "id": "city-state-ally-gained-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "pluralist",
+        "id": "city-state-ally-gained-spoken-joke",
+        "voice": "spoken",
+        "stance": "elitist",
         "genre": "joke",
         "headline": "{{cityState}} becomes ally of {{terms.civilization}}",
         "body": [
@@ -382,10 +382,10 @@
         "settled": true
       },
       {
-        "id": "city-state-ally-switches-to-friend-feed-obituary",
+        "id": "city-state-ally-switches-to-friend-feed-editorial",
         "voice": "feed",
-        "stance": "artistic",
-        "genre": "obituary",
+        "stance": "national",
+        "genre": "editorial",
         "headline": "{{cityState}} switches alliance to {{friend}}",
         "body": [
           "{{cityState}} has ended its alliance with {{terms.civilization}} and now aligns with {{friend}} on {{observedTurn}}. The {{terms.civic.government}} is watching the change."
@@ -421,9 +421,9 @@
         "settled": true
       },
       {
-        "id": "city-state-diplomatic-mission-press-joke",
-        "voice": "press",
-        "stance": "pluralist",
+        "id": "city-state-diplomatic-mission-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "traditional",
         "genre": "joke",
         "when": "great && person !== null",
         "headline": "{{person}} gains influence in {{cityState}}",
@@ -432,9 +432,9 @@
         ]
       },
       {
-        "id": "city-state-diplomatic-mission-broadcast-ledger",
-        "voice": "broadcast",
-        "stance": "artistic",
+        "id": "city-state-diplomatic-mission-press-ledger",
+        "voice": "press",
+        "stance": "conciliatory",
         "genre": "ledger",
         "when": "!great || person === null",
         "headline": "Diplomatic mission raises influence in {{cityState}}",
@@ -443,9 +443,9 @@
         ]
       },
       {
-        "id": "city-state-diplomatic-mission-feed-letter",
-        "voice": "feed",
-        "stance": "industrialist",
+        "id": "city-state-diplomatic-mission-gazette-letter",
+        "voice": "gazette",
+        "stance": "hawkish",
         "genre": "letter",
         "when": "great && person !== null",
         "headline": "{{person}} gains influence in {{cityState}}",
@@ -483,9 +483,9 @@
         "settled": true
       },
       {
-        "id": "city-state-embassy-established-chronicle-joke",
-        "voice": "chronicle",
-        "stance": "pluralist",
+        "id": "city-state-embassy-established-feed-joke",
+        "voice": "feed",
+        "stance": "ambitious",
         "genre": "joke",
         "when": "person !== null",
         "headline": "{{person}} opens embassy in {{cityState}}",
@@ -496,7 +496,7 @@
       {
         "id": "city-state-embassy-established-spoken-proverb",
         "voice": "spoken",
-        "stance": "artistic",
+        "stance": "pro-government",
         "genre": "proverb",
         "when": "person === null",
         "headline": "{{terms.civilization}} opens embassy in {{cityState}}",
@@ -505,9 +505,9 @@
         ]
       },
       {
-        "id": "city-state-embassy-established-crier-ledger",
-        "voice": "crier",
-        "stance": "industrialist",
+        "id": "city-state-embassy-established-gazette-ledger",
+        "voice": "gazette",
+        "stance": "government-critical",
         "genre": "ledger",
         "when": "person !== null",
         "headline": "{{person}} opens embassy in {{cityState}}",
@@ -547,9 +547,9 @@
         "settled": true
       },
       {
-        "id": "city-state-friendship-changes-crier-joke",
-        "voice": "crier",
-        "stance": "pluralist",
+        "id": "city-state-friendship-changes-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "pro-government",
         "genre": "joke",
         "headline": "{{cityState}} and {{terms.civilization}} become friends",
         "body": [
@@ -557,9 +557,9 @@
         ]
       },
       {
-        "id": "city-state-friendship-changes-feed-ledger",
-        "voice": "feed",
-        "stance": "artistic",
+        "id": "city-state-friendship-changes-press-ledger",
+        "voice": "press",
+        "stance": "government-critical",
         "genre": "ledger",
         "headline": "{{cityState}} and {{terms.civilization}} become friends",
         "body": [
@@ -567,9 +567,9 @@
         ]
       },
       {
-        "id": "city-state-friendship-changes-spoken-letter",
-        "voice": "spoken",
-        "stance": "industrialist",
+        "id": "city-state-friendship-changes-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "populist",
         "genre": "letter",
         "headline": "{{cityState}} and {{terms.civilization}} become friends",
         "body": [
@@ -621,7 +621,7 @@
       {
         "id": "city-state-friendship-ends-gazette-obituary",
         "voice": "gazette",
-        "stance": "pluralist",
+        "stance": "elitist",
         "genre": "obituary",
         "headline": "Friendship between {{cityState}} and {{terms.civilization}} ends",
         "body": [
@@ -629,9 +629,9 @@
         ]
       },
       {
-        "id": "city-state-friendship-ends-crier-joke",
-        "voice": "crier",
-        "stance": "artistic",
+        "id": "city-state-friendship-ends-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "national",
         "genre": "joke",
         "headline": "Friendship between {{cityState}} and {{terms.civilization}} ends",
         "body": [
@@ -680,7 +680,7 @@
       {
         "id": "city-state-quest-countdown-disappeared-pamphlet-joke",
         "voice": "pamphlet",
-        "stance": "pluralist",
+        "stance": "traditional",
         "genre": "joke",
         "headline": "Request from {{cityState}} disappears",
         "body": [
@@ -688,9 +688,9 @@
         ]
       },
       {
-        "id": "city-state-quest-countdown-disappeared-crier-ledger",
-        "voice": "crier",
-        "stance": "industrialist",
+        "id": "city-state-quest-countdown-disappeared-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "conciliatory",
         "genre": "ledger",
         "headline": "Request from {{cityState}} disappears",
         "body": [
@@ -749,10 +749,10 @@
         "settled": true
       },
       {
-        "id": "city-state-quest-deadline-approaching-spoken-obituary",
+        "id": "city-state-quest-deadline-approaching-spoken-anecdote",
         "voice": "spoken",
-        "stance": "artistic",
-        "genre": "obituary",
+        "stance": "pro-government",
+        "genre": "anecdote",
         "when": "turnsLeft > 0",
         "headline": "Deadline nears for {{cityState}} request",
         "body": [
@@ -801,7 +801,7 @@
       {
         "id": "city-state-timed-quest-observed-tabloid-joke",
         "voice": "tabloid",
-        "stance": "pluralist",
+        "stance": "government-critical",
         "genre": "joke",
         "headline": "{{cityState}} posts a timed request",
         "body": [
@@ -811,7 +811,7 @@
       {
         "id": "city-state-timed-quest-observed-pamphlet-letter",
         "voice": "pamphlet",
-        "stance": "industrialist",
+        "stance": "populist",
         "genre": "letter",
         "headline": "{{cityState}} posts a timed request",
         "body": [
@@ -888,6 +888,26 @@
           "{{civilization}} has established a formal alliance with {{cityState}}. Our regional influence has been eclipsed by a more aggressive neighbor. {{terms.civic.leaderAddress}}, will you admit that {{terms.civilization}} has been outmaneuvered?"
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-major-wins-city-state-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{civilization}} wins {{cityState}}, travelers say",
+        "body": [
+          "Travelers on the road say {{civilization}} has won the loyalty of {{cityState}} on {{observedTurn}}. The city-state has cast aside its old patron, and the local balance of power has shifted in {{civilization}}'s favor. Onlookers expect the change to echo through the region's trade."
+        ]
+      },
+      {
+        "id": "foreign-major-wins-city-state-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Traveler brings word of {{civilization}}'s win in {{cityState}}",
+        "body": [
+          "A traveler who came in with the morning carts told the market that {{civilization}} had won the loyalty of {{cityState}} on {{observedTurn}}. The city-state now looks to a new patron, the traveler said. The traders listening asked only whether the caravans would keep coming."
+        ]
       }
     ]
   },
@@ -944,9 +964,9 @@
         "settled": true
       },
       {
-        "id": "friendly-city-state-attacked-crier-letter",
-        "voice": "crier",
-        "stance": "ambitious",
+        "id": "friendly-city-state-attacked-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "populist",
         "genre": "letter",
         "headline": "{{aggressor}} attacks {{cityState}}",
         "body": [
@@ -1007,9 +1027,9 @@
         "settled": true
       },
       {
-        "id": "friendly-city-state-captured-pamphlet-anecdote",
-        "voice": "pamphlet",
-        "stance": "pluralist",
+        "id": "friendly-city-state-captured-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "traditional",
         "genre": "anecdote",
         "headline": "{{captor}} captures {{cityState}}",
         "body": [
@@ -1048,9 +1068,9 @@
         "settled": true
       },
       {
-        "id": "city-state-buyout-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "pluralist",
+        "id": "city-state-buyout-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "conciliatory",
         "genre": "joke",
         "headline": "{{civilization}} buys out {{cityStates}}",
         "body": [
@@ -1058,9 +1078,9 @@
         ]
       },
       {
-        "id": "city-state-buyout-spoken-letter",
-        "voice": "spoken",
-        "stance": "artistic",
+        "id": "city-state-buyout-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "hawkish",
         "genre": "letter",
         "headline": "{{civilization}} buys out {{cityStates}}",
         "body": [
@@ -1070,7 +1090,7 @@
       {
         "id": "city-state-buyout-crier-proverb",
         "voice": "crier",
-        "stance": "industrialist",
+        "stance": "national",
         "genre": "proverb",
         "headline": "{{civilization}} buys out {{cityStates}}",
         "body": [
@@ -1111,7 +1131,7 @@
       {
         "id": "city-state-first-contact-gifts-feed-joke",
         "voice": "feed",
-        "stance": "pluralist",
+        "stance": "ambitious",
         "genre": "joke",
         "headline": "{{civilization}} meets {{cityStates}}",
         "body": [
@@ -1121,7 +1141,7 @@
       {
         "id": "city-state-first-contact-gifts-pamphlet-letter",
         "voice": "pamphlet",
-        "stance": "artistic",
+        "stance": "conciliatory",
         "genre": "letter",
         "headline": "{{civilization}} meets {{cityStates}}",
         "body": [
@@ -1129,9 +1149,9 @@
         ]
       },
       {
-        "id": "city-state-first-contact-gifts-broadcast-proverb",
-        "voice": "broadcast",
-        "stance": "industrialist",
+        "id": "city-state-first-contact-gifts-crier-proverb",
+        "voice": "crier",
+        "stance": "hawkish",
         "genre": "proverb",
         "headline": "{{civilization}} meets {{cityStates}}",
         "body": [
@@ -1170,9 +1190,9 @@
         "settled": true
       },
       {
-        "id": "city-state-protection-pledged-chronicle-joke",
-        "voice": "chronicle",
-        "stance": "pluralist",
+        "id": "city-state-protection-pledged-spoken-joke",
+        "voice": "spoken",
+        "stance": "national",
         "genre": "joke",
         "headline": "{{civilization}} pledges protection to {{cityStates}}",
         "body": [
@@ -1182,7 +1202,7 @@
       {
         "id": "city-state-protection-pledged-pamphlet-proverb",
         "voice": "pamphlet",
-        "stance": "industrialist",
+        "stance": "ambitious",
         "genre": "proverb",
         "headline": "{{civilization}} pledges protection to {{cityStates}}",
         "body": [
@@ -1190,9 +1210,9 @@
         ]
       },
       {
-        "id": "city-state-protection-pledged-broadcast-ledger",
-        "voice": "broadcast",
-        "stance": "artistic",
+        "id": "city-state-protection-pledged-gazette-ledger",
+        "voice": "gazette",
+        "stance": "conciliatory",
         "genre": "ledger",
         "headline": "{{civilization}} pledges protection to {{cityStates}}",
         "body": [
@@ -1232,9 +1252,9 @@
         "settled": true
       },
       {
-        "id": "city-state-protection-revoked-chronicle-joke",
-        "voice": "chronicle",
-        "stance": "pluralist",
+        "id": "city-state-protection-revoked-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "national",
         "genre": "joke",
         "headline": "{{civilization}} revokes protection of {{cityStates}}",
         "body": [
@@ -1242,9 +1262,9 @@
         ]
       },
       {
-        "id": "city-state-protection-revoked-feed-letter",
-        "voice": "feed",
-        "stance": "industrialist",
+        "id": "city-state-protection-revoked-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "conciliatory",
         "genre": "letter",
         "headline": "{{civilization}} revokes protection of {{cityStates}}",
         "body": [
@@ -1254,7 +1274,7 @@
       {
         "id": "city-state-protection-revoked-spoken-proverb",
         "voice": "spoken",
-        "stance": "artistic",
+        "stance": "hawkish",
         "genre": "proverb",
         "headline": "{{civilization}} revokes protection of {{cityStates}}",
         "body": [
@@ -1295,7 +1315,7 @@
       {
         "id": "gifts-to-city-states-chronicle-ledger",
         "voice": "chronicle",
-        "stance": "artistic",
+        "stance": "conciliatory",
         "genre": "ledger",
         "headline": "{{civilization}} sends gifts to {{cityStates}}",
         "body": [
@@ -1305,7 +1325,7 @@
       {
         "id": "gifts-to-city-states-pamphlet-editorial",
         "voice": "pamphlet",
-        "stance": "elitist",
+        "stance": "hawkish",
         "genre": "editorial",
         "headline": "{{civilization}} sends gifts to {{cityStates}}",
         "body": [
@@ -1313,8 +1333,8 @@
         ]
       },
       {
-        "id": "gifts-to-city-states-broadcast-letter",
-        "voice": "broadcast",
+        "id": "gifts-to-city-states-tabloid-letter",
+        "voice": "tabloid",
         "stance": "ambitious",
         "genre": "letter",
         "headline": "{{civilization}} sends gifts to {{cityStates}}",

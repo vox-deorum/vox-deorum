@@ -48,9 +48,9 @@
         "settled": true
       },
       {
-        "id": "distant-colony-founded-broadcast-proverb",
-        "voice": "broadcast",
-        "stance": "industrialist",
+        "id": "distant-colony-founded-crier-proverb",
+        "voice": "crier",
+        "stance": "elitist",
         "genre": "proverb",
         "headline": "{{terms.civilization}} founds a distant colony at {{city}}",
         "body": [
@@ -114,13 +114,33 @@
         "settled": true
       },
       {
-        "id": "forward-settle-spoken-joke",
+        "id": "forward-settle-spoken-anecdote",
         "voice": "spoken",
         "stance": "environmentalist",
-        "genre": "joke",
+        "genre": "anecdote",
         "headline": "{{player}} founds a new settlement near {{ours}}",
         "body": [
           "{{player}} has founded {{city}}, {{distance}} from {{ours}}. The new settlement brings {{player}}'s border closer to our own."
+        ]
+      },
+      {
+        "id": "forward-settle-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers report a new settlement near {{ours}}",
+        "body": [
+          "Travelers say {{player}} has founded a new settlement at {{city}}, {{distance}} from {{ours}}. None of them could say when the two governments might begin to dispute the border."
+        ]
+      },
+      {
+        "id": "forward-settle-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Traveler brings word of a new settlement near {{ours}}",
+        "body": [
+          "At the market in {{ours}}, a traveler told the crowd that {{player}} has founded a new settlement at {{city}}, just {{distance}} from {{ours}}. When a listener asked whether the two governments would soon dispute the border, the traveler shrugged."
         ]
       }
     ]
@@ -239,8 +259,8 @@
         "settled": true
       },
       {
-        "id": "settler-departure-broadcast-letter",
-        "voice": "broadcast",
+        "id": "settler-departure-gazette-letter",
+        "voice": "gazette",
         "stance": "ambitious",
         "genre": "letter",
         "headline": "Settlers leave {{city}} for the frontier",

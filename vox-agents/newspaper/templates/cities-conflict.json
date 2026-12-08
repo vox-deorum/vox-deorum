@@ -60,8 +60,8 @@
         "settled": true
       },
       {
-        "id": "city-being-razed-feed-proverb",
-        "voice": "feed",
+        "id": "city-being-razed-crier-proverb",
+        "voice": "crier",
         "stance": "pro-government",
         "genre": "proverb",
         "headline": "{{civilization}} razes {{city}}",
@@ -191,7 +191,7 @@
       {
         "id": "city-pillaged-unrest-spoken-proverb",
         "voice": "spoken",
-        "stance": "devout",
+        "stance": "traditional",
         "genre": "proverb",
         "headline": "Pillage leaves {{city}} unhappy",
         "body": [

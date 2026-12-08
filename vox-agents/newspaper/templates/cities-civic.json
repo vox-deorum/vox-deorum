@@ -123,9 +123,9 @@
         "settled": true
       },
       {
-        "id": "cities-share-grievance-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "pluralist",
+        "id": "cities-share-grievance-spoken-joke",
+        "voice": "spoken",
+        "stance": "local",
         "genre": "joke",
         "headline": "{{count}} cities report {{key}} as top grievance",
         "body": [
@@ -187,10 +187,10 @@
         "settled": true
       },
       {
-        "id": "city-famine-unrest-spoken-joke",
+        "id": "city-famine-unrest-spoken-proverb",
         "voice": "spoken",
-        "stance": "pluralist",
-        "genre": "joke",
+        "stance": "national",
+        "genre": "proverb",
         "headline": "Famine is the leading grievance in {{city}}",
         "body": [
           "Famine is the leading grievance in {{city}}, where {{faminePopulation}} {{terms.civic.people}} are unhappy. Bread lines form before sunrise, and the ovens go cold by noon."
@@ -250,9 +250,9 @@
         "settled": true
       },
       {
-        "id": "city-growth-milestone-broadcast-joke",
-        "voice": "broadcast",
-        "stance": "pluralist",
+        "id": "city-growth-milestone-spoken-joke",
+        "voice": "spoken",
+        "stance": "pro-government",
         "genre": "joke",
         "headline": "{{city}} becomes a {{milestone}}",
         "body": [
@@ -313,8 +313,8 @@
         "settled": true
       },
       {
-        "id": "starvation-without-siege-chronicle-notice",
-        "voice": "chronicle",
+        "id": "starvation-without-siege-pamphlet-notice",
+        "voice": "pamphlet",
         "stance": "local",
         "genre": "notice",
         "headline": "{{city}} faces starvation without a siege",
@@ -355,7 +355,7 @@
       {
         "id": "city-celebration-ends-feed-joke",
         "voice": "feed",
-        "stance": "pluralist",
+        "stance": "government-critical",
         "genre": "joke",
         "headline": "Celebrations end in {{place}}",
         "body": [
@@ -373,9 +373,9 @@
         ]
       },
       {
-        "id": "city-celebration-ends-broadcast-proverb",
-        "voice": "broadcast",
-        "stance": "environmentalist",
+        "id": "city-celebration-ends-crier-proverb",
+        "voice": "crier",
+        "stance": "traditional",
         "genre": "proverb",
         "headline": "Celebrations end in {{place}}",
         "body": [
@@ -413,7 +413,7 @@
       {
         "id": "city-celebration-begins-feed-joke",
         "voice": "feed",
-        "stance": "pluralist",
+        "stance": "elitist",
         "genre": "joke",
         "headline": "{{city}} begins public celebration",
         "body": [
@@ -431,9 +431,9 @@
         ]
       },
       {
-        "id": "city-celebration-begins-broadcast-letter",
-        "voice": "broadcast",
-        "stance": "environmentalist",
+        "id": "city-celebration-begins-press-letter",
+        "voice": "press",
+        "stance": "local",
         "genre": "letter",
         "headline": "{{city}} begins public celebration",
         "body": [

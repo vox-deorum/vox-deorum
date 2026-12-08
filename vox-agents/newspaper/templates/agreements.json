@@ -31,7 +31,7 @@
       {
         "id": "embassy-agreement-press-editorial",
         "voice": "press",
-        "stance": "industrialist",
+        "stance": "government-critical",
         "genre": "editorial",
         "headline": "{{terms.civilization}} and {{partner}} exchange embassies",
         "body": [
@@ -115,8 +115,8 @@
         ]
       },
       {
-        "id": "embassy-agreement-give-crier-joke",
-        "voice": "crier",
+        "id": "embassy-agreement-give-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "elitist",
         "genre": "joke",
         "headline": "{{terms.civilization}} grants an embassy to {{partner}}",
@@ -147,7 +147,7 @@
       {
         "id": "embassy-agreement-get-crier-proverb",
         "voice": "crier",
-        "stance": "industrialist",
+        "stance": "populist",
         "genre": "proverb",
         "headline": "{{partner}} accepts a {{terms.civilizationAdjective}} embassy",
         "body": [
@@ -166,9 +166,9 @@
         "settled": true
       },
       {
-        "id": "embassy-agreement-get-tabloid-ledger",
-        "voice": "tabloid",
-        "stance": "rationalist",
+        "id": "embassy-agreement-get-press-ledger",
+        "voice": "press",
+        "stance": "elitist",
         "genre": "ledger",
         "headline": "{{partner}} accepts a {{terms.civilizationAdjective}} embassy",
         "body": [
@@ -176,8 +176,8 @@
         ]
       },
       {
-        "id": "embassy-agreement-get-broadcast-editorial",
-        "voice": "broadcast",
+        "id": "embassy-agreement-get-tabloid-editorial",
+        "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
         "headline": "{{partner}} accepts a {{terms.civilizationAdjective}} embassy",
@@ -223,8 +223,8 @@
         "settled": true
       },
       {
-        "id": "research-agreement-broadcast-joke",
-        "voice": "broadcast",
+        "id": "research-agreement-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "joke",
         "headline": "{{terms.civilization}} and {{partner}} synchronize research efforts",
@@ -284,8 +284,8 @@
         ]
       },
       {
-        "id": "technology-deal-broadcast-proverb",
-        "voice": "broadcast",
+        "id": "technology-deal-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "proverb",
         "headline": "{{terms.civilization}} and {{partner}} trade technology",
@@ -334,8 +334,8 @@
         "settled": true
       },
       {
-        "id": "technology-deal-acquisition-pamphlet-ledger",
-        "voice": "pamphlet",
+        "id": "technology-deal-acquisition-press-ledger",
+        "voice": "press",
         "stance": "industrialist",
         "genre": "ledger",
         "when": "angle === 'bought'",
@@ -357,8 +357,8 @@
         "settled": true
       },
       {
-        "id": "technology-deal-acquisition-crier-editorial",
-        "voice": "crier",
+        "id": "technology-deal-acquisition-feed-editorial",
+        "voice": "feed",
         "stance": "government-critical",
         "genre": "editorial",
         "when": "angle === 'bought'",
@@ -398,8 +398,8 @@
         "settled": true
       },
       {
-        "id": "technology-deal-disposal-chronicle-letter",
-        "voice": "chronicle",
+        "id": "technology-deal-disposal-press-letter",
+        "voice": "press",
         "stance": "industrialist",
         "genre": "letter",
         "when": "angle === 'sold'",
@@ -409,8 +409,8 @@
         ]
       },
       {
-        "id": "technology-deal-disposal-pamphlet-anecdote",
-        "voice": "pamphlet",
+        "id": "technology-deal-disposal-gazette-anecdote",
+        "voice": "gazette",
         "stance": "ambitious",
         "genre": "anecdote",
         "when": "angle === 'gave'",
@@ -420,8 +420,8 @@
         ]
       },
       {
-        "id": "technology-deal-disposal-tabloid-proverb",
-        "voice": "tabloid",
+        "id": "technology-deal-disposal-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "proverb",
         "when": "angle === 'sold'",
@@ -461,8 +461,8 @@
         ]
       },
       {
-        "id": "map-deal-spoken-ledger",
-        "voice": "spoken",
+        "id": "map-deal-press-ledger",
+        "voice": "press",
         "stance": "rationalist",
         "genre": "ledger",
         "headline": "{{terms.civilization}} and {{partner}} exchange world maps",
@@ -471,8 +471,8 @@
         ]
       },
       {
-        "id": "map-deal-chronicle-editorial",
-        "voice": "chronicle",
+        "id": "map-deal-feed-editorial",
+        "voice": "feed",
         "stance": "ambitious",
         "genre": "editorial",
         "headline": "{{terms.civilization}} and {{partner}} exchange world maps",
@@ -523,7 +523,7 @@
       {
         "id": "map-deal-acquisition-feed-anecdote",
         "voice": "feed",
-        "stance": "traditional",
+        "stance": "government-critical",
         "genre": "anecdote",
         "when": "angle === 'bought'",
         "headline": "{{terms.civilization}} buys a world map from {{partner}}",
@@ -532,8 +532,8 @@
         ]
       },
       {
-        "id": "map-deal-acquisition-tabloid-proverb",
-        "voice": "tabloid",
+        "id": "map-deal-acquisition-crier-proverb",
+        "voice": "crier",
         "stance": "conciliatory",
         "genre": "proverb",
         "when": "angle === 'received'",
@@ -585,9 +585,9 @@
         "settled": true
       },
       {
-        "id": "map-deal-disposal-broadcast-ledger",
-        "voice": "broadcast",
-        "stance": "elitist",
+        "id": "map-deal-disposal-press-ledger",
+        "voice": "press",
+        "stance": "industrialist",
         "genre": "ledger",
         "when": "angle === 'sold'",
         "headline": "{{partner}} buys a world map from {{terms.civilization}}",
@@ -607,8 +607,8 @@
         ]
       },
       {
-        "id": "map-deal-disposal-spoken-letter",
-        "voice": "spoken",
+        "id": "map-deal-disposal-gazette-letter",
+        "voice": "gazette",
         "stance": "ambitious",
         "genre": "letter",
         "when": "angle === 'sold'",
@@ -699,8 +699,8 @@
         "settled": true
       },
       {
-        "id": "accord-deal-one-way-initiated-press-joke",
-        "voice": "press",
+        "id": "accord-deal-one-way-initiated-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "industrialist",
         "genre": "joke",
         "headline": "{{terms.civilization}} grants concessions to {{partner}}",
@@ -709,9 +709,9 @@
         ]
       },
       {
-        "id": "accord-deal-one-way-initiated-feed-proverb",
-        "voice": "feed",
-        "stance": "elitist",
+        "id": "accord-deal-one-way-initiated-crier-proverb",
+        "voice": "crier",
+        "stance": "government-critical",
         "genre": "proverb",
         "headline": "{{terms.civilization}} agrees to terms with {{partner}}",
         "body": [
@@ -719,8 +719,8 @@
         ]
       },
       {
-        "id": "accord-deal-one-way-initiated-spoken-letter",
-        "voice": "spoken",
+        "id": "accord-deal-one-way-initiated-tabloid-letter",
+        "voice": "tabloid",
         "stance": "rationalist",
         "genre": "letter",
         "headline": "{{terms.civilization}} agrees to terms with {{partner}}",
@@ -729,8 +729,8 @@
         ]
       },
       {
-        "id": "accord-deal-one-way-initiated-broadcast-ledger",
-        "voice": "broadcast",
+        "id": "accord-deal-one-way-initiated-press-ledger",
+        "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
         "headline": "{{terms.civilization}} agrees to terms with {{partner}}",
@@ -758,8 +758,8 @@
         ]
       },
       {
-        "id": "accord-deal-one-way-received-chronicle-joke",
-        "voice": "chronicle",
+        "id": "accord-deal-one-way-received-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "industrialist",
         "genre": "joke",
         "headline": "{{partner}} agrees to terms with {{terms.civilization}}",
@@ -768,9 +768,9 @@
         ]
       },
       {
-        "id": "accord-deal-one-way-received-feed-proverb",
-        "voice": "feed",
-        "stance": "elitist",
+        "id": "accord-deal-one-way-received-crier-proverb",
+        "voice": "crier",
+        "stance": "ambitious",
         "genre": "proverb",
         "headline": "{{partner}} agrees to terms with {{terms.civilization}}",
         "body": [
@@ -778,8 +778,8 @@
         ]
       },
       {
-        "id": "accord-deal-one-way-received-spoken-letter",
-        "voice": "spoken",
+        "id": "accord-deal-one-way-received-tabloid-letter",
+        "voice": "tabloid",
         "stance": "rationalist",
         "genre": "letter",
         "headline": "{{partner}} agrees to terms with {{terms.civilization}}",
@@ -788,8 +788,8 @@
         ]
       },
       {
-        "id": "accord-deal-one-way-received-broadcast-ledger",
-        "voice": "broadcast",
+        "id": "accord-deal-one-way-received-press-ledger",
+        "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
         "headline": "{{partner}} agrees to terms with {{terms.civilization}}",
@@ -818,8 +818,8 @@
         "settled": true
       },
       {
-        "id": "vote-deal-crier-letter",
-        "voice": "crier",
+        "id": "vote-deal-press-letter",
+        "voice": "press",
         "stance": "hawkish",
         "genre": "letter",
         "headline": "{{terms.civilization}} and {{partner}} agree on World Congress votes",
@@ -838,8 +838,8 @@
         ]
       },
       {
-        "id": "vote-deal-feed-proverb",
-        "voice": "feed",
+        "id": "vote-deal-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "populist",
         "genre": "proverb",
         "headline": "{{terms.civilization}} and {{partner}} agree on World Congress votes",
@@ -899,8 +899,8 @@
         ]
       },
       {
-        "id": "vote-deal-give-pamphlet-anecdote",
-        "voice": "pamphlet",
+        "id": "vote-deal-give-broadcast-anecdote",
+        "voice": "broadcast",
         "stance": "conciliatory",
         "genre": "anecdote",
         "when": "angle === 'gave'",
@@ -910,8 +910,8 @@
         ]
       },
       {
-        "id": "vote-deal-give-tabloid-proverb",
-        "voice": "tabloid",
+        "id": "vote-deal-give-pamphlet-proverb",
+        "voice": "pamphlet",
         "stance": "national",
         "genre": "proverb",
         "when": "angle === 'sold'",
@@ -950,8 +950,8 @@
         ]
       },
       {
-        "id": "vote-deal-get-pamphlet-ledger",
-        "voice": "pamphlet",
+        "id": "vote-deal-get-press-ledger",
+        "voice": "press",
         "stance": "hawkish",
         "genre": "ledger",
         "when": "angle === 'bought'",
@@ -961,8 +961,8 @@
         ]
       },
       {
-        "id": "vote-deal-get-crier-notice",
-        "voice": "crier",
+        "id": "vote-deal-get-pamphlet-notice",
+        "voice": "pamphlet",
         "stance": "conciliatory",
         "genre": "notice",
         "when": "angle === 'received'",
@@ -972,8 +972,8 @@
         ]
       },
       {
-        "id": "vote-deal-get-chronicle-editorial",
-        "voice": "chronicle",
+        "id": "vote-deal-get-tabloid-editorial",
+        "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
         "when": "angle === 'bought'",
@@ -1089,7 +1089,7 @@
       {
         "id": "defensive-pact-renewal-tabloid-letter",
         "voice": "tabloid",
-        "stance": "industrialist",
+        "stance": "hawkish",
         "genre": "letter",
         "headline": "{{terms.civilization}} and {{partner}} renew a defensive pact",
         "body": [
@@ -1108,9 +1108,9 @@
         "settled": true
       },
       {
-        "id": "defensive-pact-renewal-feed-ledger",
-        "voice": "feed",
-        "stance": "rationalist",
+        "id": "defensive-pact-renewal-press-ledger",
+        "voice": "press",
+        "stance": "pro-government",
         "genre": "ledger",
         "headline": "{{terms.civilization}} and {{partner}} renew a defensive pact",
         "body": [
@@ -1184,8 +1184,8 @@
         "settled": true
       },
       {
-        "id": "open-borders-give-chronicle-editorial",
-        "voice": "chronicle",
+        "id": "open-borders-give-feed-editorial",
+        "voice": "feed",
         "stance": "pro-government",
         "genre": "editorial",
         "when": "angle === 'gave'",
@@ -1313,8 +1313,8 @@
         "settled": true
       },
       {
-        "id": "open-borders-get-broadcast-proverb",
-        "voice": "broadcast",
+        "id": "open-borders-get-crier-proverb",
+        "voice": "crier",
         "stance": "conciliatory",
         "genre": "proverb",
         "when": "angle === 'received'",
@@ -1347,7 +1347,7 @@
       {
         "id": "open-borders-get-renewal-feed-anecdote",
         "voice": "feed",
-        "stance": "industrialist",
+        "stance": "government-critical",
         "genre": "anecdote",
         "headline": "{{partner}} renews open borders for {{terms.civilization}}",
         "body": [
@@ -1365,9 +1365,9 @@
         ]
       },
       {
-        "id": "open-borders-get-renewal-spoken-ledger",
-        "voice": "spoken",
-        "stance": "rationalist",
+        "id": "open-borders-get-renewal-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "populist",
         "genre": "ledger",
         "headline": "{{partner}} renews open borders for {{terms.civilization}}",
         "body": [
@@ -1415,7 +1415,7 @@
       {
         "id": "vassalage-deal-spoken-joke",
         "voice": "spoken",
-        "stance": "rationalist",
+        "stance": "elitist",
         "genre": "joke",
         "headline": "{{terms.civilization}} becomes a vassal of {{partner}}",
         "body": [
@@ -1423,8 +1423,8 @@
         ]
       },
       {
-        "id": "vassalage-deal-crier-ledger",
-        "voice": "crier",
+        "id": "vassalage-deal-press-ledger",
+        "voice": "press",
         "stance": "ambitious",
         "genre": "ledger",
         "headline": "{{terms.civilization}} becomes a vassal of {{partner}}",
@@ -1433,8 +1433,8 @@
         ]
       },
       {
-        "id": "vassalage-deal-chronicle-notice",
-        "voice": "chronicle",
+        "id": "vassalage-deal-pamphlet-notice",
+        "voice": "pamphlet",
         "stance": "populist",
         "genre": "notice",
         "headline": "{{terms.civilization}} becomes a vassal of {{partner}}",
@@ -1484,8 +1484,8 @@
         ]
       },
       {
-        "id": "vassalage-deal-get-broadcast-letter",
-        "voice": "broadcast",
+        "id": "vassalage-deal-get-press-letter",
+        "voice": "press",
         "stance": "traditional",
         "genre": "letter",
         "headline": "{{partner}} becomes a vassal of {{terms.civilization}}",
@@ -1535,8 +1535,8 @@
         "settled": true
       },
       {
-        "id": "vassal-release-deal-broadcast-letter",
-        "voice": "broadcast",
+        "id": "vassal-release-deal-gazette-letter",
+        "voice": "gazette",
         "stance": "ambitious",
         "genre": "letter",
         "headline": "{{terms.civilization}} and {{partner}} release their vassals",
@@ -1555,8 +1555,8 @@
         ]
       },
       {
-        "id": "vassal-release-deal-press-proverb",
-        "voice": "press",
+        "id": "vassal-release-deal-crier-proverb",
+        "voice": "crier",
         "stance": "government-critical",
         "genre": "proverb",
         "headline": "{{terms.civilization}} and {{partner}} release their vassals",
@@ -1585,8 +1585,8 @@
         "settled": true
       },
       {
-        "id": "vassal-release-deal-give-crier-joke",
-        "voice": "crier",
+        "id": "vassal-release-deal-give-spoken-joke",
+        "voice": "spoken",
         "stance": "conciliatory",
         "genre": "joke",
         "headline": "{{terms.civilization}} releases its vassals",
@@ -1607,7 +1607,7 @@
       {
         "id": "vassal-release-deal-give-feed-anecdote",
         "voice": "feed",
-        "stance": "industrialist",
+        "stance": "government-critical",
         "genre": "anecdote",
         "headline": "{{terms.civilization}} releases its vassals",
         "body": [
@@ -1615,8 +1615,8 @@
         ]
       },
       {
-        "id": "vassal-release-deal-give-press-proverb",
-        "voice": "press",
+        "id": "vassal-release-deal-give-crier-proverb",
+        "voice": "crier",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "{{terms.civilization}} releases its vassals",
@@ -1707,9 +1707,9 @@
         ]
       },
       {
-        "id": "city-deal-press-joke",
-        "voice": "press",
-        "stance": "industrialist",
+        "id": "city-deal-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "national",
         "genre": "joke",
         "headline": "{{terms.civilization}} and {{partner}} trade cities",
         "body": [
@@ -1717,8 +1717,8 @@
         ]
       },
       {
-        "id": "city-deal-feed-proverb",
-        "voice": "feed",
+        "id": "city-deal-crier-proverb",
+        "voice": "crier",
         "stance": "elitist",
         "genre": "proverb",
         "headline": "{{terms.civilization}} and {{partner}} trade cities",
@@ -1727,9 +1727,9 @@
         ]
       },
       {
-        "id": "city-deal-spoken-letter",
-        "voice": "spoken",
-        "stance": "rationalist",
+        "id": "city-deal-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "traditional",
         "genre": "letter",
         "headline": "{{terms.civilization}} and {{partner}} trade cities",
         "body": [
@@ -1737,8 +1737,8 @@
         ]
       },
       {
-        "id": "city-deal-broadcast-ledger",
-        "voice": "broadcast",
+        "id": "city-deal-press-ledger",
+        "voice": "press",
         "stance": "ambitious",
         "genre": "ledger",
         "headline": "{{terms.civilization}} and {{partner}} trade cities",
@@ -1775,9 +1775,9 @@
         ]
       },
       {
-        "id": "city-deal-acquisition-chronicle-joke",
-        "voice": "chronicle",
-        "stance": "industrialist",
+        "id": "city-deal-acquisition-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "hawkish",
         "genre": "joke",
         "when": "angle === 'bought'",
         "headline": "{{terms.civilization}} buys {{headlineTerms}} from {{partner}}",
@@ -1786,8 +1786,8 @@
         ]
       },
       {
-        "id": "city-deal-acquisition-feed-proverb",
-        "voice": "feed",
+        "id": "city-deal-acquisition-crier-proverb",
+        "voice": "crier",
         "stance": "elitist",
         "genre": "proverb",
         "when": "angle === 'received'",
@@ -1797,9 +1797,9 @@
         ]
       },
       {
-        "id": "city-deal-acquisition-spoken-letter",
-        "voice": "spoken",
-        "stance": "rationalist",
+        "id": "city-deal-acquisition-press-letter",
+        "voice": "press",
+        "stance": "pro-government",
         "genre": "letter",
         "when": "angle === 'bought'",
         "headline": "{{terms.civilization}} buys {{headlineTerms}} from {{partner}}",
@@ -1847,9 +1847,9 @@
         ]
       },
       {
-        "id": "city-deal-disposal-crier-joke",
-        "voice": "crier",
-        "stance": "industrialist",
+        "id": "city-deal-disposal-spoken-joke",
+        "voice": "spoken",
+        "stance": "populist",
         "genre": "joke",
         "when": "angle === 'sold'",
         "headline": "{{terms.civilization}} sells {{headlineTerms}} to {{partner}}",
@@ -1858,8 +1858,8 @@
         ]
       },
       {
-        "id": "city-deal-disposal-broadcast-proverb",
-        "voice": "broadcast",
+        "id": "city-deal-disposal-crier-proverb",
+        "voice": "crier",
         "stance": "elitist",
         "genre": "proverb",
         "when": "angle === 'sold'",
@@ -1918,7 +1918,7 @@
       {
         "id": "friendship-deal-tabloid-joke",
         "voice": "tabloid",
-        "stance": "industrialist",
+        "stance": "government-critical",
         "genre": "joke",
         "headline": "{{terms.civilization}} and {{partner}} declare friendship",
         "body": [
@@ -1948,7 +1948,7 @@
       {
         "id": "friendship-renewal-feed-editorial",
         "voice": "feed",
-        "stance": "rationalist",
+        "stance": "populist",
         "genre": "editorial",
         "headline": "{{terms.civilization}} and {{partner}} renew friendship",
         "body": [
@@ -1958,7 +1958,7 @@
       {
         "id": "friendship-renewal-gazette-letter",
         "voice": "gazette",
-        "stance": "ambitious",
+        "stance": "elitist",
         "genre": "letter",
         "headline": "{{terms.civilization}} and {{partner}} renew friendship",
         "body": [
@@ -1978,7 +1978,7 @@
       {
         "id": "friendship-renewal-crier-proverb",
         "voice": "crier",
-        "stance": "industrialist",
+        "stance": "national",
         "genre": "proverb",
         "headline": "{{terms.civilization}} and {{partner}} renew friendship",
         "body": [
@@ -2033,8 +2033,8 @@
         "settled": true
       },
       {
-        "id": "open-borders-exchange-pamphlet-anecdote",
-        "voice": "pamphlet",
+        "id": "open-borders-exchange-broadcast-anecdote",
+        "voice": "broadcast",
         "stance": "ambitious",
         "genre": "anecdote",
         "headline": "{{terms.civilization}} and {{partner}} open their borders",
@@ -2063,9 +2063,9 @@
         "settled": true
       },
       {
-        "id": "open-borders-exchange-renewal-crier-joke",
-        "voice": "crier",
-        "stance": "industrialist",
+        "id": "open-borders-exchange-renewal-feed-joke",
+        "voice": "feed",
+        "stance": "pro-government",
         "genre": "joke",
         "headline": "{{terms.civilization}} and {{partner}} renew open borders",
         "body": [
@@ -2075,7 +2075,7 @@
       {
         "id": "open-borders-exchange-renewal-chronicle-ledger",
         "voice": "chronicle",
-        "stance": "rationalist",
+        "stance": "government-critical",
         "genre": "ledger",
         "headline": "{{terms.civilization}} and {{partner}} renew open borders",
         "body": [

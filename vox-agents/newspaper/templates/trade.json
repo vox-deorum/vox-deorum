@@ -135,9 +135,9 @@
         "settled": true
       },
       {
-        "id": "trade-gift-broadcast-ledger",
-        "voice": "broadcast",
-        "stance": "environmentalist",
+        "id": "trade-gift-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "populist",
         "genre": "ledger",
         "headline": "{{terms.civilization}} receives {{weGet}} from {{partner}}",
         "body": [
@@ -192,9 +192,9 @@
         ]
       },
       {
-        "id": "trade-gift-given-spoken-editorial",
-        "voice": "spoken",
-        "stance": "environmentalist",
+        "id": "trade-gift-given-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "ambitious",
         "genre": "editorial",
         "headline": "{{terms.civilization}} sends {{weGive}} to {{partner}}",
         "body": [
@@ -202,8 +202,8 @@
         ]
       },
       {
-        "id": "trade-gift-given-crier-letter",
-        "voice": "crier",
+        "id": "trade-gift-given-tabloid-letter",
+        "voice": "tabloid",
         "stance": "local",
         "genre": "letter",
         "headline": "{{terms.civilization}} sends {{weGive}} to {{partner}}",
@@ -405,8 +405,8 @@
         ]
       },
       {
-        "id": "long-trade-route-completed-crier-anecdote",
-        "voice": "crier",
+        "id": "long-trade-route-completed-tabloid-anecdote",
+        "voice": "tabloid",
         "stance": "industrialist",
         "genre": "anecdote",
         "headline": "Traders complete the run from {{originCity}} to {{destinationCity}}",
@@ -464,7 +464,7 @@
       {
         "id": "long-trade-route-completed-incoming-tabloid-joke",
         "voice": "tabloid",
-        "stance": "environmentalist",
+        "stance": "rationalist",
         "genre": "joke",
         "headline": "Traders from {{originCiv}} arrive in {{destinationCity}}",
         "body": [
@@ -472,9 +472,9 @@
         ]
       },
       {
-        "id": "long-trade-route-completed-incoming-broadcast-ledger",
-        "voice": "broadcast",
-        "stance": "pro-government",
+        "id": "long-trade-route-completed-incoming-press-ledger",
+        "voice": "press",
+        "stance": "industrialist",
         "genre": "ledger",
         "headline": "Traders from {{originCiv}} arrive in {{destinationCity}}",
         "body": [
@@ -618,8 +618,8 @@
         "settled": true
       },
       {
-        "id": "trade-network-opens-chronicle-anecdote",
-        "voice": "chronicle",
+        "id": "trade-network-opens-feed-anecdote",
+        "voice": "feed",
         "stance": "industrialist",
         "genre": "anecdote",
         "headline": "{{terms.civilization}} opens {{routes|trade route|trade routes}}",
@@ -739,7 +739,7 @@
       {
         "id": "trade-partner-becomes-dominant-pamphlet-proverb",
         "voice": "pamphlet",
-        "stance": "environmentalist",
+        "stance": "industrialist",
         "genre": "proverb",
         "headline": "{{partner}} becomes our main trade partner",
         "body": [
@@ -757,8 +757,8 @@
         ]
       },
       {
-        "id": "trade-partner-becomes-dominant-broadcast-ledger",
-        "voice": "broadcast",
+        "id": "trade-partner-becomes-dominant-gazette-ledger",
+        "voice": "gazette",
         "stance": "ambitious",
         "genre": "ledger",
         "headline": "{{partner}} becomes our main trade partner",
@@ -797,8 +797,8 @@
         "settled": true
       },
       {
-        "id": "trade-partner-lost-feed-obituary",
-        "voice": "feed",
+        "id": "trade-partner-lost-tabloid-obituary",
+        "voice": "tabloid",
         "stance": "industrialist",
         "genre": "obituary",
         "headline": "{{terms.civilization}} loses its trade partner {{partner}}",
@@ -807,9 +807,9 @@
         ]
       },
       {
-        "id": "trade-partner-lost-spoken-notice",
-        "voice": "spoken",
-        "stance": "environmentalist",
+        "id": "trade-partner-lost-pamphlet-notice",
+        "voice": "pamphlet",
+        "stance": "populist",
         "genre": "notice",
         "headline": "{{terms.civilization}} loses its trade partner {{partner}}",
         "body": [
@@ -817,8 +817,8 @@
         ]
       },
       {
-        "id": "trade-partner-lost-crier-editorial",
-        "voice": "crier",
+        "id": "trade-partner-lost-feed-editorial",
+        "voice": "feed",
         "stance": "local",
         "genre": "editorial",
         "headline": "{{terms.civilization}} loses its trade partner {{partner}}",

@@ -15,7 +15,24 @@ Each new variant carries a new style combination and plain factual copy. The cop
 ## Tag policy
 
 - No voice, stance and genre combination repeats inside a pool, and no new row uses `general`, `neutral` and `report` together.
-- A tag must fit the story first. Among fitting tags, prefer the rare ones in `style-tags.md`.
+- A tag must fit the story first, and the three tags must fit each other. Read the guidance in `style-tags.md` and picture the finished piece before accepting a row. Rarity only breaks ties among combinations that make sense, and an uneven tag balance is acceptable.
+- Voice and genre: a voice only carries the genres its medium would print or say.
+
+  | Voice | Genres that fit |
+  | --- | --- |
+  | `press`, `gazette` | report, analysis, editorial, letter, ledger, notice, obituary, anecdote |
+  | `chronicle` | report, analysis, ledger, obituary |
+  | `crier` | report, notice, proverb, obituary |
+  | `spoken` | report, anecdote, proverb, joke, obituary |
+  | `pamphlet` | report, editorial, notice, letter, joke, proverb |
+  | `tabloid` | report, anecdote, joke, editorial, letter, obituary, notice |
+  | `broadcast` | report, analysis, notice, anecdote, obituary |
+  | `feed` | report, notice, joke, editorial, anecdote |
+  | `rumor` | report, anecdote |
+
+- Voice and era: keep `spoken`, `crier` and `chronicle` away from stories that can only happen late, such as espionage, the World Congress, ideologies, aircraft and nuclear weapons. Keep them away from the `industrialist` stance too.
+- Stance: pick a stance with something to say about the topic. `devout` and `pluralist` belong to faith and policy stories, `artistic` to wonders, great works and celebrations, `industrialist` and `rationalist` to production, trade and science, `environmentalist` to land use, settlement and destruction, `hawkish` and `conciliatory` to war and foreign affairs, and `local` to city stories. `ambitious` does not suit losses.
+- `ledger` needs figures or terms that the pool's placeholders supply.
 - `rumor` is for news about other civilizations that we may know only by hearsay, such as the `foreign-` city stories and deals between two other civilizations. Our own news is never told as rumor, so no story we are a party to takes it: our deals, wars, fronts, units, spies, diplomats and city-state dealings. Check the trigger summary in the brief when unsure. Use at most one per pool.
 - `obituary` suits stories about something that ended. `joke` does not suit deaths, sieges or lost cities.
 

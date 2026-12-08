@@ -51,8 +51,8 @@
         "settled": true
       },
       {
-        "id": "cultural-influence-becomes-influential-incoming-feed-letter",
-        "voice": "feed",
+        "id": "cultural-influence-becomes-influential-incoming-tabloid-letter",
+        "voice": "tabloid",
         "stance": "artistic",
         "genre": "letter",
         "headline": "Influence of {{rival}} reaches {{level}} in {{terms.civilization}}",
@@ -116,7 +116,7 @@
       {
         "id": "cultural-influence-becomes-influential-outgoing-spoken-proverb",
         "voice": "spoken",
-        "stance": "devout",
+        "stance": "populist",
         "genre": "proverb",
         "headline": "Influence of {{terms.civilization}} reaches {{level}} in {{rival}}",
         "body": [
@@ -177,8 +177,8 @@
         "settled": true
       },
       {
-        "id": "cultural-influence-loses-influential-incoming-crier-joke",
-        "voice": "crier",
+        "id": "cultural-influence-loses-influential-incoming-feed-joke",
+        "voice": "feed",
         "stance": "artistic",
         "genre": "joke",
         "headline": "Influence of {{rival}} over {{terms.civilization}} falls",
@@ -242,7 +242,7 @@
       {
         "id": "cultural-influence-loses-influential-outgoing-chronicle-ledger",
         "voice": "chronicle",
-        "stance": "devout",
+        "stance": "elitist",
         "genre": "ledger",
         "headline": "Influence of {{terms.civilization}} in {{rival}} falls",
         "body": [
@@ -310,10 +310,10 @@
         "settled": true
       },
       {
-        "id": "cultural-influence-trend-turns-incoming-pamphlet-obituary",
+        "id": "cultural-influence-trend-turns-incoming-pamphlet-joke",
         "voice": "pamphlet",
         "stance": "artistic",
-        "genre": "obituary",
+        "genre": "joke",
         "headline": "Cultural trend from {{rival}} turns {{trend}}",
         "body": [
           "The cultural trend of {{rival}} in {{terms.civilization}} has moved from {{previousTrend}} to {{trend}}. Its influence now stands at {{level}}, covering {{percentage}} of the population, as recorded on {{turn}}."
@@ -531,6 +531,26 @@
           "Construction is finally complete on the {{wonder}} in {{city}}. The final stones were set this morning amid great fanfare. The structure now dominates the skyline, marking a new era of prestige for {{civilization}} and drawing crowds of curious observers to the city gates."
         ],
         "settled": true
+      },
+      {
+        "id": "foreign-wonder-completed-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "Travelers say {{civilization}} finishes the {{wonder}} in {{city}}",
+        "body": [
+          "A merchant just off the road says {{civilization}} has completed the {{wonder}} in {{city}}. He says the scaffolding is down and the last stones are set. Word of the finished building has already reached our markets."
+        ]
+      },
+      {
+        "id": "foreign-wonder-completed-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "A traveler speaks of the {{wonder}} in {{city}}",
+        "body": [
+          "A traveler at the market says {{civilization}} has finished the {{wonder}} in {{city}}. He says he watched the ropes come down from the last stone. A boy climbed the fence to touch the new wall, and no one chased him off."
+        ]
       }
     ]
   },
@@ -592,8 +612,8 @@
         "settled": true
       },
       {
-        "id": "great-person-born-broadcast-letter",
-        "voice": "broadcast",
+        "id": "great-person-born-gazette-letter",
+        "voice": "gazette",
         "stance": "artistic",
         "genre": "letter",
         "headline": "{{civilization}} welcomes {{person}} in {{city}}",
@@ -727,13 +747,33 @@
         "settled": true
       },
       {
-        "id": "great-person-expended-feed-obituary",
-        "voice": "feed",
+        "id": "great-person-expended-chronicle-obituary",
+        "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
         "headline": "{{person}} completes a great work in {{city}}",
         "body": [
           "{{person}} has completed a great work in {{city}} for {{civilization}} on {{observedTurn}}. The finished work now serves the {{terms.civilizationAdjective}} people."
+        ]
+      },
+      {
+        "id": "great-person-expended-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "A traveler says {{person}} completes a great work in {{city}}",
+        "body": [
+          "A traveler passing through says {{person}} has completed a great work in {{city}}. He says the work is finished and now serves the people there. He could tell us no more than that."
+        ]
+      },
+      {
+        "id": "great-person-expended-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "A merchant tells of {{person}} and the work in {{city}}",
+        "body": [
+          "A merchant at the market says {{person}} has finished a great work in {{city}}. He tells it plainly, as a thing already done, and says the work now serves the people there. The traders around him asked for no proof."
         ]
       }
     ]
@@ -760,7 +800,7 @@
       {
         "id": "great-general-expended-crier-obituary",
         "voice": "crier",
-        "stance": "ambitious",
+        "stance": "traditional",
         "genre": "obituary",
         "headline": "{{person}} completes final military assignment",
         "body": [
@@ -768,9 +808,9 @@
         ]
       },
       {
-        "id": "great-general-expended-chronicle-joke",
-        "voice": "chronicle",
-        "stance": "devout",
+        "id": "great-general-expended-spoken-joke",
+        "voice": "spoken",
+        "stance": "hawkish",
         "genre": "joke",
         "headline": "{{person}} completes final military assignment",
         "body": [
@@ -778,10 +818,10 @@
         ]
       },
       {
-        "id": "great-general-expended-pamphlet-ledger",
+        "id": "great-general-expended-pamphlet-letter",
         "voice": "pamphlet",
         "stance": "rationalist",
-        "genre": "ledger",
+        "genre": "letter",
         "headline": "{{person}} completes final military assignment",
         "body": [
           "{{person}}, a {{unit}} of {{civilization}}, has completed a final assignment on {{observedTurn}}. The unit will no longer lead troops in the field."
@@ -795,6 +835,26 @@
         "headline": "{{person}} completes final military assignment",
         "body": [
           "{{person}}, a {{unit}} of {{civilization}}, has completed a final assignment on {{observedTurn}}. The unit will no longer lead troops in the field."
+        ]
+      },
+      {
+        "id": "great-general-expended-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "A traveler says {{person}} of {{civilization}} finishes a final assignment",
+        "body": [
+          "A traveler says {{person}}, a {{unit}} of {{civilization}}, has completed a final assignment. He says the unit will no longer lead troops in the field. That is all he could tell us."
+        ]
+      },
+      {
+        "id": "great-general-expended-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "A merchant speaks of {{person}} and the {{unit}}",
+        "body": [
+          "A merchant at the market set down his load to say that {{person}}, a {{unit}} of {{civilization}}, has completed a final assignment. He says the unit will no longer lead troops in the field. The traders around him took the news without surprise."
         ]
       }
     ]
@@ -821,7 +881,7 @@
       {
         "id": "great-admiral-expended-tabloid-obituary",
         "voice": "tabloid",
-        "stance": "devout",
+        "stance": "hawkish",
         "genre": "obituary",
         "headline": "{{person}} completes final naval assignment",
         "body": [
@@ -829,9 +889,9 @@
         ]
       },
       {
-        "id": "great-admiral-expended-broadcast-editorial",
-        "voice": "broadcast",
-        "stance": "artistic",
+        "id": "great-admiral-expended-press-editorial",
+        "voice": "press",
+        "stance": "national",
         "genre": "editorial",
         "headline": "{{person}} completes final naval assignment",
         "body": [
@@ -841,7 +901,7 @@
       {
         "id": "great-admiral-expended-feed-anecdote",
         "voice": "feed",
-        "stance": "elitist",
+        "stance": "pro-government",
         "genre": "anecdote",
         "headline": "{{person}} completes final naval assignment",
         "body": [
@@ -851,11 +911,31 @@
       {
         "id": "great-admiral-expended-spoken-proverb",
         "voice": "spoken",
-        "stance": "pluralist",
+        "stance": "government-critical",
         "genre": "proverb",
         "headline": "{{person}} completes final naval assignment",
         "body": [
           "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
+        ]
+      },
+      {
+        "id": "great-admiral-expended-rumor-report",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "A sailor says {{person}} of {{civilization}} completes a final naval assignment",
+        "body": [
+          "A sailor says {{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment. He says the fleet will sail without its admiral from here on. He gave no more than that."
+        ]
+      },
+      {
+        "id": "great-admiral-expended-rumor-anecdote",
+        "voice": "rumor",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "A sailor at the docks tells of {{person}}",
+        "body": [
+          "A sailor mending nets at the docks says {{person}}, a {{unit}} of {{civilization}}, has finished a final naval assignment. He says the fleet will sail without its admiral from here on. The men around him only nodded at the news."
         ]
       }
     ]
@@ -970,9 +1050,9 @@
         "settled": true
       },
       {
-        "id": "great-works-lost-crier-ledger",
-        "voice": "crier",
-        "stance": "pluralist",
+        "id": "great-works-lost-gazette-ledger",
+        "voice": "gazette",
+        "stance": "populist",
         "genre": "ledger",
         "headline": "{{city}} loses {{lost}} great works",
         "body": [
@@ -1007,8 +1087,8 @@
         "settled": true
       },
       {
-        "id": "our-great-work-created-broadcast-joke",
-        "voice": "broadcast",
+        "id": "our-great-work-created-pamphlet-joke",
+        "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
         "headline": "{{terms.civilization}} adds “{{work}}” to its collection",
@@ -1017,8 +1097,8 @@
         ]
       },
       {
-        "id": "our-great-work-created-feed-ledger",
-        "voice": "feed",
+        "id": "our-great-work-created-press-ledger",
+        "voice": "press",
         "stance": "ambitious",
         "genre": "ledger",
         "headline": "{{terms.civilization}} adds “{{work}}” to its collection",
@@ -1027,9 +1107,9 @@
         ]
       },
       {
-        "id": "our-great-work-created-spoken-notice",
-        "voice": "spoken",
-        "stance": "devout",
+        "id": "our-great-work-created-tabloid-notice",
+        "voice": "tabloid",
+        "stance": "elitist",
         "genre": "notice",
         "headline": "{{terms.civilization}} adds “{{work}}” to its collection",
         "body": [
@@ -1069,8 +1149,8 @@
         "settled": true
       },
       {
-        "id": "our-national-wonder-completed-chronicle-editorial",
-        "voice": "chronicle",
+        "id": "our-national-wonder-completed-feed-editorial",
+        "voice": "feed",
         "stance": "artistic",
         "genre": "editorial",
         "headline": "{{terms.civilization}} completes the {{wonder}} in {{city}}",
@@ -1143,7 +1223,7 @@
       {
         "id": "world-wonder-race-lost-pamphlet-proverb",
         "voice": "pamphlet",
-        "stance": "ambitious",
+        "stance": "national",
         "genre": "proverb",
         "headline": "{{builder}} completes the {{wonder}} first",
         "body": [
@@ -1151,9 +1231,9 @@
         ]
       },
       {
-        "id": "world-wonder-race-lost-tabloid-ledger",
-        "voice": "tabloid",
-        "stance": "rationalist",
+        "id": "world-wonder-race-lost-gazette-ledger",
+        "voice": "gazette",
+        "stance": "pluralist",
         "genre": "ledger",
         "headline": "{{builder}} completes the {{wonder}} first",
         "body": [
@@ -1215,8 +1295,8 @@
         "settled": true
       },
       {
-        "id": "our-wonder-completed-spoken-editorial",
-        "voice": "spoken",
+        "id": "our-wonder-completed-feed-editorial",
+        "voice": "feed",
         "stance": "populist",
         "genre": "editorial",
         "headline": "{{terms.civilization}} completes the {{wonder}} in {{city}}",
@@ -1279,7 +1359,7 @@
       {
         "id": "tourism-output-leader-changes-tabloid-joke",
         "voice": "tabloid",
-        "stance": "devout",
+        "stance": "populist",
         "genre": "joke",
         "headline": "{{civilization}} leads the world in tourism output",
         "body": [
