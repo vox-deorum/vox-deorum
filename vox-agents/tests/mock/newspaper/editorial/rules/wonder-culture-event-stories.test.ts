@@ -73,6 +73,10 @@ async function check(events: NewspaperEvent[], cities: NewspaperSnapshot[] = [],
     return result.decision.triggerAudit.find(entry => entry.rule === rule)?.subjects.find(entry => entry.subject === subject);
   }
   return {
+    /** Find the templates published for the specified field report. */
+    templates(rule: string) {
+      return result.state.issues.at(-1)?.items.filter(entry => entry.ruleIds.includes(rule)).flatMap(entry => entry.templateIds) ?? [];
+    },
     /** Read the editor's outcome for one rule and subject. */
     outcome(rule: string, subject?: string) {
       return audit(rule, subject)?.outcome;
@@ -247,6 +251,29 @@ describe('batch 4A newspaper stories', () => {
       expect(story.outcome(expended, 'event/101')).toBe('false');
       expect(story.outcome(expended, 'event/102')).toBe('fired');
       expect(story.outcome(expended, 'event/103')).toBe('fired');
+    });
+
+    it.each([
+      ['Great General', 'Sun Tzu', 'great-general-expended-account'],
+      ['Khan', 'Subutai', 'great-general-expended-account'],
+      ['InDuna', 'Mnyamana', 'great-general-expended-account'],
+      ['Great Admiral', 'Yi Sun-sin', 'great-admiral-expended-account'],
+    ])('should give %s its own template even when a Great Work appears on the same turn', async (unit, person, template) => {
+      const rule = 'great-person-expended';
+      const story = await check([
+        event('GreatPersonExpended', { PlayerID: 0, Unit: unit, Person: person }),
+        event('GreatWorkCreated', { PlayerID: 0, GreatWork: 'The Odyssey' }, 10, 101),
+      ], [], [], { only: rule });
+      expect(story.templates(rule)).toEqual([template]);
+      expect(story.article(rule)?.headline.map(part => part.text).join('')).toContain(person);
+    });
+
+    it('should leave civilian expenditures in the general account', async () => {
+      const rule = 'great-person-expended';
+      const story = await check([
+        event('GreatPersonExpended', { PlayerID: 0, Unit: 'Great Scientist', Person: 'Hypatia' }),
+      ], [], [], { only: rule });
+      expect(story.templates(rule)).toEqual(['great-person-expended-account']);
     });
 
     it('should reserve first discovery for our team and keep the general report for later discoveries', async () => {

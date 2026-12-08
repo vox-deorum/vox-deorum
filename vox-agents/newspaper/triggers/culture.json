@@ -204,12 +204,13 @@
     "when": [
       "event.person",
       "event.kind === 'expended'",
-      "!event.player.self || !eventsOf('GreatWorkCreated').some(e => e.turn === event.turn && e.is.ourNamedGreatWork)",
+      "!event.player.self || event.is.greatGeneral || event.get('unit') === 'Great Admiral' || !eventsOf('GreatWorkCreated').some(e => e.turn === event.turn && e.is.ourNamedGreatWork)",
       "!event.player.self || !event.knows('unitId') || !eventsOf('DiplomaticMissionCompleted', 'CityStateEmbassyEstablished').some(e => e.turn === event.turn && e.get('player.self') === true && e.get('unitId') === event.unitId && typeof e.get('minorPlayer.name') === 'string' && (e.type === 'CityStateEmbassyEstablished' || (typeof e.get('isGreatDiplomat') === 'boolean' && Number.isFinite(e.get('influence')))))"
     ],
     "values": {
       "person": "event.person",
       "unit": "event.get('unit') ?? null",
+      "militaryRole": "event.is.greatGeneral ? 'general' : unit === 'Great Admiral' ? 'admiral' : null",
       "civilization": "event.player.name",
       "civilizationId": "event.player.id",
       "ours": "event.player.self"

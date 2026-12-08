@@ -747,10 +747,10 @@
         "settled": true
       },
       {
-        "id": "friendly-city-state-captured-broadcast",
-        "voice": "broadcast",
+        "id": "friendly-city-state-captured-border-editorial",
+        "voice": "press",
         "stance": "hawkish",
-        "genre": "report",
+        "genre": "editorial",
         "when": "distance !== null",
         "headline": "{{captor}} captures {{cityState}}",
         "body": [

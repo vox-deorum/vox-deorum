@@ -97,7 +97,7 @@
       {
         "id": "foreign-city-hardship-food-shortage-analysis",
         "voice": "press",
-        "stance": "neutral",
+        "stance": "hawkish",
         "genre": "analysis",
         "when": "cause == 'foodShortage'",
         "headline": "The Breadline in {{city}}",

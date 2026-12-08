@@ -316,7 +316,7 @@
         "id": "our-team-gains-technology-gazette",
         "voice": "gazette",
         "stance": "traditional",
-        "genre": "notice",
+        "genre": "report",
         "when": "era !== null",
         "headline": "{{terms.civilization}} masters {{tech}}",
         "body": [

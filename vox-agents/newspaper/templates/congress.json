@@ -122,7 +122,7 @@
       },
       {
         "id": "congress-resolution-defeated-ours",
-        "voice": "pamphlet",
+        "voice": "press",
         "stance": "national",
         "genre": "editorial",
         "when": "ours",
@@ -212,7 +212,7 @@
       {
         "id": "congress-resolution-passed-enacted",
         "voice": "gazette",
-        "stance": "national",
+        "stance": "neutral",
         "genre": "report",
         "when": "isEnact && !diplomaticVictory && !decision && !target && proposer",
         "headline": "The Congress enacts {{measure}}",
@@ -378,7 +378,7 @@
         "when": "count > 0"
       },
       {
-        "id": "congress-session-approaching-at-hand",
+        "id": "congress-session-imminent-at-hand",
         "headline": "{{league}} Meets Tomorrow",
         "body": [
           "The {{league}} is set to convene tomorrow to discuss {{count}} proposals. Delegates have arrived and are settling into their quarters. The first vote is expected shortly after the opening ceremony."
@@ -870,7 +870,7 @@
       },
       {
         "id": "travel-ban-repeal-proposed-crier",
-        "voice": "pamphlet",
+        "voice": "crier",
         "stance": "populist",
         "genre": "notice",
         "headline": "Hear this, travelers: the ban may end",

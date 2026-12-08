@@ -189,6 +189,7 @@
       "theirCity": "!event.player.self && event.city.foreign && event.player.id === event.city.owner.id && !!event.city.name && !!event.city.owner.name",
       "wonderClassified": "event.knows('worldWonder') || event.knows('nationalWonder')",
       "ourNamedGreatWork": "event.get('player.self') === true && typeof event.get('greatWork') === 'string' && event.greatWork.trim()",
+      "greatGeneral": "['Great General', 'InDuna', 'Khan'].includes(event.get('unit'))",
       "restoresCivilization": "(() => { const restored = players.find(p => p.id === event.get('liberatedPlayer.id')); if (!restored?.get('major') || typeof restored.get('name') !== 'string') return false; const obituary = printed('civilization-obituary', restored); if (!obituary || (printed('civilization-restored', restored)?.turn ?? -1) >= obituary.turn || !game.get('world.civilizationsAlive')?.some(p => p.id === restored.id)) return false; return eventsOf('PlayerLiberated').find(e => e.turn > obituary.turn && e.get('liberatedPlayer.id') === restored.id)?.id === event.id; })()",
       "regularBuilding": "event.get('worldWonder') !== true && event.get('nationalWonder') !== true && !defenses.includes(event.building) && !event.city.wonders.includes(event.building) && !event.is.courthouseIntegration",
       "notableBuilding": "self.era.startsWith('Ancient') || (Array.isArray(event.city.importantBuildings) && event.city.importantBuildings.includes(event.building))",

@@ -180,7 +180,7 @@
         "id": "incoming-trade-route-plundered-account-robber",
         "voice": "press",
         "stance": "hawkish",
-        "genre": "report",
+        "genre": "editorial",
         "headline": "{{plunderer}} plunders trade route to {{destinationCity}}",
         "body": [
           "Raiders under {{plunderer}} intercepted {{shipment}} bound for {{destinationCity}} on {{observedTurn}}. This blatant theft of wealth is a direct challenge to our sovereignty and an insult to the {{terms.civic.people}}. The {{terms.civic.government}} must respond with force to ensure our trade arteries remain open."
@@ -577,7 +577,7 @@
       {
         "id": "trade-partner-becomes-dominant-dispatch",
         "voice": "press",
-        "stance": "ambitious",
+        "stance": "hawkish",
         "genre": "analysis",
         "headline": "{{partner}} Dictates the Market",
         "body": [

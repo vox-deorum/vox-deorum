@@ -166,10 +166,10 @@
         "settled": true
       },
       {
-        "id": "city-flips-analysis",
+        "id": "city-flips-press",
         "voice": "press",
         "stance": "neutral",
-        "genre": "analysis",
+        "genre": "report",
         "headline": "A New Flag Over {{city}}",
         "body": [
           "{{city}} has officially flipped its allegiance from {{formerOwner}} to {{newOwner}}. Records indicate a swift transition of power, with local magistrates swearing loyalty to their new sovereign almost immediately after the announcement."

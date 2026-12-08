@@ -302,7 +302,7 @@
         "settled": true
       },
       {
-        "id": "cultural-influence-trend-turns-outgoing-letters",
+        "id": "cultural-influence-trend-turns-outgoing-gazette",
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "report",
@@ -533,7 +533,7 @@
         "id": "great-person-born-pamphlet",
         "voice": "pamphlet",
         "stance": "hawkish",
-        "genre": "report",
+        "genre": "editorial",
         "when": "!ours",
         "headline": "{{civilization}} Gains the Upper Hand!",
         "body": [
@@ -615,6 +615,7 @@
   {
     "id": "great-person-expended-account",
     "triggers": ["great-person-expended"],
+    "when": "militaryRole === null",
     "tags": ["politics", "culture"],
     "names": ["civilization", "person"],
     "links": [
@@ -662,6 +663,48 @@
         "headline": "THE MARK OF {{person}}",
         "body": [
           "A group of children in {{city}} are playing in the shadow of a new monument. It was all built thanks to the genius of {{person}}. Now the name of {{civilization}} is etched in stone for everyone to see."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "great-general-expended-account",
+    "triggers": ["great-person-expended"],
+    "when": "militaryRole === 'general'",
+    "tags": ["military"],
+    "names": ["civilization", "person", "unit"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "unit", "label": "{{unit}}", "target": { "type": "pedia", "entry": "{{unit}}" } }
+    ],
+    "variants": [
+      {
+        "id": "great-general-expended-report",
+        "headline": "General {{person}} completes final assignment",
+        "body": [
+          "{{person}} has completed a final assignment in the service of {{civilization}}. The {{unit}} will no longer lead troops in the field."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "great-admiral-expended-account",
+    "triggers": ["great-person-expended"],
+    "when": "militaryRole === 'admiral'",
+    "tags": ["military", "naval"],
+    "names": ["civilization", "person", "unit"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "unit", "label": "{{unit}}", "target": { "type": "pedia", "entry": "{{unit}}" } }
+    ],
+    "variants": [
+      {
+        "id": "great-admiral-expended-report",
+        "headline": "Admiral {{person}} leaves fleet service",
+        "body": [
+          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment. The fleet will sail without the admiral from here on."
         ],
         "settled": true
       }
