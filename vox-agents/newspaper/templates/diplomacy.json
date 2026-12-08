@@ -109,9 +109,9 @@
         "voice": "chronicle",
         "stance": "populist",
         "genre": "obituary",
-        "headline": "The Passing of the Shield between {{terms.civilization}} and {{ally}}",
+        "headline": "{{terms.civilization}} and {{ally}} end defensive pact",
         "body": [
-          "On {{turn}}, the defensive pact between {{terms.civilization}} and {{ally}} reached its end. For many years, the {{terms.civic.people}} of the borderlands slept soundly, knowing the alliance held the horizon safe. Once, the two nations stood together against a common foe, but now the promise of protection is gone. Only a cold wind remains to watch the frontiers."
+          "The defensive pact between {{terms.civilization}} and {{ally}} has ended on {{turn}}. Both nations remain at peace. The agreement no longer requires either side to defend the other."
         ]
       },
       {
@@ -635,9 +635,9 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "A Blow to our Prestige!",
+        "headline": "{{vassal}} leaves vassalage under {{terms.civilization}}",
         "body": [
-          "{{vassal}} has cast off the yoke of vassalage! For years, this bond ensured our borders were secure and our influence undisputed. Who convinced them that independence is better than stability? {{terms.civic.leaderAddress}}, we must restore the old order before every ally thinks they can simply walk away!"
+          "The vassalage agreement with {{vassal}} has ended. {{vassal}} no longer answers to the {{terms.civic.government}}. Officials in {{vassal}} now manage their own affairs."
         ]
       },
       {
@@ -768,9 +768,9 @@
         "stance": "traditional",
         "genre": "editorial",
         "when": "!partnerTarget",
-        "headline": "At Last, Quiet for {{target}}!",
+        "headline": "{{actor}} makes peace with {{target}}",
         "body": [
-          "{{actor}} and {{partner}} have agreed to end the hostilities against {{target}}! War is a costly business that drains the blood of our youth. It is time to return to the old ways of trade and diplomacy. Let us hope this peace holds so we can finally rebuild our shrines! {{extraTerms}}"
+          "{{actor}} has agreed with {{partner}} to stop fighting {{target}}. The deal was signed on {{observedTurn}}. {{extraTerms}}"
         ]
       },
       {

@@ -107,7 +107,7 @@
         "when": "actor && place",
         "headline": "{{actor}} razes {{place}}",
         "body": [
-          "Good evening. We begin with a heavy heart as we report the total destruction of {{place}} by {{actor}}. Once a beacon of commerce and light, the city now exists only in our archives. We remember its vibrancy as the nation moves forward from this tragedy."
+          "{{actor}} razed {{place}} on {{observedTurn}}. All buildings in the city were destroyed."
         ]
       },
       {
@@ -179,9 +179,9 @@
         "stance": "environmentalist",
         "genre": "proverb",
         "when": "place && project !== 'Public Works'",
-        "headline": "{{place}} completes the {{project}}",
+        "headline": "{{city}} completes {{project}}",
         "body": [
-          "Hear it, {{terms.civic.people}} of {{place}}! The {{project}} is done. The {{project}}! We trade green grass for grey stone; waste not, want not."
+          "On {{observedTurn}}, {{city}} completed {{project}}. The project is now in use. Workers have left the site."
         ]
       }
     ]
@@ -296,9 +296,9 @@
         "voice": "pamphlet",
         "stance": "devout",
         "genre": "editorial",
-        "headline": "The Heavens Smile Upon Us!",
+        "headline": "{{terms.civilization}} discovers {{feature}}",
         "body": [
-          "Our scouts have brought tidings of {{feature}}, a miracle of nature now within our borders! How can any man deny the divine favor bestowed upon {{terms.civilization}} on {{observedTurn}}? {{terms.civic.leaderAddress}}, we urge you to decree this land a sanctuary. Let the faithful gather there to offer prayers of gratitude!"
+          "On {{observedTurn}}, {{terms.civilization}} reached {{feature}}. Scouts describe the site as a wonder of the natural world. The {{terms.civic.government}} is now studying the surrounding land."
         ]
       },
       {
@@ -546,9 +546,9 @@
         "voice": "crier",
         "stance": "local",
         "genre": "notice",
-        "headline": "{{civilization}} settles {{eventLabel}}",
+        "headline": "{{civilization}} chooses “{{choice}}”",
         "body": [
-          "Word from the capital says “{{choice}}” is the law for {{eventLabel}}! Whether it helps us or hurts us, it takes effect today. Pay heed to the new decree! Pay heed!"
+          "{{civilization}} chose “{{choice}}” on {{observedTurn}} in response to {{eventLabel}}. The decision has been recorded. Its effects will be felt across the region."
         ]
       },
       {
@@ -556,9 +556,9 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "Wisdom in the Time of Trouble!",
+        "headline": "{{civilization}} chooses “{{choice}}”",
         "body": [
-          "How should a great nation handle {{eventLabel}}? Our {{terms.civic.government}} has given us the answer by selecting “{{choice}}”! This was not a choice made in haste, but one of profound foresight for the {{terms.civic.people}}. We must stand behind {{terms.civic.leaderAddress}} as this brilliant plan unfolds!"
+          "{{civilization}} chose “{{choice}}” on {{observedTurn}} in response to {{eventLabel}}. The decision has been recorded. Its effects will be felt across the region."
         ]
       }
     ]
@@ -679,9 +679,9 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "joke",
-        "headline": "News from the Edge of the World!",
+        "headline": "{{founder}} founds {{religion}}",
         "body": [
-          "A mysterious {{founder}} has started a religion called {{religion}}! Should we be worried? The {{terms.civic.government}} says we should be worried about the taxes instead!"
+          "On {{observedTurn}}, {{founder}} founded a religion called {{religion}}. Travelers say the faith is spreading in a distant land. Its teachings are new to our scholars."
         ]
       },
       {

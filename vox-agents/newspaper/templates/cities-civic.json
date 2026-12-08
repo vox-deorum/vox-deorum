@@ -476,9 +476,9 @@
         "voice": "spoken",
         "stance": "artistic",
         "genre": "proverb",
-        "headline": "{{city}} celebrates in splendor",
+        "headline": "{{city}} begins public celebration",
         "body": [
-          "The {{terms.civic.people}} of {{city}} are celebrating. Word is that the dancing has not ceased for two moons; as the poets say, a joyful heart is a medicine."
+          "A public celebration began in {{city}} on {{observedTurn}}. The {{terms.civic.people}} have gathered in the streets to mark the occasion with festivities."
         ]
       },
       {

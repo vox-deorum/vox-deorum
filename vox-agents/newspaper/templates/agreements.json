@@ -188,9 +188,9 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "A Handshake for Peace with {{partner}}",
+        "headline": "{{partner}} accepts a {{terms.civilizationAdjective}} embassy",
         "body": [
-          "Our {{terms.civic.leaderTitle}} has secured an embassy in {{partner}}. {{dealTerms}} After years of tension, this bold move ensures our borders remain quiet and our merchants safe. We must now lean into this friendship to ensure a decade of stability."
+          "{{partner}} agreed to host a {{terms.civilizationAdjective}} embassy. {{dealTerms}} {{terms.civic.leaderTitle}} are appointing envoys to lead the mission."
         ]
       }
     ]
@@ -1670,9 +1670,9 @@
         "voice": "crier",
         "stance": "government-critical",
         "genre": "proverb",
-        "headline": "{{terms.civilization}} and {{partner}} swap vassals",
+        "headline": "{{terms.civilization}} and {{partner}} release their vassals",
         "body": [
-          "Hear it, {{terms.civic.people}}! We release our vassals to free those of {{partner}}! A trade of chains! The {{terms.civic.government}} trades one burden for another. He who pays the piper calls the tune."
+          "{{terms.civilization}} and {{partner}} agreed to release their vassals on {{observedTurn}}. {{extraTerms}} The agreement ends the vassalage ties for all affected parties."
         ]
       }
     ]
@@ -1711,9 +1711,9 @@
         "voice": "broadcast",
         "stance": "hawkish",
         "genre": "notice",
-        "headline": "{{terms.civilization}} streamlines holdings via {{partner}} deal",
+        "headline": "{{terms.civilization}} releases its vassals",
         "body": [
-          "Hello. Our top story: {{terms.civilization}} has shed its vassal states to secure {{weGet}} from {{partner}}. We are swapping unstable fringes for hard assets. We go live to the border to see the new lines."
+          "{{terms.civilization}} released its vassals as part of a deal with {{partner}}. {{extraTerms}} The former vassals are now independent."
         ]
       },
       {
@@ -1721,9 +1721,9 @@
         "voice": "feed",
         "stance": "government-critical",
         "genre": "anecdote",
-        "headline": "Sold out by the {{terms.civic.government}}",
+        "headline": "{{terms.civilization}} releases its vassals",
         "body": [
-          "I met a freed vassal today; he didn't look happy, he looked discarded. {{terms.civilization}} traded their loyalty to {{partner}} in a heartbeat for {{weGive}}. We treat our subjects like currency to be spent by the highest bidder."
+          "{{terms.civilization}} released its vassals as part of a deal with {{partner}}. {{extraTerms}} The former vassals are now independent."
         ]
       },
       {
@@ -1754,9 +1754,9 @@
         "voice": "crier",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{terms.civilization}} Gains New Subjects from {{partner}}",
+        "headline": "{{partner}} Releases Its Vassals",
         "body": [
-          "Listen well, {{terms.civic.people}}! For {{weGive}}, {{partner}} has freed its vassals to join our realm! Join our realm! {{extraTerms}} New banners now fly for the glory of the nation."
+          "Hear it, {{terms.civic.people}}! The deal with {{partner}} is struck, and by its terms {{partner}} has released its vassals! {{extraTerms}} Their former subjects now answer to no master."
         ]
       },
       {

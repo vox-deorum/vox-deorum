@@ -180,9 +180,9 @@
         "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
-        "headline": "The famine of {{city}}",
+        "headline": "Siege cuts {{city}} off from its food",
         "body": [
-          "Hear it, {{terms.civic.people}} of {{city}}! Our bellies are empty. Empty! We have forgotten the land's kindness; as you sow, so shall you reap."
+          "{{city}} is under siege and its residents are running short of food. The city has taken {{damage}} damage, and the garrison still holds the walls."
         ]
       }
     ]
@@ -675,9 +675,9 @@
         "voice": "crier",
         "stance": "government-critical",
         "genre": "proverb",
-        "headline": "{{leadCount|enemy vessel|enemy vessels}} sink in the waves",
+        "headline": "Fleet sinks {{leadCount|enemy vessel|enemy vessels}}",
         "body": [
-          "Hear it, {{terms.civic.people}}! {{leadRoster}}{{opponentContext}} have been sunk! Sunk! But the cost to our fleet was too high. Victory is a double-edged sword."
+          "Our fleet sank {{leadCount|enemy vessel|enemy vessels}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Salvage crews are assessing the wreckage."
         ]
       },
       {
@@ -1866,12 +1866,9 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} Air Arm Reports Combat Losses",
+        "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
         "body": [
-          "Losses: {{leadCount}} aircraft",
-          "Units: {{leadRoster}}{{opponentContext}}",
-          "Status: {{extraLine}}",
-          "The {{terms.civic.government}} is already accelerating production to replace these brave crews."
+          "Combat reports confirm the loss of {{leadRoster}}{{opponentContext}}. The air arm has requested replacement aircraft for the affected squadron.{{extraLine}}"
         ]
       },
       {

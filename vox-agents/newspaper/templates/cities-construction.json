@@ -122,14 +122,9 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "The Price of Prestige in {{city}}",
-        "subheadline": "Budgetary concerns over the new {{building}}",
+        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
         "body": [
-          "Project: {{building}}",
-          "Location: {{city}}",
-          "Completion Date: {{observedTurn}}",
-          "Funding: {{terms.civic.government}} treasury",
-          "While the architecture is grand, the {{terms.civic.people}} are left wondering why this monument was prioritized over crumbling city roads."
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
         ]
       },
       {
@@ -509,9 +504,9 @@
         "voice": "spoken",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{city}} establishes a new {{building}}",
+        "headline": "{{city}} opens its new {{building}}",
         "body": [
-          "They say the {{building}} in {{city}} is finished after many moons. We must now build a grander hall to lead the world. As the elders say, a house divided against itself cannot stand."
+          "The {{building}} in {{city}} was completed on {{observedTurn}}. The new facility will serve as the center for local administration and legal proceedings."
         ]
       },
       {

@@ -33,11 +33,10 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "{{terms.civilization}} spies uncover {{civilization}}'s secrets",
+        "headline": "{{terms.civilization}} reads every treaty signed by {{civilization}}",
         "body": [
-          "Editor, finally we know where {{civilization}} stands. Having their treaties laid bare is like having the keys to their treasury. The {{terms.civic.government}} better act on this intel before the ink dries on their next lie."
-        ],
-        "byline": "—Vane, Information Broker"
+          "Agents of {{terms.civilization}} in {{civilization}} can now read that court's treaties exactly. The mission has cost {{points}} so far. The {{terms.civic.government}} will receive the terms of each new treaty as it is signed."
+        ]
       },
       {
         "id": "diplomat-network-treaty-standing-feed-joke",
@@ -258,9 +257,9 @@
         "voice": "feed",
         "stance": "conciliatory",
         "genre": "anecdote",
-        "headline": "A fresh start with {{civilization}}",
+        "headline": "{{civilization}} adopts {{policy}} policy",
         "body": [
-          "A traveler just returned from {{civilization}}, noting that the guards at the border now greet visitors with a smile. Their new policy of {{policy}} is already changing the atmosphere. A small gesture that makes the world feel a little smaller."
+          "{{civilization}} has adopted a policy of {{policy}}. The change was reported on {{observedTurn}}. Other capitals are watching how the new policy affects trade."
         ]
       },
       {
@@ -777,9 +776,9 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "Our Vigilant Stewards Detect a Spy in {{city}}!",
+        "headline": "Unidentified spy detected in {{city}}",
         "body": [
-          "Citizens! A foreign agent was {{result}} in {{city}} on {{observedTurn}}. Trust in the {{terms.civic.government}} to keep us secure! As the saying goes, a leopard cannot change its spots."
+          "An unidentified spy was {{result}} in {{city}} on {{observedTurn}}. The operative has not been captured. The {{terms.civic.government}} has sent more patrols into the city."
         ]
       }
     ]
@@ -844,11 +843,10 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "The Shadow Removed!",
+        "headline": "Unidentified agent killed in {{city}}",
         "body": [
-          "Madam, I sleep easier knowing the security sweep on {{observedTurn}} was so thorough! That unidentified agent thought {{city}} was soft, but the {{terms.civic.government}} proved them wrong with a sharp blade. Long live our protectors!"
-        ],
-        "byline": "Signed, A Concerned Mother"
+          "An unidentified individual was killed on {{observedTurn}} during a security sweep in {{city}}. The {{terms.civic.government}} believes the person was a foreign spy, but no papers were found."
+        ]
       }
     ]
   },
@@ -955,11 +953,10 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "CHAOS IN {{civilization}}!",
+        "headline": "Unrest grows in {{city}}",
         "body": [
-          "Sir, the reports of unrest in {{city}} are no surprise to anyone who knows {{civilization}}. Our {{terms.civic.government}} provides the stability they clearly lack. It's a lesson in good governance."
-        ],
-        "byline": "— Elias Thorne, Expatriate"
+          "A dispatch from {{city}} reports unrest among residents under {{civilization}}'s rule. The {{terms.civic.government}} has received the report."
+        ]
       },
       {
         "id": "spy-dispatch-unrest-broadcast-anecdote",
@@ -1036,11 +1033,10 @@
         "voice": "tabloid",
         "stance": "conciliatory",
         "genre": "letter",
-        "headline": "{{civilization}} suffers a food crisis in {{city}}",
+        "headline": "{{city}} runs short of food",
         "body": [
-          "Editor, hunger is the same in {{city}} as it is in {{terms.capital}}. Whether they serve {{civilization}} or us, a hungry belly is a tragedy. Let us offer a helping hand to our neighbors before the winter hits. Mercy is a virtue."
-        ],
-        "byline": "— A country doctor"
+          "Food supplies in {{city}} have failed, and the people of {{civilization}} are going hungry. The shortage was reported on {{turn}}. The local administration has not yet provided relief."
+        ]
       },
       {
         "id": "spy-dispatch-hunger-broadcast-notice",
@@ -1058,9 +1054,9 @@
         "voice": "feed",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "Opportunity Wasted",
+        "headline": "{{city}} runs short of food",
         "body": [
-          "Reports confirm that {{city}} is starving, leaving the people of {{civilization}} in agony. While the enemy suffers, the {{terms.civic.government}} remains passive and indifferent. {{terms.civic.leaderAddress}}, use this crisis to offer aid and flip their loyalty, or admit you have no strategy for victory."
+          "Food supplies in {{city}} have failed, and the people of {{civilization}} are going hungry. The shortage was reported on {{turn}}. The local administration has not yet provided relief."
         ]
       }
     ]

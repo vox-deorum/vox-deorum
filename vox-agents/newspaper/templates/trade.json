@@ -227,11 +227,10 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "letter",
-        "headline": "GIVING AWAY THE SILVER!",
+        "headline": "{{terms.civilization}} sends {{weGive}} to {{partner}}",
         "body": [
-          "Editor, the {{terms.civic.government}} just handed {{weGive}} to {{partner}} for nothing. My children's shoes have holes and the streetlamps are dim. Why is our wealth sailing away to please a foreign court?"
-        ],
-        "byline": "Old Tom, Dockworker"
+          "{{terms.civilization}} sent {{weGive}} to {{partner}} on {{observedTurn}}. The transfer carried no terms in return. The {{terms.civic.government}} has recorded the gift."
+        ]
       }
     ]
   },
@@ -664,9 +663,9 @@
         "voice": "feed",
         "stance": "industrialist",
         "genre": "anecdote",
-        "headline": "{{terms.civilization}} is finally shipping!",
+        "headline": "{{terms.civilization}} opens {{routes|trade route|trade routes}}",
         "body": [
-          "I just saw the first caravans for our {{routes}} new trade routes rolling out of {{terms.capital}}, packed to the brim with forged steel. A dockworker wiped grease from his brow and grinned; he knows his overtime pay is guaranteed. Our warehouses are finally emptying into the world."
+          "{{terms.civilization}} has opened {{routes|trade route|trade routes}} to foreign markets. The new routes carry {{terms.civilizationAdjective}} goods beyond our borders, and the {{terms.civic.government}} is keeping a record of the traffic."
         ]
       }
     ]

@@ -332,9 +332,9 @@
         "voice": "pamphlet",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "OUR SOULS FOR SALE!",
+        "headline": "Cultural trend from {{rival}} turns {{trend}}",
         "body": [
-          "{{rival}}'s culture is {{level}} and the trend is {{trend}}! Our singers are trading our hymns for foreign songs. The choir director calls it \"artistic growth\" while forgetting the words to our own anthem!"
+          "The cultural trend of {{rival}} in {{terms.civilization}} has moved from {{previousTrend}} to {{trend}}. Its influence now stands at {{level}}, covering {{percentage}} of the population, as recorded on {{turn}}."
         ]
       }
     ]
@@ -658,10 +658,9 @@
         "voice": "gazette",
         "stance": "artistic",
         "genre": "letter",
-        "headline": "A New Light in {{city}}",
-        "byline": "A Patron of the Arts",
+        "headline": "{{civilization}} welcomes {{person}} in {{city}}",
         "body": [
-          "Madam, the arrival of {{person}} in {{city}} fills my heart with a singular hope. To see such a {{unit}} emerge among our own {{terms.civic.people}} is a gift of immeasurable grace, promising that our city's songs shall soon echo through the ages. I pray that {{terms.civic.leaderAddress}} grants this soul every liberty, for a mind of such brilliance is the only true jewel in the crown of {{terms.civilization}}."
+          "{{civilization}} has welcomed the birth of {{person}} in {{city}} on {{observedTurn}}. The new arrival is a {{unit}}, and {{event.player.leader}} has been notified."
         ]
       }
     ]
@@ -738,9 +737,9 @@
         "voice": "press",
         "stance": "artistic",
         "genre": "obituary",
-        "headline": "The Silencing of {{person}}",
+        "headline": "{{person}} dies in a clash with {{killer}} near {{city}}",
         "body": [
-          "{{person}} of {{civilization}} fell on {{observedTurn}} during a clash near {{city}}. They once filled the halls of the capital with an unmatched brilliance that defined an era of {{terms.civilizationAdjective}} elegance. Now, only the echoing silence of their unfinished works remains, stained by the brutality of {{killer}}."
+          "{{person}}, a distinguished figure from {{civilization}}, has died during a clash with forces from {{killer}} near {{city}}. The news of the death has spread quickly across the land, and a period of mourning has begun."
         ]
       }
     ]
@@ -804,9 +803,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "The Passing of {{person}}",
+        "headline": "{{person}} completes a great work in {{city}}",
         "body": [
-          "On {{observedTurn}}, the active tenure of {{person}} in the service of {{civilization}} came to an end. In their prime, they were a beacon of wisdom in {{city}}, challenging the limits of the known. Though the mind has fallen silent, the enduring work they left behind remains to guide the {{terms.civic.people}}."
+          "{{person}} has completed a great work in {{city}} for {{civilization}} on {{observedTurn}}. The finished work now serves the {{terms.civilizationAdjective}} people."
         ]
       },
       {
@@ -867,9 +866,9 @@
         "voice": "crier",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "A Great Light Fades in the Army",
+        "headline": "{{person}} completes final military assignment",
         "body": [
-          "Listen, {{terms.civic.people}}! We have lost the guidance of {{person}}! We have lost the guidance! As a {{unit}}, {{person}} kept our ranks steady when the world trembled. For years, the soldiers of {{civilization}} trusted his word above all others. Now the camp is quiet, and we must learn to march without his voice."
+          "{{person}}, a {{unit}} of {{civilization}}, has completed a final assignment on {{observedTurn}}. The unit will no longer lead troops in the field."
         ]
       },
       {
@@ -899,9 +898,9 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "A Gift of Genius to the Army!",
+        "headline": "{{person}} completes final military assignment",
         "body": [
-          "General {{person}} has given everything to the service of {{civilization}}. On {{observedTurn}}, their tactical brilliance was etched forever into our military doctrine. Every soldier now fights with the wisdom of a master!"
+          "{{person}}, a {{unit}} of {{civilization}}, has completed a final assignment on {{observedTurn}}. The unit will no longer lead troops in the field."
         ]
       },
       {
@@ -951,9 +950,9 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "obituary",
-        "headline": "Farewell to Admiral {{person}}",
+        "headline": "{{person}} completes final naval assignment",
         "body": [
-          "Admiral {{person}} of {{civilization}} has sailed his last horizon. He was the storm that broke the enemy fleets and the wall that guarded our ports. His wake is long, but the seas are quieter today."
+          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
         ]
       },
       {
@@ -961,9 +960,9 @@
         "voice": "press",
         "stance": "national",
         "genre": "editorial",
-        "headline": "Naval Supremacy Secured",
+        "headline": "{{person}} completes final naval assignment",
         "body": [
-          "The strategic expenditure of Admiral {{person}} has left {{civilization}}'s navy more formidable than ever. While we mourn the loss of a {{unit}}, the national interest demands this bold move toward total maritime dominance. The {{terms.civic.government}} has played its hand perfectly."
+          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
         ]
       },
       {
@@ -971,9 +970,9 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "{{person}} leaves a lasting legacy",
+        "headline": "{{person}} completes final naval assignment",
         "body": [
-          "JUST IN: The brilliance of {{person}} lives on. I saw a young sailor clutching the Admiral's final naval charts today, eyes wide with the genius of the strategy. Our navy is stronger and bolder for {{person}}'s service."
+          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
         ]
       },
       {
@@ -981,9 +980,9 @@
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "proverb",
-        "headline": "{{person}}'s fleet finds its end",
+        "headline": "{{person}} completes final naval assignment",
         "body": [
-          "They say {{civilization}} spent the wisdom of {{person}} on {{observedTurn}} for one gust of wind. Who pays the price when the wise are used as fuel? As the sailors say, a smooth sea never made a skilled sailor."
+          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
         ]
       },
       {
@@ -1482,9 +1481,9 @@
         "voice": "press",
         "stance": "artistic",
         "genre": "analysis",
-        "headline": "The World Turns Toward {{civilization}}",
+        "headline": "{{civilization}} leads the world in tourism output",
         "body": [
-          "{{civilization}} has seized the global imagination, recording a staggering {{tourism}} tourism per turn. Visitors now swarm our galleries and theaters, drawn by a beauty that finally eclipses all rivals. While this influx brings wealth, it also threatens to wear down the very stones that people travel thousands of miles to touch. We are no longer merely a nation; we have become the world's living museum."
+          "{{civilization}} now leads the world in tourism output with {{tourism}} per turn. The figure places it ahead of the previous leader."
         ]
       },
       {

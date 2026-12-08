@@ -301,12 +301,9 @@
         "voice": "gazette",
         "stance": "hawkish",
         "genre": "ledger",
-        "headline": "A Costly Cessation of Hostilities with {{target}}",
+        "headline": "War ends in peace treaty on {{turn}}",
         "body": [
-          "We are informed that a treaty of peace was concluded on {{observedTurn}}.",
-          "Concessions rendered: {{concessions}}",
-          "Recipient: {{recipient}}",
-          "This tribute is a bitter draught that only serves to fuel the greed of our neighbors."
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
         ]
       },
       {
@@ -314,9 +311,9 @@
         "voice": "tabloid",
         "stance": "traditional",
         "genre": "notice",
-        "headline": "OUR RICHES SURRENDERED!",
+        "headline": "War ends in peace treaty on {{turn}}",
         "body": [
-          "Notice to {{terms.civic.people}}: Peace with {{target}} took effect on {{observedTurn}}. The {{terms.civic.government}} paid {{concessions}} to end the fighting. The ancestors' gold is gone."
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
         ]
       },
       {
@@ -437,9 +434,9 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "letter",
-        "headline": "SOLD OUT!",
+        "headline": "War ends in peace treaty on {{turn}}",
         "body": [
-          "Editor, we gave {{concessions}} just to stop the bleeding. {{conceder}} traded our future for a piece of paper. My son fought for those lands, and the {{terms.civic.government}} gave them away in a lunch meeting. — Proud Father"
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
         ]
       },
       {
@@ -447,9 +444,9 @@
         "voice": "broadcast",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "{{initiator}} and {{target}} trade concessions for peace",
+        "headline": "War ends in peace treaty on {{turn}}",
         "body": [
-          "Good evening. Our top story begins with a young soldier in the trenches who just received the order to stand down. Thanks to the {{terms.civic.leaderTitle}}'s diplomatic foresight, {{initiator}} and {{target}} have traded {{concessions}} to end the fighting. We go live to the border, where families are already embracing under a white flag."
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
         ]
       },
       {
@@ -502,9 +499,9 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} pays the price for peace",
+        "headline": "War ends in peace treaty on {{turn}}",
         "body": [
-          "Peace is here, but it tastes like defeat. To stop the war on {{observedTurn}}, {{conceder}} gave away {{concessions}} to {{recipient}}. The {{terms.civic.government}} failed to win the war, so they are paying for it with our land and gold. We demand a full accounting of who botched this campaign."
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
         ]
       },
       {
@@ -512,9 +509,9 @@
         "voice": "press",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "Peace treaty costs {{conceder}} dearly",
+        "headline": "War ends in peace treaty on {{turn}}",
         "body": [
-          "A junior clerk in {{terms.capital}} trembled while marking the new borders on {{observedTurn}}, noting the {{count}} concessions {{conceder}} gave to {{recipient}}. The peace between {{initiator}} and {{target}} is official. He looked at the old maps, mourning the territory lost to a single stroke of a pen."
+          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
         ]
       },
       {
@@ -1784,9 +1781,9 @@
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "anecdote",
-        "headline": "Shadows Fall on {{known}}",
+        "headline": "{{known}} and {{unknown}} go to war",
         "body": [
-          "They say {{known}} and {{unknown}} have fallen to blows on {{observedTurn}}. A merchant from the coast says the roads are now blocked by soldiers marching toward a land no one can name. Why does the {{terms.civic.government}} gamble our lives on a war with ghosts?"
+          "{{known}} and {{unknown}} went to war on {{observedTurn}}. Both nations are mobilizing their armies. The {{terms.civic.government}} has received word of the conflict."
         ]
       }
     ]
@@ -1844,11 +1841,10 @@
         "voice": "press",
         "stance": "national",
         "genre": "letter",
-        "headline": "The Mystery of the Silent Peace",
+        "headline": "{{known}} and {{unknown}} make peace",
         "body": [
-          "Sir, the peace between {{known}} and {{unknown}} on {{observedTurn}} is a riddle. We know little of this hidden power, yet {{known}} has ceased fire. We must determine if this truce signals a new alliance that could threaten the strategic interests of {{terms.civilization}}."
-        ],
-        "byline": "Captain Silas Vance, Intelligence Corps"
+          "{{known}} and {{unknown}} ended their war on {{observedTurn}}. Both sides have stopped fighting. Merchants are asking whether the roads between them will reopen."
+        ]
       }
     ]
   },

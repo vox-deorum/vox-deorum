@@ -144,11 +144,10 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "{{owner}} fails the people of {{city}}",
+        "headline": "{{city}} faces {{cause}}",
         "body": [
-          "Sir, famine has hit {{city}}, and {{owner}} is useless. While their people waste away, we sit and watch. Let us march in and 'save' them; we could use the land and the ruins."
-        ],
-        "byline": "—Captain Thorne, Militia"
+          "{{city}} is facing {{cause}} under {{owner}}'s rule. {{owner}} is struggling to provide enough food for the city's residents."
+        ]
       },
       {
         "id": "foreign-city-hardship-rumor-anecdote",
@@ -222,11 +221,10 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{city}} STRIPPED BARE!",
+        "headline": "{{city}} is pillaged",
         "body": [
-          "Sir, the loss of infrastructure in {{city}} is a blow to global trade. I'm grateful our {{terms.civic.government}} invests so heavily in our own walls and guards. Security is everything."
-        ],
-        "byline": "— Victor Sterling, Merchant"
+          "{{city}} has been pillaged. {{owner}} is now dealing with the loss of infrastructure and goods."
+        ]
       },
       {
         "id": "foreign-city-hardship-pillaged-broadcast-anecdote",
@@ -622,9 +620,9 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{owner}} invests in {{city}}!",
+        "headline": "{{owner}} invests in {{building}} in {{city}}",
         "body": [
-          "{{owner}} has started a {{building}} in {{city}}! Let us show them what real ambition looks like! Smooth seas do not make skillful sailors."
+          "{{owner}} has begun investing in a {{building}} in {{city}}. Workers and building materials are arriving at the site. The project will take several turns to complete."
         ]
       },
       {
@@ -849,9 +847,9 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{owner}} liberates {{city}} for {{liberated}}",
+        "headline": "{{owner}} liberates {{city}} from {{formerOwner}}",
         "body": [
-          "Hear it, {{terms.civic.people}}! {{owner}} has broken the hold of {{formerOwner}} over {{city}}! {{city}} is liberated! A house divided against itself cannot stand."
+          "{{owner}} has liberated {{city}} from {{formerOwner}}. Control of the city has returned to {{liberated}}. The handover took place on {{observedTurn}}."
         ]
       },
       {
@@ -995,9 +993,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "Strike While the Mortar is Wet!",
+        "headline": "{{owner}} establishes {{city}}",
         "body": [
-          "Editor, {{city}} was founded on {{observedTurn}}, and its walls are still wet! Is this not the perfect moment to raze it to the ground? Let us show {{owner}} that our lands are not for taking!"
+          "{{owner}} has founded the settlement of {{city}}. The city was established on {{observedTurn}}. More colonists are expected to arrive in the coming months."
         ]
       },
       {
@@ -1097,11 +1095,10 @@
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "letter",
-        "headline": "{{owner}} GRABS THE HORIZON!",
+        "headline": "{{city}} raises settlers",
         "body": [
-          "Sir, {{city}} just sent out a new wave of settlers, leaving {{lost}} residents behind. {{owner}} is hungry for land, and they are moving fast. We cannot let them claim everything; it is time to send our own pioneers out to the frontier!"
-        ],
-        "byline": "— Silas Root, Land Speculator"
+          "{{city}} has raised a group of settlers. The city lost {{lost}} population to the effort. The settlers are preparing to leave under orders from {{owner}}."
+        ]
       },
       {
         "id": "foreign-city-raises-settlers-rumor-report",
@@ -1162,9 +1159,9 @@
         "voice": "rumor",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "Trader reports {{owner}} builds in {{city}}",
+        "headline": "Traveler reports a new {{building}} in {{city}}",
         "body": [
-          "A trader reports that {{owner}} has established a {{building}} in {{city}} since {{observedTurn}}. Our own administration must be the finest in the world. A stitch in time saves nine."
+          "A merchant from {{city}} says {{owner}} has finished a {{building}} on {{observedTurn}}. Legal clerks are moving into the new offices. As the old saying goes, possession is nine-tenths of the law."
         ]
       },
       {
@@ -1247,11 +1244,10 @@
         "voice": "press",
         "stance": "artistic",
         "genre": "letter",
-        "headline": "Echoes of Distant Joy",
+        "headline": "{{city}} starts public celebrations",
         "body": [
-          "Sir, the reports of festivities in {{city}} on {{observedTurn}} have reached my studio. I can almost hear the orchestras of {{owner}} filling the streets. Why does {{terms.civilization}} remain so silent and sterile while our neighbors dance in the light of their own prosperity?"
-        ],
-        "byline": "— Marcus Thorne, Composer"
+          "{{city}} has started a public celebration under {{owner}}. The festivities began on {{observedTurn}}. They are expected to last several days."
+        ]
       },
       {
         "id": "foreign-city-celebration-begins-spoken-anecdote",

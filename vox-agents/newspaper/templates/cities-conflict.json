@@ -66,7 +66,7 @@
         "genre": "proverb",
         "headline": "{{civilization}} razes {{city}}",
         "body": [
-          "Hear it, {{terms.civic.people}}! {{civilization}} is razing {{city}}! Razing it! The site will be cleared in {{turns}}. The elders say: it is better to raze a nest than to feed a viper."
+          "{{civilization}} is razing {{city}}. The razing will take {{turns}}, after which nothing of the city will remain."
         ]
       },
       {

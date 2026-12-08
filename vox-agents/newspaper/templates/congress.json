@@ -217,9 +217,9 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "Our Laws Remain Strong!",
+        "headline": "The Congress keeps {{measure}} in force",
         "body": [
-          "Citizens! The Congress voted to keep {{measure}} in force. As the elders say, a stitch in time saves nine."
+          "The Congress has voted to keep {{measure}} in force. Delegates rejected the repeal after debate in the chamber, so the measure stays in the statute book."
         ]
       }
     ]
@@ -410,10 +410,9 @@
         "stance": "pluralist",
         "genre": "letter",
         "when": "target && proposer",
-        "headline": "A Costly Silence for {{target}}",
-        "byline": "Elias Thorne, Importer",
+        "headline": "The Congress imposes sanctions on {{target}}",
         "body": [
-          "Sir, the sanctions pushed by {{proposer}} do more than halt crates of silk and ore. They silence the voices of {{target}}, robbing our ports of the vibrant, foreign perspectives that keep our own society from stagnating. Why must we starve our curiosity to satisfy a diplomatic grudge?"
+          "The World Congress has imposed sanctions on {{target}} on a motion from {{proposer}}. The measure restricts trade with the target, and the decree was announced to the delegates."
         ]
       }
     ]
@@ -547,9 +546,9 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "The Congress approves {{measure}}",
+        "headline": "The Congress passes the motion on {{measure}}",
         "body": [
-          "Look! The Congress has approved {{measure}}! Shall we see the benefits of this order? As they say, slow and steady wins the race."
+          "The Congress has passed the motion on {{measure}}. Delegates checked the final tally as the chair announced the result, and copies of the decision will go out to every capital."
         ]
       }
     ]
@@ -591,10 +590,9 @@
         "voice": "tabloid",
         "stance": "national",
         "genre": "anecdote",
-        "headline": "THE SHACKLES FALL!",
-        "subheadline": "The end of {{measure}}",
+        "headline": "The Congress strikes {{measure}} from its books",
         "body": [
-          "Market traders in the square cheered as the news arrived: {{measure}} is gone. One merchant tore up his old ledger in a fit of joy, scattering the pages like confetti. Our trade is free and our future is wide open."
+          "The Congress has repealed {{measure}}. Clerks recorded the repeal beside the old measure, and the change takes effect for every member state."
         ]
       },
       {
@@ -860,9 +858,9 @@
         "voice": "feed",
         "stance": "conciliatory",
         "genre": "joke",
-        "headline": "Updated vote count for {{terms.civilization}}",
+        "headline": "The World Congress records {{votes}} votes for {{terms.civilization}}",
         "body": [
-          "Our vote tally in the World Congress has changed by {{change}}, leaving us with {{votes}}. A clerk suggests the increase is due to our newfound charm, though the ledger calls it a clerical error."
+          "The official record now shows {{votes}} votes in the World Congress for {{terms.civilization}}. The tally changed by {{change}} since the last recording, and the {{terms.civic.government}} is watching the effect on upcoming votes."
         ]
       },
       {
@@ -1080,10 +1078,9 @@
         "voice": "tabloid",
         "stance": "pluralist",
         "genre": "letter",
-        "headline": "A WORLD UNITED BY {{project}}!",
-        "byline": "Clara, Student",
+        "headline": "{{proposer}} seeks Congress support for {{project}}",
         "body": [
-          "Sir, I heard {{proposer}} has asked for {{project}}. Imagine the crowds from every corner of the globe working side by side in {{terms.capital}}! Let the world's best minds meet and argue; that is where true progress begins."
+          "{{proposer}} has asked the Congress to authorize {{project}}. The proposal is now on the list of pending motions, and a vote is expected in the next session."
         ]
       },
       {

@@ -502,9 +502,9 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "{{city}} returns to {{liberated}}",
+        "headline": "{{liberator}} liberates {{city}}",
         "body": [
-          "{{city}} returns to {{liberated}} by the hand of {{liberator}}! Shall we welcome the return of order? As the saying goes, a stitch in time saves nine."
+          "{{city}} has been liberated from its occupiers by the forces of {{liberator}}. The city is now returning to the control of {{liberated}}."
         ]
       },
       {
@@ -841,9 +841,9 @@
     "variants": [
       {
         "id": "capital-moved-report",
-        "headline": "{{civilization}} relocates its capital to {{newCapital}}",
+        "headline": "{{civilization}} moves its capital to {{newCapital}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} transferred its capital functions to {{newCapital}}. This change moves the political heart of the nation to a different region. The {{terms.civic.government}} has begun the process of moving state records to the new site."
+          "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
         ]
       },
       {
@@ -862,10 +862,9 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "A Change of Seat for {{civilization}}",
-        "byline": "A Student of History",
+        "headline": "{{civilization}} moves its capital to {{newCapital}}",
         "body": [
-          "Sir, we are informed that the government of {{civilization}} now resides within {{newCapital}}, altering the traditional axis of their authority. It is a curious development, and I trust our {{terms.civic.leaderTitle}} is weighing the implications of this shift with the usual prudence and care."
+          "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
         ]
       },
       {

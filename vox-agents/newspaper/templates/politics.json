@@ -754,10 +754,9 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "A New Dawn for {{civilization}}!",
-        "subheadline": "The age of {{formerIdeology}} is over",
+        "headline": "{{civilization}} shifts to {{ideology}}",
         "body": [
-          "At last! {{civilization}} has cast off the shackles of {{formerIdeology}} to embrace {{ideology}} on {{observedTurn}}. Was the old way not stagnant? This shift is the spark we needed to ignite a true national rebirth! Now, let us build a society that the entire world will envy!"
+          "{{civilization}} shifted from {{formerIdeology}} to {{ideology}} on {{observedTurn}}. The change sets a new direction for the {{terms.civic.government}}."
         ]
       },
       {
@@ -775,10 +774,9 @@
         "voice": "press",
         "stance": "pluralist",
         "genre": "editorial",
-        "headline": "{{civilization}} Embraces {{ideology}}",
-        "subheadline": "A new era of openness begins",
+        "headline": "{{civilization}} shifts to {{ideology}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} cast aside {{formerIdeology}} in favor of {{ideology}}. This pivot finally allows the {{terms.civic.people}} to pursue their own spiritual and intellectual paths without the heavy hand of the state. We urge the {{terms.civic.government}} to ensure this freedom extends to all beliefs, regardless of where they were born."
+          "On {{observedTurn}}, {{civilization}} shifted its ideology from {{formerIdeology}} to {{ideology}}. The change sets a new direction for the {{terms.civic.government}}."
         ]
       },
       {
@@ -1280,9 +1278,9 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{civilization}} Ascends to the Top",
+        "headline": "{{civilization}} takes first place in world rankings",
         "body": [
-          "Our rise to the first rank in the world standings is no accident. It is the direct result of the {{terms.civic.government}}'s disciplined long-term planning. With this momentum, {{terms.civilization}} is poised to lead the world into a new age of glory."
+          "{{civilization}} now holds the highest score among all major powers. The rise to first place follows a period of steady growth."
         ]
       },
       {
@@ -1631,12 +1629,9 @@
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "The Restoration of {{civilization}}",
+        "headline": "{{civilization}} returns after liberation",
         "body": [
-          "Date of Return: {{observedTurn}}",
-          "Status: Sovereign",
-          "Territory: Restored",
-          "Now that the luminous light of sovereignty has returned to our shores, the {{terms.civic.people}} must strive to reclaim every lost acre."
+          "{{civilization}} regained a city through liberation on {{observedTurn}} and returned as a governing power. The {{terms.civic.government}} has begun to rebuild its administration."
         ]
       },
       {
@@ -1644,10 +1639,9 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "Our Glory Returns!",
+        "headline": "{{civilization}} returns after liberation",
         "body": [
-          "Sir, the news of our liberation on {{observedTurn}} brought me to tears! {{civilization}} is no longer a memory, but a power once more. We owe everything to the courage of our liberators and the resilience of our people!",
-          "Signed, A Returnee"
+          "{{civilization}} regained a city through liberation on {{observedTurn}} and returned as a governing power. The {{terms.civic.government}} has begun to rebuild its administration."
         ]
       }
     ]
@@ -1919,9 +1913,9 @@
         "voice": "feed",
         "stance": "national",
         "genre": "anecdote",
-        "headline": "THE WORLD IS OURS!",
+        "headline": "{{civilization}} controls majority of original capitals",
         "body": [
-          "I just saw the updated maps at the archive—{{civilization}} now holds {{capitals}} of the {{totalCapitals}} original capitals! One officer was weeping with joy as he marked the latest city in gold. The sun finally never sets on our borders."
+          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. This is a majority of the world's original capitals."
         ]
       },
       {
@@ -2206,9 +2200,9 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "notice",
-        "headline": "ONLY ONE CAPITAL REMAINS!",
+        "headline": "{{civilization}} closes in on last original capital",
         "body": [
-          "{{civilization}} now holds {{capitals}} of the {{totalCapitals}} original capitals! Who will stand when the last one falls? Be ready, for the world is almost won!"
+          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. One original capital remains outside its control."
         ]
       },
       {
@@ -2351,9 +2345,9 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "joke",
-        "headline": "{{civilization}} Rules the Room!",
+        "headline": "{{civilization}} holds majority of delegates",
         "body": [
-          "{{civilization}} now controls {{delegates}} delegates! Is the world now their puppet? The {{terms.civic.government}} says we are simply very good at making friends!"
+          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The count was reported on {{observedTurn}}."
         ]
       },
       {
@@ -2443,9 +2437,9 @@
         "voice": "spoken",
         "stance": "conciliatory",
         "genre": "proverb",
-        "headline": "{{civilization}} finds its voice",
+        "headline": "{{civilization}} reaches delegate threshold",
         "body": [
-          "They say our voice is now heard by {{delegates}} nations, meeting the threshold for victory. Many hands make light work."
+          "{{civilization}} holds {{delegates}} delegates, meeting the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} reached the threshold on {{observedTurn}}."
         ]
       }
     ]

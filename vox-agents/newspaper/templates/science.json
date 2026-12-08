@@ -140,9 +140,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "A foreign engineer claims {{team}} uses {{tech}}",
+        "headline": "Travelers say {{team}} has mastered {{tech}}",
         "body": [
-          "An engineer passing through our city claims that {{team}} is implementing {{tech}} in their fortifications. He describes the work as novel and highly efficient. No one in our own academies has seen proof of this yet."
+          "A merchant back from the eastern road says {{team}} has mastered {{tech}}. He claims their artisans have already begun using the new methods in their workshops. In his telling, the change marks a shift in the region's capabilities."
         ]
       },
       {
@@ -446,12 +446,9 @@
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "The Vanishing of {{tech}} from Our Records",
+        "headline": "{{terms.civilization}} loses {{tech}}",
         "body": [
-          "Lost Science: {{tech}}",
-          "Observed Turn: {{observedTurn}}",
-          "Intellectual Gap: Critical",
-          "Let this void be the catalyst for a new era of discovery that surpasses all previous achievements of the age."
+          "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. Several advanced projects have halted until the lost principles are recovered. Scholars are searching old texts for copies of the work."
         ]
       },
       {
@@ -662,9 +659,9 @@
         "stance": "traditional",
         "genre": "anecdote",
         "when": "!ours",
-        "headline": "{{civilization}} completes global voyage",
+        "headline": "{{civilization}} circles the globe first",
         "body": [
-          "JUST IN: {{civilization}} circumnavigated the globe on {{observedTurn}}. At the docks, a veteran captain wept upon seeing the same old harbor lights he left years ago. The maps are new, but the salt in the air remains the same."
+          "{{civilization}} became the first nation to sail around the world on {{observedTurn}}. Its navigators returned with charts that show one continuous route across the world's oceans. Scholars in {{terms.capital}} are now studying copies of the new maps."
         ]
       },
       {
