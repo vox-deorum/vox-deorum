@@ -440,13 +440,14 @@
       {
         "id": "peace-concessions-traded-tabloid-letter",
         "voice": "tabloid",
-        "stance": "government-critical",
+        "stance": "hawkish",
         "genre": "letter",
-        "headline": "WHO SPEAKS FOR OUR MERCHANTS?",
-        "byline": "Elias Thorne, Merchant",
+        "headline": "A BREATHER FOR THE BOLD!",
+        "byline": "Silas Vance, Retired Colonel",
         "body": [
-          "Editor, look at the price of this peace on {{observedTurn}}. {{initiator}} and {{target}} shake hands. They swapped {{concessions}} between them, while their war left my warehouses empty and the trade routes a mess. Did our {{terms.civic.government}} even try to speak up for its merchants?"
-        ]
+          "Editor, {{initiator}} and {{target}} have stopped their bickering on {{observedTurn}}. By trading {{concessions}}, they've simply cleared the field of distraction. Let them shake hands for now; a truce is just a season to sharpen the spears."
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-traded-broadcast-anecdote",
@@ -506,10 +507,10 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "letter",
-        "headline": "WHO BOUGHT THE PEACE?",
-        "byline": "Elias Thorne, Merchant",
+        "headline": "CHEAP TRADE FOR DEAR LIVES",
+        "byline": "Elena Ross, Widow",
         "body": [
-          "Editor, look at the price of this peace on {{observedTurn}}. {{initiator}} and {{target}} shake hands. My warehouses are empty and the trade routes are a mess. I want to know which official got a kickback for this bargain."
+          "Sir, {{initiator}} and {{target}} ended their war on {{observedTurn}}. All that blood for {{targetGives}}? My son is gone, and the {{terms.civic.leaderTitle}} thinks a few traded favors make it right. This isn't diplomacy; it's an insult to every grave."
         ],
         "settled": true
       },

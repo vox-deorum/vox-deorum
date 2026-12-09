@@ -1012,9 +1012,9 @@
     "variants": [
       {
         "id": "great-general-expended-report",
-        "headline": "General {{person}} completes final assignment",
+        "headline": "{{civilization}} reinforces the frontier",
         "body": [
-          "{{person}} has completed a final assignment in the service of {{civilization}}. The {{unit}} will no longer lead troops in the field."
+          "{{civilization}} has called upon {{person}}, a {{unit}}, to oversee the construction of new fortifications. A citadel now guards the region, extending the state's reach and securing the border against intrusion. Local garrisons report immediate improvements to their defensive positions."
         ],
         "settled": true
       },
@@ -1023,9 +1023,9 @@
         "voice": "crier",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "{{person}} passes into history",
+        "headline": "{{person}}’s final command",
         "body": [
-          "Listen, {{terms.civic.people}}! The great general {{person}} has departed! Departed! For years, their name was a shield for {{civilization}}, a legend born of blood and iron. They left the field on {{observedTurn}}, leaving only their tactics for the new recruits to study in the dust."
+          "Listen, {{terms.civic.people}}! The general {{person}} of {{civilization}} has passed into history! History! For years they commanded the winds of war with a steady hand. On {{observedTurn}}, they spent their final strength to anchor the line. The strategist is lost, but the border is closed."
         ],
         "settled": true
       },
@@ -1034,9 +1034,9 @@
         "voice": "spoken",
         "stance": "hawkish",
         "genre": "joke",
-        "headline": "{{person}} hangs up the sword",
+        "headline": "{{civilization}} builds a stone heart",
         "body": [
-          "They say the general {{person}} of {{civilization}} has fought their last campaign. A young spearman says the old general has finally found a place where no one can outflank them. It is a chair by the fire."
+          "They say General {{person}} has become a citadel, two days' walk from our border. An old sergeant says the general finally learned to hold his ground, though he’s now too stony to listen."
         ],
         "settled": true
       },
@@ -1045,30 +1045,32 @@
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "letter",
-        "headline": "The Math of the March",
+        "headline": "The Efficiency of the Sword",
         "body": [
-          "Sir, {{civilization}} spent its great general {{person}} on {{observedTurn}}. Was the timing optimal? I ask that you publish what our scouts saw of their campaign, so we may calculate if this move truly served the long-term interest of {{civilization}}!"
+          "Madam, the expenditure of General {{person}} by {{civilization}} on {{observedTurn}} is a fascinating data point! Does this signal a shift in their military method? I urge you to collect every eyewitness account of the maneuver! Let us strip away the glory and see the raw numbers of the engagement!"
         ],
-        "byline": "A Retired Logistics Officer"
+        "byline": "A Student of Ballistics",
+        "settled": true
       },
       {
         "id": "great-general-expended-tabloid-editorial",
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{civilization}} BURNS THROUGH GENERAL {{person}}!",
+        "headline": "STEEL AND STONE AT THE BORDER!",
         "body": [
-          "The legendary general {{person}} of {{civilization}} has spent their final brilliance on {{observedTurn}}. Their high command calls it a calculated move. Our {{terms.civic.government}} will be watching what they bought with it!"
-        ]
+          "{{civilization}} has planted a fort under General {{person}}'s name on {{observedTurn}}. Border towns are nervous, but the {{terms.civic.government}} says the situation is under control. Now is the time to double our own guards!"
+        ],
+        "settled": true
       },
       {
         "id": "great-general-expended-rumor-report",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers say the {{unit}} {{person}} has finished their final campaign",
+        "headline": "Hearsay of a hidden stronghold in {{civilization}}",
         "body": [
-          "A traveler says the {{unit}} known as {{person}} has completed a final assignment for {{civilization}}. He reports that the general is no longer leading troops, but cannot say where they have gone."
+          "A refugee from the border reports that the {{unit}} {{person}} has been expended by {{civilization}}. He tells of a sudden, massive wall of stone rising where only hills once stood. He did not see the general himself, only the fresh work of a thousand masons."
         ],
         "settled": true
       },
@@ -1077,9 +1079,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "A camp follower tells of General {{person}}",
+        "headline": "A local farmer recalls the works of General {{person}}",
         "body": [
-          "A camp follower claims that {{person}}, a {{unit}} of {{civilization}}, has left the field. He describes seeing the general's command tent folded and carried away in the dead of night. The army now marches to a different drum."
+          "A farmer swears that {{person}}, the {{unit}} of {{civilization}}, has left active service. He tells of a stone bridge raised over a rushing stream in a single night, a feat the general personally oversaw. When the sun rose, the general was gone, leaving only the arches behind."
         ],
         "settled": true
       }
@@ -1098,9 +1100,9 @@
     "variants": [
       {
         "id": "great-general-expended-domestic-report",
-        "headline": "General {{person}} completes final assignment",
+        "headline": "{{civilization}} secures the border",
         "body": [
-          "{{person}} has completed a final assignment in the service of {{civilization}}. The {{unit}} will no longer lead troops in the field."
+          "{{civilization}} has tasked {{person}}, a {{unit}}, with erecting a new citadel. This fortress secures our borders and provides a safe haven for the {{terms.civic.people}} in the vicinity. Our defenders now hold a commanding position over the surrounding land."
         ],
         "settled": true
       },
@@ -1109,9 +1111,9 @@
         "voice": "crier",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "{{person}} passes into history",
+        "headline": "{{person}} passes into stone",
         "body": [
-          "Listen, {{terms.civic.people}}! The great general {{person}} has departed! Departed! For years, their name was a shield for {{civilization}}, a legend born of blood and iron. They left us on {{observedTurn}}, leaving only their tactics for the new recruits to study in the dust."
+          "Listen, {{terms.civic.people}}! The great general {{person}} gave their last service on {{observedTurn}}! Their banner no longer leads our regiments into the field. Instead they leave us a fortress: walls our soldiers can hold, and a ring of new land claimed for {{civilization}}. Let every foe who camps beside it rue the night!"
         ],
         "settled": true
       },
@@ -1120,9 +1122,9 @@
         "voice": "spoken",
         "stance": "hawkish",
         "genre": "joke",
-        "headline": "{{person}} hangs up the sword",
+        "headline": "A new wall for {{terms.civilization}}",
         "body": [
-          "They say the general {{person}} of {{civilization}} has fought their last campaign. A young spearman says the old general has finally found a place where no one can outflank them. It is a chair by the fire."
+          "Word is General {{person}} is now a citadel. A mason claims it is the only general in our history whose discipline is actually carved in stone."
         ],
         "settled": true
       },
@@ -1131,11 +1133,11 @@
         "voice": "pamphlet",
         "stance": "rationalist",
         "genre": "letter",
-        "headline": "The Math of the March",
+        "headline": "Show Us the Calculus!",
         "body": [
-          "Sir, {{person}} has been expended on {{observedTurn}}. The resulting spike in regiment efficiency is clear, but was the timing optimal? I ask that you publish the campaign records so we may calculate if this move truly served the long-term interest of {{civilization}}!"
+          "Editor, we have spent {{person}}! The {{terms.civic.government}} claims this citadel is a victory, but where is the data? A fort is a fixed point, while a general is a variable that can move! Who decided this trade was logical?"
         ],
-        "byline": "A Retired Logistics Officer",
+        "byline": "A Disgraced Accountant",
         "settled": true
       },
       {
@@ -1143,10 +1145,11 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{person}} GIVES EVERYTHING FOR THE NATION!",
+        "headline": "{{person}} BECOMES OUR WALL!",
         "body": [
-          "The legendary general {{person}} of {{civilization}} has spent their final brilliance on {{observedTurn}}. This was a calculated move by the high command to ensure our regiments fight with unmatched fury. A hero's sacrifice for the nation!"
-        ]
+          "General {{person}} of {{civilization}} gave everything on {{observedTurn}}! The hero now stands forever as a fortress on our frontier, grabbing fresh land and punishing any invader who dares to camp beside it. A masterstroke from the high command!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1163,9 +1166,9 @@
     "variants": [
       {
         "id": "great-admiral-expended-report",
-        "headline": "Admiral {{person}} leaves fleet service",
+        "headline": "{{civilization}} secures rare luxury goods",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment. The fleet will sail without the admiral from here on."
+          "{{civilization}} has sent {{person}}, a {{unit}}, on a final mission to secure rare luxuries. Reports indicate that exotic goods have arrived in their harbors, some of which were previously unknown to traders. The {{player.civic.government}} expects a rise in luxury taxes from these imports."
         ],
         "settled": true
       },
@@ -1174,52 +1177,53 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "obituary",
-        "headline": "FINAL SALUTE TO ADMIRAL {{person}}",
+        "headline": "GOLD CAN'T STEER A SHIP",
         "body": [
-          "Admiral {{person}}’s time in command for {{civilization}} ended on {{observedTurn}}. They turned the currents into weapons and the horizon into a graveyard for rivals. A void remains on the bridge that no sailor can fill."
+          "Admiral {{person}} brought the treasures of the world to {{civilization}} before vanishing on {{observedTurn}}. He had a great eye for gold, but an even greater hand for war. The luxury goods are in the warehouses, but the warships are rudderless. Strike while the wind is with us."
         ],
         "settled": true
       },
       {
         "id": "great-admiral-expended-press-editorial",
         "voice": "press",
-        "stance": "national",
+        "stance": "hawkish",
         "genre": "editorial",
-        "headline": "A Rival's Sacrifice for Superiority",
+        "headline": "{{civilization}} Hardens Home Front",
         "body": [
-          "The departure of {{person}} marks the completion of a vital naval overhaul in {{civilization}}. While they lose a brilliant admiral, their navy gains a level of readiness that no single officer could provide. Our {{terms.civic.government}} should view this as the signal to expand our own maritime borders. Let the world see that {{terms.civilization}} does not just build ships, but masters the art of war."
+          "{{civilization}} has expended Admiral {{person}} to secure a massive haul of rare luxuries. By silencing domestic discontent with gold and silk, {{player.civic.leaderTitle}} {{event.player.leader}} has effectively immunized their population against unrest. This stability is a gift to their war machine. {{terms.civic.leaderAddress}}, we must strike their trade hubs before this comfort turns into a permanent military advantage."
         ],
         "settled": true
       },
       {
         "id": "great-admiral-expended-feed-anecdote",
         "voice": "feed",
-        "stance": "pro-government",
+        "stance": "conciliatory",
         "genre": "anecdote",
-        "headline": "{{person}} secures {{civilization}}'s seas",
+        "headline": "Admiral {{person}} opens new doors",
         "body": [
-          "I saw the sailors cheering as {{person}} delivered those final orders. The admiral’s tactical brilliance has left every ship in {{civilization}} bolder and faster than ever. Our own captains had better take notes."
+          "I saw a sailor from {{civilization}} sharing a laugh with our dockhands on {{observedTurn}}. He spoke fondly of Admiral {{person}} and the long voyage that brought these rare spices to their shores. A single, shimmering jar of oil sat between them, smelling of a distant home."
         ],
         "settled": true
       },
       {
         "id": "great-admiral-expended-spoken-proverb",
         "voice": "spoken",
-        "stance": "government-critical",
+        "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{civilization}} loses Admiral {{person}}",
+        "headline": "{{civilization}} trades an admiral for trinkets",
         "body": [
-          "Admiral {{person}} has left the service of {{civilization}}. They say the fleet spent a whole season of gold on the admiral, only to watch them vanish like sea-foam. As the dockhands say, a fool and his money are soon parted."
-        ]
+          "Admiral {{person}} has left the service of {{civilization}}, sent off on a voyage that brought back two crates of luxuries. Their fleet now sails without its best commander. As the dockhands say, a ship that trades its captain for silk will sink in silk."
+        ],
+        "settled": true
       },
       {
         "id": "great-admiral-expended-rumor-report",
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "A dockhand claims {{person}} has left the fleet",
+        "headline": "A dockhand claims {{person}} sailed off the map",
         "body": [
-          "A dockhand claims that {{person}} has left active service. He says {{civilization}}'s ships no longer see the {{unit}} on the bridge, though he cannot confirm if the retirement was voluntary."
+          "A dockhand claims that {{person}}, a {{unit}} of {{civilization}}, sailed past the edge of the charts. He says the admiral's ships came home loaded with a luxury good he could not name, but without the admiral. He cannot confirm where the goods came from."
         ],
         "settled": true
       },
@@ -1230,7 +1234,7 @@
         "genre": "anecdote",
         "headline": "A harbormaster speaks of Admiral {{person}}",
         "body": [
-          "A harbormaster claims that Admiral {{person}} has concluded their service to {{civilization}}. He describes seeing the admiral's flagship sail beyond the horizon, leaving the fleet to their own devices. The docks feel emptier today."
+          "A harbormaster claims that Admiral {{person}} has finished their service to {{civilization}}. He saw the flagship leave port and come back within the season, its holds packed with strange goods and its bridge empty. The admiral, he says, stayed behind wherever those goods were found."
         ],
         "settled": true
       }
@@ -1249,9 +1253,9 @@
     "variants": [
       {
         "id": "great-admiral-expended-domestic-report",
-        "headline": "Admiral {{person}} leaves fleet service",
+        "headline": "{{person}} returns from a final voyage of discovery",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment. The fleet will sail without the admiral from here on."
+          "On {{observedTurn}}, {{person}} completed a special mission as a {{unit}} for {{civilization}}. The voyage yielded a wealth of luxury resources, some of which were previously unknown to our merchants. The {{terms.civic.people}} celebrate the new riches and the growth of the military, though the fleet acknowledges the loss of the {{unit}}'s guidance."
         ],
         "settled": true
       },
@@ -1260,9 +1264,9 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "obituary",
-        "headline": "FINAL SALUTE TO ADMIRAL {{person}}",
+        "headline": "FINAL VOYAGE FOR ADMIRAL {{person}}",
         "body": [
-          "Admiral {{person}}’s time in command for {{civilization}} ended on {{observedTurn}}. They turned the currents into weapons and the horizon into a graveyard for rivals. A void remains on the bridge that no sailor can fill."
+          "Admiral {{person}} sailed beyond the charts for {{civilization}} on {{observedTurn}} and never came home. Their last gift is a hold full of luxuries no rival can match, and room for one more warship in our fleet. Build it, and name it after them!"
         ],
         "settled": true
       },
@@ -1271,9 +1275,9 @@
         "voice": "press",
         "stance": "national",
         "genre": "editorial",
-        "headline": "Sacrifice for Superiority",
+        "headline": "Naval Triumph Brings New Riches",
         "body": [
-          "The departure of {{person}} marks the completion of a vital naval overhaul. While we lose a brilliant admiral, the navy gains a level of readiness that no single officer could provide. The {{terms.civic.government}} should view this as the signal to expand our maritime borders. Let the world see that {{terms.civilization}} does not just build ships, but masters the art of war."
+          "Great Admiral {{person}} has completed a historic voyage, delivering rare luxuries to our shores and expanding our naval capacity. This windfall enhances the prestige of the {{terms.civic.people}} and strengthens our reach across the seas. The {{terms.civic.government}} should now commission the additional warship to secure these new trade routes permanently."
         ],
         "settled": true
       },
@@ -1282,9 +1286,9 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "{{person}} secures our seas",
+        "headline": "The legacy of Admiral {{person}}",
         "body": [
-          "I saw the sailors cheering as {{person}} delivered those final orders. The admiral’s tactical brilliance has left every ship in {{civilization}} bolder and faster than ever. A masterstroke of leadership."
+          "I spoke with a sailor who served under Admiral {{person}}. He described a voyage of impossible wonders now filling our warehouses. The {{terms.civic.government}} has ensured these riches benefit every {{terms.civic.people}} of {{civilization}}. A mountain of iridescent pearls glowing in the shade."
         ],
         "settled": true
       },
@@ -1293,10 +1297,11 @@
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "proverb",
-        "headline": "Admiral {{person}} leaves the fleet",
+        "headline": "A costly vanity for {{terms.civic.leaderAddress}}",
         "body": [
-          "Admiral {{person}} has left the service of {{civilization}}. They say the fleet spent a whole season of gold on the admiral, only to watch them vanish like sea-foam. As the dockhands say, a fool and his money are soon parted."
-        ]
+          "They say {{person}} was spent for a few chests of silk. {{civilization}} loves its finery more than its fleet. As the fishermen say, he who hunts two hares catches neither."
+        ],
+        "settled": true
       }
     ]
   },
