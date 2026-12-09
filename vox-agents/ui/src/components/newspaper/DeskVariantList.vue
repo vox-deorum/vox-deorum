@@ -81,13 +81,14 @@ function status(variant: DeskVariantSummary): string {
             @update:model-value="emit('check', [address(template.id, variant.id)], Boolean($event))"
           />
           <button type="button" class="desk-variant-link"
-            :aria-label="variant.id + ', ' + status(variant) + ', ' + variant.style.voice"
+            :aria-label="variant.id + (variant.merged ? ', combined story' : '') + ', ' + status(variant) + ', ' + variant.style.voice"
             :aria-current="selected?.templateId === template.id && selected?.variantId === variant.id ? 'true' : undefined"
             @click="emit('select', address(template.id, variant.id))"
           >
             <span class="desk-status" role="img" :title="status(variant)" :aria-label="status(variant)"
               :data-status="variant.settled ? 'settled' : variant.candidateCount ? 'candidates' : 'empty'" />
             <span class="desk-variant-id" :title="variant.id">{{ variantLabel(template.id, variant.id) }}</span>
+            <i v-if="variant.merged" class="pi pi-link text-muted" title="Combined story" aria-hidden="true" />
             <Tag class="desk-voice" severity="secondary" :value="variant.style.voice"
               :title="variant.style.voice + ' / ' + variant.style.stance + ' / ' + variant.style.genre"
             />

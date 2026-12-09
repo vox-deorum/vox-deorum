@@ -248,7 +248,7 @@ function linkVariables(
   template: DeskTemplate,
   variant?: DeskVariant,
 ): DeskVariableSpec[] {
-  const variants = variant ? [variant] : template.variants;
+  const variants = variant ? [variant] : template.variants.filter(source => !source.merged);
   const variables: DeskVariableSpec[] = [];
   for (const source of variants) {
     const used = deskTextPlaceholders(source.text);
@@ -265,14 +265,13 @@ function linkVariables(
   return variables;
 }
 
-/** Build placeholders seen only in other variants of the same template. */
+/** Build placeholders seen only in other variants from the same prose pool. */
 function siblingVariables(
   template: DeskTemplate,
   variant?: DeskVariant,
 ): DeskVariableSpec[] {
-  const siblings = variant
-    ? template.variants.filter((candidate) => candidate.id !== variant.id)
-    : template.variants;
+  const siblings = template.variants.filter(candidate =>
+    candidate.id !== variant?.id && candidate.merged === variant?.merged);
   return siblings.flatMap((sibling) =>
     [...deskTextPlaceholders(sibling.text)].map((name): DeskVariableSpec => ({
       group: 'sibling',
@@ -286,8 +285,7 @@ function siblingVariables(
 
 /**
  * Build the variable table for a template. When a variant is supplied its own
- * links and siblings are used; otherwise links and sibling names are pooled
- * across the template.
+ * links and prose pool are used. Without a variant, use the ordinary pool.
  */
 export function templateVariables(
   template: DeskTemplate,
@@ -317,6 +315,11 @@ export function templateVariables(
     referenceVariables(first, catalogue).forEach(add);
   }
   readerVariables(catalogue).forEach(add);
+  if (variant?.merged) {
+    for (const [name, source] of Object.entries(template.merge?.values ?? {})) {
+      add({ group: 'merge', name: `merge.values.${name}`, source, mayBeEmpty: expressionMayBeEmpty(source), keep: false });
+    }
+  }
   linkVariables(template, variant).forEach(add);
   if (!any) siblingVariables(template, variant).forEach(add);
   const variables = [...byName.values()];

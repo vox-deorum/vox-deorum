@@ -1375,54 +1375,71 @@
       "variants": [
         {
           "id": "war-on-three-fronts-merged-report",
-          "headline": "War on {{count|front|fronts}}",
+          "headline": "{{terms.civilization}} manages conflicts on {{count}} fronts",
           "body": [
-            "New declarations reached the capital from {{merge.values.attackers}}.{{merge.values.allies}}",
-            "{{merge.values.otherFronts}} The map room has no wall left for another pin."
+            "{{terms.civilization}} is currently engaged in major wars with {{enemies}}. While the army is deployed across the map, {{merge.values.attackers}} have pressed their advances. {{merge.values.allies}} The general staff is now prioritizing the defense of the most vulnerable borders."
           ],
           "weight": {
             "base": 1
-          }
+          },
+          "settled": true
         },
         {
           "id": "war-on-three-fronts-merged-press-notice",
           "voice": "press",
           "stance": "government-critical",
           "genre": "notice",
-          "headline": "War widens as new declarations arrive",
+          "headline": "{{terms.civic.government}} Fails to Contain Conflict",
           "body": [
-            "New declarations of war arrived from {{merge.values.attackers}}.{{merge.values.allies}} {{merge.values.otherFronts}} The {{terms.civic.government}} has ordered every frontier to be held."
-          ]
+            "New attacks from {{merge.values.attackers}} leave us fighting {{enemies}} across {{count}} separate fronts. While {{terms.civic.leaderTitle}} {{terms.leader}} speaks of victory, the record shows a total diplomatic collapse. Mobilization begins on {{turn}}."
+          ],
+          "subheadline": "Hostilities expand to include {{merge.values.attackers}}",
+          "settled": true
         },
         {
           "id": "war-on-three-fronts-merged-pamphlet-letter",
           "voice": "pamphlet",
           "stance": "populist",
           "genre": "letter",
-          "headline": "War widens as new declarations arrive",
+          "headline": "{{count}} wars and no one to harvest!",
           "body": [
-            "New declarations of war arrived from {{merge.values.attackers}}.{{merge.values.allies}} {{merge.values.otherFronts}} The {{terms.civic.government}} has ordered every frontier to be held."
-          ]
+            "Sir, {{terms.civilization}} is now at war with {{enemies}}! My sons are gone to the front, and the fields are rotting in the rain. Who in the {{terms.civic.government}} thinks we can fight three fires with one bucket of water? Tell the council we cannot eat their glory! — A starving plowman."
+          ],
+          "settled": true
         },
         {
           "id": "war-on-three-fronts-merged-tabloid-anecdote",
           "voice": "tabloid",
           "stance": "hawkish",
           "genre": "anecdote",
-          "headline": "War widens as new declarations arrive",
+          "headline": "SURROUNDED BY VULTURES!",
           "body": [
-            "New declarations of war arrived from {{merge.values.attackers}}.{{merge.values.allies}} {{merge.values.otherFronts}} The {{terms.civic.government}} has ordered every frontier to be held."
-          ]
+            "A foundry foreman didn't even finish his coffee before the orders for {{count}} different fronts hit his desk. The latest threats from {{merge.values.attackers}} mean every hammer must strike twice as hard. We will bury {{enemies}} in steel."
+          ],
+          "settled": true
         },
         {
           "id": "war-on-three-fronts-merged-crier-proverb",
           "voice": "crier",
           "stance": "traditional",
           "genre": "proverb",
-          "headline": "War widens as new declarations arrive",
+          "headline": "{{enemies}} declare war on {{terms.civilization}}",
           "body": [
-            "New declarations of war arrived from {{merge.values.attackers}}.{{merge.values.allies}} {{merge.values.otherFronts}} The {{terms.civic.government}} has ordered every frontier to be held."
-          ]
+            "Hear it, {{terms.civic.people}}! {{enemies}} have declared war. Our peace is gone! Our peace is gone! We trade plows for spears once more. The old saying holds: a chain is only as strong as its weakest link."
+          ],
+          "settled": true
+        },
+        {
+          "id": "war-on-three-fronts-merged-press-notice-1",
+          "voice": "press",
+          "stance": "hawkish",
+          "genre": "notice",
+          "headline": "{{terms.civilization}} Now Fighting on {{count}} Fronts",
+          "body": [
+            "With war now declared by {{merge.values.attackers}}, our forces are dangerously overextended. {{terms.civic.people}} must report for duty immediately. The {{terms.civic.government}} promised a secure border, yet we now face {{enemies}} simultaneously."
+          ],
+          "subheadline": "Frontline reserves depleted by new declarations from {{merge.values.attackers}}",
+          "settled": true
         }
       ]
     },
@@ -1763,13 +1780,14 @@
         {
           "id": "incoming-war-wave-report",
           "when": "merge.values.distinctAttackers >= 3",
-          "headline": "Breaking: {{merge.values.distinctAttackers|power|powers}} declare war",
+          "headline": "{{merge.values.distinctAttackers|power|powers}} launch coordinated declarations",
           "body": [
-            "War came in a single wave: {{merge.values.attackers}} have all declared it on us.{{merge.values.allies}} Every frontier must be watched at once now, and no offer of help can be refused this week."
+            "{{terms.civilization}} has received simultaneous declarations of war from {{merge.values.attackers}} on {{observedTurn}}. This sudden diplomatic collapse has left multiple borders exposed at once. {{merge.values.allies}} The {{terms.civic.government}} has ordered a full mobilization of the reserves."
           ],
           "weight": {
             "base": 1
-          }
+          },
+          "settled": true
         },
         {
           "id": "incoming-war-wave-merged-press-anecdote",
@@ -1777,10 +1795,11 @@
           "stance": "traditional",
           "genre": "anecdote",
           "when": "merge.values.distinctAttackers >= 3",
-          "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
+          "headline": "{{merge.values.distinctAttackers|power|powers}} strike {{terms.civilization}} in sudden wave",
           "body": [
-            "{{merge.values.distinctAttackers|power|powers}} declared war on {{terms.civilization}} in a single wave. The attackers are {{merge.values.attackers}}.{{merge.values.allies}} The {{terms.civic.government}} has ordered every frontier to be held."
-          ]
+            "In the halls of the {{terms.civic.government}}, clerks spent {{observedTurn}} frantically filing the declarations of {{merge.values.attackers}}. One old secretary wept for the peace his father had helped build. He watched the ink dry on a world that had turned hostile in an hour."
+          ],
+          "settled": true
         },
         {
           "id": "incoming-war-wave-merged-crier-proverb",
@@ -1788,10 +1807,11 @@
           "stance": "hawkish",
           "genre": "proverb",
           "when": "merge.values.distinctAttackers >= 3",
-          "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
+          "headline": "{{merge.values.distinctAttackers|power|powers}} strike at {{terms.civilization}}",
           "body": [
-            "{{merge.values.distinctAttackers|power|powers}} declared war on {{terms.civilization}} in a single wave. The attackers are {{merge.values.attackers}}.{{merge.values.allies}} The {{terms.civic.government}} has ordered every frontier to be held."
-          ]
+            "Hear it, {{terms.civic.people}}! {{merge.values.distinctAttackers|power|powers}} have declared war on {{terms.civilization}} on {{observedTurn}}! An army of foes! We must crush the combined greed of {{merge.values.attackers}} before they set foot in our lands. The proverb says: strike while the iron is hot."
+          ],
+          "settled": true
         },
         {
           "id": "incoming-war-wave-merged-gazette-ledger",
@@ -1799,10 +1819,14 @@
           "stance": "national",
           "genre": "ledger",
           "when": "merge.values.distinctAttackers >= 3",
-          "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
+          "headline": "{{terms.civilization}} faces simultaneous declarations of war",
           "body": [
-            "{{merge.values.distinctAttackers|power|powers}} declared war on {{terms.civilization}} in a single wave. The attackers are {{merge.values.attackers}}.{{merge.values.allies}} The {{terms.civic.government}} has ordered every frontier to be held."
-          ]
+            "We are informed that our tranquility has been shattered by the sudden aggression of multiple distant shores.",
+            "The Adversaries: {{merge.values.attackers}}",
+            "Total Declarations: {{merge.values.distinctAttackers}}",
+            "While the burden is heavy, the unity of the {{terms.civilizationAdjective}} spirit shall outweigh the combined greed of these many powers."
+          ],
+          "settled": true
         },
         {
           "id": "incoming-war-wave-merged-pamphlet-editorial",
@@ -1810,10 +1834,12 @@
           "stance": "pro-government",
           "genre": "editorial",
           "when": "merge.values.distinctAttackers >= 3",
-          "headline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
+          "headline": "A League of Envy Attacks!",
           "body": [
-            "{{merge.values.distinctAttackers|power|powers}} declared war on {{terms.civilization}} in a single wave. The attackers are {{merge.values.attackers}}.{{merge.values.allies}} The {{terms.civic.government}} has ordered every frontier to be held."
-          ]
+            "Citizens! {{merge.values.distinctAttackers|power|powers}}—{{merge.values.attackers}}—have dared to threaten us all at once! This is a desperate act by those who fear our rise. The {{terms.civic.government}} has already fortified our borders to ensure the safety of every home. Trust in {{terms.civic.leaderAddress}} and stand firm! Let us repel these invaders and secure a lasting peace."
+          ],
+          "subheadline": "{{merge.values.distinctAttackers|power|powers}} declare war on {{terms.civilization}}",
+          "settled": true
         }
       ]
     }

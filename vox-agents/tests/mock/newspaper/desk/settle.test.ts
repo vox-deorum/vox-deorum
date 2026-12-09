@@ -69,9 +69,11 @@ const multiTemplateSource = `[
     "merge": {
       "match": "true",
       "min": 1,
+      "values": { "fronts": "merge.count" },
       "variants": [
         {
           "id": "draft-1",
+          "when": "merge.values.fronts >= 1",
           "headline": "Merged draft",
           "body": ["Merged body."],
           "weight": { "base": 1 }
@@ -135,7 +137,7 @@ interface Fixture {
 
 interface ParsedTemplate {
   id: string;
-  merge?: unknown;
+  merge?: { variants: Record<string, unknown>[] };
   variants: Record<string, unknown>[];
 }
 
@@ -268,6 +270,40 @@ describe('newspaper desk settle', () => {
 
     expect((await readParsed(fixture.companionPath))[0].variants).toEqual([{ ...sibling, ...style }]);
     expect(await readFile(fixture.templatePath, 'utf8')).toBe(base);
+  });
+
+  it('should save, retag and reopen combined copies in their original pool', async () => {
+    const fixture = await createFixture(multiTemplateSource, 'fixture-multi', 'draft-1');
+    const original = await readParsed(fixture.templatePath);
+    const occupied = { id: 'draft-1-1', headline: 'Ordinary copy', body: ['Ordinary story.'] };
+    const companion = JSON.stringify([{ id: fixture.ref.templateId, variants: [occupied] }]);
+    await writeFile(fixture.companionPath, companion);
+    const catalogue = await readCatalogue(fixture);
+    const variant = findVariant(catalogue, fixture.ref);
+    const ordinary = findVariant(catalogue, { ...fixture.ref, variantId: 'draft' });
+    expect(templateVariables(catalogue.templates[0], catalogue, ordinary).map(value => value.name))
+      .not.toContain('merge.values.fronts');
+    const copy = { headline: '{{merge.values.fronts}} fronts', body: ['Dispatches arrived from several fronts.'] };
+    await settleManyVariants(fixture.ref, {
+      revision: variant.revision, primary: copy, siblings: [{ ...copy, headline: 'Dispatches from {{merge.values.fronts}} fronts' }],
+    }, options(fixture));
+
+    const saved = await readParsed(fixture.templatePath);
+    expect(saved[0].variants).toEqual(original[0].variants);
+    expect(await readFile(fixture.companionPath, 'utf8')).toBe(companion);
+    expect(saved[0].merge?.variants).toMatchObject([
+      { id: fixture.ref.variantId, ...copy, settled: true, when: 'merge.values.fronts >= 1' },
+      { id: 'draft-1-2', headline: 'Dispatches from {{merge.values.fronts}} fronts', settled: true, when: 'merge.values.fronts >= 1' },
+    ]);
+
+    const siblingRef = { ...fixture.ref, variantId: 'draft-1-2' };
+    const sibling = findVariant(await readCatalogue(fixture), siblingRef);
+    const style = { voice: 'press', stance: 'populist', genre: 'analysis' };
+    await updateVariantStyle(siblingRef, { revision: sibling.revision, style }, options(fixture));
+    const retagged = findVariant(await readCatalogue(fixture), siblingRef);
+    await unsettleVariant(siblingRef, retagged.revision, options(fixture));
+    const reopened = findVariant(await readCatalogue(fixture), siblingRef);
+    expect(reopened).toMatchObject({ merged: true, settled: false, style, text: sibling.text });
   });
 
   it('should reject a stale revision without touching the file', async () => {

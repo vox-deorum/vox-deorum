@@ -60,6 +60,7 @@ async function catalogueSummary(): Promise<DeskCatalogueResponse> {
       id, file, tags, triggerSummary,
       variants: variants.map(variant => ({
         id: variant.id, headline: variant.text.headline, settled: variant.settled, style: deskVariantStyle(variant),
+        merged: variant.merged,
         candidateCount: variant.settled ? 0 : getCandidates({ templateId: id, variantId: variant.id }).length,
       })),
     })),
@@ -76,9 +77,10 @@ async function variantDetail(ref: DeskRef): Promise<DeskVariantDetail> {
   const { text, settled, revision } = variant;
   const triggers = deskTriggers(template, catalogue).map(({ id, subject, when, values, group }) => ({ id, subject, when, values, group }));
   return {
-    ...ref, text, settled, revision, style: deskVariantStyle(variant), triggers,
+    ...ref, text, settled, revision, merged: variant.merged, style: deskVariantStyle(variant), triggers,
     variables: templateVariables(template, catalogue, variant),
-    siblings: template.variants.filter(item => item !== variant).map(({ id, text }) => ({ id, text })),
+    siblings: template.variants.filter(item => item !== variant && item.merged === variant.merged)
+      .map(({ id, text }) => ({ id, text })),
     candidates: settled ? [] : getCandidates(ref),
   };
 }

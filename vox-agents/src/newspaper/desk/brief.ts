@@ -42,6 +42,7 @@ interface BriefVariant {
   templateWhen: string;
   variantWhen: string;
   names: string;
+  merge?: { match: string; min: number };
   variables: DeskVariable[];
   currentCopy: DeskText;
 }
@@ -49,6 +50,7 @@ interface BriefVariant {
 /** One example flattened for the prompt's section loop. */
 interface BriefExample extends DeskRef, DeskStyle, DeskText {
   when?: string;
+  merged?: true;
 }
 
 /** Data handed to the newspaper-writer prompt template. */
@@ -115,6 +117,7 @@ function briefExample(templateId: string, variant: DeskVariant): BriefExample {
     variantId: variant.id,
     ...deskVariantStyle(variant),
     when: variant.when,
+    merged: variant.merged,
     ...variant.text,
     body: normalizeParagraphs(variant.text.body),
   };
@@ -174,6 +177,7 @@ export function briefView(
     const { template, variant } = found;
     taskTemplates.set(template.id, template);
     const triggers = templateTriggers(template, catalogue);
+    const merge = variant.merged ? template.merge : undefined;
     return [{
       templateId: template.id,
       variantId: variant.id,
@@ -184,6 +188,7 @@ export function briefView(
       templateWhen: conditions(template.when),
       variantWhen: conditions(variant.when),
       names: template.names?.join(', ') || 'none',
+      ...(merge && { merge: { match: merge.match, min: merge.min } }),
       variables: templateVariables(template, catalogue, variant)
         .map(variable => ({ ...variable, source: briefSource(variable.source) })),
       currentCopy: { ...variant.text, body: normalizeParagraphs(variant.text.body) },

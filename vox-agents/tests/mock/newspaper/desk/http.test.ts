@@ -86,6 +86,7 @@ describe('Writing Desk HTTP routes', () => {
     const templateId = 'fixture-news';
     const ref = { templateId, variantId: 'first' };
     const refs = [ref, { templateId, variantId: 'second' }];
+    const combined = { templateId: 'fixture-combined', variantId: 'combined' };
     const route = variantRoute(ref);
 
     /** Address a fixture variant through the desk API. */
@@ -109,6 +110,13 @@ describe('Writing Desk HTTP routes', () => {
           variants: refs.map(({ variantId }) => ({
             id: variantId, headline: 'Fixture headline', body: ['Fixture paragraph.'], settled: false,
           })),
+        }, {
+          id: combined.templateId, triggers: ['fixture-event'], tags: ['science'],
+          variants: [],
+          merge: {
+            match: 'true', min: 2, values: { fronts: 'merge.count' },
+            variants: [{ id: combined.variantId, headline: 'Combined headline', body: ['Combined story.'] }],
+          },
         }])),
       ]);
       const readCatalogue = deskCatalogue.readDeskCatalogue;
@@ -123,6 +131,24 @@ describe('Writing Desk HTTP routes', () => {
       await request(host.app).post(route + '/settle').send({ revision, ...text }).expect(200);
       const detail = (await request(host.app).get(route).expect(200)).body as DeskVariantDetail;
       expect(detail).toMatchObject({ settled: true, text });
+    });
+
+    it('should list, brief and draft a variant from a template with only combined stories', async () => {
+      const desk = '/api/newspaper/desk';
+      const { templates } = (await request(host.app).get(desk).expect(200)).body as DeskCatalogueResponse;
+      const template = templates.find(({ id }) => id === combined.templateId);
+      expect(template?.variants).toMatchObject([{ id: combined.variantId, merged: true, settled: false }]);
+
+      const catalogue = await deskCatalogue.readDeskCatalogue();
+      const brief = briefView([combined], catalogue, 1).variants[0];
+      expect(brief.merge).toEqual({ match: 'true', min: 2 });
+      expect(brief.variables).toContainEqual(expect.objectContaining({ name: 'merge.values.fronts', source: 'merge.count' }));
+      expect(brief.variables.map(value => value.name)).not.toContain('merge.count');
+
+      await request(host.app).post(desk + '/jobs').send({ refs: [combined], models: [model], choices: 1 }).expect(200);
+      await waitForJob();
+      const detail = (await request(host.app).get(variantRoute(combined)).expect(200)).body as DeskVariantDetail;
+      expect(detail).toMatchObject({ merged: true, candidates: [{ model }] });
     });
 
     it('should report an empty body after trimming all paragraphs', async () => {

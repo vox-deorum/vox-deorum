@@ -22,7 +22,7 @@ The editor [combines reports](../editorial.md#combining-stories) when enough art
 
 ## When a city changes hands again
 
-The paper combines capture reports involving the receiver when the events can be linked to the same city. The combined report counts gains and losses during the issue. A lone capture is dated, and a recorded city name can appear even when the city can no longer be linked.
+The paper combines selected capture reports involving the receiver when the records show the same map tile. City IDs can change with ownership, so a city loss can appear alongside a recapture even when the recapture ran as a capital story. The roundup counts the reported gains and losses. A lone capture stays dated, and can use its recorded city name when the city can no longer be linked.
 
 ## Unit reports
 
@@ -31,6 +31,8 @@ Production, our losses, and enemy losses each have their own batch for the repor
 The roster lists up to three unit types, puts Great People first, tallies repeats, and summarizes the rest. It marks units captured alive. A live capture followed by its matching kill counts once, as a capture; other sequences can contribute both records. An unclassified unit can still appear in the roundup or as an extra, with “unidentified unit” when its type is unknown.
 
 A general enemy loss roundup lists known opponents and uses a generic label for unidentified forces. Enemy units we capture alive use the dedicated capture story instead of entering the loss roundup. A capture between two other civilizations can name both sides and the unit when the evidence identifies them.
+
+When selected ordinary loss reports on both sides identify the same single opponent, the paper can print one dispatch with separate totals and rosters. Dedicated stories stay separate, as do reports involving mixed or unknown opponents, captures, or Great People.
 
 Nuclear weapons, settlers, religious units, traders, workers, named Great Person births and unique units have dedicated production coverage. Faith purchases enter the unit reports when the unit is religious. When one of our cities shrinks with positive food after training a settler, `settler-departure` covers that completion, while `settlers-built` still reports training elsewhere or without a population drop. A unique unit lost or defeated has a dedicated report too. The first recorded completion of each unique unit, building or improvement for a civilization gets an importance bonus. Later copies use the ordinary weight for that kind of report.
 

@@ -197,6 +197,56 @@
     ]
   },
   {
+    "id": "city-state-alliance-roundup-account",
+    "triggers": ["city-state-ally-gained", "city-state-ally-lost", "city-state-ally-defects", "city-state-ally-switches-to-friend"],
+    "triggerMatch": "any",
+    "tags": ["politics", "city-states", "international"],
+    "merge": {
+      "match": "['city-state-ally-gained', 'city-state-ally-lost', 'city-state-ally-defects', 'city-state-ally-switches-to-friend'].some(id => !!member.triggerValues[id]) && typeof member.event.get('minorPlayer.name') === 'string'",
+      "min": 2,
+      "values": {
+        "ready": "(() => { const ids = new Set(merge.members.map(member => member.event.id)); return ids.size >= 2 && ids.has(event.id); })()",
+        "changes": "(() => {\n  const events = new Map(merge.members.map(member => [member.event.id, member.event]));\n  return [...events.values()].sort((a, b) => a.turn - b.turn || a.id - b.id).map(change => {\n    const city = change.minorPlayer.name;\n    if (change.get('newAllyPlayer.self') === true) return city + ' became our ally.';\n    if (change.get('newAllyPlayerId') === -1) return city + ' ceased to be our ally.';\n    return city + ' left our alliance for ' + (change.get('newAllyPlayer.name') ?? 'another civilization') + '.';\n  }).join(' ');\n})()"
+      },
+      "variants": [
+        {
+          "id": "city-state-alliance-roundup-press-report",
+          "when": "merge.values.ready",
+          "headline": "{{terms.civilization}} updates city-state treaties",
+          "body": [
+            "New reports confirm that the diplomatic status of several city-states has changed. {{merge.values.changes}} Envoys are currently assessing how these new alignments will affect trade and security."
+          ],
+          "settled": true
+        },
+        {
+          "id": "city-state-alliance-roundup-gazette-notice",
+          "voice": "gazette",
+          "stance": "neutral",
+          "genre": "notice",
+          "when": "merge.values.ready",
+          "headline": "An update to the register of city-state alliances",
+          "body": [
+            "The diplomatic archives of {{terms.civilization}} have been updated to reflect the following changes: {{merge.values.changes}} All interested parties are requested to amend their official records accordingly."
+          ],
+          "settled": true
+        },
+        {
+          "id": "city-state-alliance-roundup-broadcast-report",
+          "voice": "broadcast",
+          "stance": "neutral",
+          "genre": "report",
+          "when": "merge.values.ready",
+          "headline": "Diplomatic realignment among city-states",
+          "body": [
+            "Good evening. We start tonight with a look at the shifting diplomatic landscape. Our foreign office reports several changes in city-state alignments, including {{merge.values.changes}}. We go now to our diplomatic correspondent for a look at how these shifts impact our trade corridors."
+          ],
+          "settled": true
+        }
+      ]
+    },
+    "variants": []
+  },
+  {
     "id": "city-state-ally-gained-account",
     "triggers": ["city-state-ally-gained"],
     "tags": ["politics", "international"],

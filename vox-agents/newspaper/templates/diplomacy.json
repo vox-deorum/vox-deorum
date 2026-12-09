@@ -118,7 +118,7 @@
       {
         "id": "defensive-pact-ends-crier-proverb",
         "voice": "crier",
-        "stance": "elitist",
+        "stance": "neutral",
         "genre": "proverb",
         "headline": "{{terms.civilization}} and {{ally}} End Their Pact",
         "body": [
@@ -453,7 +453,7 @@
       {
         "id": "friendship-begins-spoken-proverb",
         "voice": "spoken",
-        "stance": "elitist",
+        "stance": "conciliatory",
         "genre": "proverb",
         "headline": "A bond formed with {{friend}}",
         "body": [
@@ -711,7 +711,7 @@
       {
         "id": "mutual-denunciation-tabloid-joke",
         "voice": "tabloid",
-        "stance": "national",
+        "stance": "populist",
         "genre": "joke",
         "headline": "TOTAL WAR OF WORDS!",
         "body": [

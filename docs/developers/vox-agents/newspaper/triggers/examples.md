@@ -61,6 +61,8 @@ Domestic and foreign rules share the topical `cities-*.json` files in [triggers/
 
 ## Foreign affairs and war
 
+The paper can combine selected reports about formal city-state alliances gained or lost by the receiver. The roundup lists each change in order and names a city-state's new ally when the reader knows who it is. Friendship changes and alliances among other civilizations still run on their own.
+
 | Rule | What to borrow |
 | --- | --- |
 | `city-state-ally-defects`, `city-state-ally-lost` | Separate a city-state switching from us to a rival from a city-state becoming unallied. The latter requires the explicit no-ally ID in `SetAlly`. See the [city-state triggers](../../../../../vox-agents/newspaper/triggers/city-states.json). |

@@ -63,7 +63,7 @@ async function report(events: Event[]) {
     }
   }
   const candidates = await matchTemplates(evaluated.developments, config, compiled, batch, undefined, terms);
-  return Object.fromEntries(candidates.map(item => [item.ruleIds[0].endsWith('units-lost-in-combat') && item.values.key !== 'general'
+  return Object.fromEntries(candidates.filter(item => item.variants.length > 0).map(item => [item.ruleIds[0].endsWith('units-lost-in-combat') && item.values.key !== 'general'
     ? `${item.ruleIds[0]}:${item.values.key}` : item.ruleIds[0], item]));
 }
 

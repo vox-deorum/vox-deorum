@@ -23,6 +23,7 @@ export type DeskTriggerDefinition = Pick<EditorialTriggerRule, 'id' | 'summary' 
 /** One authored variant with the revision of the original file entry. */
 export interface DeskVariant {
   id: string;
+  merged?: true;
   /** Source file if this variant lives in the template's companion. */
   file?: string;
   style?: DeskStyle;
@@ -38,6 +39,7 @@ export interface DeskTemplate extends Pick<EditorialTemplate, 'id' | 'tags' | 't
   file: string;
   triggerSummary: string;
   variants: DeskVariant[];
+  merge?: Pick<NonNullable<EditorialTemplate['merge']>, 'match' | 'min' | 'values'>;
 }
 
 export interface DeskCatalogue {
@@ -119,22 +121,36 @@ export function deskTriggers(template: DeskTemplate, catalogue: DeskCatalogue): 
 /** Keep editable text and the raw revision without keeping the entire source in memory. */
 function readTemplate(raw: unknown, template: EditorialTemplate, file: string, baseCount: number,
   triggerDefinitions: ReadonlyMap<string, DeskTriggerDefinition>, companion?: string): DeskTemplate {
-  const { id, tags, triggers, triggerMatch, names, when } = template;
-  const rawVariants = asRecord(raw)?.variants as unknown[];
+  const { id, tags, triggers, triggerMatch, names, when, merge } = template;
+  const source = asRecord(raw);
+  const rawVariants = source?.variants as unknown[];
+  const rawMergeVariants = asRecord(source?.merge)?.variants as unknown[] | undefined;
+  const variants = [
+    ...template.variants.map((variant, index) => readVariant(
+      variant, rawVariants[index], index >= baseCount && companion ? { file: companion } : {},
+    )),
+    ...(merge?.variants.map((variant, index) => readVariant(variant, rawMergeVariants?.[index], { merged: true })) ?? []),
+  ];
   return {
     id, tags, triggers, triggerMatch, names, when, file,
     triggerSummary: template.triggerSummary ?? triggers.map(id =>
       triggerDefinitions.get(id)?.summary ?? id.replaceAll('-', ' ')).join(' '),
-    variants: template.variants.map((variant, index) => ({
-      id: variant.id,
-      ...(index >= baseCount && companion ? { file: companion } : {}),
-      style: resolveVariantStyle(variant),
-      text: { headline: variant.headline, subheadline: variant.subheadline, byline: variant.byline, body: variant.body },
-      settled: variant.settled === true,
-      revision: deskVariantRevision(rawVariants[index]),
-      when: variant.when,
-      links: variant.links,
-    })),
+    variants,
+    ...(merge && { merge: { match: merge.match, min: merge.min, values: merge.values } }),
+  };
+}
+
+/** Read one editable row while retaining its source and inherited links. */
+function readVariant(variant: AuthoredVariant, raw: unknown, source: Pick<DeskVariant, 'merged' | 'file'>): DeskVariant {
+  return {
+    id: variant.id,
+    ...source,
+    style: resolveVariantStyle(variant),
+    text: { headline: variant.headline, subheadline: variant.subheadline, byline: variant.byline, body: variant.body },
+    settled: variant.settled === true,
+    revision: deskVariantRevision(raw),
+    when: variant.when,
+    links: variant.links,
   };
 }
 
@@ -169,9 +185,9 @@ export async function readDeskCatalogue(options: DeskCatalogueOptions = {}): Pro
       for (const [index, template] of parsed.entries()) {
         if (seenTemplates.has(template.id)) throw new Error('Duplicate template ID: ' + template.id);
         seenTemplates.add(template.id);
-        if (template.mode === 'llmOnly' || !template.variants.length) continue;
-        const variantIds = new Set(template.variants.map(variant => variant.id));
-        if (variantIds.size !== template.variants.length) throw new Error('Duplicate variant IDs in ' + template.id);
+        if (template.mode === 'llmOnly' || (!template.variants.length && !template.merge)) continue;
+        const ids = [...template.variants, ...(template.merge?.variants ?? [])].map(variant => variant.id);
+        if (new Set(ids).size !== ids.length) throw new Error('Duplicate variant IDs in ' + template.id);
         const baseVariants = asRecord(base[index])?.variants;
         const baseCount = Array.isArray(baseVariants) ? baseVariants.length : 0;
         templates.push(readTemplate(raw[index], template, file, baseCount, byId, companion));

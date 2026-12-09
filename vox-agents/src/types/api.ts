@@ -741,7 +741,7 @@ export type DeskStyleCatalogue = Record<keyof DeskStyle, { id: string; guidance?
 
 /** A placeholder available to the writer. */
 export interface DeskVariable {
-  group: 'trigger' | 'group' | 'subject' | 'reference' | 'reader' | 'link' | 'sibling';
+  group: 'trigger' | 'group' | 'merge' | 'subject' | 'reference' | 'reader' | 'link' | 'sibling';
   name: string;
   /** Other names the writer may use for this value. */
   aliases: string[];
@@ -772,6 +772,7 @@ export interface DeskCandidate extends DeskText {
 /** Compact variant information for filtering and selecting batches. */
 export interface DeskVariantSummary {
   id: string;
+  merged?: true;
   style: DeskStyle;
   headline: string;
   settled: boolean;
@@ -799,6 +800,7 @@ export interface DeskCatalogueResponse {
 /** Current and proposed copy with the revision needed for a save. */
 export interface DeskVariantDetail extends DeskRef {
   text: DeskText;
+  merged?: true;
   revision: string;
   settled: boolean;
   style: DeskStyle;

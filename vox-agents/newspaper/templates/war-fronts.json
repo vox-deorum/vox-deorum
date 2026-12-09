@@ -1894,6 +1894,59 @@
     ]
   },
   {
+    "id": "battle-loss-roundup-account",
+    "triggers": ["units-lost-in-combat"],
+    "when": "typeof opponentId === 'number'",
+    "tags": ["politics", "military"],
+    "names": ["opponent"],
+    "merge": {
+      "match": "member.opponentId === lead.opponentId && Boolean(member.triggerValues['units-lost-in-combat'] || member.triggerValues['enemy-units-lost-in-combat']) && [lead, member].every(report => Number.isInteger(report.opponentId) && typeof report.opponent === 'string' && report.opponent.trim() && (['land', 'naval', 'air'].includes(report.key) || (report.key === 'general' && report.count > 1)) && report.group.matches.every(m => !m.values.capture && !m.values.greatPerson))",
+      "min": 2,
+      "values": {
+        "ourCount": "(() => { const reports = merge.members.filter(m => m.triggerValues['units-lost-in-combat']); return reports.some(m => m.key === key) ? reports.reduce((total, m) => total + m.count, 0) : null; })()",
+        "enemyCount": "merge.members.filter(m => m.triggerValues['enemy-units-lost-in-combat']).reduce((total, m) => total + m.count, 0) || null",
+        "ourRoster": "merge.members.filter(m => m.triggerValues['units-lost-in-combat']).flatMap(m => [m.leadRoster, m.extraRoster]).filter(Boolean).join('; ')",
+        "enemyRoster": "merge.members.filter(m => m.triggerValues['enemy-units-lost-in-combat']).flatMap(m => [m.leadRoster, m.extraRoster]).filter(Boolean).join('; ')"
+      },
+      "variants": [
+        {
+          "id": "battle-loss-roundup-report",
+          "when": "merge.values.ourCount > 0 && merge.values.enemyCount > 0",
+          "headline": "Combat losses reported in clash with {{opponent}}",
+          "body": [
+            "A series of engagements with {{opponent}} has resulted in casualties on both sides. {{terms.civilization}} lost {{merge.values.ourCount|unit|units}}, including {{merge.values.ourRoster}}. The forces of {{opponent}} suffered {{merge.values.enemyCount|unit|units}}, identified as {{merge.values.enemyRoster}}."
+          ],
+          "settled": true
+        },
+        {
+          "id": "battle-loss-roundup-broadcast",
+          "when": "merge.values.ourCount > 0 && merge.values.enemyCount > 0",
+          "voice": "broadcast",
+          "stance": "neutral",
+          "genre": "report",
+          "headline": "Military update on the conflict with {{opponent}}",
+          "body": [
+            "Good evening. A new report from the Ministry of Defense details the cost of recent engagements against {{opponent}}. Our losses are confirmed at {{merge.values.ourCount|unit|units}}, consisting of {{merge.values.ourRoster}}. Enemy losses are estimated at {{merge.values.enemyCount|unit|units}}, with {{merge.values.enemyRoster}} confirmed destroyed. We go now to our military analyst for the strategic outlook."
+          ],
+          "settled": true
+        },
+        {
+          "id": "battle-loss-roundup-crier",
+          "when": "merge.values.ourCount > 0 && merge.values.enemyCount > 0",
+          "voice": "crier",
+          "stance": "neutral",
+          "genre": "report",
+          "headline": "{{terms.civilization}} and {{opponent}} clash in bloody battle",
+          "body": [
+            "Hear it, {{terms.civic.people}}! We have lost {{merge.values.ourCount|unit|units}} in the fighting against {{opponent}}. {{merge.values.ourCount|unit|units}} fallen! The record lists {{merge.values.ourRoster}} among the lost, while {{opponent}} lost {{merge.values.enemyCount|unit|units}}, including {{merge.values.enemyRoster}}. Let the names be remembered!"
+          ],
+          "settled": true
+        }
+      ]
+    },
+    "variants": []
+  },
+  {
     "id": "land-units-lost-in-combat-account",
     "triggers": ["units-lost-in-combat"],
     "when": "key === 'land'",

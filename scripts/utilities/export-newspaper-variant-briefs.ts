@@ -85,7 +85,7 @@ function renderPool(pool: VariantPool, file: string, deskTemplate: DeskTemplate 
   const triggerSummary = deskTemplate?.triggerSummary ?? template.triggerSummary ?? template.triggers.map(id =>
     catalogue.triggers.find(trigger => trigger.id === id)?.summary ?? id.replaceAll('-', ' ')).join(' ');
   const poolTemplate: DeskTemplate = {
-    ...template, file, triggerSummary,
+    ...template, file, triggerSummary, merge: merge ?? undefined,
     variants: variants.map(variant => ({
       ...variant, text: variant, settled: variant.settled === true, revision: deskVariantRevision(variant),
     })),

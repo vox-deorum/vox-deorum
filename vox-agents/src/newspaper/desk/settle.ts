@@ -175,20 +175,25 @@ function siblingRow(source: Record<string, unknown>, id: string, text: DeskText)
   return row;
 }
 
-/** Append sibling rows without reformatting unaffected entries in the companion. */
-function appendSiblings(text: string, templateId: string, siblings: Record<string, unknown>[]): string {
-  const raw = readTemplates(text);
-  const index = raw.findIndex(item => asRecord(item)?.id === templateId);
+/** Append copies to an existing pool without reformatting the rest of the file. */
+function appendRows(text: string, pool: JSONPath, count: number, siblings: Record<string, unknown>[]): string {
   const formattingOptions = formattingFor(text);
-  if (index === -1)
-    return applyEdits(text, modify(text, [raw.length], { id: templateId, variants: siblings }, { formattingOptions }));
-  const variants = asRecord(raw[index])?.variants;
-  const count = Array.isArray(variants) ? variants.length : 0;
   return siblings.reduce((edited, row, offset) => applyEdits(edited,
-    modify(edited, [index, 'variants', count + offset], row, { formattingOptions })), text);
+    modify(edited, [...pool, count + offset], row, { formattingOptions })), text);
 }
 
-/** Edit the primary in its own file and save any new siblings in the companion. */
+/** Append ordinary siblings to the existing companion, creating its template row if needed. */
+function appendCompanionSiblings(text: string, templateId: string, siblings: Record<string, unknown>[]): string {
+  const raw = readTemplates(text);
+  const index = raw.findIndex(item => asRecord(item)?.id === templateId);
+  if (index === -1)
+    return applyEdits(text, modify(text, [raw.length], { id: templateId, variants: siblings }, { formattingOptions: formattingFor(text) }));
+  const variants = asRecord(raw[index])?.variants;
+  const count = Array.isArray(variants) ? variants.length : 0;
+  return appendRows(text, [index, 'variants'], count, siblings);
+}
+
+/** Edit the primary in its own file and save new siblings in the same prose pool. */
 async function updateVariant(ref: DeskRef, revision: string, options: DeskSettleOptions, change?: DeskCopyChange | DeskStyle) {
   const catalogue = await readDeskCatalogue(options);
   if (!catalogue.available) throw new DeskError(503, catalogue.reason ?? 'The stock newspaper catalogue is unavailable.');
@@ -205,9 +210,12 @@ async function updateVariant(ref: DeskRef, revision: string, options: DeskSettle
   const original = inCompanion ? companionText ?? '[]\n' : baseText;
   const raw = readTemplates(original);
   const templateIndex = raw.findIndex(item => isRecord(item) && item.id === ref.templateId);
-  const variants = asRecord(raw[templateIndex])?.variants;
-  const variantIndex = Array.isArray(variants) ? variants.findIndex(item => isRecord(item) && item.id === ref.variantId) : -1;
-  const entry = Array.isArray(variants) ? asRecord(variants[variantIndex]) : undefined;
+  const sourceTemplate = asRecord(raw[templateIndex]);
+  const pool: JSONPath = variant.merged ? [templateIndex, 'merge', 'variants'] : [templateIndex, 'variants'];
+  const sourceRows = (variant.merged ? asRecord(sourceTemplate?.merge) : sourceTemplate)?.variants;
+  const variants = Array.isArray(sourceRows) ? sourceRows : [];
+  const variantIndex = variants.findIndex(item => isRecord(item) && item.id === ref.variantId);
+  const entry = asRecord(variants[variantIndex]);
   if (!entry || deskVariantRevision(entry) !== revision)
     throw new DeskError(409, 'This variant changed on disk. Reload it and try again.');
 
@@ -246,14 +254,17 @@ async function updateVariant(ref: DeskRef, revision: string, options: DeskSettle
 
   let edited = original;
   const formattingOptions = formattingFor(original);
-  const base: JSONPath = [templateIndex, 'variants', variantIndex];
+  const base: JSONPath = [...pool, variantIndex];
   for (const [field, value] of Object.entries(fields)) {
     if (JSON.stringify(entry[field]) !== JSON.stringify(value))
       edited = applyEdits(edited, modify(edited, [...base, field], value, { formattingOptions }));
   }
-  const nextBase = inCompanion ? baseText : edited;
   let nextCompanion = inCompanion ? edited : companionText;
-  if (siblingRows.length) nextCompanion = appendSiblings(nextCompanion ?? '[]\n', ref.templateId, siblingRows);
+  if (siblingRows.length) {
+    if (variant.merged) edited = appendRows(edited, pool, variants.length, siblingRows);
+    else nextCompanion = appendCompanionSiblings(nextCompanion ?? '[]\n', ref.templateId, siblingRows);
+  }
+  const nextBase = inCompanion ? baseText : edited;
   const edits: StockFileEdit[] = [];
   if (nextBase !== baseText) edits.push({ file: baseFile, before: baseText, after: nextBase });
   if (nextCompanion !== undefined && nextCompanion !== companionText)
@@ -272,7 +283,7 @@ export function settleVariant(ref: DeskRef, text: DeskText, revision: string, op
   return serializeWrite(() => updateVariant(ref, revision, options, { primary: text, siblings: [] }));
 }
 
-/** Save the primary copy and add each sibling as a settled variant in the companion. */
+/** Save the primary copy and add each sibling as a settled variant in its pool. */
 export function settleManyVariants(
   ref: DeskRef,
   request: DeskSettleManyRequest,

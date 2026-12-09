@@ -272,60 +272,75 @@
   },
   {
     "id": "city-capture-roundup-account",
-    "triggers": ["city-capture-involving-us"],
+    "triggers": ["city-capture-involving-us", "we-capture-capital", "our-capital-falls"],
+    "triggerMatch": "any",
     "tags": ["cities", "military", "international"],
     "names": ["city"],
     "merge": {
-      "match": "!!member.triggerValues['city-capture-involving-us'] && lead.event.knows('city') && member.event.knows('city') && lead.event.city.id === member.event.city.id",
+      "match": "['city-capture-involving-us', 'we-capture-capital', 'our-capital-falls'].some(id => member.triggerValues[id]) && lead.event.knows('plot') && member.event.knows('plot') && lead.event.plot.x === member.event.plot.x && lead.event.plot.y === member.event.plot.y",
       "min": 2,
       "values": {
-        "transfers": "(() => { const captures = merge.members.map(member => member.triggerValues['city-capture-involving-us'].gained); const gains = captures.filter(Boolean).length; const losses = captures.length - gains; const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'; return gains && losses ? 'We gained the city ' + times(gains) + ' and lost it ' + times(losses) + '.' : gains ? 'We gained the city ' + times(gains) + '.' : 'We lost the city ' + times(losses) + '.'; })()"
+        "selectedAnchor": "merge.members.some(member => member.event.id === event.id)",
+        "transfers": "(() => { const gains = merge.members.filter(({ triggerValues }) => triggerValues['we-capture-capital'] || triggerValues['city-capture-involving-us']?.gained).length; const losses = merge.count - gains; const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times'; return gains && losses ? 'We gained the city ' + times(gains) + ' and lost it ' + times(losses) + '.' : gains ? 'We gained the city ' + times(gains) + '.' : 'We lost the city ' + times(losses) + '.'; })()"
       },
       "variants": [
         {
           "id": "city-capture-roundup",
-          "headline": "Flags change over {{city}}",
-          "body": ["{{city}} changed hands more than once this issue. {{merge.values.transfers}} Folk there have learned to leave the gate unpainted until they are sure who holds it next."]
+          "when": "merge.values.selectedAnchor",
+          "headline": "Control of {{city}} remains unstable",
+          "body": [
+            "{{city}} changed hands more than once during this reporting period. {{merge.values.transfers}}"
+          ],
+          "settled": true
         },
         {
           "id": "city-capture-roundup-merged-pamphlet-proverb",
+          "when": "merge.values.selectedAnchor",
           "voice": "pamphlet",
           "stance": "traditional",
           "genre": "proverb",
-          "headline": "{{city}} changes hands more than once",
+          "headline": "{{city}} passes from hand to hand!",
           "body": [
-            "{{city}} changed hands more than once this issue. {{merge.values.transfers}}"
-          ]
+            "Citizens, look at the chaos in {{city}}! The city has changed hands more than once. {{merge.values.transfers}} Where is the stability of the old days? As they say, a rolling stone gathers no moss."
+          ],
+          "settled": true
         },
         {
           "id": "city-capture-roundup-merged-tabloid-letter",
+          "when": "merge.values.selectedAnchor",
           "voice": "tabloid",
-          "stance": "pro-government",
+          "stance": "populist",
           "genre": "letter",
-          "headline": "{{city}} changes hands more than once",
+          "headline": "{{city}} becomes a revolving door",
           "body": [
-            "{{city}} changed hands more than once this issue. {{merge.values.transfers}}"
-          ]
+            "Madam, the banners in {{city}} change every other week: {{merge.values.transfers}} Which law are we supposed to follow today? My shop is empty, my shelves are bare, and my government is just a name on a different piece of paper."
+          ],
+          "byline": "— A tired merchant",
+          "settled": true
         },
         {
           "id": "city-capture-roundup-merged-broadcast-analysis",
+          "when": "merge.values.selectedAnchor",
           "voice": "broadcast",
           "stance": "national",
           "genre": "analysis",
-          "headline": "{{city}} changes hands more than once",
+          "headline": "{{city}} changes hands again",
           "body": [
-            "{{city}} changed hands more than once this issue. {{merge.values.transfers}}"
-          ]
+            "Welcome back. Our correspondent at {{city}} reports that the city has changed hands more than once. {{merge.values.transfers}} Each change has put the city under a different government."
+          ],
+          "settled": true
         },
         {
           "id": "city-capture-roundup-merged-feed-editorial",
+          "when": "merge.values.selectedAnchor",
           "voice": "feed",
-          "stance": "government-critical",
+          "stance": "conciliatory",
           "genre": "editorial",
-          "headline": "{{city}} changes hands more than once",
+          "headline": "Peace for {{city}}",
           "body": [
-            "{{city}} changed hands more than once this issue. {{merge.values.transfers}}"
-          ]
+            "JUST IN: {{city}} has seen its flag change multiple times: {{merge.values.transfers}} This cycle of conflict only burdens the {{terms.civic.people}} who call this city home. We must stop treating this city as a trophy and start treating it as a community. Let us seek a lasting diplomatic settlement for the sake of all."
+          ],
+          "settled": true
         }
       ]
     },

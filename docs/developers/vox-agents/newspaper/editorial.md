@@ -74,7 +74,7 @@ From the repository root, use the `newspaper:audit-variants` npm script to find 
 
 The `newspaper:export-variant-briefs` npm script defaults to a floor of five and writes to `.tmp/newspaper-variant-briefs`. Pass a fresh output directory and audit at the same floor. The script writes one brief per base template file with a thin pool, plus `style-tags.md` with tag counts and guidance. Each brief lists the variants already in the pool, the available placeholders, and an empty planning table.
 
-The workflow for the `add-newspaper-variants` skill starts with these briefs. Plan distinct style combinations and assign one OpenCode worker per base template file to append plain factual copy. Rerun the audit and check the new placeholders. The placeholder copy can appear in game immediately. Revise ordinary variants in the Writing Desk and merge variants by hand.
+The `add-newspaper-variants` skill starts with these briefs. Plan distinct style combinations and assign one OpenCode worker per base template file to append plain factual copy. Rerun the audit and check the new placeholders. Placeholder copy can appear in game immediately. Use the Writing Desk to revise both ordinary and combined stories.
 
 ### Access levels in print
 
@@ -125,7 +125,7 @@ In event stories, `{{city}}` prints the linked city's name when it is known and 
 
 Pantheon stories use the belief's in-game name. Older recordings that only stored the belief's effects can still print a founding brief.
 
-The Writing Desk lists trigger values and short reference names such as `owner`. With `triggerMatch: "any"`, it suggests only the trigger values shared by every alternative, using their bare names. You can keep a placeholder from the saved copy even if it is absent from the list. The list omits IDs, `subject.*` names and `period.*` names.
+The Writing Desk lists trigger values and short reference names such as `owner`. With `triggerMatch: "any"`, it suggests only the trigger values shared by every alternative, using their bare names. Combined stories also list their `merge.values.*` placeholders. You can keep a placeholder from the saved copy even if it is absent from the list. The list omits IDs, `subject.*` names and `period.*` names.
 
 Before checking copy, the desk repairs a spelling that matches just one listed name, either through a runtime alias or by ignoring case, punctuation and a trailing `name`. For example, `{{city.name}}` and `{{cityName}}` become `{{city}}` when `city` is the only match. The same step drops stray braces and removes redundant units in phrases such as `{{turnsLeft}} turns` or `turn {{observedTurn}}`. The runtime still accepts longer aliases and IDs for links and overlays.
 

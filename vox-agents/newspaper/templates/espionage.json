@@ -1443,54 +1443,61 @@
       "variants": [
         {
           "id": "spy-season-merged-report",
-          "headline": "Spy season: {{merge.values.operations|report|reports}} from our cities",
+          "headline": "Foreign agents intercepted across {{terms.civilization}}",
           "body": [
-            "Foreign agents were busy this season. {{merge.values.operations|report|reports}} reached this office from our cities, and every one of them began with a stranger found where he did not belong.",
-            "The watch should keep its own count. A season like this one is a warning that someone across the border has decided our affairs are worth the risk."
+            "The internal security forces have caught multiple foreign operatives attempting to infiltrate our borders. There have been {{merge.values.operations|report|reports}} of suspicious activity in various cities. The {{terms.civic.government}} is currently interrogating the detainees to determine their origins and objectives."
           ],
           "weight": {
             "base": 1
-          }
+          },
+          "settled": true
         },
         {
           "id": "spy-season-merged-feed-anecdote",
           "voice": "feed",
           "stance": "government-critical",
           "genre": "anecdote",
-          "headline": "{{merge.values.operations|report|reports}} of foreign spying reach our cities",
+          "headline": "Who is actually watching the watchmen?",
           "body": [
-            "Foreign agents were busy in our cities this season. {{merge.values.operations|report|reports}} reached this office. The {{terms.civic.government}} has not said whether any agent was caught."
-          ]
+            "A shopkeeper in {{city}} reported a strange man sketching the garrison for weeks before he was finally {{result}}. With {{merge.values.operations}} operations detected, why is the {{terms.civic.government}} so slow to act? We are paying for 'security' while the enemy walks our streets."
+          ],
+          "settled": true
         },
         {
           "id": "spy-season-merged-pamphlet-proverb",
           "voice": "pamphlet",
           "stance": "pro-government",
           "genre": "proverb",
-          "headline": "{{merge.values.operations|report|reports}} of foreign spying reach our cities",
+          "headline": "{{terms.civic.government}} thwarts foreign spies!",
           "body": [
-            "Foreign agents were busy in our cities this season. {{merge.values.operations|report|reports}} reached this office. The {{terms.civic.government}} has not said whether any agent was caught."
-          ]
+            "Citizens! Our agents have uncovered {{merge.values.operations|operation|operations}} of foreign spying. Who dares trick us? The {{terms.civic.government}} remains vigilant. Better safe than sorry."
+          ],
+          "settled": true
         },
         {
           "id": "spy-season-merged-tabloid-joke",
           "voice": "tabloid",
           "stance": "traditional",
           "genre": "joke",
-          "headline": "{{merge.values.operations|report|reports}} of foreign spying reach our cities",
+          "headline": "SPY CRAZE HITS OUR STREETS!",
           "body": [
-            "Foreign agents were busy in our cities this season. {{merge.values.operations|report|reports}} reached this office. The {{terms.civic.government}} has not said whether any agent was caught."
-          ]
+            "{{merge.values.operations}} foreign agents were caught snooping in our cities. A spokesperson for the {{terms.civic.government}} calls it a misunderstood cultural exchange."
+          ],
+          "settled": true
         },
         {
           "id": "spy-season-merged-press-ledger",
           "voice": "press",
           "stance": "hawkish",
           "genre": "ledger",
-          "headline": "{{merge.values.operations|report|reports}} of foreign spying reach our cities",
+          "headline": "Enemy Spies Targeted in {{terms.civilizationAdjective}} Cities",
           "body": [
-            "Foreign agents were busy in our cities this season. {{merge.values.operations|report|reports}} reached this office. The {{terms.civic.government}} has not said whether any agent was caught."
-          ]
+            "Detected Operations: {{merge.values.operations}}",
+            "Primary Breach: {{city}}",
+            "Current Status: {{result}}",
+            "The number of infiltrators suggests a coordinated effort to destabilize our internal security."
+          ],
+          "settled": true
         }
       ]
     }

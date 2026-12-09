@@ -174,6 +174,7 @@ onMounted(load);
                 <h2>{{ detail.variantId }}</h2>
               </div>
               <div class="flex flex-wrap align-items-center gap-2">
+                <span v-if="detail.merged" class="text-muted">Combined story</span>
                 <dl class="desk-variant-style" aria-label="Variant style">
                   <div v-for="{ key, label } in styleFields" :key="key">
                     <dt class="text-muted">{{ label }}</dt><dd>{{ detail.style[key] }}</dd>

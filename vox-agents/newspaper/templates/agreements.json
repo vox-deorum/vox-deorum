@@ -84,8 +84,8 @@
         "settled": true
       },
       {
-        "id": "embassy-agreement-give-chronicle-letter",
-        "voice": "chronicle",
+        "id": "embassy-agreement-give-gazette-letter",
+        "voice": "gazette",
         "stance": "industrialist",
         "genre": "letter",
         "headline": "Looming Opportunities with {{partner}}",
@@ -735,7 +735,7 @@
       {
         "id": "accord-deal-feed-joke",
         "voice": "feed",
-        "stance": "industrialist",
+        "stance": "populist",
         "genre": "joke",
         "headline": "PROMOTING PRODUCTIVITY!",
         "body": [
@@ -909,10 +909,10 @@
         "settled": true
       },
       {
-        "id": "vote-deal-broadcast-anecdote",
+        "id": "vote-deal-broadcast-report",
         "voice": "broadcast",
         "stance": "conciliatory",
-        "genre": "anecdote",
+        "genre": "report",
         "headline": "A New Accord between {{terms.civilization}} and {{partner}}",
         "body": [
           "Hello everyone. Our top story is a handshake that signals a bright future. On {{observedTurn}}, {{terms.civilization}} and {{partner}} agreed to coordinate their World Congress votes. {{dealTerms}} We go live to the embassy, where the ink is still drying on this promising partnership."
@@ -1993,7 +1993,7 @@
         "settled": true
       },
       {
-        "id": "city-deal-gave-editorial",
+        "id": "city-deal-sold-editorial",
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",

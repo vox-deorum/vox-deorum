@@ -11,6 +11,9 @@ Follow these example writings as a model, learn from the way they handle differe
 
 {{#examples}}
 ### {{templateId}} / {{variantId}} ({{voice}} / {{stance}} / {{genre}})
+{{#merged}}
+- Combined story
+{{/merged}}
 {{#when}}- Variant condition: {{when}}
 {{/when}}
 - Headline: {{headline}}
@@ -48,6 +51,9 @@ A good story fits the trigger that starts it. Start from here.
 
 - Template condition: {{templateWhen}}
 - Task condition: {{variantWhen}}
+{{#merge}}
+- Combined story: covers the lead and at least {{min}} other stories that match `{{match}}`. Use the available merge values to describe them together.
+{{/merge}}
 
 ### Available variables
 | Name | Prints as | Source |

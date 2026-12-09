@@ -54,7 +54,7 @@
         "stance": "hawkish",
         "genre": "letter",
         "when": "attacker && !place",
-        "headline": "{{attacker}} unleashes the fire",
+        "headline": "{{attacker}} UNLEASHES THE FIRE",
         "body": [
           "Editor, we are all living in a nightmare. {{attacker}} has detonated a nuclear weapon, and we don't even know where the blast hit. How can we sleep knowing such a horror exists? We need a bigger bomb of our own."
         ],
@@ -409,7 +409,8 @@
         "body": [
           "Target: Raider Camp",
           "Turn: {{observedTurn}}",
-          "Status: Neutralized"
+          "Status: Neutralized",
+          "Where raiders watched the roads, the {{terms.civic.government}}'s patrols now stand guard."
         ],
         "settled": true
       }
