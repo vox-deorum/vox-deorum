@@ -109,10 +109,11 @@
         "voice": "chronicle",
         "stance": "populist",
         "genre": "obituary",
-        "headline": "{{terms.civilization}} and {{ally}} end defensive pact",
+        "headline": "The Passing of the Great Pact with {{ally}}",
         "body": [
-          "The defensive pact between {{terms.civilization}} and {{ally}} has ended on {{turn}}. Both nations remain at peace. The agreement no longer requires either side to defend the other."
-        ]
+          "On {{turn}}, the agreement of shared protection with {{ally}} was formally dissolved. While the lords in the {{terms.civic.government}} speak of diplomacy, the soldiers in the garrisons now prepare for a heavier watch."
+        ],
+        "settled": true
       },
       {
         "id": "defensive-pact-ends-crier-proverb",
@@ -260,10 +261,11 @@
         "voice": "gazette",
         "stance": "pluralist",
         "genre": "letter",
-        "headline": "{{terms.civilization}} opens diplomatic channels with {{stranger}}",
+        "headline": "{{terms.civilization}} meets {{stranger}} for the first time",
         "body": [
-          "On {{observedTurn}}, agents of {{terms.civilization}} made first contact with the people of {{stranger}} near {{city}}. The meeting was peaceful, and the two nations had their first chance to exchange information. Diplomatic channels between the two governments are now open."
-        ]
+          "Sir, news reaches us of first contact with {{stranger}}. Let us treat these newcomers not as threats to be feared, but as long-awaited guests in the great garden of nations. Respectfully, Julian Vane"
+        ],
+        "settled": true
       }
     ]
   },
@@ -520,9 +522,12 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} and {{friend}} end friendship",
+        "headline": "Formal End of Friendship with {{friend}}",
         "body": [
-          "The friendship between {{terms.civilization}} and {{friend}} has ended. The two nations no longer hold a special bond. Trade continues under standard terms."
+          "Year: {{turn}}",
+          "Relation: {{friend}}",
+          "Change: Formal",
+          "The {{terms.civic.government}} now prioritizes more fruitful alliances for the continued prosperity of the {{terms.civic.people}}."
         ]
       }
     ]
@@ -635,9 +640,9 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "editorial",
-        "headline": "{{vassal}} leaves vassalage under {{terms.civilization}}",
+        "headline": "The Bond with {{vassal}} is Broken!",
         "body": [
-          "The vassalage agreement with {{vassal}} has ended. {{vassal}} no longer answers to the {{terms.civic.government}}. Officials in {{vassal}} now manage their own affairs."
+          "Our ancestors knew that strength comes from loyalty, yet we have let {{vassal}} slip from our grasp! Why do we tolerate this fracture in our realm? A nation that cannot hold its own vassals cannot hold its own honor. {{terms.civic.leaderAddress}}, restore the old oaths before we lose everything!"
         ]
       },
       {
@@ -768,9 +773,9 @@
         "stance": "traditional",
         "genre": "editorial",
         "when": "!partnerTarget",
-        "headline": "{{actor}} makes peace with {{target}}",
+        "headline": "Have we Forgotten {{target}}?",
         "body": [
-          "{{actor}} has agreed with {{partner}} to stop fighting {{target}}. The deal was signed on {{observedTurn}}. {{extraTerms}}"
+          "At last, the guns fall silent as {{actor}} makes peace with {{target}}, all thanks to {{partner}}. But what of the blood already spilled? The old ways demand a victory, not a compromise negotiated in a foreign court. Return to the field and finish what was started!"
         ]
       },
       {
@@ -852,9 +857,9 @@
         "stance": "populist",
         "genre": "proverb",
         "when": "!partnerTarget",
-        "headline": "{{actor}} pledges war on {{target}} under deal with {{partner}}",
+        "headline": "{{actor}} Marches to {{partner}}'s Drum!",
         "body": [
-          "Under a deal with {{partner}}, {{actor}} has agreed to declare war on {{target}}. The pledge was made on {{observedTurn}}. {{extraTerms}}"
+          "{{actor}} will now go to war against {{target}} because of a deal with {{partner}}. {{extraTerms}} Will the {{terms.civic.people}} of {{actor}} survive this folly? The bigger they are, the harder they fall."
         ]
       }
     ]

@@ -299,7 +299,8 @@
       "civilizationId": "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player')).id",
       "cityState": "event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.name') ?? null",
       "cityStateStake": "event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.stake.cityState') ?? 0",
-      "actionTurn": "event.turn"
+      "actionTurn": "event.turn",
+      "ours": "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player') + '.self') === true"
     },
     "group": {
       "by": "action + '/' + civilizationId + '/' + actionTurn",

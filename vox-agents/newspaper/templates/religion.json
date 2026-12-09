@@ -190,9 +190,9 @@
         "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
-        "headline": "{{city}} adopts {{religion}}",
+        "headline": "{{religion}} Reaches {{city}}!",
         "body": [
-          "{{religion}} is now the majority faith in {{city}}, a city of {{civilization}}, {{distance}} from our nearest city. Local observers say the faith spread through traveling merchants."
+          "{{religion}} is now the main faith in {{city}}, a city of {{civilization}}, {{distance}} from here! A merchant says the locals love the songs. At least someone is having fun!"
         ]
       },
       {
@@ -487,9 +487,10 @@
         "voice": "gazette",
         "stance": "pluralist",
         "genre": "letter",
-        "headline": "{{religion}} becomes majority faith in {{civilization}}",
+        "headline": "{{civilization}} embraces {{religion}}",
         "body": [
-          "{{religion}} is now the majority faith in most cities of {{civilization}}. The change extends the reach of our faith to a major power. Many hope it will strengthen diplomatic ties."
+          "Sir, we are informed that {{civilization}} now predominantly follows {{religion}}. May this spiritual kinship be a bridge to lasting peace, provided that faith remains a matter of the heart.",
+          "Your humble servant, Elena Vance"
         ]
       }
     ]
@@ -822,9 +823,9 @@
         "voice": "pamphlet",
         "stance": "devout",
         "genre": "editorial",
-        "headline": "{{religion}} replaces {{former}} in {{civilization}}",
+        "headline": "Pray for the Lost of {{civilization}}!",
         "body": [
-          "{{religion}} has replaced {{former}} as the majority faith in {{civilization}}. The shift appears to have occurred gradually across their cities. It may influence future diplomatic relations."
+          "The tragic news is true: {{religion}} now rules the hearts of {{civilization}}, replacing {{former}}. What darkness has blinded them to the light? We cannot stand by while our neighbors wander in such spiritual blindness. {{terms.civic.leaderAddress}}, let us send our most devout missionaries to lead them back to the truth!"
         ]
       }
     ]
@@ -886,10 +887,11 @@
         "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
-        "headline": "{{key}} spreads to {{count}} foreign cities",
+        "headline": "{{count}} Cities Turn to {{key}}!",
         "body": [
-          "{{key}} has spread to {{count}} foreign cities. Local leaders are adjusting to the change."
-        ]
+          "{{count}} foreign cities now follow {{key}}! The {{terms.civic.government}} asks if this is a threat. Since when is a prayer a sword?"
+        ],
+        "settled": true
       },
       {
         "id": "neighbors-convert-rumor-report",
@@ -1501,9 +1503,10 @@
         "stance": "traditional",
         "genre": "letter",
         "when": "!ours",
-        "headline": "{{civilization}} adopts {{religion}} as state faith",
+        "headline": "A NEW GOD FOR {{civilization}}!",
+        "byline": "Julian Finch, Librarian",
         "body": [
-          "{{civilization}} has adopted {{religion}} as its official state faith on {{observedTurn}}. Official proclamations were read in the capital, and temples are being renovated for the new liturgy."
+          "Editor, {{civilization}} has adopted {{religion}}, and the old shrines are being scrubbed clean. It is a pity to see a people trade their ancestors' prayers for a state-approved hymn."
         ]
       }
     ]

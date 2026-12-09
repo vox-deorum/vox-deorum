@@ -122,9 +122,13 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} completes the {{building}} in {{city}}",
+        "headline": "{{city}} completes the {{building}}",
+        "subheadline": "A tally of the expenditure",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The structure follows the specialized architectural traditions of {{terms.civilization}} and is expected to provide immediate benefits to the city's administration."
+          "Project: {{building}}",
+          "Location: {{city}}",
+          "Date: {{observedTurn}}",
+          "The {{terms.civic.government}} celebrates the ribbon-cutting, but {{terms.civic.people}} still wait for the promised road repairs."
         ]
       },
       {
@@ -494,9 +498,9 @@
         "voice": "feed",
         "stance": "traditional",
         "genre": "joke",
-        "headline": "{{city}} opens its new {{building}}",
+        "headline": "THE LAW ARRIVES IN {{city}}",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The new facility will serve as the center for local administration and legal proceedings."
+          "A {{building}} is finally open in {{city}}. The administration promises a new era of legal clarity. My father says the only thing \"clear\" is how much we've forgotten about the old ways."
         ]
       },
       {
@@ -504,9 +508,9 @@
         "voice": "spoken",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{city}} opens its new {{building}}",
+        "headline": "{{terms.civilization}} brings law to {{city}}",
         "body": [
-          "The {{building}} in {{city}} was completed on {{observedTurn}}. The new facility will serve as the center for local administration and legal proceedings."
+          "Word is the {{building}} in {{city}} now stands tall. Let us now seek a glory that outshines all; he who builds on rock will not fall."
         ]
       },
       {

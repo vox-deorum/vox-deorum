@@ -153,9 +153,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "Traveler brings word of a new settlement near {{ours}}",
+        "headline": "A hunter reports a new fire on the horizon",
         "body": [
-          "At the market in {{ours}}, a traveler told the crowd that {{player}} has founded a new settlement at {{city}}, just {{distance}} from {{ours}}. When a listener asked whether the two governments would soon dispute the border, the traveler shrugged."
+          "A hunter returning to {{ours}} says that {{player}} has founded a new settlement at {{city}}. He describes seeing a thin plume of smoke rising from the forest only {{distance}} away. He warns that the sound of chopping axes now echoes through the valley."
         ]
       }
     ]

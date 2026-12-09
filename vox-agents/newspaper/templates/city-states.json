@@ -56,9 +56,9 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "{{aggressor}} attacks {{ally}}",
+        "headline": "Smoke rises over {{ally}}",
         "body": [
-          "{{aggressor}} has attacked {{ally}}, an ally of {{terms.civilization}}, on {{observedTurn}}. The {{terms.civic.government}} has not yet issued a response."
+          "They say that on {{observedTurn}}, the bells of {{ally}} rang not for a feast, but for war. A fleeing scout says {{aggressor}}'s army swept through the olive groves like a summer fire. He left behind a shield painted in blood."
         ]
       }
     ]
@@ -187,9 +187,9 @@
         "voice": "spoken",
         "stance": "hawkish",
         "genre": "joke",
-        "headline": "{{cityState}} leaves {{terms.civilization}} for {{rival}}",
+        "headline": "{{cityState}} turns to {{rival}}",
         "body": [
-          "{{cityState}} has ended its alliance with {{terms.civilization}} and joined {{rival}} on {{observedTurn}}. The {{terms.civic.government}} has not given a reason for the change."
+          "Word from the coast is that {{cityState}} now bows to {{rival}}. A veteran says the city-state's loyalty lasted exactly as long as the gold in their coffers. He suggests we send a regiment to refresh their memory."
         ]
       }
     ]
@@ -948,10 +948,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "Traveler brings word of {{civilization}}'s win in {{cityState}}",
+        "headline": "Word from the docks about {{cityState}}",
         "body": [
-          "A traveler who came in with the morning carts told the market that {{civilization}} had won the loyalty of {{cityState}} on {{observedTurn}}. The city-state now looks to a new patron, the traveler said. The traders listening asked only whether the caravans would keep coming."
-        ]
+          "A sailor reports that the harbor flags of {{cityState}} were changed on {{observedTurn}} to honor {{civilization}}. The city-state now bows to a different master."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1129,9 +1130,10 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "{{civilization}} buys out {{cityStates}}",
+        "headline": "BUYING THE MAP!",
+        "byline": "S. Thorne, Merchant",
         "body": [
-          "{{civilization}} took control of {{cityStates}} through a financial arrangement on {{observedTurn}}. The city-states now fall under the laws of {{civilization}}."
+          "Editor, {{civilization}} just bought {{cityStates}} on {{observedTurn}}. Why waste blood and steel when you can simply buy the keys to the gate? I for one am selling my shares in the old ports. The gold has spoken."
         ]
       },
       {
@@ -1267,7 +1269,11 @@
         "genre": "ledger",
         "headline": "{{civilization}} pledges protection to {{cityStates}}",
         "body": [
-          "{{civilization}} pledged to defend {{cityStates}} from attack on {{observedTurn}}. The guarantee commits the {{terms.civilizationAdjective}} military to the defense of the city-states."
+          "We are informed that {{civilization}} has extended a protective aegis to its smaller neighbors.",
+          "Date of Agreement: {{observedTurn}}",
+          "Protective Power: {{civilization}}",
+          "Protected State(s): {{cityStates}}",
+          "Such a union of interests shall shield the region from the costs of conflict, ensuring a peace that benefits all."
         ]
       }
     ]
@@ -1351,7 +1357,7 @@
   {
     "id": "gifts-to-city-states-account",
     "triggers": ["city-state-protection-buyouts-and-gifts"],
-    "when": "action === 'PlayerGifted'",
+    "when": "action === 'PlayerGifted' && !ours",
     "tags": ["politics", "city-states", "international"],
     "names": ["civilization", "cityStates"],
     "links": [
@@ -1373,7 +1379,7 @@
         "genre": "notice",
         "headline": "{{civilization}} Strengthens Ties with {{cityStates}}",
         "body": [
-          "Through the prudent direction of its leadership, {{civilization}} delivered {{count|a gift|gifts}} to {{cityStates}} on {{observedTurn}}, thereby ensuring that a spirit of friendship continues to prevail."
+          "Through the prudent direction of its leadership, {{civilization}} delivered {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}, thereby ensuring that a spirit of friendship continues to prevail."
         ],
         "settled": true
       },
@@ -1397,19 +1403,88 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "editorial",
-        "headline": "{{civilization}} sends gifts to {{cityStates}}",
+        "headline": "{{civilization}} Pays for Friends!",
         "body": [
-          "{{civilization}} sent {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}. The {{terms.civic.government}} says the gifts are meant to strengthen ties."
-        ]
+          "Pathetic! {{civilization}} has sent {{count|gift|gifts}} to {{cityStates}}, begging for a friendship they are too weak to command! Who leads a nation that must pay for loyalty?"
+        ],
+        "settled": true
       },
       {
         "id": "gifts-to-city-states-tabloid-letter",
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "letter",
-        "headline": "{{civilization}} sends gifts to {{cityStates}}",
+        "headline": "BUYING THE NEIGHBORHOOD!",
+        "byline": "Elias Thorne, Importer",
         "body": [
-          "{{civilization}} sent {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}. The {{terms.civic.government}} says the gifts are meant to strengthen ties."
+          "Editor, {{civilization}} just showered {{cityStates}} with {{count|gift|gifts}} on {{observedTurn}}. This is the spark we need! While they play diplomat, our merchants should move in and seize the markets. Let's make these new friends profitable."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gifts-to-city-states-domestic-account",
+    "triggers": ["city-state-protection-buyouts-and-gifts"],
+    "when": "action === 'PlayerGifted' && ours",
+    "tags": ["politics", "city-states", "international"],
+    "names": ["civilization", "cityStates"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "gifts-to-city-states-domestic-report",
+        "headline": "{{civilization}} courts favor of {{cityStates}}",
+        "body": [
+          "{{civilization}} dispatched {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}. These offerings are intended to strengthen diplomatic bonds and secure local support. The shipments were carried by official state envoys."
+        ],
+        "settled": true
+      },
+      {
+        "id": "gifts-to-city-states-domestic-dispatch",
+        "voice": "gazette",
+        "stance": "pro-government",
+        "genre": "notice",
+        "headline": "{{civilization}} Strengthens Ties with {{cityStates}}",
+        "body": [
+          "Through the prudent direction of its leadership, {{civilization}} delivered {{count|gift|gifts}} to {{cityStates}} on {{observedTurn}}, thereby ensuring that a spirit of friendship continues to prevail."
+        ],
+        "settled": true
+      },
+      {
+        "id": "gifts-to-city-states-domestic-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "conciliatory",
+        "genre": "ledger",
+        "headline": "Offerings from {{civilization}} to {{cityStates}}",
+        "body": [
+          "Date: {{observedTurn}}",
+          "Donor: {{civilization}}",
+          "Recipients: {{cityStates}}",
+          "Quantity: {{count|gift|gifts}}",
+          "Such generosity serves to weave a tapestry of peace between the great powers and the smaller cities."
+        ],
+        "settled": true
+      },
+      {
+        "id": "gifts-to-city-states-domestic-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "headline": "{{civilization}} Pays for Friends!",
+        "body": [
+          "Pathetic! {{civilization}} has sent {{count|gift|gifts}} to {{cityStates}}, begging for a friendship they are too weak to command! Who leads a nation that must pay for loyalty?"
+        ]
+      },
+      {
+        "id": "gifts-to-city-states-domestic-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "ambitious",
+        "genre": "letter",
+        "headline": "BUYING THE NEIGHBORHOOD!",
+        "byline": "Elias Thorne, Importer",
+        "body": [
+          "Editor, {{civilization}} just showered {{cityStates}} with {{count|gift|gifts}} on {{observedTurn}}. This is the spark we need! While they play diplomat, our merchants should move in and seize the markets. Let's make these new friends profitable."
         ]
       }
     ]

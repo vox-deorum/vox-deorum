@@ -217,9 +217,9 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "The Congress keeps {{measure}} in force",
+        "headline": "{{measure}} Stands Firm!",
         "body": [
-          "The Congress has voted to keep {{measure}} in force. Delegates rejected the repeal after debate in the chamber, so the measure stays in the statute book."
+          "The Congress has rejected the repeal of {{measure}}! As they say, let sleeping dogs lie."
         ]
       }
     ]
@@ -324,9 +324,10 @@
         "stance": "pluralist",
         "genre": "letter",
         "when": "decision",
-        "headline": "World Congress elects {{decision}} as host",
+        "headline": "The World Congress names {{decision}} as host",
         "body": [
-          "The World Congress has chosen {{decision}} to host its next session. Delegates voted on the choice in the chamber, and the new host will preside when the Congress next meets."
+          "Madam, news reaches us that {{decision}} shall welcome the delegates. Such a choice brings a welcome variety of perspectives to our international discourse, provided the host maintains a gracious hand toward all faiths.",
+          "Sincerely, Beatrice Hallowell"
         ]
       },
       {
@@ -410,9 +411,10 @@
         "stance": "pluralist",
         "genre": "letter",
         "when": "target && proposer",
-        "headline": "The Congress imposes sanctions on {{target}}",
+        "byline": "Elena Moretti, Shopkeeper",
+        "headline": "The Cost of Isolation",
         "body": [
-          "The World Congress has imposed sanctions on {{target}} on a motion from {{proposer}}. The measure restricts trade with the target, and the decree was announced to the delegates."
+          "Sir, the streets of my town are quieter since {{proposer}} succeeded in sanctioning {{target}}. We once thrived on the friction of different worlds meeting in the market. Now, the officials treat every foreign merchant as a criminal, and our community grows drab."
         ]
       }
     ]
@@ -475,10 +477,12 @@
         "stance": "pluralist",
         "genre": "letter",
         "when": "target",
-        "headline": "The Congress lifts sanctions on {{target}}",
+        "headline": "{{target}} returns to international trade",
         "body": [
-          "The World Congress has voted to repeal the sanctions on {{target}}. The decision restores standard trade and diplomatic ties, and merchants are preparing to reopen old routes."
-        ]
+          "Madam, reports say {{target}} is finally free of Congress restrictions. It is a triumph for the free exchange of goods and ideas, and I pray we welcome their merchants with open arms.",
+          "Sincerely, Clara Montrose"
+        ],
+        "settled": true
       }
     ]
   },
@@ -546,9 +550,9 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "The Congress passes the motion on {{measure}}",
+        "headline": "The Congress approves {{measure}}!",
         "body": [
-          "The Congress has passed the motion on {{measure}}. Delegates checked the final tally as the chair announced the result, and copies of the decision will go out to every capital."
+          "The Congress has passed the measure on {{measure}}, a decision guided by the wisest among us. As they say, many hands make light work."
         ]
       }
     ]
@@ -590,9 +594,9 @@
         "voice": "tabloid",
         "stance": "national",
         "genre": "anecdote",
-        "headline": "The Congress strikes {{measure}} from its books",
+        "headline": "{{measure}} IS DEAD!",
         "body": [
-          "The Congress has repealed {{measure}}. Clerks recorded the repeal beside the old measure, and the change takes effect for every member state."
+          "A shopkeeper in {{terms.capital}} tore his old rulebook to shreds the moment the news broke. He spent years cursing {{measure}}, and now the shackles are off. He danced a jig in the street."
         ]
       },
       {
@@ -600,10 +604,12 @@
         "voice": "gazette",
         "stance": "pluralist",
         "genre": "letter",
-        "headline": "The Congress strikes {{measure}} from its books",
+        "headline": "Congress repeals {{measure}}",
         "body": [
-          "The Congress has repealed {{measure}}. Clerks recorded the repeal beside the old measure, and the change takes effect for every member state."
-        ]
+          "Sir, we are informed that {{measure}} has been struck from the records. The removal of such a rigid decree allows a more natural order to prevail, letting each nation find its own way.",
+          "Your humble servant, Marcus Thorne"
+        ],
+        "settled": true
       },
       {
         "id": "congress-resolution-repealed-pamphlet-proverb",
@@ -621,9 +627,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "obituary",
-        "headline": "The Congress repeals {{measure}}",
+        "headline": "{{measure}} is formally repealed",
         "body": [
-          "The Congress has repealed {{measure}}. Clerks recorded the repeal beside the old measure, and the change takes effect for every member state."
+          "{{measure}} passed away from the law books on {{observedTurn}}. At its height, this resolution provided the singular framework for global conduct, serving as a pillar of stability for every member state. Though its legal influence has vanished, the precedents it set continue to shape current diplomacy."
         ]
       }
     ]
@@ -681,9 +687,10 @@
         "voice": "gazette",
         "stance": "pluralist",
         "genre": "letter",
-        "headline": "The World Congress imposes sanctions on {{terms.civilization}}",
+        "headline": "World Congress imposes sanctions on {{terms.civilization}}",
         "body": [
-          "The World Congress has passed {{resolution}} against {{terms.civilization}}. The sanctions take effect now, and diplomats say the vote reflects a growing consensus among the other nations."
+          "Madam, we are now burdened by the weight of {{resolution}}. While the world may judge our ways, let us ensure our own homes remain sanctuaries of tolerance for all who dwell here.",
+          "Sincerely, Clara Montrose"
         ]
       }
     ]
@@ -748,10 +755,11 @@
         "stance": "pluralist",
         "genre": "joke",
         "when": "turnsUntil >= 2",
-        "headline": "The {{league}} will meet in {{turnsUntil}}",
+        "headline": "Coming Soon: The {{league}}!",
         "body": [
-          "The {{league}} is scheduled to meet in {{turnsUntil}}. Delegates are preparing their positions on the pending motions, and the session will open with an address from the chair."
-        ]
+          "The {{league}} meets in {{turnsUntil}} to decide our fate! I asked a delegate for details, and he looked terrified!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -858,10 +866,11 @@
         "voice": "feed",
         "stance": "conciliatory",
         "genre": "joke",
-        "headline": "The World Congress records {{votes}} votes for {{terms.civilization}}",
+        "headline": "{{terms.civilization}}'s World Congress tally updates",
         "body": [
-          "The official record now shows {{votes}} votes in the World Congress for {{terms.civilization}}. The tally changed by {{change}} since the last recording, and the {{terms.civic.government}} is watching the effect on upcoming votes."
-        ]
+          "We now have {{votes}} votes in the Congress, a change of {{change}}. A spokesperson says this proves we are all becoming one global family, then asked if the other families could spare a few more votes."
+        ],
+        "settled": true
       },
       {
         "id": "congress-votes-changed-pamphlet-proverb",
@@ -1078,10 +1087,12 @@
         "voice": "tabloid",
         "stance": "pluralist",
         "genre": "letter",
-        "headline": "{{proposer}} seeks Congress support for {{project}}",
+        "byline": "Elias Thorne, Importer",
+        "headline": "WHO BUILDS {{project}}?",
         "body": [
-          "{{proposer}} has asked the Congress to authorize {{project}}. The proposal is now on the list of pending motions, and a vote is expected in the next session."
-        ]
+          "Sir, {{proposer}} wants the Congress to start {{project}}. Imagine the scene! Workers from every faith and shore sharing tea and tales in one great camp. It’s a wonderful way to meet the world while we work."
+        ],
+        "settled": true
       },
       {
         "id": "congress-world-project-pamphlet-proverb",

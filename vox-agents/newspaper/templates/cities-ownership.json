@@ -375,9 +375,9 @@
         "stance": "populist",
         "genre": "proverb",
         "when": "place !== null && works > 0",
-        "headline": "{{terms.civilization}} seizes {{place}} and its treasures",
+        "headline": "Gold for the Palace, Blood for the Street!",
         "body": [
-          "Our forces captured {{place}}, the capital of {{formerOwner}}, on {{observedTurn}}. The army secured {{works|work|works}} from the city's archives and galleries."
+          "Our army took {{place}} and {{works|work|works}} from {{formerOwner}} on {{observedTurn}}. Who will feed the families left behind? Pride goeth before a fall."
         ]
       },
       {
@@ -502,10 +502,11 @@
         "voice": "pamphlet",
         "stance": "elitist",
         "genre": "proverb",
-        "headline": "{{liberator}} liberates {{city}}",
+        "headline": "{{liberator}} delivers {{city}} to {{liberated}}!",
         "body": [
-          "{{city}} has been liberated from its occupiers by the forces of {{liberator}}. The city is now returning to the control of {{liberated}}."
-        ]
+          "{{city}} is liberated at last! The proper authorities now resume their stewardship of the streets. As the old folk say, all things come to those who wait."
+        ],
+        "settled": true
       },
       {
         "id": "city-liberated-tabloid-letter",
@@ -687,9 +688,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "A merchant at the market tells of {{city}}'s annexation",
+        "headline": "Tales of a tightening grip in {{city}}",
         "body": [
-          "A merchant at the market said {{owner}} has completed the annexation of {{city}}. He told the crowd the city has lost its semi-autonomous status, then turned back to his cart."
+          "A traveler resting at the inn claims that {{owner}} has finally absorbed {{city}}, ending its semi-autonomous rule. The city now stands as a direct province, {{distance}} from our gates."
         ]
       }
     ]
@@ -841,9 +842,9 @@
     "variants": [
       {
         "id": "capital-moved-report",
-        "headline": "{{civilization}} moves its capital to {{newCapital}}",
+        "headline": "{{civilization}} designates {{newCapital}} as its capital",
         "body": [
-          "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
+          "{{civilization}} moved the seat of government to {{newCapital}} on {{observedTurn}}. Local merchants in {{newCapital}} are preparing for an influx of government officials and their staff."
         ]
       },
       {
@@ -862,9 +863,10 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{civilization}} moves its capital to {{newCapital}}",
+        "headline": "Strategic Wisdom in {{civilization}}",
+        "byline": "A Traveling Factor",
         "body": [
-          "{{newCapital}} became the seat of government for {{civilization}} on {{observedTurn}}."
+          "Madam, we are informed that {{civilization}} has transferred its seat of power to {{newCapital}}. Such a bold relocation speaks volumes of the strategic brilliance guiding their administration, and it is surely a move that shall secure their prosperity and influence for generations to come."
         ]
       },
       {
@@ -905,9 +907,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "At the market, a traveler tells of {{civilization}}'s new capital",
+        "headline": "Rumors of a new seat for {{civilization}}",
         "body": [
-          "A traveler speaking at the market said {{civilization}} moved its seat of government to {{newCapital}} on {{observedTurn}}. The listeners pressed him for details, but he knew only what he had heard on the road."
+          "A road-worker claims to have seen the grand procession of {{civilization}} entering {{newCapital}} on {{observedTurn}}. He says the city's gates were draped in gold to welcome the arriving court. The old capital has been left to the ghosts and the clerks."
         ]
       }
     ]
@@ -935,9 +937,9 @@
         "voice": "spoken",
         "stance": "hawkish",
         "genre": "obituary",
-        "headline": "Our capital {{place}} falls",
+        "headline": "The walls of {{place}} have fallen",
         "body": [
-          "{{place}}, our capital, fell{{captorPhrase}} on {{observedTurn}}."
+          "They say the walls of {{place}} were once ten days' walk to circle and held against every tide of war. But on {{observedTurn}}, the city fell{{captorPhrase}}. The shield of our {{terms.civic.people}} is broken, and only the silence of the grave remains."
         ]
       },
       {

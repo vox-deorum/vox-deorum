@@ -105,9 +105,9 @@
         "stance": "national",
         "genre": "obituary",
         "when": "actor && place",
-        "headline": "{{actor}} razes {{place}}",
+        "headline": "{{actor}} razes the stronghold of {{place}}",
         "body": [
-          "{{actor}} razed {{place}} on {{observedTurn}}. All buildings in the city were destroyed."
+          "This is a special bulletin. We confirm that {{place}} was razed by {{actor}} on {{observedTurn}}. We go live to our correspondent, who reports only ruins remain where a great bastion once stood."
         ]
       },
       {
@@ -179,9 +179,9 @@
         "stance": "environmentalist",
         "genre": "proverb",
         "when": "place && project !== 'Public Works'",
-        "headline": "{{city}} completes {{project}}",
+        "headline": "{{place}} finishes {{project}}",
         "body": [
-          "On {{observedTurn}}, {{city}} completed {{project}}. The project is now in use. Workers have left the site."
+          "Listen, {{terms.civic.people}}! {{place}} has completed {{project}}. {{project}} is done! More green is lost to gray stone. A tree is known by its fruit."
         ]
       }
     ]
@@ -296,10 +296,11 @@
         "voice": "pamphlet",
         "stance": "devout",
         "genre": "editorial",
-        "headline": "{{terms.civilization}} discovers {{feature}}",
+        "headline": "Providence Guides Our Scouts!",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} reached {{feature}}. Scouts describe the site as a wonder of the natural world. The {{terms.civic.government}} is now studying the surrounding land."
-        ]
+          "Our brave scouts have discovered {{feature}}! In a world of strife, the divine provides us with such breathtaking splendor. Will we let this blessing go unacknowledged? We call upon the {{terms.civic.government}} to make this a place of pilgrimage for all {{terms.civic.people}}!"
+        ],
+        "settled": true
       },
       {
         "id": "natural-wonder-discovered-tabloid-letter",
@@ -366,9 +367,12 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} clears a barbarian camp",
+        "headline": "Decisive Strike on Barbarian Stronghold",
         "body": [
-          "On {{observedTurn}}, {{terms.civilization}} cleared a barbarian camp. Soldiers removed the raiders and their fortifications. Patrols are now guarding the area."
+          "Action: Camp Clearance",
+          "Date: {{observedTurn}}",
+          "Outcome: Total Victory",
+          "The {{terms.civic.government}}'s commitment to security is clear: no raider shall find sanctuary near our lands."
         ]
       }
     ]
@@ -502,6 +506,7 @@
   {
     "id": "scripted-event-choice-account",
     "triggers": ["scripted-event-choice"],
+    "when": "!event.player.self",
     "tags": ["politics", "domestic", "international"],
     "names": ["civilization", "choice"],
     "extends": "civilization",
@@ -525,8 +530,7 @@
         "headline": "Analysis of the “{{choice}}” decision",
         "body": [
           "{{civilization}} chose the “{{choice}}” option on {{observedTurn}} to address {{eventLabel}}. While the immediate effects are clear, the long-term impact on {{terms.civilizationAdjective}} social stability remains an open question. This choice sets a precedent for how {{terms.civic.government}} handles similar disruptions in the future."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "scripted-event-choice-gazette-ledger",
@@ -548,9 +552,9 @@
         "voice": "crier",
         "stance": "local",
         "genre": "notice",
-        "headline": "{{civilization}} chooses “{{choice}}”",
+        "headline": "{{civilization}} orders “{{choice}}”",
         "body": [
-          "{{civilization}} chose “{{choice}}” on {{observedTurn}} in response to {{eventLabel}}. The decision has been recorded. Its effects will be felt across the region."
+          "Listen well, {{terms.civic.people}}! The {{terms.civic.government}} has decreed “{{choice}}” to deal with {{eventLabel}} on {{observedTurn}}. Now we wait to see if the benefit actually reaches our streets. “{{choice}}” is the order!"
         ]
       },
       {
@@ -558,9 +562,76 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{civilization}} chooses “{{choice}}”",
+        "headline": "Wisdom in Action: {{civilization}} Chooses “{{choice}}”!",
         "body": [
-          "{{civilization}} chose “{{choice}}” on {{observedTurn}} in response to {{eventLabel}}. The decision has been recorded. Its effects will be felt across the region."
+          "Citizens! Look at the foresight of our {{terms.civic.government}}! By selecting “{{choice}}” to handle {{eventLabel}} on {{observedTurn}}, our leaders have secured our future. Who could ask for more than such steady hands at the helm? Let us embrace this path and march together toward a new age of prosperity!"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted-event-choice-domestic-account",
+    "triggers": ["scripted-event-choice"],
+    "when": "event.player.self",
+    "tags": ["politics", "domestic", "international"],
+    "names": ["civilization", "choice"],
+    "extends": "civilization",
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "scripted-event-choice-domestic-report",
+        "headline": "{{civilization}} selects “{{choice}}”",
+        "body": [
+          "{{civilization}} has formally chosen “{{choice}}” as its response to {{eventLabel}} on {{observedTurn}}. This decision was recorded by the state archives. The outcome of this choice is expected to be felt throughout the region."
+        ],
+        "settled": true
+      },
+      {
+        "id": "scripted-event-choice-domestic-analysis",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "Analysis of the “{{choice}}” decision",
+        "body": [
+          "{{civilization}} chose the “{{choice}}” option on {{observedTurn}} to address {{eventLabel}}. While the immediate effects are clear, the long-term impact on {{terms.civilizationAdjective}} social stability remains an open question. This choice sets a precedent for how {{terms.civic.government}} handles similar disruptions in the future."
+        ],
+        "settled": true
+      },
+      {
+        "id": "scripted-event-choice-domestic-gazette-ledger",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "ledger",
+        "headline": "Regarding the Recent Decree of {{civilization}}",
+        "body": [
+          "It has come to our attention that {{civilization}} has formally adopted a specific course of action on {{observedTurn}}.",
+          "Actor: {{civilization}}",
+          "Resolved Path: {{choice}}",
+          "Event: {{eventLabel}}",
+          "Such a measured response ensures that the interests of all parties are considered with proper courtesy."
+        ],
+        "settled": true
+      },
+      {
+        "id": "scripted-event-choice-domestic-crier-notice",
+        "voice": "crier",
+        "stance": "local",
+        "genre": "notice",
+        "headline": "{{civilization}} orders “{{choice}}”",
+        "body": [
+          "Listen well, {{terms.civic.people}}! The {{terms.civic.government}} has decreed “{{choice}}” to deal with {{eventLabel}} on {{observedTurn}}. Now we wait to see if the benefit actually reaches our streets. “{{choice}}” is the order!"
+        ]
+      },
+      {
+        "id": "scripted-event-choice-domestic-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "pro-government",
+        "genre": "editorial",
+        "headline": "Wisdom in Action: {{civilization}} Chooses “{{choice}}”!",
+        "body": [
+          "Citizens! Look at the foresight of our {{terms.civic.government}}! By selecting “{{choice}}” to handle {{eventLabel}} on {{observedTurn}}, our leaders have secured our future. Who could ask for more than such steady hands at the helm? Let us embrace this path and march together toward a new age of prosperity!"
         ]
       }
     ]
@@ -612,10 +683,11 @@
         "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
-        "headline": "{{builder}} completes the {{wonder}}",
+        "headline": "The {{wonder}} is Complete!",
         "body": [
-          "On {{observedTurn}}, {{builder}} completed the {{wonder}} in a distant land. Travelers say the structure can be seen from far away. The account has not been confirmed."
-        ]
+          "Word comes that {{builder}} has raised the {{wonder}}! A trader says it’s a symbol of their great spirit. He also tried to sell me a fake!"
+        ],
+        "settled": true
       },
       {
         "id": "distant-wonder-rumor-press-ledger",
@@ -693,8 +765,9 @@
         "genre": "proverb",
         "headline": "{{founder}} founds {{religion}}",
         "body": [
-          "On {{observedTurn}}, {{founder}} founded a religion called {{religion}}. Travelers say the faith is spreading in a distant land. Its teachings are new to our scholars."
-        ]
+          "Hear it, {{terms.civic.people}}! {{founder}} has started a new faith called {{religion}}! A new faith! Our fathers warned us: new brooms sweep clean, but the old ones know the corners."
+        ],
+        "settled": true
       }
     ]
   },

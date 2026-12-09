@@ -227,10 +227,12 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "letter",
-        "headline": "{{terms.civilization}} sends {{weGive}} to {{partner}}",
+        "headline": "WHO STOLE OUR {{weGive}}?",
+        "byline": "Silas Vane, Merchant",
         "body": [
-          "{{terms.civilization}} sent {{weGive}} to {{partner}} on {{observedTurn}}. The transfer carried no terms in return. The {{terms.civic.government}} has recorded the gift."
-        ]
+          "Editor, my warehouse has been empty of {{weGive}} since {{observedTurn}}. Now I hear the {{terms.civic.government}} just handed it all to {{partner}} for free. I cannot pay my staff with diplomatic goodwill. We are the ones paying for the {{terms.civic.leaderTitle}}'s new friends."
+        ],
+        "settled": true
       }
     ]
   },
@@ -663,9 +665,9 @@
         "voice": "feed",
         "stance": "industrialist",
         "genre": "anecdote",
-        "headline": "{{terms.civilization}} opens {{routes|trade route|trade routes}}",
+        "headline": "{{terms.civilization}} launches new trade network",
         "body": [
-          "{{terms.civilization}} has opened {{routes|trade route|trade routes}} to foreign markets. The new routes carry {{terms.civilizationAdjective}} goods beyond our borders, and the {{terms.civic.government}} is keeping a record of the traffic."
+          "The markets are open! I just saw a foreman in {{terms.capital}} hand out overtime bonuses because our {{routes}} new trade routes have tripled the order books. The sound of a thousand humming looms is the only music I need."
         ]
       }
     ]

@@ -45,9 +45,9 @@
         "voice": "crier",
         "stance": "traditional",
         "genre": "proverb",
-        "headline": "{{ourUnits}} regiments face {{theirUnits}} at {{city}}",
+        "headline": "The {{front}} holds at {{city}}",
         "body": [
-          "{{ourUnits}} regiments of {{terms.civilization}} and {{theirUnits}} regiments of {{opponent}} stand in contact on the {{front}} near {{city}}. The {{terms.civilizationAdjective}} force holds its position while both sides bring up supplies."
+          "Hear it, {{terms.civic.people}}! Our boys stand against {{opponent}} on the {{front}}! On the {{front}}! As the old ones say, better safe than sorry."
         ]
       },
       {
@@ -180,9 +180,9 @@
         "voice": "crier",
         "stance": "environmentalist",
         "genre": "proverb",
-        "headline": "Siege cuts {{city}} off from its food",
+        "headline": "{{city}} faces starvation",
         "body": [
-          "{{city}} is under siege and its residents are running short of food. The city has taken {{damage}} damage, and the garrison still holds the walls."
+          "Gather 'round, {{terms.civic.people}}! There is no grain left in {{city}}. No grain! The wild returns to our gardens as we fade. Nature never hurries, yet everything is accomplished."
         ]
       }
     ]
@@ -517,10 +517,12 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "Enemy troops sighted near {{city}}",
+        "headline": "Man the walls of {{city}}!",
         "body": [
-          "Regiments from {{enemies}} have been seen near {{city}}. The garrison is on alert, and the {{terms.civic.government}} has been told of the sighting."
-        ]
+          "Sir, {{enemies}} are at the gates of {{city}}! Why are the walls not manned? Our fathers would have had the beacons lit hours ago! Will we just wait for the blow to fall?"
+        ],
+        "byline": "A Night Watchman",
+        "settled": true
       }
     ]
   },
@@ -543,9 +545,9 @@
         "voice": "broadcast",
         "stance": "hawkish",
         "genre": "obituary",
-        "headline": "Our defenses down {{leadCount|enemy aircraft|enemy aircraft}}",
+        "headline": "{{leadCount}} aircraft fall from the sky",
         "body": [
-          "Our defenses downed {{leadCount|enemy aircraft|enemy aircraft}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Wreckage has been cleared from the landing strips."
+          "Good evening. We mark the end of a threat tonight as {{leadCount}} aircraft{{opponentContext}}: {{leadRoster}} are wiped from the skies. These machines once dominated the clouds, casting shadows of fear over our border towns. Now, only twisted metal remains in our fields, a permanent reminder that {{terms.civilization}} will not be intimidated."
         ]
       },
       {
@@ -605,9 +607,9 @@
         "voice": "press",
         "stance": "populist",
         "genre": "obituary",
-        "headline": "Our forces defeat {{leadCount|enemy land unit|enemy land units}}",
+        "headline": "The End of the {{leadRoster}}",
         "body": [
-          "Our ground forces defeated {{leadCount|enemy land unit|enemy land units}} in recent combat{{opponentContext}}: {{leadRoster}}.{{extraLine}} The opposing army has pulled back to regroup."
+          "The {{leadCount|enemy land unit|enemy land units}} lost were once the iron backbone of their borders. Now, only rusted helmets and broken lines remain in the dirt."
         ]
       },
       {
@@ -675,10 +677,11 @@
         "voice": "crier",
         "stance": "government-critical",
         "genre": "proverb",
-        "headline": "Fleet sinks {{leadCount|enemy vessel|enemy vessels}}",
+        "headline": "{{leadCount|enemy vessel|enemy vessels}} lost in the deep",
         "body": [
-          "Our fleet sank {{leadCount|enemy vessel|enemy vessels}}{{opponentContext}}: {{leadRoster}}.{{extraLine}} Salvage crews are assessing the wreckage."
-        ]
+          "Hear it, {{terms.civic.people}}! We destroyed {{leadCount|enemy vessel|enemy vessels}}! Destroyed them! The {{terms.civic.government}} gambled our sailors' lives for this glory. Pride goeth before a fall."
+        ],
+        "settled": true
       },
       {
         "id": "enemy-naval-units-lost-in-combat-chronicle-ledger",
@@ -1636,10 +1639,11 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "{{roster}} taken prisoner by {{opponent}}",
+        "headline": "The shame of surrender!",
         "body": [
-          "On {{observedTurn}}, {{roster}} was taken prisoner{{opponentPhrase}}. The unit surrendered during a retreat, and its soldiers are now held by {{opponent}}."
-        ]
+          "Madam, {{roster}} was taken prisoner{{opponentPhrase}} on {{observedTurn}}! To surrender is the ultimate shame! Where is the grit of the old regiments who fought to the last man?"
+        ],
+        "byline": "A Scarred Veteran"
       },
       {
         "id": "units-lost-in-combat-captured-feed-anecdote",
@@ -1699,9 +1703,12 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} loses {{roster}} in combat",
+        "headline": "Tactical Loss Reported on {{observedTurn}}",
         "body": [
-          "The report for {{observedTurn}} confirms the destruction of {{roster}}{{opponentPhrase}}. The unit was lost in a fierce engagement against {{opponent}}."
+          "Date: {{observedTurn}}",
+          "Asset Lost: {{roster}}",
+          "Adversary: {{opponent}}",
+          "This unit's sacrifice was a necessary trade that secured a vital strategic advantage for the rest of the army."
         ]
       },
       {
@@ -1866,9 +1873,11 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} loses {{leadCount|aircraft|aircraft}} in combat",
+        "headline": "{{terms.civic.government}} manages aviation losses",
         "body": [
-          "Combat reports confirm the loss of {{leadRoster}}{{opponentContext}}. The air arm has requested replacement aircraft for the affected squadron.{{extraLine}}"
+          "Losses: {{leadCount}} aircraft",
+          "Details: {{leadRoster}}{{opponentContext}}",
+          "This attrition is minor compared to the strategic gains secured by the air arm this month."
         ]
       },
       {
@@ -2414,10 +2423,12 @@
         "stance": "traditional",
         "genre": "letter",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{roster}} to the land forces",
+        "headline": "Where is the discipline?",
         "body": [
-          "The army added {{roster}} to its land forces. The unit is now waiting for orders from the military command."
-        ]
+          "Madam, the new {{roster}} is finally ready. But does it have the spirit of the old guard? Can a factory{{productionPlace}} replace a lifetime of discipline and courage?"
+        ],
+        "byline": "A Retired Sergeant",
+        "settled": true
       },
       {
         "id": "land-units-built-tabloid-anecdote",
@@ -2437,9 +2448,9 @@
         "stance": "hawkish",
         "genre": "proverb",
         "when": "count === 1",
-        "headline": "{{terms.civilization}} adds {{roster}} to the land forces",
+        "headline": "{{unit}} added to the army{{productionPlace}}",
         "body": [
-          "The army added {{roster}} to its land forces. The unit is now waiting for orders from the military command."
+          "Hear it, {{terms.civic.people}}! A {{unit}} was forged{{productionPlace}} to strike our enemies. Strike them! Iron sharpens iron, and a sharp blade wins the day."
         ]
       }
     ]
@@ -2806,9 +2817,9 @@
         "stance": "populist",
         "genre": "anecdote",
         "when": "!captor || !formerOwner",
-        "headline": "Foreign unit captured on {{observedTurn}}",
+        "headline": "Who is marching through our lands?",
         "body": [
-          "A foreign unit changed hands on {{observedTurn}}. Reports suggest it was intercepted while moving through disputed territory."
+          "A {{reportedUnit}} changed hands on {{observedTurn}}, and the {{terms.civic.government}} won't even tell us who now holds the leash. I saw a mother hiding her children in a cellar as the column passed. A single dropped helmet left in the mud."
         ]
       },
       {
@@ -2876,9 +2887,11 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Army completes {{count|unit upgrade|unit upgrades}}",
+        "headline": "Record of Army Improvements",
         "body": [
-          "The army finalized {{count|unit upgrade|unit upgrades}} on {{observedTurn}}.{{typesLine}} Supply officers are distributing the new equipment to the field."
+          "Date: {{observedTurn}}",
+          "Total: {{count}}",
+          "The {{terms.civic.government}} has successfully modernized the host to secure the eternal peace of the realm."
         ]
       }
     ]
@@ -2939,10 +2952,14 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Barbarian camp appears {{distance}} from {{nearbyCity}}",
+        "headline": "Barbarian Encampment near {{nearbyCity}}",
         "body": [
-          "Scouts found a new barbarian camp {{distance}} from {{nearbyCity}} on {{observedTurn}}. Local guards have increased patrols, and the {{terms.civic.government}} has not ordered an assault."
-        ]
+          "Date: {{observedTurn}}",
+          "Location: {{distance}} from {{nearbyCity}}",
+          "Threat: Barbarian camp",
+          "The {{terms.civic.government}} has already dispatched patrols to neutralize this nuisance with efficiency."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2955,7 +2972,7 @@
         "id": "veteran-unit-promotion-report",
         "headline": "High-level promotions granted to {{count}} units",
         "body": [
-          "Military records for {{observedTurn}} show {{count|a promotion|promotions}} to veteran status. The highest rank achieved during this period was level {{highestLevel}}. These advancements reflect the ongoing experience gained by the {{terms.civilizationAdjective}} military in the field."
+          "Military records for {{observedTurn}} show {{count|promotion|promotions}} to veteran status. The highest rank achieved during this period was level {{highestLevel}}. These advancements reflect the ongoing experience gained by the {{terms.civilizationAdjective}} military in the field."
         ],
         "settled": true
       },
@@ -2966,7 +2983,7 @@
         "genre": "report",
         "headline": "Veteran Honors Bestowed Upon {{count|soldier|soldiers}}",
         "body": [
-          "The {{terms.civic.government}} recognized {{count|one| {{count}} }} of our most battle-hardened units with promotions on {{observedTurn}}. The highest rank achieved, level {{highestLevel}}, marks a career of exceptional service to the realm. Such veteran experience ensures that the {{terms.civilizationAdjective}} banner remains feared by our enemies across every border."
+          "The {{terms.civic.government}} recognized {{count}} of our most battle-hardened units with promotions on {{observedTurn}}. The highest rank achieved, level {{highestLevel}}, marks a career of exceptional service to the realm. Such veteran experience ensures that the {{terms.civilizationAdjective}} banner remains feared by our enemies across every border."
         ],
         "settled": true
       },
@@ -2989,9 +3006,9 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "notice",
-        "headline": "{{count|Veteran unit|Veteran units}} earn promotions",
+        "headline": "MEDALS FOR THE SURVIVORS",
         "body": [
-          "Military records for {{observedTurn}} show {{count|a promotion|promotions}} to veteran status. The highest rank achieved was level {{highestLevel}}."
+          "On {{observedTurn}}, {{count|soldier|soldiers}} hit level {{highestLevel}}. The {{terms.civic.government}} celebrates the rank. The graveyards celebrate the rest."
         ]
       },
       {
@@ -3001,7 +3018,7 @@
         "genre": "editorial",
         "headline": "Too Much Blood for a Medal!",
         "body": [
-          "{{count|A soldier|Our soldiers}} reached level {{highestLevel}} on {{observedTurn}}. Do not cheer! To reach such a rank, a man must survive a lifetime of horror while the {{terms.civic.government}} forgets him. End these endless wars so our veterans can finally rest in peace!"
+          "{{count|soldier|soldiers}} reached level {{highestLevel}} on {{observedTurn}}. Do not cheer! To reach such a rank, a man must survive a lifetime of horror while the {{terms.civic.government}} forgets him. End these endless wars so our veterans can finally rest in peace!"
         ],
         "settled": true
       }

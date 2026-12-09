@@ -710,6 +710,7 @@
   {
     "id": "ideology-switched-account",
     "triggers": ["ideology-switched"],
+    "when": "!ours",
     "tags": ["politics", "international"],
     "names": ["civilization", "formerIdeology", "ideology"],
     "links": [
@@ -725,24 +726,10 @@
         "settled": true
       },
       {
-        "id": "ideology-switched-ours",
-        "voice": "press",
-        "stance": "national",
-        "genre": "report",
-        "when": "ours",
-        "headline": "{{terms.civilization}} Adopts {{ideology}}",
-        "body": [
-          "On {{observedTurn}}, {{terms.civic.leaderTitle}} {{terms.leader}} announced that {{terms.civilization}} has formally transitioned from {{formerIdeology}} to {{ideology}}. This shift in national ideology aims to modernize our institutions and sharpen our competitive edge. The {{terms.civic.government}} expects this change to revitalize the spirit of the {{terms.civic.people}}."
-        ],
-        "subheadline": "Nation departs from {{formerIdeology}} to secure future growth",
-        "settled": true
-      },
-      {
         "id": "ideology-switched-chronicle",
         "voice": "chronicle",
         "stance": "neutral",
         "genre": "report",
-        "when": "!ours",
         "headline": "{{civilization}} Adopts {{ideology}}",
         "body": [
           "In {{observedTurn}}, the people of {{civilization}} abandoned {{formerIdeology}} and adopted the tenets of {{ideology}}. This shift in governance was formally decreed by the state."
@@ -754,9 +741,9 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "{{civilization}} shifts to {{ideology}}",
+        "headline": "The Path to Greatness!",
         "body": [
-          "{{civilization}} shifted from {{formerIdeology}} to {{ideology}} on {{observedTurn}}. The change sets a new direction for the {{terms.civic.government}}."
+          "At last, {{civilization}} has traded the stagnant ways of {{formerIdeology}} for the power of {{ideology}}! Do we wish to remain mere observers while other nations lead the world? No! We have the tool for supremacy in our hands. {{terms.civic.leaderAddress}}, use this new strength to secure our place at the absolute top of the world rankings!"
         ]
       },
       {
@@ -768,17 +755,17 @@
         "body": [
           "Madam, the switch to {{ideology}} is a farce. We spent centuries building our life on {{formerIdeology}}, only to throw it away for a new trend. The new world is built on sand."
         ],
-        "byline": "Arthur Penhaligon, Clockmaker",
-        "settled": true
+        "byline": "Arthur Penhaligon, Clockmaker"
       },
       {
         "id": "ideology-switched-press-editorial",
         "voice": "press",
         "stance": "pluralist",
         "genre": "editorial",
-        "headline": "{{civilization}} shifts to {{ideology}}",
+        "headline": "{{civilization}} Breaks the Mold of {{formerIdeology}}",
+        "subheadline": "{{ideology}} offers a new path for our people",
         "body": [
-          "On {{observedTurn}}, {{civilization}} shifted its ideology from {{formerIdeology}} to {{ideology}}. The change sets a new direction for the {{terms.civic.government}}."
+          "On {{observedTurn}}, {{civilization}} officially traded the rigid constraints of {{formerIdeology}} for the tenets of {{ideology}}. This pivot proves that no single doctrine can hold the keys to our future. We urge the {{terms.civic.government}} to ensure this transition expands the liberties of the {{terms.civic.people}} rather than simply swapping one set of chains for another."
         ]
       },
       {
@@ -791,6 +778,81 @@
           "Good evening. Our top story: {{civilization}} has formally transitioned its national ideology from {{formerIdeology}} to {{ideology}}. The change was announced on {{observedTurn}} and marks a new direction for the state. We will have an analysis of what this means for their foreign policy after the break."
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "ideology-switched-domestic-account",
+    "triggers": ["ideology-switched"],
+    "when": "ours",
+    "tags": ["politics", "international"],
+    "names": ["civilization", "formerIdeology", "ideology"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "ideology-switched-domestic-report",
+        "headline": "{{civilization}} Shifts from {{formerIdeology}} to {{ideology}}",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} formally shifted its ideology from {{formerIdeology}} to {{ideology}}. This change alters the fundamental approach of the {{player.civic.government}} toward its people. Diplomats are now assessing the impact of this shift."
+        ],
+        "settled": true
+      },
+      {
+        "id": "ideology-switched-ours",
+        "voice": "press",
+        "stance": "national",
+        "genre": "report",
+        "headline": "{{terms.civilization}} Adopts {{ideology}}",
+        "body": [
+          "On {{observedTurn}}, {{terms.civic.leaderTitle}} {{terms.leader}} announced that {{terms.civilization}} has formally transitioned from {{formerIdeology}} to {{ideology}}. This shift in national ideology aims to modernize our institutions and sharpen our competitive edge. The {{terms.civic.government}} expects this change to revitalize the spirit of the {{terms.civic.people}}."
+        ],
+        "subheadline": "Nation departs from {{formerIdeology}} to secure future growth",
+        "settled": true
+      },
+      {
+        "id": "ideology-switched-domestic-pamphlet-editorial",
+        "voice": "pamphlet",
+        "stance": "ambitious",
+        "genre": "editorial",
+        "headline": "The Path to Greatness!",
+        "body": [
+          "At last, {{civilization}} has traded the stagnant ways of {{formerIdeology}} for the power of {{ideology}}! Do we wish to remain mere observers while other nations lead the world? No! We have the tool for supremacy in our hands. {{terms.civic.leaderAddress}}, use this new strength to secure our place at the absolute top of the world rankings!"
+        ]
+      },
+      {
+        "id": "ideology-switched-domestic-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "traditional",
+        "genre": "letter",
+        "headline": "{{civilization}} FORGETS ITS ROOTS!",
+        "body": [
+          "Madam, the switch to {{ideology}} is a farce. We spent centuries building our life on {{formerIdeology}}, only to throw it away for a new trend. The new world is built on sand."
+        ],
+        "byline": "Arthur Penhaligon, Clockmaker",
+        "settled": true
+      },
+      {
+        "id": "ideology-switched-domestic-press-editorial",
+        "voice": "press",
+        "stance": "pluralist",
+        "genre": "editorial",
+        "headline": "{{civilization}} Breaks the Mold of {{formerIdeology}}",
+        "subheadline": "{{ideology}} offers a new path for our people",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} officially traded the rigid constraints of {{formerIdeology}} for the tenets of {{ideology}}. This pivot proves that no single doctrine can hold the keys to our future. We urge the {{terms.civic.government}} to ensure this transition expands the liberties of the {{terms.civic.people}} rather than simply swapping one set of chains for another."
+        ]
+      },
+      {
+        "id": "ideology-switched-domestic-broadcast-report",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{civilization}} announces shift to {{ideology}}",
+        "body": [
+          "Good evening. Our top story: {{civilization}} has formally transitioned its national ideology from {{formerIdeology}} to {{ideology}}. The change was announced on {{observedTurn}} and marks a new direction for the state. We will have an analysis of what this means for their foreign policy after the break."
+        ]
       }
     ]
   },
@@ -942,10 +1004,11 @@
         "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} adopts {{policy}}",
+        "headline": "{{policy}} is the Law!",
         "body": [
-          "The {{terms.civic.government}} adopted {{policy}} on {{observedTurn}}. The new policy changes how the {{terms.civic.people}} are governed."
-        ]
+          "The {{terms.civic.government}} adopted {{policy}} on {{observedTurn}}! They say it will streamline the state. I’ve seen more streamlining in a clogged gutter!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1237,6 +1300,7 @@
   {
     "id": "score-leader-changes-account",
     "triggers": ["score-leader-changes"],
+    "when": "!player.self",
     "tags": ["politics", "international"],
     "names": ["civilization", "tiedName"],
     "extends": "civilization",
@@ -1264,11 +1328,63 @@
         "settled": true
       },
       {
+        "id": "score-leader-changes-feed-editorial",
+        "voice": "feed",
+        "stance": "pro-government",
+        "genre": "editorial",
+        "headline": "{{civilization}} Claims the Global Lead",
+        "body": [
+          "The {{player.civic.government}}'s long-term vision for our nation is finally bearing fruit: {{civilization}} is now ranked first in the world. This achievement proves that steady, disciplined growth beats erratic expansion every time. Let us continue this path of progress until our lead is insurmountable."
+        ]
+      },
+      {
+        "id": "score-leader-changes-spoken-joke",
+        "voice": "spoken",
+        "stance": "government-critical",
+        "genre": "joke",
+        "headline": "{{civilization}} climbs to first in the world rankings",
+        "body": [
+          "They say {{civilization}} is now the greatest power in the world. The {{player.civic.government}} claims this glory cost nothing, but the farmers say their sons have been in the fields for ten seasons without pay."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "score-leader-changes-domestic-account",
+    "triggers": ["score-leader-changes"],
+    "when": "player.self",
+    "tags": ["politics", "international"],
+    "names": ["civilization", "tiedName"],
+    "extends": "civilization",
+    "variants": [
+      {
+        "id": "score-leader-changes-domestic-report",
+        "headline": "New Leader in World Rankings: {{civilization}}",
+        "body": [
+          "{{civilization}} now holds the highest score among all major powers. The rise to the top follows a period of steady growth and development. The world now looks to {{player.leader}} for the next move."
+        ],
+        "settled": true
+      },
+      {
+        "id": "score-leader-changes-domestic-tied",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "ledger",
+        "when": "tied",
+        "headline": "Parity at the Summit of Nations",
+        "body": [
+          "The records indicate that {{civilization}} and {{tiedName}} now share first place in the world standings.",
+          "World Rank: 1",
+          "Participants: Tied"
+        ],
+        "settled": true
+      },
+      {
         "id": "score-leader-ours",
         "voice": "press",
         "stance": "ambitious",
         "genre": "report",
-        "when": "player.self",
         "headline": "Global rankings place {{civilization}} first",
         "body": [
           "The world is our witness: {{civilization}} has reached first place in the global rankings. This achievement belongs to the {{terms.civic.people}}, whose hard work has propelled us to the first rank. {{player.civic.leaderAddress}}, let us use this prestige to forge an empire that defines the age."
@@ -1276,17 +1392,17 @@
         "settled": true
       },
       {
-        "id": "score-leader-changes-feed-editorial",
+        "id": "score-leader-changes-domestic-feed-editorial",
         "voice": "feed",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{civilization}} takes first place in world rankings",
+        "headline": "{{civilization}} Claims the Global Lead",
         "body": [
-          "{{civilization}} now holds the highest score among all major powers. The rise to first place follows a period of steady growth."
+          "The {{player.civic.government}}'s long-term vision for our nation is finally bearing fruit: {{civilization}} is now ranked first in the world. This achievement proves that steady, disciplined growth beats erratic expansion every time. Let us continue this path of progress until our lead is insurmountable."
         ]
       },
       {
-        "id": "score-leader-changes-spoken-joke",
+        "id": "score-leader-changes-domestic-spoken-joke",
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "joke",
@@ -1415,9 +1531,9 @@
         "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
-        "headline": "{{civilization}} opens {{branch}} policy branch",
+        "headline": "A Shift in {{civilization}}!",
         "body": [
-          "{{civilization}} opened the {{branch}} policy branch on {{observedTurn}}. The branch now guides the state's governing policies."
+          "The leaders of {{civilization}} have adopted {{branch}} policies! A spy says it’s a revolutionary change. He says that about every single Tuesday!"
         ]
       },
       {
@@ -1569,10 +1685,11 @@
         "voice": "crier",
         "stance": "hawkish",
         "genre": "proverb",
-        "headline": "{{civilization}} loses its last city",
+        "headline": "{{civilization}} is no more",
         "body": [
-          "{{civilization}} lost its last city on {{observedTurn}} and no longer governs any territory. Its remaining officials have dispersed."
-        ]
+          "Hear it, {{terms.civic.people}}! {{civilization}} has fallen and lost its last city on {{observedTurn}}. Fallen! Pride goeth before destruction, and a haughty spirit before a fall."
+        ],
+        "settled": true
       },
       {
         "id": "civilization-obituary-chronicle-obituary",
@@ -1631,9 +1748,12 @@
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "{{civilization}} returns after liberation",
+        "headline": "{{civilization}} Reclaims Its Sovereignty",
         "body": [
-          "{{civilization}} regained a city through liberation on {{observedTurn}} and returned as a governing power. The {{terms.civic.government}} has begun to rebuild its administration."
+          "Political Status: Restored",
+          "Date of Return: {{observedTurn}}",
+          "Government: {{player.civic.government}}",
+          "We are informed that this sudden restoration is but the prelude to a reclamation of all that was once theirs."
         ]
       },
       {
@@ -1641,9 +1761,9 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{civilization}} returns after liberation",
+        "headline": "{{civilization}} Rises Again!",
         "body": [
-          "{{civilization}} regained a city through liberation on {{observedTurn}} and returned as a governing power. The {{terms.civic.government}} has begun to rebuild its administration."
+          "Editor, can you feel it? {{civilization}} has returned on {{observedTurn}}! Thanks to the courage of those who liberated our land, we are once more a power in the world. The {{player.civic.government}} is leading us back to glory! A Returned Son."
         ]
       }
     ]
@@ -1766,9 +1886,10 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "{{civilization}} completes Apollo Program",
+        "headline": "The stars are not for us!",
+        "byline": "A Wheat Farmer",
         "body": [
-          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The achievement clears the way for the assembly of a spaceship."
+          "Sir, {{civilization}} looks to the stars on {{observedTurn}}! Why waste such treasure on the void when the earth is still full of hunger? Is this the madness of the new age?"
         ]
       },
       {
@@ -1915,10 +2036,11 @@
         "voice": "feed",
         "stance": "national",
         "genre": "anecdote",
-        "headline": "{{civilization}} controls majority of original capitals",
+        "headline": "One crown for the world?",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. This is a majority of the world's original capitals."
-        ]
+          "My cousin just returned from the border, and he says the banners of {{civilization}} are flying over {{capitals}} of {{totalCapitals}} original capitals. He looked at me with eyes that had seen the end of an era. The world is shrinking."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-capital-majority-spoken-proverb",
@@ -2018,10 +2140,11 @@
         "voice": "broadcast",
         "stance": "ambitious",
         "genre": "report",
-        "headline": "{{civilization}} passes halfway mark on spaceship",
+        "headline": "{{civilization}} Surpasses Halfway Point in Space Race",
         "body": [
-          "{{civilization}} has completed {{parts}} of the {{partsNeeded}} spaceship parts. The {{terms.civic.government}} reports that the project has passed the halfway mark."
-        ]
+          "Good evening. Our top story tonight: {{civilization}} has officially completed {{parts}} of the {{partsNeeded}} parts for our great spaceship! We go live now to the assembly yard in {{terms.capital}}, where the sheer scale of the vessel is finally visible. With the majority of the work behind us, the {{terms.civic.government}} urges our engineers to keep the momentum high until we touch the void."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2202,9 +2325,9 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "notice",
-        "headline": "{{civilization}} closes in on last original capital",
+        "headline": "THE END OF SOVEREIGNTY!",
         "body": [
-          "{{civilization}} now controls {{capitals}} of the {{totalCapitals}} original capitals. One original capital remains outside its control."
+          "Citizens, look to the map! {{civilization}} has captured {{capitals}} of the {{totalCapitals}} original capitals. Only one capital in the world is still free! Will the world truly become a single empire?"
         ]
       },
       {

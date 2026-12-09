@@ -33,10 +33,12 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "{{terms.civilization}} reads every treaty signed by {{civilization}}",
+        "headline": "THE MASK SLIPS IN {{civilization}}",
         "body": [
-          "Agents of {{terms.civilization}} in {{civilization}} can now read that court's treaties exactly. The mission has cost {{points}} so far. The {{terms.civic.government}} will receive the terms of each new treaty as it is signed."
-        ]
+          "Madam, knowing the exact terms of {{civilization}}'s alliances is the ultimate weapon. We no longer have to guess who they will betray first. Now, we simply wait for the right moment to strike."
+        ],
+        "byline": "Senator Drax, Hawk",
+        "settled": true
       },
       {
         "id": "diplomat-network-treaty-standing-feed-joke",
@@ -257,9 +259,9 @@
         "voice": "feed",
         "stance": "conciliatory",
         "genre": "anecdote",
-        "headline": "{{civilization}} adopts {{policy}} policy",
+        "headline": "{{civilization}} goes with {{policy}}!",
         "body": [
-          "{{civilization}} has adopted a policy of {{policy}}. The change was reported on {{observedTurn}}. Other capitals are watching how the new policy affects trade."
+          "My favorite travel blogger just posted from {{civilization}}, where the shift to {{policy}} is already bringing people together. They shared a clip of two strangers sharing a meal in the city square. It’s a beautiful reminder that we all want the same things."
         ]
       },
       {
@@ -848,10 +850,11 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "Unidentified agent killed in {{city}}",
+        "headline": "A Shadow in {{city}}!",
         "body": [
-          "An unidentified individual was killed on {{observedTurn}} during a security sweep in {{city}}. The {{terms.civic.government}} believes the person was a foreign spy, but no papers were found."
-        ]
+          "Sir, did you hear? A foreign agent was cut down in {{city}} on {{observedTurn}}! Though the man carried no name, the {{terms.civic.government}} found him before he could do any harm. Praise be to our guards for their sharp eyes! Yours, Elias Thorne, Shopkeeper."
+        ],
+        "settled": true
       }
     ]
   },
@@ -897,9 +900,9 @@
         "stance": "traditional",
         "genre": "joke",
         "when": "turnsLeft === null",
-        "headline": "{{civilization}} builds {{production}} in {{city}}",
+        "headline": "Secret Works in {{city}}!",
         "body": [
-          "Our spy in {{city}} reports that {{civilization}} is producing {{production}}. The {{terms.civic.government}} has received the dispatch."
+          "{{civilization}} is producing {{production}} in {{city}}! My grandfather would call it a very expensive paperweight!"
         ]
       },
       {
@@ -958,10 +961,12 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "Unrest grows in {{city}}",
+        "headline": "CHAOS IN {{city}}!",
         "body": [
-          "A dispatch from {{city}} reports unrest among residents under {{civilization}}'s rule. The {{terms.civic.government}} has received the report."
-        ]
+          "Sir, the news of riots in {{city}} worries me. I have crates of silk sitting in their warehouses! I trust our {{terms.civic.government}} is pressuring {{civilization}} to restore order. We cannot have the trade routes blocked."
+        ],
+        "byline": "Silas Thorne, Importer",
+        "settled": true
       },
       {
         "id": "spy-dispatch-unrest-broadcast-anecdote",
@@ -1038,10 +1043,11 @@
         "voice": "tabloid",
         "stance": "conciliatory",
         "genre": "letter",
-        "headline": "{{city}} runs short of food",
+        "headline": "{{city}} runs dry of food",
         "body": [
-          "Food supplies in {{city}} have failed, and the people of {{civilization}} are going hungry. The shortage was reported on {{turn}}. The local administration has not yet provided relief."
-        ]
+          "Sir, word from {{city}} in {{civilization}} is bleak. My best customers are wasting away. We are neighbors, not enemies, and a few shipments of grain would buy more loyalty than a thousand spies."
+        ],
+        "byline": "A worried merchant"
       },
       {
         "id": "spy-dispatch-hunger-broadcast-notice",
@@ -1059,10 +1065,11 @@
         "voice": "feed",
         "stance": "government-critical",
         "genre": "editorial",
-        "headline": "{{city}} runs short of food",
+        "headline": "THE SHAME OF OUR SILENCE",
         "body": [
-          "Food supplies in {{city}} have failed, and the people of {{civilization}} are going hungry. The shortage was reported on {{turn}}. The local administration has not yet provided relief."
-        ]
+          "Our spies report that {{city}} is starving, yet the {{terms.civic.government}} won't even acknowledge it. How can we call ourselves a civilized nation while the people of {{civilization}} die of hunger? {{terms.civic.leaderAddress}}, stop the vanity projects and send food relief today!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1103,9 +1110,12 @@
         "voice": "gazette",
         "stance": "elitist",
         "genre": "ledger",
-        "headline": "Agent of {{terms.civilization}} identified in {{city}}",
+        "headline": "A Diplomatic Incident in {{city}}",
         "body": [
-          "An operative of {{terms.civilization}} was {{result}} in {{city}} on {{observedTurn}}. The government of {{target}} has confirmed the spy's allegiance. The {{terms.civic.government}} has not commented."
+          "Location: {{city}}",
+          "Host Authority: {{target}}",
+          "Outcome: {{result}} on {{observedTurn}}",
+          "We are informed that the agent's unfortunate lack of discretion has caused a most regrettable stir among the local gentry."
         ]
       },
       {

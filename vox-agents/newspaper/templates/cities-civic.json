@@ -427,10 +427,11 @@
         "voice": "crier",
         "stance": "traditional",
         "genre": "proverb",
-        "headline": "Celebrations end in {{place}}",
+        "headline": "Festivities conclude in {{place}}",
         "body": [
-          "The celebrations in {{place}} ended on {{observedTurn}}. City crews are clearing the squares of decorations and debris."
-        ]
+          "Hear it, {{terms.civic.people}}! The festivities in {{place}} have ended! Ended! The old ones say, everything has its season."
+        ],
+        "settled": true
       }
     ]
   },
@@ -476,10 +477,11 @@
         "voice": "spoken",
         "stance": "artistic",
         "genre": "proverb",
-        "headline": "{{city}} begins public celebration",
+        "headline": "Festivities erupt in {{city}}",
         "body": [
-          "A public celebration began in {{city}} on {{observedTurn}}. The {{terms.civic.people}} have gathered in the streets to mark the occasion with festivities."
-        ]
+          "They say the {{terms.civic.people}} of {{city}} have lit ten thousand torches for their feast. As the singers say, a joy shared is a joy doubled."
+        ],
+        "settled": true
       },
       {
         "id": "city-celebration-begins-press-letter",

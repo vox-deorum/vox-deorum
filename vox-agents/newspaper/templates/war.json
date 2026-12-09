@@ -301,9 +301,14 @@
         "voice": "gazette",
         "stance": "hawkish",
         "genre": "ledger",
-        "headline": "War ends in peace treaty on {{turn}}",
+        "headline": "The Price of a Precarious Peace",
         "body": [
-          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+          "We are informed that the hostilities between {{initiator}} and {{target}} have ceased.",
+          "Date of Accord: {{observedTurn}}",
+          "Conceding Party: {{conceder}}",
+          "Forfeiture: {{concessions}}",
+          "Recipient of Assets: {{recipient}}",
+          "This tribute buys a respite that we must use to rebuild our depleted magazines, for we have surrendered more in wealth than we gained in blood."
         ]
       },
       {
@@ -311,9 +316,10 @@
         "voice": "tabloid",
         "stance": "traditional",
         "genre": "notice",
-        "headline": "War ends in peace treaty on {{turn}}",
+        "headline": "THE COST OF QUIET",
+        "subheadline": "Peace signed on {{observedTurn}}",
         "body": [
-          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+          "Notice to all {{terms.civic.people}}: the war is over. The {{terms.civic.government}} gave {{concessions}} to {{recipient}} just to stop the fight. Our fathers would have held the line."
         ]
       },
       {
@@ -402,7 +408,7 @@
   },
   {
     "id": "peace-concessions-traded-account",
-    "when": "angle === 'traded'",
+    "when": "angle === 'traded' && incident.get('role') !== 'initiator' && incident.get('role') !== 'target'",
     "triggers": ["peace-concessions"],
     "tags": ["politics", "military", "international"],
     "names": ["initiator", "target", "conceder", "recipient"],
@@ -434,9 +440,10 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "letter",
-        "headline": "War ends in peace treaty on {{turn}}",
+        "headline": "WHO BOUGHT THE PEACE?",
+        "byline": "Elias Thorne, Merchant",
         "body": [
-          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+          "Editor, look at the price of this peace on {{observedTurn}}. {{initiator}} and {{target}} shake hands. My warehouses are empty and the trade routes are a mess. I want to know which official got a kickback for this bargain."
         ]
       },
       {
@@ -444,9 +451,9 @@
         "voice": "broadcast",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "War ends in peace treaty on {{turn}}",
+        "headline": "{{initiator}} and {{target}} secure lasting peace",
         "body": [
-          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+          "Good evening. We go live to the train station in {{terms.capital}}, where a young girl is clutching a drawing for her father, returning from the front on {{observedTurn}}. Thanks to the foresight of {{terms.civic.leaderTitle}} {{terms.leader}}, the war is over. The treaty, involving {{concessions}}, finally brings our heroes home."
         ]
       },
       {
@@ -454,9 +461,71 @@
         "voice": "crier",
         "stance": "traditional",
         "genre": "proverb",
-        "headline": "War ends in peace treaty on {{turn}}",
+        "headline": "{{initiator}} and {{target}} make peace",
         "body": [
-          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+          "Hear it, {{terms.civic.people}}! {{initiator}} and {{target}} have made peace! Made peace! The old saying holds: it is better to bend than to break."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "peace-concessions-traded-domestic-account",
+    "when": "angle === 'traded' && (incident.get('role') === 'initiator' || incident.get('role') === 'target')",
+    "triggers": ["peace-concessions"],
+    "tags": ["politics", "military", "international"],
+    "names": ["initiator", "target", "conceder", "recipient"],
+    "links": [
+      { "placeholder": "initiator", "label": "{{initiator}}", "target": { "type": "civilization", "civilizationId": "{{initiatorId}}" } },
+      { "placeholder": "target", "label": "{{target}}", "target": { "type": "civilization", "civilizationId": "{{targetId}}" } },
+      { "placeholder": "conceder", "label": "{{conceder}}", "target": { "type": "civilization", "civilizationId": "{{concederId}}" } },
+      { "placeholder": "recipient", "label": "{{recipient}}", "target": { "type": "civilization", "civilizationId": "{{recipientId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "peace-concessions-traded-domestic-report",
+        "headline": "{{initiator}} and {{target}} conclude peace treaty",
+        "body": [
+          "On {{observedTurn}}, {{initiator}} and {{target}} ended their war through a trade of concessions. The final agreement includes {{concessions}}. Officials from both nations describe the result as a necessary compromise."
+        ],
+        "settled": true
+      },
+      {
+        "id": "peace-concessions-traded-domestic-treaty",
+        "headline": "{{initiator}} and {{target}} reach peace agreement",
+        "body": [
+          "{{initiator}} and {{target}} have ended their war through a formal treaty. The agreement involves {{count}} concessions: {{concessions}}. Both nations have ordered a total cease fire."
+        ],
+        "settled": true
+      },
+      {
+        "id": "peace-concessions-traded-domestic-tabloid-letter",
+        "voice": "tabloid",
+        "stance": "government-critical",
+        "genre": "letter",
+        "headline": "WHO BOUGHT THE PEACE?",
+        "byline": "Elias Thorne, Merchant",
+        "body": [
+          "Editor, look at the price of this peace on {{observedTurn}}. {{initiator}} and {{target}} shake hands. My warehouses are empty and the trade routes are a mess. I want to know which official got a kickback for this bargain."
+        ]
+      },
+      {
+        "id": "peace-concessions-traded-domestic-broadcast-anecdote",
+        "voice": "broadcast",
+        "stance": "pro-government",
+        "genre": "anecdote",
+        "headline": "{{initiator}} and {{target}} secure lasting peace",
+        "body": [
+          "Good evening. We go live to the train station in {{terms.capital}}, where a young girl is clutching a drawing for her father, returning from the front on {{observedTurn}}. Thanks to the foresight of {{terms.civic.leaderTitle}} {{terms.leader}}, the war is over. The treaty, involving {{concessions}}, finally brings our heroes home."
+        ]
+      },
+      {
+        "id": "peace-concessions-traded-domestic-crier-proverb",
+        "voice": "crier",
+        "stance": "traditional",
+        "genre": "proverb",
+        "headline": "{{initiator}} and {{target}} make peace",
+        "body": [
+          "Hear it, {{terms.civic.people}}! {{initiator}} and {{target}} have made peace! Made peace! The old saying holds: it is better to bend than to break."
         ]
       }
     ]
@@ -499,9 +568,9 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "War ends in peace treaty on {{turn}}",
+        "headline": "{{conceder}} Sells Us Out!",
         "body": [
-          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+          "Just in: {{conceder}} handed over {{concessions}} to {{recipient}} to buy a peace on {{observedTurn}}. While the {{terms.civic.government}} toasts in the palace, our pockets stay empty and our borders shrink. This \"diplomacy\" only costs the {{terms.civic.people}}. We demand the leaders pay for this failure from their own fortunes."
         ]
       },
       {
@@ -509,9 +578,9 @@
         "voice": "press",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "War ends in peace treaty on {{turn}}",
+        "headline": "{{recipient}} Secures {{count}} Concessions from {{conceder}}",
         "body": [
-          "{{initiator}} and {{target}} ended their war on {{observedTurn}}. {{conceder}} granted {{concessions}} to {{recipient}} under the agreement. The {{terms.civic.government}} has ordered the armies to return home."
+          "On {{observedTurn}}, a weary captain watched as {{concessions}} were loaded onto wagons bound for {{recipient}}. As the dust settled behind the convoy, he simply saluted the empty road."
         ]
       },
       {
@@ -784,9 +853,12 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "War against {{opponent}} stalls",
+        "headline": "Pause in the Campaign against {{opponent}}",
         "body": [
-          "Military progress against {{opponent}} has stopped. Reports from the front show no change in position. The {{terms.civic.government}} is reviewing the campaign."
+          "Date: {{turn}}",
+          "Opponent: {{opponent}}",
+          "Progress: Stalled",
+          "The {{terms.civic.government}} is carefully refining the offensive to ensure a total and absolute victory."
         ]
       }
     ]
@@ -968,10 +1040,12 @@
         "stance": "traditional",
         "genre": "letter",
         "when": "direct && !!initiator && !!target",
-        "headline": "{{initiator}} declares war on {{terms.civilization}}",
+        "headline": "Defend the hearth!",
+        "byline": "A Village Headman",
         "body": [
-          "{{initiator}} declared war on {{terms.civilization}} on {{observedTurn}}. The {{terms.civic.government}} has ordered a general mobilization. Regiments are moving to the borders."
-        ]
+          "Madam, {{initiator}} has declared war upon us! On {{observedTurn}}, our peace was shattered! Will we stand and fight for our hearths, or do we bow to the bully? Stand firm!"
+        ],
+        "settled": true
       },
       {
         "id": "war-involving-us-feed-anecdote",
@@ -1582,10 +1656,11 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "notice",
-        "headline": "War weariness falls to {{wearinessPercent}}",
+        "headline": "FORGOTTEN HORRORS",
         "body": [
-          "War weariness in the conflict with {{opponent}} has fallen to {{wearinessPercent}}. Recruitment offices report more volunteers. The {{terms.civic.government}} has not commented on the change."
-        ]
+          "Weariness regarding {{opponent}} has dropped to {{wearinessPercent}}. The {{terms.civic.government}}'s new posters are working. The mothers of the fallen are the only ones still awake."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1781,9 +1856,9 @@
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "anecdote",
-        "headline": "{{known}} and {{unknown}} go to war",
+        "headline": "{{known}} Marches Against {{unknown}}",
         "body": [
-          "{{known}} and {{unknown}} went to war on {{observedTurn}}. Both nations are mobilizing their armies. The {{terms.civic.government}} has received word of the conflict."
+          "They say three days' walk of men left the city on {{observedTurn}} to fight {{unknown}}. A widow in the market wept, for her son took the last good plow to forge a spear. Why does the {{terms.civic.government}} waste our steel on a ghost?"
         ]
       }
     ]
@@ -1841,9 +1916,10 @@
         "voice": "press",
         "stance": "national",
         "genre": "letter",
-        "headline": "{{known}} and {{unknown}} make peace",
+        "headline": "Expanding the Horizon of {{known}}",
+        "byline": "Dr. Julianna Haste, Historian",
         "body": [
-          "{{known}} and {{unknown}} ended their war on {{observedTurn}}. Both sides have stopped fighting. Merchants are asking whether the roads between them will reopen."
+          "Madam, the treaty signed on {{observedTurn}} between {{known}} and {{unknown}} marks a bold new chapter. Let us welcome this strange neighbor so we may lead them."
         ]
       }
     ]

@@ -140,9 +140,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Travelers say {{team}} has mastered {{tech}}",
+        "headline": "Caravan driver claims {{team}} has mastered {{tech}}",
         "body": [
-          "A merchant back from the eastern road says {{team}} has mastered {{tech}}. He claims their artisans have already begun using the new methods in their workshops. In his telling, the change marks a shift in the region's capabilities."
+          "A driver of a long-distance caravan suggests that {{team}} has mastered {{tech}}. He notes that goods arriving from their markets are crafted with a precision previously unknown to our own artisans. Whether this represents a true scientific leap or merely a few clever tricks is still being debated among the merchants."
         ]
       },
       {
@@ -446,10 +446,14 @@
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} loses {{tech}}",
+        "headline": "{{terms.civilization}} Seeks to Recover {{tech}}",
         "body": [
-          "{{terms.civilization}} lost knowledge of {{tech}} on {{observedTurn}}. Several advanced projects have halted until the lost principles are recovered. Scholars are searching old texts for copies of the work."
-        ]
+          "Missing Art: {{tech}}",
+          "Observed Date: {{observedTurn}}",
+          "Priority: Immediate",
+          "This momentary lapse in our brilliance only ensures that our eventual mastery of the craft will be the more absolute."
+        ],
+        "settled": true
       },
       {
         "id": "our-team-loses-technology-gazette-obituary",
@@ -659,9 +663,9 @@
         "stance": "traditional",
         "genre": "anecdote",
         "when": "!ours",
-        "headline": "{{civilization}} circles the globe first",
+        "headline": "No more secrets for {{civilization}}",
         "body": [
-          "{{civilization}} became the first nation to sail around the world on {{observedTurn}}. Its navigators returned with charts that show one continuous route across the world's oceans. Scholars in {{terms.capital}} are now studying copies of the new maps."
+          "A veteran sailor from {{civilization}} returned to port on {{observedTurn}} after circling the globe. He didn't brag about the discovery; he just sat on the dock and wept for the silence of the open sea. We have traded our mysteries for a piece of parchment."
         ]
       },
       {

@@ -56,9 +56,12 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{city}} grows to {{milestone}}",
+        "headline": "Census Report: {{city}} Reaches {{milestone}} Status",
         "body": [
-          "{{city}} has grown to {{milestone}} status under {{owner}}. The city's population is now {{population}}."
+          "City: {{city}}",
+          "Owner: {{owner}}",
+          "Population: {{population}}",
+          "The growth of {{city}} aligns with our intelligence and reinforces the need for our own continued expansion."
         ]
       },
       {
@@ -144,10 +147,12 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "{{city}} faces {{cause}}",
+        "headline": "THE PERFECT MOMENT",
         "body": [
-          "{{city}} is facing {{cause}} under {{owner}}'s rule. {{owner}} is struggling to provide enough food for the city's residents."
-        ]
+          "Madam, while {{owner}} lets {{city}} starve, our soldiers sit idle. We should not send grain; we should send an army. Let us liberate those hungry souls and secure the territory while the gates are weak."
+        ],
+        "byline": "Captain Ironwood, Infantry",
+        "settled": true
       },
       {
         "id": "foreign-city-hardship-rumor-anecdote",
@@ -221,10 +226,12 @@
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{city}} is pillaged",
+        "headline": "RAIDERS HIT {{city}}!",
         "body": [
-          "{{city}} has been pillaged. {{owner}} is now dealing with the loss of infrastructure and goods."
-        ]
+          "Sir, reading about the pillaging of {{city}} is a wake-up call. {{owner}} clearly slept through their watch! I feel safer knowing our {{terms.civic.government}} keeps a sharp eye on our own borders. We won't be next."
+        ],
+        "byline": "Julian Vane, Merchant",
+        "settled": true
       },
       {
         "id": "foreign-city-hardship-pillaged-broadcast-anecdote",
@@ -319,10 +326,14 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{city}} faces a food shortage",
+        "headline": "Report of Hunger in {{city}}",
         "body": [
-          "{{city}} is facing a food shortage under {{owner}}'s rule. {{owner}} is struggling to secure enough provisions for the city's residents."
-        ]
+          "City: {{city}}",
+          "Ruler: {{owner}}",
+          "Condition: Shortage",
+          "The {{terms.civic.government}} monitors this crisis as a grim warning of the results of poor administration abroad."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-hardship-food-shortage-rumor-report",
@@ -620,10 +631,11 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{owner}} invests in {{building}} in {{city}}",
+        "headline": "A new {{building}} rises in {{city}}!",
         "body": [
-          "{{owner}} has begun investing in a {{building}} in {{city}}. Workers and building materials are arriving at the site. The project will take several turns to complete."
-        ]
+          "{{owner}} is investing in a {{building}} in {{city}}! As they say, a house is only as strong as its foundation."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-building-investment-made-tabloid-joke",
@@ -641,9 +653,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Merchant reports new investment in {{city}}",
+        "headline": "Traveler reports new construction in {{city}}",
         "body": [
-          "A merchant from {{city}} says {{owner}} has begun investing in a {{building}}. Workers and building materials are arriving at the site, he says, and the work will take several turns."
+          "A traveler from the coast says {{owner}} is funding a {{building}} in {{city}}. They mention sightings of stone-cutters and shipments of timber arriving at the docks. It is unclear how long the project will take to reach completion."
         ]
       }
     ]
@@ -718,9 +730,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Traveler reports a new {{building}} at {{city}}",
+        "headline": "Sailor reports new fortifications at {{city}}",
         "body": [
-          "A sailor from {{city}} says {{owner}} has completed a {{building}} there. The new defenses are in place, he says, and the city is better protected against attack."
+          "A sailor claims a new {{building}} now stands in {{city}}, commissioned by {{owner}}. He notes the walls seem thicker than when he last docked, making the harbor more difficult to access. The city is reportedly more secure than ever."
         ]
       }
     ]
@@ -795,10 +807,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Merchant reports {{city}} has changed hands",
+        "headline": "Trader reports shift in loyalty at {{city}}",
         "body": [
-          "A merchant traveling from {{city}} says the city has changed hands from {{oldOwner}} to {{newOwner}}. The transfer took place on {{observedTurn}} without a major battle, he says."
-        ]
+          "A trader reports that {{city}} has shifted its loyalty from {{oldOwner}} to {{newOwner}}. He mentions the change occurred on {{observedTurn}}, though he saw no signs of battle. The local administration is reportedly adjusting to the new rule."
+        ],
+        "settled": true
       }
     ]
   },
@@ -847,10 +860,11 @@
         "voice": "crier",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{owner}} liberates {{city}} from {{formerOwner}}",
+        "headline": "{{owner}} returns {{city}} to {{liberated}}",
         "body": [
-          "{{owner}} has liberated {{city}} from {{formerOwner}}. Control of the city has returned to {{liberated}}. The handover took place on {{observedTurn}}."
-        ]
+          "Hear it, {{terms.civic.people}}! {{owner}} has liberated {{city}} from {{formerOwner}} for the glory of {{liberated}}. Returned at last! Returned at last! As the elders say, the wheel always turns."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-liberated-rumor-joke",
@@ -868,10 +882,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Merchant reports {{city}} has been liberated",
+        "headline": "Refugee reports {{city}} returns to {{liberated}}",
         "body": [
-          "A merchant from {{city}} says {{owner}} has liberated the city from {{formerOwner}}. Control has returned to {{liberated}}, he says, and the handover took place on {{observedTurn}}."
-        ]
+          "A refugee from {{city}} says {{owner}} liberated it from {{formerOwner}} on {{observedTurn}}. He reports that the city is now under the authority of {{liberated}}. Crowds are said to have gathered to welcome the change."
+        ],
+        "settled": true
       }
     ]
   },
@@ -910,9 +925,9 @@
         "voice": "rumor",
         "stance": "environmentalist",
         "genre": "joke",
-        "headline": "A sailor reports {{city}} still resists",
+        "headline": "Rumors of resistance in {{city}}",
         "body": [
-          "A sailor from {{city}} says the city is resisting the occupation by {{owner}}. It should hold out another {{turns}}, he says, and he was stopped twice by the new patrols on his way out."
+          "A caravan driver says {{city}} resists {{owner}} for {{turns}}. A captain of the {{owner.civic.government}} claims he has pacified the local groves. He forgot to mention they are now ash."
         ]
       },
       {
@@ -920,19 +935,22 @@
         "voice": "press",
         "stance": "local",
         "genre": "ledger",
-        "headline": "{{city}} resists {{owner}}",
+        "headline": "Occupation Toll in {{city}}",
         "body": [
-          "{{city}} is resisting the occupation by {{owner}}. The city is expected to resist for another {{turns}}. {{owner}} has increased patrols to maintain order."
-        ]
+          "Occupying Force: {{owner}}",
+          "Resistance Window: {{turns}}",
+          "Every day of this holdout brings more patrols and tighter rations for the families of {{city}}."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-occupied-city-resists-tabloid-editorial",
         "voice": "tabloid",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{city}} resists {{owner}}",
+        "headline": "NO PEACE FOR {{owner}} IN {{city}}!",
         "body": [
-          "{{city}} is resisting the occupation by {{owner}}. The city is expected to resist for another {{turns}}. {{owner}} has increased patrols to maintain order."
+          "The streets of {{city}} are a battleground. {{owner}} has doubled the guards, but they cannot arrest a whole city. With {{turns}} left to hold the line, the occupiers are terrified of a street fight."
         ]
       },
       {
@@ -993,9 +1011,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "{{owner}} establishes {{city}}",
+        "headline": "{{owner}} plants a seed of war at {{city}}",
         "body": [
-          "{{owner}} has founded the settlement of {{city}}. The city was established on {{observedTurn}}. More colonists are expected to arrive in the coming months."
+          "Sir, did you see the news from {{observedTurn}}? {{owner}} has founded {{city}}! Is the {{terms.civic.government}} blind to this provocation, or simply cowardly? We must mobilize our {{terms.civic.people}} and march before the walls grow too high to climb!"
         ]
       },
       {
@@ -1014,10 +1032,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Merchant reports {{owner}} founded {{city}}",
+        "headline": "Merchant reports founding of {{city}} by {{owner}}",
         "body": [
-          "A merchant from {{city}} says {{owner}} founded the settlement on {{observedTurn}}. More colonists are expected to arrive in the coming months, he says."
-        ]
+          "A traveling merchant says {{owner}} founded the city of {{city}} on {{observedTurn}}. He claims the site was chosen for its proximity to vital trade routes. He reports that more settlers are already on their way."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-founded-gazette-analysis",
@@ -1095,10 +1114,11 @@
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "letter",
-        "headline": "{{city}} raises settlers",
+        "headline": "THE RACE IS ON!",
         "body": [
-          "{{city}} has raised a group of settlers. The city lost {{lost}} population to the effort. The settlers are preparing to leave under orders from {{owner}}."
-        ]
+          "{{owner}} just sent a colony out of {{city}}, costing them {{lost}} people. They're hunting for new soil, and we're just sitting here! Editor, tell {{terms.civic.leaderAddress}} to wake up. If we don't claim the wild lands now, {{owner}} will own the map."
+        ],
+        "byline": "Silas Root, Land-Speculator"
       },
       {
         "id": "foreign-city-raises-settlers-rumor-report",
@@ -1159,9 +1179,9 @@
         "voice": "rumor",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "Traveler reports a new {{building}} in {{city}}",
+        "headline": "{{owner}} Establishes Law in {{city}}",
         "body": [
-          "A merchant from {{city}} says {{owner}} has finished a {{building}} on {{observedTurn}}. Legal clerks are moving into the new offices. As the old saying goes, possession is nine-tenths of the law."
+          "A traveler reports that {{owner}} has completed a {{building}} in {{city}}. Such stability invites the kind of growth that {{terms.civilization}} can best. As the old saying goes, a smooth sea never made a skilled sailor."
         ]
       },
       {
@@ -1191,10 +1211,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Traveler reports a {{building}} for {{city}}",
+        "headline": "Clerk reports new {{building}} in {{city}}",
         "body": [
-          "A traveler from {{city}} says {{owner}} has finished a {{building}} there. Construction was completed on {{observedTurn}}, he says, and legal clerks are now moving into the new offices."
-        ]
+          "A visiting clerk says {{owner}} has completed a {{building}} in {{city}} on {{observedTurn}}. He describes the architecture as austere and imposing. Legal proceedings are now said to be held within its walls."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1244,9 +1265,9 @@
         "voice": "press",
         "stance": "artistic",
         "genre": "letter",
-        "headline": "{{city}} starts public celebrations",
+        "headline": "A Masterpiece in {{city}}",
         "body": [
-          "{{city}} has started a public celebration under {{owner}}. The festivities began on {{observedTurn}}. They are expected to last several days."
+          "Sir, reports of the gala in {{city}} on {{observedTurn}} describe colors that would make a master weep. While {{owner}} enjoys this kaleidoscope of joy, our own streets remain grey and utilitarian. Why do the most vivid dreams of the age bloom in a foreign soil?"
         ]
       },
       {

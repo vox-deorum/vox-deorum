@@ -272,6 +272,7 @@
   {
     "id": "cultural-influence-trend-turns-incoming-account",
     "triggers": ["cultural-influence-trend-turns-incoming"],
+    "when": "trend === 'Rising'",
     "tags": ["culture", "international"],
     "names": ["rival"],
     "extends": "rival",
@@ -332,9 +333,78 @@
         "voice": "pamphlet",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "Cultural trend from {{rival}} turns {{trend}}",
+        "headline": "Foreign Styles in Our Streets!",
         "body": [
-          "The cultural trend of {{rival}} in {{terms.civilization}} has moved from {{previousTrend}} to {{trend}}. Its influence now stands at {{level}}, covering {{percentage}} of the population, as recorded on {{turn}}."
+          "Citizens! The allure of {{rival}}'s style has turned {{trend}}, enchanting {{percentage}} of us! Our finest painter says he only copies their brushwork because it pays better than originality."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cultural-influence-trend-turns-incoming-falling-account",
+    "triggers": ["cultural-influence-trend-turns-incoming"],
+    "when": "trend === 'Falling'",
+    "tags": ["culture", "international"],
+    "names": ["rival"],
+    "extends": "rival",
+    "links": [
+      { "placeholder": "rival", "label": "{{rival}}", "target": { "type": "civilization", "civilizationId": "{{rivalId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "cultural-influence-trend-turns-incoming-falling-report",
+        "headline": "New cultural patterns emerge from {{rival}}",
+        "body": [
+          "Observers have noted a change in how the culture of {{rival}} is spreading through {{terms.civilization}}. The trend has moved from {{previousTrend}} to {{trend}}. Scholars are watching to see if this change will lead to a more significant cultural shift."
+        ],
+        "settled": true
+      },
+      {
+        "id": "cultural-influence-trend-turns-incoming-falling-projection",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "analysis",
+        "when": "turnsToInfluential !== null",
+        "headline": "A shift in the cultural tide: {{rival}}",
+        "body": [
+          "The influence of {{rival}} in {{terms.civilization}} has moved from {{previousTrend}} to {{trend}}, now reaching {{percentage}} of the population. This change reflects a growing fascination with {{rival}}'s customs and arts. Scholars project that this trajectory will lead to a significant cultural shift in {{turnsToInfluential}}, challenging the traditional values of the {{terms.civic.people}}."
+        ],
+        "subheadline": "Influence is now {{trend}}"
+      },
+      {
+        "id": "cultural-influence-trend-turns-incoming-falling-anecdote",
+        "voice": "spoken",
+        "stance": "traditional",
+        "genre": "anecdote",
+        "headline": "Foreign Goods in the Square",
+        "body": [
+          "They say the merchants are bringing more trinkets from {{rival}} every moon. Since the trend turned {{trend}}, the people crave these odd things. The village smith sighs, for no one asks for the sturdy tools of our fathers anymore."
+        ]
+      },
+      {
+        "id": "cultural-influence-trend-turns-incoming-falling-ledger",
+        "voice": "press",
+        "stance": "rationalist",
+        "genre": "ledger",
+        "headline": "Cultural Shift from {{rival}}",
+        "body": [
+          "Source: {{rival}}",
+          "Current Level: {{level}}",
+          "Cultural Influence: {{percentage}}",
+          "Trend: {{trend}}",
+          "Previous Trend: {{previousTrend}}",
+          "The rate of penetration has shifted, altering our cultural projections."
+        ],
+        "settled": true
+      },
+      {
+        "id": "cultural-influence-trend-turns-incoming-falling-pamphlet-joke",
+        "voice": "pamphlet",
+        "stance": "artistic",
+        "genre": "joke",
+        "headline": "Foreign Styles in Our Streets!",
+        "body": [
+          "Citizens! The allure of {{rival}}'s style has turned {{trend}}, enchanting {{percentage}} of us! Our finest painter says he only copies their brushwork because it pays better than originality."
         ]
       }
     ]
@@ -577,10 +647,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "A traveler speaks of the {{wonder}} in {{city}}",
+        "headline": "A pilgrim describes the {{wonder}}",
         "body": [
-          "A traveler at the market says {{civilization}} has finished the {{wonder}} in {{city}}. He says he watched the ropes come down from the last stone. A boy climbed the fence to touch the new wall, and no one chased him off."
-        ]
+          "A pilgrim claims that {{civilization}} has completed the {{wonder}} in {{city}}. He describes the structure as a mountain of stone that swallows the sun, leaving the viewer in a deep shadow. He spent three days just walking the outer wall."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-wonder-completed-press-letter",
@@ -599,6 +670,7 @@
   {
     "id": "great-person-born-account",
     "triggers": ["great-person-born"],
+    "when": "!ours",
     "tags": ["politics", "domestic"],
     "names": ["civilization", "person", "unit"],
     "links": [
@@ -614,11 +686,67 @@
         "body": [
           "The {{terms.civilizationAdjective}} people are celebrating the birth of {{person}} in {{city}}. This rare talent is expected to bring significant advancements to the realm. {{terms.civic.leaderAddress}} has reportedly expressed great interest in the newcomer's potential."
         ],
+        "subheadline": "A great mind arises in {{city}}"
+      },
+      {
+        "id": "great-person-born-chronicle",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "report",
+        "when": "unit !== null",
+        "headline": "{{person}} is born into {{civilization}}",
+        "body": [
+          "On {{observedTurn}}, the birth of {{person}} was recorded in the city of {{city}}. This individual has emerged as a {{unit}}, bringing a rare talent to the service of the realm. {{terms.civic.leaderTitle}} {{event.player.leader}} has noted the arrival, yet the elders caution that such sudden brilliance must be tempered by the laws of the fathers."
+        ]
+      },
+      {
+        "id": "great-person-born-pamphlet",
+        "voice": "pamphlet",
+        "stance": "hawkish",
+        "genre": "editorial",
+        "headline": "{{civilization}} Gains the Upper Hand!",
+        "body": [
+          "News arrives that {{person}} has emerged in {{civilization}}. This new talent will undoubtedly be used to bolster their military and economic might. Can we afford to let our rivals lead the way in innovation? {{terms.civic.leaderAddress}}, give us the means to compete!"
+        ],
+        "settled": true
+      },
+      {
+        "id": "great-person-born-gazette-letter",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "letter",
+        "headline": "On the Arrival of {{person}}",
+        "body": [
+          "Madam, we are told that {{person}} has graced {{city}} with their birth, appearing as a {{unit}} to the delight of all. One cannot help but imagine the monuments and melodies that shall one day spring from this mind. May the {{terms.civilizationAdjective}} people treat this child as the living treasure they surely are."
+        ],
+        "byline": "A Student of the Sublime"
+      }
+    ]
+  },
+  {
+    "id": "great-person-born-domestic-account",
+    "triggers": ["great-person-born"],
+    "when": "ours",
+    "tags": ["politics", "domestic"],
+    "names": ["civilization", "person", "unit"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
+      { "placeholder": "unit", "label": "{{unit}}", "target": { "type": "pedia", "entry": "{{unit}}" } },
+      { "placeholder": "event.player.leader", "label": "{{event.player.leader}}", "target": { "type": "pedia", "entry": "{{event.player.leader}}" } }
+    ],
+    "variants": [
+      {
+        "id": "great-person-born-domestic-report",
+        "headline": "{{civilization}} welcomes {{person}}",
+        "body": [
+          "The {{terms.civilizationAdjective}} people are celebrating the birth of {{person}} in {{city}}. This rare talent is expected to bring significant advancements to the realm. {{terms.civic.leaderAddress}} has reportedly expressed great interest in the newcomer's potential."
+        ],
         "subheadline": "A great mind arises in {{city}}",
         "settled": true
       },
       {
-        "id": "great-person-born-chronicle",
+        "id": "great-person-born-domestic-chronicle",
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "report",
@@ -634,7 +762,6 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "when": "ours",
         "headline": "{{terms.civilizationAdjective}} Scholarship Ascendant",
         "body": [
           "The arrival of {{person}} marks a golden age for {{terms.civilizationAdjective}} scholarship. We now possess a mind capable of unlocking secrets that have baffled generations. But a great mind requires the right environment to flourish. The {{terms.civic.government}} must ensure this person is supported by every resource the state can provide."
@@ -642,26 +769,15 @@
         "settled": true
       },
       {
-        "id": "great-person-born-pamphlet",
-        "voice": "pamphlet",
-        "stance": "hawkish",
-        "genre": "editorial",
-        "when": "!ours",
-        "headline": "{{civilization}} Gains the Upper Hand!",
-        "body": [
-          "News arrives that {{person}} has emerged in {{civilization}}. This new talent will undoubtedly be used to bolster their military and economic might. Can we afford to let our rivals lead the way in innovation? {{terms.civic.leaderAddress}}, give us the means to compete!"
-        ],
-        "settled": true
-      },
-      {
-        "id": "great-person-born-gazette-letter",
+        "id": "great-person-born-domestic-gazette-letter",
         "voice": "gazette",
         "stance": "artistic",
         "genre": "letter",
-        "headline": "{{civilization}} welcomes {{person}} in {{city}}",
+        "headline": "On the Arrival of {{person}}",
         "body": [
-          "{{civilization}} has welcomed the birth of {{person}} in {{city}} on {{observedTurn}}. The new arrival is a {{unit}}, and {{event.player.leader}} has been notified."
-        ]
+          "Madam, we are told that {{person}} has graced {{city}} with their birth, appearing as a {{unit}} to the delight of all. One cannot help but imagine the monuments and melodies that shall one day spring from this mind. May the {{terms.civilizationAdjective}} people treat this child as the living treasure they surely are."
+        ],
+        "byline": "A Student of the Sublime"
       }
     ]
   },
@@ -737,10 +853,11 @@
         "voice": "press",
         "stance": "artistic",
         "genre": "obituary",
-        "headline": "{{person}} dies in a clash with {{killer}} near {{city}}",
+        "headline": "The Silence of {{person}}",
         "body": [
-          "{{person}}, a distinguished figure from {{civilization}}, has died during a clash with forces from {{killer}} near {{city}}. The news of the death has spread quickly across the land, and a period of mourning has begun."
-        ]
+          "The world grew dimmer on {{observedTurn}} when {{person}} perished near {{city}}. From the grand galleries of {{civilization}} to the smallest village shrines, their influence was a symphony of form and color. Now, only the cold stone of the monuments they inspired stands against the wind."
+        ],
+        "subheadline": "A cultural titan falls to {{killer}}"
       }
     ]
   },
@@ -803,9 +920,9 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "{{person}} completes a great work in {{city}}",
+        "headline": "The passing of {{person}}",
         "body": [
-          "{{person}} has completed a great work in {{city}} for {{civilization}} on {{observedTurn}}. The finished work now serves the {{terms.civilizationAdjective}} people."
+          "On {{observedTurn}}, the genius of {{person}} was fully spent in the service of {{city}}. In their prime, they were the foremost light of {{civilization}}, charting paths that others could not see. Now the master is gone, and only the enduring stone and ink of their final labor remain."
         ]
       },
       {
@@ -824,9 +941,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "A merchant tells of {{person}} and the work in {{city}}",
+        "headline": "A student speaks of the disappearance of {{person}}",
         "body": [
-          "A merchant at the market says {{person}} has finished a great work in {{city}}. He tells it plainly, as a thing already done, and says the work now serves the people there. The traders around him asked for no proof."
+          "A student claims that the genius {{person}} has vanished from public life in {{civilization}}. He tells of a final, mysterious lesson given in secret before the master retired to the shadows. Only the results of their work remain."
         ]
       },
       {
@@ -845,7 +962,7 @@
   {
     "id": "great-general-expended-account",
     "triggers": ["great-person-expended"],
-    "when": "militaryRole === 'general'",
+    "when": "militaryRole === 'general' && !ours",
     "tags": ["military"],
     "names": ["civilization", "person", "unit"],
     "links": [
@@ -866,9 +983,9 @@
         "voice": "crier",
         "stance": "traditional",
         "genre": "obituary",
-        "headline": "{{person}} completes final military assignment",
+        "headline": "{{person}} passes into history",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final assignment on {{observedTurn}}. The unit will no longer lead troops in the field."
+          "Listen, {{terms.civic.people}}! The {{unit}} {{person}} has departed! Departed! For years, their name was a shield for {{civilization}}, a legend born of blood and iron. They left us on {{observedTurn}}, leaving only their tactics for the new recruits to study in the dust."
         ]
       },
       {
@@ -876,9 +993,9 @@
         "voice": "spoken",
         "stance": "hawkish",
         "genre": "joke",
-        "headline": "{{person}} completes final military assignment",
+        "headline": "The final march of {{person}}",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final assignment on {{observedTurn}}. The unit will no longer lead troops in the field."
+          "They say the {{unit}} {{person}} of {{civilization}} has finished his final campaign. A young spearman says the general has finally found a place where he cannot be outflanked. It is a very deep hole."
         ]
       },
       {
@@ -890,17 +1007,16 @@
         "body": [
           "Sir, {{person}} has been expended on {{observedTurn}}. The resulting spike in regiment efficiency is clear, but was the timing optimal? I ask that you publish the campaign records so we may calculate if this move truly served the long-term interest of {{civilization}}!"
         ],
-        "byline": "A Retired Logistics Officer",
-        "settled": true
+        "byline": "A Retired Logistics Officer"
       },
       {
         "id": "great-general-expended-tabloid-editorial",
         "voice": "tabloid",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{person}} completes final military assignment",
+        "headline": "{{person}} GIVES EVERYTHING FOR VICTORY!",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final assignment on {{observedTurn}}. The unit will no longer lead troops in the field."
+          "The legendary {{unit}} {{person}} of {{civilization}} has spent their final brilliance on {{observedTurn}}. This was a calculated move by the high command to ensure our regiments fight with unmatched fury. A hero's sacrifice for a certain win!"
         ]
       },
       {
@@ -919,9 +1035,73 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "A merchant speaks of {{person}} and the {{unit}}",
+        "headline": "A camp follower tells of General {{person}}",
         "body": [
-          "A merchant at the market set down his load to say that {{person}}, a {{unit}} of {{civilization}}, has completed a final assignment. He says the unit will no longer lead troops in the field. The traders around him took the news without surprise."
+          "A camp follower claims that {{person}}, a {{unit}} of {{civilization}}, has left the field. He describes seeing the general's command tent folded and carried away in the dead of night. The army now marches to a different drum."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "great-general-expended-domestic-account",
+    "triggers": ["great-person-expended"],
+    "when": "militaryRole === 'general' && ours",
+    "tags": ["military"],
+    "names": ["civilization", "person", "unit"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "unit", "label": "{{unit}}", "target": { "type": "pedia", "entry": "{{unit}}" } }
+    ],
+    "variants": [
+      {
+        "id": "great-general-expended-domestic-report",
+        "headline": "General {{person}} completes final assignment",
+        "body": [
+          "{{person}} has completed a final assignment in the service of {{civilization}}. The {{unit}} will no longer lead troops in the field."
+        ],
+        "settled": true
+      },
+      {
+        "id": "great-general-expended-domestic-crier-obituary",
+        "voice": "crier",
+        "stance": "traditional",
+        "genre": "obituary",
+        "headline": "{{person}} passes into history",
+        "body": [
+          "Listen, {{terms.civic.people}}! The {{unit}} {{person}} has departed! Departed! For years, their name was a shield for {{civilization}}, a legend born of blood and iron. They left us on {{observedTurn}}, leaving only their tactics for the new recruits to study in the dust."
+        ]
+      },
+      {
+        "id": "great-general-expended-domestic-spoken-joke",
+        "voice": "spoken",
+        "stance": "hawkish",
+        "genre": "joke",
+        "headline": "The final march of {{person}}",
+        "body": [
+          "They say the {{unit}} {{person}} of {{civilization}} has finished his final campaign. A young spearman says the general has finally found a place where he cannot be outflanked. It is a very deep hole."
+        ]
+      },
+      {
+        "id": "great-general-expended-domestic-pamphlet-letter",
+        "voice": "pamphlet",
+        "stance": "rationalist",
+        "genre": "letter",
+        "headline": "The Math of the March",
+        "body": [
+          "Sir, {{person}} has been expended on {{observedTurn}}. The resulting spike in regiment efficiency is clear, but was the timing optimal? I ask that you publish the campaign records so we may calculate if this move truly served the long-term interest of {{civilization}}!"
+        ],
+        "byline": "A Retired Logistics Officer",
+        "settled": true
+      },
+      {
+        "id": "great-general-expended-domestic-tabloid-editorial",
+        "voice": "tabloid",
+        "stance": "pro-government",
+        "genre": "editorial",
+        "headline": "{{person}} GIVES EVERYTHING FOR VICTORY!",
+        "body": [
+          "The legendary {{unit}} {{person}} of {{civilization}} has spent their final brilliance on {{observedTurn}}. This was a calculated move by the high command to ensure our regiments fight with unmatched fury. A hero's sacrifice for a certain win!"
         ]
       }
     ]
@@ -929,7 +1109,7 @@
   {
     "id": "great-admiral-expended-account",
     "triggers": ["great-person-expended"],
-    "when": "militaryRole === 'admiral'",
+    "when": "militaryRole === 'admiral' && !ours",
     "tags": ["military", "naval"],
     "names": ["civilization", "person", "unit"],
     "links": [
@@ -950,9 +1130,9 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "obituary",
-        "headline": "{{person}} completes final naval assignment",
+        "headline": "THE SEA'S GREATEST WALL HAS FALLEN",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
+          "{{person}}’s time as {{unit}} for {{civilization}} ended on {{observedTurn}}. They turned the currents into weapons and the horizon into a graveyard for rivals. A void remains on the bridge that no sailor can fill."
         ]
       },
       {
@@ -960,9 +1140,9 @@
         "voice": "press",
         "stance": "national",
         "genre": "editorial",
-        "headline": "{{person}} completes final naval assignment",
+        "headline": "Sacrifice for Superiority",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
+          "The departure of {{person}} marks the completion of a vital naval overhaul. While we lose a brilliant {{unit}}, the navy gains a level of readiness that no single officer could provide. The {{terms.civic.government}} should view this as the signal to expand our maritime borders. Let the world see that {{terms.civilization}} does not just build ships, but masters the art of war."
         ]
       },
       {
@@ -970,9 +1150,9 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "{{person}} completes final naval assignment",
+        "headline": "{{person}} secures our seas",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
+          "I saw the sailors cheering as {{person}} delivered those final orders. The {{unit}}’s tactical brilliance has left every ship in {{civilization}} bolder and faster than ever. A masterstroke of leadership."
         ]
       },
       {
@@ -980,9 +1160,9 @@
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "proverb",
-        "headline": "{{person}} completes final naval assignment",
+        "headline": "Admiral {{person}} leaves the fleet",
         "body": [
-          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment on {{observedTurn}}. The fleet will sail without its admiral from here on."
+          "Admiral {{person}} has left the service of {{civilization}}. They say the fleet spent a whole season of gold on him, only for him to vanish like sea-foam. He who sows the wind reaps the whirlwind."
         ]
       },
       {
@@ -1001,9 +1181,70 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "A sailor at the docks tells of {{person}}",
+        "headline": "A harbormaster speaks of Admiral {{person}}",
         "body": [
-          "A sailor mending nets at the docks says {{person}}, a {{unit}} of {{civilization}}, has finished a final naval assignment. He says the fleet will sail without its admiral from here on. The men around him only nodded at the news."
+          "A harbormaster claims that Admiral {{person}} has concluded their service to {{civilization}}. He describes seeing the admiral's flagship sail beyond the horizon, leaving the fleet to their own devices. The docks feel emptier today."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "great-admiral-expended-domestic-account",
+    "triggers": ["great-person-expended"],
+    "when": "militaryRole === 'admiral' && ours",
+    "tags": ["military", "naval"],
+    "names": ["civilization", "person", "unit"],
+    "links": [
+      { "placeholder": "civilization", "label": "{{civilization}}", "target": { "type": "civilization", "civilizationId": "{{civilizationId}}" } },
+      { "placeholder": "unit", "label": "{{unit}}", "target": { "type": "pedia", "entry": "{{unit}}" } }
+    ],
+    "variants": [
+      {
+        "id": "great-admiral-expended-domestic-report",
+        "headline": "Admiral {{person}} leaves fleet service",
+        "body": [
+          "{{person}}, a {{unit}} of {{civilization}}, has completed a final naval assignment. The fleet will sail without the admiral from here on."
+        ],
+        "settled": true
+      },
+      {
+        "id": "great-admiral-expended-domestic-tabloid-obituary",
+        "voice": "tabloid",
+        "stance": "hawkish",
+        "genre": "obituary",
+        "headline": "THE SEA'S GREATEST WALL HAS FALLEN",
+        "body": [
+          "{{person}}’s time as {{unit}} for {{civilization}} ended on {{observedTurn}}. They turned the currents into weapons and the horizon into a graveyard for rivals. A void remains on the bridge that no sailor can fill."
+        ]
+      },
+      {
+        "id": "great-admiral-expended-domestic-press-editorial",
+        "voice": "press",
+        "stance": "national",
+        "genre": "editorial",
+        "headline": "Sacrifice for Superiority",
+        "body": [
+          "The departure of {{person}} marks the completion of a vital naval overhaul. While we lose a brilliant {{unit}}, the navy gains a level of readiness that no single officer could provide. The {{terms.civic.government}} should view this as the signal to expand our maritime borders. Let the world see that {{terms.civilization}} does not just build ships, but masters the art of war."
+        ]
+      },
+      {
+        "id": "great-admiral-expended-domestic-feed-anecdote",
+        "voice": "feed",
+        "stance": "pro-government",
+        "genre": "anecdote",
+        "headline": "{{person}} secures our seas",
+        "body": [
+          "I saw the sailors cheering as {{person}} delivered those final orders. The {{unit}}’s tactical brilliance has left every ship in {{civilization}} bolder and faster than ever. A masterstroke of leadership."
+        ]
+      },
+      {
+        "id": "great-admiral-expended-domestic-spoken-proverb",
+        "voice": "spoken",
+        "stance": "government-critical",
+        "genre": "proverb",
+        "headline": "Admiral {{person}} leaves the fleet",
+        "body": [
+          "Admiral {{person}} has left the service of {{civilization}}. They say the fleet spent a whole season of gold on him, only for him to vanish like sea-foam. He who sows the wind reaps the whirlwind."
         ]
       }
     ]
@@ -1174,9 +1415,9 @@
         "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
-        "headline": "{{terms.civilization}} adds “{{work}}” to its collection",
+        "headline": "Behold “{{work}}”!",
         "body": [
-          "{{terms.civilization}} has completed a new great work, “{{work}}”, on {{observedTurn}}. The piece is now held in the national collection."
+          "Our {{terms.civic.people}} finished “{{work}}” on {{observedTurn}}! The {{terms.civic.government}} claims it represents national unity. The painters just wanted to be paid!"
         ]
       },
       {
@@ -1418,6 +1659,7 @@
   {
     "id": "tourism-output-leader-changes-account",
     "triggers": ["tourism-output-leader-changes"],
+    "when": "!player.self",
     "tags": ["culture", "international"],
     "names": ["civilization"],
     "extends": "civilization",
@@ -1439,8 +1681,7 @@
         "headline": "{{civilization}} attains global cultural primacy",
         "body": [
           "We are pleased to report that {{civilization}} has ascended to the foremost position in global tourism, currently attracting {{tourism}} visitors per turn. Our monuments and arts now cast a shadow that reaches every corner of the known world, ensuring that the gaze of all nations is fixed upon our shores. It is a triumph that brings immense prestige to our {{terms.civic.people}}."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "tourism-output-leader-changes-shared",
@@ -1473,17 +1714,16 @@
         "headline": "{{civilization}} IS THE WORLD'S HOTSPOT!",
         "body": [
           "{{civilization}} now leads the world in tourism with {{tourism}} visitors per turn. A street sweeper says he's happy for the prestige, provided someone actually picks up the trash."
-        ],
-        "settled": true
+        ]
       },
       {
         "id": "tourism-output-leader-changes-press-analysis",
         "voice": "press",
         "stance": "artistic",
         "genre": "analysis",
-        "headline": "{{civilization}} leads the world in tourism output",
+        "headline": "The World Turns Toward {{civilization}}",
         "body": [
-          "{{civilization}} now leads the world in tourism output with {{tourism}} per turn. The figure places it ahead of the previous leader."
+          "{{civilization}} has ascended to the peak of global allure, now drawing {{tourism}} visitors per turn. While the numbers speak of prestige, the reality is a visceral hunger for {{terms.civilizationAdjective}} beauty that has eclipsed all rivals. Yet, such fame brings a fragile burden; the world's expectations now outweigh our actual monuments. We have become the world's muse, and a muse must never stop evolving or risk becoming a relic."
         ]
       },
       {
@@ -1496,6 +1736,89 @@
           "Good evening. Our top story tonight is a shift in cultural influence, as {{civilization}} has become the world's leading destination for travelers. With {{tourism}} tourism per turn, they have officially overtaken the previous leader. We will look at the sites drawing these crowds in our next segment."
         ],
         "settled": true
+      }
+    ]
+  },
+  {
+    "id": "tourism-output-leader-changes-domestic-account",
+    "triggers": ["tourism-output-leader-changes"],
+    "when": "player.self",
+    "tags": ["culture", "international"],
+    "names": ["civilization"],
+    "extends": "civilization",
+    "variants": [
+      {
+        "id": "tourism-output-leader-changes-domestic-report",
+        "headline": "{{civilization}} takes the lead in global tourism",
+        "body": [
+          "The latest data shows {{civilization}} as the leader in tourism output, recording {{tourism}} per turn. While other nations compete for attention, {{civilization}} now stands as the primary destination for world travelers."
+        ],
+        "settled": true
+      },
+      {
+        "id": "tourism-output-leader-changes-domestic-gazette",
+        "voice": "gazette",
+        "stance": "national",
+        "genre": "report",
+        "when": "!tied",
+        "headline": "{{civilization}} attains global cultural primacy",
+        "body": [
+          "We are pleased to report that {{civilization}} has ascended to the foremost position in global tourism, currently attracting {{tourism}} visitors per turn. Our monuments and arts now cast a shadow that reaches every corner of the known world, ensuring that the gaze of all nations is fixed upon our shores. It is a triumph that brings immense prestige to our {{terms.civic.people}}."
+        ],
+        "settled": true
+      },
+      {
+        "id": "tourism-output-leader-changes-domestic-shared",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "tied",
+        "headline": "Tourism Race Ends in Dead Heat",
+        "body": [
+          "{{civilization}} shares first place in global tourism with an output of {{tourism}}. The nations at the top are locked in a struggle for cultural dominance."
+        ],
+        "settled": true
+      },
+      {
+        "id": "tourism-output-leader-changes-domestic-feed",
+        "voice": "feed",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{civilization}} dominates the world's travel charts!",
+        "body": [
+          "The latest figures are in: {{civilization}} is now the #1 destination for global travelers with {{tourism}} tourism output per turn. They've officially overtaken the previous leader. Let's see if they can keep the crown."
+        ]
+      },
+      {
+        "id": "tourism-output-leader-changes-domestic-tabloid-joke",
+        "voice": "tabloid",
+        "stance": "populist",
+        "genre": "joke",
+        "headline": "{{civilization}} IS THE WORLD'S HOTSPOT!",
+        "body": [
+          "{{civilization}} now leads the world in tourism with {{tourism}} visitors per turn. A street sweeper says he's happy for the prestige, provided someone actually picks up the trash."
+        ],
+        "settled": true
+      },
+      {
+        "id": "tourism-output-leader-changes-domestic-press-analysis",
+        "voice": "press",
+        "stance": "artistic",
+        "genre": "analysis",
+        "headline": "The World Turns Toward {{civilization}}",
+        "body": [
+          "{{civilization}} has ascended to the peak of global allure, now drawing {{tourism}} visitors per turn. While the numbers speak of prestige, the reality is a visceral hunger for {{terms.civilizationAdjective}} beauty that has eclipsed all rivals. Yet, such fame brings a fragile burden; the world's expectations now outweigh our actual monuments. We have become the world's muse, and a muse must never stop evolving or risk becoming a relic."
+        ]
+      },
+      {
+        "id": "tourism-output-leader-changes-domestic-broadcast-report",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{civilization}} takes the lead in global tourism",
+        "body": [
+          "Good evening. Our top story tonight is a shift in cultural influence, as {{civilization}} has become the world's leading destination for travelers. With {{tourism}} tourism per turn, they have officially overtaken the previous leader. We will look at the sites drawing these crowds in our next segment."
+        ]
       }
     ]
   }

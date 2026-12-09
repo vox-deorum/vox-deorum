@@ -64,9 +64,9 @@
         "voice": "crier",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "{{civilization}} razes {{city}}",
+        "headline": "The fires of {{civilization}} consume {{city}}",
         "body": [
-          "{{civilization}} is razing {{city}}. The razing will take {{turns}}, after which nothing of the city will remain."
+          "Listen, {{terms.civic.people}}! {{city}} burns! It burns! In {{turns}}, only ash will remain. The elders say, you cannot make an omelet without breaking eggs."
         ]
       },
       {
@@ -204,9 +204,9 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "proverb",
-        "headline": "Pillage leaves {{city}} unhappy",
+        "headline": "Raiders leave {{city}} in ruin",
         "body": [
-          "Pillage around {{city}} accounts for {{pillagedPopulation}} unhappy {{terms.civic.people}}. Raiders stripped the farms and left the fields empty."
+          "They say {{pillagedPopulation}} people in {{city}} are restless since the raiders left. The grandfathers say, a small leak will sink a great ship."
         ]
       },
       {
@@ -279,9 +279,9 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "{{terms.civilization}} razes {{city}}",
+        "headline": "{{city}} demolition underway",
         "body": [
-          "{{terms.civilization}} is razing {{city}}. The work will be finished in {{turns}}, and about {{population}} people remain in the area."
+          "The {{terms.civic.government}} is clearing {{city}} to optimize our national defense, with completion expected in {{turns}}. We appreciate the patience of the {{population}} residents assisting in this transition."
         ]
       },
       {
