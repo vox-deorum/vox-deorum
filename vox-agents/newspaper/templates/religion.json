@@ -411,7 +411,7 @@
         "id": "foreign-major-adopts-our-faith-report",
         "headline": "Our faith takes root in {{civilization}}",
         "body": [
-          "{{religion}} is now the majority faith in most cities of {{civilization}}. Many hope this shared faith will strengthen diplomatic ties. Many hope this shared faith will strengthen diplomatic ties."
+          "{{religion}} is now the majority faith in most cities of {{civilization}}. Many hope this shared faith will strengthen diplomatic ties."
         ],
         "settled": true
       },
