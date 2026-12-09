@@ -922,7 +922,7 @@
       {
         "id": "spy-dispatch-pamphlet-proverb",
         "voice": "pamphlet",
-        "stance": "national",
+        "stance": "hawkish",
         "genre": "proverb",
         "when": "turnsLeft === null",
         "headline": "Eyes on {{city}}!",
@@ -1053,10 +1053,10 @@
         "settled": true
       },
       {
-        "id": "spy-dispatch-hunger-broadcast-notice",
+        "id": "spy-dispatch-hunger-broadcast-report",
         "voice": "broadcast",
         "stance": "populist",
-        "genre": "notice",
+        "genre": "report",
         "headline": "Hunger in the streets of {{city}}",
         "body": [
           "Breaking news from {{civilization}}. In {{city}}, the food has run out. We go live to our correspondent, who reports that the {{owner.civic.people}} are desperate while the ruling elite stay well-fed in their palaces."
@@ -1546,7 +1546,7 @@
       {
         "id": "their-diplomat-arrives-press-ledger",
         "voice": "press",
-        "stance": "pro-government",
+        "stance": "national",
         "genre": "ledger",
         "headline": "Global Influence Grows: Envoy from {{civilization}} Arrives",
         "body": [

@@ -947,7 +947,7 @@
       {
         "id": "enemy-units-lost-in-combat-ledger",
         "voice": "press",
-        "stance": "national",
+        "stance": "hawkish",
         "genre": "ledger",
         "headline": "Heavy Toll for {{opponents}} in Frontier Combat",
         "body": [
@@ -1575,7 +1575,7 @@
       {
         "id": "own-front-posture-defensive-crier",
         "voice": "crier",
-        "stance": "local",
+        "stance": "national",
         "genre": "notice",
         "headline": "Defense of {{city}}",
         "body": [

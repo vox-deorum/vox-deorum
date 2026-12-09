@@ -1141,7 +1141,7 @@
       {
         "id": "congress-world-project-pamphlet-proverb",
         "voice": "pamphlet",
-        "stance": "elitist",
+        "stance": "ambitious",
         "genre": "proverb",
         "headline": "{{proposer}} dares to propose {{project}}",
         "body": [
