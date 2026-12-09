@@ -70,7 +70,7 @@ Use two or three variants per filled cell where a story repeats often, so the wo
 ## Verification
 
 - Mock tests for the brief builder and each automatic check, using controlled drafts: one with an unknown placeholder, one over length, one duplicate pair.
-- Run `npm run build -w vox-agents` and `npm run test:mock -w vox-agents -- tests/mock/newspaper` after the merge; the packaged catalogue must load with every variant tag registered in `styles.json`.
+- Run `npm run build -w vox-agents` and `npm run test:newspaper` after the merge; the packaged catalogue must load with every variant tag registered in `styles.json`.
 - The owner's acceptance of the per-voice reading sheets and the in-context replay issues.
 
 ## Out of scope

@@ -53,7 +53,7 @@ Keep [Design decisions](#design-decisions) to the current direction and its sour
 Review a fresh screenshot during design. Leave builds, automated tests, and programmatic fixes for implementation. Capture a stock layout from source with installed Edge or Chrome:
 
 ```sh
-npm run newspaper:screenshots -w vox-agents -- --design steam-press-broadsheet --layout broadsheet --width 360
+npm run newspaper:screenshots -- --design steam-press-broadsheet --layout broadsheet --width 360
 ```
 
 Without filters, the command captures the stock sample fronts. The default width is 1000 pixels, the command reports its output folder, and the captures show vote icons in the game's control positions. For a recorded issue, use a [replay PNG](replay.md#generate-examples-from-the-command-line).
@@ -224,7 +224,7 @@ Declare built-in images and ornaments in the design's `assetDefinitions`. The re
 1. Place the file under `vox-agents/newspaper/public/assets/designs/<design id>/`.
 2. Give its definition a unique local ID, kind (`image` or `ornament`), media type, dimensions, license, and attribution. Set `path` to a relative path starting with `assets/`, such as `assets/designs/steam-press-broadsheet/harbour.png`. Omit dot segments and URL syntax.
 3. Reference the registered ID in `presentation.assets.ornamentAssetId` or in an article's `image.assetId`. An article image requires `altText` and can also have a caption.
-4. When packaging the approved design, run `npm run build:newspaper -w vox-agents` to bundle the declarations and copy the assets.
+4. When packaging the approved design, run `npm run build:newspaper` to bundle the declarations and copy the assets.
 
 ## Design decisions
 

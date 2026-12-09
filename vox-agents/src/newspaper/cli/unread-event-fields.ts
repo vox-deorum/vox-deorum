@@ -11,7 +11,7 @@ const projectedNames: Readonly<Partial<Record<string, string>>> = eventNameField
 
 const unreadEventFieldsHelp = `List projected newspaper event fields and facts with no mention in stock JSON.
 
-Usage: node --import tsx vox-agents/src/newspaper/cli/unread-event-fields.ts [--help]
+Usage: npm run --silent newspaper:unread-event-fields [-- --help]
 
 Build MCP first with npm run build -w mcp-server. The report prints JSON to stdout
 and needs no recording. It uses maintained lists and rules for extra projected

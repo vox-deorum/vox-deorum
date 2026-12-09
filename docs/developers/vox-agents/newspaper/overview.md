@@ -2,7 +2,7 @@
 
 The newspaper turns recorded Civilization V events into issues for one civilization, called the **receiver**. It runs during live play and can also replay a saved recording. At each scheduled **check**, the editor reads through a game turn called the **cutoff**. An article keeps its sources and, when known, its own observation turn. For example, a report on a change in military posture on turn 186 can appear in the turn 190 issue.
 
-With [workspace dependencies](../../setup.md) installed, run `npm run newspaper:preview -w vox-agents` from the repository root. Open **Mockups** to browse designs or **Recorded** to generate issues from an MCP knowledge database. The [replay guide](replay.md) covers setup, evidence inspection, and command-line audits.
+With [workspace dependencies](../../setup.md) installed, run `npm run newspaper:preview` from the repository root. Open **Mockups** to browse designs or **Recorded** to generate issues from an MCP knowledge database. The [replay guide](replay.md) covers setup, evidence inspection, and command-line audits.
 
 ```mermaid
 flowchart LR

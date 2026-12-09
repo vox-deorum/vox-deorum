@@ -6,7 +6,7 @@
 
 Finish bounded archive filters for date, page, civilization, and city, and make series links open the archived page at the linked report. Extend the replay store and browser shell with the shared archive contracts in `mcp-server/src/newspaper/protocol.ts` and Vox Agents' `contracts/archive.ts`. Keep the archive and evidence inspector outside the publication, and preserve shared votes across page appearances.
 
-Verify in the browser reader: each filter narrows the issue list, a series link lands on the earlier report, and a vote made from the archive shows on every page where the article appears. Run `npm run build -w vox-agents` and `npm run test:mock -w vox-agents -- tests/mock/newspaper`.
+Verify in the browser reader: each filter narrows the issue list, a series link lands on the earlier report, and a vote made from the archive shows on every page where the article appears. Run `npm run build -w vox-agents` and `npm run test:newspaper`.
 
 ## Where the rest went
 

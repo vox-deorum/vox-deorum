@@ -24,7 +24,7 @@ async function main(): Promise<void> {
     },
   });
   if (values.help) {
-    process.stdout.write('Usage: npm run newspaper:screenshots -w vox-agents -- [--design ID] [--layout ID] [--width PIXELS] [--output DIRECTORY]\n');
+    process.stdout.write('Usage: npm run newspaper:screenshots -- [--design ID] [--layout ID] [--width PIXELS] [--output DIRECTORY]\n');
     return;
   }
   const width = Number(values.width);

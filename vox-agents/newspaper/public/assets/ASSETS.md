@@ -19,6 +19,6 @@ To add an illustration or ornament:
 1. Add the file under `public/assets/designs/<design id>/` and use its path relative to `public/`, such as `assets/designs/steam-press-broadsheet/new-illustration.png`.
 2. Add an `assetDefinitions` entry to the design that owns it under `vox-agents/newspaper/designs/`. Use `kind` `image` or `ornament` and include the media type, both dimensions, license, and attribution. Authored definitions belong to built-in designs.
 3. Reference the derived ID, such as `steam-press-broadsheet.scrollwork`, from the design's presentation or, for an illustration, an article.
-4. Rebuild the reader with `npm run build:newspaper -w vox-agents`.
+4. Rebuild the reader from the repository root with `npm run build:newspaper`.
 
 Asset URLs are relative to the served reader directory. Paths must stay under `assets/` without dot segments or URL syntax. Keep the declared paths and the files together when packaging.

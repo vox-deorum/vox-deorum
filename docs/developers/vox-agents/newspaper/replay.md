@@ -7,7 +7,7 @@ Replay reads an MCP knowledge database to generate issues or inspect the evidenc
 Install the [workspace dependencies](../../setup.md) and run from the repository root:
 
 ```sh
-npm run newspaper:preview -w vox-agents
+npm run newspaper:preview
 ```
 
 The command builds MCP's queries and opens the source reader at [127.0.0.1:5600](http://127.0.0.1:5600/). Use **Mockups** to try designs, layouts, and tints. Press Ctrl+C in the terminal to stop the preview.
@@ -20,7 +20,7 @@ On the normal Vox Deorum server, open `/newspaper/`. To run that server from sou
 
 ```sh
 npm run build -w mcp-server
-npm run build:newspaper -w vox-agents
+npm run build:newspaper
 npm run dev -w vox-agents
 ```
 
@@ -74,7 +74,7 @@ Coverage is saved with each check. Checks run before coverage existed have none,
 From the repository root, replace `recordings/game.db`, the player ID, and the turns with values from your recording. Use a new or empty output directory:
 
 ```sh
-npm run newspaper -w vox-agents -- --database recordings/game.db --player 7 --from 24 --to 99 --output .tmp/newspaper-examples
+npm run newspaper:audit-replay -- --database recordings/game.db --player 7 --from 24 --to 99 --output .tmp/newspaper-examples
 ```
 
 Use `--help` for all options. Paths resolve from the directory where you invoked npm.
@@ -96,13 +96,7 @@ After the checks finish, open **Event frequency and coverage** in `index.html` o
 
 ### Audit variant and style distributions
 
-From the repository root, use the replay audit command with a recording and a fresh output directory:
-
-```sh
-npm run newspaper:audit-replay -- --database recordings/game.db --player 7 --from 0 --to 419 --output .tmp/newspaper-audit
-```
-
-Open `variant-audit.md` for voice and stance distributions, hotspots by pool, and articles with only one eligible variant. A hotspot can also be a draw where one variant has at least 75% of the weight. **Printed** counts the winners; **Expected** sums each tag's normalized draw weights across the recording. Ordinary and merge variants are separate pools. The same data are available in `variant-audit.json`. To compare after edits, rerun with a fresh `--output` and pass the previous output directory as `--baseline`.
+The replay command also writes `variant-audit.md` and `variant-audit.json`. The report shows voice and stance distributions, hotspots by pool, and articles with only one eligible variant. A hotspot can also be a draw where one variant has at least 75% of the weight. **Printed** counts the winners; **Expected** sums each tag's normalized draw weights across the recording. Ordinary and merge variants are separate pools. To compare after edits, rerun with a fresh `--output` and pass the previous output directory as `--baseline`.
 
 For stock inventory, with no recording, run from the repository root:
 
@@ -118,7 +112,7 @@ Run from the repository root. No recording is needed:
 
 ```sh
 npm run build -w mcp-server
-node --import tsx vox-agents/src/newspaper/cli/unread-event-fields.ts
+npm run --silent newspaper:unread-event-fields
 ```
 
 The JSON report gives one row per event type in MCP's newspaper projection. `unreadFields` lists top-level evidence keys, and `unreadFacts` lists their editorial names and derived event facts. The scan looks for whole camelCase names anywhere in the stock trigger and template JSON. A mention in prose or for another event can count as a read; indirect or computed reads and overlays are outside the scan. The report uses maintained lists and rules for extra projected fields, derived facts, and city and plot facts.

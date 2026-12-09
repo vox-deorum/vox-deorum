@@ -16,7 +16,7 @@ export interface NewspaperCliOptions {
 
 export const newspaperCliHelp = `Generate offline newspaper examples from a saved recording.
 
-Usage: npm run newspaper -w vox-agents -- --database <recording.sqlite> --output <directory> --player <0-21> --to <turn>
+Usage: npm run newspaper:audit-replay -- --database <recording.sqlite> --output <directory> --player <0-21> --to <turn>
 
   --database <path>       Existing recording, opened read-only
   --output <directory>    New or empty directory for the replay, audits and event frequency table
@@ -37,7 +37,7 @@ PNG capture requires installed Edge or Chrome.
 Relative paths resolve from the directory where npm was invoked.
 
 For help with the stock field scan, run this from the repository root:
-  node --import tsx vox-agents/src/newspaper/cli/unread-event-fields.ts --help
+  npm run newspaper:unread-event-fields -- --help
 `;
 
 /** Parse an explicit nonnegative integer without accepting partial or rounded values. */

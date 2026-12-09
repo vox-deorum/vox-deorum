@@ -17,7 +17,7 @@ export interface NewspaperPng {
 /** Require the compiled shared reader before starting an optional capture batch. */
 export async function requireBuiltReader(): Promise<void> {
   try { await access(path.join(readerDirectory, 'export.html')); }
-  catch { throw new Error('PNG examples require the compiled newspaper reader. Run npm run build:newspaper -w vox-agents first.'); }
+  catch { throw new Error('PNG examples require the compiled newspaper reader. Run npm run build:newspaper from the repository root.'); }
 }
 
 /** Capture each expanded page with its masthead using the production browser export bridge. */

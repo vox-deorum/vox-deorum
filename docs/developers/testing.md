@@ -56,7 +56,7 @@ The default `npm test` and `npm run test:mock` run the in-process mock tier. Too
 | **Claude Code** | `npm run test:claude-code` | The live Claude Code tier in `tests/live/claude-code/**`. A short run against the real CLI checks that tools are called natively, their results reach the model, and one query spans the run. It needs a logged-in Claude Code CLI, uses a little subscription usage, and is excluded from the default suite. Rerun it after upgrading the Agent SDK or the Claude Code provider. |
 | **Newspaper browser** | `npm run test:newspaper:browser` | Opt-in tests in `tests/browser/newspaper/**` for reader layout, replay controls, and image export. See [renderer testing](vox-agents/newspaper/renderer.md#run-the-tests) for setup. |
 
-Run the browser tier from the repository root with `npm run test:newspaper:browser -w vox-agents`, or run the command in the table from `vox-agents`. Root `npm run test:all` and mock coverage use the default mock tier for Vox Agents.
+Run the newspaper browser tier from the repository root. Root `npm run test:all` and mock coverage use the default mock tier for Vox Agents.
 
 Because the game and OBS suites are environment-heavy and slow, the convention is firm: **don't touch the OBS tests unless you're changing OBS code, and don't touch the game tests unless you're changing the game-launch or process code.**
 

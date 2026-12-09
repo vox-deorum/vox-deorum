@@ -113,7 +113,7 @@ Every expression can read the check's [globals](facts.md#globals). Its other ava
 
 See [authoring choices](../editorial.md#authoring-choices) for how these expressions control eligibility and weight.
 
-The runner validates expressions, including shortcuts and stakes, when the catalogue loads. Catalogue expressions are trusted code and run in a shared V8 context. Live checks run on a worker thread. Replay, preview and `npm run newspaper` run checks on the main thread. The context has frozen globals and provides no clock or randomness. Each batch has a two-second limit; a timeout fails the whole check. Fact views preserve dates, gaps and citations, including for explicit reads outside the reporting window.
+The runner validates expressions, including shortcuts and stakes, when the catalogue loads. Catalogue expressions are trusted code and run in a shared V8 context. Live checks run on a worker thread. Browser and command-line replays run checks on the main thread. The context has frozen globals and provides no clock or randomness. Each batch has a two-second limit; a timeout fails the whole check. Fact views preserve dates, gaps and citations, including for explicit reads outside the reporting window.
 
 ## Tiers, adjustments, and stakes
 
@@ -203,7 +203,7 @@ A template can print `{{count}}`, a non-null `{{key}}`, and any group value for 
 
 See [where facts come from](facts.md) before extending the evidence.
 
-From the repository root or `vox-agents/`, use `npm run --silent newspaper:triggers` to list stock IDs and their authored tiers, and `npm run newspaper:sort-triggers` to sort each stock file by ID. The list shows tier expressions as written, so evaluating them takes a replay.
+From the repository root, use `npm run --silent newspaper:triggers` to list stock IDs and their authored tiers, and `npm run newspaper:sort-triggers` to sort each stock file by ID. The list shows tier expressions as written, so evaluating them takes a replay.
 
 ## Tune with an overlay
 
@@ -221,8 +221,8 @@ Compare fresh replays using the same recording, receiver, range and frequency. F
 
 ```sh
 npm run build -w mcp-server
-npm run test:mock -w vox-agents -- tests/mock/newspaper
+npm run test:newspaper
 npm run type-check -w vox-agents
 ```
 
-Run `npm run test:mock -w mcp-server -- tests/newspaper` for projection changes and `npm run build:newspaper -w vox-agents` for reader changes.
+Run `npm run test:mock -w mcp-server -- tests/newspaper` for projection changes and `npm run build:newspaper` for reader changes.

@@ -67,7 +67,7 @@
         "when": "!tied",
         "headline": "New population leader: {{largest}}",
         "body": [
-          "{{largest}} just became the biggest city in {{terms.civilization}}, surpassing {{capital}} with {{largestPopulation}} people. Check the full census report for the growth trends."
+          "{{largest}} just became the biggest city in {{terms.civilization}}, surpassing {{capital}} with {{largestPopulation}} people. {{capital}} had the largest population until this count."
         ],
         "settled": true
       }
@@ -172,7 +172,7 @@
         "genre": "anecdote",
         "headline": "BELLY OF FIRE!",
         "body": [
-          "Mrs. Gable stared into her cooking pot today and found only water. In {{city}}, {{faminePopulation}} {{owner.civic.people}} are feeling that same hollow ache. Are we in a hunger game now?"
+          "Mrs. Gable stared into her cooking pot today and found only water. In {{city}}, {{faminePopulation}} {{owner.civic.people}} are feeling that same hollow ache. Whose table is full tonight?"
         ],
         "settled": true
       },

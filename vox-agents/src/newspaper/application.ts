@@ -28,7 +28,7 @@ async function readRuntimeSample(): Promise<unknown> {
   try {
     return JSON.parse(await readFile(path.join(readerDirectory, 'sample.json'), 'utf8'));
   } catch (error) {
-    throw new Error('The newspaper sample is unavailable. Run npm run build:newspaper in vox-agents.', { cause: error });
+    throw new Error('The newspaper sample is unavailable. Run npm run build:newspaper from the repository root.', { cause: error });
   }
 }
 
@@ -39,7 +39,7 @@ async function createRuntimeRenderer(url: () => string): Promise<NewspaperRender
     await access(path.join(readerDirectory, 'export.html'));
     assetsHash = await hashReaderAssets(readerDirectory);
   } catch (error) {
-    throw new Error('The newspaper reader is unavailable. Run npm run build:newspaper in vox-agents.', { cause: error });
+    throw new Error('The newspaper reader is unavailable. Run npm run build:newspaper from the repository root.', { cause: error });
   }
   const cache = new NewspaperCache(fileURLToPath(new URL('../../data/newspaper-cache/', import.meta.url)));
   return {

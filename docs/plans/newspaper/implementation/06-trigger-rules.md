@@ -36,7 +36,7 @@ Extend the existing [probe overlay and tests](../../../developers/vox-agents/new
 
 ## Verification
 
-After each stage, run from the repository root, in this order: `npm run build -w mcp-server`, `npm run test:mock -w mcp-server`, `npm run test:mock -w vox-agents -- tests/mock/newspaper`, `npm run type-check -w vox-agents` and `npm run build:newspaper -w vox-agents`. The MCP server is built first because the newspaper replay loads its compiled output.
+After each stage, run from the repository root, in this order: `npm run build -w mcp-server`, `npm run test:mock -w mcp-server`, `npm run test:newspaper`, `npm run type-check -w vox-agents` and `npm run build:newspaper`. The MCP server is built first because the newspaper replay loads its compiled output.
 
 For Stage 4b, test the projection and facts with missing and ambiguous gains, a killed spy with a matching gain, a defender report across a cutoff, anonymous and identified defender reports, bystanders, and election losses without an assigned spy. Replay the [existing Netherlands recording](../../../developers/vox-agents/newspaper/replay.md#historical-evidence-query-verification) around turn 216 for India (player 1) and the Ottomans (player 5) with the probe overlay. Check that recordings without matching rows still replay and that strategist results are unchanged.
 

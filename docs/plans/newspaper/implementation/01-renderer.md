@@ -31,6 +31,6 @@ The renderer guide records production-pruned runtime exports, installer file sel
 
 ## Verification after implementation changes
 
-Run focused tests under `vox-agents/tests/mock/newspaper/` and the [newspaper browser suite](../../../developers/vox-agents/newspaper/renderer.md#run-the-tests) for layout and export. Run `npm run type-check:newspaper -w vox-agents`, `npm run build:newspaper -w vox-agents`, `npm run build:all`, and `npm run test:all` after implementation changes. Deploy mod edits using `civ5-mod/deploy.bat`; use the documented DLL build-and-copy workflow when DLL changes are needed.
+Run `npm run test:newspaper` and the [newspaper browser suite](../../../developers/vox-agents/newspaper/renderer.md#run-the-tests) for layout and export. Run `npm run type-check:newspaper`, `npm run build:newspaper`, `npm run build:all`, and `npm run test:all` after implementation changes. Deploy mod edits using `civ5-mod/deploy.bat`; use the documented DLL build-and-copy workflow when DLL changes are needed.
 
 See the [roadmap](../implementation.md) for editorial selection, durable feedback, archives, and live publication.
