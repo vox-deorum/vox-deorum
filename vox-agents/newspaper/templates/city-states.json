@@ -234,7 +234,7 @@
         "when": "replaced !== null",
         "headline": "A New Alliance with {{cityState}}",
         "body": [
-          "The {{terms.civic.government}} is pleased to announce that {{cityState}} is now our ally, though we have ceased our patronage of {{replaced}}. This strategic shift secures our borders and strengthens our standing among the smaller states."
+          "The {{terms.civic.government}} is pleased to announce that {{cityState}} is now our ally. This strategic shift secures our borders and strengthens our standing among the smaller states."
         ],
         "subheadline": "Formal ties established on {{turn}}",
         "settled": true
@@ -258,6 +258,30 @@
         "headline": "{{cityState}} turns from {{replaced}} to {{terms.civilization}}",
         "body": [
           "They say {{cityState}} has abandoned {{replaced}} for us. Our envoys call it a meeting of minds; the treasury calls it a meeting of coins."
+        ],
+        "settled": true
+      },
+      {
+        "id": "city-state-ally-gained-press-report",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "{{terms.civilization}} Secures Strategic Ally in {{cityState}}",
+        "body": [
+          "{{cityState}} formally aligned with {{terms.civilization}} on {{observedTurn}}. Situated {{distance}} from the capital, the city-state provides a critical diplomatic foothold for {{terms.civilizationAdjective}} interests in the region. The {{terms.civic.government}} has dispatched a delegation to the city to begin coordinating security."
+        ],
+        "settled": true
+      },
+      {
+        "id": "city-state-ally-gained-gazette-ledger",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "ledger",
+        "headline": "{{terms.civilization}} Establishes Formal Ties with {{cityState}}",
+        "body": [
+          "Ally: {{cityState}}",
+          "Date of Accord: {{observedTurn}}",
+          "This formal union provides a most welcome addition to our diplomatic roster, thereby strengthening our hand in all international affairs."
         ],
         "settled": true
       }
@@ -953,6 +977,39 @@
         "headline": "Word from the docks about {{cityState}}",
         "body": [
           "A sailor reports that the harbor flags of {{cityState}} were changed on {{observedTurn}} to honor {{civilization}}. The city-state now bows to a different master."
+        ],
+        "settled": true
+      },
+      {
+        "id": "foreign-major-wins-city-state-crier-notice",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{cityState}} shifts loyalty to {{civilization}}",
+        "body": [
+          "Hear it, merchants of the coast! {{cityState}} has left {{replaced}} for the arms of {{civilization}}! Gone is the old bond; {{civilization}} holds the favor now!"
+        ],
+        "settled": true
+      },
+      {
+        "id": "foreign-major-wins-city-state-chronicle-report",
+        "voice": "chronicle",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "The Recognition of {{civilization}} by {{cityState}}",
+        "body": [
+          "In the year of {{observedTurn}}, the authorities of {{cityState}} pledged their loyalty to {{civilization}}. No record exists of the specific terms offered, though the bond is now recognized as the governing pact of the region."
+        ],
+        "settled": true
+      },
+      {
+        "id": "foreign-major-wins-city-state-tabloid-notice",
+        "voice": "tabloid",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{civilization}} WINS OVER {{cityState}}",
+        "body": [
+          "{{cityState}} signed a new alliance with {{civilization}} on {{observedTurn}}. Residents are now adjusting to the new diplomatic reality."
         ],
         "settled": true
       }

@@ -389,6 +389,28 @@
           "{{terms.civilization}} mastered {{tech}} on {{observedTurn}}, and the implications for our workshops are immense. This discovery eliminates the wasteful overlaps of the old methods, allowing us to produce more with fewer man-hours. We call upon the {{terms.civic.government}} to subsidize the immediate retrofitting of every mill in the realm."
         ],
         "settled": true
+      },
+      {
+        "id": "our-team-gains-technology-crier-notice",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "New discovery of {{tech}}",
+        "body": [
+          "Listen, people of the city! We have attained the knowledge of {{tech}} as we move through the {{era}}! Knowledge gained, {{tech}} is ours!"
+        ],
+        "settled": true
+      },
+      {
+        "id": "our-team-gains-technology-chronicle-report",
+        "voice": "chronicle",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "The Acquisition of Knowledge in {{tech}}",
+        "body": [
+          "In the year of {{observedTurn}}, {{terms.civilization}} mastered the art of {{tech}}. The record suggests that this discovery was the result of prolonged study and the diligent efforts of the royal academy."
+        ],
+        "settled": true
       }
     ]
   },

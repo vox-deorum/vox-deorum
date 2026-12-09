@@ -54,6 +54,12 @@
     "multiplier": 0.05
   },
   {
+    "id": "voice-feed-information-and-future",
+    "match": { "voice": "feed" },
+    "when": "self.get('era') && ['Information', 'Future'].includes(self.era.replace(' Era', ''))",
+    "multiplier": 1.5
+  },
+  {
     "id": "voice-crier-broadcast-urgent",
     "match": { "voice": ["crier", "broadcast"] },
     "when": "story.urgent",

@@ -85,6 +85,7 @@ Use `--help` for all options. Paths resolve from the directory where you invoked
 | `--every` | Change the frequency in Standard pace turns (default: five). |
 | `--comparison` | Change the comparison history in recorded turns (default: ten; zero omits it). |
 | `--config` | Add an editorial catalogue overlay. |
+| `--baseline` | Compare the variant report with a previous output directory for the same recording, player, and schedule. |
 | `--render-turns` | Request PNGs for comma-separated cutoffs in the range, for example `--render-turns 29` when the example recording uses Standard pace. Only published editions render. Stop the Vox Deorum server first: PNG mode rebuilds the shared reader and launches installed Edge or Chrome. If the build is interrupted, rebuild the reader before restarting the server. |
 
 Open the output's `index.html` to read the issues and find the audit for each check. `audit-<turn>.json` records template `coverage` even when the check skips. For each printed article, `decision.selectedVariants` names the winner and `decision.variantDraws` lists the eligible variant IDs and their final draw weights after style adjustments. Both use the article ID as the key. Divide a variant's weight by the sum for that article to see its chance of printing. The audit's `articles` also show the [access level](visibility.md) and whether a generic rumor line opened the copy.
@@ -92,6 +93,24 @@ Open the output's `index.html` to read the issues and find the audit for each ch
 `issue-<turn>.json` holds a published issue, `run.json` indexes the results, and `replay.sqlite` holds the editions, article sources, and checkpoint. If the CLI stops partway through, resume in the browser with run ID `examples` and `replay.sqlite` as the output path. A CLI rerun needs a fresh directory.
 
 After the checks finish, open **Event frequency and coverage** in `index.html` or use `event-frequency.csv`. The table counts distinct log rows per event type in the requested turn range. **Recorded** includes all players; **Evaluated**, **Fired**, and **Printed** follow direct newspaper rules for the selected player. **Cited** also includes rows used as background or in inferred stories. One roundup can cover several events. Great Person combat deaths have a separate row within combat kills, with direct counts for the dedicated obituary rule.
+
+### Audit variant and style distributions
+
+From the repository root, use the replay audit command with a recording and a fresh output directory:
+
+```sh
+npm run newspaper:audit-replay -- --database recordings/game.db --player 7 --from 0 --to 419 --output .tmp/newspaper-audit
+```
+
+Open `variant-audit.md` for voice and stance distributions, hotspots by pool, and articles with only one eligible variant. A hotspot can also be a draw where one variant has at least 75% of the weight. **Printed** counts the winners; **Expected** sums each tag's normalized draw weights across the recording. Ordinary and merge variants are separate pools. The same data are available in `variant-audit.json`. To compare after edits, rerun with a fresh `--output` and pass the previous output directory as `--baseline`.
+
+For stock inventory, with no recording, run from the repository root:
+
+```sh
+npm run newspaper:audit-variants -- --min-variants 5 --json
+```
+
+This lists thin pools and counts authored tags, including conditional and unsettled variants.
 
 ### Find event fields the stock catalogue does not mention
 

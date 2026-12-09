@@ -171,7 +171,7 @@
       "ourUnitLoss": "(event.type === 'UnitKilledInCombat' || (event.type === 'UnitCaptured' && event.get('wasKilled') === false)) && (event.type === 'UnitKilledInCombat' ? event.get('killedPlayerId') : event.get('oldOwnerId')) === self.id && (() => { const id = (event.type === 'UnitKilledInCombat' ? event.get('killerPlayerId') : event.get('newOwnerId')); return Number.isInteger(id) && id >= 0 && id !== self.id; })()",
       "enemyUnitLoss": "(event.type === 'UnitKilledInCombat' || (event.type === 'UnitCaptured' && event.get('wasKilled') === false)) && (event.type === 'UnitKilledInCombat' ? event.get('killerPlayerId') : event.get('newOwnerId')) === self.id && (() => { const id = (event.type === 'UnitKilledInCombat' ? event.get('killedPlayerId') : event.get('oldOwnerId')); return Number.isInteger(id) && id >= 0 && id !== self.id; })()",
       "ordinaryOwnUnitLoss": "event.is.ourUnitLoss && event.get('uniqueUnit') !== true",
-      "ordinaryEnemyUnitLoss": "event.is.enemyUnitLoss && event.get('uniqueUnit') !== true",
+      "ordinaryEnemyUnitLoss": "event.type === 'UnitKilledInCombat' && event.is.enemyUnitLoss && event.get('uniqueUnit') !== true",
       "knowsProductionCategory": "['settler', 'nuclear', 'religious', 'trade', 'worker', 'land', 'naval', 'air', 'missile', 'other'].includes(event.get('unitCategory'))",
       "settlerProduction": "event.is.knowsProductionCategory ? event.unitCategory === 'settler' : settlers.includes(event.get('unit'))",
       "recentSettlerTraining": "event.type === 'CityTrained' && event.turn > Math.max(turn - recent, press.lastIssueTurn ?? -1) && event.is.settlerProduction",

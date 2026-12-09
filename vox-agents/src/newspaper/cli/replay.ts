@@ -9,6 +9,10 @@ import { ReplaySession } from '../replay/session.js';
 import { EventFrequency, eventFrequencyCells, eventFrequencyColumns, eventFrequencyCsv, eventFrequencyFilename, type EventFrequencyRow } from './event-frequency.js';
 import type { NewspaperCliOptions } from './options.js';
 import { renderNewspaperExamples, type NewspaperPng } from './render.js';
+import {
+  formatReplayVariantAudit, readVariantAuditBaseline, replayVariantDraws, summarizeVariantDraws,
+  variantAuditJson, variantAuditMarkdown, type ReplayVariantAudit, type VariantAuditDraw,
+} from './variant-audit.js';
 
 /** One completed check and its saved debugging files. */
 interface CheckSummary {
@@ -36,6 +40,7 @@ export interface NewspaperRunManifest {
   images: NewspaperPng[];
   missingRenderTurns: { turn: number; reason: string }[];
   eventFrequency?: string;
+  variantAudit?: string;
   error?: string;
 }
 
@@ -198,7 +203,7 @@ table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:.4rem}
 a{color:#235789}
 </style></head>
 <body><header><h1>Vox Deorum newspaper replay</h1>
-<p class="meta"><span>Player ${options.player}</span><span>Turns ${options.from} to ${options.to}</span><span>Status: ${manifest.status}</span><span>${counts.published} issues, ${counts.articles} articles</span><a href="run.json">Run manifest</a><a href="replay.sqlite">Persistent replay database</a>${eventFrequency && manifest.eventFrequency ? '<a href="#event-frequency">Event frequency</a>' : ''}</p>
+<p class="meta"><span>Player ${options.player}</span><span>Turns ${options.from} to ${options.to}</span><span>Status: ${manifest.status}</span><span>${counts.published} issues, ${counts.articles} articles</span><a href="run.json">Run manifest</a><a href="replay.sqlite">Persistent replay database</a>${manifest.variantAudit ? `<a href="${variantAuditMarkdown}">Variant audit</a>` : ''}${eventFrequency && manifest.eventFrequency ? '<a href="#event-frequency">Event frequency</a>' : ''}</p>
 ${manifest.error ? `<p class="error" role="alert">${escapeHtml(manifest.error)}</p>` : ''}</header>
 <main>${rendered.length ? rendered.map(archive => renderedIssueHtml(archive, imagesFor(archive))).join('\n') : '<p class="meta">No pages were rendered in this run.</p>'}
 ${missing}
@@ -219,8 +224,12 @@ export async function runNewspaperReplay(options: NewspaperCliOptions, signal?: 
   if (!(await stat(sourcePath)).isFile()) throw new Error('--database must name an existing recording file.');
   await mkdir(options.output, { recursive: true });
   if ((await readdir(options.output)).length) throw new Error(`Output directory is not empty: ${options.output}. Choose a new or empty directory to preserve existing results.`);
+  const sha256 = await replaySourceIdentity(sourcePath);
+  const { player, from, to, every, comparison } = options;
+  const recording = { sha256, player, from, to, every, comparison };
+  const baseline = options.baseline ? await readVariantAuditBaseline(options.baseline, recording) : undefined;
   const manifest: NewspaperRunManifest = {
-    schemaVersion: 1, runId: 'examples', status: 'running', source: { path: sourcePath, sha256: await replaySourceIdentity(sourcePath) }, options,
+    schemaVersion: 1, runId: 'examples', status: 'running', source: { path: sourcePath, sha256 }, options,
     configuration: { directory: options.config ?? null, ids: [] },
     counts: { checks: 0, published: 0, skipped: 0, articles: 0 }, checks: [], images: [], missingRenderTurns: [],
   };
@@ -228,6 +237,7 @@ export async function runNewspaperReplay(options: NewspaperCliOptions, signal?: 
   await saveJson(manifestPath, manifest, true);
   const session = new ReplaySession();
   const issues: ArchiveIssue[] = [];
+  const variantDraws: VariantAuditDraw[] = [];
   const eventFrequency = new EventFrequency();
   let eventRows: EventFrequencyRow[] | undefined;
   let failure: { cause: unknown } | undefined;
@@ -266,6 +276,7 @@ export async function runNewspaperReplay(options: NewspaperCliOptions, signal?: 
         await saveJson(path.join(options.output, summary.issue), archive.issue, true);
         articles = archive.articles;
         issues.push(archive);
+        variantDraws.push(...replayVariantDraws(check.decision, archive));
       }
       await saveJson(path.join(options.output, summary.audit), { status: check.status, reason: check.reason, decision: check.decision, articles }, true);
       eventFrequency.addCheck(check.decision, articles);
@@ -280,6 +291,10 @@ export async function runNewspaperReplay(options: NewspaperCliOptions, signal?: 
     eventRows = await eventFrequency.summarize(sourcePath, options.from, options.to, signal);
     await writeFile(path.join(options.output, eventFrequencyFilename), eventFrequencyCsv(eventRows), { flag: 'wx' });
     manifest.eventFrequency = eventFrequencyFilename;
+    const variantAudit: ReplayVariantAudit = { schemaVersion: 1, recording, summary: summarizeVariantDraws(variantDraws), baseline };
+    await saveJson(path.join(options.output, variantAuditJson), variantAudit, true);
+    await writeFile(path.join(options.output, variantAuditMarkdown), formatReplayVariantAudit(variantAudit), { flag: 'wx' });
+    manifest.variantAudit = variantAuditJson;
     for (const turn of options.renderTurns) {
       const check = manifest.checks.find(entry => entry.turn === turn);
       if (!check?.issue) manifest.missingRenderTurns.push({ turn, reason: check ? check.reason ?? 'The editorial check was skipped.' : 'No check fell on this recorded turn at the resolved publication frequency.' });

@@ -782,7 +782,7 @@
   {
     "id": "enemy-units-lost-in-combat-captured-account",
     "triggers": ["enemy-units-lost-in-combat"],
-    "when": "key === 'general' && count === 1 && capture",
+    "when": "key.startsWith('capture/')",
     "tags": ["politics", "military"],
     "variants": [
       {
@@ -919,11 +919,10 @@
     "variants": [
       {
         "id": "enemy-units-lost-in-combat-opponent",
-        "headline": "{{opponent}} army diminished after combat",
+        "headline": "Forces of {{opponents}} diminished after combat",
         "body": [
-          "Combat reports indicate that {{opponent}} has lost {{count}} units, specifically {{roster}}. The loss of these assets occurred during a series of clashes this week. Both sides are now repositioning."
+          "Combat reports indicate that {{opponents}} lost {{count}} units, specifically {{roster}}. The loss of these assets occurred during a series of clashes this week. Both sides are now repositioning."
         ],
-        "when": "typeof opponent === 'string'",
         "settled": true
       },
       {
@@ -932,7 +931,6 @@
         "body": [
           "Recent combat reports list the destruction of {{count}} enemy units. The fallen include {{roster}}. Field commanders are currently assessing the remaining enemy presence in the area."
         ],
-        "when": "typeof opponent !== 'string'",
         "settled": true
       },
       {
@@ -940,11 +938,10 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{opponent}} suffers attrition of {{count}} units",
+        "headline": "Attrition costs {{opponents}} {{count}} units",
         "body": [
-          "Reconnaissance has verified the loss of {{count}} units belonging to {{opponent}}. The roster of destroyed assets includes {{roster}}. {{extraLine}} Military analysts are currently evaluating whether this represents a broader collapse of the {{opponent}} frontline."
+          "Reconnaissance has verified the loss of {{count}} units belonging to {{opponents}}. The roster of destroyed assets includes {{roster}}. {{extraLine}} Military analysts are currently evaluating whether this represents a broader collapse on the fronts held by {{opponents}}."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'",
         "settled": true
       },
       {
@@ -952,14 +949,13 @@
         "voice": "press",
         "stance": "national",
         "genre": "ledger",
-        "headline": "Heavy Toll for {{opponent}} in Frontier Combat",
+        "headline": "Heavy Toll for {{opponents}} in Frontier Combat",
         "body": [
           "Units neutralized: {{count}}",
           "Unit breakdown: {{roster}}",
           "Miscellaneous: {{extraLine}}",
-          "Such losses will force {{opponent}} to divert reserves from other fronts just to maintain a coherent line."
+          "Such losses will force {{opponents}} to divert reserves from other fronts just to maintain a coherent line."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'",
         "settled": true
       },
       {
@@ -967,11 +963,10 @@
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Combat clash depletes {{opponent}} forces",
+        "headline": "Combat clash depletes forces of {{opponents}}",
         "body": [
-          "Good evening. We have breaking news of a major engagement where {{opponent}} suffered the loss of {{count}} units. The roster of destroyed assets includes {{roster}}. {{extraLine}} We'll continue to monitor the situation as it develops."
+          "Good evening. We have breaking news of a major engagement where {{opponents}} suffered the loss of {{count}} units. The roster of destroyed assets includes {{roster}}. {{extraLine}} We'll continue to monitor the situation as it develops."
         ],
-        "when": "count >= 3 && typeof opponent === 'string'",
         "settled": true
       },
       {
@@ -981,15 +976,14 @@
         "genre": "notice",
         "headline": "{{terms.civilization}} clears {{count}} enemy units from the field",
         "body": [
-          "Listen well, {{terms.civic.people}}! We have purged {{count}} units of {{opponent}} from our sight, including {{roster}}. Victory belongs to the realm! To the realm!"
+          "Listen well, {{terms.civic.people}}! We have purged {{count}} units of {{opponents}} from our sight, including {{roster}}. Victory belongs to the realm! To the realm!"
         ],
-        "when": "count >= 5 && typeof opponent === 'string'",
         "settled": true
       }
     ],
-    "names": ["opponent"],
+    "names": ["opponents"],
     "links": [
-      { "placeholder": "opponent", "label": "{{opponent}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
+      { "placeholder": "opponents", "label": "{{opponents}}", "target": { "type": "civilization", "civilizationId": "{{opponentId}}" } }
     ]
   },
   {

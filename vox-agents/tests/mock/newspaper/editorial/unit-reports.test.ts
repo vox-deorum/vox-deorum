@@ -7,7 +7,7 @@ import type { EditorialConfig } from '../../../../src/newspaper/editorial/config
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
 import { resolveCivicVocabulary } from '../../../../src/newspaper/editorial/facts/civic-terms.js';
 import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
-import { matchTemplates, substitute } from '../../../../src/newspaper/editorial/selection/templates.js';
+import { matchTemplates, resolveLinkTarget, substitute } from '../../../../src/newspaper/editorial/selection/templates.js';
 import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 const desk = [
@@ -97,19 +97,26 @@ describe('stock unit reports', () => {
     expect(obituary.sources).toEqual(expect.arrayContaining([named.source]));
   });
 
-  it('should group each side once and list a Great Person first in the roster of a mixed group', async () => {
+  it('should keep captures out of the loss roster and make all variants available for mixed opponents', async () => {
     const reportById = await report([
-      kill(1, 0, 2, 'Worker'), kill(2, 0, 1, 'Great Admiral'),
+      event(1, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 2, WasKilled: false, CaptureType: 'Combat', Unit: 'Worker' }),
       kill(3, 1, 0), kill(4, 63, 0, 'Warrior'),
+      kill(5, 0, 2, 'Scout'), kill(6, 0, 1, 'Great Admiral'), kill(7, 0, 1, 'Warrior'),
     ]);
-    expect(Object.keys(reportById).sort()).toEqual(['enemy-units-lost-in-combat', 'units-lost-in-combat']);
     const outgoing = reportById['enemy-units-lost-in-combat'];
-    expect(outgoing.values.count).toBe(2);
+    expect(outgoing.values.count).toBe(3);
     expect(outgoing.values).not.toHaveProperty('opponent');
-    expect(outgoing.importance).toBe(64);
-    expect(String(outgoing.values.roster).indexOf('Great Admiral')).toBe(0);
-    expect(outgoing.variants.map(variant => substitute(variant.body.join(' '), outgoing.values)).join(' '))
-      .toContain('Worker');
+    expect(outgoing.values.opponents).toBe('Quebec City and France');
+    expect(outgoing.values.roster).toMatch(/^Great Admiral/);
+    expect(outgoing.values.roster).not.toContain('Worker');
+    expect(outgoing.variants).toHaveLength(6);
+    for (const variant of outgoing.variants) {
+      const link = variant.links.find(link => link.placeholder === 'opponents')!;
+      expect(resolveLinkTarget(link.target, outgoing.values)).toBeUndefined();
+    }
+    const capture = reportById['enemy-units-lost-in-combat:capture/1'];
+    expect(capture.templateIds).toEqual(['enemy-units-lost-in-combat-captured-account']);
+    expect(capture.values).toMatchObject({ count: 1, roster: 'Worker (captured)' });
     const incoming = reportById['units-lost-in-combat'];
     expect(incoming.values.count).toBe(2);
     expect(incoming.values.roster).toContain('Warrior');
@@ -137,20 +144,33 @@ describe('stock unit reports', () => {
       event(3, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 1, WasKilled: live, CaptureType: 'Combat', Unit: 'Settler' }),
       event(4, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 1, WasKilled: lethal, CaptureType: 'Combat', Unit: 'Archer' }),
     ]);
-    for (const [rule, unit] of [['units-lost-in-combat', 'Worker'], ['enemy-units-lost-in-combat', 'Settler']]) {
-      const candidate = reportById[rule];
+    for (const [rule, unit, suffix] of [['units-lost-in-combat', 'Worker', ''], ['enemy-units-lost-in-combat', 'Settler', ':capture/3']]) {
+      const candidate = reportById[rule + suffix];
       expect(candidate.values).toMatchObject({ count: 1, capture: true, unit, opponent: 'France', observedTurn: 10 });
+      expect(candidate.templateIds).toEqual([rule + '-captured-account']);
     }
   });
 
-  it('should still print a roster with a shared opponent when no unit could be named', async () => {
+  it('should link the shared opponent when no unit could be named', async () => {
     const reportById = await report([kill(1, 0, 1), kill(2, 0, 1)]);
     const candidate = reportById['enemy-units-lost-in-combat'];
-    expect(candidate.values).toMatchObject({ count: 2, opponent: 'France' });
+    expect(candidate.values).toMatchObject({ count: 2, opponents: 'France' });
+    expect(candidate.variants).toHaveLength(6);
     expect(candidate.values.roster).toEqual(expect.any(String));
-    expect(candidate.variants).toHaveLength(1);
-    const copy = substitute(candidate.variants[0].body.join(' '), candidate.values);
-    for (const fact of ['France', '2', String(candidate.values.roster)]) expect(copy).toContain(fact);
+    const variant = candidate.variants.find(variant => variant.voice === 'press')!;
+    const link = variant.links.find(link => link.placeholder === 'opponents')!;
+    expect(resolveLinkTarget(link.target, candidate.values)).toEqual({ type: 'civilization', civilizationId: '1' });
+  });
+
+  it.each([
+    [1, 63, 'France and the barbarians'],
+    [1, 3, 'France and other enemy forces'],
+    [3, 3, 'enemy forces'],
+  ])('should keep every variant available for owners %s and %s', async (first, second, label) => {
+    const reports = await report([kill(1, 0, first, 'Worker'), kill(2, 0, second, 'Warrior')]);
+    const candidate = reports['enemy-units-lost-in-combat'];
+    expect(candidate.values.opponents).toBe(label);
+    expect(candidate.variants).toHaveLength(6);
   });
 
   it.each([
@@ -246,13 +266,16 @@ describe('stock unit reports', () => {
   it('should report unique losses on both sides outside the ordinary combat batches', async () => {
     const ours = kill(1, 1, 0, 'Longbowman');
     Object.assign(ours.values, { UnitCategory: 'land', UniqueUnit: true });
-    const reports = await report([ours, kill(2, 1, 0, 'Worker'), event(3, 'UnitCaptured', {
+    const enemy = kill(4, 0, 1, 'Longbowman');
+    Object.assign(enemy.values, { UnitCategory: 'land', UniqueUnit: true });
+    const reports = await report([ours, kill(2, 1, 0, 'Worker'), enemy, event(3, 'UnitCaptured', {
       NewOwnerID: 0, OldOwnerID: 1, WasKilled: false, Unit: 'Ship of the Line', UnitCategory: 'naval', UniqueUnit: true,
     })]);
     expect(reports['units-lost-in-combat:unique'].values).toMatchObject({ count: 1, leadRoster: 'Longbowman' });
-    expect(reports['enemy-units-lost-in-combat:unique'].values).toMatchObject({ count: 1, leadRoster: 'Ship of the Line (captured)' });
+    expect(reports['enemy-units-lost-in-combat:unique'].values).toMatchObject({ count: 1, leadRoster: 'Longbowman' });
+    expect(reports['enemy-units-lost-in-combat:capture/3'].values).toMatchObject({ count: 1, leadRoster: 'Ship of the Line (captured)' });
     expect(reports['units-lost-in-combat'].values).toMatchObject({ count: 1, roster: 'Worker' });
-    expect(Object.keys(reports)).toHaveLength(3);
+    expect(Object.keys(reports)).toHaveLength(4);
   });
 
   it('should group completed unique improvements of the same type without including ordinary builds', async () => {

@@ -185,6 +185,42 @@
           "Hear it, {{terms.civic.people}}! {{place}} has finished the {{project}}. Finished! The valley is stripped of its green. As you sow, so shall you reap."
         ],
         "settled": true
+      },
+      {
+        "id": "city-project-completed-broadcast-notice",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "notice",
+        "when": "place && project !== 'Public Works'",
+        "headline": "{{project}} now operational in {{place}}",
+        "body": [
+          "Breaking news tonight: the {{project}} in {{place}} was finished on {{observedTurn}}. The {{terms.civic.government}} confirms the site is now fully operational. Stay with us for more."
+        ],
+        "settled": true
+      },
+      {
+        "id": "city-project-completed-tabloid-notice",
+        "voice": "tabloid",
+        "stance": "neutral",
+        "genre": "notice",
+        "when": "place && project !== 'Public Works'",
+        "headline": "{{place}} FINISHES {{project}}",
+        "body": [
+          "Workers packed up their tools in {{place}} on {{observedTurn}} after finishing the {{project}}. The site is officially complete. The last of the scaffolding has been cleared."
+        ],
+        "settled": true
+      },
+      {
+        "id": "city-project-completed-feed-report",
+        "voice": "feed",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "place && project !== 'Public Works'",
+        "headline": "{{place}} finishes {{project}}",
+        "body": [
+          "JUST IN: {{place}} has completed the {{project}} as of {{observedTurn}}. The facility is now entering its trial phase to ensure all systems are operational. Local administrators say the project will be fully integrated into the city's infrastructure by next month."
+        ],
+        "settled": true
       }
     ]
   },

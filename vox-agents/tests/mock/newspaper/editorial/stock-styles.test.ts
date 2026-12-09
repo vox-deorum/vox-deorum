@@ -151,13 +151,17 @@ describe('stock newspaper styles', () => {
       expect(weights.general).toBe(weights.spoken * 0.5);
     });
 
-    it('should discourage spoken and keep feed in the Information era', async () => {
-      const candidate = styleCandidate('information',
-        ['general', 'spoken', 'feed'].map(id => variant(id, { voice: id })));
-      const { selected } = await applyStock([candidate], 'Information Era');
+    it.each([
+      ['Atomic Era', 0.05],
+      ['Information Era', 1.5],
+      ['Future Era', 1.5],
+    ])('should weigh feed against broadcast in the %s', async (era, feedMultiplier) => {
+      const candidate = styleCandidate('late-news',
+        ['broadcast', 'spoken', 'feed'].map(id => variant(id, { voice: id })));
+      const { selected } = await applyStock([candidate], era);
       const weights = selected[0].variantWeights;
-      expect(weights.spoken).toBeLessThan(weights.general);
-      expect(weights.feed).toBeGreaterThan(weights.general);
+      expect(weights.spoken).toBeLessThan(weights.broadcast);
+      expect(weights.feed / weights.broadcast).toBeCloseTo(feedMultiplier);
     });
   });
 

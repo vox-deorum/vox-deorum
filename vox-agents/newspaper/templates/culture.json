@@ -912,9 +912,9 @@
     "variants": [
       {
         "id": "great-person-expended-report",
-        "headline": "{{person}} leaves a lasting legacy in {{city}}",
+        "headline": "{{person}} leaves lasting mark on {{civilization}}",
         "body": [
-          "{{person}} has completed their great work in {{city}}. While their active time in the public eye has ended, the benefits of their contributions will be felt for generations. The {{terms.civilizationAdjective}} people now look to the results of this lifetime of effort."
+          "On {{observedTurn}}, {{person}} finished their final labor for {{civilization}}. Witnesses describe a period of intense focus before the project was officially declared complete. The legacy of these contributions will remain a point of study for {{player.civic.people}} for years to come."
         ],
         "settled": true
       },
@@ -935,9 +935,9 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "The Utility of {{person}}",
+        "headline": "The Calculated Gain of {{person}}",
         "body": [
-          "{{civilization}} has seen the deployment of {{person}} to enhance our national infrastructure. While some lament the retirement of such a mind, the data indicates that the immediate benefit to {{city}} outweighs the value of the person's retirement. "
+          "{{person}} expended their full genius for {{civilization}} on {{observedTurn}}. This expenditure accelerates the research timeline by a measurable margin, bypassing years of traditional trial and error in the laboratories. The question is no longer if {{terms.civilization}} can master the next technological breakthrough, but how quickly the {{player.civic.government}} can allocate industrial capacity to implement it."
         ],
         "settled": true
       },
@@ -969,9 +969,9 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "A student reports a great work by {{person}} in {{city}}",
+        "headline": "News of {{person}}'s final work in {{civilization}}",
         "body": [
-          "A student reports that {{person}} has finished a masterpiece in {{city}}. The work is said to be revolutionary for {{civilization}}, though few outside the city have actually seen it."
+          "A traveler from {{civilization}} claims that {{person}} spent the last of their genius on {{observedTurn}}. While some say a great monument now stands in their honor, others suggest the master simply faded into obscurity. It remains to be seen if the result of this final labor will ever be revealed to the world."
         ],
         "settled": true
       },
@@ -994,6 +994,17 @@
         "headline": "{{person}} leaves a lasting imprint upon {{city}}",
         "body": [
           "{{person}} has expended the full measure of their talent to enrich the culture of {{city}}. A small group of acolytes were seen carrying the exhausted master from the studio, their clothes stained with the pigments of a lifelong obsession. Behind them, the finished work glowed with an inner, ethereal light."
+        ],
+        "settled": true
+      },
+      {
+        "id": "great-person-expended-crier-notice",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{person}} departs from public life",
+        "body": [
+          "Listen, {{terms.civic.people}}! On {{observedTurn}}, {{person}} gave the last of their brilliance to {{civilization}}! The master has retired, retired from the world!"
         ],
         "settled": true
       }

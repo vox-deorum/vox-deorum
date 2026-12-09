@@ -317,6 +317,28 @@
           "An investment has been finalized to speed the completion of the {{building}} in {{city}}. Idle land in the district is finally being put to use, turning a vacant lot into a hub of activity. Once the doors open, this facility will provide the infrastructure needed to support a larger workforce and increase the city's total output."
         ],
         "settled": true
+      },
+      {
+        "id": "building-investment-spoken-anecdote",
+        "voice": "spoken",
+        "stance": "neutral",
+        "genre": "anecdote",
+        "headline": "Gold flows to {{city}}",
+        "body": [
+          "Word in the square is that the {{terms.civic.government}} sent chests of coin to {{city}} on {{observedTurn}}. It is for the {{building}}, they say, so the masons might work through the heat of summer. A single gold piece now glints in the red mud of the site."
+        ],
+        "settled": true
+      },
+      {
+        "id": "building-investment-chronicle-report",
+        "voice": "chronicle",
+        "stance": "neutral",
+        "genre": "report",
+        "headline": "The Provision of Funds for {{city}}",
+        "body": [
+          "On {{observedTurn}}, the {{terms.civic.government}} allocated a sum of gold to hasten the completion of the {{building}} in {{city}}. It is recorded that this expenditure was intended to bypass the usual delays of labor and masonry."
+        ],
+        "settled": true
       }
     ]
   },

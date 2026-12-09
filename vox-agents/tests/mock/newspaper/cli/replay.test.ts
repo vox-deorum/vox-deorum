@@ -5,6 +5,7 @@ import { createReplayCliOptions, laterIssueLinkingTo, savedArchives } from '../.
 import { createReplayRecording } from '../../../helpers/newspaper-replay.js';
 import type { NewspaperCliOptions } from '../../../../src/newspaper/cli/options.js';
 import { newspaperReportHtml, runNewspaperReplay, type NewspaperRunManifest } from '../../../../src/newspaper/cli/replay.js';
+import type { ReplayVariantAudit } from '../../../../src/newspaper/cli/variant-audit.js';
 import { issueDocumentSchema } from '../../../../src/newspaper/contracts/issue.js';
 import { ReplaySession } from '../../../../src/newspaper/replay/session.js';
 import * as renderer from '../../../../src/newspaper/cli/render.js';
@@ -32,6 +33,10 @@ describe('newspaper replay command artifacts', () => {
     expect(manifest.status).toBe('complete');
     expect(manifest.checks.map(check => check.turn)).toEqual([6, 14, 18]);
     expect(manifest.counts.published).toBeGreaterThan(0);
+    const variantAudit = JSON.parse(await readFile(path.join(options.output, manifest.variantAudit!), 'utf8')) as ReplayVariantAudit;
+    expect(variantAudit.summary.totals.articles).toBe(manifest.counts.articles);
+    expect(variantAudit.summary.voice.reduce((total, { printed }) => total + printed, 0)).toBe(manifest.counts.articles);
+    expect(variantAudit.summary.stance.reduce((total, { expected }) => total + expected, 0)).toBeCloseTo(manifest.counts.articles);
     expect(manifest.counts.checks).toBe(manifest.counts.published + manifest.counts.skipped);
     expect(manifest.missingRenderTurns).toEqual([{ turn: 7, reason: expect.any(String) }]);
     expect(manifest.images).toEqual([]);

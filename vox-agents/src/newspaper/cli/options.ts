@@ -10,6 +10,7 @@ export interface NewspaperCliOptions {
   every: number;
   comparison: number;
   config?: string;
+  baseline?: string;
   renderTurns: number[];
 }
 
@@ -25,11 +26,12 @@ Usage: npm run newspaper -w vox-agents -- --database <recording.sqlite> --output
   --every <turns>         Publication frequency in Standard turns, default 5
   --comparison <turns>    Comparison window in recorded turns, default 10
   --config <directory>   Editorial catalogue overlay directory
+  --baseline <directory> Compare with a previous variant audit of the same recording and settings
   --render-turns <list>   Comma-separated published turns to capture as PNGs
   --help                 Show this help
 
 Replay checks run sequentially from --from through --to, preserving editorial history.
-The report includes event frequency and coverage in index.html and event-frequency.csv.
+The replay includes event frequency and coverage, plus variant-audit.md and variant-audit.json.
 The command builds MCP queries and, for PNG capture, reader assets automatically.
 PNG capture requires installed Edge or Chrome.
 Relative paths resolve from the directory where npm was invoked.
@@ -48,7 +50,7 @@ function integer(value: string, flag: string, minimum = 0, maximum = Number.MAX_
 
 /** Validate command flags before opening any recording or creating output files. */
 export function parseNewspaperOptions(args: string[], directory = process.env.INIT_CWD ?? process.cwd()): NewspaperCliOptions | undefined {
-  const allowed = new Set(['database', 'output', 'player', 'from', 'to', 'every', 'comparison', 'config', 'render-turns']);
+  const allowed = new Set(['database', 'output', 'player', 'from', 'to', 'every', 'comparison', 'config', 'baseline', 'render-turns']);
   const values = new Map<string, string>();
   if (args.length === 1 && args[0] === '--help') return undefined;
   for (let index = 0; index < args.length; index += 2) {
@@ -75,6 +77,7 @@ export function parseNewspaperOptions(args: string[], directory = process.env.IN
     player: integer(values.get('player')!, '--player', 0, 21), from, to,
     every: integer(values.get('every') ?? '5', '--every', 1),
     comparison: integer(values.get('comparison') ?? '10', '--comparison'),
-    ...(values.has('config') ? { config: path.resolve(directory, values.get('config')!) } : {}), renderTurns,
+    ...(values.has('config') ? { config: path.resolve(directory, values.get('config')!) } : {}),
+    ...(values.has('baseline') ? { baseline: path.resolve(directory, values.get('baseline')!) } : {}), renderTurns,
   };
 }

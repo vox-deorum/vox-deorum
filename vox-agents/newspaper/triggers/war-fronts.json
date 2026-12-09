@@ -197,12 +197,16 @@
       "values": {
         "opponent": "(event.type === 'UnitKilledInCombat' ? event.get('killedPlayer.name') : event.get('oldOwner.name')) ?? null",
         "opponentId": "(event.type === 'UnitKilledInCombat' ? event.get('killedPlayer.id') : event.get('oldOwner.id')) ?? null",
-        "opponentPhrase": "opponent ? (capture ? ' from ' : ' belonging to ') + opponent : ''"
+        "opponentPhrase": "opponent ? (capture ? ' from ' : ' belonging to ') + opponent : ''",
+        "opponentLabel": "opponent ?? (event.get('killedPlayerId') === 63 ? 'the barbarians' : null)"
       },
       "group": {
-        "by": "event.get('uniqueUnit') === true ? 'unique' : unitReportBucket(event, 'ordinaryEnemyUnitLoss')",
+        "by": "capture ? 'capture/' + event.id : event.get('uniqueUnit') === true ? 'unique' : unitReportBucket(event, 'ordinaryEnemyUnitLoss')",
         "min": 1,
-        "useValues": "unitRoster"
+        "useValues": "unitRoster",
+        "values": {
+          "opponents": "(() => { if (key !== 'general' || count < 2) return null; const labels = matches.map(m => m.values.opponentLabel); const names = [...new Set(labels.filter(Boolean))]; if (!names.length) return 'enemy forces'; if (labels.some(label => !label)) names.push('other enemy forces'); return names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names.at(-1); })()"
+        }
       },
       "tier": "notable",
       "adjust": "54 - 60 + 40 * (count - 1) / (count + 2)",

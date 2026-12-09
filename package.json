@@ -16,6 +16,7 @@
     "format:docs": "prettier --write --prose-wrap never \"**/*.md\"",
     "archive:raw": "node scripts/maintenance/archive-raw.mjs",
     "newspaper:audit-designs": "tsx scripts/utilities/audit-newspaper-designs.ts",
+    "newspaper:audit-replay": "npm run newspaper -w vox-agents --",
     "newspaper:audit-variants": "tsx scripts/utilities/audit-newspaper-variants.ts",
     "newspaper:export-drafts": "tsx scripts/utilities/export-newspaper-drafts.ts",
     "newspaper:export-variant-briefs": "tsx scripts/utilities/export-newspaper-variant-briefs.ts",

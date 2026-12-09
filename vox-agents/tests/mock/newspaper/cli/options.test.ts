@@ -7,9 +7,10 @@ const required = ['--database', 'recording.sqlite', '--output', 'examples', '--p
 describe('newspaper command options', () => {
   it('should resolve recording, output and catalogue paths from the invoking directory', () => {
     const directory = path.resolve('caller');
-    const options = parseNewspaperOptions([...required, '--config', 'catalogue', '--render-turns', '10,20,10'], directory)!;
+    const options = parseNewspaperOptions([...required, '--config', 'catalogue', '--baseline', 'prior', '--render-turns', '10,20,10'], directory)!;
     expect(options).toMatchObject({ database: path.join(directory, 'recording.sqlite'), output: path.join(directory, 'examples'),
-      config: path.join(directory, 'catalogue'), player: 0, from: 0, to: 30, every: 5, comparison: 10, renderTurns: [10, 20] });
+      config: path.join(directory, 'catalogue'), baseline: path.join(directory, 'prior'),
+      player: 0, from: 0, to: 30, every: 5, comparison: 10, renderTurns: [10, 20] });
   });
 
   it('should accept a zero-length replay and explicit recorded comparison window', () => {
