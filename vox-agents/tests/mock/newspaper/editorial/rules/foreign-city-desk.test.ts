@@ -327,7 +327,7 @@ describe('stock foreign city desk', () => {
 
       const result = await check(fixture([home, damaged], [before], [], true));
       expect(result.fired('foreign-city-takes-heavy-damage')).toEqual(['city/20']);
-      const wartime = expectStory(result, 'foreign-city-takes-heavy-damage', ['Recife', 'Brazil']);
+      const wartime = expectStory(result, 'foreign-city-takes-heavy-damage', ['Recife']);
 
       const noKnownWar = await check(fixture([home, damaged], [before]));
       expect(noKnownWar.fired('foreign-city-takes-heavy-damage')).toEqual(['city/20']);

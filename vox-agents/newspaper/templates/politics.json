@@ -454,35 +454,14 @@
   {
     "id": "happiness-crosses-20-account",
     "triggers": ["happiness-crosses-20"],
+    "when": "rising",
     "tags": ["politics", "domestic"],
     "variants": [
       {
-        "id": "happiness-crosses-20-down",
-        "when": "!rising",
-        "headline": "National approval sinks to {{happiness}}",
-        "body": [
-          "National approval has fallen to {{happiness}}, the lowest level in recent history. {{terms.civic.people}} across the nation are voicing their frustrations with current conditions. The {{terms.civic.government}} is facing growing pressure to enact reforms."
-        ],
-        "settled": true
-      },
-      {
         "id": "happiness-crosses-20-up",
-        "when": "rising",
         "headline": "{{terms.civilization}} sees rise in approval",
         "body": [
           "{{terms.civilization}} has seen its national approval rise to {{happiness}}. The people are no longer in a state of open revolt, though many still express disappointment. It is a small step toward restoring national unity."
-        ],
-        "settled": true
-      },
-      {
-        "id": "happiness-crosses-20-broadcast-anecdote",
-        "voice": "broadcast",
-        "stance": "populist",
-        "genre": "anecdote",
-        "when": "!rising",
-        "headline": "National approval sinks to {{happiness}}",
-        "body": [
-          "Good evening. We go live to a market in {{terms.capital}}, where a mother is counting coins for a single loaf of bread. She says the {{terms.civic.government}} lives in a different world than she does. She stands alone in the wind, clutching a nearly empty purse."
         ],
         "settled": true
       },
@@ -491,10 +470,36 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "joke",
-        "when": "rising",
         "headline": "{{terms.civilization}} Leaves the Depths!",
         "body": [
           "National approval has risen to {{happiness}}! Citizens, our fortunes are turning! The {{terms.civic.government}} says this is just the warm-up for a golden age!"
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "happiness-crosses-20-falling-account",
+    "triggers": ["happiness-crosses-20"],
+    "when": "!rising",
+    "tags": ["politics", "domestic"],
+    "variants": [
+      {
+        "id": "happiness-crosses-20-down",
+        "headline": "National approval sinks to {{happiness}}",
+        "body": [
+          "National approval has fallen to {{happiness}}, the lowest level in recent history. {{terms.civic.people}} across the nation are voicing their frustrations with current conditions. The {{terms.civic.government}} is facing growing pressure to enact reforms."
+        ],
+        "settled": true
+      },
+      {
+        "id": "happiness-crosses-20-broadcast-anecdote",
+        "voice": "broadcast",
+        "stance": "populist",
+        "genre": "anecdote",
+        "headline": "National approval sinks to {{happiness}}",
+        "body": [
+          "Good evening. We go live to a market in {{terms.capital}}, where a mother is counting coins for a single loaf of bread. She says the {{terms.civic.government}} lives in a different world than she does. She stands alone in the wind, clutching a nearly empty purse."
         ],
         "settled": true
       },
@@ -503,7 +508,6 @@
         "voice": "tabloid",
         "stance": "elitist",
         "genre": "editorial",
-        "when": "!rising",
         "headline": "THE MASSES MOAN!",
         "body": [
           "Approval has plummeted to {{happiness}}. The streets of {{terms.capital}} are full of the unwashed and the loud, demanding things they cannot possibly understand. It is a tedious display of emotion over a necessary period of adjustment. {{terms.civic.leaderAddress}}, ignore the shouting and hold the line."
@@ -515,23 +519,14 @@
   {
     "id": "happiness-crosses-90-account",
     "triggers": ["happiness-crosses-90"],
+    "when": "rising",
     "tags": ["politics", "domestic"],
     "variants": [
       {
         "id": "happiness-crosses-90-up",
-        "when": "rising",
         "headline": "National approval reaches peak of {{happiness}}",
         "body": [
           "National approval has soared to {{happiness}}, a peak of public support. {{terms.civic.people}} are celebrating the current era of prosperity and peace. The {{terms.civic.government}} has never enjoyed such widespread popularity."
-        ],
-        "settled": true
-      },
-      {
-        "id": "happiness-crosses-90-down",
-        "when": "!rising",
-        "headline": "National approval falls to {{happiness}}",
-        "body": [
-          "The {{terms.civic.government}} reports that national approval has slipped to {{happiness}}. While the vast majority of {{terms.civic.people}} remain satisfied, the decline from the 90 percent mark has been noted in {{terms.capital}}. Analysts are monitoring the trend to see if the dip continues."
         ],
         "settled": true
       },
@@ -540,7 +535,6 @@
         "voice": "press",
         "stance": "national",
         "genre": "letter",
-        "when": "rising",
         "headline": "National Spirit Reaches New Peak",
         "body": [
           "Sir, the latest figures of {{happiness}} approval are reflected in every workshop in {{terms.capital}}. When the {{terms.civic.people}} trust the {{terms.civic.government}}, the wheels of industry turn faster. Let us hope {{terms.civic.leaderAddress}} maintains this momentum for the glory of {{terms.civilization}}."
@@ -549,26 +543,40 @@
         "settled": true
       },
       {
-        "id": "happiness-crosses-90-feed-anecdote",
-        "voice": "feed",
-        "stance": "pro-government",
-        "genre": "anecdote",
-        "when": "!rising",
-        "headline": "Stability remains despite dip",
-        "body": [
-          "Approval has dipped to {{happiness}}, but the mood remains hopeful. I met a baker in {{terms.capital}} who sighed at the new taxes, then pointed proudly to the new city wall. A small price for total security."
-        ],
-        "settled": true
-      },
-      {
         "id": "happiness-crosses-90-spoken-proverb",
         "voice": "spoken",
         "stance": "traditional",
         "genre": "proverb",
-        "when": "rising",
         "headline": "{{terms.civilization}} finds unity",
         "body": [
           "They say {{happiness}} of the {{terms.civic.people}} now walk in step with the {{terms.civic.government}}. The ancients say, unity is strength."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "happiness-crosses-90-falling-account",
+    "triggers": ["happiness-crosses-90"],
+    "when": "!rising",
+    "tags": ["politics", "domestic"],
+    "variants": [
+      {
+        "id": "happiness-crosses-90-down",
+        "headline": "National approval falls to {{happiness}}",
+        "body": [
+          "The {{terms.civic.government}} reports that national approval has slipped to {{happiness}}. While the vast majority of {{terms.civic.people}} remain satisfied, the decline from the 90 percent mark has been noted in {{terms.capital}}. Analysts are monitoring the trend to see if the dip continues."
+        ],
+        "settled": true
+      },
+      {
+        "id": "happiness-crosses-90-feed-anecdote",
+        "voice": "feed",
+        "stance": "pro-government",
+        "genre": "anecdote",
+        "headline": "Stability remains despite dip",
+        "body": [
+          "Approval has dipped to {{happiness}}, but the mood remains hopeful. I met a baker in {{terms.capital}} who sighed at the new taxes, then pointed proudly to the new city wall. A small price for total security."
         ],
         "settled": true
       }
@@ -741,10 +749,11 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "The Path to Greatness!",
+        "headline": "{{civilization}} Takes the Path to Greatness!",
         "body": [
-          "At last, {{civilization}} has traded the stagnant ways of {{formerIdeology}} for the power of {{ideology}}! Do we wish to remain mere observers while other nations lead the world? No! We have the tool for supremacy in our hands. {{terms.civic.leaderAddress}}, use this new strength to secure our place at the absolute top of the world rankings!"
-        ]
+          "{{civilization}} has traded the stagnant ways of {{formerIdeology}} for the power of {{ideology}}! Will we remain mere observers while other nations lead the world? No! {{terms.civic.leaderAddress}}, match this new strength and secure our place at the absolute top of the world rankings!"
+        ],
+        "settled": true
       },
       {
         "id": "ideology-switched-tabloid-letter",
@@ -753,9 +762,10 @@
         "genre": "letter",
         "headline": "{{civilization}} FORGETS ITS ROOTS!",
         "body": [
-          "Madam, the switch to {{ideology}} is a farce. We spent centuries building our life on {{formerIdeology}}, only to throw it away for a new trend. The new world is built on sand."
+          "Madam, {{civilization}}'s switch to {{ideology}} is a farce. They spent centuries building their life on {{formerIdeology}}, only to throw it away for a new trend. The new world is built on sand."
         ],
-        "byline": "Arthur Penhaligon, Clockmaker"
+        "byline": "Arthur Penhaligon, Clockmaker",
+        "settled": true
       },
       {
         "id": "ideology-switched-press-editorial",
@@ -763,10 +773,11 @@
         "stance": "pluralist",
         "genre": "editorial",
         "headline": "{{civilization}} Breaks the Mold of {{formerIdeology}}",
-        "subheadline": "{{ideology}} offers a new path for our people",
+        "subheadline": "{{ideology}} offers a new path for its people",
         "body": [
-          "On {{observedTurn}}, {{civilization}} officially traded the rigid constraints of {{formerIdeology}} for the tenets of {{ideology}}. This pivot proves that no single doctrine can hold the keys to our future. We urge the {{terms.civic.government}} to ensure this transition expands the liberties of the {{terms.civic.people}} rather than simply swapping one set of chains for another."
-        ]
+          "On {{observedTurn}}, {{civilization}} officially traded the rigid constraints of {{formerIdeology}} for the tenets of {{ideology}}. This pivot proves that no single doctrine can hold the keys to any nation's future. We urge its leaders to ensure this transition expands the liberties of its people rather than simply swapping one set of chains for another."
+        ],
+        "settled": true
       },
       {
         "id": "ideology-switched-broadcast-report",
@@ -816,7 +827,7 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "editorial",
-        "headline": "The Path to Greatness!",
+        "headline": "{{civilization}} Takes the Path to Greatness!",
         "body": [
           "At last, {{civilization}} has traded the stagnant ways of {{formerIdeology}} for the power of {{ideology}}! Do we wish to remain mere observers while other nations lead the world? No! We have the tool for supremacy in our hands. {{terms.civic.leaderAddress}}, use this new strength to secure our place at the absolute top of the world rankings!"
         ]
@@ -842,7 +853,8 @@
         "subheadline": "{{ideology}} offers a new path for our people",
         "body": [
           "On {{observedTurn}}, {{civilization}} officially traded the rigid constraints of {{formerIdeology}} for the tenets of {{ideology}}. This pivot proves that no single doctrine can hold the keys to our future. We urge the {{terms.civic.government}} to ensure this transition expands the liberties of the {{terms.civic.people}} rather than simply swapping one set of chains for another."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "ideology-switched-domestic-broadcast-report",
@@ -851,8 +863,9 @@
         "genre": "report",
         "headline": "{{civilization}} announces shift to {{ideology}}",
         "body": [
-          "Good evening. Our top story: {{civilization}} has formally transitioned its national ideology from {{formerIdeology}} to {{ideology}}. The change was announced on {{observedTurn}} and marks a new direction for the state. We will have an analysis of what this means for their foreign policy after the break."
-        ]
+          "Good evening. Our top story: {{civilization}} has formally transitioned its national ideology from {{formerIdeology}} to {{ideology}}. The change was announced on {{observedTurn}} and marks a new direction for the state. We will have an analysis of what this means for our foreign policy after the break."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1334,8 +1347,9 @@
         "genre": "editorial",
         "headline": "{{civilization}} Claims the Global Lead",
         "body": [
-          "The {{player.civic.government}}'s long-term vision for our nation is finally bearing fruit: {{civilization}} is now ranked first in the world. This achievement proves that steady, disciplined growth beats erratic expansion every time. Let us continue this path of progress until our lead is insurmountable."
-        ]
+          "{{civilization}}'s long-term vision for its nation is finally bearing fruit: it is now ranked first in the world. The lesson is one our {{terms.civic.government}} has long preached: steady, disciplined growth beats erratic expansion. The lead will go to whoever keeps that discipline longest."
+        ],
+        "settled": true
       },
       {
         "id": "score-leader-changes-spoken-joke",
@@ -1398,8 +1412,9 @@
         "genre": "editorial",
         "headline": "{{civilization}} Claims the Global Lead",
         "body": [
-          "The {{player.civic.government}}'s long-term vision for our nation is finally bearing fruit: {{civilization}} is now ranked first in the world. This achievement proves that steady, disciplined growth beats erratic expansion every time. Let us continue this path of progress until our lead is insurmountable."
-        ]
+          "The {{terms.civic.government}}'s long-term vision for our nation is finally bearing fruit: {{civilization}} is now ranked first in the world. This achievement proves that steady, disciplined growth beats erratic expansion every time. Let us continue this path of progress until our lead is insurmountable."
+        ],
+        "settled": true
       },
       {
         "id": "score-leader-changes-domestic-spoken-joke",
@@ -1531,10 +1546,11 @@
         "voice": "pamphlet",
         "stance": "pluralist",
         "genre": "joke",
-        "headline": "A Shift in {{civilization}}!",
+        "headline": "{{civilization}} adopts {{branch}} policies",
         "body": [
           "The leaders of {{civilization}} have adopted {{branch}} policies! A spy says it’s a revolutionary change. He says that about every single Tuesday!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "foreign-policy-branch-opened-rumor-report",
@@ -1752,9 +1768,10 @@
         "body": [
           "Political Status: Restored",
           "Date of Return: {{observedTurn}}",
-          "Government: {{player.civic.government}}",
-          "We are informed that this sudden restoration is but the prelude to a reclamation of all that was once theirs."
-        ]
+          "Government: Re-established",
+          "We are informed that this sudden restoration is but the prelude to a reclamation of all that was lost."
+        ],
+        "settled": true
       },
       {
         "id": "civilization-restored-pamphlet-letter",
@@ -1763,8 +1780,9 @@
         "genre": "letter",
         "headline": "{{civilization}} Rises Again!",
         "body": [
-          "Editor, can you feel it? {{civilization}} has returned on {{observedTurn}}! Thanks to the courage of those who liberated our land, we are once more a power in the world. The {{player.civic.government}} is leading us back to glory! A Returned Son."
-        ]
+          "Editor, can you feel it? {{civilization}} returned on {{observedTurn}}! Thanks to the courage of those who liberated our land, we are once more a power in the world. Our restored government is leading us back to glory!"
+        ],
+        "byline": "A Returned Son"
       }
     ]
   },
@@ -1889,7 +1907,7 @@
         "headline": "The stars are not for us!",
         "byline": "A Wheat Farmer",
         "body": [
-          "Sir, {{civilization}} looks to the stars on {{observedTurn}}! Why waste such treasure on the void when the earth is still full of hunger? Is this the madness of the new age?"
+          "Sir, {{civilization}} finished the Apollo Program on {{observedTurn}} and now looks to the stars! Why waste such treasure on the void when the earth is still full of hunger? Is this the madness of the new age?"
         ]
       },
       {
@@ -1899,8 +1917,9 @@
         "genre": "anecdote",
         "headline": "{{civilization}} completes Apollo Program",
         "body": [
-          "{{civilization}} completed the Apollo Program on {{observedTurn}}. The achievement clears the way for the assembly of a spaceship."
-        ]
+          "A guest at the academy's high table in {{civilization}} says the applause is premature. {{civilization}} completed the Apollo Program on {{observedTurn}}, clearing the way for a spaceship, but the ship itself is not built."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-apollo-spoken-proverb",
@@ -2327,7 +2346,7 @@
         "genre": "notice",
         "headline": "THE END OF SOVEREIGNTY!",
         "body": [
-          "Citizens, look to the map! {{civilization}} has captured {{capitals}} of the {{totalCapitals}} original capitals. Only one capital in the world is still free! Will the world truly become a single empire?"
+          "Citizens, look to the map! {{civilization}} now holds {{capitals}} of the {{totalCapitals}} original capitals. Only one of those original capitals is still free! Will the world truly become a single empire?"
         ]
       },
       {
@@ -2451,8 +2470,9 @@
         "genre": "anecdote",
         "headline": "{{civilization}} holds majority of delegates",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The count was reported on {{observedTurn}}."
-        ]
+          "A delegate at a reception in {{civilization}} counted the room twice before raising a glass. {{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for Global Hegemony, as of {{observedTurn}}."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-majority-spoken-proverb",
@@ -2472,8 +2492,9 @@
         "genre": "joke",
         "headline": "{{civilization}} holds majority of delegates",
         "body": [
-          "{{civilization}} holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for diplomatic victory. The count was reported on {{observedTurn}}."
-        ]
+          "{{civilization}} now holds {{delegates}} delegates, more than half of the {{votesNeeded}} votes needed for Global Hegemony. Its spokesman says the world has finally found its natural leader. The world, it seems, was not asked."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-diplomatic-majority-chronicle-ledger",
@@ -2665,10 +2686,11 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "{{civilization}} wins over majority of rival cultures",
+        "headline": "Are we losing ourselves?",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reported the standing on {{observedTurn}}."
-        ]
+          "Editor, {{civilization}} has won over {{influentialCivs}} of our {{civsNeeded}} rivals, the {{terms.civic.government}} reported on {{observedTurn}}. Our plays fill foreign theaters and our fashions are copied in foreign courts. When the whole world becomes us, who will remember what we were?"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-influence-majority-domestic-feed-anecdote",
@@ -2677,8 +2699,9 @@
         "genre": "anecdote",
         "headline": "{{civilization}} wins over majority of rival cultures",
         "body": [
-          "{{civilization}} has reached Influential or Dominant status with {{influentialCivs}} of its {{civsNeeded}} rivals. The {{terms.civic.government}} reported the standing on {{observedTurn}}."
-        ]
+          "A conductor back from a tour abroad says the audience sang our anthem before he raised his baton. {{civilization}} has won over {{influentialCivs}} of our {{civsNeeded}} rivals, the {{terms.civic.government}} reported on {{observedTurn}}. At home, he adds, the hall was half empty."
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-influence-majority-domestic-spoken-proverb",

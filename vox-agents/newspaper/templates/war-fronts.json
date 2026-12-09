@@ -45,9 +45,9 @@
         "voice": "crier",
         "stance": "traditional",
         "genre": "proverb",
-        "headline": "The {{front}} holds at {{city}}",
+        "headline": "Our soldiers face {{opponent}} near {{city}}",
         "body": [
-          "Hear it, {{terms.civic.people}}! Our boys stand against {{opponent}} on the {{front}}! On the {{front}}! As the old ones say, better safe than sorry."
+          "Hear it, {{terms.civic.people}}! Our boys stand against {{opponent}} on the {{front}}! On the {{front}}! As the old ones say, forewarned is forearmed."
         ]
       },
       {
@@ -182,8 +182,9 @@
         "genre": "proverb",
         "headline": "{{city}} faces starvation",
         "body": [
-          "Gather 'round, {{terms.civic.people}}! There is no grain left in {{city}}. No grain! The wild returns to our gardens as we fade. Nature never hurries, yet everything is accomplished."
-        ]
+          "Gather 'round, {{terms.civic.people}}! The enemy has ringed {{city}}, and there is no grain left in the cellars. No grain! The wild returns to our gardens as we fade. While the grass grows, the steed starves."
+        ],
+        "settled": true
       }
     ]
   },
@@ -545,9 +546,9 @@
         "voice": "broadcast",
         "stance": "hawkish",
         "genre": "obituary",
-        "headline": "{{leadCount}} aircraft fall from the sky",
+        "headline": "Enemy loses {{leadCount}} aircraft",
         "body": [
-          "Good evening. We mark the end of a threat tonight as {{leadCount}} aircraft{{opponentContext}}: {{leadRoster}} are wiped from the skies. These machines once dominated the clouds, casting shadows of fear over our border towns. Now, only twisted metal remains in our fields, a permanent reminder that {{terms.civilization}} will not be intimidated."
+          "Good evening. We mark the end of a threat tonight as our defenses bring down {{leadRoster}} in the fighting{{opponentContext}}. Enemy aircraft once dominated the clouds, casting shadows of fear over our border towns. Now, only twisted metal remains in our fields, a permanent reminder that {{terms.civilization}} will not be intimidated."
         ]
       },
       {
@@ -607,9 +608,9 @@
         "voice": "press",
         "stance": "populist",
         "genre": "obituary",
-        "headline": "The End of the {{leadRoster}}",
+        "headline": "Our soldiers defeat {{leadRoster}}",
         "body": [
-          "The {{leadCount|enemy land unit|enemy land units}} lost were once the iron backbone of their borders. Now, only rusted helmets and broken lines remain in the dirt."
+          "Our soldiers have defeated {{leadCount|enemy land unit|enemy land units}}, once the iron backbone of their nation. Now, only rusted helmets and broken lines remain in the dirt."
         ]
       },
       {
@@ -1641,7 +1642,7 @@
         "genre": "letter",
         "headline": "The shame of surrender!",
         "body": [
-          "Madam, {{roster}} was taken prisoner{{opponentPhrase}} on {{observedTurn}}! To surrender is the ultimate shame! Where is the grit of the old regiments who fought to the last man?"
+          "Madam, {{roster}} was taken prisoner by the enemy! In my day, no {{terms.civic.government}} let the enemy walk off with our own! Where were the old regiments who guarded every road?"
         ],
         "byline": "A Scarred Veteran"
       },
@@ -1703,11 +1704,10 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Tactical Loss Reported on {{observedTurn}}",
+        "headline": "Tactical Loss Reported on {{turn}}",
         "body": [
-          "Date: {{observedTurn}}",
-          "Asset Lost: {{roster}}",
-          "Adversary: {{opponent}}",
+          "Date: {{turn}}",
+          "Asset Lost: {{roster}}{{opponentPhrase}}",
           "This unit's sacrifice was a necessary trade that secured a vital strategic advantage for the rest of the army."
         ]
       },
@@ -1877,7 +1877,7 @@
         "body": [
           "Losses: {{leadCount}} aircraft",
           "Details: {{leadRoster}}{{opponentContext}}",
-          "This attrition is minor compared to the strategic gains secured by the air arm this month."
+          "This attrition is minor compared to the strategic gains secured by the air arm."
         ]
       },
       {
@@ -2448,10 +2448,11 @@
         "stance": "hawkish",
         "genre": "proverb",
         "when": "count === 1",
-        "headline": "{{unit}} added to the army{{productionPlace}}",
+        "headline": "{{roster}} added to the army{{productionPlace}}",
         "body": [
-          "Hear it, {{terms.civic.people}}! A {{unit}} was forged{{productionPlace}} to strike our enemies. Strike them! Iron sharpens iron, and a sharp blade wins the day."
-        ]
+          "Hear it, {{terms.civic.people}}! A new {{roster}} was forged{{productionPlace}} to strike our enemies. Strike them! Iron sharpens iron."
+        ],
+        "settled": true
       }
     ]
   },
@@ -2817,9 +2818,9 @@
         "stance": "populist",
         "genre": "anecdote",
         "when": "!captor || !formerOwner",
-        "headline": "Who is marching through our lands?",
+        "headline": "A foreign unit changed hands. Why the silence?",
         "body": [
-          "A {{reportedUnit}} changed hands on {{observedTurn}}, and the {{terms.civic.government}} won't even tell us who now holds the leash. I saw a mother hiding her children in a cellar as the column passed. A single dropped helmet left in the mud."
+          "A foreign unit changed hands on {{observedTurn}}, and the {{terms.civic.government}} won't even tell us the whole story. A traveler from beyond the border says he saw a mother hiding her children in a cellar as the column passed. A single dropped helmet left in the mud."
         ]
       },
       {
@@ -2890,7 +2891,7 @@
         "headline": "Record of Army Improvements",
         "body": [
           "Date: {{observedTurn}}",
-          "Total: {{count}}",
+          "Total: {{count|upgrade|upgrades}}.{{typesLine}}",
           "The {{terms.civic.government}} has successfully modernized the host to secure the eternal peace of the realm."
         ]
       }
@@ -3008,7 +3009,7 @@
         "genre": "notice",
         "headline": "MEDALS FOR THE SURVIVORS",
         "body": [
-          "On {{observedTurn}}, {{count|soldier|soldiers}} hit level {{highestLevel}}. The {{terms.civic.government}} celebrates the rank. The graveyards celebrate the rest."
+          "On {{observedTurn}}, {{count|regiment|regiments}} reached veteran rank, the best of them level {{highestLevel}}. The {{terms.civic.government}} celebrates the rank. The graveyards celebrate the rest."
         ]
       },
       {

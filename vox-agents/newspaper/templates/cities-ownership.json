@@ -375,9 +375,9 @@
         "stance": "populist",
         "genre": "proverb",
         "when": "place !== null && works > 0",
-        "headline": "Gold for the Palace, Blood for the Street!",
+        "headline": "Our army takes {{place}} and its treasures",
         "body": [
-          "Our army took {{place}} and {{works|work|works}} from {{formerOwner}} on {{observedTurn}}. Who will feed the families left behind? Pride goeth before a fall."
+          "Our army took {{place}} and {{works|great work|great works}} on {{observedTurn}}. Who will feed the families left behind? To the victor go the spoils, the quartermasters say."
         ]
       },
       {
@@ -688,10 +688,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "Tales of a tightening grip in {{city}}",
+        "headline": "Travelers say {{owner}} has annexed {{city}}",
         "body": [
           "A traveler resting at the inn claims that {{owner}} has finally absorbed {{city}}, ending its semi-autonomous rule. The city now stands as a direct province, {{distance}} from our gates."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -731,9 +732,9 @@
         "voice": "feed",
         "stance": "elitist",
         "genre": "anecdote",
-        "headline": "{{city}} comes under direct rule",
+        "headline": "{{owner}} brings {{city}} under direct rule",
         "body": [
-          "The annexation of {{city}} is complete. The city, previously semi-autonomous, is now under the direct control of {{owner}}. Local officials are now reporting to the {{owner.civic.government}}."
+          "{{terms.civilization}} has annexed {{city}}, ending its time as a semi-autonomous holding. A clerk at the governor's house says the new seals were on the door before the old ones were packed away, and the provincial office is already planning a reception. Direct rule suits a city of this standing."
         ]
       },
       {
@@ -845,7 +846,8 @@
         "headline": "{{civilization}} designates {{newCapital}} as its capital",
         "body": [
           "{{civilization}} moved the seat of government to {{newCapital}} on {{observedTurn}}. Local merchants in {{newCapital}} are preparing for an influx of government officials and their staff."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "capital-moved-pamphlet-proverb",
@@ -863,10 +865,10 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "Strategic Wisdom in {{civilization}}",
+        "headline": "{{civilization}} moves its seat of power to {{newCapital}}",
         "byline": "A Traveling Factor",
         "body": [
-          "Madam, we are informed that {{civilization}} has transferred its seat of power to {{newCapital}}. Such a bold relocation speaks volumes of the strategic brilliance guiding their administration, and it is surely a move that shall secure their prosperity and influence for generations to come."
+          "Madam, we are informed that {{civilization}} has transferred its seat of power to {{newCapital}}. Officials describe the move as a matter of good order, and the shopkeepers there are already bracing for a rush of clerks and couriers. Whether or not it proves wise, the road from the old capital to the new will be busy for months."
         ]
       },
       {
@@ -907,10 +909,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "Rumors of a new seat for {{civilization}}",
+        "headline": "A road-worker reports {{civilization}} has moved its seat to {{newCapital}}",
         "body": [
           "A road-worker claims to have seen the grand procession of {{civilization}} entering {{newCapital}} on {{observedTurn}}. He says the city's gates were draped in gold to welcome the arriving court. The old capital has been left to the ghosts and the clerks."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -939,8 +942,9 @@
         "genre": "obituary",
         "headline": "The walls of {{place}} have fallen",
         "body": [
-          "They say the walls of {{place}} were once ten days' walk to circle and held against every tide of war. But on {{observedTurn}}, the city fell{{captorPhrase}}. The shield of our {{terms.civic.people}} is broken, and only the silence of the grave remains."
-        ]
+          "They say the walls of {{place}} were once ten days' walk to circle and held against every tide of war. But on {{observedTurn}}, the city fell{{captorPhrase}}. The shield of our {{terms.civic.people}} is broken, and the men who drilled in that square are already asking for the order to take it back."
+        ],
+        "settled": true
       },
       {
         "id": "our-capital-falls-crier-notice",
@@ -971,8 +975,9 @@
         "genre": "letter",
         "headline": "Our capital {{place}} falls",
         "body": [
-          "{{place}}, our capital, fell{{captorPhrase}} on {{observedTurn}}."
-        ]
+          "Sir, {{place}}, our capital, fell{{captorPhrase}} on {{observedTurn}}. The old houses stand under a foreign flag, and the clerks of the {{terms.civic.government}} have carried what records they could to safety. Let the {{terms.civic.people}} keep to the customs of their fathers; a conqueror may take the walls, but the old ways are not his to command."
+        ],
+        "settled": true
       }
     ]
   }

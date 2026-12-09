@@ -105,9 +105,9 @@
         "stance": "national",
         "genre": "obituary",
         "when": "actor && place",
-        "headline": "{{actor}} razes the stronghold of {{place}}",
+        "headline": "{{actor}} destroys {{place}}",
         "body": [
-          "This is a special bulletin. We confirm that {{place}} was razed by {{actor}} on {{observedTurn}}. We go live to our correspondent, who reports only ruins remain where a great bastion once stood."
+          "This is a special bulletin. We confirm that {{place}} was razed by {{actor}} on {{observedTurn}}. We go live to our correspondent, who reports only ruins remain where its homes and markets once stood."
         ]
       },
       {
@@ -181,7 +181,7 @@
         "when": "place && project !== 'Public Works'",
         "headline": "{{place}} finishes {{project}}",
         "body": [
-          "Listen, {{terms.civic.people}}! {{place}} has completed {{project}}. {{project}} is done! More green is lost to gray stone. A tree is known by its fruit."
+          "Listen, {{terms.civic.people}}! {{place}} has completed the {{project}}. More green is lost to gray stone. A tree is known by its fruit."
         ]
       }
     ]
@@ -367,7 +367,7 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Decisive Strike on Barbarian Stronghold",
+        "headline": "{{terms.civilization}} storms a barbarian camp",
         "body": [
           "Action: Camp Clearance",
           "Date: {{observedTurn}}",
@@ -426,7 +426,7 @@
         "when": "!cityState || !unit",
         "headline": "A city-state gives military aid to {{terms.civilization}}",
         "body": [
-          "A city-state gave a military unit to {{terms.civilization}} on {{observedTurn}}. The gift adds to our armed forces."
+          "Hear the news, {{terms.civic.people}}! A city-state sent a regiment to {{terms.civilization}} on {{observedTurn}}, and the {{terms.civic.government}} says we should be grateful. The old saying holds: he who receives a gift sells his liberty."
         ]
       },
       {
@@ -527,9 +527,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "Analysis of the “{{choice}}” decision",
+        "headline": "Analysis of {{civilization}}'s “{{choice}}” decision",
         "body": [
-          "{{civilization}} chose the “{{choice}}” option on {{observedTurn}} to address {{eventLabel}}. While the immediate effects are clear, the long-term impact on {{terms.civilizationAdjective}} social stability remains an open question. This choice sets a precedent for how {{terms.civic.government}} handles similar disruptions in the future."
+          "{{civilization}} chose the “{{choice}}” option on {{observedTurn}} to address {{eventLabel}}. Its effects inside {{civilization}} are not yet known here. The choice shows how its government is likely to handle similar events in the future."
         ]
       },
       {
@@ -554,7 +554,7 @@
         "genre": "notice",
         "headline": "{{civilization}} orders “{{choice}}”",
         "body": [
-          "Listen well, {{terms.civic.people}}! The {{terms.civic.government}} has decreed “{{choice}}” to deal with {{eventLabel}} on {{observedTurn}}. Now we wait to see if the benefit actually reaches our streets. “{{choice}}” is the order!"
+          "Listen well, {{terms.civic.people}}! {{civilization}} has decreed “{{choice}}” to deal with {{eventLabel}} on {{observedTurn}}. Its heralds promise the benefit will reach every street. Our own {{terms.civic.government}} has promised nothing of the kind."
         ]
       },
       {
@@ -562,9 +562,9 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "Wisdom in Action: {{civilization}} Chooses “{{choice}}”!",
+        "headline": "{{civilization}} chooses “{{choice}}”",
         "body": [
-          "Citizens! Look at the foresight of our {{terms.civic.government}}! By selecting “{{choice}}” to handle {{eventLabel}} on {{observedTurn}}, our leaders have secured our future. Who could ask for more than such steady hands at the helm? Let us embrace this path and march together toward a new age of prosperity!"
+          "Take heart, {{terms.civic.people}}! {{civilization}} chose “{{choice}}” to handle {{eventLabel}} on {{observedTurn}}, and travelers say copies of the decree are passing from hand to hand in its markets. Let them argue over it. Our own {{terms.civic.government}} keeps steadier hands at the helm."
         ]
       }
     ]
@@ -622,7 +622,8 @@
         "headline": "{{civilization}} orders “{{choice}}”",
         "body": [
           "Listen well, {{terms.civic.people}}! The {{terms.civic.government}} has decreed “{{choice}}” to deal with {{eventLabel}} on {{observedTurn}}. Now we wait to see if the benefit actually reaches our streets. “{{choice}}” is the order!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "scripted-event-choice-domestic-pamphlet-editorial",
@@ -631,7 +632,7 @@
         "genre": "editorial",
         "headline": "Wisdom in Action: {{civilization}} Chooses “{{choice}}”!",
         "body": [
-          "Citizens! Look at the foresight of our {{terms.civic.government}}! By selecting “{{choice}}” to handle {{eventLabel}} on {{observedTurn}}, our leaders have secured our future. Who could ask for more than such steady hands at the helm? Let us embrace this path and march together toward a new age of prosperity!"
+          "Citizens! Look at the foresight of our {{terms.civic.government}}! By selecting “{{choice}}” to handle {{eventLabel}} on {{observedTurn}}, our leaders have secured our future. Who could ask for more than such steady hands at the helm? Let the clerks read “{{choice}}” aloud in every square tonight!"
         ]
       }
     ]
@@ -755,8 +756,9 @@
         "genre": "joke",
         "headline": "{{founder}} founds {{religion}}",
         "body": [
-          "On {{observedTurn}}, {{founder}} founded a religion called {{religion}}. Travelers say the faith is spreading in a distant land. Its teachings are new to our scholars."
-        ]
+          "On {{observedTurn}}, {{founder}} founded a religion called {{religion}} in a land our ships have never reached. Travelers say the faith is spreading quickly. Our high priest says he has never heard of it, and that settles the matter."
+        ],
+        "settled": true
       },
       {
         "id": "distant-religion-rumor-crier-proverb",

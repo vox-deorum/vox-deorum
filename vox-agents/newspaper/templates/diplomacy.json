@@ -522,11 +522,10 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Formal End of Friendship with {{friend}}",
+        "headline": "Friendship with {{friend}} ends",
         "body": [
-          "Year: {{turn}}",
-          "Relation: {{friend}}",
-          "Change: Formal",
+          "Date: {{turn}}",
+          "Change: friendship with {{friend}} ended",
           "The {{terms.civic.government}} now prioritizes more fruitful alliances for the continued prosperity of the {{terms.civic.people}}."
         ]
       }
@@ -643,7 +642,8 @@
         "headline": "The Bond with {{vassal}} is Broken!",
         "body": [
           "Our ancestors knew that strength comes from loyalty, yet we have let {{vassal}} slip from our grasp! Why do we tolerate this fracture in our realm? A nation that cannot hold its own vassals cannot hold its own honor. {{terms.civic.leaderAddress}}, restore the old oaths before we lose everything!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "loses-vassal-tabloid-letter",
@@ -773,9 +773,9 @@
         "stance": "traditional",
         "genre": "editorial",
         "when": "!partnerTarget",
-        "headline": "Have we Forgotten {{target}}?",
+        "headline": "{{actor}} Makes Peace Before Victory",
         "body": [
-          "At last, the guns fall silent as {{actor}} makes peace with {{target}}, all thanks to {{partner}}. But what of the blood already spilled? The old ways demand a victory, not a compromise negotiated in a foreign court. Return to the field and finish what was started!"
+          "{{actor}} has made peace with {{target}} through a deal with {{partner}}, and the guns have fallen silent with the quarrel unsettled. What of the blood already spilled? The old ways demand a victory, not a compromise negotiated in a foreign court. The old soldiers of {{actor}} want to return to the field and finish what was started."
         ]
       },
       {
@@ -859,8 +859,9 @@
         "when": "!partnerTarget",
         "headline": "{{actor}} Marches to {{partner}}'s Drum!",
         "body": [
-          "{{actor}} will now go to war against {{target}} because of a deal with {{partner}}. {{extraTerms}} Will the {{terms.civic.people}} of {{actor}} survive this folly? The bigger they are, the harder they fall."
-        ]
+          "{{actor}} has agreed to declare war on {{target}} because of a deal with {{partner}}. The old plowmen have a saying for such bargains: when elephants fight, the grass suffers."
+        ],
+        "settled": true
       }
     ]
   },

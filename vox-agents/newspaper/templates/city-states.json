@@ -56,10 +56,11 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "Smoke rises over {{ally}}",
+        "headline": "{{aggressor}} strikes at {{ally}}",
         "body": [
-          "They say that on {{observedTurn}}, the bells of {{ally}} rang not for a feast, but for war. A fleeing scout says {{aggressor}}'s army swept through the olive groves like a summer fire. He left behind a shield painted in blood."
-        ]
+          "They say that on {{observedTurn}}, the bells of our ally {{ally}} rang not for a feast, but for war. A fleeing scout says {{aggressor}}'s army swept through the olive groves like a summer fire. The city's banner still flies above the gate, he says, though the smoke now reaches the next valley."
+        ],
+        "settled": true
       }
     ]
   },
@@ -187,10 +188,11 @@
         "voice": "spoken",
         "stance": "hawkish",
         "genre": "joke",
-        "headline": "{{cityState}} turns to {{rival}}",
+        "headline": "{{cityState}} leaves us for {{rival}}",
         "body": [
-          "Word from the coast is that {{cityState}} now bows to {{rival}}. A veteran says the city-state's loyalty lasted exactly as long as the gold in their coffers. He suggests we send a regiment to refresh their memory."
-        ]
+          "Word from the coast is that {{cityState}}, once our ally, now bows to {{rival}}. A veteran says the city-state's loyalty lasted exactly as long as the gold in its coffers. He suggests we send a regiment to refresh their memory."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1133,7 +1135,7 @@
         "headline": "BUYING THE MAP!",
         "byline": "S. Thorne, Merchant",
         "body": [
-          "Editor, {{civilization}} just bought {{cityStates}} on {{observedTurn}}. Why waste blood and steel when you can simply buy the keys to the gate? I for one am selling my shares in the old ports. The gold has spoken."
+          "Editor, {{civilization}} just bought {{cityStates}} on {{observedTurn}}. Gold took those gates without a single soldier. Mark my words: a city bought with coin will need a garrison to keep it."
         ]
       },
       {
@@ -1207,8 +1209,9 @@
         "genre": "proverb",
         "headline": "{{civilization}} meets {{cityStates}}",
         "body": [
-          "Diplomats from {{cityStates}} brought {{count|gift|gifts}} to mark first contact with {{civilization}} on {{observedTurn}}. The meeting opened formal relations between the two states."
-        ]
+          "Hark, {{terms.civic.people}}! Diplomats from {{cityStates}} brought {{count|gift|gifts}} to mark first contact with {{civilization}} on {{observedTurn}}. As the traders say, gifts make slaves as whips make dogs."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1259,7 +1262,7 @@
         "genre": "proverb",
         "headline": "{{civilization}} pledges protection to {{cityStates}}",
         "body": [
-          "{{civilization}} pledged to defend {{cityStates}} from attack on {{observedTurn}}. The guarantee commits the {{terms.civilizationAdjective}} military to the defense of the city-states."
+          "On {{observedTurn}}, {{civilization}} pledged to defend {{cityStates}} from attack. The old saying holds: the hand that gives is above the hand that receives."
         ]
       },
       {
@@ -1269,7 +1272,7 @@
         "genre": "ledger",
         "headline": "{{civilization}} pledges protection to {{cityStates}}",
         "body": [
-          "We are informed that {{civilization}} has extended a protective aegis to its smaller neighbors.",
+          "We are informed that {{civilization}} has taken {{cityStates}} under its protection.",
           "Date of Agreement: {{observedTurn}}",
           "Protective Power: {{civilization}}",
           "Protected State(s): {{cityStates}}",
@@ -1417,7 +1420,7 @@
         "headline": "BUYING THE NEIGHBORHOOD!",
         "byline": "Elias Thorne, Importer",
         "body": [
-          "Editor, {{civilization}} just showered {{cityStates}} with {{count|gift|gifts}} on {{observedTurn}}. This is the spark we need! While they play diplomat, our merchants should move in and seize the markets. Let's make these new friends profitable."
+          "Editor, {{civilization}} just showered {{cityStates}} with {{count|gift|gifts}} on {{observedTurn}}. They are buying friends. While they play diplomat, our merchants should move in and seize the markets. Let's make sure the trade runs through our warehouses."
         ]
       }
     ]
@@ -1473,8 +1476,9 @@
         "genre": "editorial",
         "headline": "{{civilization}} Pays for Friends!",
         "body": [
-          "Pathetic! {{civilization}} has sent {{count|gift|gifts}} to {{cityStates}}, begging for a friendship they are too weak to command! Who leads a nation that must pay for loyalty?"
-        ]
+          "Pathetic! We have sent {{count|gift|gifts}} to {{cityStates}}, begging for a friendship we are too weak to command! Who leads a nation that must pay for loyalty?"
+        ],
+        "settled": true
       },
       {
         "id": "gifts-to-city-states-domestic-tabloid-letter",
@@ -1484,8 +1488,9 @@
         "headline": "BUYING THE NEIGHBORHOOD!",
         "byline": "Elias Thorne, Importer",
         "body": [
-          "Editor, {{civilization}} just showered {{cityStates}} with {{count|gift|gifts}} on {{observedTurn}}. This is the spark we need! While they play diplomat, our merchants should move in and seize the markets. Let's make these new friends profitable."
-        ]
+          "Editor, {{civilization}} just showered {{cityStates}} with {{count|gift|gifts}} on {{observedTurn}}. This is the spark we need! While our diplomats hand out gifts, our merchants should move in and seize the markets. Let's make these new friends profitable."
+        ],
+        "settled": true
       }
     ]
   }

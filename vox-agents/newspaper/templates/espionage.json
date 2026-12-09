@@ -261,8 +261,9 @@
         "genre": "anecdote",
         "headline": "{{civilization}} goes with {{policy}}!",
         "body": [
-          "My favorite travel blogger just posted from {{civilization}}, where the shift to {{policy}} is already bringing people together. They shared a clip of two strangers sharing a meal in the city square. It’s a beautiful reminder that we all want the same things."
-        ]
+          "My favorite travel blogger just posted from {{civilization}}, where the shift to {{policy}} is already bringing people together. They shared a clip of two strangers eating together in the city square. A reader in {{terms.capital}} has already asked the blogger to save a seat at the table."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-policy-adopted-rumor-report",
@@ -903,7 +904,8 @@
         "headline": "Secret Works in {{city}}!",
         "body": [
           "{{civilization}} is producing {{production}} in {{city}}! My grandfather would call it a very expensive paperweight!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "spy-dispatch-tabloid-anecdote",
@@ -1043,11 +1045,12 @@
         "voice": "tabloid",
         "stance": "conciliatory",
         "genre": "letter",
-        "headline": "{{city}} runs dry of food",
+        "headline": "{{city}} RUNS OUT OF FOOD!",
         "body": [
           "Sir, word from {{city}} in {{civilization}} is bleak. My best customers are wasting away. We are neighbors, not enemies, and a few shipments of grain would buy more loyalty than a thousand spies."
         ],
-        "byline": "A worried merchant"
+        "byline": "A worried merchant",
+        "settled": true
       },
       {
         "id": "spy-dispatch-hunger-broadcast-notice",
@@ -1115,8 +1118,9 @@
           "Location: {{city}}",
           "Host Authority: {{target}}",
           "Outcome: {{result}} on {{observedTurn}}",
-          "We are informed that the agent's unfortunate lack of discretion has caused a most regrettable stir among the local gentry."
-        ]
+          "We are informed that our agent's unfortunate lack of discretion has caused a most regrettable stir among the local gentry."
+        ],
+        "settled": true
       },
       {
         "id": "spy-exposed-abroad-tabloid-notice",

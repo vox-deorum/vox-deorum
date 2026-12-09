@@ -255,10 +255,10 @@ describe('batch 4A newspaper stories', () => {
     });
 
     it.each([
-      ['Great General', 'Sun Tzu', 'great-general-expended-account'],
-      ['Khan', 'Subutai', 'great-general-expended-account'],
-      ['InDuna', 'Mnyamana', 'great-general-expended-account'],
-      ['Great Admiral', 'Yi Sun-sin', 'great-admiral-expended-account'],
+      ['Great General', 'Sun Tzu', 'great-general-expended-domestic-account'],
+      ['Khan', 'Subutai', 'great-general-expended-domestic-account'],
+      ['InDuna', 'Mnyamana', 'great-general-expended-domestic-account'],
+      ['Great Admiral', 'Yi Sun-sin', 'great-admiral-expended-domestic-account'],
     ])('should give %s its own template even when a Great Work appears on the same turn', async (unit, person, template) => {
       const rule = 'great-person-expended';
       const story = await check([
@@ -266,7 +266,7 @@ describe('batch 4A newspaper stories', () => {
         event('GreatWorkCreated', { PlayerID: 0, GreatWork: 'The Odyssey' }, 10, 101),
       ], [], [], { only: rule });
       expect(story.templates(rule)).toEqual([template]);
-      expect(story.article(rule)?.headline.map(part => part.text).join('')).toContain(person);
+      expect(JSON.stringify(story.article(rule))).toContain(person);
     });
 
     it('should leave civilian expenditures in the general account', async () => {

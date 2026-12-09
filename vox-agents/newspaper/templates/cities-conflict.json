@@ -66,8 +66,9 @@
         "genre": "proverb",
         "headline": "The fires of {{civilization}} consume {{city}}",
         "body": [
-          "Listen, {{terms.civic.people}}! {{city}} burns! It burns! In {{turns}}, only ash will remain. The elders say, you cannot make an omelet without breaking eggs."
-        ]
+          "Listen, {{terms.civic.people}}! {{city}} burns! It burns! In {{turns}}, only ash will remain. The elders say, they who sow the wind shall reap the whirlwind."
+        ],
+        "settled": true
       },
       {
         "id": "city-being-razed-press-editorial",
@@ -204,10 +205,11 @@
         "voice": "spoken",
         "stance": "traditional",
         "genre": "proverb",
-        "headline": "Raiders leave {{city}} in ruin",
+        "headline": "Raiders leave {{city}}'s fields in ruin",
         "body": [
-          "They say {{pillagedPopulation}} people in {{city}} are restless since the raiders left. The grandfathers say, a small leak will sink a great ship."
-        ]
+          "They say {{pillagedPopulation}} people in {{city}} have been restless since the raiders came. The grandfathers say, a small leak will sink a great ship."
+        ],
+        "settled": true
       },
       {
         "id": "city-pillaged-unrest-gazette-letter",
@@ -279,9 +281,9 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "{{city}} demolition underway",
+        "headline": "{{city}} is being cleared",
         "body": [
-          "The {{terms.civic.government}} is clearing {{city}} to optimize our national defense, with completion expected in {{turns}}. We appreciate the patience of the {{population}} residents assisting in this transition."
+          "The {{terms.civic.government}} is clearing the city, with completion expected in {{turns}}. Residents should gather their belongings and leave in good order. We thank you for your patience."
         ]
       },
       {

@@ -40,9 +40,9 @@ When a template names several rules under the default `triggerMatch: "all"`, the
 
 Each variant needs an `id`, `headline`, and `body` (one entry per paragraph). It can also set `subheadline`, `byline`, `when`, `weight`, `links`, and [style tags](#variant-styles). The `settled` mark records review in the [Writing Desk](../platform/ui.md#writing-desk) and leaves selection unchanged. Use the [writing rules](writing.md) to draft the copy.
 
-Give each distinct development its own template. Put conditions that decide the action, the actors' roles, or the outcome on the template's `when`. For example, a city-state friendship beginning and one ending can share a trigger and have separate templates. If two templates can cover the same match, set their weights to reflect which story matters more. When a split moves a variant to a new template, point any overlays for that variant at its new template ID.
+Give each distinct development its own template. Put conditions that decide the action, the actors' roles, the outcome, or the direction of a change on the template's `when`. For example, a city-state friendship beginning and one ending can share a trigger and have separate templates, and so can gaining and losing Congress votes. If two templates can cover the same match, set their weights to reflect which story matters more. When a split moves a variant to a new template, point any overlays for that variant at its new template ID.
 
-Keep upward and downward moves in the same measure together, such as gaining or losing Congress votes or crossing a happiness threshold in either direction. Use variant conditions for those directions, for supporting details, and for differences in access or style. Follow the [naming rules](writing.md#name-the-people-and-places-that-define-the-story) when writing new variants for a split.
+Use variant conditions for supporting details and for differences in access or style. Follow the [naming rules](writing.md#name-the-people-and-places-that-define-the-story) when writing new variants for a split.
 
 ### Combining stories
 

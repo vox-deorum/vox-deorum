@@ -123,7 +123,6 @@
         "stance": "government-critical",
         "genre": "ledger",
         "headline": "{{city}} completes the {{building}}",
-        "subheadline": "A tally of the expenditure",
         "body": [
           "Project: {{building}}",
           "Location: {{city}}",
@@ -500,8 +499,9 @@
         "genre": "joke",
         "headline": "THE LAW ARRIVES IN {{city}}",
         "body": [
-          "A {{building}} is finally open in {{city}}. The administration promises a new era of legal clarity. My father says the only thing \"clear\" is how much we've forgotten about the old ways."
-        ]
+          "A {{building}} is finally open in {{city}}. The {{terms.civic.government}} promises a new era of legal clarity. My father says the only thing \"clear\" is how much we've forgotten about the old ways."
+        ],
+        "settled": true
       },
       {
         "id": "city-courthouse-completed-spoken-proverb",
@@ -510,8 +510,9 @@
         "genre": "proverb",
         "headline": "{{terms.civilization}} brings law to {{city}}",
         "body": [
-          "Word is the {{building}} in {{city}} now stands tall. Let us now seek a glory that outshines all; he who builds on rock will not fall."
-        ]
+          "Word is the {{building}} in {{city}} now stands tall, and we mean to build higher still. The masons have an old saying: a house built on rock will not fall."
+        ],
+        "settled": true
       },
       {
         "id": "city-courthouse-completed-tabloid-letter",

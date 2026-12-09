@@ -308,19 +308,21 @@
           "Conceding Party: {{conceder}}",
           "Forfeiture: {{concessions}}",
           "Recipient of Assets: {{recipient}}",
-          "This tribute buys a respite that we must use to rebuild our depleted magazines, for we have surrendered more in wealth than we gained in blood."
-        ]
+          "This tribute buys a respite that we must use to rebuild our depleted magazines, for we have paid in treasure what we could not win in blood."
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-tabloid-notice",
         "voice": "tabloid",
         "stance": "traditional",
         "genre": "notice",
-        "headline": "THE COST OF QUIET",
+        "headline": "BOUGHT PEACE AT A PRICE!",
         "subheadline": "Peace signed on {{observedTurn}}",
         "body": [
           "Notice to all {{terms.civic.people}}: the war is over. The {{terms.civic.government}} gave {{concessions}} to {{recipient}} just to stop the fight. Our fathers would have held the line."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-pamphlet-letter",
@@ -440,10 +442,10 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "letter",
-        "headline": "WHO BOUGHT THE PEACE?",
+        "headline": "WHO SPEAKS FOR OUR MERCHANTS?",
         "byline": "Elias Thorne, Merchant",
         "body": [
-          "Editor, look at the price of this peace on {{observedTurn}}. {{initiator}} and {{target}} shake hands. My warehouses are empty and the trade routes are a mess. I want to know which official got a kickback for this bargain."
+          "Editor, look at the price of this peace on {{observedTurn}}. {{initiator}} and {{target}} shake hands. They swapped {{concessions}} between them, while their war left my warehouses empty and the trade routes a mess. Did our {{terms.civic.government}} even try to speak up for its merchants?"
         ]
       },
       {
@@ -453,7 +455,7 @@
         "genre": "anecdote",
         "headline": "{{initiator}} and {{target}} secure lasting peace",
         "body": [
-          "Good evening. We go live to the train station in {{terms.capital}}, where a young girl is clutching a drawing for her father, returning from the front on {{observedTurn}}. Thanks to the foresight of {{terms.civic.leaderTitle}} {{terms.leader}}, the war is over. The treaty, involving {{concessions}}, finally brings our heroes home."
+          "Good evening. We go live to a crowded platform in {{initiator}}, where a young girl is clutching a drawing for her father, returning from the front on {{observedTurn}}. Her country has made peace with {{target}}. The treaty, involving {{concessions}}, finally brings the soldiers home."
         ]
       },
       {
@@ -464,7 +466,8 @@
         "headline": "{{initiator}} and {{target}} make peace",
         "body": [
           "Hear it, {{terms.civic.people}}! {{initiator}} and {{target}} have made peace! Made peace! The old saying holds: it is better to bend than to break."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -506,7 +509,8 @@
         "byline": "Elias Thorne, Merchant",
         "body": [
           "Editor, look at the price of this peace on {{observedTurn}}. {{initiator}} and {{target}} shake hands. My warehouses are empty and the trade routes are a mess. I want to know which official got a kickback for this bargain."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-traded-domestic-broadcast-anecdote",
@@ -516,7 +520,8 @@
         "headline": "{{initiator}} and {{target}} secure lasting peace",
         "body": [
           "Good evening. We go live to the train station in {{terms.capital}}, where a young girl is clutching a drawing for her father, returning from the front on {{observedTurn}}. Thanks to the foresight of {{terms.civic.leaderTitle}} {{terms.leader}}, the war is over. The treaty, involving {{concessions}}, finally brings our heroes home."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-traded-domestic-crier-proverb",
@@ -526,7 +531,8 @@
         "headline": "{{initiator}} and {{target}} make peace",
         "body": [
           "Hear it, {{terms.civic.people}}! {{initiator}} and {{target}} have made peace! Made peace! The old saying holds: it is better to bend than to break."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -568,19 +574,20 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "editorial",
-        "headline": "{{conceder}} Sells Us Out!",
+        "headline": "{{conceder}} Sells Out Its People!",
         "body": [
-          "Just in: {{conceder}} handed over {{concessions}} to {{recipient}} to buy a peace on {{observedTurn}}. While the {{terms.civic.government}} toasts in the palace, our pockets stay empty and our borders shrink. This \"diplomacy\" only costs the {{terms.civic.people}}. We demand the leaders pay for this failure from their own fortunes."
-        ]
+          "Just in: {{conceder}} handed over {{concessions}} to {{recipient}} to buy a peace on {{observedTurn}}. While the ministers of {{conceder}} toast in the palace, its people's pockets stay empty and its wealth is carried away. This \"diplomacy\" only costs the people of {{conceder}}. They should make their leaders pay for this failure from their own fortunes."
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-conceded-press-anecdote",
         "voice": "press",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "{{recipient}} Secures {{count}} Concessions from {{conceder}}",
+        "headline": "{{recipient}} Secures {{count|Concession|Concessions}} from {{conceder}}",
         "body": [
-          "On {{observedTurn}}, a weary captain watched as {{concessions}} were loaded onto wagons bound for {{recipient}}. As the dust settled behind the convoy, he simply saluted the empty road."
+          "On {{observedTurn}}, a weary captain of {{conceder}} watched his envoys sign over {{concessions}} to {{recipient}}. When the envoys rode off, he simply saluted the empty road."
         ]
       },
       {
@@ -859,7 +866,8 @@
           "Opponent: {{opponent}}",
           "Progress: Stalled",
           "The {{terms.civic.government}} is carefully refining the offensive to ensure a total and absolute victory."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -1856,9 +1864,9 @@
         "voice": "spoken",
         "stance": "government-critical",
         "genre": "anecdote",
-        "headline": "{{known}} Marches Against {{unknown}}",
+        "headline": "{{known}} and {{unknown}} go to war",
         "body": [
-          "They say three days' walk of men left the city on {{observedTurn}} to fight {{unknown}}. A widow in the market wept, for her son took the last good plow to forge a spear. Why does the {{terms.civic.government}} waste our steel on a ghost?"
+          "They say {{known}} went to war with {{unknown}} on {{observedTurn}}. An old trader in the market asked where {{unknown}} even lies, and nobody could tell him. If the {{terms.civic.government}} cannot find this ghost on a map, how will it know when the war reaches us?"
         ]
       }
     ]
@@ -1916,10 +1924,10 @@
         "voice": "press",
         "stance": "national",
         "genre": "letter",
-        "headline": "Expanding the Horizon of {{known}}",
+        "headline": "{{known}} makes peace with a stranger",
         "byline": "Dr. Julianna Haste, Historian",
         "body": [
-          "Madam, the treaty signed on {{observedTurn}} between {{known}} and {{unknown}} marks a bold new chapter. Let us welcome this strange neighbor so we may lead them."
+          "Madam, on {{observedTurn}} {{known}} made peace with {{unknown}}, a power we have never met. Let us find this stranger before {{known}} makes a friend of it."
         ]
       }
     ]

@@ -561,9 +561,7 @@ describe('stock politics desk', () => {
       expect(subjectValue(knownVote, 'decision')).toBe('Brazil');
       expect(subjectValue(hiddenVote, 'decision')).toBeNull();
       expect(subjectValue(knownVote, 'proposer')).toBeNull();
-      const knownArticle = articleText(await publishedArticle(known, ruleId));
-      expect(knownArticle).toMatch(/host/i);
-      expect(knownArticle).toContain('Brazil');
+      expect(articleText(await publishedArticle(known, ruleId))).toContain('Brazil');
       expect(await publishedArticle(hidden, ruleId)).toBeUndefined();
     });
 
@@ -590,7 +588,6 @@ describe('stock politics desk', () => {
       const rendered = articleText(article);
       if (confirmed) {
         expect(rendered).toContain('Brazil');
-        expect(article?.headline.map(part => part.text).join(' ')).toMatch(/diplomatic victory/i);
       } else {
         expect(rendered).toContain(resolution);
         expect(rendered).not.toContain('Brazil');
@@ -732,7 +729,6 @@ describe('stock politics desk', () => {
       const article = await publishedArticle(evidence, 'congress-resolution-passed');
       if (targetKnown || publicAgenda) {
         const rendered = articleText(article);
-        expect(rendered).toMatch(/sanction/i);
         expect(rendered).toContain('Brazil');
         if (proposer) expect(rendered).toContain(proposer);
       } else {

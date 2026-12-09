@@ -274,9 +274,13 @@ describe('stock access desk', () => {
   });
 
   describe('rumor wrapper', () => {
-    /** Replace the stock wrapper lines with one known line and set the switch. */
+    /** Replace the stock wrapper lines with one known line, set the switch and drop rumor-voice variants. */
     const wrapper = (enabled: boolean) => (config: EditorialConfig) => ({
-      ...config, defaults: { ...config.defaults, rumorWrapper: enabled, rumorWrappers: ['WRAPPER LINE.'] },
+      ...config,
+      defaults: { ...config.defaults, rumorWrapper: enabled, rumorWrappers: ['WRAPPER LINE.'] },
+      templates: config.templates.map(template => template.mode === 'authored'
+        ? { ...template, variants: template.variants.filter(variant => variant.voice !== 'rumor') }
+        : template),
     });
     const branch = event('PlayerAdoptPolicyBranch', 1, { PlayerID: 1, Branch: 'Tradition' });
 

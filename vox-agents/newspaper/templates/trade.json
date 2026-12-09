@@ -667,8 +667,9 @@
         "genre": "anecdote",
         "headline": "{{terms.civilization}} launches new trade network",
         "body": [
-          "The markets are open! I just saw a foreman in {{terms.capital}} hand out overtime bonuses because our {{routes}} new trade routes have tripled the order books. The sound of a thousand humming looms is the only music I need."
-        ]
+          "The markets are open! I just saw a foreman in {{terms.capital}} hand out overtime bonuses because the order books have tripled since we opened {{routes|new trade route|new trade routes}}. The sound of a thousand humming looms is the only music I need."
+        ],
+        "settled": true
       }
     ]
   },

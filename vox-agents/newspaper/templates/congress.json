@@ -217,9 +217,9 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "{{measure}} Stands Firm!",
+        "headline": "Congress keeps {{measure}} in force",
         "body": [
-          "The Congress has rejected the repeal of {{measure}}! As they say, let sleeping dogs lie."
+          "The Congress has rejected the repeal of {{measure}}! As they say, the more things change, the more they stay the same."
         ]
       }
     ]
@@ -326,7 +326,7 @@
         "when": "decision",
         "headline": "The World Congress names {{decision}} as host",
         "body": [
-          "Madam, news reaches us that {{decision}} shall welcome the delegates. Such a choice brings a welcome variety of perspectives to our international discourse, provided the host maintains a gracious hand toward all faiths.",
+          "Madam, news reaches us that {{decision}} shall welcome the delegates. We pray the host keeps a gracious hand toward all faiths.",
           "Sincerely, Beatrice Hallowell"
         ]
       },
@@ -414,7 +414,7 @@
         "byline": "Elena Moretti, Shopkeeper",
         "headline": "The Cost of Isolation",
         "body": [
-          "Sir, the streets of my town are quieter since {{proposer}} succeeded in sanctioning {{target}}. We once thrived on the friction of different worlds meeting in the market. Now, the officials treat every foreign merchant as a criminal, and our community grows drab."
+          "Sir, the streets of my town are quieter since {{proposer}} succeeded in sanctioning {{target}}. We once thrived on the bustle of different worlds meeting in the market. Now no caravan may pass between {{target}} and the other members, and our community grows drab."
         ]
       }
     ]
@@ -552,8 +552,9 @@
         "genre": "proverb",
         "headline": "The Congress approves {{measure}}!",
         "body": [
-          "The Congress has passed the measure on {{measure}}, a decision guided by the wisest among us. As they say, many hands make light work."
-        ]
+          "The Congress has passed the measure on {{measure}}, a decision guided by the wisest in the chamber. As they say, well begun is half done."
+        ],
+        "settled": true
       }
     ]
   },
@@ -596,8 +597,9 @@
         "genre": "anecdote",
         "headline": "{{measure}} IS DEAD!",
         "body": [
-          "A shopkeeper in {{terms.capital}} tore his old rulebook to shreds the moment the news broke. He spent years cursing {{measure}}, and now the shackles are off. He danced a jig in the street."
-        ]
+          "A shopkeeper in {{terms.capital}} tore his old rulebook to shreds the moment word came that the Congress had repealed {{measure}}. He spent years cursing the law, and now the shackles are off. He danced a jig in the street."
+        ],
+        "settled": true
       },
       {
         "id": "congress-resolution-repealed-gazette-letter",
@@ -629,7 +631,7 @@
         "genre": "obituary",
         "headline": "{{measure}} is formally repealed",
         "body": [
-          "{{measure}} passed away from the law books on {{observedTurn}}. At its height, this resolution provided the singular framework for global conduct, serving as a pillar of stability for every member state. Though its legal influence has vanished, the precedents it set continue to shape current diplomacy."
+          "{{measure}} passed away from the law books on {{observedTurn}}. For a time it set a common standard for the Congress's members, and its text filled a page in every capital's statute book. Clerks are already striking it from the record."
         ]
       }
     ]
@@ -691,7 +693,8 @@
         "body": [
           "Madam, we are now burdened by the weight of {{resolution}}. While the world may judge our ways, let us ensure our own homes remain sanctuaries of tolerance for all who dwell here.",
           "Sincerely, Clara Montrose"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -827,6 +830,7 @@
   {
     "id": "congress-votes-changed-account",
     "triggers": ["congress-votes-changed"],
+    "when": "change > 0",
     "tags": ["international", "congress"],
     "variants": [
       {
@@ -842,10 +846,47 @@
         "voice": "press",
         "stance": "national",
         "genre": "report",
-        "when": "change > 0",
         "headline": "World Congress Power Shifts Toward {{terms.civilization}}",
         "body": [
           "Our representatives have secured {{votes}} votes in the Congress, a significant rise of {{change}} over the previous session. The {{terms.civic.people}} can take pride in this growth of national prestige. This added weight ensures that {{terms.civilizationAdjective}} priorities will not be ignored in the upcoming debates."
+        ],
+        "settled": true
+      },
+      {
+        "id": "congress-votes-changed-feed-joke",
+        "voice": "feed",
+        "stance": "conciliatory",
+        "genre": "joke",
+        "headline": "{{terms.civilization}}'s World Congress tally updates",
+        "body": [
+          "We now have {{votes}} votes in the Congress, a change of {{change}}. A spokesperson says this proves we are all becoming one global family, then asked if the other families could spare a few more votes."
+        ],
+        "settled": true
+      },
+      {
+        "id": "congress-votes-changed-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "analysis",
+        "headline": "Voting Power Shifts for {{terms.civilization}}",
+        "body": [
+          "Good evening. We begin with a shift in the World Congress, where {{terms.civilization}} now holds {{votes}} votes, a change of {{change}} from the previous tally. While the {{terms.civic.government}} views this as a stabilization of influence, analysts question if it is enough to sway the next round of global resolutions. The core question now is whether {{terms.civilizationAdjective}} diplomats can leverage this new number into actual policy changes."
+        ],
+        "settled": true
+      }
+    ]
+  },
+  {
+    "id": "congress-votes-changed-loss-account",
+    "triggers": ["congress-votes-changed"],
+    "when": "change < 0",
+    "tags": ["international", "congress"],
+    "variants": [
+      {
+        "id": "congress-votes-changed-loss-report",
+        "headline": "Updated Vote Tally for {{terms.civilization}}",
+        "body": [
+          "The official record now shows that {{terms.civilization}} holds {{votes}} votes in the World Congress. This follows a change of {{change}} votes since the last recording. The {{terms.civic.government}} is monitoring the impact on upcoming votes."
         ],
         "settled": true
       },
@@ -854,7 +895,6 @@
         "voice": "pamphlet",
         "stance": "government-critical",
         "genre": "editorial",
-        "when": "change < 0",
         "headline": "Our Voice is Silenced!",
         "body": [
           "We have fallen from {{previous}} votes to a mere {{votes}} in the World Congress. Who is selling out {{terms.civilizationAdjective}} interests for a handful of silver? {{terms.civic.leaderAddress}}, stop the bleeding and regain our honor!"
@@ -862,7 +902,7 @@
         "settled": true
       },
       {
-        "id": "congress-votes-changed-feed-joke",
+        "id": "congress-votes-changed-loss-feed-joke",
         "voice": "feed",
         "stance": "conciliatory",
         "genre": "joke",
@@ -884,7 +924,7 @@
         "settled": true
       },
       {
-        "id": "congress-votes-changed-broadcast-analysis",
+        "id": "congress-votes-changed-loss-broadcast-analysis",
         "voice": "broadcast",
         "stance": "neutral",
         "genre": "analysis",

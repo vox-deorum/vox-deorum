@@ -192,8 +192,9 @@
         "genre": "joke",
         "headline": "{{religion}} Reaches {{city}}!",
         "body": [
-          "{{religion}} is now the main faith in {{city}}, a city of {{civilization}}, {{distance}} from here! A merchant says the locals love the songs. At least someone is having fun!"
-        ]
+          "{{religion}} is now the main faith in {{city}}, a city of {{civilization}}, {{distance}} from here! A merchant says the locals love the songs. Our priests say they are singing them wrong."
+        ],
+        "settled": true
       },
       {
         "id": "faith-reaches-distant-city-tabloid-letter",
@@ -491,7 +492,8 @@
         "body": [
           "Sir, we are informed that {{civilization}} now predominantly follows {{religion}}. May this spiritual kinship be a bridge to lasting peace, provided that faith remains a matter of the heart.",
           "Your humble servant, Elena Vance"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -825,8 +827,9 @@
         "genre": "editorial",
         "headline": "Pray for the Lost of {{civilization}}!",
         "body": [
-          "The tragic news is true: {{religion}} now rules the hearts of {{civilization}}, replacing {{former}}. What darkness has blinded them to the light? We cannot stand by while our neighbors wander in such spiritual blindness. {{terms.civic.leaderAddress}}, let us send our most devout missionaries to lead them back to the truth!"
-        ]
+          "The tragic news is true: {{religion}} now rules the hearts of {{civilization}}, replacing {{former}}. What darkness has blinded them to the light? We cannot stand by while our neighbors wander in such spiritual blindness. {{terms.civic.leaderAddress}}, let us send our most devout missionaries to lead them to the truth!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -1210,8 +1213,9 @@
         "genre": "letter",
         "headline": "{{city}} adopts {{religion}}",
         "body": [
-          "{{city}} has converted to {{religion}}. Residents have begun updating the city's shrines, and the local magistrate has documented the change."
-        ]
+          "Sir, {{city}} has converted to {{religion}}. Residents have begun updating the city's shrines, and the local magistrate has documented the change. May the new prayers and the old keep company as easily as neighbors at market."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1506,8 +1510,9 @@
         "headline": "A NEW GOD FOR {{civilization}}!",
         "byline": "Julian Finch, Librarian",
         "body": [
-          "Editor, {{civilization}} has adopted {{religion}}, and the old shrines are being scrubbed clean. It is a pity to see a people trade their ancestors' prayers for a state-approved hymn."
-        ]
+          "Editor, {{civilization}} has adopted {{religion}}, and the old shrines are being scrubbed clean. It is a pity to see faith become a state-approved hymn."
+        ],
+        "settled": true
       }
     ]
   },

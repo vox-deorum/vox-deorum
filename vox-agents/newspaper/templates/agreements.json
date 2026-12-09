@@ -114,7 +114,8 @@
         "headline": "{{terms.civilization}} welcomes {{partner}}",
         "body": [
           "They say {{partner}} has been given leave to build a house among us. A kind word opens many doors."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "embassy-agreement-give-pamphlet-joke",
@@ -595,7 +596,8 @@
         "headline": "{{partner}} shares a world map with {{terms.civilization}}",
         "body": [
           "Hear it, {{terms.civic.people}}! {{partner}} has sent us a map of the world! A map of the world! Such kindness brings us closer. Knowledge is a treasure that grows when shared."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "map-deal-acquisition-broadcast-joke",
@@ -867,12 +869,13 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Diplomatic Triumph: {{partner}} Grants Aid",
+        "headline": "Diplomatic Triumph: {{partner}} Grants Favorable Terms",
         "body": [
           "Date: {{observedTurn}}",
           "Acquisition: {{weGet}}",
-          "This tribute is a direct result of the prestige and diplomatic leverage currently enjoyed by our {{terms.civic.government}}."
-        ]
+          "These favorable terms are a direct result of the prestige and diplomatic leverage currently enjoyed by our {{terms.civic.government}}."
+        ],
+        "settled": true
       }
     ]
   },
@@ -923,8 +926,9 @@
         "genre": "proverb",
         "headline": "A Secret Pact with {{partner}}!",
         "body": [
-          "On {{observedTurn}}, our leaders traded World Congress votes with {{partner}}. {{dealTerms}} Why must the {{terms.civic.people}} be the last to know? Still waters run deep."
-        ]
+          "On {{observedTurn}}, our leaders traded World Congress votes with {{partner}} and left the {{terms.civic.people}} to find out last. Still waters run deep."
+        ],
+        "settled": true
       },
       {
         "id": "vote-deal-spoken-joke",
@@ -1206,10 +1210,10 @@
         "genre": "ledger",
         "headline": "Security Perimeter Fortified with {{partner}}",
         "body": [
-          "Date: {{turn}}",
+          "Date: {{observedTurn}}",
           "Status: Renewed Defensive Pact",
-          "Terms: {{extraTerms}}",
-          "This renewal guarantees that our borders remain impenetrable and our allies remain steadfast."
+          "Partner: {{partner}}",
+          "This renewal guarantees that our borders remain impenetrable and our ally remains steadfast."
         ]
       },
       {
@@ -1682,8 +1686,9 @@
         "genre": "proverb",
         "headline": "{{terms.civilization}} and {{partner}} release their vassals",
         "body": [
-          "{{terms.civilization}} and {{partner}} agreed to release their vassals on {{observedTurn}}. {{extraTerms}} The agreement ends the vassalage ties for all affected parties."
-        ]
+          "Word has come to the square! {{terms.civilization}} and {{partner}} have agreed to release their vassals on {{observedTurn}}. As the old women at the market say: you don't know what you have until it's gone."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1723,8 +1728,9 @@
         "genre": "notice",
         "headline": "{{terms.civilization}} releases vassals per deal with {{partner}}",
         "body": [
-          "Breaking news. {{terms.civilization}} has released its vassals as part of a pact with {{partner}}. {{extraTerms}} While we yield these territories, this peace provides a vital window to rearm and reinforce our lines."
-        ]
+          "Breaking news. {{terms.civilization}} has released its vassals as part of a pact with {{partner}}. While we yield these territories, the pact provides a vital window to rearm and reinforce our lines."
+        ],
+        "settled": true
       },
       {
         "id": "vassal-release-deal-give-feed-anecdote",
@@ -1767,8 +1773,9 @@
         "genre": "notice",
         "headline": "{{partner}} Releases Its Vassal States",
         "body": [
-          "Hear it, {{terms.civic.people}}! A pact is signed, and {{partner}} has released its vassals! Released, I say! In exchange for {{weGive}}, our influence grows. These new ties take effect immediately."
-        ]
+          "Hear it, {{terms.civic.people}}! A pact is signed, and {{partner}} has released its vassals! Released, I say! In exchange for {{weGive}}, our influence grows. The freed states stand on their own from today."
+        ],
+        "settled": true
       },
       {
         "id": "vassal-release-deal-get-spoken-joke",
@@ -1811,11 +1818,12 @@
         "voice": "tabloid",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "BUYING OTHER PEOPLE'S PROBLEMS!",
+        "headline": "PAYING TO FREE OTHER PEOPLE'S VASSALS!",
         "body": [
-          "Madam, we have paid {{weGive}} just to inherit {{partner}}'s old burdens. My desk is already piling up with the complaints of these new vassals. We are paying good money to buy a headache."
+          "Madam, we have paid {{weGive}} just to set {{partner}}'s vassals free. My desk is already piling up with their petitions for recognition. We are paying dearly to buy a headache."
         ],
-        "byline": "Elias Thorne, Clerk"
+        "byline": "Elias Thorne, Clerk",
+        "settled": true
       }
     ]
   },
@@ -1866,9 +1874,10 @@
         "genre": "letter",
         "headline": "TRADING OUR HOMES!",
         "body": [
-          "Sir, I have lived in {{weGive}} for forty years. Now I am told I belong to {{partner}} because of a signature on a page? You cannot swap a city like a sack of grain. My roots are not for sale."
+          "Sir, I have lived in this city for forty years. Now I am told I belong to {{partner}} because of a signature on a page? You cannot swap a city like a sack of grain. My roots are not for sale."
         ],
-        "byline": "Mrs. Gable, Resident"
+        "byline": "Mrs. Gable, Resident",
+        "settled": true
       },
       {
         "id": "city-deal-press-ledger",
@@ -2263,7 +2272,8 @@
         "body": [
           "Sir, I remember when a border meant something. Now {{partner}}'s merchants will be trampling my fences again. Why do we insist on this openness when the old walls kept us safe and quiet?"
         ],
-        "byline": "Old Man Barnaby, Farmer"
+        "byline": "Old Man Barnaby, Farmer",
+        "settled": true
       }
     ]
   }

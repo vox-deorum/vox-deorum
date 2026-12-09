@@ -140,10 +140,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Caravan driver claims {{team}} has mastered {{tech}}",
+        "headline": "Caravan driver claims scholars of {{team}} have mastered {{tech}}",
         "body": [
-          "A driver of a long-distance caravan suggests that {{team}} has mastered {{tech}}. He notes that goods arriving from their markets are crafted with a precision previously unknown to our own artisans. Whether this represents a true scientific leap or merely a few clever tricks is still being debated among the merchants."
-        ]
+          "A driver of a long-distance caravan suggests that scholars of {{team}} have mastered {{tech}}. He notes that goods arriving from their markets are crafted with a precision previously unknown to our own artisans. Whether this represents a true scientific leap or merely a few clever tricks is still being debated among the merchants."
+        ],
+        "settled": true
       },
       {
         "id": "nearby-team-gains-technology-rumor-anecdote",
@@ -663,10 +664,11 @@
         "stance": "traditional",
         "genre": "anecdote",
         "when": "!ours",
-        "headline": "No more secrets for {{civilization}}",
+        "headline": "A sailor from {{civilization}} is first to circle the globe",
         "body": [
-          "A veteran sailor from {{civilization}} returned to port on {{observedTurn}} after circling the globe. He didn't brag about the discovery; he just sat on the dock and wept for the silence of the open sea. We have traded our mysteries for a piece of parchment."
-        ]
+          "A veteran sailor from {{civilization}} returned to port on {{observedTurn}}, the first to circle the globe. He didn't brag about the discovery; he just sat on the dock and wept for the silence of the open sea. The old pilots say a charted sea is a tame sea, and all that remains of the unknown is a piece of parchment."
+        ],
+        "settled": true
       },
       {
         "id": "globe-circumnavigated-pamphlet-proverb",

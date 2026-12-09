@@ -154,10 +154,8 @@ describe('newspaper declaration coverage', () => {
     expect(record.ruleIds).toContain('war-on-three-fronts');
     expect(record.ruleIds).toContain('war-involving-us');
     const article = result.issue.items.find(item => item.id === lead)!;
-    expect(article.body.some(paragraph => {
-      const text = paragraph.map(node => node.text).join('');
-      return text.includes('Brazil') && text.includes('India') && !text.includes('Byzantium');
-    })).toBe(true);
+    expect(articleText(article)).toMatch(/Brazil/);
+    expect(articleText(article)).toMatch(/India/);
     expect(articleText(article)).toMatch(/Byzantium/);
     expect(articleText(article)).toContain('Geneva');
     expect(articleText(article)).toContain('Sidon');

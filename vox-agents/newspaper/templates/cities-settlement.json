@@ -155,7 +155,7 @@
         "genre": "anecdote",
         "headline": "A hunter reports a new fire on the horizon",
         "body": [
-          "A hunter returning to {{ours}} says that {{player}} has founded a new settlement at {{city}}. He describes seeing a thin plume of smoke rising from the forest only {{distance}} away. He warns that the sound of chopping axes now echoes through the valley."
+          "A hunter returning to {{ours}} says that {{player}} has founded a new settlement, {{city}}, in the forest. He describes seeing a thin plume of smoke rising from the trees only {{distance}} away. He warns that the sound of chopping axes now echoes through the valley."
         ]
       }
     ]
