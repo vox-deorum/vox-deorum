@@ -430,14 +430,25 @@ describe('editorial engine', () => {
         return {
           decision: result.decision, articleSources: article.sources,
           variant: result.decision.selectedVariants[id], style: result.decision.selectedStyles?.[id],
+          draw: editorialDecisionRecordSchema.parse(result.decision).variantDraws?.[id],
         };
       }
       const swing = campaignFor(0.4, 0.55);
       const baseline = await publish(swing, 70, undefined, unweighted);
       const happier = await publish(swing, 70);
       expect(baseline.variant).toBe('supportive-report');
+      expect(baseline.draw).toEqual([
+        { id: 'supportive-letter', drawWeight: 1 },
+        { id: 'supportive-report', drawWeight: 1 },
+        { id: 'neutral-letter', drawWeight: 1 },
+      ]);
       expect(happier).toMatchObject({
         variant: 'supportive-letter', style: { voice: 'general', stance: 'pro-government', genre: 'letter' },
+        draw: [
+          { id: 'supportive-letter', drawWeight: 4 },
+          { id: 'supportive-report', drawWeight: 1 },
+          { id: 'neutral-letter', drawWeight: 1 },
+        ],
       });
       expect(happier.decision.candidateScores).toEqual(baseline.decision.candidateScores);
       expect(happier.decision).toMatchObject({ designId: baseline.decision.designId, layouts: baseline.decision.layouts });

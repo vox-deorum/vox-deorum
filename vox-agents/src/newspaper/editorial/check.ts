@@ -340,6 +340,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
     ...[...styleSources.values()].flat(),
   ]);
   decision.selectedVariants = presentation.variants;
+  decision.variantDraws = presentation.variantDraws;
   decision.selectedStyles = presentation.styles;
   decision.designId = issue.publication.designId;
   if (presentation.mastheadRuleId !== undefined) decision.mastheadRuleId = presentation.mastheadRuleId;

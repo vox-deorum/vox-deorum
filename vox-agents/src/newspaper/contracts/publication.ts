@@ -55,6 +55,9 @@ const designSelectionSchema = z.object({
   })),
 });
 export type DesignSelection = z.infer<typeof designSelectionSchema>;
+/** An eligible prose variant and the weight used for its article's draw. */
+const variantDrawOptionSchema = z.object({ id: z.string().min(1), drawWeight: z.number().positive() });
+export type VariantDrawOption = z.infer<typeof variantDrawOptionSchema>;
 /** Reproducible choices and supporting evidence for one completed check. */
 export const editorialDecisionRecordSchema = z.object({
   checkId: z.string(), cutoffTurn: z.number().int(), configurationId: z.string(),
@@ -62,6 +65,8 @@ export const editorialDecisionRecordSchema = z.object({
   fallbackReason: z.string().optional(), status: z.enum(['published', 'skipped']), reason: z.string().optional(),
   candidateScores: z.array(z.object({ id: z.string(), score: z.number(), selected: z.boolean(), mergedInto: z.string().optional() })),
   selectedVariants: z.record(z.string(), z.string()), designId: z.string().nullable(),
+  /** Draw options by printed article ID, after all eligibility and style adjustments. */
+  variantDraws: z.record(z.string(), z.array(variantDrawOptionSchema).min(1)).optional(),
   mastheadRuleId: z.string().optional(),
   designSelection: designSelectionSchema.optional(),
   selectedStyles: z.record(z.string(), variantStyleSchema).optional(),

@@ -417,7 +417,14 @@ describe('editorial presentation', () => {
       { voice: 'wire', stance: 'neutral', genre: 'letter' },
       { voice: 'general', stance: 'neutral', genre: 'report' },
     ];
-    expect(Object.values((await publish()).styles).slice(0, 3)).toEqual(styles);
+    const result = await publish();
+    const [first, second] = result.issue.items;
+    expect(result.variantDraws[first.id]).toEqual([{ id: 'first', drawWeight: 1 }]);
+    expect(result.variantDraws[second.id]).toEqual([
+      { id: 'first', drawWeight: 0.5 },
+      { id: 'second', drawWeight: 1 },
+    ]);
+    expect(Object.values(result.styles).slice(0, 3)).toEqual(styles);
     expect(Object.values((await publish()).styles).slice(0, 3)).toEqual(styles);
   });
 

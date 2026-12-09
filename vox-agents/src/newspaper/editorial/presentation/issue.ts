@@ -7,7 +7,7 @@ import {
   type InlineText,
   type IssueReceiver,
 } from '../../contracts/issue.js';
-import type { DesignSelection, PublicationState } from '../../contracts/publication.js';
+import type { DesignSelection, PublicationState, VariantDrawOption } from '../../contracts/publication.js';
 import { variantStyleKinds, type VariantStyle } from '../../contracts/style.js';
 import type { RuleDevelopment } from '../../contracts/triggers.js';
 import type { EditorialConfig, EditorialDesign, AuthoredVariant } from '../config/schema.js';
@@ -143,6 +143,7 @@ function orderStories(
 export interface PresentationResult {
   issue: IssueDocument;
   variants: Record<string, string>;
+  variantDraws: Record<string, VariantDrawOption[]>;
   styles: Record<string, VariantStyle>;
   layouts: Record<string, string>;
   itemCandidates: Map<string, EditorialCandidate>;
@@ -232,6 +233,7 @@ export async function presentIssue(input: {
   if (!masthead) return undefined;
   const mastheadSources = [...masthead.sources];
   const variants: Record<string, string> = {};
+  const variantDraws: Record<string, VariantDrawOption[]> = {};
   const styles: Record<string, VariantStyle> = {};
   const styleCounts = new Map(variantStyleKinds.map(kind => [kind, new Map<string, number>()] as const));
   const itemCandidates = new Map<string, EditorialCandidate>();
@@ -239,25 +241,26 @@ export async function presentIssue(input: {
   const publishedIds = new Map<string, string>();
   for (const [index, candidate] of prose.entries()) {
     const placed = candidates[index];
-    const variant = chooseWeighted(
-      candidate.variants,
-      (choice) => {
-        const weight = candidate.variantWeights[choice.id] ?? 0;
-        if (!config.styles) return weight;
-        const style = resolveVariantStyle(choice);
-        const adjusted = variantStyleKinds.reduce((product, kind) => {
-          const count = styleCounts.get(kind)!.get(style[kind]) ?? 0;
-          return product * config.defaults.styleRepeat[kind] ** count;
-        }, weight);
-        // An extreme factor must not remove an eligible variant or break the draw.
-        return weight > 0 && (adjusted <= 0 || !Number.isFinite(adjusted)) ? weight : adjusted;
-      },
-      input.proseRandom
-    );
+    /** Apply the style effects of articles already placed in this issue. */
+    function drawWeight(choice: AuthoredVariant): number {
+      const weight = candidate.variantWeights[choice.id] ?? 0;
+      if (!config.styles) return weight;
+      const style = resolveVariantStyle(choice);
+      const adjusted = variantStyleKinds.reduce((product, kind) => {
+        const count = styleCounts.get(kind)!.get(style[kind]) ?? 0;
+        return product * config.defaults.styleRepeat[kind] ** count;
+      }, weight);
+      // An extreme factor must not remove an eligible variant or break the draw.
+      return weight > 0 && (adjusted <= 0 || !Number.isFinite(adjusted)) ? weight : adjusted;
+    }
+    const options = candidate.variants.map(variant => ({ variant, drawWeight: drawWeight(variant) }))
+      .filter(option => option.drawWeight > 0);
+    const variant = chooseWeighted(options, option => option.drawWeight, input.proseRandom)?.variant;
     if (!variant) throw new Error('A placed article has no eligible prose.');
     const id = `${input.issueId}/item/${index + 1}`;
     publishedIds.set(placed.id, id);
     variants[id] = variant.id;
+    variantDraws[id] = options.map(({ variant, drawWeight }) => ({ id: variant.id, drawWeight }));
     const style = resolveVariantStyle(variant);
     styles[id] = style;
     for (const kind of variantStyleKinds) {
@@ -344,6 +347,7 @@ export async function presentIssue(input: {
       items,
     },
     variants,
+    variantDraws,
     styles,
     layouts,
     itemCandidates,
