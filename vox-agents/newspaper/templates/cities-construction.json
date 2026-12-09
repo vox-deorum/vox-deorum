@@ -122,13 +122,15 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "ledger",
-        "headline": "{{city}} completes the {{building}}",
+        "headline": "The {{building}} rises in {{city}}",
         "body": [
-          "Project: {{building}}",
-          "Location: {{city}}",
-          "Date: {{observedTurn}}",
-          "The {{terms.civic.government}} celebrates the ribbon-cutting, but {{terms.civic.people}} still wait for the promised road repairs."
-        ]
+          "Structure: {{building}}",
+          "Site: {{city}}",
+          "Ready: {{observedTurn}}",
+          "While {{terms.civic.leaderTitle}} celebrates the prestige, the {{terms.civic.government}} has yet to explain why this vanity project took priority over our crumbling docks."
+        ],
+        "subheadline": "Precedence over practicality",
+        "settled": true
       },
       {
         "id": "unique-building-completed-tabloid-notice",

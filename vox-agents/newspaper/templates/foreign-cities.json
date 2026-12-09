@@ -56,13 +56,13 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Census report: {{city}} reaches {{milestone}} status",
+        "headline": "International Census: Growth in {{city}}",
         "body": [
           "City: {{city}}",
           "Owner: {{owner}}",
-          "Population: {{population}}",
-          "The {{terms.civic.government}} has filed the figure and is confident our own cities will keep pace."
-        ]
+          "Census: {{population}}"
+        ],
+        "settled": true
       },
       {
         "id": "foreign-city-growth-milestone-rumor-report",
@@ -731,10 +731,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "report",
-        "headline": "Sailor reports new fortifications at {{city}}",
+        "headline": "Traveler reports new {{building}} in {{city}}",
         "body": [
-          "A sailor claims a new {{building}} now stands in {{city}}, commissioned by {{owner}}. He says the city looks much harder to approach than when he last visited, and the guards at the gate now question every stranger."
-        ]
+          "A traveling merchant claims that {{owner}} has completed a {{building}} in {{city}}. He notes that the city's perimeter now looks more formidable than during his last visit. Whether the structure is fully operational or merely a show of strength remains unconfirmed."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1119,11 +1120,12 @@
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "letter",
-        "headline": "THE RACE IS ON!",
+        "headline": "HUNTING FOR GOLD!",
         "body": [
-          "{{owner}} just sent a colony out of {{city}}, cutting its population by {{lost}}. They're hunting for new soil, and we're just sitting here! Editor, tell our {{terms.civic.leaderTitle}} to wake up. If we don't claim the wild lands now, {{owner}} will own the map."
+          "Sir, {{owner}} has sent settlers from {{city}}, leaving it with {{lost}} fewer residents. They've smelled wealth in the hills. If we don't push our own borders now, we'll be left with the scraps."
         ],
-        "byline": "Silas Root, Land-Speculator"
+        "byline": "Sarah Finch, Mining Consultant",
+        "settled": true
       },
       {
         "id": "foreign-city-raises-settlers-rumor-report",

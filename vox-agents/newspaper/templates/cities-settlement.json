@@ -153,10 +153,11 @@
         "voice": "rumor",
         "stance": "neutral",
         "genre": "anecdote",
-        "headline": "A hunter reports a new fire on the horizon",
+        "headline": "A wanderer reports a settlement at {{city}}",
         "body": [
-          "A hunter returning to {{ours}} says that {{player}} has founded a new settlement, {{city}}, in the forest. He describes seeing a thin plume of smoke rising from the trees only {{distance}} away. He warns that the sound of chopping axes now echoes through the valley."
-        ]
+          "A traveler claims {{player}} has founded {{city}} on the outskirts of the wild. He reports the site is a mere {{distance}} from {{ours}}. He recalls the smell of fresh pine needles crushed under the boots of new settlers."
+        ],
+        "settled": true
       }
     ]
   },

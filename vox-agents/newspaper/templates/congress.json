@@ -217,10 +217,11 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "proverb",
-        "headline": "Congress keeps {{measure}} in force",
+        "headline": "Congress preserves {{measure}}!",
         "body": [
-          "The Congress has rejected the repeal of {{measure}}! As they say, the more things change, the more they stay the same."
-        ]
+          "Citizens! The Congress has wisely rejected the repeal of {{measure}}! Our leaders know the value of stability. As the saying goes, a bird in the hand is worth two in the bush."
+        ],
+        "settled": true
       }
     ]
   },
@@ -324,11 +325,12 @@
         "stance": "pluralist",
         "genre": "letter",
         "when": "decision",
-        "headline": "The World Congress names {{decision}} as host",
+        "headline": "{{decision}} named host of the World Congress",
         "body": [
-          "Madam, news reaches us that {{decision}} shall welcome the delegates. We pray the host keeps a gracious hand toward all faiths.",
-          "Sincerely, Beatrice Hallowell"
-        ]
+          "Sir, we are informed that the delegates shall convene within the borders of {{decision}}. May the host be mindful that the strength of a great assembly lies not in a forced unity of creed, but in the respectful coexistence of every man's private conscience.",
+          "Sincerely, Elena Vance"
+        ],
+        "settled": true
       },
       {
         "id": "congress-host-selection-pamphlet-proverb",
@@ -411,11 +413,12 @@
         "stance": "pluralist",
         "genre": "letter",
         "when": "target && proposer",
-        "byline": "Elena Moretti, Shopkeeper",
-        "headline": "The Cost of Isolation",
+        "byline": "Dr. Aris Thorne, Historian",
+        "headline": "The World Congress Silences {{target}}",
         "body": [
-          "Sir, the streets of my town are quieter since {{proposer}} succeeded in sanctioning {{target}}. We once thrived on the bustle of different worlds meeting in the market. Now no caravan may pass between {{target}} and the other members, and our community grows drab."
-        ]
+          "Madam, it is a tragedy that {{proposer}} has convinced the Congress to sanction {{target}}. Our libraries grow poorer when we shut the doors on the thinkers of another land. I have three visiting lecturers who must now return home, leaving our students to argue in a vacuum of their own making."
+        ],
+        "settled": true
       }
     ]
   },
@@ -629,10 +632,11 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "obituary",
-        "headline": "{{measure}} is formally repealed",
+        "headline": "The Congress strikes {{measure}} from the record",
         "body": [
-          "{{measure}} passed away from the law books on {{observedTurn}}. For a time it set a common standard for the Congress's members, and its text filled a page in every capital's statute book. Clerks are already striking it from the record."
-        ]
+          "The World Congress formally repealed {{measure}} on {{observedTurn}}. At its peak, the mandate shaped the diplomacy of every signatory and governed countless international agreements. Now, it exists only as a footnote in the archives of the {{terms.civic.government}}."
+        ],
+        "settled": true
       }
     ]
   },

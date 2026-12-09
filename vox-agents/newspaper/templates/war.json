@@ -456,7 +456,8 @@
         "headline": "{{initiator}} and {{target}} secure lasting peace",
         "body": [
           "Good evening. We go live to a crowded platform in {{initiator}}, where a young girl is clutching a drawing for her father, returning from the front on {{observedTurn}}. Her country has made peace with {{target}}. The treaty, involving {{concessions}}, finally brings the soldiers home."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-traded-crier-proverb",
@@ -585,10 +586,11 @@
         "voice": "press",
         "stance": "traditional",
         "genre": "anecdote",
-        "headline": "{{recipient}} Secures {{count|Concession|Concessions}} from {{conceder}}",
+        "headline": "{{recipient}} claims {{count}} concessions from {{conceder}}",
         "body": [
           "On {{observedTurn}}, a weary captain of {{conceder}} watched his envoys sign over {{concessions}} to {{recipient}}. When the envoys rode off, he simply saluted the empty road."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "peace-concessions-conceded-spoken-proverb",
@@ -1867,7 +1869,8 @@
         "headline": "{{known}} and {{unknown}} go to war",
         "body": [
           "They say {{known}} went to war with {{unknown}} on {{observedTurn}}. An old trader in the market asked where {{unknown}} even lies, and nobody could tell him. If the {{terms.civic.government}} cannot find this ghost on a map, how will it know when the war reaches us?"
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -1928,7 +1931,8 @@
         "byline": "Dr. Julianna Haste, Historian",
         "body": [
           "Madam, on {{observedTurn}} {{known}} made peace with {{unknown}}, a power we have never met. Let us find this stranger before {{known}} makes a friend of it."
-        ]
+        ],
+        "settled": true
       }
     ]
   },

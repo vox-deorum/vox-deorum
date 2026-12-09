@@ -281,10 +281,11 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "notice",
-        "headline": "{{city}} is being cleared",
+        "headline": "{{terms.civic.government}} schedules demolition of {{city}}",
         "body": [
-          "The {{terms.civic.government}} is clearing the city, with completion expected in {{turns}}. Residents should gather their belongings and leave in good order. We thank you for your patience."
-        ]
+          "To facilitate regional growth, {{city}} is being dismantled over the next {{turns}}. The {{terms.civic.government}} has already coordinated the transition for the {{population}} residents. Please follow official evacuation routes to ensure an orderly exit."
+        ],
+        "settled": true
       },
       {
         "id": "we-raze-a-city-pamphlet-editorial",

@@ -1208,13 +1208,13 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Security Perimeter Fortified with {{partner}}",
+        "headline": "{{terms.civilization}} and {{partner}} Affirm Mutual Defense",
         "body": [
           "Date: {{observedTurn}}",
-          "Status: Renewed Defensive Pact",
-          "Partner: {{partner}}",
-          "This renewal guarantees that our borders remain impenetrable and our ally remains steadfast."
-        ]
+          "Terms: Mutual Defense",
+          "Partner: {{partner}}"
+        ],
+        "settled": true
       },
       {
         "id": "defensive-pact-renewal-spoken-proverb",

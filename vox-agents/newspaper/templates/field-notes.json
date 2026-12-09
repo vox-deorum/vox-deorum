@@ -108,7 +108,8 @@
         "headline": "{{actor}} destroys {{place}}",
         "body": [
           "This is a special bulletin. We confirm that {{place}} was razed by {{actor}} on {{observedTurn}}. We go live to our correspondent, who reports only ruins remain where its homes and markets once stood."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "city-razed-feed-notice",
@@ -179,10 +180,11 @@
         "stance": "environmentalist",
         "genre": "proverb",
         "when": "place && project !== 'Public Works'",
-        "headline": "{{place}} finishes {{project}}",
+        "headline": "{{place}} completes {{project}}",
         "body": [
-          "Listen, {{terms.civic.people}}! {{place}} has completed the {{project}}. More green is lost to gray stone. A tree is known by its fruit."
-        ]
+          "Hear it, {{terms.civic.people}}! {{place}} has finished the {{project}}. Finished! The valley is stripped of its green. As you sow, so shall you reap."
+        ],
+        "settled": true
       }
     ]
   },
@@ -367,13 +369,13 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{terms.civilization}} storms a barbarian camp",
+        "headline": "Barbarian Outpost Neutralized",
         "body": [
-          "Action: Camp Clearance",
-          "Date: {{observedTurn}}",
-          "Outcome: Total Victory",
-          "The {{terms.civic.government}}'s commitment to security is clear: no raider shall find sanctuary near our lands."
-        ]
+          "Target: Raider Camp",
+          "Turn: {{observedTurn}}",
+          "Status: Neutralized"
+        ],
+        "settled": true
       }
     ]
   },
@@ -424,10 +426,11 @@
         "stance": "populist",
         "genre": "proverb",
         "when": "!cityState || !unit",
-        "headline": "A city-state gives military aid to {{terms.civilization}}",
+        "headline": "A city-state sends a gift of arms",
         "body": [
-          "Hear the news, {{terms.civic.people}}! A city-state sent a regiment to {{terms.civilization}} on {{observedTurn}}, and the {{terms.civic.government}} says we should be grateful. The old saying holds: he who receives a gift sells his liberty."
-        ]
+          "Listen, {{terms.civic.people}}! A foreign regiment arrived on {{observedTurn}}. A foreign regiment! Our farmers must now feed them. He who accepts a gift becomes a servant."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-unit-gift-press-ledger",
@@ -530,7 +533,8 @@
         "headline": "Analysis of {{civilization}}'s “{{choice}}” decision",
         "body": [
           "{{civilization}} chose the “{{choice}}” option on {{observedTurn}} to address {{eventLabel}}. Its effects inside {{civilization}} are not yet known here. The choice shows how its government is likely to handle similar events in the future."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "scripted-event-choice-gazette-ledger",
@@ -552,20 +556,22 @@
         "voice": "crier",
         "stance": "local",
         "genre": "notice",
-        "headline": "{{civilization}} orders “{{choice}}”",
+        "headline": "{{civilization}} settles on “{{choice}}”",
         "body": [
-          "Listen well, {{terms.civic.people}}! {{civilization}} has decreed “{{choice}}” to deal with {{eventLabel}} on {{observedTurn}}. Its heralds promise the benefit will reach every street. Our own {{terms.civic.government}} has promised nothing of the kind."
-        ]
+          "Hear it, {{terms.civic.people}}! {{civilization}} has enacted “{{choice}}” to resolve {{eventLabel}} on {{observedTurn}}. They find new paths while we wait for crumbs from the capital. “{{choice}}” is the way of them!"
+        ],
+        "settled": true
       },
       {
         "id": "scripted-event-choice-pamphlet-editorial",
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "editorial",
-        "headline": "{{civilization}} chooses “{{choice}}”",
+        "headline": "{{civilization}} Settles on “{{choice}}”!",
         "body": [
-          "Take heart, {{terms.civic.people}}! {{civilization}} chose “{{choice}}” to handle {{eventLabel}} on {{observedTurn}}, and travelers say copies of the decree are passing from hand to hand in its markets. Let them argue over it. Our own {{terms.civic.government}} keeps steadier hands at the helm."
-        ]
+          "News from abroad! {{civilization}} has chosen “{{choice}}” to resolve {{eventLabel}} on {{observedTurn}}. While others may tremble at such a shift, we can sleep soundly knowing our own {{terms.civic.government}} watches the borders with unwavering care. Why worry when we have such vigilance in our capital? Let us stand firm behind {{terms.civic.leaderAddress}}!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -633,7 +639,8 @@
         "headline": "Wisdom in Action: {{civilization}} Chooses “{{choice}}”!",
         "body": [
           "Citizens! Look at the foresight of our {{terms.civic.government}}! By selecting “{{choice}}” to handle {{eventLabel}} on {{observedTurn}}, our leaders have secured our future. Who could ask for more than such steady hands at the helm? Let the clerks read “{{choice}}” aloud in every square tonight!"
-        ]
+        ],
+        "settled": true
       }
     ]
   },

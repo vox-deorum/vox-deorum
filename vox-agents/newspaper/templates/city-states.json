@@ -1132,11 +1132,12 @@
         "voice": "tabloid",
         "stance": "hawkish",
         "genre": "letter",
-        "headline": "BUYING THE MAP!",
-        "byline": "S. Thorne, Merchant",
+        "headline": "COIN OVER BLOOD!",
+        "byline": "Captain H. Graves",
         "body": [
-          "Editor, {{civilization}} just bought {{cityStates}} on {{observedTurn}}. Gold took those gates without a single soldier. Mark my words: a city bought with coin will need a garrison to keep it."
-        ]
+          "Editor, look at {{civilization}}! They just swallowed {{cityStates}} on {{observedTurn}} with a chest of gold. It is a masterstroke of efficiency that saves their army for a real fight. Our borders look far too quiet today."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-buyout-crier-proverb",
@@ -1260,24 +1261,26 @@
         "voice": "pamphlet",
         "stance": "ambitious",
         "genre": "proverb",
-        "headline": "{{civilization}} pledges protection to {{cityStates}}",
+        "headline": "{{civilization}} extends its shield to {{cityStates}}!",
         "body": [
-          "On {{observedTurn}}, {{civilization}} pledged to defend {{cityStates}} from attack. The old saying holds: the hand that gives is above the hand that receives."
-        ]
+          "{{civilization}} has pledged to protect {{cityStates}} from all aggression! Can you feel the shift in power? As they say, fortune favors the bold."
+        ],
+        "settled": true
       },
       {
         "id": "city-state-protection-pledged-gazette-ledger",
         "voice": "gazette",
         "stance": "conciliatory",
         "genre": "ledger",
-        "headline": "{{civilization}} pledges protection to {{cityStates}}",
+        "headline": "{{civilization}} pledges security to {{cityStates}}",
         "body": [
-          "We are informed that {{civilization}} has taken {{cityStates}} under its protection.",
+          "We are informed that {{civilization}} has formally assumed the role of protector for the residents of {{cityStates}}, ensuring their future safety.",
           "Date of Agreement: {{observedTurn}}",
-          "Protective Power: {{civilization}}",
-          "Protected State(s): {{cityStates}}",
-          "Such a union of interests shall shield the region from the costs of conflict, ensuring a peace that benefits all."
-        ]
+          "Guarantor: {{civilization}}",
+          "Beneficiaries: {{cityStates}}",
+          "The expansion of such protective ties suggests a coming era of tranquility, wherein the security of the few contributes to the peace of the many."
+        ],
+        "settled": true
       }
     ]
   },
@@ -1417,11 +1420,12 @@
         "voice": "tabloid",
         "stance": "ambitious",
         "genre": "letter",
-        "headline": "BUYING THE NEIGHBORHOOD!",
-        "byline": "Elias Thorne, Importer",
+        "headline": "THE PRICE OF FRIENDSHIP!",
+        "byline": "Clara Moss, Textile Merchant",
         "body": [
-          "Editor, {{civilization}} just showered {{cityStates}} with {{count|gift|gifts}} on {{observedTurn}}. They are buying friends. While they play diplomat, our merchants should move in and seize the markets. Let's make sure the trade runs through our warehouses."
-        ]
+          "Editor, {{civilization}} is spending big on {{cityStates}} to secure their favor. This is our signal! If the city-states are taking gold, they are open for business. It's time we sent our own envoys with a better offer."
+        ],
+        "settled": true
       }
     ]
   },

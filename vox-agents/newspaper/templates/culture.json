@@ -333,10 +333,11 @@
         "voice": "pamphlet",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "The Seduction of {{rival}}!",
+        "headline": "The Glamour of {{rival}}!",
         "body": [
-          "Citizens! The allure of {{rival}}'s style has turned {{trend}}, enchanting more of us every day! Our finest painter says he only copies their brushwork because it pays better than originality."
-        ]
+          "Citizens! Interest in the arts of {{rival}} is {{trend}}! Our court musician claims their melodies are divine, yet he still plays them from a stolen book."
+        ],
+        "settled": true
       }
     ]
   },
@@ -364,11 +365,12 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "A shift in the cultural tide: {{rival}}",
+        "headline": "Cultural penetration of {{rival}} slows",
         "body": [
-          "The influence of {{rival}} in {{terms.civilization}} has moved from {{previousTrend}} to {{trend}}. This change reflects a fading fascination with {{rival}}'s customs and arts. Scholars expect the decline to continue, giving the traditional values of the {{terms.civic.people}} room to return."
+          "The reach of {{rival}} in {{terms.civilization}} has dropped to {{percentage}}, with the trend now {{trend}}. Market data shows a sharp decline in the import of foreign luxury goods and art. While some see this as a natural market correction, analysts wonder if {{rival}}'s appeal has simply hit a ceiling among the {{terms.civic.people}}."
         ],
-        "subheadline": "Influence is now {{trend}}"
+        "subheadline": "Trend shifts to {{trend}}",
+        "settled": true
       },
       {
         "id": "cultural-influence-trend-turns-incoming-falling-anecdote",
@@ -402,10 +404,11 @@
         "voice": "pamphlet",
         "stance": "artistic",
         "genre": "joke",
-        "headline": "The Spell Is Breaking!",
+        "headline": "Out of Fashion!",
         "body": [
-          "Citizens! The allure of {{rival}}'s style has turned {{trend}}, and fewer of us care every day! Our finest painter says he will keep copying their brushwork until the fashion is safely dead."
-        ]
+          "Behold! The influence of {{rival}} is {{trend}}! A dressmaker says she is burning her foreign patterns to make room for something actually beautiful."
+        ],
+        "settled": true
       }
     ]
   },
@@ -713,10 +716,11 @@
     "variants": [
       {
         "id": "great-person-born-report",
-        "headline": "{{civilization}} welcomes {{person}}",
+        "headline": "{{civilization}} records the birth of {{person}}",
         "body": [
-          "The people of {{civilization}} are celebrating the birth of {{person}}. This rare talent is expected to bring significant advancements to their realm. Our scholars have reportedly taken great interest in the newcomer's potential."
-        ]
+          "On {{observedTurn}}, {{civilization}} announced the arrival of {{person}}, a newly recognized {{unit}}. Records indicate the individual's talents were identified early in {{city}}. Local officials are now arranging for the individual to begin their work within the {{player.civic.government}}."
+        ],
+        "settled": true
       },
       {
         "id": "great-person-born-chronicle",
@@ -1726,10 +1730,11 @@
         "stance": "national",
         "genre": "report",
         "when": "!tied",
-        "headline": "{{civilization}} attains global cultural primacy",
+        "headline": "A Shift in the World's Cultural Gaze",
         "body": [
-          "We are sorry to report that {{civilization}} has ascended to the foremost position in global tourism, currently attracting {{tourism}} visitors per turn. Their monuments and arts now cast a shadow that reaches every corner of the known world, ensuring that the gaze of all nations is fixed upon their shores. It is a triumph that brings immense prestige to their {{player.civic.people}}, and a challenge to ours."
-        ]
+          "We are informed that the global tide of admiration has turned toward {{civilization}}, which now leads the world with {{tourism}} tourism output per turn. While we maintain our own dignity and traditions, we must acknowledge the sophisticated appeal that has drawn the eyes of every continent to {{civilization}}'s borders."
+        ],
+        "settled": true
       },
       {
         "id": "tourism-output-leader-changes-shared",
@@ -1773,7 +1778,8 @@
         "headline": "The World Turns Toward {{civilization}}",
         "body": [
           "{{civilization}} has ascended to the peak of global allure, now drawing {{tourism}} visitors per turn. While the numbers speak of prestige, the reality is a visceral hunger for {{civilization}}'s beauty that has drawn the envy of every rival. Yet, such fame brings a fragile burden; the world's expectations now outweigh their actual monuments. They have become the world's muse."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "tourism-output-leader-changes-broadcast-report",
@@ -1858,7 +1864,8 @@
         "headline": "The World Turns Toward {{civilization}}",
         "body": [
           "{{civilization}} has ascended to the peak of global allure, now drawing {{tourism}} visitors per turn. While the numbers speak of prestige, the reality is a visceral hunger for {{terms.civilizationAdjective}} beauty that has drawn the envy of every rival. Yet, such fame brings a fragile burden; the world's expectations now outweigh our actual monuments. We have become the world's muse."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "tourism-output-leader-changes-domestic-broadcast-report",

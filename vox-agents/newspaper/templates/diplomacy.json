@@ -527,7 +527,8 @@
           "Date: {{turn}}",
           "Change: friendship with {{friend}} ended",
           "The {{terms.civic.government}} now prioritizes more fruitful alliances for the continued prosperity of the {{terms.civic.people}}."
-        ]
+        ],
+        "settled": true
       }
     ]
   },
@@ -776,7 +777,8 @@
         "headline": "{{actor}} Makes Peace Before Victory",
         "body": [
           "{{actor}} has made peace with {{target}} through a deal with {{partner}}, and the guns have fallen silent with the quarrel unsettled. What of the blood already spilled? The old ways demand a victory, not a compromise negotiated in a foreign court. The old soldiers of {{actor}} want to return to the field and finish what was started."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "third-party-peace-deal-tabloid-anecdote",

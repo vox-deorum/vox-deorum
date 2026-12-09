@@ -375,10 +375,11 @@
         "stance": "populist",
         "genre": "proverb",
         "when": "place !== null && works > 0",
-        "headline": "Our army takes {{place}} and its treasures",
+        "headline": "Loot and Glory for the Few!",
         "body": [
-          "Our army took {{place}} and {{works|great work|great works}} on {{observedTurn}}. Who will feed the families left behind? To the victor go the spoils, the quartermasters say."
-        ]
+          "Our forces took {{place}} and {{works|work|works}} on {{observedTurn}} for the {{terms.civic.government}} to hoard! Truly, the bigger they are, the harder they fall."
+        ],
+        "settled": true
       },
       {
         "id": "we-capture-capital-press-ledger",
@@ -732,10 +733,11 @@
         "voice": "feed",
         "stance": "elitist",
         "genre": "anecdote",
-        "headline": "{{owner}} brings {{city}} under direct rule",
+        "headline": "Order returns to {{city}}",
         "body": [
-          "{{terms.civilization}} has annexed {{city}}, ending its time as a semi-autonomous holding. A clerk at the governor's house says the new seals were on the door before the old ones were packed away, and the provincial office is already planning a reception. Direct rule suits a city of this standing."
-        ]
+          "An national banker in {{city}} told me he can finally breathe now that the {{owner.civic.government}} of {{owner}} has ended the self-autonomy administration: the uncertainty of local governance was simply uncivilized. Now, the ledger books are being rewritten with a steady, {{terms.civilizationAdjective}} hand."
+        ],
+        "settled": true
       },
       {
         "id": "city-puppet-annexed-gazette-letter",
@@ -865,11 +867,12 @@
         "voice": "gazette",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{civilization}} moves its seat of power to {{newCapital}}",
-        "byline": "A Traveling Factor",
+        "headline": "The Glorious Elevation of {{newCapital}}",
+        "byline": "A Devoted Resident",
         "body": [
-          "Madam, we are informed that {{civilization}} has transferred its seat of power to {{newCapital}}. Officials describe the move as a matter of good order, and the shopkeepers there are already bracing for a rush of clerks and couriers. Whether or not it proves wise, the road from the old capital to the new will be busy for months."
-        ]
+          "Madam, the announcement that {{civilization}} has designated {{newCapital}} as its seat of government is a cause for immense celebration. It is a testament to the wisdom of our {{terms.civic.leaderTitle}} that such a vibrant city should now serve as the heart of our nation's destiny."
+        ],
+        "settled": true
       },
       {
         "id": "capital-moved-spoken-joke",

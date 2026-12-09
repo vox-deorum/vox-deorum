@@ -48,7 +48,8 @@
         "headline": "Our soldiers face {{opponent}} near {{city}}",
         "body": [
           "Hear it, {{terms.civic.people}}! Our boys stand against {{opponent}} on the {{front}}! On the {{front}}! As the old ones say, forewarned is forearmed."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "active-war-zone-analysis-tabloid-letter",
@@ -549,7 +550,8 @@
         "headline": "Enemy loses {{leadCount}} aircraft",
         "body": [
           "Good evening. We mark the end of a threat tonight as our defenses bring down {{leadRoster}} in the fighting{{opponentContext}}. Enemy aircraft once dominated the clouds, casting shadows of fear over our border towns. Now, only twisted metal remains in our fields, a permanent reminder that {{terms.civilization}} will not be intimidated."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "enemy-air-units-lost-in-combat-press-ledger",
@@ -611,7 +613,8 @@
         "headline": "Our soldiers defeat {{leadRoster}}",
         "body": [
           "Our soldiers have defeated {{leadCount|enemy land unit|enemy land units}}, once the iron backbone of their nation. Now, only rusted helmets and broken lines remain in the dirt."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "enemy-land-units-lost-in-combat-gazette-editorial",
@@ -1640,11 +1643,12 @@
         "voice": "pamphlet",
         "stance": "traditional",
         "genre": "letter",
-        "headline": "The shame of surrender!",
+        "headline": "A Shield Broken!",
         "body": [
-          "Madam, {{roster}} was taken prisoner by the enemy! In my day, no {{terms.civic.government}} let the enemy walk off with our own! Where were the old regiments who guarded every road?"
+          "Sir, {{roster}} was captured by {{opponent}} on {{observedTurn}}! For generations, our borders were held by steel and courage, not surrender! Who will protect our homes now that the old standards of bravery have been cast aside?"
         ],
-        "byline": "A Scarred Veteran"
+        "byline": "A Borderland Mayor",
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-captured-feed-anecdote",
@@ -1709,7 +1713,8 @@
           "Date: {{turn}}",
           "Asset Lost: {{roster}}{{opponentPhrase}}",
           "This unit's sacrifice was a necessary trade that secured a vital strategic advantage for the rest of the army."
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "units-lost-in-combat-destroyed-gazette-notice",
@@ -1873,12 +1878,13 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "{{terms.civic.government}} manages aviation losses",
+        "headline": "Aviation Attrition Report",
         "body": [
-          "Losses: {{leadCount}} aircraft",
-          "Details: {{leadRoster}}{{opponentContext}}",
-          "This attrition is minor compared to the strategic gains secured by the air arm."
-        ]
+          "Count: {{leadCount}} aircraft",
+          "Model: {{leadRoster}}{{opponentContext}}",
+          "Turn: {{turn}}"
+        ],
+        "settled": true
       },
       {
         "id": "air-units-lost-in-combat-broadcast-report",
@@ -2818,10 +2824,11 @@
         "stance": "populist",
         "genre": "anecdote",
         "when": "!captor || !formerOwner",
-        "headline": "A foreign unit changed hands. Why the silence?",
+        "headline": "More secrets from the {{terms.civic.government}}",
         "body": [
-          "A foreign unit changed hands on {{observedTurn}}, and the {{terms.civic.government}} won't even tell us the whole story. A traveler from beyond the border says he saw a mother hiding her children in a cellar as the column passed. A single dropped helmet left in the mud."
-        ]
+          "Word is a foreign unit changed hands on {{observedTurn}}, yet the official reports are blank. My cousin in the border patrol says the prisoners were gagged and guarded by men who refused to name their colors. Only the sound of heavy boots echoing on a stone bridge."
+        ],
+        "settled": true
       },
       {
         "id": "foreign-unit-captured-pamphlet-editorial",
@@ -2888,12 +2895,13 @@
         "voice": "chronicle",
         "stance": "pro-government",
         "genre": "ledger",
-        "headline": "Record of Army Improvements",
+        "headline": "Ledger of Military Advancements",
         "body": [
           "Date: {{observedTurn}}",
-          "Total: {{count|upgrade|upgrades}}.{{typesLine}}",
-          "The {{terms.civic.government}} has successfully modernized the host to secure the eternal peace of the realm."
-        ]
+          "Upgrades: {{count|upgrade|upgrades}}.{{typesLine}}",
+          "The {{terms.civic.government}} has increased the potency of our lines, ensuring the army is ready for any challenge."
+        ],
+        "settled": true
       }
     ]
   },
@@ -3007,10 +3015,11 @@
         "voice": "tabloid",
         "stance": "government-critical",
         "genre": "notice",
-        "headline": "MEDALS FOR THE SURVIVORS",
+        "headline": "GOLD STARS FOR THE SCARRED",
         "body": [
-          "On {{observedTurn}}, {{count|regiment|regiments}} reached veteran rank, the best of them level {{highestLevel}}. The {{terms.civic.government}} celebrates the rank. The graveyards celebrate the rest."
-        ]
+          "On {{observedTurn}}, {{count|regiment|regiments}} hit veteran status, with the top rank reaching level {{highestLevel}}. The {{terms.civic.government}} calls this a triumph. Ask the men if they would trade the medal for their youth."
+        ],
+        "settled": true
       },
       {
         "id": "veteran-unit-promotion-pamphlet-editorial",

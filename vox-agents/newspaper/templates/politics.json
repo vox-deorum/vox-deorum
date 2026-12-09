@@ -830,7 +830,8 @@
         "headline": "{{civilization}} Takes the Path to Greatness!",
         "body": [
           "At last, {{civilization}} has traded the stagnant ways of {{formerIdeology}} for the power of {{ideology}}! Do we wish to remain mere observers while other nations lead the world? No! We have the tool for supremacy in our hands. {{terms.civic.leaderAddress}}, use this new strength to secure our place at the absolute top of the world rankings!"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "ideology-switched-domestic-tabloid-letter",
@@ -1778,11 +1779,12 @@
         "voice": "pamphlet",
         "stance": "pro-government",
         "genre": "letter",
-        "headline": "{{civilization}} Rises Again!",
+        "headline": "{{civilization}} Returns to the Map!",
         "body": [
-          "Editor, can you feel it? {{civilization}} returned on {{observedTurn}}! Thanks to the courage of those who liberated our land, we are once more a power in the world. Our restored government is leading us back to glory!"
+          "Editor, do you hear the bells? {{civilization}} has returned on {{observedTurn}}! The {{player.civic.government}} never truly abandoned us, and now we are a sovereign power once more. Who could have predicted such a triumph? Let us all rally behind {{player.civic.leaderAddress}} to rebuild our home!"
         ],
-        "byline": "A Returned Son"
+        "byline": "A Loyal Subject",
+        "settled": true
       }
     ]
   },
@@ -1908,7 +1910,8 @@
         "byline": "A Wheat Farmer",
         "body": [
           "Sir, {{civilization}} finished the Apollo Program on {{observedTurn}} and now looks to the stars! Why waste such treasure on the void when the earth is still full of hunger? Is this the madness of the new age?"
-        ]
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-apollo-feed-anecdote",
@@ -2344,10 +2347,11 @@
         "voice": "pamphlet",
         "stance": "national",
         "genre": "notice",
-        "headline": "THE END OF SOVEREIGNTY!",
+        "headline": "THE WORLD UNIFIED!",
         "body": [
-          "Citizens, look to the map! {{civilization}} now holds {{capitals}} of the {{totalCapitals}} original capitals. Only one of those original capitals is still free! Will the world truly become a single empire?"
-        ]
+          "Hear the news! As of {{observedTurn}}, {{civilization}} controls {{capitals}} of {{totalCapitals}} capitals. Only a single capital remains independent! Is this the dawn of a global era, or the end of all freedom?"
+        ],
+        "settled": true
       },
       {
         "id": "victory-watch-last-capital-tabloid-editorial",
