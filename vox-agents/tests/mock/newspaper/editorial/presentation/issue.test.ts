@@ -452,6 +452,24 @@ describe('editorial presentation', () => {
     ]);
   });
 
+  it('should apply a voice override while keeping the default factor for other voices', async () => {
+    const config = createConfig();
+    config.styles = { voice: [{ id: 'general' }, { id: 'wire' }], stance: [{ id: 'neutral' }],
+      genre: [{ id: 'report' }], rules: [] };
+    config.defaults.styleRepeat = { voice: 2, voiceOverrides: { general: 0.5 }, stance: 1, genre: 1 };
+    Object.assign(config.templates[0].variants[1], { voice: 'wire', stance: 'neutral', genre: 'report' });
+    const candidates = ['first', 'second', 'third', 'fourth'].map(id => createCandidate(config, id));
+    candidates[0].variantWeights = { first: 1, second: 0 };
+    candidates[1].variantWeights = { first: 0, second: 1 };
+    candidates[2].variantWeights = { first: 1, second: 1 };
+
+    const result = await render(editorialConfigSchema.parse(config), candidates);
+    expect(result.variantDraws[result.issue.items[2].id]).toEqual([
+      { id: 'first', drawWeight: 0.5 },
+      { id: 'second', drawWeight: 2 },
+    ]);
+  });
+
   it('should follow unadjusted weights when every repeat factor is one', async () => {
     const config = createConfig();
     config.styles = { voice: [{ id: 'general' }, { id: 'wire' }], stance: [{ id: 'neutral' }],

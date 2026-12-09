@@ -180,6 +180,8 @@ export const editorialConfigSchema = z
       ruleFatigue: z.number().nonnegative().default(10),
       styleRepeat: z.strictObject({
         voice: z.number().finite().positive(),
+        /** Repeat factors for individual voices that replace the default voice factor. */
+        voiceOverrides: z.record(z.string().min(1), z.number().finite().positive()).optional(),
         stance: z.number().finite().positive(),
         genre: z.number().finite().positive(),
       }).default({ voice: 1, stance: 1, genre: 0.8 }),
@@ -234,6 +236,10 @@ export const editorialConfigSchema = z
         ctx.addIssue({ code: 'custom', path: ['styles', kind], message: `Register the default ${kind} tag "${defaultVariantStyle[kind]}".` });
       return [kind, ids] as const;
     }));
+    for (const id of Object.keys(config.defaults.styleRepeat.voiceOverrides ?? {})) {
+      if (!styleIds.get('voice')?.has(id))
+        ctx.addIssue({ code: 'custom', path: ['defaults', 'styleRepeat', 'voiceOverrides', id], message: `Unknown voice tag "${id}".` });
+    }
     /** Check each explicit tag against its kind in the same effective catalogue. */
     function checkStyleTags(tags: Partial<z.infer<typeof variantStyleSchema>>, path: (string | number)[]): void {
       for (const kind of variantStyleKinds) {

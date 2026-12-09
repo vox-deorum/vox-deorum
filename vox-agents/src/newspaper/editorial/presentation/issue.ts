@@ -236,6 +236,8 @@ export async function presentIssue(input: {
   const variantDraws: Record<string, VariantDrawOption[]> = {};
   const styles: Record<string, VariantStyle> = {};
   const styleCounts = new Map(variantStyleKinds.map(kind => [kind, new Map<string, number>()] as const));
+  const repeat = config.defaults.styleRepeat;
+  const voiceOverrides = new Map(Object.entries(repeat.voiceOverrides ?? {}));
   const itemCandidates = new Map<string, EditorialCandidate>();
   const items: IssueItem[] = [];
   const publishedIds = new Map<string, string>();
@@ -248,7 +250,8 @@ export async function presentIssue(input: {
       const style = resolveVariantStyle(choice);
       const adjusted = variantStyleKinds.reduce((product, kind) => {
         const count = styleCounts.get(kind)!.get(style[kind]) ?? 0;
-        return product * config.defaults.styleRepeat[kind] ** count;
+        const factor = kind === 'voice' ? voiceOverrides.get(style.voice) ?? repeat.voice : repeat[kind];
+        return product * factor ** count;
       }, weight);
       // An extreme factor must not remove an eligible variant or break the draw.
       return weight > 0 && (adjusted <= 0 || !Number.isFinite(adjusted)) ? weight : adjusted;

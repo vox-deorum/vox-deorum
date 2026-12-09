@@ -12,6 +12,7 @@
   "ruleFatigue": 10,
   "styleRepeat": {
     "voice": 1.25,
+    "voiceOverrides": { "general": 0.8 },
     "stance": 1,
     "genre": 0.75
   },

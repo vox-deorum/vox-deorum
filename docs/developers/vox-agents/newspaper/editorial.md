@@ -66,7 +66,7 @@ Each style rule has an `id`, `match`, `when`, and positive `multiplier`. A varia
 
 The stock voice rules halve the weight of `general` variants when the draw also has other voices. Rules can read `story.tier`, `story.importance` (adjusted tier score before ranking bonuses), `story.urgent`, and `story.tags`. Guard subject-specific reads. For example, test `subject.kind === 'city'` before `city.happinessDelta`. A false condition, error, or hidden fact leaves the weight unchanged. Applied style evidence goes into the audit. Use the variant's own `when` for facts its copy needs.
 
-The editor draws variants for placed articles in page order, lead story first on each page and the front's different-subject story next. Each earlier variant with the same tag applies that kind's factor in `defaults.styleRepeat`: voice 1.25, stance 1, and genre 0.8. This favors a consistent voice and varied genres.
+The editor draws variants for placed articles in page order, lead story first on each page and the front's different-subject story next. Each earlier article with the same tag applies that tag's repeat factor from `defaults.styleRepeat`: 0.8 for `general` through `voiceOverrides`, 1.25 for other voices, 1 for stance, and 0.75 for genre.
 
 ### Audit and fill stock variant pools
 
