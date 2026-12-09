@@ -1055,6 +1055,17 @@
         ],
         "subheadline": "The Cost of Urban Expansion",
         "settled": true
+      },
+      {
+        "id": "foreign-city-founded-crier-notice",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{owner}} founds {{city}}",
+        "body": [
+          "Hear it, {{terms.civic.people}}! {{owner}} has established a new settlement called {{city}} on {{observedTurn}}. A new city in the world! A new city!"
+        ],
+        "settled": true
       }
     ]
   },

@@ -1226,6 +1226,18 @@
           "They say our bond with {{partner}} is renewed for another harvest. Two stones make a stronger wall."
         ],
         "settled": true
+      },
+      {
+        "id": "defensive-pact-renewal-gazette-letter",
+        "voice": "gazette",
+        "stance": "government-critical",
+        "genre": "letter",
+        "headline": "A Question of Trust in {{partner}}",
+        "body": [
+          "Madam, the news that the accord with {{partner}} is extended is most welcome to some, but to those of us who remember their hesitation in years past, it rings hollow. Why do we entrust our borders to a partner whose loyalty is as shifting as the summer sands? I fear our {{terms.civic.leaderTitle}} is far too trusting."
+        ],
+        "byline": "Colonel Halloway, Ret.",
+        "settled": true
       }
     ]
   },

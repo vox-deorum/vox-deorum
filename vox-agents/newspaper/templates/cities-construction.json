@@ -339,6 +339,17 @@
           "On {{observedTurn}}, the {{terms.civic.government}} allocated a sum of gold to hasten the completion of the {{building}} in {{city}}. It is recorded that this expenditure was intended to bypass the usual delays of labor and masonry."
         ],
         "settled": true
+      },
+      {
+        "id": "building-investment-crier-report",
+        "voice": "crier",
+        "stance": "pro-government",
+        "genre": "report",
+        "headline": "Gold flows to {{city}}",
+        "body": [
+          "Hear it, {{terms.civic.people}}! A {{building}} is being hurried to completion in {{city}}! Hurried to completion! The {{terms.civic.government}} has provided the gold to ensure we do not wait another season for this great work. We shall have our {{building}} soon!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -481,6 +492,17 @@
         "headline": "{{city}} IS NOW A FORTRESS!",
         "body": [
           "The {{building}} is finally finished in {{city}}. I just sent a public invite to our neighbors to come and try their luck. They haven't replied yet."
+        ],
+        "settled": true
+      },
+      {
+        "id": "city-defense-completed-tabloid-editorial",
+        "voice": "tabloid",
+        "stance": "government-critical",
+        "genre": "editorial",
+        "headline": "WALLS AT LAST, BUT AT WHAT COST?",
+        "body": [
+          "The {{building}} in {{city}} is finally finished. While the {{terms.civic.government}} pats itself on the back, our borders have been leaking for years. {{terms.civic.people}} spent decades shivering in fear while the bureaucrats filed paperwork. We need a real army, not just a fancy fence."
         ],
         "settled": true
       }

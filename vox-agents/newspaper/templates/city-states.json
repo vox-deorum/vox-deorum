@@ -825,6 +825,19 @@
           "They say a merchant arrived from {{cityState}} today, his sandals worn thin from three days' walking. He spoke of their desperate hope that we fulfill their request.{{questTermsLine}} Our {{terms.civic.leaderTitle}} is already gathering the necessary resources to ensure we succeed within {{turnsLeft}}."
         ],
         "settled": true
+      },
+      {
+        "id": "city-state-quest-deadline-approaching-gazette-letter",
+        "voice": "gazette",
+        "stance": "government-critical",
+        "genre": "letter",
+        "when": "turnsLeft > 0",
+        "headline": "The Neglect of {{cityState}}",
+        "body": [
+          "Madam, it is a scandal that but {{turnsLeft}} remains to fulfill the request of {{cityState}}, and yet the {{terms.civic.government}} remains idle.{{questTermsLine}} To allow such a promising friendship to wither through sheer administrative sloth is a crime against our national prestige. Who shall answer for this failure?"
+        ],
+        "byline": "Elias Vance, Clerk",
+        "settled": true
       }
     ]
   },
@@ -985,9 +998,9 @@
         "voice": "crier",
         "stance": "neutral",
         "genre": "notice",
-        "headline": "{{cityState}} shifts loyalty to {{civilization}}",
+        "headline": "{{cityState}} pledges loyalty to {{civilization}}",
         "body": [
-          "Hear it, merchants of the coast! {{cityState}} has left {{replaced}} for the arms of {{civilization}}! Gone is the old bond; {{civilization}} holds the favor now!"
+          "Hear it, merchants of the coast! {{cityState}} has embraced {{civilization}}! Gone is the old bond; {{civilization}} holds the favor now!"
         ],
         "settled": true
       },

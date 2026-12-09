@@ -2391,6 +2391,18 @@
           "They say a new {{unit}} has arrived{{productionPlace}}, carrying a heavy hoe and a strong back. One more set of hands to build the monuments that will make the world remember our name."
         ],
         "settled": true
+      },
+      {
+        "id": "workers-built-crier-notice",
+        "voice": "crier",
+        "stance": "pro-government",
+        "genre": "notice",
+        "when": "count === 1",
+        "headline": "{{terms.civilization}} expands the workforce",
+        "body": [
+          "Hear it, {{terms.civic.people}} of {{productionPlace}}! {{terms.civilization}} has raised a new {{unit}} on {{observedTurn}}. This is the fruit of {{terms.civic.leaderTitle}}'s vision for our city. New hands for the work! New hands!"
+        ],
+        "settled": true
       }
     ]
   },
@@ -2767,6 +2779,34 @@
         "headline": "A NEW GUARDIAN FOR THE BORDER!",
         "body": [
           "A new {{unit}} has rolled out of the workshops{{productionPlace}} on {{observedTurn}}. The {{terms.civic.government}} is filling the gaps in our line perfectly. One more soldier to keep us safe!"
+        ],
+        "settled": true
+      },
+      {
+        "id": "units-built-crier-notice",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "notice",
+        "when": "count > 1",
+        "headline": "{{terms.civilization}} trains {{count}} units",
+        "body": [
+          "Listen, people of the square! On {{observedTurn}}, {{count}} {{roster}} were readied for service{{productionPlace}}. New boots on the road! New boots on the road!"
+        ],
+        "settled": true
+      },
+      {
+        "id": "units-built-chronicle-ledger",
+        "voice": "chronicle",
+        "stance": "neutral",
+        "genre": "ledger",
+        "when": "count > 1",
+        "headline": "New regiments enter the service of {{terms.civilization}}",
+        "body": [
+          "Year of record: {{observedTurn}}",
+          "Units commissioned: {{leadCount}}",
+          "Details: {{roster}}",
+          "{{extraLine}}",
+          "The size of this intake exceeds the typical levies commanded by {{terms.civic.leaderTitle}} {{terms.leader}}."
         ],
         "settled": true
       }

@@ -15,13 +15,25 @@
     "id": "stance-low-happiness-critical-populist",
     "match": { "stance": ["government-critical", "populist"] },
     "when": "self.happinessPercentage < 50",
-    "multiplier": 1.5
+    "multiplier": 1.25
+  },
+  {
+    "id": "stance-very-low-happiness-critical-populist",
+    "match": { "stance": ["government-critical", "populist"] },
+    "when": "self.happinessPercentage < 35",
+    "multiplier": 1.25
+  },
+  {
+    "id": "stance-golden-age-very-high-happiness",
+    "match": { "stance": "pro-government" },
+    "when": " self.get('happinessPercentage') >= 90",
+    "multiplier": 1.25
   },
   {
     "id": "stance-golden-age-high-happiness",
     "match": { "stance": "pro-government" },
     "when": "String(self.get('goldenAge')).endsWith('turns remaining') || self.get('happinessPercentage') >= 60",
-    "multiplier": 1.5
+    "multiplier": 1.25
   },
   {
     "id": "stance-domestic-cities-local",

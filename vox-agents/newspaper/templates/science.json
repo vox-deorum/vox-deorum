@@ -253,6 +253,28 @@
           "A visiting potter mentioned that {{team}} has now mastered {{tech}}. He laughed, noting that our own workshops have used these methods for years, while their people are only just discovering the secret."
         ],
         "settled": true
+      },
+      {
+        "id": "nearby-team-gains-known-technology-crier-notice",
+        "voice": "crier",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{team}} masters {{tech}}",
+        "body": [
+          "Hear it, scholars and students! {{team}} achieved mastery of {{tech}} on {{observedTurn}}. They have caught up to us! They have caught up!"
+        ],
+        "settled": true
+      },
+      {
+        "id": "nearby-team-gains-known-technology-broadcast-notice",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "notice",
+        "headline": "{{team}} Masters {{tech}}",
+        "body": [
+          "Good evening. Our top story: {{team}} achieved mastery of {{tech}} on {{observedTurn}}. While this is a new milestone for them, {{terms.civilization}} has already integrated this technology into our own national systems."
+        ],
+        "settled": true
       }
     ]
   },
