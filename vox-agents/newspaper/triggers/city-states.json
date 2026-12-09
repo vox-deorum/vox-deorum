@@ -56,7 +56,7 @@
       "event.newAllyPlayer.self",
       "!event.get('oldAllyPlayer.self')"
     ],
-    "values": { "cityState": "event.minorPlayer.name", "cityStateId": "event.minorPlayer.id", "distance": "event.minorPlayer.knows('distance') ? event.minorPlayer.distance : null", "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null", "replacedId": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.id : null" },
+    "values": { "cityState": "event.minorPlayer.name", "cityStateId": "event.minorPlayer.id", "distance": "event.minorPlayer.get('capital.distance.capital') ?? null", "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null", "replacedId": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.id : null" },
     "tier": "notable",
     "adjust": "event.minorPlayer.stake.cityState",
     "tags": ["politics", "international"]

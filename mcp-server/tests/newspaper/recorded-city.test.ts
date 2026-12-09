@@ -304,6 +304,27 @@ describe('dated newspaper joins', () => {
     expect(gap.cities.find(row => row.subjectID === 43)?.values).not.toHaveProperty('OwnerID');
   });
 
+  it('recovers a known city-state owner from a visible city after fog when its key and name agree', async () => {
+    await minor(22, 'Sidon', 8);
+    await minor(23, 'Geneva', 8);
+    await minor(24, 'Manila', 13);
+    const sidonKey = (23 << 17) + 3;
+    const mismatchKey = (22 << 17) + 4;
+    const manilaKey = (25 << 17) + 3;
+    const sidon = { Key: sidonKey, X: 6, Owner: 'City-States', Name: 'Sidon' };
+    const geneva = { Key: mismatchKey, X: 7, Owner: 'City-States', Name: 'Geneva' };
+    const manila = { Key: manilaKey, X: 8, Owner: 'City-States', Name: 'Manila' };
+    for (const [index, row] of [sidon, geneva, manila].entries()) {
+      await city({ ...row, ID: 22 + index, Turn: 9, Player0: 0 });
+      await city({ ...row, ID: 25 + index, Turn: 12, Player0: 1 });
+    }
+
+    const { cities } = await queryNewspaperEvidence(db, request);
+    expect(cities.find(row => row.subjectID === sidonKey)?.values).toHaveProperty('OwnerID', 22);
+    expect(cities.find(row => row.subjectID === mismatchKey)?.values).not.toHaveProperty('OwnerID');
+    expect(cities.find(row => row.subjectID === manilaKey)?.values).not.toHaveProperty('OwnerID');
+  });
+
   it.each([22, 23])('anonymizes a city-state transfer party and withholds the owner when contact with %i came later', async hidden => {
     await minor(22, 'Sidon', hidden === 22 ? 12 : 8);
     await minor(23, 'Geneva', hidden === 23 ? 12 : 8);

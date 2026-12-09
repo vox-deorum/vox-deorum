@@ -146,7 +146,13 @@ export function foundedCity(event: EventRow, context: NewspaperCityProjectionCon
     row.X === PlotX && row.Y === PlotY && cityOwner(row, context)?.id === PlayerID);
 }
 
-/** Resolve a city-state at this observation by recorded transfers or a unique city-state name. */
+/** Check whether a global object ID was allocated by this player. */
+function hasOwnerEncodedCityKey(key: number, owner: number): boolean {
+  const idsPerPlayer = 1 << 17;
+  return Math.floor(key / idsPerPlayer) === owner + 1 && key % idsPerPlayer > 0;
+}
+
+/** Resolve a city-state by its recorded transfer or a known name supported by its history or key. */
 export function cityOwner(row: CityRow, context: NewspaperCityProjectionContext): { id: number; event?: EventRow } | undefined {
   if (!canReadCity(row, context)) return undefined;
   if (row.Owner !== 'City-States') {
@@ -168,9 +174,11 @@ export function cityOwner(row: CityRow, context: NewspaperCityProjectionContext)
       !context.players.some(player => player.Key === id && player.IsMajor === 0)) return undefined;
     return { id, event: anchor };
   }
-  if (boundary) return undefined;
   const names = context.players.filter(player => player.IsMajor === 0 && player.Key !== 63 && player.Civilization === row.Name);
-  return names.length === 1 && knowsPlayer(names[0].Key, context) ? { id: names[0].Key } : undefined;
+  if (names.length !== 1 || !knowsPlayer(names[0].Key, context)) return undefined;
+  const id = names[0].Key;
+  // A fresh visible row can re-establish ownership after fog when its owner-coded city key and name agree.
+  return !boundary || hasOwnerEncodedCityKey(row.Key, id) ? { id } : undefined;
 }
 
 /** Find the conquest that gave the liberator the city, using its recorded handover to identify the plot. */

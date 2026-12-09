@@ -670,7 +670,7 @@ A player unknown on the requested turn has no readable relationship fact for tha
 
 | Join | Required evidence |
 | --- | --- |
-| City owner | A unique civilization match for a major or the barbarian slot. For the shared `City-States` label, use a readable founding or capture at the plot, or a unique name match when there is no ownership boundary. Ambiguity leaves the owner hidden. |
+| City owner | A unique civilization match for a major or the barbarian slot. For the shared `City-States` label, use a readable founding or capture at the plot, or a unique name match when there is no ownership boundary. After a gap, a visible city can also be linked to a known city-state when its name and owner-coded city key agree. Ambiguity leaves the owner hidden. |
 | Event position | A unique earlier readable city row matching city ID and owner, with no intervening change. Founding uses the same-turn city at the plot under the founder. Trade routes keep separate endpoints and `CapitalChanged` locates the new capital. Without a matching city row, basic event access gives a coarse location grade only for `CityCreated`, `CityConvertsReligion`, `CityPuppeted`, `CityRazed` and `CityCaptureComplete`. |
 | Trained unit | A unique visible same-turn `UnitCreated` with matching player and unit IDs and a recorded type name. A launch can use the unique creation that came before training. The game database lookup classifies the matched type for its owner. |
 

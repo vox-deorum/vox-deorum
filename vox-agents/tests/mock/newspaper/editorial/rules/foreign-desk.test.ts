@@ -770,6 +770,24 @@ describe('stock foreign desk', () => {
     expectStory(result, 'city-state-ally-defects', ['Geneva', 'Brazil']);
   });
 
+  it('should report a new ally’s distance from our capital even when another of our cities is closer', async () => {
+    const input = evidence([
+      event('SetAlly', 1, 9, 10, 0, { MinorPlayerID: 10, OldAllyPlayerID: -1, NewAllyPlayerID: 0 }),
+    ], [snapshot(0, 10, [relationship(10)])]);
+    const geneva = city(20, 10, 10, 'Geneva', 18);
+    const result = await publish(input, [
+      { ...home, values: { ...home.values, IsCapital: true } },
+      city(11, 10, 0, 'Lyon', 16),
+      { ...geneva, values: { ...geneva.values, IsCapital: true } },
+    ]);
+
+    const ally = expectStory(result, 'city-state-ally-gained', ['Geneva']);
+    expect(ruleStory(result, 'city-state-ally-gained', 'event/1').values.distance).toBe(18);
+    expect(result.decision.variantDraws?.[ally.id]).toContainEqual(
+      expect.objectContaining({ id: 'city-state-ally-gained-press-report' }),
+    );
+  });
+
   it('should weigh proximity and protection when a city-state defects', async () => {
     /** Publish Geneva and Riga defecting to Brazil, with optional protection of Riga. */
     const defections = async (protectsRiga = false) => {
