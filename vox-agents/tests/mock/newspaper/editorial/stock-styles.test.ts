@@ -148,7 +148,7 @@ describe('stock newspaper styles', () => {
       const { selected } = await applyStock([candidate], 'Ancient Era');
       const weights = selected[0].variantWeights;
       expect(weights.feed).toBeLessThan(weights.general);
-      expect(weights.spoken).toEqual(weights.general);
+      expect(weights.general).toBe(weights.spoken * 0.5);
     });
 
     it('should discourage spoken and keep feed in the Information era', async () => {
@@ -157,7 +157,7 @@ describe('stock newspaper styles', () => {
       const { selected } = await applyStock([candidate], 'Information Era');
       const weights = selected[0].variantWeights;
       expect(weights.spoken).toBeLessThan(weights.general);
-      expect(weights.feed).toEqual(weights.general);
+      expect(weights.feed).toBeGreaterThan(weights.general);
     });
   });
 

@@ -64,7 +64,7 @@ Set all three tags together or use the defaults. The tag definitions in `styles/
 
 Each style rule has an `id`, `match`, `when`, and positive `multiplier`. A variant needs an allowed tag for every kind in `match`. Put single-kind rules in `voice-rules.json`, `stance-rules.json`, or `genre-rules.json`, and rules that test multiple kinds in `mixed-rules.json`. Rules are read in that order, with overlays after stock. Overlays can redefine tags; added rules need new IDs.
 
-Rules can read `story.tier`, `story.importance` (adjusted tier score before ranking bonuses), `story.urgent`, and `story.tags`. Guard subject-specific reads. For example, test `subject.kind === 'city'` before `city.happinessDelta`. A false condition, error, or hidden fact leaves the weight unchanged. Applied style evidence goes into the audit. Use the variant's own `when` for facts its copy needs.
+The stock voice rules halve the weight of `general` variants when the draw also has other voices. Rules can read `story.tier`, `story.importance` (adjusted tier score before ranking bonuses), `story.urgent`, and `story.tags`. Guard subject-specific reads. For example, test `subject.kind === 'city'` before `city.happinessDelta`. A false condition, error, or hidden fact leaves the weight unchanged. Applied style evidence goes into the audit. Use the variant's own `when` for facts its copy needs.
 
 The editor draws variants for placed articles in page order, lead story first on each page and the front's different-subject story next. Each earlier variant with the same tag applies that kind's factor in `defaults.styleRepeat`: voice 1.25, stance 1, and genre 0.8. This favors a consistent voice and varied genres.
 

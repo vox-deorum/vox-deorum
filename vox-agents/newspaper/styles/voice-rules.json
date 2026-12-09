@@ -14,25 +14,25 @@
   {
     "id": "voice-chronicle-out-of-era",
     "match": { "voice": "chronicle" },
-    "when": "self.get('era') && !['Classical', 'Medieval'].includes(self.era.replace(' Era', ''))",
+    "when": "self.get('era') && !['Classical', 'Medieval', 'Renaissance'].includes(self.era.replace(' Era', ''))",
     "multiplier": 0.05
   },
   {
     "id": "voice-gazette-out-of-era",
     "match": { "voice": "gazette" },
-    "when": "self.get('era') && !['Renaissance', 'Industrial'].includes(self.era.replace(' Era', ''))",
+    "when": "self.get('era') && !['Renaissance', 'Industrial', 'Modern'].includes(self.era.replace(' Era', ''))",
     "multiplier": 0.05
   },
   {
     "id": "voice-pamphlet-out-of-era",
     "match": { "voice": "pamphlet" },
-    "when": "self.get('era') && !['Renaissance', 'Industrial'].includes(self.era.replace(' Era', ''))",
+    "when": "self.get('era') && !['Renaissance', 'Industrial', 'Modern'].includes(self.era.replace(' Era', ''))",
     "multiplier": 0.05
   },
   {
     "id": "voice-press-out-of-era",
     "match": { "voice": "press" },
-    "when": "self.get('era') && !['Industrial', 'Modern', 'Atomic'].includes(self.era.replace(' Era', ''))",
+    "when": "self.get('era') && !['Renaissance', 'Industrial', 'Modern', 'Atomic'].includes(self.era.replace(' Era', ''))",
     "multiplier": 0.05
   },
   {
@@ -100,5 +100,11 @@
     "match": { "voice": ["broadcast", "crier"] },
     "when": "self.ideology === 'Autocracy'",
     "multiplier": 1.3
+  },
+  {
+    "id": "voice-general-half",
+    "match": { "voice": "general" },
+    "when": "true",
+    "multiplier": 0.5
   }
 ]
