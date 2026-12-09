@@ -26,10 +26,10 @@
         "settled": true
       },
       {
-        "id": "distant-colony-founded-report-pamphlet",
+        "id": "distant-colony-founded-pamphlet-editorial",
         "voice": "pamphlet",
         "stance": "local",
-        "genre": "report",
+        "genre": "editorial",
         "headline": "Another city founded at {{city}}!",
         "body": [
           "A new colony is established at {{city}}, {{distance}} from the capital. {{terms.civic.leaderAddress}}, why send our {{terms.civic.people}} to the ends of the earth? While you plant flags in the dirt far away, our own streets remain unrepaired! Who among us will pay for this distant venture?"

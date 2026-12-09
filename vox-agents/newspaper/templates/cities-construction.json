@@ -28,7 +28,7 @@
         "genre": "notice",
         "headline": "Notice from {{city}}: the {{building}} opens",
         "body": [
-          "We are informed that work on the {{building}} in {{city}} is finished, and its doors will open at first light. The keeper asks visitors to arrive before dusk. Those attending to business there may now make their arrangements."
+          "Work on the {{building}} in {{city}} is finished, and its doors will open at first light. The keeper asks visitors to arrive before dusk. Those attending to business there may now make their arrangements."
         ],
         "weight": {
           "base": 1

@@ -62,7 +62,7 @@
       {
         "id": "city-being-razed-crier-proverb",
         "voice": "crier",
-        "stance": "pro-government",
+        "stance": "traditional",
         "genre": "proverb",
         "headline": "The fires of {{civilization}} consume {{city}}",
         "body": [
