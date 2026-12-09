@@ -1,6 +1,6 @@
 # Unit AI: Shared Concepts
 
-Unit AI decisions share a small vocabulary: **flavors**, **strategy flags**, **UnitAI roles**, **supply**, **war states**, **danger**, and **dominance zones**. This page defines each term for contributors working on the **Vox Populi 5.5.0** baseline. The other unit AI guides use these terms in the decisions they own.
+Unit AI decisions share a small vocabulary: **flavors**, **strategy flags**, **UnitAI roles**, **supply**, **war states**, **danger**, and **dominance zones**. This page defines each term for contributors working on the **Vox Populi 5.5.1** baseline. The other unit AI guides use these terms in the decisions they own.
 
 The implementation is in `civ5-dll/CvGameCoreDLL_Expansion2`, primarily `CvFlavorManager.cpp`, `CvEconomicAI.cpp`, `CvMilitaryAI.cpp`, `CvDiplomacyAI.cpp`, `CvPlayer.cpp`, `CvUnit.cpp`, `CvCity.cpp`, `CvDangerPlots.cpp`, `CvTacticalAnalysisMap.cpp`, `CvTacticalAI.cpp`, and `Lua/CvLuaPlayer.cpp`.
 

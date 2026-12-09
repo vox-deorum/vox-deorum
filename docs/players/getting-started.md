@@ -13,7 +13,7 @@ Vox Deorum adds opponents powered by language models like GPT, Claude, and Gemin
 1. Download the installer from the [releases page](https://github.com/CIVITAS-John/vox-deorum/releases).
 2. Run the installer and confirm your Civilization V folder when asked. It sets up the mods and AI services for you.
 
-The installer includes Vox Populi 5.5.0 and fixes published after its release. Start a new game after installing, since saves from Vox Populi 5.2 won't load in 5.5. To finish a 5.2 campaign, use [Vox Deorum v0.15.0](https://github.com/vox-deorum/vox-deorum/releases/tag/v0.15.0), the last release to support Vox Populi 5.2.
+The installer includes Vox Populi 5.5.1 and fixes published after its release. Start a new game after installing, since saves from earlier releases won't load. To finish a 5.2 campaign, use [Vox Deorum v0.15.0](https://github.com/vox-deorum/vox-deorum/releases/tag/v0.15.0), the last release to support Vox Populi 5.2.
 
 If the installer cannot find your game, see [Troubleshooting](troubleshooting.md).
 

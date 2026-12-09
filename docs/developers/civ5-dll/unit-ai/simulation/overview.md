@@ -65,8 +65,8 @@ Aggression changes provisional danger tolerance and a **melee trade veto**. When
 | --- | --- | --- |
 | Low | 0.7× | Projected HP is below 40 or danger exceeds maximum HP. |
 | Medium | 1.1× | Projected HP is below 20 or danger exceeds maximum HP. |
-| High | 2.3× | Danger exceeds maximum HP. The HP threshold is -5. |
-| Braveheart | 4.2× | Danger exceeds maximum HP. The HP threshold is 0. |
+| High | 2.3× | Danger exceeds maximum HP. The HP threshold is 0. |
+| Braveheart | 4.2× | Danger exceeds maximum HP. The HP threshold is -5. |
 
 Within this veto block, every level except Braveheart also rejects an attack below three projected HP, even if it kills the target. The multipliers affect this decision only; they do not change ordinary attack scores. Ranged attacks without counter-damage skip the veto. Final-position safety checks still apply as described below. No current simulation entry point uses the None aggression level.
 

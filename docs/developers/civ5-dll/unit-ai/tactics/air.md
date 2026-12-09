@@ -196,10 +196,10 @@ Each aircraft chooses by its healing state:
 
 | Aircraft | Destination |
 | --- | --- |
-| Healing | Moves only when its current base scores above zero. Scans cities in ascending `ScoreAirBase` order and takes the first city it can rebase to, directly or by path, skipping its current base. A score of -1 never qualifies. |
+| Healing | Moves only when its current base scores above zero. Scans cities in ascending `ScoreAirBase` order and takes the first city it can rebase to, directly or by path, stopping at its current city. A score of -1 never qualifies. |
 | Combat-ready | The highest-scoring base above the current base that accepts the aircraft: `canRebase`, `canLoad`, and `IsGoodUnitMix` all pass. |
 
-The healing scan skips its current base rather than stopping, so an aircraft already at the lowest-scoring city can move to the next city, even when that city scores the same or higher.
+The scan stops at the current city, so an aircraft already in a city moves only to a lower-scoring base that accepts it. A carrier-based aircraft never meets its own plot, since only cities are destinations.
 
 `IsGoodUnitMix` keeps a base's fighter and offensive counts at most three apart.
 

@@ -17,7 +17,7 @@ The [overview](overview.md#runtime-order-and-conflicts) places these steps in th
 
 ## Military disband
 
-`CvMilitaryAI::DisbandObsoleteUnits` skips barbarians and the first 25 turns. It first scraps every scrappable, non-plagued, live unit that cannot heal and is below 75 hit points. This sweep can remove multiple units. A player [losing every active war](concepts.md#war-states) skips the remaining selection, as does a threatened minor civilization.
+`CvMilitaryAI::DisbandObsoleteUnits` skips barbarians and the first 25 turns. It first scraps every scrappable, non-plagued, live unit that cannot heal and is below its HP threshold: 25 hit points while at war, otherwise 75. This sweep can remove multiple units. A player [losing every active war](concepts.md#war-states) skips the remaining selection, as does a threatened minor civilization.
 
 ```mermaid
 flowchart TD
@@ -50,7 +50,7 @@ Candidates must be scrappable and usable by the operation lifecycle. The scan ke
 | `DisbandExtraWorkers` | More than one worker per four cities, over 66 percent of valid owned land improved, and more idle city workers than cities. Skips through turn 100 with fewer than four cities. |
 | `DisbandExtraArchaeologists` | More archaeologists than half the visible dig sites plus one. The Exploration finisher includes hidden sites. |
 | `DisbandLongObsoleteUnits` | A unit is more than two eras behind, has an untaken upgrade path, and is not in an army moving to or at its destination. Information Era is the cap. |
-| `DisbandUselessSettlers` | More than two settlers, `ENOUGH_EXPANSION` active, and no good settlement plot. Skips through turn 150 with four or fewer cities. In practice it releases a settler stuck in an escort army. |
+| `DisbandUselessSettlers` | More than two settlers, `ENOUGH_EXPANSION` active, and no good settlement plot. Skips through turn 150 with four or fewer cities. It considers only settlers with no Army ID, so a settler in an escort army is left alone. |
 | `DisbandUselessDiplomats` | With no living city-states, a major scraps messenger roles and scraps diplomat roles only when no city-state ever existed. A minor scraps both. |
 | `DisbandExtraWorkboats` | More work boats than unimproved owned sea resources, with fewer naval-improvement demands than work boats. Uses the worker early-game guard. |
 | `DisbandMiscUnits` | Minor civilizations scrap units with remaining religious spread charges. |

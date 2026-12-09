@@ -1,6 +1,6 @@
 # Civilization V Unit AI: Overview
 
-This guide orients contributors to the non-strategic unit AI in the **Vox Populi 5.5.0** baseline. The implementation is primarily in `civ5-dll/CvGameCoreDLL_Expansion2`.
+This guide orients contributors to the non-strategic unit AI in the **Vox Populi 5.5.1** baseline. The implementation is primarily in `civ5-dll/CvGameCoreDLL_Expansion2`.
 
 ## Relationships
 

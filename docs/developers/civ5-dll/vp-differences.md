@@ -1,12 +1,12 @@
 # Differences from Vox Populi
 
-This page lists where the Vox Deorum (VD) DLL deliberately plays by different rules than Vox Populi (VP) 5.5.0, the upstream it is merged from. Read it before merging a new upstream version, so a deliberate difference is kept and an accidental one is caught.
+This page lists where the Vox Deorum (VD) DLL deliberately plays by different rules than Vox Populi (VP) 5.5.1, the upstream it is merged from. Read it before merging a new upstream version, so a deliberate difference is kept and an accidental one is caught.
 
 Add a row whenever a change makes the game behave differently from VP for the same inputs: under Game rules when the difference is deliberate, and under Fixes waiting for upstream when VP has a bug. Remove a row when upstream adopts the VD behavior or VD returns to the VP rule. Additions that leave VP's rules alone, such as the bridge connection, Lua functions for the agents and recording hooks, belong in the [DLL overview](overview.md).
 
 ## Game rules
 
-| Area | Vox Populi 5.5.0 | Vox Deorum | Reason | Source |
+| Area | Vox Populi 5.5.1 | Vox Deorum | Reason | Source |
 | --- | --- | --- | --- | --- |
 | War victory bonuses in a peace deal | Between an AI and anyone else, the side with a winning war score gets its bonuses. Between two humans, the winner gets them only when the loser is the one side giving items. | The side with a winning war score always gets its bonuses. Example: the Aztecs are winning and accept a peace deal an agent proposed, and they still get their Golden Age. | Deals written by agents are treated as human-to-human, so VP's rule would withhold bonuses from AI civilizations. | `CvGameDeals::ActivateDeal` in `CvDealClasses.cpp` |
 | Deals treated as human-to-human | A deal is human-to-human only when both players are human. | A caller can also flag a deal as human-to-human. The agents' trade editor sets the flag, so an agent can offer anything two humans could, such as peace and a Declaration of Friendship in one deal. | Agents negotiate terms themselves and do not need the AI's deal restrictions. | `bTreatAsHumanToHuman` in `CvDealClasses.cpp` |
@@ -15,12 +15,7 @@ Add a row whenever a change makes the game behave differently from VP for the sa
 
 ## Fixes waiting for upstream
 
-These are bugs in VP that VD fixes. They are meant to go upstream, and each row is removed once VP has the fix.
-
-| Area | Vox Populi 5.5.0 | Vox Deorum | Source |
-| --- | --- | --- | --- |
-| Nuclear blast with no victims | The blast step returns early when no unit or city is in range, so the area gets no fallout. Example: a bomb dropped on an empty hill beside a city leaves the hill clean. | The blast step still runs and applies fallout to the area. | `ApplyNuclearExplosionDamage` and `ResolveNuclearCombat` in `CvUnitCombat.cpp` |
-| Sight when moving a unit directly onto land | If the move itself switches the unit out of its embarked state, it briefly gains land sight on the water tile it is leaving. This can reveal tiles it will not be able to see from shore. | The unit loses sight from the water tile at its original range and gains land sight from the destination. | `CvUnit::setXY` in `CvUnit.cpp` |
+These are bugs in VP that VD fixes. They are meant to go upstream, and each row is removed once VP has the fix. There are none at the moment.
 
 ## Unit AI
 

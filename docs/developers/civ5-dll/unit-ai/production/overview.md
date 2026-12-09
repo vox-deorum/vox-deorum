@@ -1,6 +1,6 @@
 # Unit AI: Production Overview
 
-**City production** selects the next order for one city. In the **Vox Populi 5.5.0** baseline, `CvCityStrategyAI::ChooseProduction` compares legal units, buildings, projects, and processes using flavor preferences and current demand. The result becomes a train, construct, create, or maintain order.
+**City production** selects the next order for one city. In the **Vox Populi 5.5.1** baseline, `CvCityStrategyAI::ChooseProduction` compares legal units, buildings, projects, and processes using flavor preferences and current demand. The result becomes a train, construct, create, or maintain order.
 
 This page defines the shared comparison. [Military production](military.md) and [civilian production](civilian.md) define the demand and suitability rules that supply unit candidates. The parent [Unit AI overview](../overview.md) places production among the other unit AI responsibilities.
 
@@ -61,11 +61,11 @@ An operation request and an army request can identify the same concrete unit as 
 
 ## Timing and feedback
 
-`CvCityStrategyAI::FlavorUpdate` rebuilds flavor-derived caches in the city's production AIs. A specialization change marks production dirty, and the next flavor update refreshes the cached base weights. Demand and suitability are evaluated each time the city chooses production.
+`CvCityStrategyAI::FlavorUpdate` rebuilds flavor-derived caches in the city's production AIs. A specialization change refreshes those caches immediately through `FlavorUpdate`, then marks production dirty. Demand and suitability are evaluated each time the city chooses production.
 
 `CvCity::doProduction` requests a choice when a city has no production, maintains a process, or is marked dirty. Completing the final queued order also requests a choice.
 
-Two player-level counters add pressure to repeatedly skipped needs. An operation request gains pressure whenever it enters precheck and resets after a related purchase, training selection, or committed order. A settler gains pressure when a city skips an available settler and resets when production starts one or no settler is available.
+Two player-level counters add pressure to repeatedly skipped needs. An operation request gains pressure when a city has one available but issues no operation order, and when a gold hurry purchase considers one. It resets after a related purchase, training selection, or committed order. A settler gains pressure when a city skips an available settler and resets when production starts one or no settler is available.
 
 ## Boundaries and implementation
 
