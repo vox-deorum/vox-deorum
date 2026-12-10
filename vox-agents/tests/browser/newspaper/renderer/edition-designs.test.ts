@@ -539,25 +539,96 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
     } finally { await page.close(); }
   }, 120_000);
 
-  it('should give a lone urgent brief the full row on the Darkroom Contact Sheet', async context => {
+  it('should give a lone brief the full strip and the lead copy measure on the Darkroom Contact Sheet', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
       const design = (await stockEditorialConfig()).designs.find(candidate => candidate.id === 'darkroom-contact-sheet')!;
       const articles = page.locator('.vd-page:not([hidden]) .vd-story');
+      /** Read each story's frame, print, rebate and copy geometry, its 65ch measure, and whether it is alone on its strip. */
+      const measure = () => articles.evaluateAll(nodes => nodes.map(node => {
+        const print = node.querySelector<HTMLElement>('.vd-proof-print')!;
+        const style = getComputedStyle(print);
+        const prose = node.querySelector<HTMLElement>('.vd-prose')!;
+        // A probe in the copy's font gives the 65ch measure in pixels.
+        const probe = document.createElement('div');
+        probe.style.width = '65ch';
+        prose.append(probe);
+        const cap = probe.getBoundingClientRect().width;
+        probe.remove();
+        // Each part's left edge and width, if the story has it.
+        const [headline, deck, footer, art] = ['.vd-headline', '.vd-deck', '.vd-story-footer', '.vd-story-art'].map(selector => {
+          const rect = node.querySelector(selector)?.getBoundingClientRect();
+          return rect && { left: rect.left, width: rect.width };
+        });
+        return {
+          width: node.getBoundingClientRect().width,
+          printWidth: print.getBoundingClientRect().width,
+          rebateWidth: node.querySelector('.vd-proof-rebate')?.getBoundingClientRect().width,
+          printContent: print.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+          cap,
+          copyWidth: prose.getBoundingClientRect().width,
+          copyLeft: prose.getBoundingClientRect().left,
+          headline: headline!,
+          deck,
+          footer,
+          art,
+          alone: node.parentElement!.childElementCount === 1,
+        };
+      }));
+
+      // An ordinary lead has no evidence sidebar, so its copy shows the full-strip measure (vd-104).
+      // The lone fourth brief gets a deck and art so every capped and full-width part is present.
+      const ordinaryIssue = designIssue(design, ordinary, 4);
+      const [lead, , , lone] = ordinaryIssue.pages[0].itemIds.map(id => ordinaryIssue.items.find(item => item.id === id)!);
+      lone.subheadline = [{ type: 'text', text: 'The new basin will hold a dry season of water for the lower wards.' }];
+      lone.image = lead.image;
+      await mount(page, ordinaryIssue, 1200);
+      const ordinaryFront = await measure();
+      expect(ordinaryFront.map(story => story.alone)).toEqual([true, false, false, true]);
+      const measureWidth = ordinaryFront[0].copyWidth;
+      // The cap must actually apply, or lead and brief could match by both filling their prints.
+      expect(measureWidth).toBeLessThan(ordinaryFront[0].printContent - 20);
+      expect(measureWidth).toBeCloseTo(ordinaryFront[0].cap, 0);
+      const brief = ordinaryFront[3];
+      expect(brief.copyWidth).toBeCloseTo(measureWidth, 0);
+      // The frame, print, rebate, headline and deck keep the full strip.
+      expect(brief.width).toBeCloseTo(ordinaryFront[0].width, 1);
+      expect(brief.printWidth).toBeCloseTo(ordinaryFront[0].printWidth, 1);
+      expect(brief.rebateWidth).toBeCloseTo(ordinaryFront[0].rebateWidth!, 1);
+      expect(brief.headline.width).toBeCloseTo(brief.printContent, 0);
+      expect(brief.deck!.width).toBeCloseTo(brief.printContent, 0);
+      // Copy, footer and art stop at the measure, flush left with the headline.
+      for (const part of [brief.footer!, brief.art!]) {
+        expect(part.width).toBeLessThanOrEqual(brief.cap + 0.5);
+        expect(part.left).toBeCloseTo(brief.headline.left, 0);
+      }
+      expect(brief.copyLeft).toBeCloseTo(brief.headline.left, 0);
+      // Paired briefs keep their half-strip copy.
+      expect(ordinaryFront[1].copyWidth).toBeCloseTo(ordinaryFront[1].printContent, 0);
+
+      // On narrow paper the pair stacks to full width, where the cap would bind, and still fills its prints.
+      await mount(page, ordinaryIssue, 760);
+      for (const paired of (await measure()).slice(1, 3)) {
+        expect(paired.printContent).toBeGreaterThan(paired.cap + 20);
+        expect(paired.copyWidth).toBeCloseTo(paired.printContent, 0);
+      }
+
       for (const sample of [breaking, analysis]) {
         const issue = designIssue(design, sample, 2);
         for (const width of [760, 761, 1200]) {
           await mount(page, issue, width);
-          const boxes = await articles.evaluateAll(nodes => nodes.map(node => ({
-            width: node.getBoundingClientRect().width,
-            copyWidth: node.querySelector('.vd-prose')!.getBoundingClientRect().width,
-          })));
+          const boxes = await measure();
           const label = `${issue.pages[0].layout} at ${width}px`;
           expect(boxes, label).toHaveLength(2);
           expect(boxes[1].width, label).toBeCloseTo(boxes[0].width, 1);
-          if (width === 1200) expect(boxes[1].copyWidth, label).toBeLessThan(boxes[1].width * .8);
+          if (width === 1200) expect(boxes[1].copyWidth, label).toBeCloseTo(measureWidth, 0);
+          // The Analysis lead keeps its evidence below the copy on narrow paper and beside it on wide paper.
+          if (sample === analysis && width !== 761) {
+            const placement = await measureEdition(page);
+            expect(width === 760 ? placement.evidenceBelowProse : placement.evidenceBesideProse, label).toBe(true);
+          }
         }
       }
     } finally { await page.close(); }
