@@ -81,7 +81,8 @@ function readStories(page: Page): Promise<StoryLayout> {
     return {
       width: right - left,
       overflow: region.scrollWidth > region.clientWidth,
-      stories: Array.from(list.querySelectorAll<HTMLElement>(':scope > article'), article => {
+      // Grouped designs wrap the article in a leaf or strip, so read every story inside the list.
+      stories: Array.from(list.querySelectorAll<HTMLElement>('article'), article => {
         const box = article.getBoundingClientRect();
         const content = article.querySelector('.vd-story-content')!.getBoundingClientRect();
         return {
@@ -210,26 +211,73 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'export.html')) || !exist
           const wholePagePairs = designId === 'quayside-ledger';
           const paired = wholePagePairs ? layout.stories : briefs;
           const first = wholePagePairs ? 0 : lead.contentBottom;
+          const inset = layout.width * 0.1;
           if (!wholePagePairs) {
-            expect(lead.left, label).toBeCloseTo(0, 1);
-            expect(lead.right, label).toBeCloseTo(layout.width, 1);
+            expect(lead.left, label).toBeLessThanOrEqual(inset);
+            expect(lead.right, label).toBeGreaterThanOrEqual(layout.width - inset);
           }
           let previousBottom = first;
+          let leftTrack: { left: number; right: number } | undefined;
           for (let i = 0; i < paired.length;) {
             const left = paired[i++];
-            expect(left.left, label).toBeCloseTo(0, 1);
+            expect(left.left, label).toBeLessThanOrEqual(inset);
             expect(left.top, label).toBeGreaterThanOrEqual(previousBottom);
             if (width > 760 && i < paired.length) {
               const right = paired[i++];
               expect(right.top, label).toBeCloseTo(left.top, 1);
-              expect(right.left, label).toBeGreaterThan(left.right);
-              expect(right.right, label).toBeCloseTo(layout.width, 1);
+              expect(right.left, label).toBeGreaterThanOrEqual(left.right);
+              expect(right.right, label).toBeGreaterThanOrEqual(layout.width - inset);
+              leftTrack = { left: left.left, right: left.right };
               previousBottom = Math.max(left.contentBottom, right.contentBottom);
             } else {
-              if (width > 760) expect(left.right, label).toBeLessThanOrEqual(layout.width / 2 + 1);
-              else expect(left.right, label).toBeCloseTo(layout.width, 1);
+              // A lone brief keeps the same left track as the paired briefs above it.
+              if (width > 760) {
+                if (leftTrack) {
+                  expect(left.left, label).toBeCloseTo(leftTrack.left, 1);
+                  expect(left.right, label).toBeCloseTo(leftTrack.right, 1);
+                } else {
+                  expect(left.right, label).toBeLessThan(layout.width - inset);
+                }
+              } else {
+                expect(left.right, label).toBeGreaterThanOrEqual(layout.width - inset);
+              }
               previousBottom = left.contentBottom;
             }
+          }
+          if (designId === 'telegram-form' && width > 760) {
+            // Each pair meets on one shared seam; the divider sits on it and the copy clears it.
+            const seams = await page.locator('.vd-page:not([hidden]) .vd-story--brief').evaluateAll(nodes => nodes.map(node => {
+              const box = node.getBoundingClientRect();
+              const style = getComputedStyle(node);
+              const copy = node.querySelector('.vd-headline')!.getBoundingClientRect();
+              return {
+                left: box.left,
+                right: box.right,
+                divider: `${style.borderLeftWidth} ${style.borderLeftStyle}`,
+                copyLeft: copy.left,
+                copyRight: copy.right,
+              };
+            }));
+            for (let i = 0; i + 1 < seams.length; i += 2) {
+              const left = seams[i];
+              const right = seams[i + 1];
+              expect(right.left, label).toBeCloseTo(left.right, 1);
+              expect(right.divider, label).toBe('1px solid');
+              expect(left.copyRight, label).toBeLessThanOrEqual(left.right - 8);
+              expect(right.copyLeft, label).toBeGreaterThanOrEqual(right.left + 8);
+            }
+          }
+          if (designId === 'bound-palm-leaves') {
+            // Every paper width groups the reports into leaves; the lead opens the first leaf alone.
+            const leaves = await page.locator('.vd-page:not([hidden]) .vd-palm-leaf').evaluateAll(nodes => nodes.map(node => ({
+              lead: node.classList.contains('vd-palm-leaf--lead'),
+              ids: Array.from(node.querySelectorAll<HTMLElement>('.vd-story'), story => story.dataset.itemId!),
+            })));
+            expect(leaves.length, label).toBeGreaterThan(0);
+            expect(leaves[0], label).toEqual({ lead: true, ids: [ids[0]] });
+            expect(leaves.slice(1).every(leaf => !leaf.lead), label).toBe(true);
+            expect(leaves.every(leaf => leaf.ids.length > 0), label).toBe(true);
+            expect(leaves.flatMap(leaf => leaf.ids), label).toEqual(ids);
           }
           if (designId === 'courier-slips' && count === 4 && width === 1200) {
             const leadStory = page.locator('.vd-story--lead');
@@ -268,13 +316,17 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'export.html')) || !exist
 
   it.for(['inscription', 'broadsheet'] as const)('should keep an unpaired brief in the left %s slot', async (family, context) => {
     if (!browser) { context.skip(unavailable); return; }
-    const issue = createOrdinaryIssue([1, 1, 1, 1], family);
+    // A broadsheet lead leaves one slot in its first row; an inscription lead spans the page.
+    const issue = createOrdinaryIssue(family === 'broadsheet' ? [1, 1, 1, 1, 1] : [1, 1, 1, 1, 1, 1], family);
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
       const { stories } = await exportStories(page, issue, 1200);
-      expect(stories[3].left).toBeCloseTo(stories[1].left, 1);
-      expect(stories[3].right).toBeCloseTo(stories[1].right, 1);
+      const lone = stories.at(-1)!;
+      const leftColumn = stories.at(-3)!;
+      expect(lone.top).toBeGreaterThanOrEqual(leftColumn.contentBottom);
+      expect(lone.left).toBeCloseTo(leftColumn.left, 1);
+      expect(lone.right).toBeCloseTo(leftColumn.right, 1);
     } finally { await page.close(); }
   });
 
@@ -317,12 +369,17 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'export.html')) || !exist
             const box = image.getBoundingClientRect();
             const naturalRatio = image.naturalWidth / image.naturalHeight;
             const displayedRatio = box.width / box.height;
+            const style = getComputedStyle(image);
             return {
               id: image.closest<HTMLElement>('article')!.dataset.itemId,
               width: box.width, height: box.height,
               left: box.left - origin.left, right: box.right - origin.left,
               bottom: box.bottom - origin.top,
               pageWidth: region.clientWidth, pageHeight: region.scrollHeight,
+              naturalRatio, displayedRatio,
+              borderWidths: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
+              borderStyles: [style.borderTopStyle, style.borderRightStyle, style.borderBottomStyle, style.borderLeftStyle],
+              objectFit: style.objectFit,
               retainedArea: Math.min(naturalRatio / displayedRatio, displayedRatio / naturalRatio),
             };
           });
@@ -333,12 +390,16 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'export.html')) || !exist
           expect(image.left, label).toBeGreaterThanOrEqual(0);
           expect(image.right, label).toBeLessThanOrEqual(image.pageWidth + 0.01);
           expect(image.bottom, label).toBeLessThanOrEqual(image.pageHeight + 0.01);
-          if (width > 760 && image.id === 'story-1') {
-            expect(image.retainedArea, label).toBeGreaterThanOrEqual(0.7);
-            expect(image.width / image.height, label).toBeCloseTo(2, 1);
-          } else {
-            expect(image.height, label).toBeCloseTo(230, 1);
-          }
+          expect(image.width, label).toBeGreaterThan(0);
+          expect(image.height, label).toBeGreaterThan(0);
+          expect(image.height, label).toBeLessThanOrEqual(210.01);
+          // The ordinary front caps every registered illustration at 210px without cropping it.
+          expect(image.displayedRatio, label).toBeCloseTo(image.naturalRatio, 1);
+          expect(image.retainedArea, label).toBeGreaterThanOrEqual(0.7);
+          // The image is contained in its frame, and the double rule surrounds all four edges.
+          expect(image.objectFit, label).toBe('contain');
+          expect(image.borderWidths, label).toEqual(['3px', '3px', '3px', '3px']);
+          expect(image.borderStyles, label).toEqual(['double', 'double', 'double', 'double']);
         }
       }
     } finally { await page.close(); }

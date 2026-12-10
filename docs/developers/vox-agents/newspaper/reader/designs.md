@@ -82,6 +82,20 @@ These rules apply to a new format and to changes in an existing one.
 | Dates and credits | Print the issue date once where it fits and distinguish a story's observation turn from an issue turn standing in for it. Skip generic taglines, standalone Sources blocks, and repeated credits. Put attribution and caveats with the evidence. |
 | Pictorial counts | For pictorial counts, keep each unit the same size and give a key, exact values, and explicit labels for missing observations. |
 
+## Stock front arrangement
+
+A wide ordinary front follows its family or grouping. These stock patterns come from the renderer browser tests at 1200 and 360 CSS pixels:
+
+| Pattern | Designs |
+| --- | --- |
+| A broad lead shares the first row with one brief; the remaining briefs pair below. | Central Daily Press, Coffeehouse Half-Sheet, Illuminated Town Book, Knotted Cord Account, Quayside Ledger, Serpent Runestone, Stargazers Almanack, Stamped Bark Cloth, Steam-Press Broadsheet, Winter Count Hide, Woodcut Tidings |
+| The lead takes the full row; paired briefs start below it, and a staggered clipping may begin a little lower than its partner. | Brocade Picture News, Cut-and-Paste Zine |
+| The lead takes the full row; briefs pair evenly below it. | Most other ordinary fronts |
+| A family grouping or reading order replaces brief pairing. | Asymmetric Grid (section stacks), Endless Scroll (feed), Teletext Screen (single column) |
+| A leaf groups the reports: the lead opens the first leaf and briefs pair inside later leaves. | Bound Palm Leaves |
+
+A breaking or analysis lead takes the full row above paired briefs, except Endless Scroll, Asymmetric Grid and Teletext Screen, which keep their single-column reading order. At 760 CSS pixels and below, every front keeps one column and stacks in reading order.
+
 ## Add or change a design
 
 1. Add or edit a JSON entry in `vox-agents/newspaper/designs/`. Set its format label, fallback masthead, family, layouts, and page labels. Keep the design ID stable for overlays and archived issues. Set `when` and `weight` for [era and civilization coverage](../editorial/design-selection.md#which-design-runs), using shortcuts from `constants.json`, such as `self.is.westAsian`.

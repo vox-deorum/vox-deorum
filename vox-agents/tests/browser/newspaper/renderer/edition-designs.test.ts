@@ -138,6 +138,47 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
           const rendered = await measureEdition(page);
           expect(rendered.overflow, label).toBe(false);
           expect(rendered.stories.map(story => story.id), label).toEqual(itemIds);
+          if (id === 'telegram-form') {
+            // The cable office and each dispatch print the turn as a filed value, not a story date.
+            const filing = await page.locator('.vd-cable-filing .vd-cable-field').evaluateAll(fields => fields.map(field => {
+              const box = field.getBoundingClientRect();
+              const check = (field as Element & {
+                checkVisibility?: (options?: { checkOpacity?: boolean; checkVisibilityCSS?: boolean }) => boolean;
+              }).checkVisibility;
+              return {
+                label: field.querySelector('.vd-cable-label')?.textContent,
+                value: field.querySelector('b')?.textContent,
+                visible: box.width > 0 && box.height > 0 && getComputedStyle(field).visibility === 'visible'
+                  && (check ? check.call(field, { checkOpacity: true, checkVisibilityCSS: true }) : true),
+              };
+            }));
+            expect(filing.map(({ label, value }) => ({ label, value })), label).toEqual([
+              { label: 'Issue', value: issue.cutoff.label },
+              { label: 'Msgs.', value: String(itemIds.length) },
+            ]);
+            expect(filing.every(field => field.visible), label).toBe(true);
+            expect(await page.locator('.vd-cable-stamp').textContent(), label).toContain('Received');
+            const turns = await page.locator('.vd-page:not([hidden]) .vd-cable-fields').evaluateAll(fields => fields.map(field => {
+              const box = field.getBoundingClientRect();
+              const check = (field as Element & {
+                checkVisibility?: (options?: { checkOpacity?: boolean; checkVisibilityCSS?: boolean }) => boolean;
+              }).checkVisibility;
+              return {
+                text: field.querySelector('b')?.textContent,
+                visible: box.width > 0 && box.height > 0 && getComputedStyle(field).visibility === 'visible'
+                  && (check ? check.call(field, { checkOpacity: true, checkVisibilityCSS: true }) : true),
+              };
+            }));
+            expect(turns.map(turn => turn.text), label).toEqual([String(lead.observedTurn), '0', 'Undated']);
+            expect(turns.every(turn => turn.visible), label).toBe(true);
+            const placed = await page.locator('.vd-page:not([hidden]) .vd-story').evaluateAll(stories => stories.map(story => {
+              const cable = story.querySelector('.vd-cable-fields')!.getBoundingClientRect();
+              const headline = story.querySelector('.vd-headline')!.getBoundingClientRect();
+              return { above: cable.bottom <= headline.top + 1, aligned: Math.abs(cable.left - headline.left) <= 1 };
+            }));
+            expect(placed.every(place => place.above && place.aligned), label).toBe(true);
+            continue;
+          }
           const dates = await page.locator('.vd-story-turn').evaluateAll(nodes => nodes.map(node => {
             const story = node.closest('.vd-story')!;
             const text = document.createRange();
@@ -146,27 +187,37 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
             text.selectNodeContents(node);
             const date = text.getBoundingClientRect();
             const paper = story.closest('.vd-page')!.getBoundingClientRect();
-            const up = story.querySelector('[data-vd-vote-value="up"]')!.getBoundingClientRect();
+            const check = (node as Element & {
+              checkVisibility?: (options?: { checkOpacity?: boolean; checkVisibilityCSS?: boolean }) => boolean;
+            }).checkVisibility;
             return {
               itemId: story.getAttribute('data-item-id'),
               text: node.textContent,
               above: date.bottom <= heading.top + 1,
               directlyBelow: date.top >= heading.bottom - 1 && date.top - heading.bottom <= 24,
-              beforeUpVote: date.right <= up.left && date.top >= up.top && date.bottom <= up.bottom,
+              inFeedIdentity: node.closest('.vd-feed-identity') !== null,
               fits: date.left >= paper.left && date.right <= paper.right,
+              visible: date.width > 0 && date.height > 0
+                && (check ? check.call(node, { checkOpacity: true, checkVisibilityCSS: true })
+                  : getComputedStyle(node).visibility === 'visible'),
             };
           }));
           const expectedDates = [[lead.id, `Turn ${lead.observedTurn}`], [brief.id, 'Turn 0']];
+          // The feed fills a missing observation turn from the issue; the dateline labels its fallback.
+          if (id === 'endless-scroll') expectedDates.push([undated.id, `Turn ${issue.cutoff.turn}`]);
           if (id === 'quayside-ledger') expectedDates.push([undated.id, `Issue turn ${issue.cutoff.turn}`]);
           expect(dates.map(date => [date.itemId, date.text]), label).toEqual(expectedDates);
-          const placement = id === 'endless-scroll' ? 'beforeUpVote' : id === 'teletext-screen' ? 'directlyBelow' : 'above';
-          expect(dates.every(date => date.fits && date[placement]), label).toBe(true);
+          expect(dates.every(date => date.visible), label).toBe(true);
+          if (id === 'teletext-screen') {
+            expect(dates.every(date => date.fits && date.directlyBelow && !date.inFeedIdentity), label).toBe(true);
+          } else if (id === 'endless-scroll') {
+            expect(dates.every(date => date.fits && date.above && date.inFeedIdentity), label).toBe(true);
+          } else {
+            expect(dates.every(date => date.fits && date.above && !date.inFeedIdentity), label).toBe(true);
+          }
           if (id === 'endless-scroll') {
             const byline = page.locator('.vd-story--lead .vd-byline');
             expect(await byline.locator('a').textContent(), label).toBe('Bristol');
-          }
-          if (id === 'telegram-form') {
-            expect(await page.locator('.vd-cable-turn').textContent(), label).toBe(`Issue ${issue.cutoff.label}`);
           }
         }
       }
@@ -180,24 +231,35 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
       const brief = page.locator('.vd-story--brief').first();
-      /** Compare the first printed lines, regardless of their containing box sizes. */
-      const alignment = () => brief.evaluate(story => {
+      /** Read the dispatch fields and the first printed lines, regardless of their box sizes. */
+      const readBrief = () => brief.evaluate(story => {
         const line = document.createRange();
         line.selectNodeContents(story.querySelector('.vd-headline')!);
-        const headlineTop = line.getBoundingClientRect().top;
+        const headline = line.getBoundingClientRect();
         line.selectNodeContents(story.querySelector('.vd-prose > p')!);
-        return line.getBoundingClientRect().top - headlineTop;
+        const prose = line.getBoundingClientRect();
+        const cable = story.querySelector('.vd-cable-fields')!.getBoundingClientRect();
+        return {
+          delta: prose.top - headline.top,
+          turn: story.querySelector('.vd-cable-fields b')!.textContent,
+          cableAbove: cable.bottom <= headline.top + 1,
+          aligned: Math.abs(cable.left - headline.left) <= 1,
+        };
       });
       for (const sample of [breaking, analysis]) {
         const issue = designIssue(design, sample, 2);
         const item = issue.items.find(candidate => candidate.id === issue.pages[0].itemIds[1])!;
         delete item.observedTurn;
         await mount(page, issue, 1200);
-        const undatedAlignment = await alignment();
+        const undated = await readBrief();
+        expect(undated.turn, issue.pages[0].layout).toBe('Undated');
+        expect(undated.cableAbove && undated.aligned, issue.pages[0].layout).toBe(true);
         item.observedTurn = issue.cutoff.turn - 3;
         await mount(page, issue, 1200);
-        expect(await brief.locator('.vd-story-turn').isVisible()).toBe(true);
-        expect(await alignment(), issue.pages[0].layout).toBeCloseTo(undatedAlignment, 0);
+        const dated = await readBrief();
+        expect(dated.turn, issue.pages[0].layout).toBe(String(item.observedTurn));
+        expect(dated.delta, issue.pages[0].layout).toBeCloseTo(undated.delta, 0);
+        expect(dated.cableAbove && dated.aligned, issue.pages[0].layout).toBe(true);
       }
     } finally { await page.close(); }
   });
@@ -318,30 +380,51 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
         if (id === 'teletext-screen') {
           expect(await page.locator('.vd-title').evaluate(title => title.scrollWidth <= title.clientWidth)).toBe(true);
         }
-        const tabs = await page.locator('.vd-tab').evaluateAll(nodes => nodes.map(node => {
-          const box = node.getBoundingClientRect();
-          const text = node.firstChild!;
-          const range = document.createRange();
-          const wholeWords = Array.from((text.textContent ?? '').matchAll(/\S+/g)).every(word => {
-            range.setStart(text, word.index);
-            range.setEnd(text, word.index + word[0].length);
-            return range.getClientRects().length === 1;
+        const tabs = await page.locator('.vd-tabs').evaluate(list => {
+          const origin = list.getBoundingClientRect();
+          return Array.from(list.querySelectorAll<HTMLElement>('.vd-tab'), node => {
+            const box = node.getBoundingClientRect();
+            const range = document.createRange();
+            const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+            const wholeWords: boolean[] = [];
+            for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+              for (const word of (text.textContent ?? '').matchAll(/\S+/g)) {
+                range.setStart(text, word.index!);
+                range.setEnd(text, word.index! + word[0].length);
+                wholeWords.push(range.getClientRects().length === 1);
+              }
+            }
+            return {
+              pageId: node.dataset.vdPageId,
+              left: box.left - origin.left,
+              right: box.right - origin.left,
+              top: box.top - origin.top,
+              bottom: box.bottom - origin.top,
+              width: box.width,
+              listWidth: origin.width,
+              wholeWords: wholeWords.every(Boolean),
+              fits: node.scrollWidth <= node.clientWidth,
+            };
           });
-          return { left: box.left, right: box.right, top: box.top, width: box.width, wholeWords, fits: node.scrollWidth <= node.clientWidth };
-        }));
+        });
         const label = `${id} at ${width}px`;
         expect(tabs, label).toHaveLength(4);
-        expect(tabs.every(tab => tab.fits && tab.wholeWords), label).toBe(true);
-        if (width === 1000) {
-          expect(tabs.every(tab => tab.top === tabs[0].top), label).toBe(true);
-        } else {
-          expect(tabs[0].top, label).toBe(tabs[1].top);
-          expect(tabs[2].top, label).toBe(tabs[3].top);
-          expect(tabs[2].top, label).toBeGreaterThan(tabs[1].top);
-          expect(tabs[1].left, label).toBeGreaterThan(tabs[0].right);
-          expect(tabs[2].left, label).toBeCloseTo(tabs[0].left);
-          expect(tabs[3].left, label).toBeCloseTo(tabs[1].left);
-          for (const tab of tabs) expect(tab.width, label).toBeCloseTo(tabs[0].width, 1);
+        expect(tabs.every(tab => tab.fits && tab.wholeWords
+          && tab.left >= -0.5 && tab.right <= tabs[0].listWidth + 0.5), label).toBe(true);
+        // The labels stay in section order when they wrap, and no two boxes may touch.
+        const visualTabs = [...tabs].sort((a, b) => Math.abs(a.top - b.top) <= 1 ? a.left - b.left : a.top - b.top);
+        expect(visualTabs.map(tab => tab.pageId), label).toEqual(issue.pages.map(page => page.id));
+        const overlaps = tabs.some((tab, index) => tabs.slice(index + 1).some(other =>
+          Math.min(tab.right, other.right) - Math.max(tab.left, other.left) > 0.5
+          && Math.min(tab.bottom, other.bottom) - Math.max(tab.top, other.top) > 0.5));
+        expect(overlaps, label).toBe(false);
+        // The stock tab bar wraps by whole label; a narrow paper may need more than two rows.
+        const rows = [...new Set(tabs.map(tab => tab.top))].sort((a, b) => a - b);
+        if (width === 1000) expect(rows.length, label).toBe(1);
+        else expect(rows.length, label).toBeGreaterThanOrEqual(2);
+        for (const top of rows) {
+          const row = tabs.filter(tab => tab.top === top).sort((a, b) => a.left - b.left);
+          for (let i = 1; i < row.length; i++) expect(row[i].left, label).toBeGreaterThanOrEqual(row[i - 1].right - 0.5);
         }
       }
     } finally { await page.close(); }
@@ -351,8 +434,13 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
     if (!browser) { context.skip(unavailable); return; }
     const { designs } = await stockEditorialConfig();
     const customBriefs = new Set(['endless-scroll', 'asymmetric-grid', 'teletext-screen']);
-    const pairedFronts = new Set([
+    // Stock fronts whose first row already holds the lead and the first brief.
+    const topRowFronts = new Set([
       'illuminated-town-book', 'woodcut-tidings', 'quayside-ledger', 'coffeehouse-half-sheet', 'stargazers-almanack',
+    ]);
+    const ordinaryTopRowFronts = new Set([
+      'central-daily-press', 'knotted-cord-account', 'serpent-runestone',
+      'stamped-bark-cloth', 'steam-press-broadsheet', 'winter-count-hide',
     ]);
     const page = await browser.newPage();
     const violations: string[] = [];
@@ -373,34 +461,76 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
           }
           for (const width of [360, 1200]) {
             await mount(page, issue, width);
-            const stories = await page.locator('.vd-page:not([hidden]) .vd-story').evaluateAll(nodes => nodes.map(node => {
-              const { left, right, top, bottom } = node.getBoundingClientRect();
-              const prose = node.querySelector('.vd-prose')!;
-              const style = getComputedStyle(prose);
+            const { stories, listWidth } = await page.locator('.vd-page:not([hidden]) .vd-storylist').evaluate(list => {
+              const origin = list.getBoundingClientRect();
               return {
-                id: node.getAttribute('data-item-id'),
-                left, right, top, bottom,
-                split: Number(style.columnCount) > 1 || style.columnWidth !== 'auto',
+                listWidth: origin.width,
+                stories: Array.from(list.querySelectorAll<HTMLElement>('.vd-story'), node => {
+                  const { left, right, top, bottom } = node.getBoundingClientRect();
+                  const prose = node.querySelector('.vd-prose')!;
+                  const style = getComputedStyle(prose);
+                  return {
+                    id: node.getAttribute('data-item-id'),
+                    left: left - origin.left, right: right - origin.left,
+                    top: top - origin.top, bottom: bottom - origin.top,
+                    split: Number(style.columnCount) > 1 || style.columnWidth !== 'auto',
+                  };
+                }),
               };
-            }));
+            });
             const label = `${id} ${front.layout} at ${width}px`;
             if (stories.some(story => story.split)) violations.push(`${label}: split story prose`);
-            if (customBriefs.has(id)) continue;
-            const [lead, first, second] = stories;
             const readingOrder = id === 'stargazers-almanack'
               ? [front.itemIds[0], ...front.itemIds.slice(1).reverse()]
               : front.itemIds;
-            if (stories.some((story, index) => story.id !== readingOrder[index])) violations.push(`${label}: story order`);
-            if (front.layout === 'ordinary' && width === 1200 && pairedFronts.has(id)) {
-              if (Math.abs(lead.top - first.top) > 1 || lead.right > first.left + 1
-                || Math.max(lead.bottom, first.bottom) > second.top + 1)
-                violations.push(`${label}: the first two reports should pair above the next row`);
+            if (stories.length !== readingOrder.length
+              || stories.some((story, index) => story.id !== readingOrder[index])) violations.push(`${label}: story order`);
+            const overlap = stories.some((story, index) => stories.slice(index + 1).some(other =>
+              Math.min(story.right, other.right) - Math.max(story.left, other.left) > 1
+              && Math.min(story.bottom, other.bottom) - Math.max(story.top, other.top) > 1));
+            if (overlap) violations.push(`${label}: stories overlap`);
+            if (width < 760) {
+              for (let i = 1; i < stories.length; i++) {
+                if (stories[i].top < stories[i - 1].bottom - 1) {
+                  violations.push(`${label}: narrow stories should stack`);
+                  break;
+                }
+              }
               continue;
             }
-            const paired = Math.abs(first.top - second.top) <= 1 && first.right <= second.left + 1;
-            const stacked = first.bottom <= second.top + 1;
-            if (lead.bottom > first.top + 1 || (width === 1200 ? !paired : !stacked)) {
-              violations.push(`${label}: briefs should ${width === 1200 ? 'pair below the lead' : 'stack below the lead'}`);
+            if (stories.some(story => story.left < -1 || story.right > listWidth + 1)) {
+              violations.push(`${label}: story outside the story list`);
+            }
+            if (customBriefs.has(id)) continue;
+            const briefs = stories.slice(1);
+            // Only these fronts deliberately start their right brief a little lower.
+            const staggered = id === 'brocade-picture-news' || id === 'cut-and-paste-zine';
+            let nextTop = stories[0].bottom;
+            if (front.layout === 'ordinary' && (topRowFronts.has(id) || ordinaryTopRowFronts.has(id))) {
+              const first = briefs.shift()!;
+              if (Math.abs(first.top - stories[0].top) > 1 || first.left < stories[0].right - 1) {
+                violations.push(`${label}: the lead should share the first row with a brief`);
+              }
+              nextTop = Math.max(nextTop, first.bottom);
+            }
+            for (let i = 0; i < briefs.length; i += 2) {
+              const left = briefs[i];
+              const right = briefs[i + 1];
+              if (left.top < nextTop - 1) violations.push(`${label}: a brief starts before the row above ends`);
+              if (!right) break;
+              // Both members clear the row above, and the right brief never starts above its partner.
+              if (right.top < nextTop - 1 || right.top < left.top - 1) {
+                violations.push(`${label}: the right brief should start within its own row`);
+              }
+              // Paired briefs share a vertical band; a staggered clipping may start lower than its partner.
+              if (right.left < left.right - 1 || right.top >= left.bottom - 1) {
+                violations.push(`${label}: briefs should pair below the lead`);
+              }
+              // Rows stay level except where the design deliberately staggers its clipping.
+              if (!staggered && Math.abs(right.top - left.top) > 1) {
+                violations.push(`${label}: paired briefs should align`);
+              }
+              nextTop = Math.max(left.bottom, right.bottom);
             }
           }
         }
