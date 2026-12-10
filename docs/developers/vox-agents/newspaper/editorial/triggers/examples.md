@@ -1,10 +1,19 @@
 # Newspaper trigger examples
 
-Use the settler overlay to change a story's score and wording. The stock rules below show other patterns to borrow.
+Start with the settler **overlay**, a folder of files that changes stock catalogue entries by ID. Then borrow a pattern below and check that your replay has the facts it needs.
 
 ## A city shrinks after sending settlers
 
-[`settler-departure`](overview.md#a-first-example) rates the story by how much population the city lost. To give the capital and large cities more weight, set `adjust` to `["city.stake.place", "10 * lost"]` for `settler-departure` in your overlay's `triggers/` folder. A capital shrinking from eight to six scores 73: 45 for the `routine` tier, 8 for the capital, and 20 for the population loss.
+Stock [`settler-departure`](overview.md#a-first-example) requires an own city with a population drop over the `recent` window, a qualifying `CityTrained` event within that window and since the last issue, and positive food income. The rule uses the unit list when the event has no recognized unit category. To give capitals and large cities more weight, save this as `<overlay>/triggers/cities-settlement.json`:
+
+```json
+[
+  {
+    "id": "settler-departure",
+    "adjust": ["city.stake.place", "10 * lost"]
+  }
+]
+```
 
 To edit the neutral report, save this as `<overlay>/templates/cities-settlement.json`:
 
@@ -23,109 +32,79 @@ To edit the neutral report, save this as `<overlay>/templates/cities-settlement.
 ]
 ```
 
-Run a [fresh replay](../replay.md#iterate-on-a-rule-or-overlay) with the overlay. The overlay keeps the report's condition and city link. In the audit, check the adjusted score and the selected variant.
+Run a [fresh replay](../replay.md#iterate-on-a-rule-or-overlay) with `--config <overlay>` and look for a qualifying capital that shrank from 8 to 6. Its modified **importance** is 73: 45 routine points + 8 for the capital + 20 for the drop. The trigger audit should show both adjustments. Importance feeds rank; other eligible stories still compete for the available slots. The overlay keeps the neutral variant's condition and city link, so check which variant was selected if the report prints.
 
 ## Cities and borders
 
-Domestic and foreign rules share the topical `cities-*.json` files in [triggers/](../../../../../../vox-agents/newspaper/triggers/). Many foreign stories share [foreign-cities.json](../../../../../../vox-agents/newspaper/templates/foreign-cities.json). Use [city facts](facts.md#city) to read the full record of any visible city, foreign or own, and to link its events. Population rankings such as `capital-outgrown` use own cities.
+For a change within the same city, compare two snapshots under the same owner. In the [stock ownership rules](../../../../../../vox-agents/newspaper/triggers/cities-ownership.json), `city-puppet-annexed` and `neighbor-puppet-annexed` require a former puppet that is now occupied and no longer a puppet. A different owner rules out that comparison. Check both snapshots in the audit and browse the [city triggers](../../../../../../vox-agents/newspaper/triggers/) for other changes.
 
-| Rule | What to borrow |
-| --- | --- |
-| `city-puppet-annexed`, `neighbor-puppet-annexed` | Compare two snapshots of an own city or a foreign city. The city goes from puppet to occupied under the same owner. |
-| `city-courthouse-completed`, `foreign-city-courthouse-completed` | Use a Courthouse or Satrap's Court completion or purchase in an occupied, non-puppet city. This ends the occupation unhappiness penalty; the game's occupation flag can remain set. |
-| `city-celebration-begins`, `foreign-city-celebration-begins` | Use the `CityBeginsWLTKD` event and a readable city linked to its owner. A foreign celebration also needs a matching player and city owner. |
-| `forward-settle` | Use `PlayerCityFounded` or `UnitCityFounded`, and prefer `PlayerCityFounded` when both report the same settlement. The rule covers rival settlements within `adjacent` of our nearest city, so `foreign-city-founded` leaves them alone. Urgency stays at two tiles or less. |
-| `foreign-city-founded` | Report any other eligible foreign founding within the reporting period. Require a readable city name and owner, and skip a `UnitCityFounded` duplicate of a `PlayerCityFounded` event. Use `event.stake.place` so a closer founding scores higher. |
-| `foreign-building-investment-made` | Require the `CityInvestedBuilding` event for a foreign city with a readable name. Name the building and owner, and suppress the report for a later completion or purchase with the same recorded building name in the reporting window. |
-| `foreign-city-growth-milestone`, `foreign-city-defense-completed` | Read growth from same-owner population snapshots and defenses from a `CityConstructed` completion, including a purchase. |
-| `besieged-and-starving` | Combine the `besieged` and `starving` shortcuts for an own city. Half damage makes it urgent; default `rearm` waits for a check where the conditions are false. |
-| `neighbors-convert` | Group foreign cities by their new majority religion. Require three matches in the `recent` window and raise the score as the group grows. |
-| `foreign-city-hardship`, `foreign-city-raises-settlers` | Hardship runs at any distance with a readable leading cause (`famine` or `pillaged`) or the `starving` shortcut. Settler training needs the linked event, a population drop, and positive `foodPerTurn`. |
-| `foreign-city-flips`, `foreign-city-liberated`, `foreign-occupied-city-resists` | Report ownership changes from `CityFlipped` and `PlayerLiberated`. When a same-turn capture covers the same transfer, let `nearby-city-captured` print one account instead. Resistance needs occupied status and positive `resistanceTurns`. |
-| `capital-moved`, `our-capital-falls` | A change in the seat of government is notable. The conquest of our capital is an urgent crisis. If both happen, each event gets its own story. |
-| `foreign-city-takes-heavy-damage` | Compare non-enemy foreign cities' hit points before and after they cross half damage. The war variant needs a known war involving the owner; damage alone supports the neutral report. |
+For two dated events that tell the same story, check identity and order. Stock [`foreign-building-investment-made`](../../../../../../vox-agents/newspaper/triggers/cities-construction.json) reads an investment in a named foreign city whose owner matches the event's player. A later `CityConstructed` record for the same player, city and building suppresses the investment, including a completion or purchase with a higher event ID on the same turn. In replay, compare a matching completion with one for a different building.
 
 ## National affairs
 
-| Rule | What to borrow |
-| --- | --- |
-| `capital-outgrown` | A world rule compares the population of the capital with other own cities. It can name several cities tied for largest. |
-| `technology-leader-changes` | Compare ranks at the cutoff and at the start of the `short` window. The highest readable research count can have several leaders. See the [science triggers](../../../../../../vox-agents/newspaper/triggers/science.json). |
-| `our-wonder-completed`, `our-national-wonder-completed` | The world wonder rule reads `event.worldWonder` and falls back to `city.wonders` when neither wonder flag is recorded. The national wonder rule requires `event.nationalWonder` and reports only completions in our cities. See the [culture triggers](../../../../../../vox-agents/newspaper/triggers/culture.json). |
-| `world-wonder-race-lost` | Pair a foreign world wonder completion with our city's production from before the completion turn. An unknown builder keeps an anonymous name. |
-| `our-great-work-created`, `great-works-added` | Count each named creation once against the observed gains across our cities. Report any gains left over, such as artifacts. The creation hook gives no destination. |
-| `scripted-event-choice` | Report what was chosen, not the outcome. A choice with `mayFail` may have failed its roll after the hook fired. |
-| `state-religion-dropped` | Report when `PlayerSecularizes` says a known civilization dropped its state religion. Stock Vox Populi does not fire this hook. A Lua mod can trigger it through `SetHasSecularized`. |
-| Victory Watch | Each milestone compares the latest [victory progress](facts.md#victory-progress) reading with `before` and has separate domestic and foreign templates. Science watches Apollo and more than half the spaceship parts. Domination watches more than half the original capitals and exactly one left. Culture watches influence over more than half the other living majors and exactly one left. Diplomacy watches more than half the votes needed and enough starting delegates to meet the full threshold. When a civilization crosses both numerical milestones in one reading, the paper reports the one closer to victory. |
-| `civilization-obituary`, `civilization-restored` | The obituary reads `game.world.civilizationObituaries`. When the civilization holds a city again, the first liberation in the reporting window after a printed obituary supplies the restoration story in place of an ordinary liberation story. |
+Stock [`technology-leader-changes`](../../../../../../vox-agents/newspaper/triggers/science.json) compares research standings over `short` (10 Standard turns). The current first-place major must have ranked below first at the earlier boundary, and at least two majors must have readable counts now. A civilization can move into a tie for first. In replay, check the previous rank and whether the story reports a tie.
+
+Stock [`civilization-obituary` and `civilization-restored`](../../../../../../vox-agents/newspaper/triggers/politics.json) separate a loss of the last city from a return. A restoration needs a published obituary, evidence that the civilization holds a city again, and the first matching `PlayerLiberated` event in the reporting window after the obituary. Check that the restoration takes the place of an ordinary liberation report. A city count or liberation record supports the change in status; an explanation such as a governor's decision needs its own evidence. See the [culture rules](../../../../../../vox-agents/newspaper/triggers/culture.json) for wonders and cultural milestones.
+
+Stock Vox Populi does not emit `PlayerSecularizes`. To exercise [`state-religion-dropped`](../../../../../../vox-agents/newspaper/triggers/religion.json) in a replay, use a recording from a Lua mod that calls `SetHasSecularized(true)` for a known major civilization.
 
 ## Foreign affairs and war
 
-The paper can combine selected reports about formal city-state alliances gained or lost by the receiver. The roundup lists each change in order and names a city-state's new ally when the reader knows who it is. Friendship changes and alliances among other civilizations still run on their own.
-
-| Rule | What to borrow |
-| --- | --- |
-| `city-state-ally-defects`, `city-state-ally-lost` | Separate a city-state switching from us to a rival from a city-state becoming unallied. The latter requires the explicit no-ally ID in `SetAlly`. See the [city-state triggers](../../../../../../vox-agents/newspaper/triggers/city-states.json). |
-| `first-contact`, `city-state-protection-buyouts-and-gifts` | Use the meeting story when our team meets a named city-state and receives its welcome gift on the same turn. A welcome gift can still supply a story when the meeting is missing. |
-| `city-state-quest-countdown-disappeared` | Compare two quest readings for a future countdown that is no longer listed. Use the previous quest terms when readable, and skip a date change if the same objective is still listed. See [quest facts](facts.md#quest-deadlines-and-cultural-influence). |
-| `war-advantage-stalls` | Look for a score of at least 25 in the `long` window, then use `held` to require a continuous stretch of `short` turns within five points of the current score. `repeat: medium` allows a follow-up after 20 Standard turns. |
-| `war-turns-against-us` | Use `pair.other.stake.front` to weigh the opponent's proximity, the war score, and war weariness. |
-| `trade-partner-lost` | Read `game.trade.lostPartners`. The snapshots establish the loss; recorded plunder or a declaration of war between the two readings raises the tier and explains it. See [trade partner share](facts.md#trade-partner-share). |
+Stock [`first-contact`](../../../../../../vox-agents/newspaper/triggers/diplomacy.json) needs a `TeamMeet` involving our team and a known other party. No gift is required. In the [city-state rules](../../../../../../vox-agents/newspaper/triggers/city-states.json), `city-state-protection-buyouts-and-gifts` suppresses a welcome gift to our team when the same teams have a meeting on the same turn. Without that meeting, the gift may supply its own report. Compare a meeting alone, a meeting plus gift, and a qualifying gift with no recorded meeting.
 
 ### A nearby offensive outranks a distant one
 
-In [`enemy-front-posture-offensive`](../../../../../../vox-agents/newspaper/triggers/war-fronts.json), find the latest shift to an offensive posture during the reporting period and check that the city belonged to a wartime opponent when it happened. Give the shift the `notable` tier and use [`city.stake.place`](constants.md#stakes). It scores 65 at a city six tiles from our nearest city and 52 at 100 tiles.
+Stock [`enemy-front-posture-offensive`](../../../../../../vox-agents/newspaper/triggers/war-fronts.json) finds the latest qualifying transition from a readable posture to `Steamroll` or `Surgical City Strike`. The previous posture must be outside those two, and the city owner must have been at war with us at the observation date.
 
-`active-war-zone-analysis` can cover a front even when its posture has not changed. It needs at least two observed units on each side in the same zone, excluding settlers, workers, religious units, and great people. It leaves 20 Standard turns between published updates at the same city. Use the counts to describe the sighting; fighting strength also depends on factors such as position and support.
+| Example city distance from our nearest city | Notable base | Distance points | Before access | With `revealed` (-3) |
+| --- | --- | --- | --- | --- |
+| 6 tiles | 60 | +5 | 65 | 62 |
+| 100 tiles | 60 | -8 | 52 | 49 |
+
+With access held fixed at `revealed`, only the distance component of [`city.stake.place`](constants.md#stakes) changes. In replay, check both the dated posture and the place adjustment.
+
+In the same stock file, `active-war-zone-analysis` can fire without a posture change. It needs two eligible units of ours and two of one named major opponent in the same zone. Units across several enemies do not add up to the threshold. The counts exclude settlers, workers, religious units and great people. Published updates for the same city are at least `medium` (20 Standard turns) apart.
 
 ### Vassals follow their master to war
 
-`vassals-join-war` names the participants whose reason for joining is inferred as `vassal`. It rates a war involving the receiver above a foreign war and marks it urgent when the receiver is the target. See [war and peace inference](war-and-peace.md).
+Stock [`vassals-join-war`](../../../../../../vox-agents/newspaper/triggers/war.json) needs a named participant whose inferred reason is `vassal`. Check the participant's reason in the [war inference audit](war-and-peace.md) and the urgent flag if the receiver is the target.
 
 ## Agreements and great people
 
-| Pattern | What to borrow |
-| --- | --- |
-| [Agreement rules](../../../../../../vox-agents/newspaper/triggers/agreements.json) | Deal rules share `partner`, `weGive`, `weGet`, `dealTerms`, `direction`, `angle`, `headlineTerms`, `extrasWeGive`, `extrasWeGet`, `bundled`, and `extraTerms`. The headline clauses set the kind and tier; the extras print as added terms. |
-| `defensive-pact-deal` | The angle follows the extras: `they-paid`, `we-paid`, `traded` or `even`. When the pact was already active on the prior turn, `renewed` selects a renewal report that still prints `extraTerms`. Friendship and open borders use the same value. |
-| `defensive-pact-signed`, `open-borders-granted`, `open-borders-received` | State rules for a pact or a border grant created outside a deal. Each defers to a deal story that covers the change, and the shared templates use `triggerMatch: "any"`. |
-| `accord-deal` | Several headline clause types of equal rank. `headlineTerms` names them, and `dealTerms` prints both sides' full terms. |
-| `resource-deal` | The trade templates choose copy based on `resourceKind`: `luxury`, `strategic` or `null` when a headline resource is unclassified. |
-| `gold-deal` | A deal with only money clauses has no extras. Its `angle` is `even`, `gave` or `received`. |
-| [Named great people](../../../../../../vox-agents/newspaper/triggers/culture.json) | Births, final acts and combat deaths can name Great People from civilizations we have met. Our named great work takes precedence over our great person expenditure on the same turn. A death gets its own story when the kill and lethal capture identify the same unit and its creation records a name. Combat roundups still count the casualty by unit type. |
+In the [stock agreement rules](../../../../../../vox-agents/newspaper/triggers/agreements.json), check whether a deal has readable **headline terms**, the clauses with the highest rank. `accord-deal` covers multiple clause types at that rank, and `headlineTerms` names them. `dealTerms` gives the complete terms. `resource-deal` lets [trade variants](../../../../../../vox-agents/newspaper/templates/trade.json) test `resourceKind` for `luxury` or `strategic`; if a headline resource is unclassified the value is `null`. Compare classified and unclassified deals in the audit before choosing specific wording.
 
-See [event facts](facts.md#event) for the fields that supply this copy.
+The [culture rules](../../../../../../vox-agents/newspaper/triggers/culture.json) use named creation and other [event facts](facts.md#event) for Great Person stories.
 
 ## Congress
 
-The [Congress rules](../../../../../../vox-agents/newspaper/triggers/congress.json) and [templates](../../../../../../vox-agents/newspaper/templates/congress.json) cover sessions, new motions, and vote results. Session previews use `game.congress`; reports on new motions use `game.congress.newProposals`.
-
-Vote reports use the public `ResolutionResult` event. Print `measure` when naming a motion: it can add a choice such as `Open Door: Prague` and falls back to the base resolution when the record can't identify the choice. The newspaper uses player identities known at the vote or a matching proposal on the agenda recorded before the vote. On repeal, the proposer is the sponsor of the repeal. A sphere's original holder can appear in the recorded measure name. When a recorded victory confirms that a ballot ended the game, the victory copy takes the place of the ordinary vote report.
+Use the public `ResolutionResult` event for outcomes. The [stock Congress triggers](../../../../../../vox-agents/newspaper/triggers/congress.json) bind `measure`, which can print a choice such as `Open Door: Prague` and falls back to the base resolution when the choice is unknown. Vote-time identities or an earlier matching agenda entry can supply names; on repeal, the proposer is the sponsor of the repeal. In replay, check the measure and proposer against the [vote evidence](facts.md#event) and check that confirmed diplomatic victory chooses the victory copy over an ordinary result. The same file covers session previews and new motions.
 
 ## Probe catalogue examples
 
-From the repository root, add `--config vox-agents/newspaper/probes` to a fresh replay. The [probe rules](../../../../../../vox-agents/newspaper/probes/triggers/probes.json) and [templates](../../../../../../vox-agents/newspaper/probes/templates/probes.json) exercise authoring features with controlled facts.
+To try optional probes, run a fresh [replay](../replay.md#iterate-on-a-rule-or-overlay) from the repository root with `--config vox-agents/newspaper/probes`. Use the [probe rules](../../../../../../vox-agents/newspaper/probes/triggers/probes.json) and [templates](../../../../../../vox-agents/newspaper/probes/templates/probes.json) with a recording that has the facts below.
 
 ### An opinion piece on city unhappiness
 
-`probe-culture-opinion` matches an own city when boredom is its largest recorded unhappiness cause and is at least 2. The subheadline prints the value, the byline names a correspondent in the city, and the Opinion page collects the piece if it prints off the front page.
+`probe-culture-opinion` needs an own city with boredom as the leading unhappiness cause and at least 2 points. Look for the value in the subheadline and the correspondent in the byline. If the piece prints off the front page, look on the Opinion page.
 
 ### A spy's view of a foreign city
 
-`probe-spy-city-profile` needs both a recorded own spy in a foreign city and a positive boredom reading. The spy roster supplies presence, and the city record supplies the cause. A visible foreign city exposes its detail fields, so the spy adds score rather than access. The story cites the city observation that supplied the cause. See [covert presence and roster points](facts.md#covert-presence-and-roster-points).
+`probe-spy-city-profile` needs both a recorded own spy and a positive boredom reading in a foreign city. Look for the roster and city observation in the audit. See [covert presence and roster points](facts.md#covert-presence-and-roster-points).
 
 ### An inbound diplomat
 
-`probe-inbound-diplomat` reads the two rosters separately. The foreign diplomat must be recorded at our capital, and our diplomat must be recorded as absent from theirs. A hidden or ambiguous reading cannot qualify.
+`probe-inbound-diplomat` needs a foreign diplomat recorded at our capital and a record that ours is absent from theirs. Compare that case with an unclear roster; a hidden reading cannot establish absence.
 
 ### A foreign policy briefing
 
-`probe-foreign-policies` requires our diplomat abroad and readable policy names. A visible major exposes its policy names without the diplomat, so the probe exercises the presence fact alongside the names. It picks one branch from the latest tier with names, favoring ideologies. Turn and player ID pick one deterministically when several qualify. A specific adoption still needs a readable `PlayerAdoptPolicy` event.
+`probe-foreign-policies` needs our diplomat abroad and readable policy names. Check that it names a branch from the latest recognized tier with names, favoring ideologies. Turn and player ID resolve multiple eligible branches reproducibly.
 
 ### A retraction after a printed peace
 
-`probe-retraction` uses `printed('probe-peace', pair)` to look up a peace report about the current war opponent. It checks that the lookup returned an article before testing whether it printed within `short` turns.
+`probe-retraction` needs a current war opponent with a `probe-peace` article printed within `short` turns. Compare that case with a peace match that never printed; `printed('probe-peace', pair)` only finds published coverage.
 
 ### A rare piece after a quiet spell
 
-`probe-quiet-spell` requires a previous issue and a gap of at least `medium` turns. Its `chance: 0.25` lets later eligible checks try again after a failed draw. For a fixed milestone, `probe-hundredth-issue` tests for 99 issues already in print.
+`probe-quiet-spell` needs a previous issue and a gap of at least `medium` turns. Its `chance: 0.25` repeats the same draw at the same cutoff; an eligible later check can try again. Compare the chance outcome across fresh replays with the same settings. For a fixed milestone, `probe-hundredth-issue` checks for 99 issues already in print.
+
+For a quick stock ID and tier check, run `npm run --silent newspaper:triggers` from the repository root and look for `settler-departure`, `first-contact`, `technology-leader-changes` and `enemy-front-posture-offensive`.

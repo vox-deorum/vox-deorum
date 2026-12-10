@@ -1,71 +1,54 @@
 # Newspaper trigger overview
 
-A trigger tests the recorded facts one player can see. A match produces a **development**, such as a city shrinking after training settlers. A [story template](../editorial.md#authoring-choices) turns the match into copy that can compete for space.
+Use this guide to write a **trigger** or find out why it did not fire. A trigger tests facts available to the **receiver**, the player the paper is written for. A match produces a **development**, such as a city shrinking after training settlers. A [story template](../editorial.md#authoring-choices) turns that development into copy that can compete for space.
 
 ```mermaid
 flowchart TD
-    A["Subject<br/>city, player, pair, event, incident or world"] --> B["when<br/>all entries must pass"]
-    B --> C["Repeat eligibility<br/>rearm, once or a span"]
-    C --> D{"Grouped rule?"}
-    D -->|"No"| E["chance<br/>seeded draw"]
-    E --> F["values<br/>shared group, then rule names"]
-    D -->|"Yes"| G["values and groups<br/>group.by and group.min"]
-    G --> H["chance<br/>seeded draw"]
-    F --> I["tier and adjust<br/>stakes add points"]
-    H --> I
-    I --> J["Importance<br/>clamped to 0 through 100"]
-    J --> K["Story template competition"]
+    A["Subject<br/>city, player, pair, event, incident or world"] --> B["Subject guards<br/>when and repeat eligibility"]
+    B --> C{"Grouped rule?"}
+    C -->|"No"| D["Subject chance"]
+    D --> E["Subject values"]
+    C -->|"Yes"| F["Member values and partition by key"]
+    F --> G["Minimum group size"]
+    G --> H["Group chance"]
+    H --> I["Group values"]
+    E --> J["Rating<br/>tier, adjustments, urgency and access"]
+    I --> J
+    J --> K["Development<br/>importance clamped to 0–100"]
+    K --> L["Story template competition"]
 ```
-
-| Stage | Job | Section |
-| --- | --- | --- |
-| Subject | One pass for each city, player, pair, event, incident or the whole world. | [Subjects](#subjects) |
-| `when` | Conditions that rule out most subjects before any scoring. | [How a check evaluates triggers](#how-a-check-evaluates-triggers) |
-| Repeat eligibility | Whether the same subject may fire again. | [Repeats](#repeats) |
-| `chance`, `values`, `group` | A seeded draw, named expressions and group keys. | [Trigger entries](#trigger-entries), [Chance](#chance), [Grouping](#grouping) |
-| `tier` and `adjust` | A base for the kind of development, plus [stakes](constants.md#stakes) and custom points. | [Tiers, adjustments, and stakes](#tiers-adjustments-and-stakes) |
-| Importance | The development's final score. | [Tiers, adjustments, and stakes](#tiers-adjustments-and-stakes) |
-| Story template competition | Templates and variants compete for space in an issue. | [Developments, selection, and continuity](../editorial.md#developments-selection-and-continuity) |
 
 ## Add a trigger
 
-1. Describe the development in one sentence and pick its [subject](#subjects). A city-state switching allies is an `event`; a capital outgrown by another of our cities is a `world` comparison.
-2. Find the [facts](facts.md) and [constants](constants.md) the rule needs. Choose a [tier](#tiers-adjustments-and-stakes) for the story and any adjustments that help it rank.
-3. Add the rule to a topical file under `vox-agents/newspaper/triggers/`. Start `when` with conditions that rule out many subjects. Read the facts the story needs, such as both leaders' names, in `values`; a missing one stops the rule without a separate check. See [hidden and missing facts](facts.md#hidden-and-missing-facts) for when to write `get` instead of a bare read.
-4. Add a template under `vox-agents/newspaper/templates/`. Name the rule's ID in `triggers` and add at least one eligible variant. Weights default to 1, so set one only to favor a template or variant. To tune existing coverage, use the [settler overlay](examples.md#a-city-shrinks-after-sending-settlers).
-5. Start a fresh [replay](../replay.md#iterate-on-a-rule-or-overlay). Read the issue and audit together to see what matched, what was eligible, and what printed.
+1. Describe what happened in one sentence and pick a [subject](#subjects). A city-state switching allies is an `event`; a capital outgrown by another of our cities is a `world` comparison.
+2. Find the [facts](facts.md) and [constants](constants.md) the rule needs. Choose a [tier](#tiers-adjustments-and-stakes) and any adjustments that help the story rank.
+3. Write the rule in a topical file under [`triggers/`](../../../../../../vox-agents/newspaper/triggers/). Start `when` with tests that reject many subjects, and bind facts needed by the story in `values`.
+4. Add a template under [`templates/`](../../../../../../vox-agents/newspaper/templates/). Name the rule's ID in `triggers` and add at least one eligible variant. Template and variant weights default to 1.
+5. Start a fresh [replay](../replay.md#iterate-on-a-rule-or-overlay). Read the issue and audit together to see what matched, what qualified for selection and what printed.
 
 ## A first example
 
-The stock `settler-departure` rule checks our cities for a population drop after training settlers within `recent` (five Standard turns) and requires positive food income. It stores the population lost in `values.lost`, so the template can print `{{lost}}` and the score can rise with the size of the loss. The [worked overlay](examples.md#a-city-shrinks-after-sending-settlers) shows how to tune both scoring and wording.
+Stock `settler-departure` checks our cities for a population drop over `recent` (5 Standard turns), eligible settler training in that window since the last issue, and positive food income. `values.lost` binds the population difference for `{{lost}}` and for the score. Try the [two-file overlay](examples.md#a-city-shrinks-after-sending-settlers) to change the score and wording.
 
 ## Trigger entries
 
-Each file under `triggers/` holds a list of rules. To share values between rules in one file, wrap the list in a `rules` field and name the shared expressions under `valueGroups`.
+Each file holds a list of rules. To share named expressions within a file, wrap the list in `rules` and define `valueGroups`. For example, `agreements.json` defines the `deal` value group. The loader expands shared values before applying overlays, so overrides can replace individual expressions by rule ID. Saved replays and the Writing Desk use the expanded values.
 
-- **Shared group:** `agreements.json` defines the `deal` group once, and each deal rule selects it with `useValues`. Use `group.useValues` for shared [group values](#grouping), as the training and combat rules in `war-fronts.json` do for their unit rosters.
-- **Overlays:** the loader expands the group before applying overlays, so an overlay can replace individual values by rule ID.
-- **Saved replays and the Writing Desk:** both use the expanded values.
-
-| Field | Required | Meaning |
+| Field | Required or default | Meaning |
 | --- | --- | --- |
-| `id` | Yes | Stable name the template references. Keep it when moving or tuning the rule. |
-| `summary` | No | A brief description of when the rule fires. The Writing Desk uses it for the template tooltip and the writer's brief unless the template sets its own `triggerSummary`. |
-| `subject` | Yes | What the rule runs on. |
-| `event` | For event rules | One event type or a list of types. |
-| `window` | No | Lookback for `before`, `history`, `events`, and facts such as `city.trained`. A named span or number of Standard turns. Defaults to the open reporting period, which advances when an issue publishes. |
-| `when` | Yes | One JavaScript expression or a list whose entries must all pass. |
-| `useValues` | No | One group from `valueGroups` in the same file. |
-| `values` | No | Expressions specific to this rule. They can add to or replace names from the shared group. Non-null scalar results can become placeholders in an ungrouped story. |
-| `tier` | Yes | A [tier name](#tiers-adjustments-and-stakes) or an expression that returns one. |
-| `adjust` | No | One expression or a list of expressions that add or subtract points from the tier base. |
-| `urgent` | No | Expression that can qualify the development for the breaking front. |
-| `access` | No | Expression that returns `exact`, `coarse` or `rumor`, the [level the story is told at](../editorial.md#access-levels-in-print). Event and city stories default to their subject's level and other stories to `exact`. An unreadable result keeps the default. |
-| `group` | No | [Combines](#grouping) matches by key and can compute group values. |
-| `repeat` | No | [Controls](#repeats) when a city, player, pair, or world rule can fire again. Events and incidents ignore it. |
-| `chance` | No | [Probability](#chance) from 0 to 1 that a qualifying subject or group produces a development. |
-| `tags` | No | Labels used in editorial selection, pages and feedback. |
-| `enabled` | No | Set to `false` to disable the rule. |
+| `id` | Required | Stable name referenced by templates. Keep it when moving or tuning the rule. |
+| `summary` | Omitted | Explains when the rule fires in the Writing Desk tooltip and writer's brief; the template can override it with `triggerSummary`. |
+| `subject`, `event` | Subject required; event types required for `event` subjects | What to test; `event` is a type or list of types. See [subjects](#subjects). |
+| `when` | Required | A JavaScript condition, or a list of conditions called **guards** that must all pass. |
+| `useValues`, `values` | No named values | Shared group from the same file and rule expressions, in that order. `group.useValues` supplies shared expressions for `group.values`. |
+| `window` | Open reporting period | Positive [Standard duration](#timing) given as a span name or a number of turns. |
+| `tier`, `adjust` | Tier required; no adjustments | Named base or expression returning a tier name, plus one or more optional [point adjustments](#tiers-adjustments-and-stakes). |
+| `urgent` | False | An expression whose truthy result can qualify the development for a breaking front. |
+| `access` | City and event: subject's level if available; otherwise `exact` | Expression returning `exact`, `coarse` or `rumor`. A group defaults to its least exact member level. If the result is hidden or invalid, the default still applies. |
+| `group` | One development per match | [Combines](#grouping) matches by key; `group.min` defaults to 2. |
+| `repeat` | `rearm` for stateful subjects | [Controls](#repeats) when a city, player, pair or world match can fire again. Events and incidents ignore it. |
+| `chance` | 1 | [Probability](#chance) from 0 to 1 that an eligible subject or group fires after passing its earlier stages. |
+| `tags`, `enabled` | No tags; enabled | Labels for selection, pages and feedback; set `enabled: false` to disable the rule. |
 
 ### Subjects
 
@@ -74,50 +57,44 @@ Each file under `triggers/` holds a list of rules. To share values between rules
 | `city` | Each visible city at the cutoff |
 | `player` | Each known player, including the receiver and city-states |
 | `pair` | Each visible pair with a known war or peace observation |
-| `event` | Each permitted event of the listed types in the reporting period |
+| `event` | Each permitted event of a listed type in the reporting period |
 | `incident` | Each inferred [war or peace incident](war-and-peace.md) in the reporting period |
 | `world` | The whole check; use globals such as `cities` and `players` |
 
-An event or incident remains a subject when it falls inside the reporting period, even if the rule has a shorter `window`. The [facts reference](facts.md) lists the available globals and helpers.
+For an allowed event type, a named civilization the receiver has met is a common route into the event list. The type's access policy still applies: some outcomes are public, private events go through participant projection, and events with only unmet civilizations can become teasers or be dropped. Events with no named civilization normally need recorded access. See [the visibility policy](../visibility.md) and [readable subject facts](facts.md#visibility-and-subject-access).
 
-- **Visibility:** a city enters the check when its plot is revealed, and a player when the receiver has met it.
-- **City record:** once a city is visible, the rule reads its full record, including a foreign city's production, food and unhappiness causes.
-- **Player record:** once a player is visible, the rule reads policy names, ideology and military strength without a diplomat.
-- **Events:** an event enters when it names a civilization the receiver has met. A civilization the receiver has not met stays anonymous. See [visibility and subject access](facts.md#visibility-and-subject-access).
-- **Access grade:** each city, player and event carries [`access` facts](facts.md#access-grade-facts) that say how well the receiver knows it. They adjust the score and set how exactly the story is told.
+### Timing
+
+The **reporting period** runs after the previous publication boundary through the current cutoff, the turn the editor checks. `window` sets a lookback for `before`, `history` and event-list reads such as `events` and `city.trained`. Use a positive number or a [named span](constants.md#spans); both use Standard turns and scale with game speed. Event and incident subjects still come from the full reporting period, even when `window` is shorter.
 
 ## How a check evaluates triggers
 
-Each enabled rule tests its subjects against the same fact model.
+Guards in `when` run in order and stop on the first falsy result, hidden read or error. Conditions use JavaScript truthiness: a readable nonempty `city.majorityReligion` passes.
 
-1. `when` entries run in order and stop at the first false result, [hidden or missing fact](facts.md#hidden-and-missing-facts), or error. Conditions use JavaScript truthiness, so a readable nonempty `city.majorityReligion` passes.
-2. After `when` and repeat eligibility pass, an ungrouped match tests `chance` before evaluating values and scoring.
-3. A grouped match evaluates values and forms groups before testing `chance` and scoring.
-4. Values run in order, starting with the shared group. A rule can replace a shared expression in place; new names come after the group.
-5. A skipped publication still has an audit of results, errors and evidence.
+Values run in order. Replacing a shared expression keeps its position; new names come after the shared values. A hidden read or evaluation error in a member or group value stops that match or group. A known `null` can be bound for later expressions, but cannot fill a placeholder by itself. For an optional value, use `get` with an explicit fallback, such as `city.get('owner.name') ?? null`. See [hidden and missing facts](facts.md#hidden-and-missing-facts).
+
+Use the audit's first failing guard or value to diagnose a missing match. A skipped publication still records results, errors and evidence.
 
 ## Expressions and authored choices
 
-Every expression can read the check's [globals](facts.md#globals). Its other available names depend on where it runs:
+Every expression can read the check's [globals](facts.md#globals). Other names depend on where it runs:
 
 | Place | Additional bindings |
 | --- | --- |
-| Trigger `when` | The subject, such as `city` or `pair` |
-| Trigger `values`, `group.by`, and ungrouped `tier`, `adjust`, `urgent`, and `access` | The subject and any earlier values |
-| `group.values`, then grouped `tier`, `adjust`, `urgent`, and `access` | The [group bindings](#grouping) and any earlier group values |
-| Template and variant conditions and weight adjustments | The subject's visible facts, unambiguous value names, `values`, `triggerValues`, `subject`, `period`, plus `group`, `key` and `count` for a single group |
-| Template `merge.match` | `lead` and `member`: the combining template's facts and a selected story's facts, with `member.templateIds` identifying its templates |
-| Merge values and variants | The combining template's bindings, plus `merge.members` and `merge.count`; variants also get the computed `merge.values` |
-| Style preferences | The variant bindings and `story`, with `tier`, `importance`, `urgent`, and `tags` |
-| Page, design, layout, and masthead conditions and weight adjustments | No candidate bindings |
+| `when` in a rule | Its subject, such as `city` or `pair` |
+| `values`, `group.by` and ungrouped rating | The subject and earlier values |
+| `group.values` and grouped rating | The [group bindings](#grouping) and earlier group values |
+| Template and variant conditions and weights | Visible subject facts, unambiguous values, `values`, `triggerValues`, `subject` and `period`; for a single group, also `group`, `key` and `count` |
+| Template `merge.match` | `lead` and `member`; `member.templateIds` identifies the selected member's templates |
+| Merge values and variants | The combining template's bindings, `merge.members` and `merge.count`; variants also get `merge.values` |
+| Style preferences | Variant bindings and `story` with `tier`, `importance`, `urgent` and `tags` |
+| Page, design, layout and masthead choices | No candidate bindings |
 
-See [authoring choices](../editorial.md#authoring-choices) for how these expressions control eligibility and weight.
-
-The runner validates expressions, including shortcuts and stakes, when the catalogue loads. Catalogue expressions are trusted code and run in a shared V8 context. Live checks run on a worker thread. Browser and command-line replays run checks on the main thread. The context has frozen globals and provides no clock or randomness. Each batch has a two-second limit; a timeout fails the whole check. Fact views preserve dates, gaps and citations, including for explicit reads outside the reporting window.
+See [authoring choices](../editorial.md#authoring-choices) for eligibility and weights. Catalogue expressions are trusted code, validated at load. They run in a shared V8 context with frozen globals and no clock or randomness. Live checks use a worker thread; browser and command-line replays run on the main thread. A batch timeout of 2 seconds fails the whole check. Fact views preserve dates, gaps and citations for explicit reads outside the reporting window.
 
 ## Tiers, adjustments, and stakes
 
-Choose a tier for what happened. Use shared stakes to reflect why it matters to the reader. Add a custom adjustment only when a separate fact should change the ranking.
+**Importance** is the tier base plus adjustments, clamped to 0–100. Pick a tier for what happened; use adjustments for differences of degree.
 
 | Tier | Stock base | Stock example |
 | --- | --- | --- |
@@ -127,97 +104,59 @@ Choose a tier for what happened. Use shared stakes to reflect why it matters to 
 | `routine` | 45 | A city completes a defense |
 | `filler` | 30 | A city completes an ordinary building |
 
-- A tier expression can distinguish stories of different kinds, such as `ours ? 'major' : 'notable'`.
-- Use `adjust` for differences of degree. Each entry must return a finite number.
-- A hidden fact or error contributes zero for that entry and is recorded in the audit; other entries can still count.
-- A tier that cannot be resolved prevents the development from firing.
-- The audit shows the tier, its base, each adjustment, and the final importance, clamped to 0 through 100.
+A tier expression must resolve to a known tier. Each `adjust` expression must return finite points. A hidden read, error or invalid number contributes zero for that entry; the audit records it alongside the other adjustments, tier base and final importance.
 
-[Stakes](constants.md#stakes) are shared adjustments that count only where a rule names one:
+A [**stake**](constants.md#stakes) is a reusable adjustment. Access grade affects [how the story prints](../editorial.md#access-levels-in-print); to change importance, add `access.score` in an adjustment or use a stake that includes it. For two foreign cities six and 100 tiles from our nearest city, the distance component of `city.stake.place` is +5 and -8 points, respectively, before adding each city's access score.
 
-| To weigh | What to use | What it adds |
-| --- | --- | --- |
-| A city-state in the news | `player.stake.cityState` | Distance bands, as for a major, plus our ties to it and our protection |
-| A foreign wonder's owner | `city.owner.stake.relation` | A friend whose capital is six tiles from our nearest city adds 11 points (5 for distance, 6 for friendship), while a distant neutral civilization subtracts 8 points. |
-| News about two civilizations | `pair.stake.relation` | Relationship points for the pair |
-| The city itself | `city.stake.place` | A foreign city six tiles from our nearest city gets +5 points; one 100 tiles away gets −8 points. Its access score is added. |
-| How well we know the subject | `event.get('access.score') ?? 0`, or the same read on a `player` | The [access score](constants.md#access-scores): −10 for a civilization we have only met, and up to +10 with a strong diplomat or spy network. The place stakes already include it. |
-| A foreign capital or a large foreign city | Visible `city.isCapital` or `city.population` | A separate point bonus you set in `adjust` |
-| An offensive near a city | [Tactical observations](facts.md#tactical-observations) | A shift in posture. [Rank the offensive by the city's location](examples.md#a-nearby-offensive-outranks-a-distant-one). |
-
-- City location and the owner's relationship can both add points. Check whether you want proximity counted twice, since the relationship stake also considers distance.
-- Do not add a `nearby` or `neighbor` condition to a foreign rule to keep the story local; distance already ranks it through the place and relation stakes.
-- Keep a distance condition where the story depends on it, such as a near and far pair covering both distance bands, or domestic news about a distant colony.
-- Adjustments help eligible stories compete alongside [novelty, variety, and votes](../editorial.md#developments-selection-and-continuity).
+Both place and relation stakes can count distance, so check for double counting if you use both. Use a distance guard when distance defines the story, such as coverage of a distant colony. [Selection](../editorial.md#developments-selection-and-continuity) also weighs factors such as novelty and variety.
 
 ## Repeats
 
-| Policy | When a stateful rule can fire again on the same subject |
-| --- | --- |
-| `rearm` (default) | After an intervening check where `when` was false. A hidden fact or evaluation error does not rearm it. |
-| `once` | Never, once a story for that rule and subject has printed. |
-| A span such as `medium` | Once this many [Standard turns](constants.md#spans) have passed since publication, even if the condition stayed true. |
+A **stateful match** is a city, player, pair or world match. It spends its repeat only when it contributes to a published story, including through a combined story. A match that fires without printing can compete again while it still qualifies.
 
-- City, player, pair and world rules spend their repeat only when the match contributes to a printed story. A match can compete again while it still qualifies.
-- A false condition can rearm an existing match even on a skipped check.
-- Event and incident rules always use `once`; the reporting period and printed fingerprints keep their developments from repeating.
+| Policy | When the same rule and subject can fire again |
+| --- | --- |
+| `rearm` (default) | After a check with a falsy guard, even if no issue publishes. A hidden guard or error leaves the prior state in place. |
+| `once` | Never after a story it supported has printed. |
+| A duration such as `medium` | After this many [Standard turns](constants.md#spans) since publication, even if the condition stayed true. |
+
+Event and incident rules always use `once`. The reporting period bounds their subjects, and published fingerprints suppress developments the paper has already covered.
 
 ## Publication memory
 
-The `press` and `printed` globals describe issues already published. Rules, templates and presentation expressions can read them.
+Rules and choices can read `press.issues` (published issue count), `press.lastIssueTurn` (latest issue turn or `null`) and `printed(ruleId)` (latest publication `turn` and article `count` for the rule, or `null`). Use `printed(ruleId, subject)` for a city, player or pair.
 
-| Name | Value |
-| --- | --- |
-| `press.issues` | Number of published issues |
-| `press.lastIssueTurn` | Latest issue turn, or `null` |
-| `printed(ruleId)` | Latest publication `turn` and article `count` for the rule, or `null` |
-| `printed(ruleId, subject)` | The same lookup for one city, player or pair |
-
-- Grouped articles count toward the rule total and belong to the group key. An individual member gets no credit.
-- Older articles without rule IDs contribute to issue history but have no attribution in `printed`.
-
-See the [peace follow-up](examples.md#a-retraction-after-a-printed-peace) for a subject lookup.
+A grouped article counts toward the rule total and belongs to its group key; individual members get no credit. Older articles without rule IDs count toward issue history but have no attribution in `printed`. See the [peace follow-up](examples.md#a-retraction-after-a-printed-peace).
 
 ## Chance
 
-- A qualifying subject or group produces a development when its seeded draw is below `chance`.
-- The seed combines campaign, receiver, check turn, rule ID and subject or group key, so repeating the same check gives the same result.
-- A failed draw records `chance` in the audit and spends no repeat, so a later eligible check can try again.
+The draw must be below `chance`. Its seed combines the campaign, receiver, check turn, rule ID and subject or group key, so repeating the same check gives the same result. A failed draw records `chance` in the audit and spends no repeat. A later eligible check can try again.
 
 ## Grouping
 
-To write a pattern rule, match each subject first, then group by what the matches have in common.
+Set `group.by` to the common key and `group.min` to the number of matches needed (default 2). Stock `neighbors-convert` groups foreign cities by their new majority religion and requires three matches.
 
-- Stock `neighbors-convert` groups foreign cities by their new majority religion and requires at least three matches.
-- Set `group.by` to the common key and `group.min` to the minimum size (default 2).
-- Score the group with `count`, `key`, or `matches`, for example by adding more points as the group grows. Each match supplies its subject key and evaluated values.
-- Name expressions under `group.values` to describe the whole group. They run once per group, in order, before scoring, and read the same bindings. A failed group value drops the group, like a failed member value. For example, the stock unit rules build `roster` from `matches` to tally repeats and print up to three entries, followed by a count of any remaining units.
+After the group passes chance, `group.values` run once in order. They and the rating can read `count`, `key` and `matches`, whose entries contain a subject key and its evaluated values. For example, stock unit rules build a `roster` from `matches` with up to three entries and a count of any remaining units.
 
-A template can print `{{count}}`, a non-null `{{key}}`, and any group value for a single group. A member value prints only when every member shares it. When combining groups from multiple rules, use the rule ID, as in `{{triggerValues.conversions.count}}`. See [placeholders](../editorial.md#placeholders-and-facts).
+For a single group, a template can print `{{count}}`, a non-null `{{key}}` and group values. A member value prints when every member shares it. For several grouped rules, qualify a value with the rule ID, as in `{{triggerValues.conversions.count}}`. See [placeholders](../editorial.md#placeholders-and-facts).
 
 ## Where to work
 
-- **Stock catalogue JSON:** [`vox-agents/newspaper/`](../../../../../../vox-agents/newspaper/).
-- **Rule evaluation and audit:** `vox-agents/src/newspaper/editorial/rules/`.
-- **Catalogue validation and loading:** `vox-agents/src/newspaper/editorial/config/`.
+Start with the [stock catalogue](../../../../../../vox-agents/newspaper/), [rule evaluation and audit](../../../../../../vox-agents/src/newspaper/editorial/rules/), [catalogue loading and validation](../../../../../../vox-agents/src/newspaper/editorial/config/) or [facts reference](facts.md).
 
-See [where facts come from](facts.md) before extending the evidence.
-
-From the repository root, use `npm run --silent newspaper:triggers` to list stock IDs and their authored tiers, and `npm run newspaper:sort-triggers` to sort each stock file by ID. The list shows tier expressions as written, so evaluating them takes a replay.
+From the repository root, list stock IDs and their authored tiers with `npm run --silent newspaper:triggers`. Tier expressions appear as written; evaluate them in a replay. Use `npm run newspaper:sort-triggers` when you want to rewrite stock files in ID order.
 
 ## Tune with an overlay
 
-Mirror the catalogue structure and keep the IDs of rules you want to change. Lists such as `when`, `adjust`, and `tags` replace the inherited lists. Use `enabled: false` to turn off a stock rule. See [constant overrides](constants.md#change-or-add-a-name) and [catalogue merges](../editorial.md#catalogue-and-eligibility).
-
-Follow the [replay workflow](../replay.md#iterate-on-a-rule-or-overlay) to load an overlay in a fresh run.
+An **overlay** is a folder that mirrors the stock catalogue. Keep the IDs you want to change. Lists such as `when`, `adjust` and `tags` replace the inherited lists. Use `enabled: false` to turn off a stock rule. See [constant overrides](constants.md#change-or-add-a-name) and [catalogue merges](../editorial.md#catalogue-and-eligibility), then [load the overlay in a fresh replay](../replay.md#iterate-on-a-rule-or-overlay).
 
 ## Probe catalogue behavior
 
-The optional probe catalogue adds synthetic stories, designs and an Opinion page. See [how to load it and what it covers](examples.md#probe-catalogue-examples).
+The optional probe catalogue adds synthetic stories, designs and an Opinion page. See [how to load it and what to check](examples.md#probe-catalogue-examples).
 
 ## Verify changes
 
-Compare fresh replays using the same recording, receiver, range and frequency. For engine changes, build MCP first, then run the Vox Agents newspaper tests and type check:
+For catalogue edits, compare fresh replays of the same recording, receiver, range and frequency. For engine changes, build MCP first, then run the Vox Agents newspaper tests and type check from the repository root:
 
 ```sh
 npm run build -w mcp-server
