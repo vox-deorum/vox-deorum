@@ -19,9 +19,15 @@ export function buildHookSummary(civ5DllPath) {
     const readSource = name => readFileSync(join(gameCoreDir, name), 'utf8');
     const macros = new Map([...readSource('CustomMods.h').matchAll(/^\s*#define\s+GAMEEVENT_(\w+)\s+"([^"]+)"/gm)]
         .map(([, macro, name]) => [macro, name]));
-    const blacklist = readSource('CvConnectionService.cpp').match(/eventBlacklist\[\]\s*=\s*\{([\s\S]*?)\};/);
+    const blacklist = readSource('CvConnectionService.cpp').match(
+        /^void CvConnectionService::ForwardGameEvent\([^\n]*\)\s*\{([\s\S]*?)eventBlacklist\[\]\s*=\s*\{([\s\S]*?)\};/m);
     if (!blacklist) throw new Error('Could not find eventBlacklist in CvConnectionService.cpp');
-    const blacklisted = new Set([...blacklist[1].matchAll(/^\s*"([^"]+)"/gm)].map(([, name]) => name));
+    const [, beforeBlacklist, blacklistEntries] = blacklist;
+    const blacklisted = new Set([...blacklistEntries.matchAll(/^\s*"([^"]+)"/gm)].map(([, name]) => name));
+    // Internal hooks can return by name before the blacklist's message processing.
+    for (const [, name] of beforeBlacklist.matchAll(/^\s*if \(strcmp\(eventName, "([^"]+)"\) == 0\)\s*return;/gm)) {
+        blacklisted.add(name);
+    }
     const nativeSchemas = new Set([...readSource('CvConnectionSchema.cpp').matchAll(/schemas\["([^"]+)"\]/g)]
         .map(([, name]) => name));
     if (!macros.size || !blacklisted.size || !nativeSchemas.size) throw new Error('Could not read DLL event definitions');
