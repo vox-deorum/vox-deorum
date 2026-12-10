@@ -226,8 +226,12 @@ onMounted(load);
     </Dialog>
     <Dialog v-model:visible="approving" header="Settle multiple copies" modal :style="{ width: '34rem', maxWidth: '95vw' }"
       :closable="!saving" :close-on-escape="!saving" @after-hide="approval = undefined">
-      <p v-if="approval">Approve at least two copies. Choose which keeps the ID <strong>{{ approval.target.variantId }}</strong>.
-        The other copies get numbered IDs in a companion file.</p>
+      <p v-if="approval">Approve at least two copies. The copy marked Keep ID keeps the ID
+        <strong>{{ approval.target.variantId }}</strong> and stays in its source file.
+        <template v-if="approval.merged">This is a combined story, so the other approved copies get numbered IDs
+          ({{ approval.target.variantId }}-N) and stay in the same merge pool.</template>
+        <template v-else>The other approved copies get numbered IDs ({{ approval.target.variantId }}-N) and go to
+          the companion file <strong>{{ approval.companionFile }}</strong>.</template></p>
       <div v-if="approvalError" class="desk-error" role="alert">{{ approvalError }}</div>
       <ul class="list-none p-0 m-0">
         <li v-for="(copy, index) in approval?.copies" :key="copy.id" class="flex flex-wrap gap-2 align-items-start py-2">

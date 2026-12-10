@@ -31,6 +31,9 @@ interface VariantEdits {
 export interface DeskApprovalSnapshot {
   target: DeskRef;
   revision: string;
+  /** Combined-story siblings stay in the merge pool; others go to `companionFile`. */
+  merged?: true;
+  companionFile: string;
   copies: { id: string; label: string; text: DeskText }[];
 }
 
@@ -286,9 +289,13 @@ export function useWritingDesk() {
         id: candidate.id, label: `Draft ${index + 1} · ${candidate.model}`, text: candidate,
       })),
     ];
+    // Same rule as variantCompanionFilename on the server: war.json -> war-variants.json.
+    const file = catalogue.value?.templates.find(template => template.id === current.templateId)?.file ?? '';
     return {
       target: { templateId: current.templateId, variantId: current.variantId },
       revision: current.revision,
+      merged: current.merged,
+      companionFile: `${file.replace(/\.json$/, '')}-variants.json`,
       copies: rows.map(row => {
         const edited = edits.value?.copies.get(row.id);
         return { id: row.id, label: edited ? `${row.label} (edited)` : row.label, text: copyText(edited?.text ?? row.text) };
