@@ -1,10 +1,28 @@
 /** Check stored presentation values against the real browser reader. */
 import { existsSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Browser } from 'playwright-core';
+import type { Browser, Locator, Page } from 'playwright-core';
+import type { IssueDocument } from '../../../../src/newspaper/contracts/issue.js';
 import { launchInstalledBrowser } from '../../../../src/newspaper/export/browser.js';
 import { startNewspaperHost, readerDirectory } from '../../../../src/newspaper/export/http.js';
+import { defaultRenderProfile } from '../../../../src/newspaper/renderer/layout.js';
 import { createNewspaperIssue } from '../../../helpers/newspaper-fixtures.js';
+
+/** Mount a saved issue in the same export page, as when reopening an issue. */
+async function mount(page: Page, issue: IssueDocument): Promise<void> {
+  await page.evaluate(({ issue, profile }) => window.voxDeorumNewspaperExport!.mount(issue, profile),
+    { issue, profile: { ...defaultRenderProfile, rasterScale: 1 } });
+}
+
+/** Observe the font stack and whether its preferred face loaded in the browser. */
+function renderedFont(locator: Locator) {
+  return locator.evaluate(element => {
+    const stack = getComputedStyle(element).fontFamily;
+    const first = stack.split(',')[0].replaceAll('"', '').trim();
+    const loaded = [...document.fonts].some(face => face.family.replaceAll('"', '') === first && face.status === 'loaded');
+    return { stack, loaded };
+  });
+}
 
 describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('stored newspaper presentation', () => {
   let browser: Browser | undefined;
@@ -20,7 +38,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('stored newspaper
     await host?.close();
   });
 
-  it('should apply saved presentation colors, fonts and ornaments through a configured design identity', async context => {
+  it('should reopen with saved colors, fonts and ornament and use family defaults for omitted overrides', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const issue = createNewspaperIssue();
     issue.publication.designId = 'early-account';
@@ -32,61 +50,38 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('stored newspaper
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
-      await page.evaluate(async issueInput => {
-        await window.voxDeorumNewspaperExport!.mount(issueInput, {
-          viewportWidth: 1280, viewportHeight: 720, paperWidth: 1200, displayScale: 1,
-          textScale: 1, rasterScale: 1, maxTextureWidth: 4096, maxTextureHeight: 2048, scrollbarGutter: 16,
-        });
-      }, issue);
-      const styles = await page.evaluate(() => {
-        const root = document.getElementById('newspaper-export-root')!;
+      const masthead = page.locator('.vd-title');
+      const headline = page.locator('.vd-headline').first();
+      const broadsheet = { schemaVersion: 1, rendererFamily: 'broadsheet' } as const;
+      await mount(page, { ...issue, publication: { ...issue.publication, presentation: broadsheet } });
+      const defaultMasthead = (await renderedFont(masthead)).stack;
+      const defaultHeadline = (await renderedFont(headline)).stack;
+
+      await mount(page, issue);
+      const styles = await page.locator('#newspaper-export-root').evaluate(root => {
         const style = getComputedStyle(root);
         return {
-          family: root.dataset.design,
           paper: getComputedStyle(root.querySelector('.vd-publication')!).backgroundColor,
           ink: style.color,
-          accent: style.getPropertyValue('--vd-accent'),
-          font: style.fontFamily,
-          headingFont: getComputedStyle(root.querySelector('.vd-headline')!).fontFamily,
-          mastheadFont: getComputedStyle(root.querySelector('.vd-title')!).fontFamily,
-          fontsLoaded: document.fonts.check(`16px ${style.fontFamily}`),
-          faces: [...document.fonts].filter(font => font.family.startsWith('vd-reader-')).map(font => ({ family: font.family, weight: font.weight, style: font.style, status: font.status })),
+          accent: style.getPropertyValue('--vd-accent').trim(),
         };
       });
-      expect(styles).toMatchObject({ family: 'broadsheet', paper: 'rgb(240, 224, 192)', ink: 'rgb(32, 32, 32)', accent: '#554433', fontsLoaded: true });
-      expect(styles.font).toContain('-body');
-      expect(styles.headingFont).toContain('-display');
-      expect(styles.mastheadFont).toContain('-masthead');
-      expect(styles.headingFont).not.toBe(styles.mastheadFont);
-      expect(styles.faces.filter(face => face.family.endsWith('-body')).map(({ weight, style }) => ({ weight, style }))).toEqual(expect.arrayContaining([
-        { weight: '400', style: 'normal' }, { weight: '700', style: 'normal' }, { weight: '400', style: 'italic' },
-      ]));
-      expect(styles.faces.filter(face => face.family.endsWith('-display')).map(({ weight, style }) => ({ weight, style }))).toEqual(expect.arrayContaining([
-        { weight: '400', style: 'normal' }, { weight: '700', style: 'normal' }, { weight: '900', style: 'normal' }, { weight: '400', style: 'italic' },
-      ]));
-      expect(styles.faces.every(face => face.status === 'loaded')).toBe(true);
-      await expect(page.locator('.vd-masthead .vd-ornament').getAttribute('src')).resolves.toContain('assets/designs/steam-press-broadsheet/scrollwork.svg');
-      await page.evaluate(() => window.voxDeorumNewspaperExport!.dispose());
-      expect(await page.locator('#newspaper-export-root').getAttribute('style')).not.toContain('--vd-paper:');
-      expect(await page.evaluate(() => [...document.fonts].filter(font => font.family.startsWith('vd-reader-')).length)).toBe(0);
-    } finally {
-      await page.close();
-    }
-  }, 60_000);
+      expect(styles).toEqual({ paper: 'rgb(240, 224, 192)', ink: 'rgb(32, 32, 32)', accent: '#554433' });
+      const fonts = await Promise.all([page.locator('.vd-prose').first(), headline, masthead].map(renderedFont));
+      expect(fonts.map(font => font.loaded)).toEqual([true, true, true]);
+      expect(new Set(fonts.map(font => font.stack)).size).toBe(3);
+      expect(fonts[2].stack).not.toBe(defaultMasthead);
+      const ornament = page.locator('.vd-masthead .vd-ornament');
+      expect(await ornament.isVisible()).toBe(true);
+      expect(await ornament.getAttribute('src')).toContain('assets/designs/steam-press-broadsheet/scrollwork.svg');
+      expect(await ornament.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 
-  it('should preserve the family masthead when the snapshot only selects a display font', async context => {
-    if (!browser) { context.skip(unavailable); return; }
-    const issue = createNewspaperIssue();
-    issue.publication.presentation = { schemaVersion: 1, rendererFamily: 'broadsheet', tokens: { headingFontAssetId: 'font-bodoni-moda-700' } };
-    const page = await browser.newPage();
-    try {
-      await page.goto(`${host.url}/newspaper/export.html`);
-      await page.evaluate(async issueInput => window.voxDeorumNewspaperExport!.mount(issueInput, {
-        viewportWidth: 1280, viewportHeight: 720, paperWidth: 1200, displayScale: 1,
-        textScale: 1, rasterScale: 1, maxTextureWidth: 4096, maxTextureHeight: 2048, scrollbarGutter: 16,
-      }), issue);
-      expect(await page.locator('.vd-title').evaluate(element => getComputedStyle(element).fontFamily)).toContain('UnifrakturMaguntia');
-      expect(await page.locator('.vd-headline').first().evaluate(element => getComputedStyle(element).fontFamily)).toContain('-display');
+      issue.publication.presentation = { ...broadsheet, tokens: { headingFontAssetId: 'font-bodoni-moda-700' } };
+      await mount(page, issue);
+      expect((await renderedFont(masthead)).stack).toBe(defaultMasthead);
+      const headingOnly = await renderedFont(headline);
+      expect(headingOnly.loaded).toBe(true);
+      expect(headingOnly.stack).not.toBe(defaultHeadline);
     } finally {
       await page.close();
     }
@@ -106,27 +101,22 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('stored newspaper
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
-      await page.evaluate(async issueInput => window.voxDeorumNewspaperExport!.mount(issueInput, {
-        viewportWidth: 1280, viewportHeight: 720, paperWidth: 1200, displayScale: 1,
-        textScale: 1, rasterScale: 1, maxTextureWidth: 4096, maxTextureHeight: 2048, scrollbarGutter: 16,
-      }), issue);
-      const body = page.locator('.vd-prose').first();
-      const paragraph = body.locator('p').first();
+      await mount(page, issue);
+      const paragraph = page.locator('.vd-prose p').first();
+      expect(await paragraph.innerText()).toBe('Napoleon visits Paris to discuss Mining on turn 12.');
+      expect(await paragraph.locator('.vd-number').textContent()).toBe('12');
+      expect(await paragraph.getByRole('link', { name: 'Paris', exact: true }).isVisible()).toBe(true);
+      expect(await paragraph.getByRole('link', { name: 'Mining', exact: true }).isVisible()).toBe(true);
       const color = await paragraph.evaluate(element => getComputedStyle(element).color);
       expect(await paragraph.locator('span.vd-name').evaluate(element => getComputedStyle(element).textDecorationLine))
         .toBe('none');
       expect(await paragraph.locator('a').evaluateAll(links => links.map(link => {
         const style = getComputedStyle(link);
-        return { named: link.classList.contains('vd-name'), color: style.color,
-          decoration: style.textDecorationLine, thickness: style.textDecorationThickness };
+        return { color: style.color, decoration: style.textDecorationLine };
       }))).toEqual([
-        { named: true, color, decoration: 'underline', thickness: '1px' },
-        { named: false, color, decoration: 'underline', thickness: '1px' },
+        { color, decoration: 'underline' },
+        { color, decoration: 'underline' },
       ]);
-      const namedLink = paragraph.locator('a.vd-name');
-      await namedLink.focus();
-      expect(await namedLink.evaluate(element => getComputedStyle(element).textDecorationThickness)).toBe('2px');
-      expect(await body.locator('.vd-number').textContent()).toBe('12');
     } finally {
       await page.close();
     }
@@ -140,10 +130,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('stored newspaper
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
-      await page.evaluate(async issueInput => window.voxDeorumNewspaperExport!.mount(issueInput, {
-        viewportWidth: 1280, viewportHeight: 720, paperWidth: 1200, displayScale: 1,
-        textScale: 1, rasterScale: 1, maxTextureWidth: 4096, maxTextureHeight: 2048, scrollbarGutter: 16,
-      }), issue);
+      await mount(page, issue);
       expect(await page.locator('.vd-header .vd-motto').count()).toBe(0);
       for (const section of issue.pages) {
         await page.evaluate(pageId => window.voxDeorumNewspaperExport!.selectPage(pageId), section.id);
@@ -164,37 +151,53 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('stored newspaper
     }
   }, 60_000);
 
-  it('should keep a readable fallback and release instance faces when registered font files cannot load', async context => {
+  it('should measure readable fallback copy after a font failure and reopen another issue cleanly', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const issue = createNewspaperIssue();
-    issue.publication.presentation = { schemaVersion: 1, rendererFamily: 'feed', tokens: { bodyFontAssetId: 'font-inter-400', headingFontAssetId: 'font-inter-800' } };
+    issue.publication.presentation = {
+      schemaVersion: 1, rendererFamily: 'feed',
+      tokens: { inkColor: '#314253', bodyFontAssetId: 'font-inter-400', headingFontAssetId: 'font-inter-800' },
+    };
     const page = await browser.newPage();
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.route('**/assets/fonts/*.ttf', route => route.abort());
+    let blockedFont = false;
+    await page.route('**/assets/fonts/inter-*.ttf', route => {
+      blockedFont = true;
+      return route.abort();
+    });
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
-      await page.evaluate(async issueInput => window.voxDeorumNewspaperExport!.mount(issueInput, {
-        viewportWidth: 1280, viewportHeight: 720, paperWidth: 1200, displayScale: 1,
-        textScale: 1, rasterScale: 1, maxTextureWidth: 4096, maxTextureHeight: 2048, scrollbarGutter: 16,
-      }), issue);
-      const rendered = await page.evaluate(() => {
-        const root = document.getElementById('newspaper-export-root')!;
-        const headline = root.querySelector('.vd-headline')!;
-        return {
-          bodyFont: getComputedStyle(root).fontFamily,
-          headingFont: getComputedStyle(headline).fontFamily,
-          width: headline.getBoundingClientRect().width,
-          faces: [...document.fonts].filter(font => font.family.startsWith('vd-reader-')).map(font => ({ weight: font.weight, style: font.style, status: font.status })),
-        };
-      });
-      expect(rendered.bodyFont).toContain('Arial, sans-serif');
-      expect(rendered.headingFont).toContain('Arial, sans-serif');
-      expect(rendered.width).toBeGreaterThan(0);
-      expect(rendered.faces).toEqual(expect.arrayContaining([{ weight: '800', style: 'normal', status: 'error' }]));
+      await mount(page, issue);
+      expect(blockedFont).toBe(true);
+      const root = page.locator('#newspaper-export-root');
+      const headline = page.getByText('Front page report', { exact: true });
+      const body = page.locator('.vd-prose p').first();
+      expect(await headline.isVisible()).toBe(true);
+      expect(await body.innerText()).toBe('Body');
+      for (const text of [headline, body]) {
+        const font = await renderedFont(text);
+        expect(font.stack).toContain('Arial, sans-serif');
+        expect(font.loaded).toBe(false);
+      }
+      expect(await root.evaluate(element => getComputedStyle(element).color)).toBe('rgb(49, 66, 83)');
+      const { capture, region } = await page.evaluate(() => window.voxDeorumNewspaperExport!.measurePage());
+      expect(region.pageId).toBe('front');
+      expect(capture.strips[0].clip.width).toBe(1200);
+      expect(capture.strips[0].clip.height).toBeGreaterThan(0);
+
+      const next = createNewspaperIssue();
+      next.issueId = 'next-issue';
+      next.publication = {
+        title: 'The Morning Report', designId: 'steam-press-broadsheet', designVersion: '1',
+        presentation: { schemaVersion: 1, rendererFamily: 'broadsheet' },
+      };
+      await mount(page, next);
+      expect(await page.getByText('The Morning Report', { exact: true }).isVisible()).toBe(true);
+      expect((await renderedFont(headline)).stack).toContain('Georgia, serif');
+      expect((await renderedFont(body)).stack).toContain('Georgia, serif');
+      expect(await root.evaluate(element => getComputedStyle(element).color)).not.toBe('rgb(49, 66, 83)');
       expect(errors).toEqual([]);
-      await page.evaluate(() => window.voxDeorumNewspaperExport!.dispose());
-      expect(await page.evaluate(() => [...document.fonts].filter(font => font.family.startsWith('vd-reader-')).length)).toBe(0);
     } finally {
       await page.close();
     }

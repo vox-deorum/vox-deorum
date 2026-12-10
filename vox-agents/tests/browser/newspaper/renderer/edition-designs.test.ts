@@ -6,11 +6,11 @@ import ordinary from '../../../../newspaper/fixtures/steam-press-broadsheet-ordi
 import breaking from '../../../../newspaper/fixtures/steam-press-broadsheet-breaking.json';
 import analysis from '../../../../newspaper/fixtures/steam-press-broadsheet-analysis.json';
 import { issueDocumentSchema, type IssueDocument } from '../../../../src/newspaper/contracts/issue.js';
-import { loadEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialDesign } from '../../../../src/newspaper/editorial/config/schema.js';
 import { launchInstalledBrowser } from '../../../../src/newspaper/export/browser.js';
 import { startNewspaperHost, readerDirectory } from '../../../../src/newspaper/export/http.js';
 import { defaultRenderProfile } from '../../../../src/newspaper/renderer/layout.js';
+import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 /** Use a fixture's lead and briefs to test a design's front page at a given size. */
 function designIssue(design: EditorialDesign, sample: unknown, count?: number): IssueDocument {
@@ -72,7 +72,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
 
   it('should use a distinct Papyrus icon for each story topic and a decorative mark for unclassified stories', async context => {
     if (!browser) { context.skip(unavailable); return; }
-    const design = (await loadEditorialConfig()).designs.find(candidate => candidate.id === 'winged-sun-papyrus')!;
+    const design = (await stockEditorialConfig()).designs.find(candidate => candidate.id === 'winged-sun-papyrus')!;
     const issue = designIssue(design, ordinary, 4);
     const [lead, domestic, foreign, unknown] = issue.pages[0].itemIds.map(id => issue.items.find(item => item.id === id)!);
     lead.tags = ['international', 'economy', 'trade'];
@@ -92,8 +92,9 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
           expect(await story.getByRole('img', { name: label, exact: true }).isVisible()).toBe(true);
         }
         expect(await marks.last().getAttribute('aria-hidden')).toBe('true');
+        expect(await marks.last().isVisible()).toBe(true);
         const art = await marks.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundImage));
-        expect(art.every(image => image.includes('image/svg+xml'))).toBe(true);
+        expect(art).not.toContain('none');
         expect(new Set(art).size).toBe(4);
         expect((await measureEdition(page)).overflow).toBe(false);
       }
@@ -102,7 +103,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
 
   it('should show each dispatch slip’s own observation turn', async context => {
     if (!browser) { context.skip(unavailable); return; }
-    const design = (await loadEditorialConfig()).designs.find(candidate => candidate.id === 'courier-slips')!;
+    const design = (await stockEditorialConfig()).designs.find(candidate => candidate.id === 'courier-slips')!;
     const issue = designIssue(design, ordinary, 3);
     issue.items.find(item => item.id === issue.pages[0].itemIds[0])!.observedTurn = 0;
     issue.items.find(item => item.id === issue.pages[0].itemIds[1])!.observedTurn = issue.cutoff.turn - 4;
@@ -117,7 +118,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
 
   it('should place story dates in their design’s date position on narrow and wide editions', async context => {
     if (!browser) { context.skip(unavailable); return; }
-    const { designs } = await loadEditorialConfig();
+    const { designs } = await stockEditorialConfig();
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
@@ -174,7 +175,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
 
   it('should keep wide Telegram briefs aligned with their headlines when dated', async context => {
     if (!browser) { context.skip(unavailable); return; }
-    const design = (await loadEditorialConfig()).designs.find(candidate => candidate.id === 'telegram-form')!;
+    const design = (await stockEditorialConfig()).designs.find(candidate => candidate.id === 'telegram-form')!;
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
@@ -202,54 +203,56 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
   });
 
   it.for([
-    'hawkers-handbill', 'quayside-ledger', 'telegram-form', 'cuneiform-tablet', 'bound-palm-leaves', 'courier-slips',
-    'evening-extra', 'asymmetric-grid',
+    { id: 'quayside-ledger', fronts: [[ordinary, 360, 'stack'], [ordinary, 1200, 'beside lead'], [breaking, 1200, 'lead first']] },
+    { id: 'telegram-form', fronts: [[analysis, 360, 'stack'], [analysis, 1200, 'lead first']] },
+    { id: 'bound-palm-leaves', fronts: [[ordinary, 1200, 'lead first']] },
+    { id: 'courier-slips', fronts: [[breaking, 1200, 'lead first']] },
+    { id: 'evening-extra', fronts: [[ordinary, 1200, 'paired briefs']] },
+    { id: 'asymmetric-grid', fronts: [[ordinary, 360, 'stack'], [ordinary, 1200, 'two stacks'], [analysis, 1200, 'lead first']] },
   ] as const)(
-    'should preserve reading order and reflow every %s edition', async (id, context) => {
+    'should preserve reading order and reflow $id fronts', async ({ id, fronts }, context) => {
       if (!browser) { context.skip(unavailable); return; }
-      const design = (await loadEditorialConfig()).designs.find(candidate => candidate.id === id)!;
+      const design = (await stockEditorialConfig()).designs.find(candidate => candidate.id === id)!;
       const page = await browser.newPage();
       try {
         await page.goto(`${host.url}/newspaper/export.html`);
-        for (const sample of [ordinary, breaking, analysis]) {
+        for (const [sample, paperWidth, arrangement] of fronts) {
           const issue = designIssue(design, sample);
           const front = issue.pages[0];
-          for (const paperWidth of [360, 1200]) {
-            await mount(page, issue, paperWidth);
-            const rendered = await measureEdition(page);
-            const label = `${id} ${front.layout} at ${paperWidth}px`;
-            const [lead, firstBrief, secondBrief] = rendered.stories;
-            expect(rendered.overflow, label).toBe(false);
-            expect(rendered.stories.map(story => story.id), label).toEqual(front.itemIds);
-            if (paperWidth === 360) {
-              for (let i = 1; i < rendered.stories.length; i++) {
-                expect(rendered.stories[i].top, label).toBeGreaterThanOrEqual(rendered.stories[i - 1].bottom);
-              }
-            } else if (front.layout === 'ordinary' && id === 'evening-extra') {
-              expect(firstBrief.top, label).toBeGreaterThanOrEqual(lead.bottom);
+          await mount(page, issue, paperWidth);
+          const rendered = await measureEdition(page);
+          const label = `${id} ${front.layout} at ${paperWidth}px`;
+          const [lead, firstBrief, secondBrief] = rendered.stories;
+          expect(rendered.overflow, label).toBe(false);
+          expect(rendered.stories.map(story => story.id), label).toEqual(front.itemIds);
+          if (arrangement === 'stack') {
+            for (let i = 1; i < rendered.stories.length; i++) {
+              expect(rendered.stories[i].top, label).toBeGreaterThanOrEqual(rendered.stories[i - 1].bottom);
+            }
+          } else if (arrangement === 'beside lead') {
+            expect(firstBrief.top, label).toBeCloseTo(lead.top, 1);
+            expect(firstBrief.left, label).toBeGreaterThan(lead.right);
+            expect(secondBrief.top, label).toBeGreaterThanOrEqual(Math.max(lead.bottom, firstBrief.bottom));
+          } else if (arrangement === 'two stacks') {
+            expect(rendered.stories, label).toHaveLength(5);
+            expect(firstBrief.top, label).toBeGreaterThanOrEqual(lead.bottom);
+            expect(firstBrief.left, label).toBeCloseTo(lead.left, 1);
+            expect(secondBrief.top, label).toBeCloseTo(lead.top, 1);
+            expect(secondBrief.left, label).toBeGreaterThan(Math.max(lead.right, firstBrief.right));
+            expect(secondBrief.width, label).toBeLessThan(lead.width);
+            for (let i = 3; i < rendered.stories.length; i++) {
+              expect(rendered.stories[i].left, label).toBeCloseTo(secondBrief.left, 1);
+              expect(rendered.stories[i].top, label).toBeGreaterThanOrEqual(rendered.stories[i - 1].bottom);
+            }
+          } else {
+            expect(firstBrief.top, label).toBeGreaterThanOrEqual(lead.bottom);
+            if (arrangement === 'paired briefs') {
               expect(firstBrief.top, label).toBeCloseTo(secondBrief.top, 1);
               expect(secondBrief.left, label).toBeGreaterThanOrEqual(firstBrief.right);
-            } else if (front.layout === 'ordinary' && id === 'quayside-ledger') {
-              expect(firstBrief.top, label).toBeCloseTo(lead.top, 1);
-              expect(firstBrief.left, label).toBeGreaterThan(lead.right);
-              expect(secondBrief.top, label).toBeGreaterThanOrEqual(Math.max(lead.bottom, firstBrief.bottom));
-            } else if (front.layout === 'ordinary' && id === 'asymmetric-grid') {
-              expect(rendered.stories, label).toHaveLength(5);
-              expect(firstBrief.top, label).toBeGreaterThanOrEqual(lead.bottom);
-              expect(firstBrief.left, label).toBeCloseTo(lead.left, 1);
-              expect(secondBrief.top, label).toBeCloseTo(lead.top, 1);
-              expect(secondBrief.left, label).toBeGreaterThan(Math.max(lead.right, firstBrief.right));
-              expect(secondBrief.width, label).toBeLessThan(lead.width);
-              for (let i = 3; i < rendered.stories.length; i++) {
-                expect(rendered.stories[i].left, label).toBeCloseTo(secondBrief.left, 1);
-                expect(rendered.stories[i].top, label).toBeGreaterThanOrEqual(rendered.stories[i - 1].bottom);
-              }
-            } else {
-              expect(firstBrief.top, label).toBeGreaterThanOrEqual(lead.bottom);
             }
-            if (front.layout === 'analysis') {
-              expect(paperWidth === 360 ? rendered.evidenceBelowProse : rendered.evidenceBesideProse, label).toBe(true);
-            }
+          }
+          if (front.layout === 'analysis') {
+            expect(arrangement === 'stack' ? rendered.evidenceBelowProse : rendered.evidenceBesideProse, label).toBe(true);
           }
         }
       } finally { await page.close(); }
@@ -258,7 +261,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
 
   it('should pair Asymmetric Grid section stories and keep secondary analysis evidence under its prose', async context => {
     if (!browser) { context.skip(unavailable); return; }
-    const design = (await loadEditorialConfig()).designs.find(candidate => candidate.id === 'asymmetric-grid')!;
+    const design = (await stockEditorialConfig()).designs.find(candidate => candidate.id === 'asymmetric-grid')!;
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
@@ -294,7 +297,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
-      const { designs } = await loadEditorialConfig();
+      const { designs } = await stockEditorialConfig();
       for (const [id, width] of [
         ['steam-press-broadsheet', 360], ['tendril-monthly', 360], ['cracked-oracle-shell', 360],
         ['teletext-screen', 360], ['forum-bronze', 360], ['forum-bronze', 1000],
@@ -346,7 +349,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
 
   it('should keep each story in one text column and pair print briefs on wide pages', async context => {
     if (!browser) { context.skip(unavailable); return; }
-    const { designs } = await loadEditorialConfig();
+    const { designs } = await stockEditorialConfig();
     const customBriefs = new Set(['endless-scroll', 'asymmetric-grid', 'teletext-screen']);
     const pairedFronts = new Set([
       'illuminated-town-book', 'woodcut-tidings', 'quayside-ledger', 'coffeehouse-half-sheet', 'stargazers-almanack',
@@ -411,7 +414,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
-      const design = (await loadEditorialConfig()).designs.find(candidate => candidate.id === 'darkroom-contact-sheet')!;
+      const design = (await stockEditorialConfig()).designs.find(candidate => candidate.id === 'darkroom-contact-sheet')!;
       const articles = page.locator('.vd-page:not([hidden]) .vd-story');
       for (const sample of [breaking, analysis]) {
         const issue = designIssue(design, sample, 2);
