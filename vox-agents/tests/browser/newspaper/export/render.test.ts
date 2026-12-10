@@ -7,9 +7,9 @@ import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Browser, Page } from 'playwright-core';
+import type { Browser, CDPSession, Page } from 'playwright-core';
 import type { IssueDocument } from '../../../../src/newspaper/contracts/issue.js';
-import type { Rect, Size } from '../../../../src/newspaper/contracts/render.js';
+import type { Rect, RenderProfile, Size } from '../../../../src/newspaper/contracts/render.js';
 import { launchInstalledBrowser, NewspaperBrowser } from '../../../../src/newspaper/export/browser.js';
 import { startNewspaperHost, readerDirectory } from '../../../../src/newspaper/export/http.js';
 import { hashReaderAssets } from '../../../../src/newspaper/export/cache.js';
@@ -32,6 +32,16 @@ async function waitForPaper(page: Page, issueId: string): Promise<void> {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await page.waitForFunction(() => Array.from(document.querySelectorAll<HTMLImageElement>('#reader-root img'))
     .every(image => image.complete && image.naturalWidth > 0));
+}
+
+/** Capture one strip clip at raster size exactly as the exporter does. */
+async function captureVisibleStrip(cdp: CDPSession, origin: { x: number; y: number }, start: number,
+  pixelWidth: number, visibleHeight: number, profile: RenderProfile): Promise<Buffer> {
+  const { data } = await cdp.send('Page.captureScreenshot', {
+    format: 'png', optimizeForSpeed: true, captureBeyondViewport: true,
+    clip: { x: origin.x, y: origin.y + start, width: pixelWidth / profile.rasterScale, height: visibleHeight, scale: profile.rasterScale },
+  });
+  return (await encodeBgraDds(Buffer.from(data, 'base64'), pixelWidth, Math.round(visibleHeight * profile.rasterScale))).subarray(128);
 }
 
 /** Keep each click target inside the captured region. */
@@ -333,7 +343,7 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('newspape
     } finally { await page.close(); }
   }, 60_000);
 
-  it('should reproduce the lossless browser pixels across fractional-width strips', async context => {
+  it('should preserve visible rows across fractional-width strips', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const issue = parseIssueDocument(JSON.parse(await readFile(path.join(fixtures, 'steam-press-broadsheet-ordinary.json'), 'utf8')));
     const profile = { ...defaultRenderProfile, paperWidth: 600.5, rasterScale: 2, maxTextureHeight: 512 };
@@ -345,6 +355,7 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('newspape
     const artifactDirectory = path.resolve('../.tmp/newspaper-responsive');
     await mkdir(artifactDirectory, { recursive: true });
     const page = await browser.newPage({ viewport: { width: profile.viewportWidth, height: profile.viewportHeight }, deviceScaleFactor: profile.rasterScale });
+    const cdp = await page.context().newCDPSession(page);
     let totalBytes = 0;
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
@@ -355,27 +366,30 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('newspape
           if (pageId) { await bridge.selectPage(pageId); return bridge.measurePage(); }
           return bridge.measureHeader();
         }, 'pageId' in region ? region.pageId : null);
-        const source = await page.screenshot({ type: 'png', fullPage: true, clip: {
-          x: measured.capture.origin.x, y: measured.capture.origin.y,
-          width: region.strips[0].pixelWidth / profile.rasterScale, height: measured.capture.size.height,
-        } });
-        const stitched: Buffer[] = [];
-        for (const strip of region.strips) {
+        // Derive the strip bounds from the measured region and profile, not from the bundle.
+        const pixelWidth = Math.ceil(measured.capture.size.width * profile.rasterScale / 4) * 4;
+        const maxStripHeight = Math.floor(profile.maxTextureHeight / 4) * 4 / profile.rasterScale;
+        const bounds: { start: number; visibleHeight: number }[] = [];
+        for (let start = 0; start < measured.capture.size.height; start += maxStripHeight) {
+          bounds.push({ start, visibleHeight: Math.min(maxStripHeight, measured.capture.size.height - start) });
+        }
+        expect(region.strips.map(strip => strip.index)).toEqual(bounds.map((_, index) => index));
+        let visibleRows = 0;
+        for (const [index, bound] of bounds.entries()) {
+          const strip = region.strips[index];
+          expect(strip.clip).toEqual({ x: 0, y: bound.start, width: measured.capture.size.width, height: bound.visibleHeight });
           const bytes = await readFile(path.join(directory, strip.fileName));
           totalBytes += bytes.length;
           expect(validateDds(bytes, strip.pixelWidth, strip.pixelHeight).format).toBe('B8G8R8A8_UNORM');
-          const visibleRows = Math.round(strip.visibleHeight * profile.rasterScale);
-          stitched.push(bytes.subarray(128, 128 + strip.pixelWidth * visibleRows * 4));
+          const rows = Math.round(bound.visibleHeight * profile.rasterScale);
+          // A strip clip and a one-shot capture paint the paper grain differently, so recapture
+          // the same clip for the reference and require its visible bytes to match exactly.
+          const reference = await captureVisibleStrip(cdp, measured.capture.origin, bound.start, pixelWidth, bound.visibleHeight, profile);
+          expect(bytes.subarray(128, 128 + pixelWidth * rows * 4)).toEqual(reference);
+          visibleRows += rows;
           await copyFile(path.join(directory, strip.fileName), path.join(artifactDirectory, strip.fileName));
         }
-        const expectedPixels = (await encodeBgraDds(source, region.strips[0].pixelWidth,
-          Math.round(measured.capture.size.height * profile.rasterScale))).subarray(128);
-        const actualPixels = Buffer.concat(stitched);
-        expect(actualPixels.length).toBe(expectedPixels.length);
-        // Independent Chromium paints can vary image interpolation by one channel value.
-        let maxDifference = 0;
-        for (let index = 0; index < actualPixels.length; index++) maxDifference = Math.max(maxDifference, Math.abs(actualPixels[index] - expectedPixels[index]));
-        expect(maxDifference).toBeLessThanOrEqual(1);
+        expect(visibleRows).toBe(Math.round(measured.capture.size.height * profile.rasterScale));
       }
       await page.evaluate(async pageId => (window as any).voxDeorumNewspaperExport.selectPage(pageId), issue.pages[0].id);
       const firstPage = await page.evaluate(() => (window as any).voxDeorumNewspaperExport.measurePage());
