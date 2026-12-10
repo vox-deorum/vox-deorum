@@ -4,7 +4,7 @@ Vox Deorum has four automated test suites, all on **[Vitest](https://vitest.dev)
 
 The guiding idea is that a test should exercise a component **the way the real stack uses it**: through the MCP client, through the bridge's HTTP API, through both transports, rather than reaching past the seams to call internals directly.
 
-The DLL and the mod, being C++ and in-game Lua, are verified by building and by running the game rather than by a unit harness. This page covers the Node.js side. For how to build and run the stack the tests sometimes drive, see [setup.md](setup.md).
+The DLL and the mod, being C++ and in-game Lua, are verified by building and by running the game rather than by a unit harness. This page covers the Node.js side. For how to build and run the stack the tests sometimes drive, see the [build and setup guide](distribution/setup.md).
 
 ## Nothing is enforced for you
 
@@ -54,7 +54,7 @@ The default `npm test` and `npm run test:mock` run the in-process mock tier. Too
 | **Game** | `npm run test:game` | The live Civilization V tier in `tests/live/game/**`. It needs Windows and Civ V, runs sequentially with long timeouts, and is excluded from the default suite. |
 | **OBS** | `npm run test:obs` | The live OBS tier in `tests/live/obs/**`. It needs OBS Studio with its WebSocket server, and is excluded from the default suite. |
 | **Claude Code** | `npm run test:claude-code` | The live Claude Code tier in `tests/live/claude-code/**`. A short run against the real CLI checks that tools are called natively, their results reach the model, and one query spans the run. It needs a logged-in Claude Code CLI, uses a little subscription usage, and is excluded from the default suite. Rerun it after upgrading the Agent SDK or the Claude Code provider. |
-| **Newspaper browser** | `npm run test:newspaper:browser` | Opt-in tests in `tests/browser/newspaper/**` for reader layout, replay controls, and image export. See [renderer testing](vox-agents/newspaper/renderer.md#run-the-tests) for setup. |
+| **Newspaper browser** | `npm run test:newspaper:browser` | Opt-in tests in `tests/browser/newspaper/**` for reader layout, replay controls, and image export. See [renderer testing](vox-agents/newspaper/reader/renderer.md#run-the-tests) for setup. |
 
 Run the newspaper browser tier from the repository root. Root `npm run test:all` and mock coverage use the default mock tier for Vox Agents.
 
@@ -64,7 +64,7 @@ Because the game and OBS suites are environment-heavy and slow, the convention i
 
 `vox-agents/ui` is a separate Vue project with its own `vitest.config.ts`, running in a jsdom environment with shared setup in `tests/setup.ts`. It has roughly 26 test files, all under `tests/mock/**`, organized to mirror the app: API clients, stores, composables, views, and components for chat, deals, logging, sessions, and telemetry.
 
-Its scripts are `npm test`, `npm run test:watch`, and `npm run test:coverage`, run from `vox-agents/ui`. Remember that root `test:all` already includes it. See [vox-agents/platform/ui.md](vox-agents/platform/ui.md).
+Its scripts are `npm test`, `npm run test:watch`, and `npm run test:coverage`, run from `vox-agents/ui`. Remember that root `test:all` already includes it. See [Agents UI](vox-agents/ui.md).
 
 ## Before you submit
 

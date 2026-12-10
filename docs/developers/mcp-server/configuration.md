@@ -41,7 +41,7 @@ A `config.json` looks like this:
 | `bridgeService.endpoint.port` | `5000` | `BRIDGE_SERVICE_PORT` | Bridge port, used to derive `bridge.url`. Must match the bridge's own `rest.port` in [bridge-service/configuration.md](../bridge-service/configuration.md). |
 | `bridgeService.eventPipe.enabled` | `false` | `EVENTPIPE_ENABLED` | Whether to try the named-pipe event feed before falling back to SSE. Must agree with the bridge's own `eventpipe.enabled`. |
 | `bridgeService.eventPipe.name` | `vox-deorum-events` | `EVENTPIPE_NAME` | Event-pipe identifier. Must match the bridge's `eventpipe.name`. |
-| `database.language` | `auto` | `DB_LANGUAGE` | Language for database text lookups. `auto` follows the game's locale on each verified connection, using `en_US` before a game connects or when its locale is unavailable. An explicit language code overrides automatic selection. See [localization](database.md#localization-and-txt_key-resolution). |
+| `database.language` | `auto` | `DB_LANGUAGE` | Language for database text lookups. `auto` follows the game's locale on each verified connection, using `en_US` before a game connects or when its locale is unavailable. An explicit language code overrides automatic selection. See [localization](database/overview.md#localization-and-txt_key-resolution). |
 | `database.documentsPath` | auto-detected | `DB_DOCUMENTS_PATH` | Documents folder holding the game's cache. See below. |
 | `logging.level` | `info` | `LOG_LEVEL` | One of `error`, `warn`, `info`, `debug`. |
 | `server.name` | `vox-deorum-mcp-server` | `MCP_SERVER_NAME` | Server identity reported over MCP and on `/health`. |
@@ -49,7 +49,7 @@ A `config.json` looks like this:
 
 ### Finding the game's database files
 
-`database.documentsPath` exists because the server has to locate Civilization V's cache directory, where the game writes the SQLite files that [database.md](database.md) describes. The server appends `My Games/Sid Meier's Civilization 5/cache/` to this path and expects `Civ5DebugDatabase.db` and `Localization-Merged.db` there.
+`database.documentsPath` exists because the server has to locate Civilization V's cache directory, where the game writes the SQLite files that the [game database guide](database/overview.md) describes. The server appends `My Games/Sid Meier's Civilization 5/cache/` to this path and expects `Civ5DebugDatabase.db` and `Localization-Merged.db` there.
 
 When the setting is left unset, the server auto-detects the folder by shelling out to PowerShell for the Windows "MyDocuments" location, then caches the answer for the rest of the session. If that call fails it falls back to `Documents` under `USERPROFILE` or `HOME`. Auto-detection is right for a normal Windows install, so set `DB_DOCUMENTS_PATH` only when your Documents folder is redirected, when the game lives on another drive, or when you are running the server somewhere the PowerShell probe cannot answer usefully.
 
@@ -82,7 +82,7 @@ Several values a reader might go looking for are fixed in the source. They are l
 | 50 / 5 connections | Standard and fast HTTP connection pools to the bridge | `mcp-server/src/bridge/http-client.ts` |
 | 11 minutes | HTTP header and body timeouts to the bridge, allowing its 10-minute DLL timeout to return | `mcp-server/src/bridge/http-client.ts` |
 | 5 seconds | Retry interval while waiting for the game database | `mcp-server/src/database/manager.ts` |
-| 30 seconds | Knowledge auto-save interval | `mcp-server/src/knowledge/manager.ts`, described in [knowledge.md](knowledge.md) |
+| 30 seconds | Knowledge auto-save interval | `mcp-server/src/knowledge/manager.ts`, described in the [knowledge store guide](knowledge/overview.md) |
 | 10 MB, 5 or 10 files | Log file rotation size and retention | `mcp-server/src/utils/logger.ts` |
 
 ## Common configurations

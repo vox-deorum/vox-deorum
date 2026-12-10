@@ -1,8 +1,7 @@
 /**
  * @module diplomacy/deal/deal-actions
  *
- * The transport-neutral answers to a standing offer: accept and reject/retract
- * (interactive-diplomacy stage 7.04 work item 1).
+ * The transport-neutral answers to a standing offer: accept and reject/retract.
  *
  * These used to live inside the Express handlers in `web/chat/deal.ts`, tangled with request parsing
  * and status mapping. That was fine while the Web was the only client; it stopped being fine once the

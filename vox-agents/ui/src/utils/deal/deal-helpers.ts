@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the Web deal screen (interactive-diplomacy stage 4): the trade-item
+ * Pure helpers for the Web deal screen: the trade-item
  * vocabulary, per-term display formatting using the game-facing names `inspect-deal` now
  * returns, sentinel-aware value formatting, and the other-side value balance summed from
  * `inspect-deal`'s per-item values.

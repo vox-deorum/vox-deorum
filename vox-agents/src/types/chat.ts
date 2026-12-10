@@ -66,7 +66,7 @@ export interface MessageWithMetadata {
  * Represents a chat thread for the Envoy agent.
  *
  * The thread mirrors the mcp-server `DiplomaticMessage` transcript schema as closely as
- * possible (interactive-diplomacy stage 2): the player pair is stored **ordered by
+ * possible: the player pair is stored **ordered by
  * `playerID`** (`player1ID = min`, `player2ID = max`) with free-form `player1Role` /
  * `player2Role` descriptors, exactly like the store. Positions carry no caller-vs-voiced or
  * human-vs-LLM meaning.

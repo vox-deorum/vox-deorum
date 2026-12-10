@@ -37,7 +37,7 @@ One setting, `files`, resolved like `triage`: seat (`llmPlayers.<n>.files`), els
 }
 ```
 
-The size threshold for compaction is a model option, `options.continuityThreshold` (default 300,000 tokens for Claude Code, Codex, OpenAI, and Anthropic models, 100,000 otherwise), the same name the sibling plan `docs/plans/context-continuity.md` defines, so both plans share one knob.
+The size threshold for compaction is a model option, `options.continuityThreshold` (default 300,000 tokens for Claude Code, Codex, OpenAI, and Anthropic models, 100,000 otherwise), the same name the sibling plan `docs/plans/agent-framework/context-continuity.md` defines, so both plans share one knob.
 
 Virtual layout seen by the agent (cwd `/workspace`):
 
@@ -111,7 +111,7 @@ Other findings that shape Step 2:
 - The `engines` field in the root, `bridge-service`, and `mcp-server` `package.json` files is `>=22.23.3`.
 - `scripts/utilities/build-installer.cmd` bundles portable Node 22.23.3 and replaces an existing `node/` folder that holds a different version.
 - `scripts/install.cmd` downloads Node 22.23.3 when no system Node is found.
-- `docs/developers/setup.md` and `docs/developers/releasing.md` name the new version.
+- `docs/developers/distribution/setup.md` and `docs/developers/distribution/releasing.md` name the new version.
 
 ### 1. Config types and resolution
 
@@ -181,7 +181,7 @@ With `files` on, one step budget covers workspace work and the final decision. W
 
 ### 6. Auto compaction within a run (done)
 
-Pulled from the sibling plan `docs/plans/context-continuity.md` (threshold, 75 percent reminder, one overflow retry, older-reasoning removal), scoped to a single run because that plan's carried history does not exist yet. Only runs with `files` compact; others keep today's overflow behavior. Workspace notes are what make dropping old output safe.
+Pulled from the sibling plan `docs/plans/agent-framework/context-continuity.md` (threshold, 75 percent reminder, one overflow retry, older-reasoning removal), scoped to a single run because that plan's carried history does not exist yet. Only runs with `files` compact; others keep today's overflow behavior. Workspace notes are what make dropping old output safe.
 
 - `utils/models/models.ts` (or a small `utils/models/thresholds.ts`): `continuityThreshold(model)` reads `options.continuityThreshold`, default 300,000 for Claude Code, Codex, OpenAI, and Anthropic models (including Claude on Vertex and `anthropic/` or `openai/` names on routers) and 100,000 otherwise, warns and falls back on a non-positive or non-finite value. Add the option to `LLMConfig` with a doc comment.
 - `utils/models/token-counter.ts`: add `countRequestTokens(messages)` for compaction decisions. Include text, tool names and inputs, serialized tool-result outputs (including errors), retained reasoning, and message overhead. Keep the existing reasoning-only and visible-output counters used by telemetry unchanged. This remains a local estimate, not an exact provider token count.
@@ -194,7 +194,7 @@ Pulled from the sibling plan `docs/plans/context-continuity.md` (threshold, 75 p
   - At the threshold, apply both functions with `keepFrom` at the start of the last step's response, and record `step.compacted = 'threshold'`. Compaction waits until a step after the reminder, so a step that jumps straight past the threshold is reminded first. Bash output and reasoning in the run's initial messages are never touched.
   - On the first `isContextLengthError` from a step, compact the same way and retry that step once inside the same step span, reusing its prepared configuration (`step.compacted = 'overflow'`, and `step.messages` becomes the retried request). This emergency path does not wait for the reminder. A second overflow in the run falls through to today's handling (`onContextLengthError`, `throwOnError`).
 - `utils/retry.ts` already stops retrying on context-length errors, so the generic retry needs no change.
-- During implementation, add a short note to `docs/plans/context-continuity.md` that these helpers and the option now exist and its cross-round compaction should reuse them.
+- During implementation, add a short note to `docs/plans/agent-framework/context-continuity.md` that these helpers and the option now exist and its cross-round compaction should reuse them.
 
 ### 7. Prompt caching with files on
 

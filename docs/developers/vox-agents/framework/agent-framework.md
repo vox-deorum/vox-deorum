@@ -46,7 +46,7 @@ Two flags change how an agent runs:
 
 | Flag | Effect | Example |
 | --- | --- | --- |
-| `fireAndForget` | The caller gets an answer right away and the agent keeps running on its own, with its own cancellation and token accounting. Cancelling the caller does not stop it. | A diplomat hands a report to the [diplomatic analyst](../agents/support-agents.md) and keeps talking. |
+| `fireAndForget` | The caller gets an answer right away and the agent keeps running on its own, with its own cancellation and token accounting. Cancelling the caller does not stop it. | A diplomat hands a report to the [diplomatic analyst](../agents/strategists/support-agents.md) and keeps talking. |
 | `programmatic` | The agent never calls a model. It implements `handleMessage()` itself. | The telepathist's episode retriever. |
 
 ## Registering an agent

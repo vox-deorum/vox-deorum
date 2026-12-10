@@ -2,7 +2,7 @@
  * @module diplomacy/deals/deal-format
  *
  * The single source of truth for rendering a deal into the direction-grouped, civ-named block the
- * diplomat and negotiator agents read (interactive-diplomacy stage 5). One section per giver→receiver
+ * diplomat and negotiator agents read. One section per giver→receiver
  * direction ("# <Giver> gives <Receiver>:"), with friendly item labels and the per-item value
  * snapshots framed "to <civ> (giving|receiving)".
  *

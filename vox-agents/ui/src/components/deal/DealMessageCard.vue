@@ -7,7 +7,7 @@ answering `deal-accept` / `deal-reject` / `deal-enacted` rows are *not* rendered
 own — the parent filters them out and feeds them here as this proposal's outcome, so one deal reads
 as one card instead of scattering across three entries. Accept / Reject act inline; Counter opens
 the dialog (the parent loads the active proposal there). Accepting a deal enacts it for real
-in-game (stage 6): the enactment route transfers its trade items and applies its promise
+in-game: the enactment route transfers its trade items and applies its promise
 commitments, then records the agreement.
 -->
 <template>

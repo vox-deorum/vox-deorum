@@ -3,16 +3,16 @@
  *
  * Human-controlled strategist seat. A person occupies this seat and steers one
  * civilization through the same influence-level action space the LLM strategists
- * use (see docs/plans/human-control). Like {@link NullStrategist} it does all its
+ * use. Like {@link NullStrategist} it does all its
  * work inside `getSystem()` and returns `""`, which `VoxContext` treats as "no
  * model call" so the LLM loop is skipped entirely.
  *
- * The decision round-trip (stage 3): present the turn's options to the in-game
+ * The decision round trip: present the turn's options to the in-game
  * panel via `present-decision`, block on the per-session {@link HumanDecisionBus}
  * until the human submits, map that submission onto the regular MCP action tools
  * (Flavor mode), and record in-game measured deliberation time. The game stays paused
  * across the wait — `VoxPlayer.execute` paused it before running us — so an
- * unbounded `await` here simply holds that pause (spec §4, no timeout).
+ * `await` holds that pause without a timeout.
  *
  * The launcher keys off `strategist === "human-strategist"` to put the session
  * into human-control mode (animations on, observer UI off, view pinned to the
@@ -123,8 +123,8 @@ export class HumanStrategist extends Strategist {
 
   /**
    * Enact the human's submission through the standard MCP action tools, in
-   * Flavor mode, replicating the single free-text rationale across every call
-   * (spec §2/§3). Each tool fires only when the panel actually submitted that
+   * Flavor mode, replicating the single free-text rationale across every call.
+   * Each tool fires only when the panel actually submitted that
    * field.
    */
   private async applyDecision(
@@ -178,8 +178,7 @@ export class HumanStrategist extends Strategist {
     }
 
     // Persona and relationships, like every category above, fire only when the
-    // panel actually submitted them (spec §2 — the same action space LLM
-    // strategists use).
+    // panel actually submitted them, using the same action space as LLM strategists.
     if (submission.Persona !== undefined) {
       await context.callTool("set-persona", {
         PlayerID: playerID,

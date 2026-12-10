@@ -2,7 +2,7 @@
  * @module diplomacy/deal/deal-reduce
  *
  * Server-side reduction of a conversation's append-ordered deal messages into the latest
- * active proposal and its agreement status (interactive-diplomacy stage 5, work item 4).
+ * active proposal and its agreement status.
  *
  * This is the single source of truth for deal-state reduction. The UI imports it through the
  * `@vox` alias, while the in-game panel carries a small Lua port in

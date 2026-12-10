@@ -48,4 +48,4 @@ The checked-in SQL under `civ5-dll/(2) Vox Populi/Database Changes/AI/` supplies
 - **FLAVOR_I_SEA_TRADE_ROUTE** supplies a separate preference for international sea trade routes.
 - **FLAVOR_I_TRADE_DESTINATION** shares the diplomatic policy subtotal described above.
 
-Use the loaded game's database tools to inspect the actual buildings and technologies available for its mod set. The [tool reference](../tools.md) describes those queries and the `set-flavors` override contract.
+Use the loaded game's database tools to inspect the actual buildings and technologies available for its mod set. The [tool reference](../../../docs/developers/mcp-server/tools.md) describes those queries and the `set-flavors` override contract.

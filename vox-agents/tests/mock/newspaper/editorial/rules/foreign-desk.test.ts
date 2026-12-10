@@ -5,7 +5,7 @@ import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.
 
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { classifyDeal } from '../../../../../src/newspaper/editorial/facts/deal.js';
-import { context, event, evidence, relationship, scores, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { context, event, evidence, relationship, scores, snapshot } from '../../replay/support/newspaper-diplomacy.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 

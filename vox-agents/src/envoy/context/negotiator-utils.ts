@@ -1,8 +1,8 @@
 /**
  * @module envoy/utils/negotiator-utils
  *
- * Helper types, formatters, and the terminal-tool factory for the negotiator agent
- * (interactive-diplomacy stage 5). The {@link Negotiator} agent class in `../negotiator.ts`
+ * Helper types, formatters, and the terminal-tool factory for the negotiator agent.
+ * The {@link Negotiator} agent class in `../negotiator.ts`
  * composes these: {@link NegotiatorInput} / {@link NegotiatorMove} shape the move it produces,
  * the `format*` / `summarize*` helpers render the model context and the diplomat-facing
  * summary, and {@link createNegotiatorTerminalTools} builds the three terminal tools

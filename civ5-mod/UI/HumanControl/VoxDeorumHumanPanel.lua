@@ -1,6 +1,5 @@
--- Vox Deorum human-control decision panel -- stage 7 (full Flavor-mode parity),
--- building on stage 5's trigger-button + hidable-dialog model and stage 6's
--- in-panel option list.
+-- Vox Deorum human-control decision panel with an in-panel list of Flavor-mode options.
+-- The trigger button reopens the panel when hidden.
 --
 -- Auto-binds to VoxDeorumHumanPanel.xml. The addin always loads but stays
 -- dormant until the strategist's present-decision tool fires
@@ -734,7 +733,7 @@ end
 
 -- ============================================================ icon-art lookups
 
--- Display-name -> GameInfo.Technologies row, for icons (stage 6).
+-- Map a display name to its GameInfo.Technologies row for icons.
 local function buildTechMap()
 	if m_nameToTech ~= nil then return end
 	m_nameToTech = {}

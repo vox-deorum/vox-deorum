@@ -1,7 +1,7 @@
 /**
  * @module envoy/close-conversation-tool
  *
- * The diplomat's `close-conversation` tool (interactive-diplomacy stage 2).
+ * The diplomat's `close-conversation` tool.
  *
  * Closing a conversation is recorded as a special `close` transcript message rather than a
  * status flag. vox-agents derives open/closed status — and the same-turn resume lock — from

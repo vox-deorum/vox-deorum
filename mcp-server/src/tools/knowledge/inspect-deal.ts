@@ -2,7 +2,7 @@
  * Read-only `inspect-deal` tool.
  *
  * For a pair of major civs and an optional constructed deal (including an empty deal),
- * returns in one call (specs.md §3, §6):
+ * returns in one call:
  *  - the full tradable range each side could put on the table (so the Web deal screen
  *    can render like the in-game trade screen);
  *  - per trade term: structural legality + reasons (computed under the same
@@ -14,7 +14,7 @@
  *    untrustworthiness and victory-competition factors from get-players are a deferred
  *    enhancement — named in the spec but not yet assembled here.)
  *
- * Everything is advisory; it gates nothing (specs.md §4). The deal is inspected
+ * Everything is advisory; it gates nothing. The deal is inspected
  * against live game state via a transient scratch deal that is never activated, so
  * the call leaves no trace. Legality/reasons are never stored — they are fetched
  * fresh from here whenever needed.
@@ -157,7 +157,7 @@ const InspectDealOutputSchema = z.object({
 });
 
 // ============================================================================
-// Normalized response types (exported for the Web deal board, stage 4)
+// Normalized response types (exported for the Web deal board)
 //
 // The Lua/bridge layer returns each candidate's raw DLL reason string; the tool
 // strips the color/newline tags into discrete `reasons` lines, mirroring the
@@ -482,7 +482,7 @@ class InspectDealTool extends ToolBase {
    * Merge each promise term's Lua legality verdict with advisory agreeability factors assembled
    * from existing diplomacy getters. Opinions/events are per-perspective, so we fetch once per
    * unique promiser and slice out the recipient-specific signal. No DLL *agreeability* verdict is
-   * computed (specs.md §6 out-of-scope) — those factors are the raw inputs the negotiator reasons
+   * computed. Those factors are the raw inputs the negotiator reasons
    * over. Legality, by contrast, is a real game-state verdict and is binding.
    *
    * @param promises - The symmetrized promise terms, in the order they were sent to Lua

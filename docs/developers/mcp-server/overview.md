@@ -20,8 +20,8 @@ For an agent that cannot see the game directly, the server is a faithful mirror 
 | Subsystem | Job | Reference |
 | --- | --- | --- |
 | **Tools** | The agent-facing surface, and the only thing an agent sees. 44 tools, split into general utilities, game-database queries, knowledge queries, actions, and game control. | [tools.md](tools.md) |
-| **Knowledge store** | The server's memory. Records events and periodically snapshots player and city state into a per-game SQLite database, filtered by what each player can see. | [knowledge.md](knowledge.md), [events.md](events.md) |
-| **Game database** | Civilization V's own rules data (every unit, building, technology, policy, and strategy) read from the game's SQLite files and localized into readable text. | [database.md](database.md) |
+| **Knowledge store** | The server's memory. Records events and periodically snapshots player and city state into a per-game SQLite database, filtered by what each player can see. | [knowledge store](knowledge/overview.md), [event processing](knowledge/events.md) |
+| **Game database** | Civilization V's own rules data (every unit, building, technology, policy, and strategy) read from the game's SQLite files and localized into readable text. | [game database guide](database/overview.md) |
 | **Bridge integration** | How everything reaches the live game: a queue that batches Lua calls, paces the game when the queue backs up, and consumes the event stream. | [bridge.md](bridge.md) |
 
 Beyond reading state, some action tools _steer_ the game's own AI by adjusting flavors, strategies, personas, and diplomatic relationships. This lets a language model influence even civilizations it does not directly control. How those tools reach into the tactical AI is the subject of [influence.md](influence.md). A separate family of action and knowledge tools handles agent-to-agent negotiation and in-game deals, which is covered in [diplomacy.md](../diplomacy.md).
@@ -57,18 +57,18 @@ The flow is not purely request/response. When the game advances, the server push
 
 Not every event is broadcast. `server.ts` holds an explicit allow-list, currently covering connection changes (`DLLConnected`, `DLLDisconnected`), game changes (`GameSwitched`), turn and victory (`PlayerDoneTurn`, `PlayerVictory`), the render cues used for session recording (`PlayerPanelSwitch`, `AnimationStarted`), the human-control decision (`HumanDecision`), and the diplomacy panel events. Anything not on that list is recorded but not pushed. A separate `vox-deorum/heartbeat` notification keeps the channel alive across long synchronous work such as the victory archive.
 
-These notifications originate in the knowledge manager's handling of the event stream; see [events.md](events.md).
+These notifications originate in the knowledge manager's handling of the event stream; see the [event processing guide](knowledge/events.md).
 
 ## Where the details live
 
-This folder explains _what and why_ in prose. The exact reference data stays inside the component, under `mcp-server/docs/`:
+Use the developer guides for tool behavior and `mcp-server/docs/` for component reference material and data:
 
-- `docs/tools.md`: every tool, with its category and input parameters.
-- `docs/events/`: per-event schemas and descriptions (`md/` and `json/`).
+- [Tool surface](tools.md), [database queries](database/overview.md#database-query-tools), [knowledge queries](knowledge/overview.md#knowledge-query-tools), and [newspaper tools](../vox-agents/newspaper/editorial/live.md#newspaper-publication-tools).
+- [Event schemas](schemas/events.md): schema sources, generators, and generated reference under `mcp-server/docs/events/`.
 - `docs/flavors/`: per-flavor deep dives into which AI subsystems each flavor steers.
 - `docs/strategies/`: the economic, military, grand, and flavor strategy reference data.
 - `docs/diplomacy/` and `docs/influence/`: diplomacy mechanics and the tactical-AI influence analysis.
 - `docs/enums/` and `docs/database/`: game-database enum mappings and exported schema.
 - `docs/api/`: generated TypeDoc API reference.
 
-For building, running, and debugging the server, see [setup.md](../setup.md) and [testing.md](../testing.md). For the environment variables and `config.json` keys it reads, see [configuration.md](configuration.md).
+For building, running, and debugging the server, see the [build and setup guide](../distribution/setup.md) and [testing.md](../testing.md). For the environment variables and `config.json` keys it reads, see [configuration.md](configuration.md).

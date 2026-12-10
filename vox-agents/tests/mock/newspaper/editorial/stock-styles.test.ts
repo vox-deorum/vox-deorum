@@ -9,7 +9,7 @@ import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/i
 import { applyStylePreferences } from '../../../../src/newspaper/editorial/selection/styles.js';
 import type { EditorialCandidate } from '../../../../src/newspaper/editorial/selection/templates.js';
 import type { ChoiceExpressionErrors } from '../../../../src/newspaper/editorial/shared/eligibility.js';
-import { relationship } from '../../../helpers/newspaper-diplomacy.js';
+import { relationship } from '../replay/support/newspaper-diplomacy.js';
 import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 type Relationship = NewspaperDiplomacySnapshot['relationships'][number];

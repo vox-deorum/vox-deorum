@@ -1,8 +1,7 @@
 /**
  * @module diplomacy/turn/live-turn
  *
- * The single authority on "which turn is this conversation acting on, and may it act at all?"
- * (interactive-diplomacy stage 7.04 work item 1).
+ * The single authority on which turn this conversation is acting on and whether it may act.
  *
  * Every conversation action — a streamed chat turn, a deal accept, a deal reject — needs the same two
  * answers before it writes anything: the live game turn, and whether the conversation was already

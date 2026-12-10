@@ -6,7 +6,7 @@ import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.
 import { parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
-import { context, evidence, event, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { context, evidence, event, relationship, snapshot } from '../../replay/support/newspaper-diplomacy.js';
 import { editionBriefTemplate, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
@@ -163,8 +163,14 @@ describe('newspaper declaration coverage', () => {
   });
 
   it('uses the attack incident when a vassal account wins a story slot', async () => {
-    const config = await parseEditorialConfig({ ...stock, templates: stock.templates.map(template =>
-      template.id === 'vassals-join-war-account' ? { ...template, weight: { base: 50 } } : template) });
+    const config = await parseEditorialConfig({ ...stock, templates: stock.templates.map(template => {
+      if (template.id === 'vassals-join-war-account') return { ...template, weight: { base: 50 } };
+      // Use the roundup report that prints city-state allies so the copy can verify their attribution.
+      if (template.id === 'incoming-war-wave-account' && template.merge) return { ...template,
+        merge: { ...template.merge, variants: template.merge.variants.filter(variant => variant.id === 'incoming-war-wave-report') },
+      };
+      return template;
+    }) });
     const result = await check([{ player: 1, ally: 10 }, { player: 2 }, { player: 3 }], { vassal: 5 }, config);
     expect(result.status).toBe('published');
     if (result.status !== 'published') return;

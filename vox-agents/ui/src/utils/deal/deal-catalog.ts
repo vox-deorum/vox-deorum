@@ -1,5 +1,5 @@
 /**
- * Pure inventory-catalog helpers for the three-panel deal board (interactive-diplomacy stage 4).
+ * Pure inventory-catalog helpers for the three-panel deal board.
  *
  * Turns one side's `NormalizedSideRange` (+ fixed game durations, current deal) into the ordered,
  * categorized inventory model the in-game trade screen presents, and provides the selected-state

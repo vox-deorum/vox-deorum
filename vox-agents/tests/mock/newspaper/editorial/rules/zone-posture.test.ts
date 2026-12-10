@@ -8,7 +8,7 @@ import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
-import { relationship, snapshot as diplomacySnapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { relationship, snapshot as diplomacySnapshot } from '../../replay/support/newspaper-diplomacy.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 let config: EditorialConfig;

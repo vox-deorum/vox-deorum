@@ -1,4 +1,4 @@
--- Stage 7.02 delayed driver, retained as the offline UI sandbox behind the
+-- Delayed mock driver for the offline UI sandbox behind the
 -- VoxDeorumUseMockDrivers debug toggle. Legality-probed requests exercise the deal
 -- screen without touching the transport; it registers itself with the screen rather
 -- than assigning the driver, so the real transport stays the shipped default.

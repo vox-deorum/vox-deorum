@@ -26,7 +26,7 @@ This page covers sessions, how a session launches the game, the global registrie
 
 Pausing is a separate flag: a paused session stays running, finishes work already in progress, and holds new work until resumed.
 
-`StrategistSession` is the main implementation (see [Game session](../agents/strategists/game-session.md)). The implemented assemble stage of the [narrator pipeline](../platform/media.md#the-narrators-pipeline) is a session too.
+`StrategistSession` is the main implementation (see [Game session](../agents/strategists/game-session.md)). The implemented assemble stage of the [narrator pipeline](../agents/oracle-and-archivist/narration.md#the-narrators-pipeline) is a session too.
 
 ## Launching the game
 

@@ -1,8 +1,8 @@
 /**
  * @module diplomacy/transcript/transcript-utils
  *
- * Pure helpers for reconciling vox-agents chat threads with the mcp-server transcript shape
- * (interactive-diplomacy stage 2). Kept free of I/O (no mcp-client) so they can be unit-tested
+ * Pure helpers for reconciling vox-agents chat threads with the mcp-server transcript shape.
+ * Kept free of I/O (no mcp-client) so they can be unit-tested
  * directly. The I/O wrappers live in `./transcript.ts`.
  *
  * Conventions (see EnvoyThread): the player pair is stored ordered by playerID
@@ -30,7 +30,7 @@ export const observerName = "Observer";
  * echoed it, so a row hydrated straight into the live cache keeps its real timestamp.
  *
  * Every deal/transcript writer returns this projection, so a caller never has to reread the
- * transcript to learn what it just created (stage 7.04 work item 2). A full {@link TranscriptMessage}
+ * transcript to learn what it just created. A full {@link TranscriptMessage}
  * is structurally assignable to it, so a read row and a freshly committed row flow through the same
  * code paths.
  */

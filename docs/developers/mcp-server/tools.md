@@ -2,25 +2,22 @@
 
 Tools are the only part of the MCP server an agent ever sees. Each tool is a named, schema-validated capability: it declares what it takes in, what it returns, and a description the agent reads to decide when to use it.
 
-This page explains how the tools are organized and how the framework behind them works. The exact per-tool parameter listings, every field of every tool, stay in the reference at `mcp-server/docs/tools.md` rather than being repeated here.
-
 ## The categories
 
-The registry in `mcp-server/src/tools/index.ts` holds 43 tools. The reference groups them into five categories by what they touch, because each group answers a different kind of question and reaches a different subsystem.
+The registry in `mcp-server/src/tools/index.ts` holds the MCP tool factories. Each group answers a different kind of question and reaches a different subsystem.
 
-| Category | Count | Answers | Reaches |
-| --- | --- | --- | --- |
-| **General** | 3 | utilities that don't fit elsewhere | varies |
-| **Database-query** | 9 | "what does this game thing do?" | the game database ([database.md](database.md)) |
-| **Knowledge-query** | 13 | "what is happening in _this_ game right now?" | the per-game knowledge store ([knowledge.md](knowledge.md)) |
-| **Action** | 15 | changes the game rather than reads it | the AI, the knowledge store, or the game itself |
-| **Game control** | 3 | paces the game | the bridge's pause controls ([bridge.md](bridge.md)) |
+| Category | Answers | Reaches |
+| --- | --- | --- |
+| **General** | utilities that don't fit elsewhere | varies |
+| **Database-query** | "what does this game thing do?" | the [game database](database/overview.md) |
+| **Knowledge-query** | "what is happening in _this_ game right now?" | the per-game [knowledge store](knowledge/overview.md) |
+| **Action** | changes the game rather than reads it | the AI, the knowledge store, or the game itself |
+| **Newspaper publication** | stores and retrieves issues and checkpoints | the [newspaper archive](../vox-agents/newspaper/editorial/live.md#newspaper-publication-tools) |
+| **Game control** | paces the game | the bridge's pause controls ([bridge.md](bridge.md)) |
 
 **General tools** are the three utilities: `search-database`, which fuzzy-searches the game-database tools and reranks the combined results; `call-lua-function`, which calls a Lua function the game mod has registered, passing structured arguments; and `lua-executor`, which runs a raw Lua script in the game. `lua-executor` is the escape hatch when no purpose-built tool exists. Because it can run anything, it is a trust boundary, discussed in [influence.md](influence.md).
 
-`search-database` does not cover every database tool. It searches technologies, policies, buildings, projects, civilizations, units, and flavors: seven of the nine. The two AI-strategy tools (`get-economic-strategies` and `get-military-strategies`) are deliberately excluded from its list, so an agent looking for a strategy must call those tools directly.
-
-**Database-query tools** read Civilization V's own rules data: technologies, policies, buildings, projects (such as the Manhattan Project and the Citizen Earth Protocol), civilizations, units, and the AI economic and military strategies and flavors. They read the game database, not live game state, so their answers are static for a given ruleset. `get-unit` leaves out barbarian-only units, which no player can train, and `get-project` leaves out projects no player can build, such as Vox Populi's spaceship parts, which are units. Full technology and policy reports list the buildable projects they unlock. No project in the current rules requires a policy, so the policy list and a project's policy requirement are usually empty.
+See [database queries](database/overview.md#database-query-tools) for the searchable catalogues and the full-report contract.
 
 **Knowledge-query tools** read the per-game knowledge store: recent events, player summaries, diplomatic opinions, cities, victory progress, available strategic options, and diplomatic transcripts and draft deals. Their answers are already filtered by what the asking player can see.
 
@@ -33,27 +30,25 @@ The registry in `mcp-server/src/tools/index.ts` holds 43 tools. The reference gr
 
 **Game-control tools** (`pause-game`, `resume-game`, `set-production-mode`) do not change the game world at all. They change when it runs, which is how an agent buys itself time to think. `set-strategist` marks a player as run by a strategist. The mark is not saved with the game and counts only while the client that set it stays connected.
 
-For the complete list and every tool's parameters, see `mcp-server/docs/tools.md`.
-
 ## How a tool is built
 
 Every tool extends the abstract class `ToolBase` (`mcp-server/src/tools/base.ts`), directly or through one of the specialized bases below. A tool declares four things (a name, a description, an input schema, and an output schema) plus an `execute()` method that does the work.
 
 The schemas are written with [Zod](https://zod.dev), so they serve double duty. They validate inputs and outputs at runtime, _and_ they generate the TypeScript types and the MCP protocol documentation the agent reads. Every schema field carries a `.describe()` string for exactly this reason.
 
-Extending `ToolBase` directly is the common case: 22 of the 43 tools do it, mostly the knowledge-query tools and the one-off actions whose work has no shared shape. The other 21 use one of four abstract bases in `mcp-server/src/tools/abstract/`, each capturing a recurring pattern:
+Tools without a shared shape extend `ToolBase` directly. Four abstract bases also live in `mcp-server/src/tools/abstract/`, each capturing a recurring pattern:
 
-| Base class | Tools | What it provides |
-| --- | --- | --- |
-| `DatabaseQueryTool` | 9 | fuzzy matching over cached summaries |
-| `ActionTool` | 8 | the shared shape of a Lua-backed state change |
-| `LuaFunctionTool` | 3 | loading and running a Lua script through the bridge |
-| `DynamicEventTool` | 1 | injecting a synthetic event into the knowledge store |
+| Base class | What it provides |
+| --- | --- |
+| `DatabaseQueryTool` | fuzzy matching over cached summaries |
+| `ActionTool` | the shared shape of a Lua-backed state change |
+| `LuaFunctionTool` | loading and running a Lua script through the bridge |
+| `DynamicEventTool` | injecting a synthetic event into the knowledge store |
 
-- **`DatabaseQueryTool`** backs the database-query tools. A subclass implements two methods: one returns a cached summary list of all items, the other fetches the full detail of a single item. The base class handles fuzzy matching over the summaries and automatically returns full detail when a search narrows to exactly one result. So the agent gets a list when browsing and a complete answer when specific. A `Detailed` input returns the full report for every result instead of summaries, and fails with an `Error` if any of them can't be fetched. Tools that name a tooltip kind (`get-unit`, `get-building`, `get-technology`, `get-project`) put the in-game tooltip in `Help` on full reports, fetched from the game through the bridge; see [database.md](database.md). A `formatItem` hook lets a subclass clean an item after localization, and `get-policy` uses it with `formatPolicyHelp`.
+- **`DatabaseQueryTool`** backs the database-query tools. A subclass implements two methods: one returns a cached summary list of all items, the other fetches the full detail of a single item. The base class handles fuzzy matching over the summaries and automatically returns full detail when a search narrows to exactly one result. So the agent gets a list when browsing and a complete answer when specific. A `Detailed` input returns the full report for every result instead of summaries, and fails with an `Error` if any of them can't be fetched. Tools that name a tooltip kind (`get-unit`, `get-building`, `get-technology`, `get-project`) put the in-game tooltip in `Help` on full reports, fetched from the game through the bridge; see the [game database guide](database/overview.md). A `formatItem` hook lets a subclass clean an item after localization, and `get-policy` uses it with `formatPolicyHelp`.
 - **`LuaFunctionTool`** backs tools that run Lua in the game. The subclass points at an inline script or a `.lua` file in `mcp-server/lua/` and declares the arguments that script expects. The base class handles loading and executing it through the bridge. See [bridge.md](bridge.md).
 - **`ActionTool`** extends `LuaFunctionTool` and is the shared base for the whole steering family: `set-strategy`, `set-persona`, `set-relationship`, `set-flavors`, `unset-flavors`, `set-research`, `set-policy`, and `keep-status-quo`. On top of the Lua plumbing it adds what every state change needs, including the recorded source turn. This is the base [influence.md](influence.md) is built around.
-- **`DynamicEventTool`** backs tools that write a synthetic event into the knowledge store. The subclass names the event type and builds its payload. The base class then computes visibility itself, in TypeScript, rather than asking the game: it grants full visibility to the tool's explicit `PlayerID` or `VisibleTo` argument and none to anyone else. That is not the same analysis real events get, and the difference matters; see [events.md](events.md). `relay-message` is currently the only tool on this base.
+- **`DynamicEventTool`** backs tools that write a synthetic event into the knowledge store. The subclass names the event type and builds its payload. The base class then computes visibility itself, in TypeScript, rather than asking the game: it grants full visibility to the tool's explicit `PlayerID` or `VisibleTo` argument and none to anyone else. That is not the same analysis real events get, and the difference matters; see [event processing](knowledge/events.md). `relay-message` is currently the only tool on this base.
 
 The framework covers tools and nothing else: the server defines no MCP resources, and nothing in `mcp-server/src` registers any, despite a stale comment in `server.ts` that mentions resource registration.
 
@@ -66,6 +61,141 @@ Adding a tool therefore means two steps:
 1. Write its class in the right `src/tools/` subdirectory.
 2. Add its factory to the registry in `src/tools/index.ts`.
 
-From there it is exposed automatically to every connecting agent. The mechanics of writing and testing a new tool are covered in `mcp-server/AGENTS.md` and in [testing.md](../testing.md).
+From there it is exposed automatically to every connecting agent. The mechanics of writing and testing a new tool are covered in the [MCP contributor guide](../../../mcp-server/AGENTS.md) and in [testing.md](../testing.md).
 
 Because tool instances are shared across connections, they hold no per-client state. Anything game-specific lives in the managers (database, knowledge, bridge) they call into, which keeps every agent looking at the same consistent game.
+
+PlayerID constraints vary by tool. Most major-civ tools accept 0-21 (`MaxMajorCivs - 1`). Transcript IDs are integers at least `-1`, the observer sentinel; archival writes also validate major civilizations and real observer slots. `set-relationship` accepts nonnegative IDs with no schema upper bound. `post-notification` accepts recipients 0-63 (`MaxPlayers - 1`), including observer slots.
+
+## General tools
+
+| Tool | Description | Key Input |
+| --- | --- | --- |
+| `lua-executor` | Executes raw Lua scripts in game context via Bridge Service | `Script`: string, `Description?`: string |
+| `call-lua-function` | Calls a Lua function registered by the game mod with structured arguments | `Name`: string, `Args`: array, `ExpectedGameID?` |
+
+## Action tools
+
+Lua-backed steering tools and `post-notification` return `Success`, optional `Result`, and optional `Error` (`Code`, `Message`, optional `Details`). The eight steering tools share `Turn?`, defaulting to `-1` for the current turn. `set-metadata` and `present-decision` return plain booleans.
+
+| Tool | Purpose | Key inputs |
+| --- | --- | --- |
+| `set-strategy` | Set grand, economic, and military strategies by name | `PlayerID`, `GrandStrategy?`, `EconomicStrategies?`: string[], `MilitaryStrategies?`: string[], `Rationale` |
+| `set-persona` | Set any of 26 diplomatic personality fields, clamped to 1-10 | `PlayerID`, optional persona fields, `Rationale` |
+| `set-relationship` | Set additive modifiers toward another major civ; positive values mean friendlier intent | `PlayerID`, `TargetID`, `Public?`, `Private?`, `Rationale` |
+| `set-flavors` | Set tactical AI preferences, clamped to 0-100, and optional grand strategy | `PlayerID`, `GrandStrategy?`, `Flavors?`: record, `Rationale` |
+| `unset-flavors` | Clear custom flavors and revert to defaults | `PlayerID` |
+| `set-metadata` | Set a metadata key-value pair | `Key`, `Value`: strings |
+| `set-research` | Set the next technology by name; `None` clears it | `PlayerID`, `Technology`, `Rationale` |
+| [`set-policy`](#set-policy) | Queue a policy, branch, or tenet by name. A first tenet chooses an ideology through a separate queue. | `PlayerID`, `Policy`, `Rationale` |
+| `keep-status-quo` | Reapply strategy or flavors with a rationale | `PlayerID`, `Mode?`: "Flavor" or "Strategy" (default), `Rationale` |
+| [`relay-message`](#relay-message) | Store a report for a leader | Source, recipient, report, memo |
+| [`append-message`](#append-message) | Archive a transcript message | Endpoints, speaker, type, content |
+| [`enact-agent-deal`](#enact-agent-deal) | Enact a proposal and record its outcome | Proposal ID, optional acceptance details |
+| [`reject-agent-deal`](#reject-agent-deal) | Reject or retract a proposal | Endpoints, proposal ID, speaker |
+| [`post-notification`](#post-notification) | Post a native notification | Recipient, headline, body, optional counterpart |
+| [`present-decision`](#present-decision) | Deliver options to the human-control panel | Player, optional turn |
+
+`Public` and `Private` default to zero. Their documented range is -100 to 100; the tool accepts numbers without enforcing that range. See [diplomatic influence](../../../mcp-server/docs/influence/diplomacy.md) for persona fields and the current `DiplomaticBalance` setter mismatch.
+
+`set-flavors`, `get-flavors` and `get-options` (Flavor mode) list the five combat flavors (Risk, Occupation, Attrition, HoldCity, HoldGround) only while the Vox Deorum Tactical Search game option or the `VOX_TACTICAL_FLAVORS` row enables them. Those five use the same 0-100 scale as the other flavors.
+
+### set-policy
+
+Pass a name from `get-options` as `Policy`. A first-tenet pick selects its ideology when the game unlocks it and leaves the next policy queued. `None` clears the normal policy slot. To replace a queued first tenet, choose a different one. Once the player has an ideology, submit its tenets as normal policy choices using the current options.
+
+### relay-message
+
+Stores a report visible to the receiving leader. Returns `Success` with `EventID`, or an `Error`.
+
+| Input | Contract |
+| --- | --- |
+| `PlayerID`, `FromPlayerID` | Recipient and source, 0-21. |
+| `AboutPlayerIDs?` | Subject IDs, 0-21; omitted or empty means no subjects. |
+| `Message` | `Diplomatic`, `Intelligence`, or `Rumor`. |
+| `Content` | 1-4000 characters. |
+| `Confidence` | 0-9. |
+| `Importance` | 0-9; 7+ interrupts important-event pacing. |
+| `Categories` | Array containing any of `Diplomacy`, `Military`, `Economy`, `Others`; may be empty. |
+| `Memo` | 1-500 characters. |
+| `MemoBy?` | `analyst` (default) or `diplomat`; sets memo attribution. |
+
+Subject IDs are stored separately and resolved to names in formatted diplomatic history.
+
+### append-message
+
+Appends an archival transcript message and returns its canonical stored fields. Terminal answers (`deal-accept`, `deal-enacted`, `deal-reject`) must use the transactional tools below.
+
+| Input | Contract |
+| --- | --- |
+| `PlayerAID`, `PlayerBID`, `SpeakerID` | Endpoints must differ; the speaker belongs to the pair. Supports observer endpoints. |
+| `PlayerARole?`, `PlayerBRole?` | Endpoint roles; required except for the -1 observer sentinel. |
+| `MessageType`, `Content` | Message type and free-text body. |
+| `Payload?` | Metadata; proposals and counters require `Deal`. |
+| `Turn?`, `ExpectedGameID?` | Optional turn and active-game identity guard. |
+
+### enact-agent-deal
+
+Enacts a stored proposal and records acceptance and enactment in one serialized store transaction.
+
+| Input | Contract |
+| --- | --- |
+| `ProposalMessageID` | Proposal or counter to enact. |
+| `Deal?` | Optional complete deal; its terms must match the stored proposal. |
+| `AccepterID?` | Defaults to the proposal's recipient. |
+| `Content?` | Optional acceptance line. |
+
+Returns record IDs, full `AcceptRow`/`EnactedRow` projections, and `AlreadyEnacted`/`Enacted` status. A repeat returns the existing enactment without new writes. A moved proposal state returns `Conflict` with reason `superseded`, `answered`, or `wrong-recipient`; enactment does not run.
+
+### reject-agent-deal
+
+Rejects or retracts an open proposal transactionally. Either endpoint may reject; the proposer doing so retracts it.
+
+| Input | Contract |
+| --- | --- |
+| `PlayerAID`, `PlayerBID` | Expected conversation endpoints. |
+| `ProposalMessageID`, `SpeakerID` | Proposal to reject and the endpoint speaking. |
+| `Content?`, `ExpectedGameID?` | Optional rejection line and active-game identity guard. |
+
+Returns `rejected` or `already-rejected` with the exact durable `Row`; a repeated rejection by the same speaker creates no second row. A `conflict` has reason `not-found`, `not-a-proposal`, `superseded`, `rejected-by-other`, or `answered`.
+
+### post-notification
+
+Posts a native in-game notification. Its bridge envelope's `Result` is `true` when Civ V creates it and `false` when Civ V rejects it.
+
+| Input | Contract |
+| --- | --- |
+| `PlayerID` | Integer recipient, 0-63, including observer slots. |
+| `CounterpartID?` | Integer major civ, 0-21, different from `PlayerID`. |
+| `Summary` | Nonblank, 1-200 characters; uses the highlighted headline style. |
+| `Message` | Nonblank, 1-2000 characters; truncated to 400 including `...`. |
+
+With a counterpart, clicking opens the conversation; otherwise it shows the message in a dialog. Notifications for a seat currently controlled by a pinned observer are redirected to that observer, since Civ V displays notifications for the active player.
+
+### present-decision
+
+Presents current Flavor-mode options to the in-game human-control panel. Returns whether delivery succeeded.
+
+| Input      | Contract                         |
+| ---------- | -------------------------------- |
+| `PlayerID` | Human strategist's player, 0-21. |
+| `Turn?`    | Defaults to the current turn.    |
+
+## Game control tools
+
+| Tool | Description | Key Input |
+| --- | --- | --- |
+| `pause-game` | Pause the game during a specific player's turn | `PlayerID` (0-21) |
+| `resume-game` | Resume the game during a specific player's turn | `PlayerID` (0-21) |
+| `set-strategist` | Set or clear the player's strategist mark in the DLL. Returns whether the update succeeded. The mark is live and does not persist in saves. | `PlayerID` (0-21), `Active`: boolean |
+| `set-production-mode` | Enable or disable the DLL's production mode (AI turn cooldown); returns whether the bridge update succeeded | `enabled`: boolean |
+
+
+## Diplomacy queries
+
+| Tool | Description | Key Input |
+| --- | --- | --- |
+| `read-transcript` | Read the durable, append-ID-ordered conversation between two endpoints, optionally filtered by message type or speaker role, with optional older-page cursors | `PlayerAID`, `PlayerBID`, `MessageType?`, `Role?`, `BeforeID?`, `Limit?` |
+| `inspect-deal` | Inspect a draft deal against live game state: per-item and per-promise legality with reasons, advisory values, advisory promise agreeability factors, each side's tradable range, and the pair's war status (`atWar`, `warLockTurns`) | `PlayerAID`, `PlayerBID`, `ProposedDeal?` |
+
+For paged `read-transcript` calls, `hasMore` and `NextBeforeID` describe the raw ID scan before the optional `Role` filter. A filtered page can therefore contain no messages while `hasMore` is `true`.

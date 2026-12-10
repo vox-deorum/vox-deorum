@@ -8,7 +8,7 @@
  * action, map its typed errors onto the public status classes. The domain logic — the diplomacy-thread
  * guard, the live-turn and closed-this-turn gate, the per-thread lock, the authoritative backend call,
  * and the live-cache hydration — lives in `diplomacy/deal/deal-actions.ts` so the in-game panel can
- * take exactly the same path (stage 7.04 work item 1).
+ * take exactly the same path.
  *
  * The public status classes, unchanged:
  *

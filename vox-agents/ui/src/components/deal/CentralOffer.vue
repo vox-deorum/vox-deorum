@@ -1,7 +1,7 @@
 <!--
 Component: CentralOffer
-Purpose: The "deal on the table" — the center of the three-panel trade board (interactive-diplomacy
-stage 4). Two aligned columns ("You give" = you / "They give" = counterpart) list the selected terms
+Purpose: The "deal on the table" at the center of the three-panel trade board.
+Two aligned columns ("You give" = you / "They give" = counterpart) list the selected terms
 under the side that gives them, with editable amounts, quantities, votes, and promise targets plus
 read-only fixed durations, and removable in place. Structurally impossible terms stay visible in red
 with their reason as a tooltip. Below the columns sits the live, sentinel-aware value balance; above

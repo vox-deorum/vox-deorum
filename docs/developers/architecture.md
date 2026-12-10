@@ -67,7 +67,7 @@ The tools draw on three sources:
 - **Game database:** Civ V's own rules data.
 - **Bridge integration:** a queue that batches Lua calls into the live game and consumes its events.
 
-A family of action tools also _steers_ the built-in AI through flavors, strategies, personas, and diplomacy. An LLM's influence is therefore felt even by civilizations it does not directly control. See [mcp-server/tools.md](mcp-server/tools.md), [mcp-server/knowledge.md](mcp-server/knowledge.md), and [mcp-server/bridge.md](mcp-server/bridge.md).
+A family of action tools also _steers_ the built-in AI through flavors, strategies, personas, and diplomacy. An LLM's influence is therefore felt even by civilizations it does not directly control. See [mcp-server/tools.md](mcp-server/tools.md), [MCP knowledge](mcp-server/knowledge/overview.md), and [mcp-server/bridge.md](mcp-server/bridge.md).
 
 ### Vox Agents: where the LLMs live
 
@@ -76,11 +76,11 @@ The [vox-agents](vox-agents/overview.md) framework is the top of the stack: Type
 Concrete families build on that core:
 
 - [strategists](vox-agents/agents/strategists/overview.md) make per-turn decisions for LLM-controlled civilizations.
-- [envoys](vox-agents/agents/envoys.md) hold in-character conversations with the player.
-- [support agents](vox-agents/agents/support-agents.md) do delegated work.
-- The [telepathist](vox-agents/agents/telepathist.md), [oracle](vox-agents/agents/oracle.md), and [archivist](vox-agents/agents/archivist.md) handle post-game analysis, counterfactual replay, and episode extraction.
+- [envoys](vox-agents/agents/diplomacy/envoys.md) hold in-character conversations with the player.
+- [support agents](vox-agents/agents/strategists/support-agents.md) do delegated work.
+- The [telepathist](vox-agents/agents/diplomacy/telepathist.md), [oracle](vox-agents/agents/oracle-and-archivist/oracle.md), and [archivist](vox-agents/agents/oracle-and-archivist/archivist.md) handle post-game analysis, counterfactual replay, and episode extraction.
 
-The framework is provider-agnostic (OpenAI, Anthropic, Google, AWS Bedrock, OpenRouter, and local OpenAI-compatible endpoints) with per-agent model assignment. A [Vue web UI](vox-agents/platform/ui.md) ships alongside it for driving and watching sessions.
+The framework is provider-agnostic (OpenAI, Anthropic, Google, AWS Bedrock, OpenRouter, and local OpenAI-compatible endpoints) with per-agent model assignment. A [Vue web UI](vox-agents/ui.md) ships alongside it for driving and watching sessions.
 
 ## How data flows
 
@@ -105,9 +105,9 @@ Each boundary earns its keep.
 
 ## Where to go next
 
-- [Setup](setup.md) builds the stack from source and runs it end to end.
+- [Setup](distribution/setup.md) builds the stack from source and runs it end to end.
 - [Protocol](protocol.md) walks the full message path, layer by layer.
 - [Diplomacy](diplomacy.md) follows one interactive round trip across every component, from the game's diplomacy screen to the model and back.
-- [Operations](operations.md) covers the maintenance scripts, log locations, and debugging a running stack.
-- [Testing](testing.md) and [Releasing](releasing.md) explain how the project is tested and shipped.
+- [Operations](distribution/operations.md) covers the maintenance scripts, log locations, and debugging a running stack.
+- [Testing](testing.md) and [Releasing](distribution/releasing.md) explain how the project is tested and shipped.
 - The five component folders linked above go deep on any single layer.

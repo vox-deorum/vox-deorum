@@ -9,7 +9,7 @@ import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
-import { context, event as diplomacyEvent, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { context, event as diplomacyEvent, relationship, snapshot } from '../../replay/support/newspaper-diplomacy.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 const identities = Object.fromEntries(Object.entries(context.playerNames!).map(([id, name]) =>
@@ -50,11 +50,12 @@ function evidence({ players = [0, 1, 2, 10, 11].map(id => player(id, 1)), cities
   };
 }
 
-/** Run the chosen stock rules and their accounts with enough unrelated briefs to publish an issue. */
+/** Run the chosen stock accounts and all the triggers they reference, with briefs to fill the issue. */
 async function check(ids: string[], input: NewspaperEvidence, state = createInitialPublicationState()) {
+  const templates = stock.templates.filter(template => template.triggers.some(id => ids.includes(id)));
+  const triggerIds = new Set([...ids, ...templates.flatMap(template => template.triggers)]);
   const { evidence: dated, config } = withEditionBriefs(input, {
-    ...stock, triggers: stock.triggers.filter(rule => ids.includes(rule.id)),
-    templates: stock.templates.filter(template => template.triggers.some(id => ids.includes(id))),
+    ...stock, triggers: stock.triggers.filter(rule => triggerIds.has(rule.id)), templates,
   });
   const result = await runEditorialCheck({
     campaignId: 'fixture', timelineId: 'stories', receiver: { playerId: 0, label: 'France' },

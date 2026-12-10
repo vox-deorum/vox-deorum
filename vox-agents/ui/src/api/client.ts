@@ -588,7 +588,7 @@ class ApiClient {
     ));
   }
 
-  // ============= Typed Deal-Action API (interactive-diplomacy stage 4) =============
+  // ============= Typed Deal-Action API =============
 
   /**
    * Inspect a (possibly empty) deal against live game state. Omit `deal` to get the

@@ -1,7 +1,7 @@
 /**
  * @module envoy/negotiator
  *
- * The negotiator agent (interactive-diplomacy stage 5) — a deal specialist invoked by the
+ * The negotiator agent is a deal specialist invoked by the
  * diplomat through the diplomat⇔negotiator loop, and the **sole decider of deal terms**.
  *
  * It never reads the human free-text thread. It is grounded by three contexts (specs §7):

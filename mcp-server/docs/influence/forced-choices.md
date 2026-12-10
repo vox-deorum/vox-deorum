@@ -4,7 +4,7 @@
 
 When a choice is due and a player with the strategist mark has no usable pick queued, the game waits one turn. `get-options` reports the choice in `Waiting`. The game uses a valid pick queued during that turn, or chooses on its own next turn if none is queued. For unmarked players, the game AI picks immediately when there is no usable queued choice.
 
-For tool arguments, see the [tool reference](../tools.md).
+For tool arguments, see the [tool reference](../../../docs/developers/mcp-server/tools.md).
 
 ## set-research
 

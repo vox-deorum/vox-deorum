@@ -97,7 +97,7 @@ While the leaderhead or trade scene is up, the engine stops ticking `CvGame::upd
 
 The diplomat turns player chat into a transcript-backed conversation turn.
 
-A chat message becomes a call to `runChatTurn` (`vox-agents/src/web/chat/turn.ts`), the same function the dashboard route calls. The voiced agent is a `Diplomat` (`vox-agents/src/envoy/agents/diplomat.ts`), a [live envoy](vox-agents/agents/envoys.md) restricted to diplomacy threads.
+A chat message becomes a call to `runChatTurn` (`vox-agents/src/web/chat/turn.ts`), the same function the dashboard route calls. The voiced agent is a `Diplomat` (`vox-agents/src/envoy/agents/diplomat.ts`), a [live envoy](vox-agents/agents/diplomacy/envoys.md) restricted to diplomacy threads.
 
 - The diplomat never writes free text. It speaks through the `send-message` tool (`vox-agents/src/envoy/tools/send-message-tool.ts`), which appends the durable transcript row as part of delivering the line. A thread opens only for an agent that speaks solely through this tool.
 - `close-conversation` stages a farewell that the turn commits last. A closed conversation cannot reopen until a later turn.
@@ -230,8 +230,6 @@ If the action must answer the game, prefer an existing registered push function.
 
 The component guides cover the details this page leaves out.
 
-- [vox-agents/agents/envoys.md](vox-agents/agents/envoys.md) for envoys, threads, and how a chat reaches an agent.
-- [mcp-server/tools.md](mcp-server/tools.md) for how MCP tools are organized and built, and [mcp-server/knowledge.md](mcp-server/knowledge.md) for the store the transcript lives in.
-- [civ5-mod/diplomacy-panel.md](civ5-mod/diplomacy-panel.md) and [civ5-mod/deal-screen.md](civ5-mod/deal-screen.md) for the in-game surfaces.
-
-Implementation sequencing and the original specifications stay in `docs/plans/archived/interactive-diplomacy/`.
+- [envoy agents](vox-agents/agents/diplomacy/envoys.md) for envoys, threads, and how a chat reaches an agent.
+- [MCP tools](mcp-server/tools.md) for how MCP tools are organized and built, and [knowledge store](mcp-server/knowledge/overview.md) for the store the transcript lives in.
+- [Diplomacy panel](civ5-mod/diplomacy-panel.md) and [deal screen](civ5-mod/deal-screen.md) for the in-game surfaces.

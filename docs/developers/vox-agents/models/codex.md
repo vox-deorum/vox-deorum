@@ -88,7 +88,7 @@ From the repository root, run the updater with a full version or an rc shorthand
 npm run update:codex-proxy -- rc.12
 ```
 
-The script checks the version with npm, reads the bundled `@openai/codex` version, and updates the source pin, the exact-command test, this page, and the manual start command in [operations.md](../../operations.md). It does not install the proxy or touch the lockfile. If it is interrupted, run it again to fix any remaining references.
+The script checks the version with npm, reads the bundled `@openai/codex` version, and updates the source pin, the exact-command test, this page, and the manual start command in the [operations guide](../../distribution/operations.md). It does not install the proxy or touch the lockfile. If it is interrupted, run it again to fix any remaining references.
 
 If a contract changed, also update `codex.ts`, `codex-response.ts`, and their tests in `vox-agents/tests/mock/agents/models/providers/`. Search for version-specific text that needs a manual update:
 
@@ -107,7 +107,7 @@ npm run test --workspace=vox-agents -- tests/mock/agents/models/providers/codex-
 npm run type-check --workspace=vox-agents
 ```
 
-For a release that changes a contract, add fixtures for every changed request or response shape. Then start the exact package in the foreground with the command in [operations.md](../../operations.md), and confirm before merging:
+For a release that changes a contract, add fixtures for every changed request or response shape. Then start the exact package in the foreground with the command in the [operations guide](../../distribution/operations.md), and confirm before merging:
 
 - readiness and sign-in,
 - a normal Codex response,

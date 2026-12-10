@@ -269,7 +269,7 @@ export interface PlayerConfig {
   diplomat?: string;
   /**
    * Negotiator agent handling this seat's deal mechanics behind the diplomat.
-   * Declared now for complete seat config; unused until stage 5 of interactive-diplomacy.
+   * Selects the negotiator agent used for this seat's deals.
    */
   negotiator?: string;
   /** Strategist's decision-making mode */
@@ -344,7 +344,7 @@ export function isObsMode(mode?: ProductionMode): boolean {
  * Returns true when the session has a human-control seat — i.e. a player whose
  * strategist is the `human-strategist`. The human seat is identified purely by
  * seat assignment in `llmPlayers` (no dedicated config flag), keeping "one
- * config, one command" (human-control spec §6).
+ * config, one command".
  */
 export function isHumanControl(config: StrategistSessionConfig): boolean {
   return Object.values(config.llmPlayers).some(p => p.strategist === "human-strategist");

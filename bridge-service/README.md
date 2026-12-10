@@ -4,7 +4,7 @@ The Bridge Service is the REST/SSE layer between Civilization V's Community Patc
 
 ## Commands
 
-Install dependencies from the repository root, since this is an npm workspace (see [setup.md](../docs/developers/setup.md)):
+Install dependencies from the repository root, since this is an npm workspace (see the [build and setup guide](../docs/developers/distribution/setup.md)):
 
 ```bash
 npm install

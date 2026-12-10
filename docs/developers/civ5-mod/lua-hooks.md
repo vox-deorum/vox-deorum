@@ -62,7 +62,7 @@ Both payloads also carry:
 | `time` | Epoch timestamp in milliseconds. |
 | `isMinorCiv` | Whether the player is a minor civ. Barbarians count as minor civs because downstream consumers ignore render events for those players. |
 
-The animation event's payload is **normalized** to a fixed shape: event type, plot coordinates, nearest city and distance, and description. Missing or wrongly typed fields are replaced by defaults. Consumers therefore receive the same record regardless of what the raw event supplied. These `Render:*` events feed the [capture and media pipeline](../vox-agents/platform/media.md), where they help line up generated video with what was happening on screen.
+The animation event's payload is **normalized** to a fixed shape: event type, plot coordinates, nearest city and distance, and description. Missing or wrongly typed fields are replaced by defaults. Consumers therefore receive the same record regardless of what the raw event supplied. These `Render:*` events feed the [capture and media pipeline](../vox-agents/agents/strategists/recording.md), where they help line up generated video with what was happening on screen.
 
 ## The round trip
 
@@ -72,7 +72,7 @@ The mod is small but required: it is the in-game end of the protocol, where exte
 
 ## The reference tooltips addin
 
-`Lua/VoxDeorumReference.lua` is the second standalone Lua addin. It registers `VoxDeorumReferenceTooltips(kind, types)`, which the [MCP server](../mcp-server/overview.md) calls through the bridge when a database tool returns a full report (see [mcp-server/database.md](../mcp-server/database.md)). It builds **player-agnostic** text, identical for every seat, using the same Community Patch tooltip code as the in-game screens.
+`Lua/VoxDeorumReference.lua` is the second standalone Lua addin. It registers `VoxDeorumReferenceTooltips(kind, types)`, which the [MCP server](../mcp-server/overview.md) calls through the bridge when a database tool returns a full report (see the [game database guide](../mcp-server/database/overview.md)). It builds **player-agnostic** text, identical for every seat, using the same Community Patch tooltip code as the in-game screens.
 
 ### Registration
 

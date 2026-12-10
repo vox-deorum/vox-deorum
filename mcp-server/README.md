@@ -4,7 +4,7 @@ The MCP server exposes Civilization V's game state and controls to AI agents as 
 
 ## Commands
 
-Install dependencies from the repository root, since this is an npm workspace (see [setup.md](../docs/developers/setup.md)):
+Install dependencies from the repository root, since this is an npm workspace (see the [build and setup guide](../docs/developers/distribution/setup.md)):
 
 ```bash
 npm install
@@ -21,6 +21,6 @@ npm test        # run the test suite
 ## Documentation
 
 - [Developer guide](../docs/developers/mcp-server/overview.md) for what the server does, how its tools and managers fit together, and how it sits in the stack
-- Component reference: [tool reference](docs/tools.md), [knowledge system](docs/knowledge.md), and further reference data under `docs/events/`, `docs/flavors/`, `docs/influence/`, and `docs/strategies/`
+- Developer reference: [tool surface](../docs/developers/mcp-server/tools.md), [knowledge system](../docs/developers/mcp-server/knowledge/overview.md), [event schemas](../docs/developers/mcp-server/schemas/events.md), and [game database](../docs/developers/mcp-server/database/overview.md)
 - [Generated TypeDoc API reference](docs/api/README.md)
 - [AGENTS.md](AGENTS.md) for internal development conventions

@@ -1,4 +1,4 @@
--- Stage 7.01 mock driver, retained as the offline UI sandbox behind the
+-- Mock driver for the offline UI sandbox behind the
 -- VoxDeorumUseMockDrivers debug toggle. It registers itself with the panel rather
 -- than assigning the driver, so the real transport stays the shipped default.
 -- The mock always plays the normal seated demo, whatever seat it runs under:

@@ -55,7 +55,7 @@ CI builds with both compilers. Verify your changes compile cleanly, without new 
 
 ## Running a full session
 
-The DLL on its own has nothing to talk to. A real Vox Deorum session also needs the bridge service, MCP server, and agents running, so the connection service has a client. The [setup guide](../setup.md) covers bringing up the whole stack, and the Vox Deorum launch scripts wire it together.
+The DLL on its own has nothing to talk to. A real Vox Deorum session also needs the bridge service, MCP server, and agents running, so the connection service has a client. The [setup guide](../distribution/setup.md) covers bringing up the whole stack, and the Vox Deorum launch scripts wire it together.
 
 ## Debugging
 

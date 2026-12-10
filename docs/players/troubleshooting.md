@@ -51,7 +51,7 @@ The dashboard and console both show the sign-in link and one-time code. You can 
 - **Port busy.** Vox Deorum tries nearby ports automatically. Startup fails if they're all taken.
 - **Taking too long.** Vox Deorum waits up to five minutes by default.
 
-If login still fails, the [developer Operations page](../developers/operations.md) covers running the proxy by hand for diagnosis.
+If login still fails, the [developer Operations page](../developers/distribution/operations.md) covers running the proxy by hand for diagnosis.
 
 ## The mod doesn't seem active
 

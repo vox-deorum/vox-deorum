@@ -13,6 +13,7 @@ Backend LLM agent framework. For UI development, see `ui/AGENTS.md`.
 - **Game-state sections**: Render game-state sections (situation, players, cities, events, briefings, and so on) through `renderSection` in `knowledge/sections.ts`, and add or change a section's title, description, or default Markdown in its registry, not in a builder.
 - **Seat workspace files**: Write them only through the workspace store: `SeatRecords` (`knowledge/records.ts`) for records, `writeGameReference` (`knowledge/reference.ts`) for the reference, and the bash tool for notes. Never write `.db` files or seat folders directly. `VoxPlayer.beginTimeline` rewinds the store on reload.
 - **System prompts**: Prompt prose belongs in Mustache files under `prompts/` (`<agent-name>.md`, variants as `<agent-name>.<variant>.md`, shared fragments under `prompts/shared/`). `getSystem` calls `renderSystemPrompt(context, name, view)` from `agents/prompts/prompt-files.ts` and supplies only data and flags in the view, never prose. Escaping is off. Include fragments as partials on their own line at column 0, and end fragment files with one newline. The `prompts` setting (seat, session config, or root `config.json`, resolved by `resolveSeatPrompts`) layers a custom folder over the built-ins, and session start validates it. A custom template may only use the names its built-in counterpart uses, so adding a variable to a built-in file widens what custom files may use.
+- **Prompt changes**: A prompt change (`prompts/` or prompt text in code) needs the owner's review. Keep each one as small as possible: change only the wording the task needs, and leave the rest of the prompt as it is.
 - **Evaluation agents**: Implement `executeEvaluation()` to evaluate prepared state and process its answers without a chat loop. Use the selected agent model with `context.evaluate()` and forward the token sink; evaluation already accrues usage. Native evaluators and chat adapters share this path.
 - **Provider-agnostic**: Model config supports openrouter, openai, google, compatible services. Apply middleware based on model characteristics (e.g., gemma-3)
 - **Provider modules**: Provider-specific implementations live in `src/agents/models/providers/` and may import shared types or sibling helpers, but never `models.ts`
@@ -45,7 +46,7 @@ Backend LLM agent framework. For UI development, see `ui/AGENTS.md`.
 - **Game** (`tests/live/game/**`): Live Civilization V tier. Launches Civilization V with long timeouts and sequential execution through `singleFork: true`.
 - **OBS** (`tests/live/obs/**`): Live OBS tier. Requires OBS Studio with its WebSocket server and skips gracefully when OBS is unreachable.
 - **Claude Code** (`tests/live/claude-code/**`): Live Claude Code tier. Requires a logged-in Claude Code CLI and uses a little subscription usage. Rerun it after upgrading the Agent SDK or the Claude Code provider.
-- **Newspaper browser** (`tests/browser/newspaper/**`): Opt-in tests for reader layout, replay controls, and image export. See [renderer testing](../docs/developers/vox-agents/newspaper/renderer.md#run-the-tests) for setup.
+- **Newspaper browser** (`tests/browser/newspaper/**`): Opt-in tests for reader layout, replay controls, and image export. See [renderer testing](../docs/developers/vox-agents/newspaper/reader/renderer.md#run-the-tests) for setup.
 
 ### Test Rules
 
@@ -63,7 +64,7 @@ Backend LLM agent framework. For UI development, see `ui/AGENTS.md`.
 - `npm run telepathist`: Telepathist console (telepathist/console.ts)
 - `npm run oracle -- -c <experiment.js>`: Oracle prompt replay (oracle/console.ts)
 - `npm run archivist -- -a <archive-path> -o <output.duckdb> [-n <limit>] [-m <model>] [--stories [--story-turns <count>] [--seed <seed>]]`: Archivist batch pipeline (archivist/console.ts)
-- `npm run newspaper:audit-replay -- --help` from the repository root: Offline newspaper examples from a saved MCP recording, with catalogue overrides, audit JSON, and optional PNG previews. See `docs/developers/vox-agents/newspaper/replay.md`.
+- `npm run newspaper:audit-replay -- --help` from the repository root: Offline newspaper examples from a saved MCP recording, with catalogue overrides, audit JSON, and optional PNG previews. See `docs/developers/vox-agents/newspaper/editorial/replay.md`.
 - `npm run newspaper:preview` from the repository root: Build MCP's queries, then serve the newspaper reader at `127.0.0.1:5600` for built-in design mockups and recorded replay.
 - **Debug → Writing Desk**: Draft and settle stock newspaper variants in a source checkout. The routes and writer live in `src/newspaper/desk/`.
 - Each workflow has a dedicated entry point with shared instrumentation (loaded via `--import`)
@@ -157,7 +158,7 @@ Controls OBS Studio for recording/livestreaming via `obs-websocket-js` (WebSocke
 - Lifecycle: `initialize()` → `setGameID()` → `startProduction()` → `pauseProduction()`/`resumeProduction()` → `stopProduction()` → `destroy()`
 - Creates game capture scenes, organizes recordings under `{baseRecordDir}/{gameID}/`
 - Health checks every 10 seconds; recovery retries with backoff capped at 60 seconds until recovery or shutdown. Self-registers with ProcessManager
-- See [media.md](../docs/developers/vox-agents/platform/media.md) for OBS capture and the narrators pipeline
+- See the [game recording guide](../docs/developers/vox-agents/agents/strategists/recording.md) for OBS capture and the narrators pipeline
 
 ### ProductionController (`src/game/recording/production-controller.ts`)
 

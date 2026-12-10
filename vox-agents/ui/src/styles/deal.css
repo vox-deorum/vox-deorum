@@ -1,5 +1,5 @@
 /*
- * Deal board layout (interactive-diplomacy stage 4): the three-panel in-game trade-screen
+ * Deal board layout: the three-panel in-game trade-screen
  * replica: your inventory | deal on the table | counterpart inventory. Uses PrimeVue `--p-*`
  * design tokens throughout; no copied Civilization V artwork.
  */

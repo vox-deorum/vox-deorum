@@ -2,7 +2,7 @@
 
 This guide provides essential patterns and conventions for the MCP Server that aren't covered in the README.
 
-**Developer guide:** [mcp-server overview](../docs/developers/mcp-server/overview.md) (role, modes, how tools are organized), [configuration.md](../docs/developers/mcp-server/configuration.md) (env vars and `config.json`), and [setup.md](../docs/developers/setup.md) (build and run). **Reference in `docs/`:** [tools.md](docs/tools.md) (tool reference), [knowledge.md](docs/knowledge.md) (knowledge system). Reference data: `docs/events/`, `docs/flavors/`, `docs/strategies/`.
+**Developer guide:** [mcp-server overview](../docs/developers/mcp-server/overview.md) (role, modes, how tools are organized), [configuration.md](../docs/developers/mcp-server/configuration.md) (env vars and `config.json`), and [build and setup guide](../docs/developers/distribution/setup.md) (build and run). **Reference in `../docs/developers/mcp-server/`:** [tools.md](../docs/developers/mcp-server/tools.md) (tool reference), [knowledge store](../docs/developers/mcp-server/knowledge/overview.md) (knowledge system). Reference data: `docs/events/`, `docs/flavors/`, `docs/strategies/`.
 
 ## MCP Protocol Implementation
 

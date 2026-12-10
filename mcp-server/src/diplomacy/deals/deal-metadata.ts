@@ -35,7 +35,7 @@ export const TRADE_ITEM_TYPES = [
 export type TradeItemType = (typeof TRADE_ITEM_TYPES)[number];
 
 /**
- * The authorable promises (specs.md §3) — only the ones the tactical AI behaviorally honors; their
+ * Only promises the tactical AI honors can be authored. Their
  * rules live in {@link PROMISE_METADATA}. The other four DLL promises are commented out (the AI does
  * not honor them — SPY is detection-only, the rest reputation-only with city-state enforcement
  * disabled in the DLL — and Lua no longer reports them). Kept as comments so the full contract stays

@@ -2,7 +2,7 @@
  * @module agents/models/send-message-stream
  *
  * Per-request streamer that turns the live envoy's `send-message` tool call back into streamed
- * text (interactive-diplomacy refactor 05.1). Because `toolChoice: "required"` is honored on the
+ * text. Because `toolChoice: "required"` is honored on the
  * deployed model, *every* normal reply now flows through `send-message`, so streaming its `Message`
  * argument back as text is what preserves the token-by-token bubble for all replies. The tool's
  * own `tool-call` / `tool-result` chunks are swallowed so the UI renders a text bubble, never a

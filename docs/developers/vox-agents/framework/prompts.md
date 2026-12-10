@@ -113,7 +113,7 @@ Tool-name lists share `formatToolChoiceList` in `src/agents/tools/tool-names.ts`
 
 ## Telemetry and replay
 
-[Step spans](../platform/observability.md) record the prepared request before model middleware:
+[Step spans](observability.md) record the prepared request before model middleware:
 
 | Attribute | Contents |
 | --- | --- |
@@ -122,7 +122,7 @@ Tool-name lists share `formatToolChoiceList` in `src/agents/tools/tool-names.ts`
 | `step.tools.choice` | Tool-choice requirement |
 | `step.tool_framing` | `tool` or `action` when prompt mode ran |
 
-[Oracle](../agents/oracle.md) extracts those messages and tools through `src/oracle/utils/prompt-extractor.ts`. Replay applies the selected model's middleware, reconstructs later tool restrictions, and excludes rejected or malformed calls from exported decisions. Batch replay applies the same rejection hooks in `src/oracle/batch/format-converter.ts`.
+[Oracle](../agents/oracle-and-archivist/oracle.md) extracts those messages and tools through `src/oracle/utils/prompt-extractor.ts`. Replay applies the selected model's middleware, reconstructs later tool restrictions, and excludes rejected or malformed calls from exported decisions. Batch replay applies the same rejection hooks in `src/oracle/batch/format-converter.ts`.
 
 ## Tests
 

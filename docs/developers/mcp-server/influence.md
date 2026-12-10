@@ -2,7 +2,7 @@
 
 Most MCP server tools observe the game. A smaller set changes it, most notably by steering Civilization V's own AI: setting preferences that the game turns into unit orders, builds, research, and diplomacy.
 
-This page is for a developer new to the MCP server component. It answers two questions: which in-game AI decisions shift when an agent calls one of these tools, and whether a civilization the agent does not control can feel the effect. The tool surface is described in [tools.md](tools.md), with the full parameter reference in `mcp-server/docs/tools.md`. The per-tool impact analysis, activation thresholds, and formulas live in `mcp-server/docs/tactical-ai-influence.md` and the `influence/` and `flavors/` folders.
+This page is for a developer new to the MCP server component. It answers two questions: which in-game AI decisions shift when an agent calls one of these tools, and whether a civilization the agent does not control can feel the effect. The tool surface is described in [tools.md](tools.md), with the full parameter reference in `docs/developers/mcp-server/tools.md`. The per-tool impact analysis, activation thresholds, and formulas live in `mcp-server/docs/tactical-ai-influence.md` and the `influence/` and `flavors/` folders.
 
 ```mermaid
 flowchart TD
@@ -31,7 +31,7 @@ flowchart TD
 | **Forced choices** | `set-research`, `set-policy` | Separate queues for technology, policy, and first ideology tenet | Next eligible selection. Players with a strategist mark wait one turn if no usable pick is queued. | Cleared on use | No cross-civ getter | [forced choices](../../../mcp-server/docs/influence/forced-choices.md) |
 | **Pacing** | `pause-game`, `resume-game`, `set-production-mode`, `set-strategist` | A per-player turn pause, the AI-turn cooldown, or the strategist mark | Next turn or AI-turn check | Until reversed | No preference change | [bridge.md](bridge.md) |
 | **Escape hatch** | `lua-executor` | Arbitrary game state | Immediately | Until the script's effects are reversed | Script dependent | [tools.md](tools.md) |
-| **Store-only** | `relay-message`; `set-metadata` except `model-{N}` | A knowledge-store record | Immediately for store readers | Stored for the game session | Other agents only | [events.md](events.md) |
+| **Store-only** | `relay-message`; `set-metadata` except `model-{N}` | A knowledge-store record | Immediately for store readers | Stored for the game session | Other agents only | [event processing](knowledge/events.md) |
 
 ## Why steering, not commanding
 
@@ -126,4 +126,4 @@ This page is the conceptual map. The exact reference lives inside the component:
 | `mcp-server/docs/flavors/` | Per-flavor subsystem tables, activation thresholds, formulas, and the subsystems each flavor steers |
 | `mcp-server/docs/diplomacy/` | Deal impossibility and war planning that the relationship tools interact with |
 | [tools.md](tools.md) | Tool organization and the framework behind them |
-| `mcp-server/docs/tools.md` | Full per-tool parameter reference |
+| `docs/developers/mcp-server/tools.md` | Full per-tool parameter reference |

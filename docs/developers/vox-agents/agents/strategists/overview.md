@@ -29,9 +29,9 @@ All strategists extend `Strategist` (`src/strategist/strategist.ts`) and registe
 | `none-strategist` | Leaves the seat unmarked and makes no strategic decisions. It measures what the game's own AI achieves. |
 | `null-strategist` | Resets the in-game AI to a neutral baseline every decision: clears strategies or balances flavors, sets persona values to the midpoint, and fills empty research, policy, and first tenet slots with independent random picks. This separates the effect of steering at all from the effect of good steering. |
 | `simple-strategist` | The main strategist. It reads the game state and decides directly. |
-| `simple-strategist-briefed` | Adds a [briefer](../support-agents.md#briefers) that condenses the reports first, so the strategist's context stays small when the event history is long. |
-| `simple-strategist-staffed` | Uses the simple briefer for small event windows or turn 1 and earlier; otherwise combines three specialized briefings in parallel. See [Briefers](../support-agents.md#briefers). |
-| `simple-strategist-learned` | The staffed strategist plus memory: `find-episodes` requests similar situations from the [archivist's](../archivist.md) database for the next decision's context. |
+| `simple-strategist-briefed` | Adds a [briefer](support-agents.md#briefers) that condenses the reports first, so the strategist's context stays small when the event history is long. |
+| `simple-strategist-staffed` | Uses the simple briefer for small event windows or turn 1 and earlier; otherwise combines three specialized briefings in parallel. See [Briefers](support-agents.md#briefers). |
+| `simple-strategist-learned` | The staffed strategist plus memory: `find-episodes` requests similar situations from the [archivist's](../oracle-and-archivist/archivist.md) database for the next decision's context. |
 | `evaluator-strategist` | Decides with one evaluation call. Flavor mode only, and not offered in setup. See [Evaluator strategist](evaluator-strategist.md). |
 | `human-strategist` | Puts a person in the seat. See [Human control](human-control.md). |
 
@@ -41,7 +41,7 @@ All strategists extend `Strategist` (`src/strategist/strategist.ts`) and registe
 
 ### Briefings come first
 
-Briefings must be in the opening prompt, so the briefed and staffed strategists request them in code before the first model call. They are not tool calls. Briefing generation, request sharing, and caching are covered on the [briefers](../support-agents.md#briefers) page.
+Briefings must be in the opening prompt, so the briefed and staffed strategists request them in code before the first model call. They are not tool calls. Briefing generation, request sharing, and caching are covered on the [briefers](support-agents.md#briefers) page.
 
 ## Decision modes
 
@@ -57,7 +57,7 @@ The session config picks one of two modes:
 Every strategist tool call carries a `Rationale`, and that text travels on:
 
 - It shows in the in-game replay log and top-panel updates (see the civ5-mod [ui.md](../../../civ5-mod/ui.md)).
-- It is recorded in telemetry for the [telepathist](../telepathist.md) and [oracle](../oracle.md).
+- It is recorded in telemetry for the [telepathist](../diplomacy/telepathist.md) and [oracle](../oracle-and-archivist/oracle.md).
 - The oracle fuzzy-matches it to find the right turn when replaying.
 
 The strategist also reports which model is playing through game metadata, so observers can see who drives each civilization.

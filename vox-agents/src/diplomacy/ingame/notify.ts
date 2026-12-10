@@ -1,8 +1,7 @@
 /**
  * @module diplomacy/ingame/notify
  *
- * The one place a durable conversation outcome becomes a native in-game notification
- * (interactive-diplomacy stage 7.04 work item 7).
+ * The one place a durable conversation outcome becomes a native in-game notification.
  *
  * Decision 5 of the wiring plan is the whole of this module's policy: **reaching `done` is necessary
  * but not sufficient.** A turn that streamed, committed, and completed cleanly still says nothing to

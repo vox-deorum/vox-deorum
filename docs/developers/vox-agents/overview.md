@@ -15,29 +15,32 @@ Vox Agents never talks to the game directly. It is an MCP client of the [MCP ser
 | Job | Who does it | Read more |
 | --- | --- | --- |
 | Play a civilization, turn by turn | Strategists | [Strategists](agents/strategists/overview.md) |
-| Chat with the player in character, and negotiate deals | Envoys (spokesperson, diplomat, negotiator) | [Envoys](agents/envoys.md) |
-| Summarize the game, assess reports, look up rules | Support agents (briefers, analysts, librarians) | [Support agents](agents/support-agents.md) |
-| Explain a finished game | Telepathist | [Telepathist](agents/telepathist.md) |
-| Replay past turns with a changed prompt or model | Oracle | [Oracle](agents/oracle.md) |
-| Turn finished games into searchable experience | Archivist | [Archivist](agents/archivist.md) |
+| Chat with the player in character, and negotiate deals | Envoys (spokesperson, diplomat, negotiator) | [Envoys](agents/diplomacy/envoys.md) |
+| Summarize the game, assess reports, look up rules | Support agents (briefers, analysts, librarians) | [Support agents](agents/strategists/support-agents.md) |
+| Explain a finished game | Telepathist | [Telepathist](agents/diplomacy/telepathist.md) |
+| Replay past turns with a changed prompt or model | Oracle | [Oracle](agents/oracle-and-archivist/oracle.md) |
+| Turn finished games into searchable experience | Archivist | [Archivist](agents/oracle-and-archivist/archivist.md) |
 
 ## How the docs are organized
 
 | Folder | What it covers |
 | --- | --- |
-| [framework/](framework/) | The core every agent runs on: agent base class, runs, sessions, request building, and compaction. |
+| [framework/](framework/) | The core every agent runs on: agent base class, runs, sessions, request building, compaction, and observability. |
 | [models/](models/) | Model registry, tiers and triage, provider middleware, evaluators, and the Codex proxy. |
 | [workspace/](workspace/) | The optional per-seat file workspace: the `bash` tool, its folders, and the record and note store. |
 | [agents/](agents/) | Each agent family. Strategists have their own subfolder. |
-| [platform/](platform/) | The web dashboard, tracing and logs, and video capture. |
-| [newspaper/](newspaper/overview.md) | Recorded-game replay, authored stories, issue design, browser reading, and export to Civilization V. |
+| [Web API](web-api.md) | Express routes and live updates. |
+| [Agents UI](ui.md) | The developer dashboard. |
+| [Game capture](agents/strategists/recording.md) and [narration](agents/oracle-and-archivist/narration.md) | Recording games and assembling episodes. |
+| [Newspaper editorial](newspaper/editorial/overview.md) | Authored stories, evidence, and publication. |
+| [Newspaper reader](newspaper/reader/renderer.md) | Issue design, browser reading, rendering, and delivery to Civilization V. |
 
 Suggested reading order:
 
 1. [Agents](framework/agent-framework.md) and [Runs](framework/runs.md): how one agent call works.
 2. [Strategists](agents/strategists/overview.md), the agents that play the game.
 3. [Model configuration](models/configuration.md), to run with your own models.
-4. [Observability](platform/observability.md), to see what an agent did.
+4. [Observability](framework/observability.md), to see what an agent did.
 
 ## Source layout
 
@@ -61,4 +64,4 @@ Other references:
 
 - `vox-agents/docs/api/` holds the generated TypeDoc reference.
 - `vox-agents/AGENTS.md` holds contributor conventions (imports, logging, tests).
-- [setup.md](../setup.md) and [testing.md](../testing.md) cover building and testing.
+- [build and setup guide](../distribution/setup.md) and [testing.md](../testing.md) cover building and testing.

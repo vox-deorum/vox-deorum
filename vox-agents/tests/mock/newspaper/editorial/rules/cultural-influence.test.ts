@@ -10,7 +10,7 @@ import type { EditorialConfig } from '../../../../../src/newspaper/editorial/con
 import { buildCulturalInfluenceChanges } from '../../../../../src/newspaper/editorial/facts/cultural-influence.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import type { FactField, FactObject } from '../../../../../src/newspaper/editorial/facts/model.js';
-import { context } from '../../../../helpers/newspaper-diplomacy.js';
+import { context } from '../../replay/support/newspaper-diplomacy.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
 type Observation = NewspaperCulturalInfluenceObservation;

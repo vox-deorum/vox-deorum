@@ -79,4 +79,4 @@ When code needs an agent's result before the first model call (for example, a br
 
 ## Context IDs and telemetry
 
-Each context has a stable ID. For a strategist seat it is `{gameID}-player-{playerID}`. That ID also names the SQLite database the context's telemetry goes to. See [Observability](../platform/observability.md).
+Each context has a stable ID. For a strategist seat it is `{gameID}-player-{playerID}`. That ID also names the SQLite database the context's telemetry goes to. See [Observability](observability.md).

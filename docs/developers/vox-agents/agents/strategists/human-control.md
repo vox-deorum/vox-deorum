@@ -2,7 +2,7 @@
 
 Human-control mode puts a person in a strategist seat. The person steers one civilization through the same controls an LLM strategist uses: flavors, research, policy, ideology, persona, and relationships. They never move units or manage cities directly.
 
-This is a research setup for comparing LLM play with a motivated human. Because the human uses the same action space and the same machinery, a human game lands in the same telemetry, replay, and `game_outcomes` databases and is analyzed with the same tools. The design and staged plan are in `docs/plans/archived/human-control/`.
+This is a research setup for comparing LLM play with a motivated human. Because the human uses the same action space and the same machinery, a human game lands in the same telemetry, replay, and `game_outcomes` databases and is analyzed with the same tools.
 
 ```
 VoxPlayer pacing says "decide now"

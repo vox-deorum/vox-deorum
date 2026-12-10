@@ -86,9 +86,9 @@ Link instead of duplicating:
 | Content | Home |
 | --- | --- |
 | Player task instructions | `players/` |
-| Developer procedures and component reference | `developers/`, one folder per component (`civ5-dll`, `civ5-mod`, `bridge-service`, `mcp-server`, `vox-agents`) |
+| Developer procedures and reference | `developers/` has component folders with topic subfolders. Shared guides sit directly under `developers/`; setup, operations, and release guides live in `developers/distribution/`. |
 | System-wide rules and data flow | [Architecture](developers/architecture.md) and [protocol](developers/protocol.md) |
-| Build order and implementation status | `plans/` |
+| Build order and implementation status | `plans/`, grouped by the system or feature the work covers |
 | Release changelogs | `versions/` |
 
 Use relative links with descriptive link text, never "click here". Prefer stable, primary external sources such as the Node.js, TypeScript, npm, Model Context Protocol, and Civilization V Community Patch and Vox Populi documentation.

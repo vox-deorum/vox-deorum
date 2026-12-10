@@ -71,7 +71,7 @@ export interface ChatThreadFactory {
 /**
  * Data sent when a committed turn first opens its stream.
  *
- * `rows` is the transport-neutral row contract (stage 7.04): the durable caller row committed BEFORE
+ * `rows` is the transport-neutral row contract: the durable caller row committed BEFORE
  * the model ran, and nothing else. The turn's later capture never records these IDs, so a row can
  * never appear both here and in a terminal event. The Web SSE adapter omits `rows` — the public Web
  * event contract is unchanged and `deal` remains its compatibility view of the same committed row —

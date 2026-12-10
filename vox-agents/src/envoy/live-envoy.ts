@@ -4,7 +4,7 @@
  * Live game envoy that handles StrategistParameters-specific behavior.
  * Combines special message detection with game context assembly for live game interactions.
  * Provides a get-briefing internal tool for on-demand briefing retrieval and a send-message
- * tool that is the sole channel for speaking to the counterpart (interactive-diplomacy 05.1).
+ * tool that is the sole channel for speaking to the counterpart.
  */
 
 import { ModelMessage, StepResult, Tool } from "ai";

@@ -1,8 +1,6 @@
 <!--
 Component: InventoryPanel
-Purpose: One side's categorized, independently-scrolling inventory in the three-panel deal board
-(interactive-diplomacy stage 4) — the left "your items" or right "counterpart" column of the
-in-game trade screen.
+Purpose: One side's categorized, independently-scrolling inventory in the deal board: the left "your items" or right "counterpart" column of the in-game trade screen.
 
 Pure-presentational: it renders a precomputed `InventoryCategory[]` (built by the parent via
 `buildSideCatalog`) and emits `add-term` when a row is clicked. Direct rows add immediately with

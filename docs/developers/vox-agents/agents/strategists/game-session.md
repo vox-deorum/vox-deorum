@@ -28,7 +28,7 @@ Sessions are configured by JSON files in `vox-agents/configs/` (type `Strategist
 | `llmPlayers` | Which player IDs the AI controls, and which strategist (and optionally which model) plays each. |
 | `autoPlay` | The usage mode. See below. |
 | `repetition` | Play several games in a row. See below. |
-| `production` | Animation and recording behavior. See [Media](../../platform/media.md). |
+| `production` | Animation and recording behavior. See [Media](recording.md). |
 | `mapScript` | Map script for new games, written as Civ V stores it in `config.ini` under `LastMapScript`, for example `"Assets\\Maps\\Continents.lua"` (backslashes doubled for JSON). If omitted or empty, Civ V uses its saved selection. The override is temporary, like the seeds under [Repeating games](#repeating-games). |
 
 Per-seat settings such as `files`, `triage`, and `prompts` can also go on a seat. They are described in [Files](../../workspace/files.md), [Tiers and triage](../../models/tiers-and-triage.md), and [Prompt files](../../framework/prompt-files.md).

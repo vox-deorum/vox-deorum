@@ -1,5 +1,5 @@
 /**
- * Pinned contracts for interactive-diplomacy deals (stage 3).
+ * Pinned contracts for interactive diplomacy deals.
  *
  * This module is the single source of truth for the structured deal payload that
  * proposal/counter transcript messages store in `Payload.Deal`, the per-item value
@@ -8,14 +8,14 @@
  * 5 (negotiator) and 6 (enact-agent-deal) import these schemas so the contract
  * stays comparable across the feature.
  *
- * A deal carries two kinds of terms (specs.md §3):
+ * A deal carries two kinds of terms:
  *  - ordinary **trade items** (`items`) — each belongs to one side and maps onto
  *    `CvDeal` / `CvTradedItem` and the per-item `lAdd*Trade` Lua constructors;
  *  - **promise commitments** (`promises`) — a Vox-Deorum-only addition applied
- *    directly at enactment (stage 6), never through the `TradeableItems` enum.
+ *    directly at enactment, never through the `TradeableItems` enum.
  *
  * Everything here is advisory for inspection — legality/value gate nothing on the
- * agent path (specs.md §4). Legality and live game state are always fetched fresh;
+ * agent path. Legality and live game state are always fetched fresh;
  * the transcript stores only the proposed terms and optional value snapshots.
  *
  * The pure-data vocabulary and rules (item/promise types, {@link PROMISE_METADATA},

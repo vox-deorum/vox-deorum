@@ -79,7 +79,7 @@ The manager then handles each message in three steps:
 2. **Parse and handle DLL status.** Each complete message is parsed. A `dll_status` message also updates the manager's view of the connection; on disconnect it resets the registered Lua functions, so stale registrations are not reused when the game comes back.
 3. **Re-emit.** Every message is emitted as a `gameEvent` for the rest of the server.
 
-What happens to a `gameEvent` next, including validation, visibility analysis and storage, is covered in [events.md](events.md).
+What happens to a `gameEvent` next, including validation, visibility analysis and storage, is covered in the [event processing guide](knowledge/events.md).
 
 ## Staying connected
 

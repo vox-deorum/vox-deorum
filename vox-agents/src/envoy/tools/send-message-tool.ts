@@ -1,7 +1,7 @@
 /**
  * @module envoy/send-message-tool
  *
- * The live envoy's `send-message` tool (interactive-diplomacy refactor 05.1).
+ * The live envoy's `send-message` tool.
  *
  * Speaking to the counterpart is an explicit action, not raw assistant free text: the model
  * always picks a tool, so its action space is uniform and it stops narrating-instead-of-acting.

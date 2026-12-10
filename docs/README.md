@@ -16,14 +16,16 @@ Start with **[Getting Started](players/getting-started.md)** for prerequisites, 
 
 Start with **[Architecture](developers/architecture.md)**: the components, how data flows between them, and why each layer exists. From there:
 
-- **[Setup](developers/setup.md)** covers building from source: toolchain, submodules, build and test commands
+- **[Setup](developers/distribution/setup.md)** covers building from source: toolchain, submodules, build and test commands
 - **[Protocol](developers/protocol.md)** covers how messages flow end to end (DLL ↔ bridge ↔ MCP ↔ agents)
 - **[Diplomacy](developers/diplomacy.md)** follows one interactive negotiation across every component
 - **[Testing](developers/testing.md)** covers the test tiers, how to run and write tests, and the pre-submit checklist
-- **[Operations](developers/operations.md)** covers the maintenance scripts, log locations, and debugging a running stack
-- **[Releasing](developers/releasing.md)** covers versioning, release notes, and the installer workflow
+- **[Operations](developers/distribution/operations.md)** covers the maintenance scripts, log locations, and debugging a running stack
+- **[Releasing](developers/distribution/releasing.md)** covers versioning, release notes, and the installer workflow
 
-Each component has its own folder under [developers/](developers/): the [civ5-dll](developers/civ5-dll/), the [civ5-mod](developers/civ5-mod/), the [bridge-service](developers/bridge-service/), the [mcp-server](developers/mcp-server/), and the [vox-agents](developers/vox-agents/).
+Each component has its own folder under [developers/](developers/): the [civ5-dll](developers/civ5-dll/), the [civ5-mod](developers/civ5-mod/), the [bridge-service](developers/bridge-service/), the [mcp-server](developers/mcp-server/), and [Vox Agents](developers/vox-agents/overview.md).
+
+The Vox Agents guides separate [editorial](developers/vox-agents/newspaper/editorial/overview.md) from [reading and delivery](developers/vox-agents/newspaper/reader/renderer.md), and the [Web API](developers/vox-agents/web-api.md) from the [dashboard](developers/vox-agents/ui.md).
 
 ## Release history
 

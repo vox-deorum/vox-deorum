@@ -2,7 +2,7 @@
 
 This reference explains how `set-persona` and `set-relationship` steer the in-game diplomatic AI, for developers tracing an action's effect through the DLL.
 
-For tool schemas and arguments, see [tools.md](../tools.md).
+For tool schemas and arguments, see [tools.md](../../../docs/developers/mcp-server/tools.md).
 
 ---
 

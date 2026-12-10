@@ -9,8 +9,8 @@
 -- Two modes, chosen by the optional `enact` argument (the same defaulted-parameter
 -- philosophy as the DLL overrides):
 --   * READ-ONLY (enact absent): the scratch deal is NEVER activated and is cleared on
---     the way out, so this leaves no trace on game state (specs.md §4). The range is
---     enriched so the Web board can read like the in-game trade screen (stage 4):
+--     the way out, so this leaves no trace on game state. The range is
+--     enriched so the Web board can read like the in-game trade screen:
 --     candidates carry game-facing display names, resources carry a category
 --     (luxury/strategic/bonus), and every candidate carries its own structural
 --     legality + reason so a STRUCTURALLY IMPOSSIBLE candidate stays visible (red)
@@ -24,7 +24,7 @@
 --     via Deal:Enact (the fallible step); if that fails, nothing else is written. Only on
 --     a successful enactment are the promises applied via Player:SetPromise (best-effort,
 --     no rollback, since structural validity is vetted up front). The range/promiseTargets
---     enumeration is skipped. (stage 6, the only gameplay write.)
+--     enumeration is skipped. Enactment is the only mode that writes to game state.
 --
 -- Args:
 --   playerAID, playerBID : the two major-civ player IDs
@@ -509,7 +509,7 @@ local function livingMajor(pid)
   return p ~= nil and p:IsAlive() and not p:IsMinorCiv() and not p:IsBarbarian()
 end
 
--- The SHARED, READ-ONLY promise validator (stage 7.04 work item 4), used by BOTH read-only
+-- The shared, read-only promise validator, used by both read-only
 -- inspection and enactment. It only reads game state; every write stays in runEnact below.
 -- Returning one verdict per input promise, aligned by index, is what lets proposal-time inspection
 -- refuse a commitment that is ALREADY impossible instead of archiving an offer that enactment would
@@ -609,7 +609,7 @@ local function validatePromises(promises, enacting)
   return results, standingApplies, coopApplies
 end
 
--- Enact mode (stage 6, the only gameplay write): validate every trade item and promise up front, then
+-- Enact mode (the only gameplay write): validate every trade item and promise up front, then
 -- write. On any structural problem nothing is written and { enacted = false, reasons } is returned.
 -- The ordering is failure-safe: the trade items are enacted FIRST via Deal:Enact (the fallible step),
 -- and only if that succeeds are the promises applied via Player:SetPromise. That way a refused or

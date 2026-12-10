@@ -74,4 +74,4 @@ These are content weights from the checked-in Vox Populi SQL under `civ5-dll/(2)
 - **FLAVOR_GROWTH** also contributes to science victory pursuit and the spaceship grand-strategy priority.
 - **FLAVOR_GOLD**, **FLAVOR_CULTURE**, and **FLAVOR_RELIGION** contribute their own components to trade-route scoring.
 
-For the override contract, see [set-flavors in the tool reference](../tools.md#action-tools-15). For the broader steering model, see [tactical AI influence](../tactical-ai-influence.md).
+For the override contract, see [set-flavors in the tool reference](../../../docs/developers/mcp-server/tools.md#action-tools). For the broader steering model, see [tactical AI influence](../tactical-ai-influence.md).

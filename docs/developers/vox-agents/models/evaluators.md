@@ -7,7 +7,7 @@ Vox Agents uses evaluators for three jobs:
 | Job | What it decides | Read more |
 | --- | --- | --- |
 | Triage | Which model tier runs an agent's turn, and whether a strategist decides at all | [Tiers and triage](tiers-and-triage.md) |
-| Diplomatic analyst | Whether to relay a diplomat's report, and how | [Support agents](../agents/support-agents.md#analysts) |
+| Diplomatic analyst | Whether to relay a diplomat's report, and how | [Support agents](../agents/strategists/support-agents.md#analysts) |
 | Evaluator strategist | A strategist seat's whole decision | [Evaluator strategist](../agents/strategists/evaluator-strategist.md) |
 
 All three go through `context.evaluate`, so they share concurrency limits, retries, telemetry, and token counting with normal agent runs.

@@ -18,8 +18,8 @@
  * but it must be paired with one in-range major civilization. It writes one TimedKnowledge
  * row and sets visibility for the real participant(s). None of the three terminal deal answers is
  * emitted here (a pinned writer-split): `deal-accept` and `deal-enacted` go through the
- * enactment route (enact-agent-deal, stage 6) and `deal-reject` through the rejection
- * route (reject-agent-deal, stage 7.04). Each of those routes runs its own validation and
+ * enactment route (`enact-agent-deal`) and `deal-reject` through the rejection
+ * route (`reject-agent-deal`). Each of those routes runs its own validation and
  * idempotency check inside one serialized store transaction, so proposal state is decided
  * transactionally instead of by a caller's racy read-then-write; both write their records
  * via the same store path. This tool therefore only ever writes non-terminal messages:

@@ -2,7 +2,7 @@
 
 How MCP tools reach the Civilization V tactical AI. This doc answers: **which in-game AI decisions does each tool actually shift, and can a non-LLM civ feel the effect?**
 
-For tool schemas and arguments, see [tools.md](tools.md). For the knowledge persistence layer, see [knowledge.md](knowledge.md). For per-flavor deep dives, see [flavors/](flavors/).
+For tool schemas and arguments, see the [MCP tool reference](../../docs/developers/mcp-server/tools.md). For the knowledge persistence layer, see the [knowledge store guide](../../docs/developers/mcp-server/knowledge/overview.md). For per-flavor deep dives, see [the flavor reference](flavors/).
 
 ---
 
@@ -37,7 +37,7 @@ For tool schemas and arguments, see [tools.md](tools.md). For the knowledge pers
 
 The analysis in the sub-documents relies on these being true. If any is violated, the downstream impact claims may need revisiting.
 
-1. **Player constraints depend on the tool.** Most steering tools validate `PlayerID` in `[0, MaxMajorCivs-1]`. `set-relationship` accepts nonnegative caller and target IDs; transcript tools support observer endpoints; `post-notification` accepts recipients in `[0, MaxPlayers-1]`; metadata writes have no player argument. See the [tool reference](tools.md) for each contract.
+1. **Player constraints depend on the tool.** Most steering tools validate `PlayerID` in `[0, MaxMajorCivs-1]`. `set-relationship` accepts nonnegative caller and target IDs; transcript tools support observer endpoints; `post-notification` accepts recipients in `[0, MaxPlayers-1]`; metadata writes have no player argument. See the [tool reference](../../docs/developers/mcp-server/tools.md) for each contract.
 2. **The steering tools address the named caller and, where relevant, target.** This scope applies to those action scripts. Generic Lua execution can inspect or change other players, and knowledge tools can query multiple civilizations.
 3. **No Vox Deorum setter fires `GAMEEVENTINVOKE_HOOK`**; verified for `SetCustomFlavors`, `SetGrandStrategy`, `SetNextResearch`, `SetNextPolicy`, `SetPersona`, `SetScenarioModifier1/2`.
 4. **Foreign civs usually perceive another leader's persona through `Estimate*` helpers**; teammates get live values, while non-teammates usually get XML/default estimates. This scopes `set-persona`'s cross-civ reach.

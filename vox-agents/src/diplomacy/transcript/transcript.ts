@@ -2,7 +2,7 @@
  * @module diplomacy/transcript/transcript
  *
  * Write-through I/O between vox-agents' in-memory chat threads and the durable mcp-server
- * transcript store (interactive-diplomacy stages 1–2). For diplomacy conversations the store
+ * transcript store. For diplomacy conversations the store
  * is the source of truth: threads are hydrated from `read-transcript` on open and every
  * message is written through `append-message`.
  *

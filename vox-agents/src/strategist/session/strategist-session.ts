@@ -165,7 +165,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       // on, no strategic-view toggle, and the DLL AI-turn cooldown. Normalize an
       // unset/'none' production to 'test' so all of that engages from one config.
       // Explicit 'livestream'/'recording' pass through (recording a human session
-      // is legitimate). See docs/plans/human-control/01-launcher.md.
+      // is legitimate).
       if (isHumanControl(this.config) && !isVisualMode(this.config.production)) {
         logger.warn(
           `Human-control session: normalizing production mode from '${this.config.production ?? 'none'}' to 'test' ` +
@@ -204,7 +204,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
       // Enable AI Observer mod in non-interactive mode, but never for human
       // control: the human watches the plain client through their civ's fog of
-      // war, with no observer overlays (human-control spec §3).
+      // war, with no observer overlays.
       voxCivilization.setAiObserver(!this.isInteractiveMode && !isHumanControl(this.config));
 
       // In wait mode, prompt the user to start the game manually
@@ -607,7 +607,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // Abort all existing players. Cancel any pending human-decision wait so the
     // old strategist run rejects cleanly instead of awaiting a bus the new
     // VoxPlayers no longer drive — the fresh human-strategist re-presents the
-    // decision (crash recovery, spec §6).
+    // decision after recovery.
     this.humanDecisionBus.cancelAll(new Error("Game context switched; players recreated"));
     for (const player of this.activePlayers.values()) {
       player.abort(false);
@@ -689,8 +689,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     const overrideLine = buildObserverOverrideLua(humanID);
     if (this.config.autoPlay && params.turn === 0) {
       // Autoplay. The override must precede SetAIAutoPlay — the team-visibility
-      // copy happens only at autoplay activation, so ordering matters
-      // (human-control spec §2).
+      // copy happens only at autoplay activation.
       //
       // Pause the human seat *before* SetAIAutoPlay so its turn 0 (capital
       // founding + the engine's auto-pick doResearch) is held until the human

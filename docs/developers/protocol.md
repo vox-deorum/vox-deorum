@@ -55,7 +55,7 @@ This direction is a continuous push, not a request/response.
 
 Both transports use the same `!@#$%^!` framing. Events are batched on a short time and count window so a busy turn doesn't flood subscribers ([bridge-service/connection.md](bridge-service/connection.md)).
 
-**3. The MCP server consumes and stores it.** The `BridgeManager` subscribes to that feed, preferring the local event pipe and falling back to SSE ([mcp-server/bridge.md](mcp-server/bridge.md)). Each event is validated against its schema, analyzed for visibility (who could see it), and recorded in the knowledge store. Periodic state snapshots fill in the rest. See [mcp-server/events.md](mcp-server/events.md) and [mcp-server/knowledge.md](mcp-server/knowledge.md).
+**3. The MCP server consumes and stores it.** The `BridgeManager` subscribes to that feed, preferring the local event pipe and falling back to SSE ([mcp-server/bridge.md](mcp-server/bridge.md)). Each event is validated against its schema, analyzed for visibility (who could see it), and recorded in the knowledge store. Periodic state snapshots fill in the rest. See [how game events are processed](mcp-server/knowledge/events.md) and [what the knowledge store records](mcp-server/knowledge/overview.md).
 
 **4. The agents are notified (MCP).** Render-worthy events and lifecycle changes become MCP notifications pushed to connected clients: `DLLConnected`, `DLLDisconnected`, `GameSwitched`, and per-event render notifications. An agent reacts to a turn completing as it happens instead of polling.
 

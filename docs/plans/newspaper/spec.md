@@ -1,6 +1,6 @@
 ﻿# Newspaper: feature specification
 
-**Status:** conceptual draft for developers and designers. This document defines the intended experience. [Newspaper research](research/research.md) covers technology references and available data. The [design principles](design-principles.md) cover layout, visual identity, and interaction. The [implementation roadmap](implementation.md) tracks the work from a shared renderer through offline editing and live publication.
+**Status:** conceptual draft for developers and designers. This document defines the intended experience. [Newspaper research](research/research.md) covers technology references and available data. The [design principles](../../developers/vox-agents/newspaper/reader/designs.md#design-guidelines) cover layout, visual identity, and interaction. The [implementation roadmap](implementation.md) tracks the work from a shared renderer through offline editing and live publication.
 
 ## 1. Goal
 
@@ -163,7 +163,7 @@ A trigger is a rule that identifies a development from an in-game event, a compa
 | Neighboring cities convert | Three or more neighboring cities changed to the same majority religion. | international, religion |
 | A war stalls | We led a war, and the score has barely moved for ten turns. | war, international |
 
-Named constants keep rules readable and tunable in one place: distances such as neighboring (7 tiles) and nearby (15 tiles), spans such as recent (5 Standard turns), and lists such as the settler units. Useful coverage matters more than certainty, so facts are inferred freely from the record and wording carries any doubt worth showing. The [trigger overview](../../developers/vox-agents/newspaper/triggers/overview.md) is the reference.
+Named constants keep rules readable and tunable in one place: distances such as neighboring (7 tiles) and nearby (15 tiles), spans such as recent (5 Standard turns), and lists such as the settler units. Useful coverage matters more than certainty, so facts are inferred freely from the record and wording carries any doubt worth showing. The [trigger overview](../../developers/vox-agents/newspaper/editorial/triggers/overview.md) is the reference.
 
 ### 3.4 News templates
 
@@ -219,7 +219,7 @@ Other rules can explain a peace dividend through peace and city recovery, or a d
 
 A visual design sets page shape, typography, ornament, imagery, and interaction style. Match the civilization and era's art styles through composition, lettering, illustration techniques, materials, and motifs. Gather references as each design is developed; a civilization's visual language changes over time.
 
-The [HTML prototypes](prototypes/html/index.html) explore five directions:
+The HTML prototypes explored five directions. See the [design guide](../../developers/vox-agents/newspaper/reader/designs.md#study-a-design) for the current workflow:
 
 | Civilization and period | Visual references |
 | --- | --- |
@@ -253,7 +253,7 @@ Within the chosen design, pick a layout for each page by the same conditions and
 
 All layouts retain the civilization and era's art direction and work for any number of pages. Immediate special editions outside regular publication checks are later work.
 
-Visual design and story selection are separate choices: select from the same triggers, templates, series, and votes, then arrange the stories. The [newspaper design principles](design-principles.md) guide narrative, visual hierarchy, identity, and navigation.
+Visual design and story selection are separate choices: select from the same triggers, templates, series, and votes, then arrange the stories. The [newspaper design principles](../../developers/vox-agents/newspaper/reader/designs.md#design-guidelines) guide narrative, visual hierarchy, identity, and navigation.
 
 ### 3.6 Merging templates into a story
 
@@ -424,7 +424,7 @@ The newspaper works for a human civilization independently of an LLM strategist.
 
 First prove the shared renderer with fixture issues in the browser and game. This establishes image quality, interaction, and installation cost before building the editorial loop.
 
-Use the MCP server's existing per-game knowledge stores as **recordings** for editorial development. The offline replay will reconstruct one civilization's observations at successive reporting cutoffs, a few turns apart. Each check must expose only evidence available by that point and the editor's publication history. [Replay data research](research/research-data.md) covers the stored histories and reconstruction gaps.
+Use the MCP server's existing per-game knowledge stores as **recordings** for editorial development. The offline replay will reconstruct one civilization's observations at successive reporting cutoffs, a few turns apart. Each check must expose only evidence available by that point and the editor's publication history. [Replay data research](editorial/research-data.md) covers the stored histories and reconstruction gaps.
 
 ```mermaid
 flowchart TD
@@ -472,7 +472,7 @@ These need answers in the technical design or the next round of examples.
 | --- | --- |
 | Series key grammar | Subject types plus stable IDs; behavior on city capture, renaming, and route changes. |
 | Configuration schema | One JSON format for triggers, templates, variants, conditions, designs, layouts, pages, and tuning values. |
-| Foreign reporting fields | Which facts each source grants and for which period. See [visibility research](research/research-visibility.md). |
+| Foreign reporting fields | Which facts each source grants and for which period. See [visibility research](editorial/research-visibility.md). |
 | Initial template catalogue | A small set spanning domestic city contrasts, trade relationships, and independent foreign developments. |
 | Tuning values | Trigger thresholds, fade factor, vote effects and tag distinctiveness, design stickiness share, and page minimums. |
 | Archive size | How much the MCP database grows over a long campaign and how quickly it retrieves a saved branch. |

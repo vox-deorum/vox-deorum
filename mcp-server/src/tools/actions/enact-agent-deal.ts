@@ -1,5 +1,5 @@
 /**
- * Tool that enacts an agreed agent deal for real (interactive-diplomacy stage 6).
+ * Tool that enacts an agreed agent deal in the game.
  *
  * This is the enactment route: the sole writer of the `deal-accept` and `deal-enacted`
  * transcript records (the public `append-message` tool refuses both, a pinned writer-split).
@@ -18,7 +18,7 @@
  * proposal that already has a `deal-enacted` is refused (returns the prior record, `Enacted: false`,
  * since this call did not enact it).
  *
- * **Failure split (stage 7.04).** Losing a race over proposal state — the proposal was superseded
+ * **Failure split.** Losing a race over proposal state — the proposal was superseded
  * by a newer one, was answered by a closing response, or the caller is not its recipient — is a
  * structured `Conflict` result rather than a thrown error, so a caller can distinguish a lost race
  * (409-class) from an infrastructure failure (502-class) without parsing message text. Everything
@@ -245,7 +245,7 @@ class EnactAgentDealTool extends ToolBase {
         );
       }
 
-      // ── Enact the deal in-game (stage 6). The whole validate, then enact-items, then apply-promises
+      // ── Enact the deal in-game. The whole validate, then enact-items, then apply-promises
       //    sequence runs in ONE atomic Lua invocation, so validation cannot go stale between check and
       //    act: structurally-illegal items or invalid/already-made promises refuse and write nothing.
       //    The canonical stored terms are enacted (items AND promises), never any caller-supplied Deal.

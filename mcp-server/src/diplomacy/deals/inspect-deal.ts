@@ -7,7 +7,7 @@
  * argument: the bridge JSON-serializes the args array and the DLL's
  * ConvertJsonToLuaValue rebuilds it as a native Lua table (so the script reads
  * `item.itemType` etc. directly, with no JSON parsing in Lua). The scratch deal is
- * never activated — pure inspection (specs.md §4, stage 3).
+ * never activated, so inspection leaves game state unchanged.
  */
 
 import { LuaFunction } from "../../bridge/lua-function.js";
@@ -114,7 +114,7 @@ export interface VoteCommitmentCandidate extends CandidateValue {
 /**
  * The tradable range one side could put on the table. Each candidate carries its own
  * structural legality + raw reason so a structurally-impossible row stays visible
- * (red) rather than being dropped (stage 4). Reason strings are raw here and stripped
+ * (red). Reason strings are raw here and stripped
  * of color/newline tags in the inspect-deal tool layer.
  *
  * `researchAgreement` / `vassalage` / `vassalageRevoke` are OPTIONAL: the Lua omits them
@@ -280,7 +280,7 @@ export async function inspectDeal(
 }
 
 /**
- * Enact a complete deal between two major civs: the game-write path (stage 6). Runs the whole
+ * Enact a complete deal between two major civs: the game-write path. Runs the whole
  * validate, then enact-items, then apply-promises sequence in one atomic Lua invocation, so
  * validation cannot go stale between check and act. Structurally-illegal items or already-made or
  * invalid promises refuse with per-term reasons and write nothing. The `bTreatAsHumanToHuman`

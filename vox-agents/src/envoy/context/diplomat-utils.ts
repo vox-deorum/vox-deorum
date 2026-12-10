@@ -1,7 +1,7 @@
 /**
  * @module envoy/utils/diplomat-utils
  *
- * The live deal context the diplomat sees on every step (interactive-diplomacy stage 5).
+ * The live deal context the diplomat sees on every step.
  * The diplomat NEVER authors deal terms — it hands the conversational context to its negotiator
  * through the `call-negotiator` agent-tool and voices the negotiator's move out. This module only
  * renders the active proposal and the currently possible legal deal items into the diplomat's model

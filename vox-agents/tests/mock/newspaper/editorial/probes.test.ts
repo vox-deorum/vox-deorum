@@ -16,7 +16,7 @@ import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/
 import { matchTemplates } from '../../../../src/newspaper/editorial/selection/templates.js';
 import { uniqueSources } from '../../../../src/newspaper/editorial/shared/sources.js';
 import { withEditionBriefs } from '../../../helpers/newspaper-briefs.js';
-import { evidence as buildEvidence, relationship, snapshot } from '../../../helpers/newspaper-diplomacy.js';
+import { evidence as buildEvidence, relationship, snapshot } from '../replay/support/newspaper-diplomacy.js';
 import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 const probeDirectory = fileURLToPath(new URL('../../../../newspaper/probes/', import.meta.url));

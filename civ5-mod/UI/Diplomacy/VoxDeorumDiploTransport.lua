@@ -3,7 +3,7 @@
 -- Owns both directions of the panel's wire contract: it registers the four
 -- DLL-callable push functions, broadcasts the three outbound panel events, and
 -- translates every push into the VoxDeorumDiploUI surface.
--- Wire contract: docs/plans/interactive-diplomacy/07-ingame-panel/specs.md.
+-- Wire contract: see the transport section of docs/developers/civ5-mod/diplomacy-panel.md.
 
 VoxDeorumDiploTransport = VoxDeorumDiploTransport or {}
 

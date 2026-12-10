@@ -11,7 +11,7 @@ const targetPaths = {
   source: 'vox-agents/src/agents/models/providers/codex-proxy.ts',
   test: 'vox-agents/tests/mock/agents/models/providers/codex-proxy.test.ts',
   developerGuide: 'docs/developers/vox-agents/models/codex.md',
-  operations: 'docs/developers/operations.md',
+  operations: 'docs/developers/distribution/operations.md',
 };
 const exactVersionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 

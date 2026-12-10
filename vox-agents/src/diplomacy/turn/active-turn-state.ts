@@ -1,8 +1,7 @@
 /**
  * @module diplomacy/turn/active-turn-state
  *
- * The per-thread coordination state for one active chat turn (interactive-diplomacy stage 7.04,
- * technical decision 1).
+ * The per-thread coordination state for one active chat turn.
  *
  * Streaming deltas are temporary presentation; the transcript is authoritative. A turn therefore has
  * to tell its client which durable rows it actually created — the caller row, the archived diplomat

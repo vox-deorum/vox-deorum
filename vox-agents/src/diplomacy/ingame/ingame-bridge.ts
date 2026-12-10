@@ -1,8 +1,7 @@
 /**
  * @module diplomacy/ingame/ingame-bridge
  *
- * Makes the in-game diplomacy panel a second client of the Web conversation backend
- * (interactive-diplomacy stage 7.04 work items 5-7).
+ * Makes the in-game diplomacy panel a second client of the Web conversation backend.
  *
  * The panel does not get its own chat engine. A `DiplomacyChatMessage` and a propose/counter
  * `DiplomacyDealAction` both run through the same `runChatTurn` the Web route runs, and accept/reject

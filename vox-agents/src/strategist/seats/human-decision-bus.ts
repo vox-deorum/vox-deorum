@@ -57,7 +57,7 @@ export interface HumanDecisionSubmission {
 interface PendingDecision {
   resolve: (submission: HumanDecisionSubmission) => void;
   reject: (reason: Error) => void;
-  /** Wall-clock timestamp when the request was made (spec §4 — deliberation time). */
+  /** Wall-clock timestamp of the request, used to measure deliberation time. */
   requestedAt: number;
 }
 
@@ -105,7 +105,7 @@ export class HumanDecisionBus {
   /**
    * Cancel the pending request for `playerID`, rejecting its promise. Clearing
    * the entry is what lets a subsequent {@link request} take over without being
-   * shadowed by the old wait (crash recovery, spec §6).
+   * shadowed by the old wait during crash recovery.
    */
   cancel(playerID: number, reason?: Error): boolean {
     const entry = this.pending.get(playerID);

@@ -1,8 +1,8 @@
 /**
  * @module diplomacy/deal/deal
  *
- * Deal-action I/O between the conversation clients (the Web deal screen from interactive-diplomacy
- * stage 4, and the in-game panel from stage 7) and the mcp-server: read-only `inspect-deal`
+ * Deal-action I/O between the Web deal screen, the in-game panel, and the mcp-server:
+ * read-only `inspect-deal`
  * inspection plus the typed deal-action transcript writes.
  *
  * The writers split by who owns the decision:
@@ -12,9 +12,9 @@
  *    `/api/agents/message` path (so the diplomat's reply streams after); `appendDealProposal` is the
  *    shared chokepoint both that path and the negotiator's tool use, and `classifyDealSubmission`
  *    reconciles the submission against the live offer state under the turn lock;
- *  - `deal-reject` goes through the transactional `reject-agent-deal` action (stage 7.04), which owns
+ *  - `deal-reject` goes through the transactional `reject-agent-deal` action, which owns
  *    rejection idempotency and staleness in one serialized store transaction;
- *  - `deal-accept` / `deal-enacted` go through the enactment route (`enact-agent-deal`, stage 6),
+ *  - `deal-accept` / `deal-enacted` go through the enactment route (`enact-agent-deal`),
  *    their only writer (pinned contract).
  *
  * `append-message` refuses all three of the outcome types, so no caller can bypass the transactional
@@ -320,7 +320,7 @@ export async function appendDealProposal(
   // Hard legality guard: a proposal carrying any impossible term must never be archived.
   // The same per-term legality that drives the board's red rows gates the write — so a hidden item
   // category (bonus resource, ruleset-disabled RA/tech/vassalage), any pairing-illegal item, AND
-  // (since stage 7.04) a dead-on-arrival promise are rejected here, for both the UI and the
+  // a dead-on-arrival promise are rejected here, for both the UI and the
   // negotiator paths that share this function. Promise legality is binding exactly like item
   // legality; only `agreeabilityFactors` stays advisory. The inspected items/promises are
   // index-aligned with `symmetricDeal`, so the authored term (for a friendly, data-bearing label) is
@@ -426,7 +426,7 @@ export interface DealRejectResult {
  * the sole writer of `deal-reject` (the public `append-message` tool refuses it, a pinned
  * writer-split alongside `deal-accept` / `deal-enacted`).
  *
- * Proposal state belongs to the durable backend (stage 7.04, technical decision 2): the panel, the
+ * Proposal state belongs to the durable backend: the panel, the
  * bridge, and the Express route no longer decide whether a rejection is redundant or stale. One
  * serialized store transaction checks the stored proposal and writes the rejection, so two clients
  * racing to reject — or racing a rejection against an acceptance — cannot both win, and a proposal
@@ -523,7 +523,7 @@ async function appendRaw(
 
 /**
  * Read the deal-related messages for a conversation's endpoint pair, in append order.
- * The Web reduces these into the latest active proposal client-side (work item 4); the
+ * The Web reduces these into the latest active proposal client-side; the
  * readable text/close messages are hydrated separately for the chat thread.
  */
 export async function readDealMessages(playerAID: number, playerBID: number): Promise<DealTranscriptMessage[]> {
@@ -532,7 +532,7 @@ export async function readDealMessages(playerAID: number, playerBID: number): Pr
 
 /**
  * Read the conversation's deal messages and reduce them into the latest active proposal +
- * status (work item 4). Used by the diplomat (to see the on-the-table deal), the negotiator
+ * status. Used by the diplomat (to see the on-the-table deal), the negotiator
  * loop (to forward it), and the accept route (to find the proposal to enact).
  */
 export async function readActiveProposal(playerAID: number, playerBID: number): Promise<DealReduction> {
@@ -693,7 +693,7 @@ export interface EnactDealResult {
  * the trade items and applying the promise commitments) and records the agreement in the
  * transcript; it is idempotent on the proposal's `deal-enacted` record.
  *
- * Since stage 7.04 the route also reports a **structured conflict** when proposal state refused the
+ * The route also reports a **structured conflict** when proposal state refused the
  * enactment — the offer was superseded, already answered, or aimed at the wrong recipient. Those are
  * lost races, so they surface as {@link ProposalConflictError} (409-class) mapped from the
  * machine-readable `Conflict.Reason`, while validation and infrastructure failures still arrive

@@ -26,8 +26,8 @@ Create and write `docs/developers/mcp-server/`: the MCP tools and game-data acce
 | --- | --- |
 | `mcp-server/README.md` | Fold into `overview.md`. |
 | `mcp-server/docs/DEVELOPMENT.md` | Fold into `overview.md`; setup detail also feeds Stage 7 `setup.md`. Delete original in Stage 9. |
-| `mcp-server/docs/tools.md` | Move "how tools are organized" prose into `tools.md`; exact per-tool listings **stay** in `mcp-server/docs/`. |
-| `mcp-server/docs/knowledge.md` | Move prose into `knowledge.md`. Delete original in Stage 9 unless it carries exact reference data. |
+| `docs/developers/mcp-server/tools.md` | Move "how tools are organized" prose into `tools.md`; exact per-tool listings **stay** in `mcp-server/docs/`. |
+| `docs/developers/mcp-server/knowledge/overview.md` | Move prose into `knowledge.md`. Delete original in Stage 9 unless it carries exact reference data. |
 | `mcp-server/docs/tactical-ai-influence.md` | Lift "how it works" prose into `influence.md`; keep exact reference (tables, formulas) in place. |
 | `src/knowledge/`, `src/bridge/` modules | Write `events.md` (per-event schemas stay in `docs/events/`) and `bridge.md` (queued Lua, SSE/event-pipe consumption). |
 | `database.md` | Write game-data access via SQLite/Kysely from source. |

@@ -91,7 +91,7 @@ Within the same transaction:
 
 Return a discriminated result for `rejected`, `already-rejected`, or `conflict`, including the exact rejection row for either successful outcome. Infrastructure failures still use the MCP error channel. `appendDealReject` translates the structured conflict to `ProposalConflictError` without parsing error text.
 
-Register the new tool in `mcp-server/src/tools/index.ts` and document it in `mcp-server/docs/tools.md`. Make `append-message` refuse `deal-reject`, just as it already refuses `deal-accept` and `deal-enacted`, so no caller can bypass the transactional action.
+Register the new tool in `mcp-server/src/tools/index.ts` and document it in `docs/developers/mcp-server/tools.md`. Make `append-message` refuse `deal-reject`, just as it already refuses `deal-accept` and `deal-enacted`, so no caller can bypass the transactional action.
 
 Give `enact-agent-deal` the same machine-readable conflict boundary. A proposal that becomes stale, closes, is answered, or has the wrong recipient after the vox-agents precheck returns a structured conflict; `enactAgentDeal` maps it to `ProposalConflictError`. Validation or infrastructure failures remain MCP errors. Retain the tool's current success and idempotency fields so existing callers do not lose enactment details.
 
