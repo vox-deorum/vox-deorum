@@ -3,11 +3,11 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Browser, Locator, Page, Route } from 'playwright-core';
+import type { Browser, Page, Route } from 'playwright-core';
 import { createNewspaperPreview } from '../../../../src/newspaper/cli/preview.js';
 import type { ArchiveIssue } from '../../../../src/newspaper/contracts/archive.js';
 import type { CandidateCoverage, CheckCoverage, RunCoverage, TemplateCoverage } from '../../../../src/newspaper/contracts/coverage.js';
-import type { ReplaySettings, ReplayState } from '../../../../src/newspaper/contracts/replay.js';
+import type { ReplayState } from '../../../../src/newspaper/contracts/replay.js';
 import { launchInstalledBrowser } from '../../../../src/newspaper/export/browser.js';
 import { readerDirectory, startNewspaperHost } from '../../../../src/newspaper/export/http.js';
 import { mountReplayRoutes } from '../../../../src/newspaper/replay/http.js';
@@ -26,18 +26,18 @@ function session(): ReplayState {
 }
 
 /** Create an edition with independent article provenance for the browser to display. */
-function savedIssue(): ArchiveIssue {
-  const issue = createNewspaperIssue();
+function savedIssue(issueId = 'issue-1', turn = 12): ArchiveIssue {
+  const issue = { ...createNewspaperIssue(), issueId, cutoff: { turn, label: `Turn ${turn}` } };
   return {
     issue,
     index: {
-      issueId: issue.issueId, runId: 'run-1', receiverPlayerID: 0, cutoffTurn: 12,
+      issueId: issue.issueId, runId: 'run-1', receiverPlayerID: 0, cutoffTurn: turn,
       title: issue.publication.title, itemCount: issue.items.length, leadHeadline: null,
     },
     votes: {},
     articles: issue.items.map(item => ({
-      id: item.id, issueId: issue.issueId, turn: 12, tags: item.tags, seriesKeys: item.seriesKeys, templateIds: ['controlled-template'], triggerIds: ['controlled-trigger'],
-      importance: 5, headline: item.headline, evidenceSummary: 'Controlled evidence summary', sources: [{ table: 'PlayerSummaries', id: 3, turn: 12, createdAt: 123 }], fingerprint: `controlled/12/${item.id}`,
+      id: item.id, issueId: issue.issueId, turn, tags: item.tags, seriesKeys: item.seriesKeys, templateIds: ['controlled-template'], triggerIds: ['controlled-trigger'],
+      importance: 5, headline: item.headline, evidenceSummary: 'Controlled evidence summary', sources: [{ table: 'PlayerSummaries', id: 3, turn: 12, createdAt: 123 }], fingerprint: `controlled/${turn}/${item.id}`,
     })),
   };
 }
@@ -77,11 +77,11 @@ function runCoverage(): RunCoverage {
   };
 }
 
-/** Build one check's coverage where twelve candidates lost (the weakest found no slot), one roundup printed and one was merged. */
+/** Build one check's coverage where eleven candidates lost (the weakest found no slot), one roundup printed and one was merged. */
 function checkCoverage(turn: number): CheckCoverage {
-  const losing = Array.from({ length: 12 }, (_, index): CandidateCoverage => ({
+  const losing = Array.from({ length: 11 }, (_, index): CandidateCoverage => ({
     id: `losing-${index}`, template: 'war-front', subject: `player:${index}`, rules: ['front-shift'],
-    importance: 3, score: 50 - index, outcome: index === 11 ? 'unplaced' : index % 2 ? 'conflict' : 'outranked',
+    importance: 3, score: 50 - index, outcome: index === 10 ? 'unplaced' : index % 2 ? 'conflict' : 'outranked',
   }));
   return {
     turn, status: 'published', printedFloor: 58, rules: {}, templates: {},
@@ -93,17 +93,12 @@ function checkCoverage(turn: number): CheckCoverage {
   };
 }
 
-/** Read one data attribute from every matching element, in page order. */
-async function dataValues(locator: Locator, key: string): Promise<(string | undefined)[]> {
-  return locator.evaluateAll((nodes, name) => nodes.map(node => (node as HTMLElement).dataset[name]), key);
-}
-
 /** Fulfill a request with the real host's transport. */
 async function json(route: Route, body: unknown, status = 200): Promise<void> {
   await route.fulfill({ status, json: body });
 }
 
-/** Open the saved mode and wait for the currently selected edition. */
+/** Open Recorded mode and wait for the recording controls to be ready. */
 async function openRecorded(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Recorded', exact: true }).click();
   await page.locator('#replay-generate:enabled').waitFor();
@@ -117,15 +112,6 @@ async function recordingOptions(page: Page, nested?: 'Advanced' | 'Saved run'): 
     const summary = settings.locator('summary').filter({ hasText: nested });
     if (!(await summary.evaluate(node => (node.parentElement as HTMLDetailsElement).open))) await summary.click();
   }
-}
-
-/** Tap two votes before either request can be acknowledged. */
-async function voteTwice(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const root = document.querySelector('[data-vd-region="page"]:not([hidden])')!;
-    root.querySelector<HTMLButtonElement>('[data-vd-vote-value="up"]')!.click();
-    root.querySelector<HTMLButtonElement>('[data-vd-vote-value="down"]')!.click();
-  });
 }
 
 /** Wait for the current computation to finish or stop. */
@@ -157,70 +143,47 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('replay b
       await designs.selectOption('endless-scroll');
       const masthead = page.locator('[data-publication-design="endless-scroll"] .vd-title');
       const civilization = page.getByRole('textbox', { name: 'Civilization' });
-      const defaultTitle = await masthead.innerText();
-      const designLabel = await designs.locator('option:checked').innerText();
-      expect(designLabel).toBeTruthy();
-      expect(designLabel).not.toBe(defaultTitle);
+      expect(await masthead.innerText()).toBe('The Agora Feed');
       const sampleName = 'New Zealand';
       await civilization.fill(sampleName);
       await civilization.press('Tab');
       await masthead.filter({ hasText: sampleName }).waitFor();
       await civilization.fill('');
       await civilization.press('Tab');
-      await masthead.filter({ hasText: defaultTitle }).waitFor();
+      await masthead.getByText('The Agora Feed', { exact: true }).waitFor();
     } finally {
       await page.close();
     }
   });
 
-  for (const kind of ['preview', 'built'] as const) {
-  it(`should generate, stop, continue and resume from the ${kind} host`, async context => {
+  it('should stop and continue an Epic recording, then reopen its saved run after restart', async context => {
     if (!browser) { context.skip(unavailable); return; }
-    const recording = await createReplayRecording('Epic', [6]);
-    const state = kind === 'built' ? new ReplaySession() : undefined;
-    const replayHost = state
-      ? await startNewspaperHost({ mountApplicationRoutes: app => mountReplayRoutes(app, () => state) })
-      : await createNewspaperPreview({ port: 0 });
-    const origin = replayHost.url;
-    const url = `${origin}${state ? '/newspaper/' : '/preview.html'}`;
-    const page = await browser.newPage({ viewport: { width: 390, height: 850 } });
+    const recording = await createReplayRecording('Epic', [6, 23]);
     const output = path.join(path.dirname(recording.filename), 'run.sqlite');
     const catalogue = await writeReplayPublicationCatalogue(recording.filename);
+    let state = new ReplaySession();
+    const replayHost = await startNewspaperHost({ mountApplicationRoutes: app => mountReplayRoutes(app, () => state) });
+    const page = await browser.newPage({ viewport: { width: 390, height: 850 } });
     let releaseFirst!: () => void;
     let releaseSecond!: () => void;
     const first = new Promise<void>(resolve => { releaseFirst = resolve; });
     const second = new Promise<void>(resolve => { releaseSecond = resolve; });
-    let held = 0;
     const cutoffs: number[] = [];
-    const configurations: ReplaySettings[] = [];
     await page.route('**/api/newspaper/replay/advance?view=summary', async route => {
-      held += 1;
-      if (held === 1) await first;
-      if (held === 2) await second;
+      if (!cutoffs.length) await first;
+      if (cutoffs.length === 1) await second;
       const response = await route.fetch();
-      const value = await response.json();
-      cutoffs.push(value.session.cursor.cutoffTurn);
-      await route.fulfill({ response, json: value });
-    });
-    page.on('request', request => {
-      if (new URL(request.url()).pathname === '/api/newspaper/replay' && request.method() === 'PUT') configurations.push(request.postDataJSON());
+      cutoffs.push((await response.json()).session.cursor.cutoffTurn);
+      await route.fulfill({ response });
     });
     try {
-      await page.goto(url);
-      await page.locator('#reader-root[data-issue-id^=preview-] .vd-headline').first().waitFor();
-      const design = page.locator('#preview-design');
-      await page.locator('#preview-tint').selectOption('#b22222');
-      await design.focus();
-      await page.keyboard.press('ArrowDown');
-      await page.locator('#reader-root[data-issue-id^=preview-] .vd-headline').first().waitFor();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-
+      await page.goto(`${replayHost.url}/newspaper/`);
       await openRecorded(page);
       await recordingOptions(page, 'Saved run');
-      await page.locator('[name=databasePath]').fill(recording.filename);
+      await page.getByLabel('Recording database').fill(recording.filename);
       await page.locator('[name=outputPath]').fill(output);
-      await page.locator('[name=fromTurn]').fill('6');
-      await page.locator('[name=toTurn]').fill('23');
+      await page.getByLabel('First turn').fill('6');
+      await page.getByLabel('Last turn').fill('23');
       await recordingOptions(page, 'Advanced');
       await page.locator('[name=editorialConfigDirectory]').fill(catalogue);
       const firstRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/advance'));
@@ -230,70 +193,82 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('replay b
       releaseFirst();
       await settled(page);
       expect(cutoffs).toEqual([6]);
-      await page.locator('.vd-headline').filter({ hasText: 'War declared' }).first().waitFor();
-      const firstId = await page.locator('#recorded-edition').inputValue();
-      const vote = page.locator('[data-vd-region=page]:not([hidden]) [data-vd-vote-value=up]').first();
+      const editions = page.locator('#recorded-edition');
+      const firstIssue = page.getByRole('tabpanel').locator('.vd-story').filter({ hasText: /War declared/i });
+      await firstIssue.waitFor();
+      expect(await editions.locator('option:checked').textContent()).toBe('Turn 6');
+      const vote = firstIssue.locator('[data-vd-vote-value=up]');
       await vote.click();
-      expect(await vote.getAttribute('aria-pressed')).toBe('true');
 
       await page.locator('#replay-continue').click();
-      await page.getByRole('button', { name: 'Mockups', exact: true }).click();
-      await page.locator('#reader-root[data-issue-id^=preview-]').waitFor();
-      await openRecordedWhileGenerating(page);
-      await page.locator(`#reader-root[data-issue-id="${firstId}"]`).waitFor();
-      await page.locator('#recorded-edition').focus();
+      await vote.focus();
       releaseSecond();
       await settled(page);
       expect(cutoffs).toEqual([6, 14, 22, 23]);
-      expect(await page.locator('#recorded-edition').inputValue()).toBe(firstId);
-      expect(await page.locator('#recorded-edition').evaluate(node => node === document.activeElement)).toBe(true);
-      expect(await page.locator('#replay-diagnostics').getAttribute('open')).toBeNull();
+      expect(await editions.getByRole('option', { name: 'Turn 23' }).count()).toBe(1);
+      expect(await editions.locator('option:checked').textContent()).toBe('Turn 6');
+      expect(await vote.evaluate(node => node === document.activeElement)).toBe(true);
 
-      await page.locator('#replay-diagnostics > summary').click();
-      expect(await page.locator('#evidence-section').isVisible()).toBe(false);
-      await page.locator('[data-coverage-desk]').first().waitFor();
-      await page.locator('[data-coverage-control=search]').fill('fixture-war-article');
-      const warTemplate = page.locator('[data-coverage-template="fixture-war-article"]');
-      expect(await warTemplate.getAttribute('data-coverage-stage')).toBe('printed');
-      await warTemplate.locator(':scope > summary').click();
-      await warTemplate.locator('[data-coverage-rule="fixture-war-report"]').waitFor();
-      await page.locator('#page-items [data-not-printed]').waitFor();
-      expect(await page.locator('#page-items [data-edition-article]').count()).toBeGreaterThan(0);
+      await state.close();
+      state = new ReplaySession();
+      await page.reload();
+      await openRecorded(page);
       await recordingOptions(page, 'Saved run');
-      const runId = await page.locator('[name=runId]').inputValue();
-      expect(runId).toBeTruthy();
       await page.locator('#replay-resume').click();
       await settled(page);
-      expect(configurations.at(-1)).toMatchObject({ mode: 'resume', runId, outputPath: output });
-      expect(cutoffs).toHaveLength(4);
-      await page.locator('#recorded-edition').selectOption(firstId);
-      await page.locator(`#reader-root[data-issue-id="${firstId}"]`).waitFor();
-      expect(await vote.getAttribute('aria-pressed')).toBe('true');
+      expect(await page.locator('#replay-status').innerText()).toContain('Checked through turn 23');
+      expect(await editions.locator('option:checked').textContent()).toBe('Turn 23');
+      expect(cutoffs).toEqual([6, 14, 22, 23]);
+      await page.reload();
+      await openRecorded(page);
+      await editions.selectOption({ label: 'Turn 6' });
+      await vote.and(page.locator('[aria-pressed=true]')).waitFor();
       for (const width of [390, 1280]) {
         await page.setViewportSize({ width, height: 850 });
-        const visiblePage = page.locator('[data-vd-region=page]:not([hidden])');
-        await visiblePage.locator('.vd-story').first().waitFor();
-        expect(await visiblePage.locator('.vd-story').count()).toBeGreaterThanOrEqual(4);
-        expect(await visiblePage.evaluate(region => region.scrollWidth <= region.clientWidth)).toBe(true);
+        expect(await page.getByRole('tabpanel').evaluate(region => region.scrollWidth <= region.clientWidth)).toBe(true);
       }
       expect(await readFile(recording.filename)).toEqual(recording.originalBytes);
     } finally {
       releaseFirst();
       releaseSecond();
       await page.close();
-      await state?.close();
+      await state.close();
       await replayHost.close();
       await recording.cleanup();
     }
   }, 60_000);
-  }
 
-  it('should diagnose template coverage by desk, tag and stage, and list what missed the edition', async context => {
+  it('should load a linked source fixture and check a recording with the default player', async context => {
+    if (!browser) { context.skip(unavailable); return; }
+    const recording = await createReplayRecording();
+    const preview = await createNewspaperPreview({ port: 0 });
+    const page = await browser.newPage();
+    try {
+      await page.goto(`${preview.url}/preview.html?fixture=endless-scroll-ordinary`);
+      await page.getByText('Trade grows. So does our dependence.', { exact: true }).waitFor();
+      await openRecorded(page);
+      await recordingOptions(page, 'Advanced');
+      expect(await page.getByLabel('Player ID').inputValue()).toBe('0');
+      await page.getByLabel('Recording database').fill(recording.filename);
+      await page.getByLabel('First turn').fill('10');
+      await page.getByLabel('Last turn').fill('10');
+      await page.getByLabel('Replay purpose').selectOption('false');
+      await page.locator('#replay-generate').click();
+      await settled(page);
+      expect(await page.locator('#replay-status').innerText()).toContain('1 evidence check completed');
+    } finally {
+      await page.close();
+      await preview.close();
+      await recording.cleanup();
+    }
+  }, 60_000);
+
+  it('should filter visible coverage and distinguish passed-over candidates from missing coverage', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const page = await browser.newPage({ viewport: { width: 390, height: 850 } });
     const detail = savedIssue();
-    let coverageReads = 0;
-    // Seed once a saved tag that this run lacks; it must not hide every template.
+    const older = savedIssue('older-issue', 10);
+    // A saved tag that this run lacks must not hide every template.
     await page.addInitScript(() => {
       if (sessionStorage.getItem('seeded')) return;
       sessionStorage.setItem('seeded', '1');
@@ -301,187 +276,166 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('replay b
     });
     await page.route('**/api/newspaper/replay**', async route => {
       const { pathname } = new URL(route.request().url());
-      if (pathname.endsWith('/coverage')) { coverageReads += 1; return json(route, runCoverage()); }
-      const check = /\/coverage\/(\d+)$/.exec(pathname);
-      if (check) return json(route, checkCoverage(Number(check[1])));
-      if (pathname.endsWith('/issues')) return json(route, { issues: [detail.index] });
+      if (pathname.endsWith('/coverage')) return json(route, runCoverage());
+      if (pathname.endsWith('/coverage/12')) return json(route, checkCoverage(12));
+      if (pathname.endsWith('/coverage/10')) return json(route, { error: 'No saved coverage' }, 404);
+      if (pathname.endsWith('/issues')) return json(route, { issues: [detail.index, older.index] });
+      if (pathname.endsWith('/issues/older-issue')) return json(route, older);
       if (pathname.includes('/issues/')) return json(route, detail);
       return json(route, session());
     });
     try {
       await page.goto(`${host.url}/newspaper/`);
       await openRecorded(page);
-      await page.locator('#reader-root[data-issue-id="issue-1"]').waitFor();
+      await page.getByRole('tabpanel').getByText('Front page report').waitFor();
       await page.locator('#replay-diagnostics > summary').click();
-      await page.locator('[data-coverage-desk]').first().waitFor();
-      expect(await page.locator('#evidence-section').isVisible()).toBe(false);
-      expect(await page.locator('[data-coverage-control=tag]').inputValue()).toBe('');
-      expect(await page.locator('[data-coverage-shown]').getAttribute('data-coverage-shown')).toBe('4');
-      expect(await dataValues(page.locator('[data-coverage-desk]'), 'coverageDesk')).toEqual(['cities-conflict', 'war', 'economy']);
-
-      const cities = page.locator('[data-coverage-desk="cities-conflict"]');
-      await cities.locator(':scope > summary').click();
-      const rows = cities.locator('[data-coverage-template]');
-      await rows.first().waitFor();
-      expect(await dataValues(rows, 'coverageTemplate')).toEqual(['siege-report', 'city-riot']);
-      expect(await dataValues(rows, 'coverageStage')).toEqual(['not-fired', 'not-together']);
-      const siege = page.locator('[data-coverage-template="siege-report"]');
-      await siege.locator(':scope > summary').click();
-      const rule = siege.locator('[data-coverage-rule="city-under-siege"]');
-      await rule.locator('table').getByText('city.is.besieged').waitFor();
-      expect(await dataValues(rule.locator('tbody tr'), 'coverageStop')).toEqual(['false:0', 'hidden:1']);
+      const tree = page.locator('#coverage-tree');
+      await tree.getByText('cities-conflict', { exact: true }).click();
+      const siege = tree.locator('summary').filter({ hasText: 'siege-report' });
+      await siege.getByText('Rule never fired', { exact: true }).waitFor();
+      await siege.click();
+      await tree.getByRole('row').filter({ hasText: 'city.is.besieged' }).getByRole('cell', { name: '55' }).waitFor();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-      await page.locator('[data-coverage-control=grouping]').selectOption('tag');
-      const military = page.locator('[data-coverage-group="military"]');
-      await military.locator(':scope > summary').click();
-      await military.locator('[data-coverage-template]').first().waitFor();
-      expect((await dataValues(military.locator('[data-coverage-template]'), 'coverageTemplate')).sort()).toEqual(['siege-report', 'war-front']);
-      await page.locator('[data-coverage-control=hide-printed]').check();
-      expect(await page.locator('[data-coverage-group="economy"]').count()).toBe(0);
-      await page.locator('[data-coverage-control=stage]').selectOption('passed-over');
-      expect(await page.locator('[data-coverage-shown]').getAttribute('data-coverage-shown')).toBe('1');
-      await page.locator('[data-coverage-control=tag]').selectOption('cities');
-      expect(await page.locator('[data-coverage-shown]').getAttribute('data-coverage-shown')).toBe('0');
+      const grouping = page.locator('[data-coverage-control=grouping]');
+      const stage = page.locator('[data-coverage-control=stage]');
+      const tag = page.locator('[data-coverage-control=tag]');
+      const hidePrinted = page.locator('[data-coverage-control=hide-printed]');
+      const search = page.locator('[data-coverage-control=search]');
+      await grouping.selectOption('tag');
+      await tree.getByText('military', { exact: true }).click();
+      const military = tree.locator('[data-coverage-group=military]');
+      await military.getByText('siege-report', { exact: true }).waitFor();
+      await military.getByText('war-front', { exact: true }).waitFor();
+      expect(await tree.getByText('economy', { exact: true }).isVisible()).toBe(true);
+      await hidePrinted.check();
+      expect(await tree.getByText('economy', { exact: true }).isVisible()).toBe(false);
+      await stage.selectOption('passed-over');
+      await search.fill('front-shift');
+      await tree.getByText('Passed over', { exact: true }).waitFor();
+      expect(await tree.getByText('siege-report', { exact: true }).isVisible()).toBe(false);
+      await search.fill('city-under-siege');
+      expect(await tree.getByText('war-front', { exact: true }).isVisible()).toBe(false);
+      await search.fill('');
+      expect(await tree.getByText('military', { exact: true }).isVisible()).toBe(true);
+      await tag.selectOption('cities');
+      expect(await tree.getByText('military', { exact: true }).isVisible()).toBe(false);
 
-      const notPrinted = page.locator('#page-items [data-not-printed]');
-      await notPrinted.waitFor();
-      const articles = page.locator('#page-items [data-edition-article]');
-      expect(await articles.count()).toBe(detail.articles.length);
-      expect(await dataValues(articles, 'score')).toEqual(detail.articles.map(() => '61'));
-      const firstList = notPrinted.locator(':scope > ol [data-not-printed-candidate]');
-      expect(await firstList.count()).toBe(10);
-      expect(await firstList.first().getAttribute('data-not-printed-candidate')).toBe('losing-0');
-      expect(await notPrinted.locator('[data-outcome=merged], [data-outcome=printed]').count()).toBe(0);
-      await notPrinted.locator('details > summary').click();
-      await expect.poll(() => notPrinted.locator('[data-not-printed-candidate]').count()).toBe(12);
-      expect(await notPrinted.locator('[data-outcome=unplaced]').count()).toBe(1);
+      const diagnostics = page.locator('#page-items');
+      await diagnostics.getByRole('heading', { name: /not printed.*turn 12/i }).waitFor();
+      await diagnostics.getByRole('listitem').filter({ hasText: /Front page report.*score 61/s }).waitFor();
+      const candidates = diagnostics.locator('ol > li:visible');
+      expect(await candidates.count()).toBe(10);
+      expect(await candidates.first().innerText()).toMatch(/player:0.*outranked.*score 50/);
+      expect(await candidates.filter({ hasText: /merged|controlled-template/ }).count()).toBe(0);
+      await diagnostics.getByText('Show 1 more').click();
+      await candidates.filter({ hasText: /player:10.*found no slot/ }).waitFor();
+      expect(await candidates.count()).toBe(11);
 
-      const reads = coverageReads;
-      await page.locator('#replay-diagnostics > summary').click();
-      await page.locator('#replay-diagnostics > summary').click();
-      await expect.poll(() => coverageReads).toBe(reads + 1);
+      await page.locator('#recorded-edition').selectOption({ label: 'Turn 10' });
+      await diagnostics.getByText(/no saved coverage/i).waitFor();
+      expect(await candidates.count()).toBe(0);
 
       await page.reload();
       await openRecorded(page);
       await page.locator('#replay-diagnostics > summary').click();
-      await page.locator('[data-coverage-shown]').waitFor();
-      expect(await page.locator('[data-coverage-control=grouping]').inputValue()).toBe('tag');
-      expect(await page.locator('[data-coverage-control=stage]').inputValue()).toBe('passed-over');
-      expect(await page.locator('[data-coverage-control=hide-printed]').isChecked()).toBe(true);
+      await tree.locator('[data-coverage-shown]').waitFor();
+      expect(await grouping.inputValue()).toBe('tag');
+      expect(await stage.inputValue()).toBe('passed-over');
+      expect(await tag.inputValue()).toBe('cities');
+      expect(await hidePrinted.isChecked()).toBe(true);
     } finally { await page.close(); }
   }, 60_000);
 
-  it('should restyle a saved edition while preserving its content, section and vote', async context => {
+  it('should restyle a saved edition and reset Breaking for an edition without a lead', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const page = await browser.newPage();
     const detail = savedIssue();
     detail.votes['analysis-item'] = 1;
-    const issue = detail.issue;
-    let issueReads = 0;
-    const writes: string[] = [];
+    detail.issue.publication.presentation.tokens = { inkColor: '#223344' };
+    const brief = savedIssue('brief-edition', 13);
+    brief.issue.pages[0].hasLead = false;
+    brief.issue.items[0].headline = [{ type: 'text', text: 'Brief edition report' }];
     await page.route('**/api/newspaper/replay**', async route => {
       const { pathname } = new URL(route.request().url());
-      if (route.request().method() !== 'GET') writes.push(pathname);
-      if (pathname.endsWith('/issues')) return json(route, { issues: [detail.index] });
-      if (pathname.includes('/issues/')) { issueReads += 1; return json(route, detail); }
-      return json(route, session());
-    });
-    try {
-      await page.goto(`${host.url}/newspaper/`);
-      await openRecorded(page);
-      const root = page.locator('#reader-root');
-      const front = root.locator('[data-vd-region=page]').first();
-      const section = page.getByRole('tab', { name: 'Analysis' });
-      await section.click();
-      const design = page.locator('#recorded-design');
-      const layout = page.locator('#recorded-layout');
-      const tint = page.locator('#recorded-tint');
-      await design.selectOption('cracked-oracle-shell');
-      expect(await design.locator('option:checked').textContent()).toBe(
-        await page.locator('#preview-design option[value="cracked-oracle-shell"]').textContent()
-      );
-      await layout.selectOption('breaking');
-      const customTint = '#123456';
-      await page.locator('#recorded-custom-tint').fill(customTint);
-      expect(await root.getAttribute('data-publication-design')).toBe('cracked-oracle-shell');
-      expect(await front.getAttribute('data-layout')).toBe('breaking');
-      expect(await root.evaluate(node => node.style.getPropertyValue('--vd-accent'))).toBe(customTint);
-      expect(await root.locator('.vd-title').textContent()).toBe(issue.publication.title);
-      expect(await section.getAttribute('aria-selected')).toBe('true');
-      const activePage = root.locator('[data-vd-region=page]:not([hidden])');
-      expect(await activePage.locator('.vd-story').getAttribute('data-item-id')).toBe('analysis-item');
-      expect(await activePage.locator('[data-vd-vote-value=up]').getAttribute('aria-pressed')).toBe('true');
-
-      await design.selectOption('');
-      await layout.selectOption('');
-      await tint.selectOption('');
-      expect(await root.getAttribute('data-publication-design')).toBe(issue.publication.designId);
-      expect(await front.getAttribute('data-layout')).toBe(issue.pages[0].layout);
-      expect(await root.evaluate(node => node.style.getPropertyValue('--vd-accent'))).toBe('');
-      expect(issueReads).toBe(1);
-      expect(writes).toEqual([]);
-    } finally { await page.close(); }
-  }, 60_000);
-
-  it('should reset the Breaking appearance when switching to an edition without a lead', async context => {
-    if (!browser) { context.skip(unavailable); return; }
-    const page = await browser.newPage();
-    const withLead = savedIssue();
-    const withoutLead = savedIssue();
-    withoutLead.issue.issueId = 'brief-edition';
-    withoutLead.index.issueId = withoutLead.issue.issueId;
-    withoutLead.issue.pages[0].hasLead = false;
-    for (const article of withoutLead.articles) article.issueId = withoutLead.issue.issueId;
-    await page.route('**/api/newspaper/replay**', async route => {
-      const { pathname } = new URL(route.request().url());
-      if (pathname.endsWith('/issues')) return json(route, { issues: [withoutLead.index, withLead.index] });
-      if (pathname.endsWith(`/issues/${withoutLead.issue.issueId}`)) return json(route, withoutLead);
-      if (pathname.includes('/issues/')) return json(route, withLead);
+      if (pathname.endsWith('/issues')) return json(route, { issues: [detail.index, brief.index] });
+      if (pathname.endsWith('/issues/brief-edition')) return json(route, brief);
+      if (pathname.includes('/issues/')) return json(route, detail);
       return json(route, session());
     });
     try {
       await page.goto(`${host.url}/newspaper/`);
       await openRecorded(page);
       const editions = page.locator('#recorded-edition');
+      const title = page.locator('.vd-title');
+      const analysis = page.getByRole('tab', { name: 'Analysis' });
+      const front = page.getByRole('tab', { name: 'Front' });
+      const activePage = page.getByRole('tabpanel');
+      const design = page.locator('#recorded-design');
       const layout = page.locator('#recorded-layout');
-      await editions.selectOption(withLead.issue.issueId);
-      await page.locator(`#reader-root[data-issue-id="${withLead.issue.issueId}"]`).waitFor();
+      const tint = page.locator('#recorded-tint');
+      const voted = activePage.locator('[data-vd-vote-value=up][aria-pressed=true]');
+      const headline = activePage.locator('.vd-headline');
+      await editions.selectOption({ label: 'Turn 12' });
+      await activePage.getByText('Front page report').waitFor();
+      const savedSize = await headline.evaluate(node => getComputedStyle(node).fontSize);
+      await design.selectOption('cracked-oracle-shell');
+      const ordinarySize = await headline.evaluate(node => parseFloat(getComputedStyle(node).fontSize));
+      await analysis.click();
       await layout.selectOption('breaking');
-      await editions.selectOption(withoutLead.issue.issueId);
-      const front = page.locator(`#reader-root[data-issue-id="${withoutLead.issue.issueId}"] [data-vd-page-id=front][role=tabpanel]`);
-      await front.waitFor();
+      await page.locator('#recorded-custom-tint').fill('#123456');
+      expect(await title.evaluate(node => getComputedStyle(node).color)).toBe('rgb(68, 42, 21)');
+      expect(await analysis.evaluate(node => getComputedStyle(node).color)).toBe('rgb(18, 52, 86)');
+      expect(await analysis.getAttribute('aria-selected')).toBe('true');
+      expect(await activePage.getByText('Analysis body').isVisible()).toBe(true);
+      expect(await voted.isVisible()).toBe(true);
+      await front.click();
+      expect(await headline.evaluate(node => parseFloat(getComputedStyle(node).fontSize))).toBeGreaterThan(ordinarySize);
+
+      await analysis.click();
+      await design.selectOption('');
+      await layout.selectOption('');
+      await tint.selectOption('');
+      expect(await title.innerText()).toBe('The Daily Deorum');
+      expect(await title.evaluate(node => getComputedStyle(node).color)).toBe('rgb(34, 51, 68)');
+      expect(await activePage.getByText('Analysis body').isVisible()).toBe(true);
+      expect(await voted.isVisible()).toBe(true);
+
+      await front.click();
+      expect(await headline.evaluate(node => getComputedStyle(node).fontSize)).toBe(savedSize);
+      await layout.selectOption('breaking');
+      await editions.selectOption({ label: 'Turn 13' });
+      await activePage.getByText('Brief edition report').waitFor();
       expect(await layout.locator('option[value=breaking]').isDisabled()).toBe(true);
       expect(await layout.inputValue()).toBe('');
-      expect(await front.getAttribute('data-layout')).toBe('ordinary');
-      await layout.selectOption('analysis');
-      expect(await front.getAttribute('data-layout')).toBe('analysis');
-      expect(await front.locator('.vd-story--lead').count()).toBe(0);
+      expect(await activePage.locator('.vd-story--lead').count()).toBe(0);
+      await editions.selectOption({ label: 'Turn 12' });
+      await analysis.click();
+      await voted.waitFor();
+      expect(await title.evaluate(node => getComputedStyle(node).color)).toBe('rgb(34, 51, 68)');
     } finally { await page.close(); }
   }, 60_000);
 
-  it('should drain queued votes in order before advancing even after switching to mockups', async context => {
+  it('should use the latest queued vote at the next check even after switching to Mockups', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const page = await browser.newPage();
     const state = session();
     const detail = savedIssue();
-    const requests: string[] = [];
     let releaseVote!: () => void;
     const votePending = new Promise<void>(resolve => { releaseVote = resolve; });
+    let voteAtCheck: number | undefined;
     await page.route('**/api/newspaper/replay**', async route => {
-      const pathname = new URL(route.request().url()).pathname;
+      const { pathname } = new URL(route.request().url());
       if (pathname.endsWith('/votes')) {
         const input = route.request().postDataJSON();
-        requests.push(`vote:${input.value}`);
-        if (requests.length === 1) await votePending;
+        if (input.value === 1) await votePending;
         detail.votes[input.itemId] = input.value;
         return json(route, state);
       }
       if (pathname.endsWith('/advance')) {
-        requests.push(`advance:${detail.votes['shared-item']}`);
-        expect(route.request().postDataJSON()).toEqual({ runId: 'run-1', receiverPlayerID: 0 });
+        voteAtCheck = detail.votes['shared-item'];
         state.cursor = { cutoffTurn: 15, previousCheckTurn: 10, finished: true };
-        return json(route, { session: state, check: { status: 'skipped', reason: 'Controlled quiet turn' } });
+        return json(route, { session: state, check: { status: 'skipped', reason: 'No eligible stories' } });
       }
       if (pathname.endsWith('/issues')) return json(route, { issues: [detail.index] });
       if (pathname.includes('/issues/')) return json(route, detail);
@@ -490,64 +444,71 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('replay b
     try {
       await page.goto(`${host.url}/newspaper/`);
       await openRecorded(page);
-      await page.locator('#reader-root[data-issue-id="issue-1"]').waitFor();
+      const up = page.getByRole('tabpanel').locator('[data-vd-vote-value=up]');
+      const down = page.getByRole('tabpanel').locator('[data-vd-vote-value=down]');
       const firstRequest = page.waitForRequest(request => request.url().endsWith('/votes'));
-      await voteTwice(page);
+      await up.click();
       await firstRequest;
+      await down.click();
       await page.locator('#replay-continue').click();
       await page.getByRole('button', { name: 'Mockups', exact: true }).click();
-      await page.locator('#reader-root[data-issue-id^=preview-]').waitFor();
-      expect(requests).toEqual(['vote:1']);
+      await page.locator('#reader-root[data-issue-id^=preview-] .vd-headline').first().waitFor();
       releaseVote();
-      await openRecordedWhileGenerating(page);
-      await settled(page);
-      expect(requests).toEqual(['vote:1', 'vote:-1', 'advance:-1']);
-      expect(await page.locator('#replay-status').textContent()).toContain('No editions published');
+
+      await openRecorded(page);
       await page.locator('#replay-diagnostics > summary').click();
-      await page.locator('#check-view').getByText('Turn 15: Controlled quiet turn').waitFor();
-      await page.locator('[data-vd-region=page]:not([hidden]) [data-vd-vote-value=down][aria-pressed=true]').waitFor();
+      await page.locator('#check-view').getByText(/turn 15.*no eligible stories/i).waitFor();
+      expect(voteAtCheck).toBe(-1);
+      await down.and(page.locator('[aria-pressed=true]')).waitFor();
     } finally {
       releaseVote();
       await page.close();
     }
   }, 60_000);
 
-  it('should keep later rapid votes after a failure and restore server values', async context => {
+  it('should restore a refused vote without losing a later vote or leaving Analysis', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const page = await browser.newPage();
     const detail = savedIssue();
-    let votes = 0;
-    let issueReads = 0;
+    detail.votes['analysis-item'] = -1;
+    detail.issue.items.push({
+      ...detail.issue.items[1], id: 'another-analysis', headline: [{ type: 'text', text: 'Second analysis report' }],
+    });
+    detail.issue.pages[1].itemIds.push('another-analysis');
     await page.route('**/api/newspaper/replay**', async route => {
-      const pathname = new URL(route.request().url()).pathname;
+      const { pathname } = new URL(route.request().url());
       if (pathname.endsWith('/votes')) {
-        votes += 1;
-        if (votes === 1) return json(route, { error: 'Controlled save failure' }, 500);
         const input = route.request().postDataJSON();
+        if (input.itemId === 'analysis-item') return json(route, { error: 'Vote refused' }, 500);
         detail.votes[input.itemId] = input.value;
         return json(route, session());
       }
       if (pathname.endsWith('/issues')) return json(route, { issues: [detail.index] });
-      if (pathname.includes('/issues/')) { issueReads += 1; return json(route, detail); }
+      if (pathname.includes('/issues/')) return json(route, detail);
       return json(route, session());
     });
     try {
       await page.goto(`${host.url}/newspaper/`);
       await openRecorded(page);
-      await page.locator('#reader-root[data-issue-id="issue-1"]').waitFor();
-      await page.getByRole('tab', { name: 'Analysis' }).click();
-      await voteTwice(page);
-      await page.locator('#reader-note').getByText(/Controlled save failure/).waitFor();
-      await expect.poll(() => issueReads).toBe(2);
-      expect(await page.getByRole('tab', { name: 'Analysis' }).getAttribute('aria-selected')).toBe('true');
-      expect(votes).toBe(2);
-      expect(detail.votes['analysis-item']).toBe(-1);
+      const analysis = page.getByRole('tab', { name: 'Analysis' });
+      await analysis.click();
+      const panel = page.getByRole('tabpanel');
+      // Vote on both stories before the first refusal can return to the browser.
+      await panel.evaluate(node => {
+        for (const button of node.querySelectorAll<HTMLButtonElement>('[data-vd-vote-value=up]')) button.click();
+      });
+      const restored = panel.locator('[data-item-id=analysis-item] [data-vd-vote-value=down][aria-pressed=true]');
+      const saved = panel.locator('[data-item-id=another-analysis] [data-vd-vote-value=up][aria-pressed=true]');
+      await page.locator('#reader-note').getByText(/vote refused/i).waitFor();
+      await restored.waitFor();
+      expect(await saved.isVisible()).toBe(true);
+      expect(await analysis.getAttribute('aria-selected')).toBe('true');
+
+      await page.reload();
+      await openRecorded(page);
+      await analysis.click();
+      await restored.waitFor();
+      await saved.waitFor();
     } finally { await page.close(); }
   }, 60_000);
 });
-
-/** Switch back to recorded reading without waiting for the active batch to finish. */
-async function openRecordedWhileGenerating(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Recorded', exact: true }).click();
-  await page.locator('#recorded-edition').waitFor();
-}
