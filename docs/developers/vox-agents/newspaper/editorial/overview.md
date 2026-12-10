@@ -1,8 +1,6 @@
 # Newspaper
 
-The newspaper turns recorded Civilization V events into issues for one civilization, called the **receiver**. It runs during live play and can also replay a saved recording. At each scheduled **check**, the editor reads through a game turn called the **cutoff**. An article keeps its sources and, when known, its own observation turn. For example, a report on a change in military posture on turn 186 can appear in the turn 190 issue.
-
-The [editorial replay guide](replay.md) covers evidence inspection and command-line audits. To browse designs or open issues, use the [newspaper reader](../reader/replay.md).
+Use this guide to find what the newspaper can report, write a story, or trace a published issue. Each issue draws on Civilization V evidence visible to one civilization, the **receiver**.
 
 ```mermaid
 flowchart LR
@@ -13,18 +11,16 @@ flowchart LR
     Archive --> Export["Texture export"]
 ```
 
-MCP defines the evidence query and visibility rules in `mcp-server/src/newspaper/`. Live publication and offline replay use the same dated query and authored editor. Vox Agents runs the editor in `vox-agents/src/newspaper/`, with the JSON catalogue in `vox-agents/newspaper/`.
+At each scheduled **check**, the editor reads dated evidence through a game turn called the **cutoff**. A published article keeps its sources and can carry an earlier observation turn. For example, a change in military posture on turn 186 can appear in the turn 190 issue.
+
+Live publication and offline replay share the [dated MCP evidence query](../../../../../mcp-server/src/newspaper/evidence/queries.ts) and [authored editor](../../../../../vox-agents/src/newspaper/editorial/check.ts). The editor uses the [JSON catalogue](../../../../../vox-agents/newspaper/).
 
 | To work on | Start here |
 | --- | --- |
-| Check what the editor can see | [News visibility](visibility.md) |
-| Decide what makes news | [Trigger rules](triggers/overview.md), [facts](triggers/facts.md), [constants and shortcuts](triggers/constants.md), and [worked examples](triggers/examples.md) |
-| Cover wars and settlements | [Diplomatic incidents and pair history](triggers/war-and-peace.md) |
-| Choose what prints | [Templates, selection, presentation, and votes](editorial.md) |
-| Draft story variants | [Writing rules](../writing.md) and the [Writing Desk](writing-desk.md) |
-| Change the issue's appearance | [Designs](../reader/designs.md) and [reader and export contracts](../reader/renderer.md) |
-| Validate a catalogue edit | [Compare replays](evaluation.md) |
-| Follow publication during play | [Live publication](live.md) and [live delivery](../reader/live-delivery.md) |
-| Check game delivery | [Open the packaged sample in Civilization V](../reader/renderer.md#show-an-issue-in-the-game) |
-
-The [roadmap](../../../../plans/newspaper/implementation.md) tracks future work, including model editing.
+| Check what the editor can see | [News visibility](visibility.md) and [trigger facts](triggers/facts.md) |
+| Write a trigger | [Trigger rules](triggers/overview.md), [constants and shortcuts](triggers/constants.md), [worked examples](triggers/examples.md), and [war and peace coverage](triggers/war-and-peace.md) |
+| Write a template or variant | [Editorial decisions](editorial.md), [writing rules](../writing.md), and the [Writing Desk](writing-desk.md) |
+| Trace an issue or validate a catalogue edit | [Replay evidence and audits](replay.md), [compare replays](evaluation.md), or [open a recording in the browser reader](../reader/replay.md) |
+| Check publication and delivery | [Live publication](live.md), [live delivery](../reader/live-delivery.md), and [the packaged sample in Civilization V](../reader/renderer.md#show-an-issue-in-the-game) |
+| Choose a design or render an issue | [Design selection](design-selection.md), [designs](../reader/designs.md), and [reader and export contracts](../reader/renderer.md) |
+| Follow planned work | [Newspaper roadmap](../../../../plans/newspaper/implementation.md) |
