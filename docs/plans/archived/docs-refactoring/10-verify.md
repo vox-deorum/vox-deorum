@@ -18,4 +18,4 @@ Confirm the revamp is complete and consistent: no broken links, no stale referen
 
 ## Done when
 
-No broken or stale links remain, paired pages agree, component `docs/` folders are reference-only, and the tree matches the target structure. At this point the [documentation guide](../../agents.md) describes the standing organization and its maintenance rules take over.
+No broken or stale links remain, paired pages agree, component `docs/` folders are reference-only, and the tree matches the target structure. At this point the [documentation guide](../../../agents.md) describes the standing organization and its maintenance rules take over.
