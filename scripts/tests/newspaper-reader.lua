@@ -148,7 +148,19 @@ local function runAtZoom(zoom)
 	VoxDeorumSeat = { EffectiveSeat = function() return receiver end, IsPureObserver = function() return pureObserver end }
 	LuaEvents = { VoxDeorumNewspaperOpen = event(), VoxDeorumNewspaperRegister = event(),
 		VoxDeorumNewspaperNotificationActivated = event(), AdditionalInformationDropdownGatherEntries = event() }
-	Events = { SequenceGameInitComplete = event(), LoadScreenClose = event(), GameplaySetActivePlayer = event() }
+	Events = { SequenceGameInitComplete = event(), LoadScreenClose = event(), GameplaySetActivePlayer = event(),
+		LocalMachineAppUpdate = event() }
+
+	-- Run one UI frame, where the reader draws work that a bridge callback queued.
+	local function uiFrame() Events.LocalMachineAppUpdate() end
+	-- Bridge callbacks only validate and answer; check their result after the UI frame that follows.
+	local function afterFrame(reply)
+		return function(...)
+			local result = reply(...)
+			uiFrame()
+			return result
+		end
+	end
 
 	-- Load the reader's data and archive helpers while retaining the supplied seat.
 	function include(name)
@@ -230,7 +242,12 @@ local function runAtZoom(zoom)
 	assert(ContextPtr.hidden, "reader starts hidden")
 	LuaEvents.VoxDeorumNewspaperRegister()
 	assert(registrationCount == 5, "explicit DLL registration exposes the archive and reader callbacks")
+	-- Initialize the reading seat explicitly: the game does not guarantee an active-player event before Debug -> Show newspaper (vd-79).
+	Events.GameplaySetActivePlayer()
 	local prepare, deliver = callbacks.VoxDeorumNewspaperPrepare, callbacks.VoxDeorumNewspaperDeliver
+	-- Keep the raw reply to show that an acknowledgement waits for the frame that draws it.
+	local deliverNow = deliver
+	deliver = afterFrame(deliver)
 	assert(not prepare(42).success, "request IDs are explicit nonempty strings")
 	pureObserver = true
 	assert(not prepare("observer").success, "pure observer has no newspaper receiver")
@@ -239,15 +256,21 @@ local function runAtZoom(zoom)
 	assert(prepared.success and prepared.receiver == receiver and prepared.requestId == "old")
 	assert(prepared.view.width == 1036 and prepared.view.height == 708 and prepared.view.zoom == zoom, "prepare exposes physical publication space including its header")
 	prepare("new")
-	assert(not deliver("old", payload("old")).success, "superseded request cannot open")
+	assert(not deliver("old", payload("old")).success and ContextPtr.hidden, "superseded request cannot open and draws nothing")
 	local invalid = payload("bad")
 	invalid.issue.pages = { { id = "empty", itemIds = { "absent" } } }
-	assert(not deliver("new", invalid).success and ContextPtr.hidden, "invalid first payload stays hidden")
+	assert(deliver("new", invalid).success, "a delivery that passes bridge validation is acknowledged")
+	assert(ContextPtr.hidden, "an invalid first payload stays hidden after its UI frame")
 	prepare("display")
-	assert(deliver("display", payload("sample", "Valid publication")).success, "valid payload acknowledged")
-	assert(not ContextPtr.hidden and not Controls.NewspaperGrid.hidden and Controls.HeaderTitle.text == "Valid publication")
+	local acknowledged = deliverNow("display", payload("sample", "Valid publication"))
+	assert(acknowledged.success, "valid payload acknowledged")
+	assert(ContextPtr.hidden, "the acknowledgement alone draws nothing")
+	uiFrame()
+	assert(not ContextPtr.hidden and not Controls.NewspaperGrid.hidden and Controls.HeaderTitle.text == "Valid publication",
+		"the current delivery draws on the simulated UI frame")
 	assertReaderBounds()
 	assert(not deliver("display", payload("sample")).success, "successful request cannot replay")
+	assert(Controls.HeaderTitle.text == "Valid publication", "a rejected replay cannot replace the current issue")
 	local requestsBeforeDebugClose = #requests
 	Controls.CloseButton.callback()
 	assert(ContextPtr.hidden and Controls.NewspaperGrid.hidden and Controls.IssueListGrid.hidden
@@ -269,12 +292,12 @@ local function runAtZoom(zoom)
 	prepare("malformed")
 	invalid = payload("invalid")
 	invalid.issue.items[1].body = "bad paragraphs"
-	assert(not deliver("malformed", invalid).success)
-	assert(Controls.HeaderTitle.text == "Updated publication" and children == Controls.PageContent.children, "validation leaves valid display untouched")
+	assert(deliver("malformed", invalid).success, "bridge validation acknowledges before the frame reads the story")
+	assert(Controls.HeaderTitle.text == "Updated publication" and children == Controls.PageContent.children, "an invalid story leaves the valid display untouched")
 	prepare("badgeometry")
 	invalid = payload("invalid")
 	invalid.bundle.header.width = 0
-	assert(not deliver("badgeometry", invalid).success and children == Controls.PageContent.children)
+	assert(deliver("badgeometry", invalid).success and children == Controls.PageContent.children)
 
 	prepare("wrongreceiver")
 	invalid = payload("wrongreceiver")
@@ -284,7 +307,7 @@ local function runAtZoom(zoom)
 	prepare("nativefailure")
 	failTitle = "Broken publication"
 	local failed = deliver("nativefailure", payload("broken", failTitle))
-	assert(not failed.success and type(failed.error) == "string", "native drawing failure never acknowledges open")
+	assert(failed.success, "a bridge reply acknowledges before the frame paints it")
 	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "Updated publication", "failed render restores earlier valid display")
 	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden and not findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden)
 
@@ -294,7 +317,8 @@ local function runAtZoom(zoom)
 	shortCandidate.issue.items[1].body = { { { type = "text", text = "Short replacement changes the scroll range." } } }
 	failTextWrites = { { control = "HeaderTitle", text = "Failed replacement" },
 		{ control = "HeaderTitle", text = "Updated publication" } }
-	assert(not deliver("double-nativefailure", shortCandidate).success and ContextPtr.hidden and #failTextWrites == 0)
+	assert(deliver("double-nativefailure", shortCandidate).success and ContextPtr.hidden and #failTextWrites == 0,
+		"failed candidate and failed restoration leave the reader hidden")
 	LuaEvents.VoxDeorumNewspaperOpen()
 	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "Updated publication" and not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden)
 	assert(math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001, "failed restoration cannot save partially rebuilt geometry over the cached scroll")
@@ -305,7 +329,7 @@ local function runAtZoom(zoom)
 	failTitle = "Failed while closed"
 	local closedCandidate = payload("closed-broken", failTitle)
 	closedCandidate.issue.items[1].body = { { { type = "text", text = "Short replacement changes scroll range" } } }
-	assert(not deliver("closed-nativefailure", closedCandidate).success, "failed delivery while closed must fail")
+	assert(deliver("closed-nativefailure", closedCandidate).success, "a delivery while closed is acknowledged")
 	assert(ContextPtr.hidden, "failed delivery while closed keeps the reader hidden")
 	LuaEvents.VoxDeorumNewspaperOpen()
 	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "Updated publication", "cached delivery reopens without backend or generated fixture")
@@ -313,6 +337,7 @@ local function runAtZoom(zoom)
 	assert(math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001, "cached callback reopen preserves scroll")
 	prepare("moved")
 	receiver = 3
+	Events.GameplaySetActivePlayer()
 	assert(not deliver("moved", payload("wrongseat", nil, 2)).success, "effective receiver change rejects late delivery")
 	assert(ContextPtr.hidden, "changing effective receiver closes the old reader")
 	LuaEvents.VoxDeorumNewspaperOpen()
@@ -325,6 +350,7 @@ local function runAtZoom(zoom)
 	Events.GameplaySetActivePlayer()
 	receiver = 2
 	assert(not deliver("seat-event", payload("seat-event")).success, "seat event invalidation survives switching back")
+	Events.GameplaySetActivePlayer()
 	assert(prepare("before-pin-change").success and deliver("before-pin-change", payload("pinned")).success)
 	receiver = 3
 	ContextPtr.update(0.01)
@@ -332,6 +358,7 @@ local function runAtZoom(zoom)
 	LuaEvents.VoxDeorumNewspaperOpen()
 	assert(ContextPtr.hidden)
 	receiver = 2
+	Events.GameplaySetActivePlayer()
 	assert(prepare("before-observer").success and deliver("before-observer", payload("seated")).success)
 	pureObserver = true
 	ContextPtr.update(0.01)
@@ -339,12 +366,16 @@ local function runAtZoom(zoom)
 	LuaEvents.VoxDeorumNewspaperOpen()
 	assert(ContextPtr.hidden, "pure observer cannot reopen cached publication")
 	pureObserver = false
-	prepare("newgame")
+	Events.GameplaySetActivePlayer()
+	assert(prepare("newgame").success, "a current seat prepares an issue before the new-game event")
 	Events.SequenceGameInitComplete()
 	assert(not deliver("newgame", payload("newgame")).success, "new game invalidates prepared token")
-	prepare("loadclose")
+	Events.GameplaySetActivePlayer()
+	assert(prepare("loadclose").success, "a current seat prepares an issue before the load-close event")
 	Events.LoadScreenClose()
 	assert(not deliver("loadclose", payload("loadclose")).success, "load activation invalidates prepared token")
+	-- Set the seat explicitly after a load; the game does not guarantee an active-player event here (vd-79).
+	Events.GameplaySetActivePlayer()
 	prepare("fresh")
 	assert(deliver("fresh", payload("fresh")).success)
 	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "First").Underline.hidden and findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden, "new issue resets state")
@@ -530,11 +561,13 @@ local function runAtZoom(zoom)
 	prepare("wrong-region-width")
 	wrong = renderedPayload("wrong-region-width")
 	wrong.bundle.pages[1].width = wrong.bundle.pages[1].width + 1
-	assert(not deliver("wrong-region-width", wrong).success, "page widths must agree with the profile's outer paper width")
+	assert(deliver("wrong-region-width", wrong).success and earlierChildren == Controls.PageContent.children,
+		"page widths must agree with the profile's outer paper width")
 	prepare("bad-strip")
 	wrong = renderedPayload("bad-strip")
 	wrong.bundle.pages[1].strips[1].clip.width = wrong.bundle.profile.paperWidth + 1
-	assert(not deliver("bad-strip", wrong).success, "strip clipping cannot extend beyond the rendered paper")
+	assert(deliver("bad-strip", wrong).success and earlierChildren == Controls.PageContent.children,
+		"strip clipping cannot extend beyond the rendered paper")
 	prepare("wrong-zoom")
 	wrong = renderedPayload("wrong-zoom")
 	wrong.bundle.profile.displayScale = zoom == 1 and 1.25 or 1
@@ -542,7 +575,8 @@ local function runAtZoom(zoom)
 	prepare("old-version")
 	wrong = renderedPayload("old-version")
 	wrong.bundle.schemaVersion, wrong.bundle.rendererVersion = 1, "0.1.0"
-	assert(not deliver("old-version", wrong).success, "legacy captures cannot pass the current render contract")
+	assert(deliver("old-version", wrong).success and earlierChildren == Controls.PageContent.children,
+		"legacy captures cannot pass the current render contract")
 
 	-- Cached captures use the native fallback until the game explicitly requests a new export.
 	Controls.CloseButton.callback()
@@ -850,8 +884,9 @@ local function runAtZoom(zoom)
 	Controls.CloseButton.callback()
 
 	if zoom == 1 then
-		local receiveList, published = callbacks.VoxDeorumNewspaperList, callbacks.VoxDeorumNewspaperPublished
-		local openFailed = callbacks.VoxDeorumNewspaperOpenFailed
+		local receiveList = afterFrame(callbacks.VoxDeorumNewspaperList)
+		local published = afterFrame(callbacks.VoxDeorumNewspaperPublished)
+		local openFailed = afterFrame(callbacks.VoxDeorumNewspaperOpenFailed)
 		local activate = LuaEvents.VoxDeorumNewspaperNotificationActivated
 		local entries = {}
 		LuaEvents.AdditionalInformationDropdownGatherEntries(entries)
