@@ -244,7 +244,7 @@ export async function presentIssue(input: {
   for (const [index, candidate] of prose.entries()) {
     const placed = candidates[index];
     /** Apply the style effects of articles already placed in this issue. */
-    function drawWeight(choice: AuthoredVariant): number {
+    const drawWeight = (choice: AuthoredVariant): number => {
       const weight = candidate.variantWeights[choice.id] ?? 0;
       if (!config.styles) return weight;
       const style = resolveVariantStyle(choice);
@@ -255,7 +255,7 @@ export async function presentIssue(input: {
       }, weight);
       // An extreme factor must not remove an eligible variant or break the draw.
       return weight > 0 && (adjusted <= 0 || !Number.isFinite(adjusted)) ? weight : adjusted;
-    }
+    };
     const options = candidate.variants.map(variant => ({ variant, drawWeight: drawWeight(variant) }))
       .filter(option => option.drawWeight > 0);
     const variant = chooseWeighted(options, option => option.drawWeight, input.proseRandom)?.variant;
