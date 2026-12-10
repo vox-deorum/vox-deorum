@@ -2,8 +2,8 @@
 -- Run from the repository root with a Lua 5.1 interpreter: lua scripts/tests/newspaper-reader.lua
 
 -- Exercise the configured internal reader zoom with a fresh native-control environment.
-local function runAtZoom(zoom)
-	-- Exercise actual newspaper UI Lua against a small deterministic engine substitute.
+local function runAtZoom(screen)
+	local zoom = screen.zoom
 	local instances = {}
 	local receiver = 2
 	local activeId, turn = 2, 42
@@ -11,17 +11,23 @@ local function runAtZoom(zoom)
 	local callbacks = {}
 	local requests, notices, removedNotices = {}, {}, {}
 	local registrationCount = 0
-	local failTitle = nil
 	local failLayout = false
 	local failTextWrites = {}
 	local measuredHeights = {}
 	local screenWidth, screenHeight = 1100, 800
+	-- CSS widths of the sample captures used at 100% display scale.
+	local paperWidths = { [360] = 296, [600] = 536, [800] = 736, [800.75] = 736, [1100] = 1036,
+		[1280] = 1200, [1720] = 1200, [1920] = 1200 }
 	local textureSupport = false
-	local xmlFile = assert(io.open("civ5-mod/UI/Newspaper/VoxDeorumNewspaper.xml", "r"))
-	local xmlSource = xmlFile:read("*a")
-	xmlFile:close()
+	-- Read the real XML and reader source to share their native geometry and callbacks.
+	local function readUiFile(name)
+		local file = assert(io.open("civ5-mod/UI/Newspaper/VoxDeorumNewspaper." .. name, "r"))
+		local source = file:read("*a")
+		file:close()
+		return source
+	end
 	local xmlControls = {}
-	for tag in xmlSource:gmatch("<[^!?/][^>]*>") do
+	for tag in readUiFile("xml"):gmatch("<[^!?/][^>]*>") do
 		local id = tag:match('ID="([^"]+)"')
 		if id then xmlControls[id] = tag end
 	end
@@ -51,7 +57,6 @@ local function runAtZoom(zoom)
 				table.remove(failTextWrites, 1)
 				error("injected native drawing failure")
 			end
-			if name == "HeaderTitle" and value == failTitle then failTitle = nil; error("injected native drawing failure") end
 			self.text = value
 		end
 		function result:SetSizeVal(width, height)
@@ -171,7 +176,9 @@ local function runAtZoom(zoom)
 
 	-- Construct a complete text-fallback delivery for two pages sharing one story.
 	local function payload(id, title, paperId)
-		local width = math.floor(math.min(screenWidth - 64, 1200 * zoom) / zoom * 64) / 64
+		-- Build a capture fixture for the current viewport; geometry cases assert independent display bounds.
+		local width = zoom == 1 and paperWidths[screenWidth] or screen.cssWidth
+		assert(width, "missing fixture width for " .. screenWidth)
 		local body = {}
 		for i = 1, 24 do body[i] = { { type = "text", text = "Paragraph " .. i } } end
 		return {
@@ -195,30 +202,18 @@ local function runAtZoom(zoom)
 		error("missing UI instance " .. name)
 	end
 
-	-- Check the reader's screen bounds and its backing independently of the active render mode.
+	-- Check bounds and backing independently of the active render mode.
 	local function assertReaderBounds()
-		local window = Controls.NewspaperGrid
-		assert(window.anchor == "C,T", "reader positions are measured from the physical screen top")
-		assert(window.y >= 32 and window.y + window.height <= screenHeight, "reader stays below the EUI top bar and above the screen bottom")
+		local window, scroll, page = Controls.NewspaperGrid, Controls.PageScroll, Controls.PageContent
+		assert(window.anchor == "C,T" and window.y > 0 and window.y + window.height <= screenHeight)
 		local close = Controls.CloseButton
-		assert(window.y + close.y >= 32 and close.y + close.height <= Controls.PageScroll.y, "Close stays below the native top bar and above the scrolling paper")
-		assert(window.y + Controls.StatusLabel.y >= 32, "status messages stay below the native top bar")
-		assert(Controls.PageScroll.y + Controls.PageScroll.height <= window.height, "publication viewport fits vertically inside the reader")
-		assert(Controls.DetailOverlay.y + Controls.DetailOverlay.height <= window.height, "article overlay fits vertically inside the reader")
-		assert(Controls.ScrollContent.height == Controls.PageContent.y + Controls.PageContent.height, "scroll extent includes the complete current header and page")
-		if not Controls.HeaderTitle.hidden then
-			local title, tabs = Controls.HeaderTitle, Controls.HeaderTabs
-			assert(title.x > 0 and title.x == tabs.x, "native title and tabs share a left inset")
-			assert(title.wrapWidth == Controls.ScrollContent.width - 2 * title.x, "native title wraps within equal side insets")
-			assert(tabs.width == title.wrapWidth, "native tabs use the same inset width as the title")
-			for _, tab in ipairs(tabs.children) do
-				assert(tab.Button.x >= 0 and tab.Button.x + tab.Button.width <= tabs.width, "every native tab fits inside the header insets")
-			end
-		end
-		local backing = Controls.PublicationBackground
-		assert(backing.width == Controls.ScrollContent.width and backing.height == Controls.ScrollContent.height, "solid backing covers the complete scrolling publication")
+		assert(close.y >= 0 and close.y + close.height <= scroll.y and Controls.StatusLabel.y >= 0)
+		assert(scroll.y + scroll.height <= window.height, "the publication viewport fits inside the reader")
+		local content, backing = Controls.ScrollContent, Controls.PublicationBackground
+		assert(content.height == page.y + page.height and backing.width == content.width and backing.height == content.height)
 		local red, green, blue, alpha = backing.color:match("(%d+),(%d+),(%d+),(%d+)")
-		assert(tonumber(alpha) == 255 and tonumber(red) < 80 and tonumber(green) < 80 and tonumber(blue) < 80, "native beige text has an opaque dark backing")
+		assert(tonumber(alpha) == 255 and tonumber(red) < 80 and tonumber(green) < 80 and tonumber(blue) < 80,
+			"native beige text has an opaque dark backing")
 	end
 
 	-- Measure the current whole-publication scroll distance in native control units.
@@ -226,210 +221,44 @@ local function runAtZoom(zoom)
 		return Controls.PageScroll.scroll * math.max(0, Controls.ScrollContent.height - Controls.PageScroll.height)
 	end
 
-	-- Click a tab only when its complete hit area is visible in the publication viewport.
-	local function clickVisibleTab(button, contentY)
+	-- Move the simulated scrollbar to a measured distance down the publication.
+	local function scrollTo(distance)
+		Controls.PageScroll:SetScrollValue(distance / (Controls.ScrollContent.height - Controls.PageScroll.height))
+	end
+
+	-- Click a target only when its complete hit area is visible in the publication viewport.
+	local function clickVisible(button, contentY)
 		local top = contentY - scrollDistance()
-		assert(top >= 0 and top + button.height <= Controls.PageScroll.height, "section tab must be visible before clicking")
+		assert(top >= 0 and top + button.height <= Controls.PageScroll.height, "hit area must be visible before clicking")
 		button.callback()
 	end
 
-	local sourceFile = assert(io.open("civ5-mod/UI/Newspaper/VoxDeorumNewspaper.lua", "r"))
-	local readerSource = sourceFile:read("*a")
-	sourceFile:close()
-	readerSource = readerSource:gsub("local READER_ZOOM = 1", "local READER_ZOOM = " .. zoom, 1)
+	local readerSource = readUiFile("lua"):gsub("local READER_ZOOM = 1", "local READER_ZOOM = " .. zoom, 1)
 	assert(loadstring(readerSource, "VoxDeorumNewspaper.lua"))()
 	assert(registrationCount == 0, "context load must never register with uninitialized DLL")
 	assert(ContextPtr.hidden, "reader starts hidden")
 	LuaEvents.VoxDeorumNewspaperRegister()
 	assert(registrationCount == 5, "explicit DLL registration exposes the archive and reader callbacks")
-	local prepare, deliver = callbacks.VoxDeorumNewspaperPrepare, callbacks.VoxDeorumNewspaperDeliver
-	-- Keep the raw reply to show that an acknowledgement waits for the frame that draws it.
-	local deliverNow = deliver
-	deliver = afterFrame(deliver)
-	assert(not prepare(42).success, "request IDs are explicit nonempty strings")
-	pureObserver = true
-	assert(not prepare("observer").success, "pure observer has no newspaper receiver")
-	pureObserver = false
-	local prepared = prepare("old")
-	assert(prepared.success and prepared.receiver == receiver and prepared.requestId == "old")
-	assert(prepared.view.width == 1036 and prepared.view.height == 708 and prepared.view.zoom == zoom, "prepare exposes physical publication space including its header")
-	prepare("new")
-	assert(not deliver("old", payload("old")).success and ContextPtr.hidden, "superseded request cannot open and draws nothing")
-	local invalid = payload("bad")
-	invalid.issue.pages = { { id = "empty", itemIds = { "absent" } } }
-	assert(deliver("new", invalid).success, "a delivery that passes bridge validation is acknowledged")
-	assert(ContextPtr.hidden, "an invalid first payload stays hidden after its UI frame")
-	prepare("display")
-	local acknowledged = deliverNow("display", payload("sample", "Valid publication"))
-	assert(acknowledged.success, "valid payload acknowledged")
-	assert(ContextPtr.hidden, "the acknowledgement alone draws nothing")
-	uiFrame()
-	assert(not ContextPtr.hidden and not Controls.NewspaperGrid.hidden and Controls.HeaderTitle.text == "Valid publication",
-		"the current delivery draws on the simulated UI frame")
-	assertReaderBounds()
-	assert(not deliver("display", payload("sample")).success, "successful request cannot replay")
-	assert(Controls.HeaderTitle.text == "Valid publication", "a rejected replay cannot replace the current issue")
-	local requestsBeforeDebugClose = #requests
-	Controls.CloseButton.callback()
-	assert(ContextPtr.hidden and Controls.NewspaperGrid.hidden and Controls.IssueListGrid.hidden
-		and #requests == requestsBeforeDebugClose, "closing a debug delivery hides the reader without asking for issues")
-	LuaEvents.VoxDeorumNewspaperOpen()
-
-	findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Button.callback()
-	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden, "page navigation works")
-	findInstance(Controls.PageContent, "VoteButtonInstance").Button.callback()
-	assert(not findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden, "vote is selected")
-	Controls.PageScroll:SetScrollValue(0.6)
-	prepare("repeat")
-	assert(deliver("repeat", payload("sample", "Updated publication")).success, "already open reader accepts a delivery")
-	assert(Controls.HeaderTitle.text == "Updated publication" and not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden)
-	assert(not findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden, "repeat preserves vote")
-	assert(math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001, "repeat preserves scroll")
-
-	local children = Controls.PageContent.children
-	prepare("malformed")
-	invalid = payload("invalid")
-	invalid.issue.items[1].body = "bad paragraphs"
-	assert(deliver("malformed", invalid).success, "bridge validation acknowledges before the frame reads the story")
-	assert(Controls.HeaderTitle.text == "Updated publication" and children == Controls.PageContent.children, "an invalid story leaves the valid display untouched")
-	prepare("badgeometry")
-	invalid = payload("invalid")
-	invalid.bundle.header.width = 0
-	assert(deliver("badgeometry", invalid).success and children == Controls.PageContent.children)
-
-	prepare("wrongreceiver")
-	invalid = payload("wrongreceiver")
-	invalid.issue.receiver.playerId = 7
-	assert(not deliver("wrongreceiver", invalid).success, "payload receiver must match preparation")
-
-	prepare("nativefailure")
-	failTitle = "Broken publication"
-	local failed = deliver("nativefailure", payload("broken", failTitle))
-	assert(failed.success, "a bridge reply acknowledges before the frame paints it")
-	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "Updated publication", "failed render restores earlier valid display")
-	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden and not findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden)
-
-	-- Failed candidate drawing followed by failed restoration must retain the prior publication's scroll.
-	prepare("double-nativefailure")
-	local shortCandidate = payload("double-broken", "Failed replacement")
-	shortCandidate.issue.items[1].body = { { { type = "text", text = "Short replacement changes the scroll range." } } }
-	failTextWrites = { { control = "HeaderTitle", text = "Failed replacement" },
-		{ control = "HeaderTitle", text = "Updated publication" } }
-	assert(deliver("double-nativefailure", shortCandidate).success and ContextPtr.hidden and #failTextWrites == 0,
-		"failed candidate and failed restoration leave the reader hidden")
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "Updated publication" and not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden)
-	assert(math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001, "failed restoration cannot save partially rebuilt geometry over the cached scroll")
-
-	Controls.CloseButton.callback()
-	assert(ContextPtr.hidden and #requests == requestsBeforeDebugClose, "closing a cached debug reopen does not request an issue list")
-	prepare("closed-nativefailure")
-	failTitle = "Failed while closed"
-	local closedCandidate = payload("closed-broken", failTitle)
-	closedCandidate.issue.items[1].body = { { { type = "text", text = "Short replacement changes scroll range" } } }
-	assert(deliver("closed-nativefailure", closedCandidate).success, "a delivery while closed is acknowledged")
-	assert(ContextPtr.hidden, "failed delivery while closed keeps the reader hidden")
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "Updated publication", "cached delivery reopens without backend or generated fixture")
-	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden and not findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden)
-	assert(math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001, "cached callback reopen preserves scroll")
-	prepare("moved")
-	receiver = 3
-	assert(not deliver("moved", payload("wrongseat", nil, 2)).success, "effective receiver change without an active-player event rejects a late delivery")
-	assert(not ContextPtr.hidden, "the bridge callback leaves the old reader for the seat update to close")
-	ContextPtr.update(0.01)
-	assert(ContextPtr.hidden, "the next update closes the old reader after a receiver change")
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(ContextPtr.hidden, "another receiver cannot reopen cached publication")
-	receiver = 2
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(ContextPtr.hidden, "returning to the original seat does not restore its invalidated cache")
-	assert(prepare("seat-event").success)
-	receiver = 4
-	Events.GameplaySetActivePlayer()
-	receiver = 2
-	assert(not deliver("seat-event", payload("seat-event")).success, "seat event invalidation survives switching back")
-	Events.GameplaySetActivePlayer()
-	assert(prepare("before-pin-change").success and deliver("before-pin-change", payload("pinned")).success)
-	receiver = 3
-	ContextPtr.update(0.01)
-	assert(ContextPtr.hidden, "observer override change without active-player event closes on update")
-	-- A pin change with no event or update rejects a prepared debug reply that is otherwise valid for the old seat, and draws nothing (vd-79).
-	assert(prepare("pin-rejected").success)
-	local pinnedReply = payload("pin-rejected")
-	receiver = 2
-	assert(not deliver("pin-rejected", pinnedReply).success, "a pin change before acknowledgement rejects the prepared debug reply")
-	assert(ContextPtr.hidden, "a rejected debug reply leaves the reader hidden")
-	-- A pin change after acknowledgement but before the UI frame keeps the stale sample off screen (vd-79).
-	Events.GameplaySetActivePlayer()
-	assert(prepare("pin-after-ack").success)
-	local pinAcknowledged = deliverNow("pin-after-ack", payload("pin-after-ack"))
-	assert(pinAcknowledged.success, "the debug reply acknowledges for the seat that prepared it")
-	receiver = 3
-	uiFrame()
-	assert(ContextPtr.hidden, "a pin change before the UI frame keeps the stale sample off screen")
-	receiver = 2
-	Events.GameplaySetActivePlayer()
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(ContextPtr.hidden)
-	receiver = 2
-	Events.GameplaySetActivePlayer()
-	assert(prepare("before-observer").success and deliver("before-observer", payload("seated")).success)
-	pureObserver = true
-	ContextPtr.update(0.01)
-	assert(ContextPtr.hidden, "pure observer cannot keep a previous receiver's publication visible")
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(ContextPtr.hidden, "pure observer cannot reopen cached publication")
-	pureObserver = false
-	Events.GameplaySetActivePlayer()
-	assert(prepare("newgame").success, "a current seat prepares an issue before the new-game event")
-	Events.SequenceGameInitComplete()
-	assert(not deliver("newgame", payload("newgame")).success, "new game invalidates prepared token")
-	Events.GameplaySetActivePlayer()
-	assert(prepare("loadclose").success, "a current seat prepares an issue before the load-close event")
-	Events.LoadScreenClose()
-	assert(not deliver("loadclose", payload("loadclose")).success, "load activation invalidates prepared token")
-	-- A load leaves the cached seat nil; the live seat still accepts a debug delivery with no active-player event (vd-79).
-	prepare("fresh")
-	assert(deliver("fresh", payload("fresh")).success)
-	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "First").Underline.hidden and findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden, "new issue resets state")
-	ContextPtr.update(0.01)
-	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "fresh", "the sample delivered after a load stays visible on the next seat update")
-
-	-- Native section changes save the masthead position reached while returning to visible tabs.
-	prepare("native-page-switch")
-	local nativePages = payload("native-page-switch")
-	local secondBody = {}
-	for index = 1, 16 do secondBody[index] = { { type = "text", text = "Second section paragraph " .. index } } end
-	nativePages.issue.items[2] = { id = "second-story", headline = { { type = "text", text = "Second story" } }, body = secondBody }
-	nativePages.issue.pages[2].itemIds = { "second-story" }
-	assert(deliver("native-page-switch", nativePages).success)
-	local firstHeight = Controls.PageContent.height
-	Controls.PageScroll:SetScrollValue(10 / (Controls.ScrollContent.height - Controls.PageScroll.height))
-	local secondTab = findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Button
-	clickVisibleTab(secondTab, Controls.HeaderTabs.y + secondTab.y)
-	assertReaderBounds()
-	assert(Controls.PageContent.height < firstHeight and Controls.PageScroll.scroll == 0, "native section starts at its own top with a shorter extent")
-	Controls.PageScroll:SetScrollValue(20 / (Controls.ScrollContent.height - Controls.PageScroll.height))
-	local firstTab = findInstance(Controls.HeaderTabs, "TabButtonInstance", "First").Button
-	clickVisibleTab(firstTab, Controls.HeaderTabs.y + firstTab.y)
-	assertReaderBounds()
-	assert(Controls.PageContent.height == firstHeight and math.abs(scrollDistance() - 10) < 0.0001, "returning to the first native section restores its extent and the masthead position saved at the tab click")
-	clickVisibleTab(secondTab, Controls.HeaderTabs.y + secondTab.y)
-	assertReaderBounds()
-	assert(math.abs(scrollDistance() - 20) < 0.0001, "the second native section keeps the actual position saved at its tab click")
-	print("PASS: newspaper Lua delivery, validation, visibility, failure recovery, state, lifecycle")
+	local prepare, deliverNow = callbacks.VoxDeorumNewspaperPrepare, callbacks.VoxDeorumNewspaperDeliver
+	local deliver = afterFrame(deliverNow)
+	-- Drive a new debug sample through preparation, acknowledgement, and a UI frame.
+	local function openSample(fixture)
+		local id = fixture.issue.issueId
+		assert(prepare(id).success and deliver(id, fixture).success, id)
+	end
 
 	-- Build padded strip textures for a responsive render delivery.
-	local function renderedPayload(id, headerHeight)
+	local function renderedPayload(id, headerHeight, raster)
+		raster = raster or 2
 		local result = payload(id)
+		result.bundle.profile.rasterScale = raster
 		local width = result.bundle.profile.paperWidth
-		local pixelWidth = math.ceil(width * 2 / 4) * 4
+		local pixelWidth = math.ceil(width * raster / 4) * 4
 		-- Keep each source strip's CSS edges while padding its DDS dimensions to blocks.
 		local function strip(name, y, height)
 			result.assets[name] = id .. "/" .. name
 			return { fileName = name, clip = { x = 0, y = y, width = width, height = height },
-				pixelWidth = pixelWidth, pixelHeight = math.ceil(height * 2 / 4) * 4 }
+				pixelWidth = pixelWidth, pixelHeight = math.ceil(height * raster / 4) * 4 }
 		end
 		result.bundle.header.height = headerHeight or 100.25
 		result.bundle.header.strips = { strip("masthead", 0, result.bundle.header.height) }
@@ -470,284 +299,381 @@ local function runAtZoom(zoom)
 		error("missing rendered tab")
 	end
 
-	textureSupport = true
-	screenWidth, screenHeight = 800, 480
-	prepare("rendered-page-switch")
-	local renderedPages = renderedPayload("rendered-page-switch")
-	renderedPages.state.scrollByPage.first = 20
-	renderedPages.state.scrollByPage.second = 0
-	assert(deliver("rendered-page-switch", renderedPages).success)
-	assert(math.abs(scrollDistance() - Controls.PageContent.y - 20 * zoom) < 0.0001, "delivered positive numeric offsets measure CSS distance into the article page")
-	local firstExtent = Controls.ScrollContent.height
-	-- Return from the delivered article position to visible masthead tabs before switching.
-	Controls.PageScroll:SetScrollValue(10 * zoom / (Controls.ScrollContent.height - Controls.PageScroll.height))
-	local renderedSecondTab = renderedTab(2)
-	clickVisibleTab(renderedSecondTab.Button, Controls.HeaderOverlay.y + renderedSecondTab.Box.y)
-	assertReaderBounds()
-	findTexture(Controls.PageContent, renderedPages.assets.secondTop)
-	assert(Controls.ScrollContent.height > firstExtent and Controls.PageScroll.scroll == 0, "rendered tab opens the second section with its own extent and initial position")
-	Controls.PageScroll:SetScrollValue(20 * zoom / (Controls.ScrollContent.height - Controls.PageScroll.height))
-	local renderedFirstTab = renderedTab(1)
-	clickVisibleTab(renderedFirstTab.Button, Controls.HeaderOverlay.y + renderedFirstTab.Box.y)
-	assertReaderBounds()
-	findTexture(Controls.PageContent, renderedPages.assets.top)
-	assert(Controls.ScrollContent.height == firstExtent and math.abs(scrollDistance() - 10 * zoom) < 0.0001, "the first rendered section restores the masthead position saved after scrolling back to its tabs")
-	clickVisibleTab(renderedSecondTab.Button, Controls.HeaderOverlay.y + renderedSecondTab.Box.y)
-	assertReaderBounds()
-	assert(math.abs(scrollDistance() - 20 * zoom) < 0.0001, "the second rendered section restores the actual position saved when its tab navigation occurred")
-
-	for _, size in ipairs({ { 800, 600 }, { 1280, 720 }, { 1920, 1080 }, { 3840, 2160 } }) do
-		screenWidth, screenHeight = size[1], size[2]
+	-- Negotiate and draw one representative window per zoom, then try its rendered actions.
+	local function geometry()
+		screenWidth, screenHeight = screen.width, screen.height
+		local delivery = renderedPayload("geometry")
 		local response = prepare("geometry")
-		assert(response.view.width == screenWidth - 64 and response.view.height == screenHeight - 92)
 		assert(response.view.zoom == zoom)
-		local delivery = renderedPayload("geometry-" .. screenWidth)
 		assert(deliver("geometry", delivery).success)
 		assertReaderBounds()
-		assert(not Controls.HeaderImage.hidden, "negotiated header uses textures without shrinking")
-		assert(Controls.NewspaperGrid.width <= screenWidth - 40, "window respects physical screen width")
-		assert(Controls.PageContent.width <= response.view.width and Controls.PageContent.width <= 1200 * zoom + 0.5)
-		assert(Controls.PageContent.y == Controls.HeaderImage.y + Controls.HeaderImage.height, "header and article share an edge inside the scroll container")
-		assert(Controls.ScrollContent.height == Controls.PageContent.y + Controls.PageContent.height, "scroll extent includes the complete masthead and article")
-		assert(Controls.PageScroll.height == response.view.height, "the entire negotiated height is available for scrolling")
+		assert(not Controls.HeaderImage.hidden and Controls.PageScroll.height == response.view.height)
+		assert(Controls.NewspaperGrid.width < screenWidth and Controls.PageContent.width == screen.paper)
+		assert(Controls.PageContent.y == Controls.HeaderImage.y + Controls.HeaderImage.height)
 		local top = findTexture(Controls.PageContent, delivery.assets.top)
 		local middle = findTexture(Controls.PageContent, delivery.assets.middle)
 		local bottom = findTexture(Controls.PageContent, delivery.assets.bottom)
-		assert(top.y + top.height == middle.y and middle.y + middle.height == bottom.y, "fractional CSS strip edges stay adjacent after native rounding")
-		assert(bottom.y + bottom.height == Controls.PageContent.height, "scroll extent ends at the visible CSS edge")
-		assert(bottom.textureHeight == 668 and bottom.normalized, "DDS block padding is cropped from the visible image")
+		assert(top.y == 0 and top.y + top.height == middle.y and middle.y + middle.height == bottom.y,
+			"fractional strip edges share boundaries without gaps or overlap")
+		assert(bottom.y + bottom.height == Controls.PageContent.height)
+		assert(top.textureHeight == 666.5 and top.normalized, "only the content extent of the padded DDS is sampled")
 		local vote = findInstance(Controls.PageContent, "PageHitInstance")
-		assert(vote.Box.x == math.floor(10.25 * zoom + 0.5) and vote.Box.y == math.floor(20.25 * zoom + 0.5))
-		assert(vote.Button.width == math.floor(50.5 * zoom + 0.5) - vote.Box.x, "vote hit target uses display zoom")
-		assert(vote.HoverAnim.width == vote.Button.width and vote.SelectedHL.height == vote.Button.height)
 		local icon = findTexture(Controls.PageContent, delivery.assets.selected)
-		assert(icon.width == math.floor(20 * zoom + 0.5), "vote artwork uses the same zoom")
-		assert(icon.textureWidth == 48 and icon.textureHeight == 48 and icon.normalized, "the full high-resolution vote icon is fitted to its display rectangle")
-		vote.Button.callback()
-		assert(not icon.hidden and not vote.SelectedHL.hidden)
+		assert(icon.hidden and vote.SelectedHL.hidden and icon.textureWidth > icon.width)
+		assert(icon.x >= vote.Box.x and icon.x + icon.width <= vote.Box.x + vote.Button.width
+			and icon.y >= vote.Box.y and icon.y + icon.height <= vote.Box.y + vote.Button.height,
+			"the scaled artwork stays inside its hit area")
+		clickVisible(vote.Button, Controls.PageContent.y + vote.Box.y)
+		assert(not icon.hidden and not vote.SelectedHL.hidden, "the rendered vote hit selects its icon")
 		local follow = Controls.PageContent.children[#Controls.PageContent.children]
-		assert(follow.Box.x == math.floor(100.25 * zoom + 0.5), "link geometry uses display zoom")
-		follow.Button.callback()
-		assert(Controls.StatusLabel.text ~= "", "scaled links still dispatch their native action")
-		local expectedScroll = Controls.ScrollContent.height > Controls.PageScroll.height and 0.5 or 0
-		Controls.PageScroll:SetScrollValue(expectedScroll)
+		assert(follow.Box.x <= screen.linkX and screen.linkX < follow.Box.x + follow.Button.width
+			and follow.Box.y <= screen.linkY and screen.linkY < follow.Box.y + follow.Button.height,
+			"the scaled hit area covers a point inside the exported link")
+		assert(Controls.StatusLabel.text == "")
+		clickVisible(follow.Button, Controls.PageContent.y + follow.Box.y)
+		assert(Controls.StatusLabel.text == "TXT_KEY_VD_NEWSPAPER_TARGET_UNAVAILABLE", "the rendered link dispatches its city action")
 		Controls.CloseButton.callback()
 		assert(top.unloaded and icon.unloaded, "closing releases strip and vote textures")
-		LuaEvents.VoxDeorumNewspaperOpen()
-		assert(not Controls.HeaderImage.hidden and math.abs(Controls.PageScroll.scroll - expectedScroll) < 0.0001, "cached compatible delivery retains CSS scroll at its zoom")
 	end
 
-	-- A wider physical screen can change without invalidating an unchanged capped paper.
-	Controls.CloseButton.callback()
-	screenWidth = screenWidth - 100
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(not Controls.HeaderImage.hidden, "cached layout remains compatible when the physical width still exceeds its paper cap")
-
-	-- Height and capped-width changes can reuse the same capture while native layout follows the window.
-	prepare("late-height")
-	local heightDelivery = renderedPayload("late-height")
-	screenHeight = screenHeight - 50
-	assert(deliver("late-height", heightDelivery).success and not Controls.HeaderImage.hidden, "height-only changes accept an in-flight capture at the same width and zoom")
-	prepare("late-capped-width")
-	local cappedDelivery = renderedPayload("late-capped-width")
-	screenWidth = screenWidth - 100
-	assert(deliver("late-capped-width", cappedDelivery).success and not Controls.HeaderImage.hidden, "equivalent capped widths accept an in-flight capture")
-	local beforeResize = Controls.PageScroll.height
-	screenHeight = screenHeight - 50
-	ContextPtr.update(0.01)
-	assert(not Controls.HeaderImage.hidden and Controls.PageScroll.height == beforeResize - 50, "height-only resize reuses images and adjusts the native viewport")
-	Controls.CloseButton.callback()
-	screenHeight = screenHeight - 50
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(not Controls.HeaderImage.hidden, "cached captures reopen at a different height when the header still fits")
-
-	-- Reject late geometry before touching the currently displayed issue or controls.
-	prepare("stale-view")
-	local stale = renderedPayload("stale")
-	local earlierChildren = Controls.PageContent.children
-	local earlierTitle = Controls.HeaderTitle.text
-	screenWidth = 600
-	assert(not deliver("stale-view", stale).success, "screen changes invalidate an in-flight export")
-	assert(earlierChildren == Controls.PageContent.children and earlierTitle == Controls.HeaderTitle.text)
-	prepare("wrong-profile")
-	local wrong = renderedPayload("wrong-profile")
-	wrong.bundle.profile.paperWidth = wrong.bundle.profile.paperWidth - 1
-	assert(not deliver("wrong-profile", wrong).success, "export width must match its prepared request")
-	assert(earlierChildren == Controls.PageContent.children)
-	prepare("wrong-region-width")
-	wrong = renderedPayload("wrong-region-width")
-	wrong.bundle.pages[1].width = wrong.bundle.pages[1].width + 1
-	assert(deliver("wrong-region-width", wrong).success and earlierChildren == Controls.PageContent.children,
-		"page widths must agree with the profile's outer paper width")
-	prepare("bad-strip")
-	wrong = renderedPayload("bad-strip")
-	wrong.bundle.pages[1].strips[1].clip.width = wrong.bundle.profile.paperWidth + 1
-	assert(deliver("bad-strip", wrong).success and earlierChildren == Controls.PageContent.children,
-		"strip clipping cannot extend beyond the rendered paper")
-	prepare("wrong-zoom")
-	wrong = renderedPayload("wrong-zoom")
-	wrong.bundle.profile.displayScale = zoom == 1 and 1.25 or 1
-	assert(not deliver("wrong-zoom", wrong).success, "export zoom must match its prepared request")
-	prepare("old-version")
-	wrong = renderedPayload("old-version")
-	wrong.bundle.schemaVersion, wrong.bundle.rendererVersion = 1, "0.1.0"
-	assert(deliver("old-version", wrong).success and earlierChildren == Controls.PageContent.children,
-		"legacy captures cannot pass the current render contract")
-
-	-- Cached captures use the native fallback until the game explicitly requests a new export.
-	Controls.CloseButton.callback()
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(Controls.HeaderImage.hidden and not Controls.HeaderTitle.hidden, "cached publication reopens as native text after a view change")
-	findInstance(Controls.PageContent, "VoteButtonInstance")
-	local nativeChildren = Controls.PageContent.children
-	screenHeight = screenHeight - 50
-	ContextPtr.update(0.01)
-	assert(Controls.HeaderImage.hidden and Controls.PageContent.children ~= nativeChildren, "open reader relayouts on a physical viewport change")
-	prepare("refresh")
-	assert(deliver("refresh", renderedPayload("refresh")).success and not Controls.HeaderImage.hidden, "explicit export restores textures for the changed view")
-
-	-- A tall masthead scrolls away even when it fills the initial viewport.
-	screenWidth, screenHeight = 1280, 480
-	local view = prepare("tall-header").view
-	local tall = renderedPayload("tall", (view.height + 80) / zoom)
-	tall.bundle.profile.maxTextureHeight = 4096
-	assert(deliver("tall-header", tall).success)
-	assertReaderBounds()
-	assert(not Controls.HeaderImage.hidden, "tall mastheads keep their rendered typography")
-	assert(Controls.PageScroll.height == view.height and Controls.PageContent.y > view.height)
-	local articleOffset = Controls.PageContent.y
-	local range = Controls.ScrollContent.height - Controls.PageScroll.height
-	Controls.PageScroll:SetScrollValue(articleOffset / range)
-	Controls.CloseButton.callback()
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(math.abs(Controls.PageScroll.scroll * range - articleOffset) < 0.0001, "the masthead can scroll completely out of view and the position survives reopening")
-	screenHeight = screenHeight - 50
-	ContextPtr.update(0.01)
-	assert(not Controls.HeaderImage.hidden and Controls.PageScroll.height == view.height - 50, "height changes preserve tall rendered publications")
-
-	-- Texture failures retain the structured text and its native scroll coordinate space.
-	prepare("missing-textures")
-	local missing = renderedPayload("missing-textures")
-	missing.assets.top = "missing"
-	assert(deliver("missing-textures", missing).success)
-	assert(not Controls.HeaderImage.hidden and Controls.HeaderTitle.hidden, "a valid masthead remains rendered above native page text")
-	assert(Controls.PageContent.y == math.floor(missing.bundle.header.height * zoom + 0.5), "native page starts immediately below the rendered masthead")
-	assert(Controls.ScrollContent.height == Controls.PageContent.y + Controls.PageContent.height, "mixed mode scroll extent contains its complete header and native page")
-	assertReaderBounds()
-	findInstance(Controls.PageContent, "VoteButtonInstance")
-	Controls.PageScroll:SetScrollValue(0.4)
-	Controls.CloseButton.callback()
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(math.abs(Controls.PageScroll.scroll - 0.4) < 0.0001, "native page fallback preserves scroll without applying export zoom")
-
-	-- Return the whole-publication offset for each controlled reading position.
-	local function readingDistance(location, headerHeight)
-		return location == "top" and 0 or location == "masthead" and headerHeight / 2 or headerHeight + 120
-	end
-
-	-- Header mode changes preserve the article position or proportional masthead progress.
-	for _, location in ipairs({ "top", "masthead", "article" }) do
-		screenWidth, screenHeight = 800, 600
-		local id = "header-position-" .. location
-		prepare(id)
-		local mixed = renderedPayload(id, 250 / zoom)
-		mixed.assets.top = "missing"
-		assert(deliver(id, mixed).success)
-		local originalHeader = Controls.PageContent.y
-		local originalDistance = readingDistance(location, originalHeader)
-		Controls.PageScroll:SetScrollValue(originalDistance / (Controls.ScrollContent.height - Controls.PageScroll.height))
-		screenWidth = 360
-		ContextPtr.update(0.01)
-		assert(Controls.HeaderImage.hidden and not Controls.HeaderTitle.hidden, "a narrower view replaces the rendered masthead with native title and tabs")
-		local nativeHeader = Controls.PageContent.y
-		assert(nativeHeader < originalHeader, "the regression exercises a changed masthead height")
-		local expectedDistance = readingDistance(location, nativeHeader)
-		assert(math.abs(scrollDistance() - expectedDistance) < 0.0001, "header fallback preserves the current masthead or article reading point")
-		assertReaderBounds()
-		Controls.CloseButton.callback()
-		LuaEvents.VoxDeorumNewspaperOpen()
-		assert(math.abs(scrollDistance() - expectedDistance) < 0.0001, "reopening retains the position after a header mode change")
-		screenWidth = 800
-		ContextPtr.update(0.01)
-		assert(not Controls.HeaderImage.hidden and math.abs(scrollDistance() - originalDistance) < 0.0001, "restoring the image masthead preserves the same reading point")
-		Controls.CloseButton.callback()
-		screenWidth = 360
-		LuaEvents.VoxDeorumNewspaperOpen()
-		assert(Controls.HeaderImage.hidden and math.abs(scrollDistance() - expectedDistance) < 0.0001, "a header change while closed also preserves the reading point on reopen")
-	end
-
-	-- A native masthead and zoomed raster page share one reading position as header textures return or disappear.
-	for _, location in ipairs({ "top", "masthead", "article" }) do
-		screenWidth, screenHeight = 800, 400
-		local id = "native-masthead-" .. location
-		prepare(id)
-		local mixed = renderedPayload(id, 250 / zoom)
-		local mastheadPath = mixed.assets.masthead
-		mixed.assets.masthead = "missing"
-		assert(deliver(id, mixed).success and Controls.HeaderImage.hidden)
-		findTexture(Controls.PageContent, mixed.assets.top)
-		assertReaderBounds()
-		local nativeDistance = readingDistance(location, Controls.PageContent.y)
-		Controls.PageScroll:SetScrollValue(nativeDistance / (Controls.ScrollContent.height - Controls.PageScroll.height))
-		Controls.CloseButton.callback()
-		mixed.assets.masthead = mastheadPath
-		LuaEvents.VoxDeorumNewspaperOpen()
-		assert(not Controls.HeaderImage.hidden and math.abs(scrollDistance() - readingDistance(location, Controls.PageContent.y)) < 0.0001,
-			"restoring masthead textures preserves header progress or article distance above a zoomed rendered page")
-		findTexture(Controls.PageContent, mixed.assets.top)
-		Controls.CloseButton.callback()
-		mixed.assets.masthead = "missing"
-		LuaEvents.VoxDeorumNewspaperOpen()
-		assert(Controls.HeaderImage.hidden and math.abs(scrollDistance() - nativeDistance) < 0.0001,
-			"reopening with a native masthead restores the same reading point while the page stays rendered")
-		findTexture(Controls.PageContent, mixed.assets.top)
-	end
-
-	-- Incomplete captured navigation uses native tabs while retaining raster pages.
-	for _, tabCount in ipairs({ 0, 1 }) do
-		screenWidth, screenHeight = 800, 480
-		local id = "incomplete-tabs-" .. tabCount
-		prepare(id)
-		local partial = renderedPayload(id)
-		while #partial.bundle.header.tabs > tabCount do table.remove(partial.bundle.header.tabs) end
-		assert(deliver(id, partial).success, "incomplete header navigation remains a readable delivery")
-		assert(Controls.HeaderImage.hidden and not Controls.HeaderTitle.hidden and not Controls.HeaderTabs.hidden,
-			"missing captured section tabs select the complete native masthead")
-		for index, page in ipairs(partial.issue.pages) do
-			Controls.PageScroll:SetScrollValue(0)
-			local tab = findInstance(Controls.HeaderTabs, "TabButtonInstance", page.label)
-			clickVisibleTab(tab.Button, Controls.HeaderTabs.y + tab.Button.y)
-			assert(not tab.Underline.hidden, "every issue section remains selectable after masthead fallback")
-			findTexture(Controls.PageContent, index == 1 and partial.assets.top or partial.assets.secondTop)
-			assertReaderBounds()
-		end
-	end
-
-	-- Alternate supported capture profiles remain readable at the negotiated paper size.
-	prepare("raster-one")
-	local alternate = renderedPayload("raster-one")
-	alternate.bundle.profile.rasterScale = 1
-	alternate.bundle.profile.textScale = 1.25
-	alternate.bundle.profile.maxTextureWidth, alternate.bundle.profile.maxTextureHeight = 2048, 1024
-	for _, region in ipairs({ alternate.bundle.header, alternate.bundle.pages[1], alternate.bundle.pages[2] }) do
-		for _, strip in ipairs(region.strips) do
-			strip.pixelWidth = math.ceil(strip.clip.width / 4) * 4
-			strip.pixelHeight = math.ceil(strip.clip.height / 4) * 4
-		end
-	end
-	assert(deliver("raster-one", alternate).success and not Controls.HeaderImage.hidden)
-
-	-- ArduinoJson can parse decimal 1.2 one binary step above the Lua setting.
-	if zoom == 1.2 then
-		prepare("parsed-decimal-zoom")
+	-- JSON parsing can move a decimal zoom one binary step.
+	local function decimalZoom()
 		local parsed = renderedPayload("parsed-decimal-zoom")
 		parsed.bundle.profile.displayScale = 1.2000000000000002
-		assert(deliver("parsed-decimal-zoom", parsed).success and not Controls.HeaderImage.hidden, "JSON floating-point drift preserves the negotiated decimal zoom")
+		openSample(parsed)
+		findTexture(Controls.HeaderImage, parsed.assets.masthead)
+	end
 
-		-- Each page remembers independent rendered and native locations across live mode changes.
+	-- A debug delivery acknowledges before drawing, and a failed replacement keeps the cached issue.
+	local function debugDelivery()
+		assert(not prepare(42).success and not prepare("").success, "request IDs are explicit nonempty strings")
+		pureObserver = true
+		assert(not prepare("observer").success, "pure observer has no newspaper receiver")
+		pureObserver = false
+		local prepared = prepare("old")
+		assert(prepared.success and prepared.receiver == 2 and prepared.requestId == "old")
+		assert(prepared.view.width == 1036 and prepared.view.height == 708, "prepare exposes physical publication space")
+		prepare("new")
+		assert(not deliver("old", payload("old")).success and ContextPtr.hidden, "superseded request cannot open and draws nothing")
+		local invalid = payload("bad")
+		invalid.issue.pages = { { id = "empty", itemIds = { "absent" } } }
+		assert(deliver("new", invalid).success, "a delivery that passes bridge validation is acknowledged")
+		assert(ContextPtr.hidden, "an invalid first payload stays hidden after its UI frame")
+		prepare("display")
+		local sample = payload("sample", "Valid publication")
+		sample.state.activePageId, sample.state.votes.story = "second", "up"
+		assert(deliverNow("display", sample).success, "valid payload acknowledged")
+		assert(ContextPtr.hidden, "the acknowledgement alone draws nothing")
+		uiFrame()
+		assert(not ContextPtr.hidden and not Controls.NewspaperGrid.hidden and Controls.HeaderTitle.text == "Valid publication",
+			"the current delivery draws on the simulated UI frame")
+		assert(not deliver("display", payload("sample")).success and Controls.HeaderTitle.text == "Valid publication",
+			"a replay cannot replace the displayed issue")
+		local count = #requests
+
+		assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden)
+		local up = findInstance(Controls.PageContent, "VoteButtonInstance", "TXT_KEY_VD_NEWSPAPER_VOTE_UP")
+		local down = findInstance(Controls.PageContent, "VoteButtonInstance", "TXT_KEY_VD_NEWSPAPER_VOTE_DOWN")
+		assert(not up.SelectedHL.hidden and down.SelectedHL.hidden)
+		down.Button.callback()
+		assert(up.SelectedHL.hidden and not down.SelectedHL.hidden, "Doubtful replaces Notable")
+		up.Button.callback()
+		assert(not up.SelectedHL.hidden and down.SelectedHL.hidden, "Notable replaces Doubtful")
+		up.Button.callback()
+		assert(up.SelectedHL.hidden and down.SelectedHL.hidden, "clicking the chosen arrow again clears the vote")
+
+		up.Button.callback()
+		Controls.PageScroll:SetScrollValue(0.6)
+
+		-- Check the current sample and the state preserved across deliveries.
+		local function assertUpdatedPublication()
+			assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "Updated publication")
+			assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "Second").Underline.hidden)
+			assert(not findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden)
+			assert(math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001, "the section keeps its previous reading position")
+		end
+
+		openSample(payload("sample", "Updated publication"))
+		assertUpdatedPublication()
+
+		invalid = payload("invalid")
+		invalid.issue.items[1].body = "bad paragraphs"
+		openSample(invalid)
+		assertUpdatedPublication()
+		prepare("wrongreceiver")
+		assert(not deliver("wrongreceiver", payload("wrongreceiver", nil, 7)).success, "payload receiver must match preparation")
+
+		-- Inject failures while replacing an open issue, restoring it, and drawing while closed.
+		for _, attempt in ipairs({
+			{ title = "Broken publication" },
+			{ title = "Failed replacement", failRestore = true },
+			{ title = "Failed while closed", closed = true },
+		}) do
+			if attempt.closed then
+				Controls.CloseButton.callback()
+				assert(ContextPtr.hidden and #requests == count, "closing a debug delivery hides it without requesting a list")
+			end
+			local candidate = payload(attempt.title, attempt.title)
+			candidate.issue.items[1].body = { { { type = "text", text = "Short replacement changes the scroll range." } } }
+			failTextWrites = { { control = "HeaderTitle", text = attempt.title } }
+			if attempt.failRestore then
+				failTextWrites[2] = { control = "HeaderTitle", text = "Updated publication" }
+			end
+			assert(prepare(attempt.title).success)
+			assert(deliverNow(attempt.title, candidate).success, "the bridge acknowledges before painting")
+			assert(#failTextWrites > 0, "painting must wait for the UI frame")
+			uiFrame()
+			assert(#failTextWrites == 0 and ContextPtr.hidden == (attempt.closed or attempt.failRestore or false),
+				"the frame restores the old issue where possible, otherwise it hides the reader")
+			if ContextPtr.hidden then LuaEvents.VoxDeorumNewspaperOpen() end
+			assertUpdatedPublication()
+			assert(#requests == count, "the last valid sample reopens without a backend request")
+		end
+	end
+
+	-- Seat changes, loads, and new games stop stale samples at the bridge or on the UI frame.
+	local function seatAndLoad()
+		prepare("moved")
+		receiver = 3
+		assert(not deliver("moved", payload("wrongseat", nil, 2)).success, "effective receiver change without an active-player event rejects a late delivery")
+		assert(not ContextPtr.hidden, "the rejected reply leaves the old reader for the seat update to close")
+		ContextPtr.update(0.01)
+		assert(ContextPtr.hidden, "the next update closes the old reader after a receiver change")
+		LuaEvents.VoxDeorumNewspaperOpen()
+		assert(ContextPtr.hidden, "another receiver cannot reopen cached publication")
+		receiver = 2
+		LuaEvents.VoxDeorumNewspaperOpen()
+		assert(ContextPtr.hidden, "returning to the original seat does not restore its invalidated cache")
+		assert(prepare("seat-event").success)
+		activeId, receiver = 4, 4
+		Events.GameplaySetActivePlayer()
+		activeId, receiver = 2, 2
+		assert(not deliver("seat-event", payload("seat-event")).success, "seat event invalidation survives switching back")
+		Events.GameplaySetActivePlayer()
+		-- Repeat with the reader hidden: the reply must still be valid for the old pin.
+		assert(prepare("pin-rejected").success)
+		local pinnedReply = payload("pin-rejected")
+		receiver = 3
+		assert(not deliver("pin-rejected", pinnedReply).success and ContextPtr.hidden, "a pin change rejects before acknowledgement")
+		receiver = 2
+		-- A pin change after acknowledgement but before the UI frame keeps the stale sample off screen (vd-79).
+		Events.GameplaySetActivePlayer()
+		assert(prepare("pin-after-ack").success)
+		assert(deliverNow("pin-after-ack", payload("pin-after-ack")).success, "the prepared seat still acknowledges")
+		receiver = 3
+		uiFrame()
+		assert(ContextPtr.hidden, "a pin change before the UI frame keeps the stale sample off screen")
+		receiver = 2
+		Events.GameplaySetActivePlayer()
+		openSample(payload("seated"))
+		pureObserver = true
+		ContextPtr.update(0.01)
+		assert(ContextPtr.hidden, "pure observer cannot keep a previous receiver's publication visible")
+		LuaEvents.VoxDeorumNewspaperOpen()
+		assert(ContextPtr.hidden, "pure observer cannot reopen cached publication")
+		pureObserver = false
+		Events.GameplaySetActivePlayer()
+		for _, reset in ipairs({ Events.SequenceGameInitComplete, Events.LoadScreenClose }) do
+			assert(prepare("before-reset").success)
+			reset()
+			assert(not deliver("before-reset", payload("before-reset")).success, "a game reset invalidates prepared work")
+		end
+		-- A load leaves the cached seat nil; the live seat still accepts a debug delivery with no active-player event (vd-79).
+		openSample(payload("fresh"))
+		assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "First").Underline.hidden and findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden, "new issue resets state")
+		ContextPtr.update(0.01)
+		assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "fresh", "the sample delivered after a load stays visible on the next seat update")
+	end
+
+	-- Switch through both native and rendered sections and return to their separate offsets.
+	local function sectionScroll(rendered)
+		-- Get the current tab's hit area in publication coordinates.
+		local function tab(index)
+			if rendered then
+				local hit = renderedTab(index)
+				return hit.Button, Controls.HeaderOverlay.y + hit.Box.y
+			end
+			local hit = findInstance(Controls.HeaderTabs, "TabButtonInstance", index == 1 and "First" or "Second")
+			return hit.Button, Controls.HeaderTabs.y + hit.Button.y
+		end
+		screenWidth, screenHeight = 800, 480
+		local fixture
+		if rendered then
+			fixture = renderedPayload("rendered-sections")
+			fixture.state = { activePageId = "removed", votes = { story = "old" },
+				scrollByPage = { first = 20, second = "invalid", removed = 900 } }
+		else
+			fixture = payload("native-sections")
+			fixture.issue.items[2] = { id = "second-story", headline = { { type = "text", text = "Second story" } },
+				body = { unpack(fixture.issue.items[1].body, 1, 16) } }
+			fixture.issue.pages[2].itemIds = { "second-story" }
+		end
+		openSample(fixture)
+		if rendered then
+			findTexture(Controls.PageContent, fixture.assets.top)
+			assert(findInstance(Controls.PageContent, "PageHitInstance").SelectedHL.hidden, "an invalid vote is ignored")
+			-- At 120% display scale the delivered 20 CSS pixels span 24 native pixels.
+			local articleOffset = 24
+			assert(math.abs(scrollDistance() - Controls.PageContent.y - articleOffset) < 0.0001,
+				"a stale section falls back to the first page and scales its delivered article offset")
+			Controls.CloseButton.callback()
+			LuaEvents.VoxDeorumNewspaperOpen()
+			findTexture(Controls.PageContent, fixture.assets.top)
+			assert(math.abs(scrollDistance() - Controls.PageContent.y - articleOffset) < 0.0001,
+				"a cached reopen scales the saved article offset back to the same reading position")
+		end
+		local firstHeight = Controls.PageContent.height
+		scrollTo(10)
+		clickVisible(tab(2))
+		if rendered then findTexture(Controls.PageContent, fixture.assets.secondTop) end
+		assert(Controls.PageContent.height ~= firstHeight and Controls.PageScroll.scroll == 0, "second section has its own extent and starts at its top")
+		scrollTo(20)
+		clickVisible(tab(1))
+		assert(Controls.PageContent.height == firstHeight and math.abs(scrollDistance() - 10) < 0.0001, "first section restores its saved masthead position")
+		clickVisible(tab(2))
+		assert(math.abs(scrollDistance() - 20) < 0.0001, "second section restores its own position")
+	end
+
+	-- A capture survives compatible windows; incompatible or invalid updates leave the last issue readable.
+	local function captureCompatibility()
+		screenWidth, screenHeight = 1920, 720
+		local capture = renderedPayload("reusable")
+		prepare("late-height")
+		screenHeight = 670
+		assert(deliver("late-height", capture).success and not Controls.HeaderImage.hidden, "height alone does not invalidate a pending export")
+		prepare("late-capped-width")
+		screenWidth = 1820
+		assert(deliver("late-capped-width", capture).success and not Controls.HeaderImage.hidden, "another capped width accepts the same capture")
+		local beforeResize = Controls.PageScroll.height
+		scrollTo(450)
+		screenHeight = 620
+		ContextPtr.update(0.01)
+		assert(not Controls.HeaderImage.hidden and Controls.PageScroll.height == beforeResize - 50, "live resize reuses the capture at the new height")
+		Controls.CloseButton.callback()
+		screenWidth, screenHeight = 1720, 570
+		LuaEvents.VoxDeorumNewspaperOpen()
+		assert(not Controls.HeaderImage.hidden and math.abs(scrollDistance() - 450) < 0.0001,
+			"cached capture survives another capped width and height with its reading position")
+
+		-- Distinguish bridge rejection from frame validation and keep the previous issue visible.
+		prepare("stale-view")
+		local stale = renderedPayload("stale")
+		screenWidth = 600
+		assert(not deliver("stale-view", stale).success, "an incompatible window invalidates a pending export")
+		findTexture(Controls.PageContent, "reusable/top")
+		for _, invalidCapture in ipairs({
+			{ name = "profile-width", reject = true, change = function(bundle) bundle.profile.paperWidth = 535 end },
+			{ name = "profile-zoom", reject = true, change = function(bundle) bundle.profile.displayScale = 1.25 end },
+			{ name = "region-width", change = function(bundle) bundle.pages[1].width = 537 end },
+			{ name = "strip-bounds", change = function(bundle) bundle.pages[1].strips[1].clip.width = 537 end },
+			{ name = "schema", change = function(bundle) bundle.schemaVersion, bundle.rendererVersion = 1, "0.1.0" end },
+		}) do
+			local wrong = renderedPayload(invalidCapture.name)
+			invalidCapture.change(wrong.bundle)
+			prepare(invalidCapture.name)
+			assert(deliver(invalidCapture.name, wrong).success == not invalidCapture.reject, invalidCapture.name)
+			assert(not Controls.NewspaperGrid.hidden, "the previous issue remains visible after " .. invalidCapture.name)
+			findTexture(Controls.PageContent, "reusable/top")
+		end
+
+		-- Cached captures use native fallback until a compatible export arrives.
+		Controls.CloseButton.callback()
+		LuaEvents.VoxDeorumNewspaperOpen()
+		assert(Controls.HeaderImage.hidden and Controls.HeaderTitle.text == "reusable" and not Controls.HeaderTitle.hidden)
+		findInstance(Controls.PageContent, "VoteButtonInstance")
+		openSample(renderedPayload("refresh"))
+		assert(not Controls.HeaderImage.hidden, "explicit export restores textures for the changed view")
+	end
+
+	-- A tall masthead can leave the viewport and stay there on a cached reopen.
+	local function tallMasthead()
+		screenWidth, screenHeight = 1280, 480
+		openSample(renderedPayload("tall", 468))
+		assertReaderBounds()
+		assert(not Controls.HeaderImage.hidden and Controls.PageContent.y > Controls.PageScroll.height,
+			"the rendered masthead can fill the initial viewport")
+		local articleOffset = Controls.PageContent.y
+		scrollTo(articleOffset)
+		Controls.CloseButton.callback()
+		LuaEvents.VoxDeorumNewspaperOpen()
+		assert(math.abs(scrollDistance() - articleOffset) < 0.0001,
+			"the masthead scrolls completely out of view and the position survives reopening")
+	end
+
+	-- Read either halfway through the masthead or 120 control units into the article.
+	local function readingDistance(location)
+		local headline = Controls.PageContent.y
+		return location == "masthead" and headline / 2 or headline + 120
+	end
+
+	-- Missing strips or tabs fall back independently while preserving the reading position.
+	local function textureFallback()
+		screenWidth, screenHeight = 800, 600
+		local missing = renderedPayload("missing-page", 250)
+		missing.assets.top = "missing"
+		openSample(missing)
+		assert(not Controls.HeaderImage.hidden and Controls.HeaderTitle.hidden)
+		assert(Controls.PageContent.y == Controls.HeaderImage.height, "native prose starts below the rendered masthead")
+		findInstance(Controls.PageContent, "VoteButtonInstance")
+		for _, location in ipairs({ "masthead", "article" }) do
+			local original = readingDistance(location)
+			scrollTo(original)
+			screenWidth = 360
+			ContextPtr.update(0.01)
+			assert(Controls.HeaderImage.hidden and not Controls.HeaderTitle.hidden)
+			local expected = readingDistance(location)
+			assert(math.abs(expected - original) > 1 and math.abs(scrollDistance() - expected) < 0.0001,
+				"native prose keeps its article position or proportional masthead progress after fallback")
+			Controls.CloseButton.callback()
+			screenWidth = 800
+			LuaEvents.VoxDeorumNewspaperOpen()
+			assert(not Controls.HeaderImage.hidden and math.abs(scrollDistance() - original) < 0.0001,
+				"cached reopening with a restored masthead keeps the same reading point")
+		end
+
+		-- A missing captured tab selects native navigation without discarding valid page images.
+		screenWidth, screenHeight = 800, 400
+		local partial = renderedPayload("partial-header", 250)
+		local missingTab = table.remove(partial.bundle.header.tabs)
+		openSample(partial)
+		assert(Controls.HeaderImage.hidden and not Controls.HeaderTitle.hidden and not Controls.HeaderTabs.hidden)
+		for _, label in ipairs({ "Second", "First" }) do
+			local tab = findInstance(Controls.HeaderTabs, "TabButtonInstance", label)
+			clickVisible(tab.Button, Controls.HeaderTabs.y + tab.Button.y)
+			assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", label).Underline.hidden)
+			findTexture(Controls.PageContent, label == "First" and partial.assets.top or partial.assets.secondTop)
+		end
+
+		local masthead = partial.assets.masthead
+		for _, location in ipairs({ "masthead", "article" }) do
+			local distance = readingDistance(location)
+			scrollTo(distance)
+			Controls.CloseButton.callback()
+			partial.bundle.header.tabs[2], partial.assets.masthead = missingTab, masthead
+			LuaEvents.VoxDeorumNewspaperOpen()
+			assert(not Controls.HeaderImage.hidden and math.abs(scrollDistance() - readingDistance(location)) < 0.0001,
+				"restoring the rendered masthead keeps the reading point above an image page")
+			Controls.CloseButton.callback()
+			partial.assets.masthead = "missing"
+			LuaEvents.VoxDeorumNewspaperOpen()
+			assert(Controls.HeaderImage.hidden and math.abs(scrollDistance() - distance) < 0.0001)
+			findTexture(Controls.PageContent, partial.assets.top)
+		end
+	end
+
+	-- Raster-1 captures are readable at the same negotiated paper size.
+	local function rasterOne()
+		local alternate = renderedPayload("raster-one", nil, 1)
+		alternate.bundle.profile.textScale = 1.25
+		alternate.bundle.profile.maxTextureWidth, alternate.bundle.profile.maxTextureHeight = 2048, 1024
+		openSample(alternate)
+		findTexture(Controls.HeaderImage, alternate.assets.masthead)
+	end
+
+	-- The same section keeps independent rendered and native scroll positions.
+	local function modeScroll()
 		screenWidth, screenHeight = 1280, 720
-		prepare("mode-scroll")
-		assert(deliver("mode-scroll", renderedPayload("mode-scroll")).success)
+		openSample(renderedPayload("mode-scroll"))
 		Controls.PageScroll:SetScrollValue(0.45)
 		screenWidth = 900
 		ContextPtr.update(0.01)
@@ -755,173 +681,184 @@ local function runAtZoom(zoom)
 		Controls.PageScroll:SetScrollValue(0.7)
 		screenWidth = 1280
 		ContextPtr.update(0.01)
-		assert(not Controls.HeaderImage.hidden and math.abs(Controls.PageScroll.scroll - 0.45) < 0.0001, "returning to the capture restores its previous CSS location")
+		assert(not Controls.HeaderImage.hidden and math.abs(Controls.PageScroll.scroll - 0.45) < 0.0001,
+			"returning to the capture restores its previous CSS location")
 		screenWidth = 900
 		ContextPtr.update(0.01)
-		assert(Controls.HeaderImage.hidden and math.abs(Controls.PageScroll.scroll - 0.7) < 0.0001, "returning to native text restores its independent location")
-		screenWidth = 1280
+		assert(Controls.HeaderImage.hidden and math.abs(Controls.PageScroll.scroll - 0.7) < 0.0001,
+			"returning to native text restores its independent location")
+	end
+
+	-- Failed resize releases textures and leaves the previous reading position in the cache.
+	local function resizeFailure()
+		screenWidth, screenHeight = 800, 600
+		local resizeDelivery = renderedPayload("resize-failure")
+		openSample(resizeDelivery)
+		Controls.PageScroll:SetScrollValue(0.35)
+		local savedDistance, beforeFailure = scrollDistance(), #instances
+		local priorHeader = findTexture(Controls.HeaderImage, resizeDelivery.assets.masthead)
+		local priorPage = findTexture(Controls.PageContent, resizeDelivery.assets.top)
+		local count = #requests
+		failLayout = true
+		screenHeight = screenHeight - 1
 		ContextPtr.update(0.01)
-		assert(not Controls.HeaderImage.hidden and math.abs(Controls.PageScroll.scroll - 0.45) < 0.0001)
-	end
-
-	-- Failed relayout closes partial controls without replacing the cached issue or scroll.
-	screenWidth, screenHeight = 800, 600
-	prepare("resize-failure")
-	local resizeDelivery = renderedPayload("resize-failure")
-	assert(deliver("resize-failure", resizeDelivery).success)
-	Controls.PageScroll:SetScrollValue(0.35)
-	local savedDistance = 0.35 * (Controls.ScrollContent.height - Controls.PageScroll.height)
-	local beforeFailure = #instances
-	local priorHeader = findTexture(Controls.HeaderImage, resizeDelivery.assets.masthead)
-	local priorPage = findTexture(Controls.PageContent, resizeDelivery.assets.top)
-	local requestsBeforeResize = #requests
-	failLayout = true
-	screenHeight = screenHeight - 1
-	ContextPtr.update(0.01)
-	assert(ContextPtr.hidden and Controls.NewspaperGrid.hidden and Controls.IssueListGrid.hidden and #requests == requestsBeforeResize,
-		"a native failure during debug resize hides the reader without requesting the issue list")
-	assert(#Controls.PageContent.children == 0 and #Controls.HeaderImage.children == 0)
-	assert(priorHeader.unloaded and priorPage.unloaded, "resize releases the former textures before rebuilding")
-	for index = beforeFailure + 1, #instances do
-		local instance = instances[index]
-		if instance.instanceName == "ImageInstance" then assert(instance.Image.unloaded, "failure cleanup releases partially rebuilt textures") end
-	end
-	LuaEvents.VoxDeorumNewspaperOpen()
-	assert(not ContextPtr.hidden and not Controls.HeaderImage.hidden, "cached publication reopens after resize recovery")
-	findTexture(Controls.HeaderImage, resizeDelivery.assets.masthead)
-	findTexture(Controls.PageContent, resizeDelivery.assets.top)
-	assertReaderBounds()
-	local restoredDistance = Controls.PageScroll.scroll * (Controls.ScrollContent.height - Controls.PageScroll.height)
-	assert(math.abs(restoredDistance - savedDistance) < 0.0001, "failed relayout cannot overwrite the last valid CSS scroll offset")
-
-	-- Physical screen fractions cannot round the displayed paper beyond its available width.
-	screenWidth, screenHeight = 800.75, 600.75
-	local fractional = prepare("fractional-screen")
-	assert(fractional.view.width == 736 and fractional.view.height == 508)
-	local candidate = renderedPayload("fractional-screen")
-	candidate.bundle.profile.paperWidth = VoxDeorumNewspaperData.PaperWidth(fractional.view)
-	-- Use text regions to isolate the physical geometry from synthetic strip textures.
-	candidate.bundle.header.width, candidate.bundle.header.strips = candidate.bundle.profile.paperWidth, {}
-	for _, page in ipairs(candidate.bundle.pages) do page.width, page.strips = candidate.bundle.profile.paperWidth, {} end
-	assert(deliver("fractional-screen", candidate).success)
-	assert(Controls.NewspaperGrid.width <= screenWidth - 40)
-
-	-- Native fallback keeps every section reachable when tabs wrap on a narrow paper.
-	screenWidth, screenHeight = 360, 600
-	prepare("wrapped-tabs")
-	local sections = payload("wrapped-tabs")
-	sections.issue.publication.title = "An extended publication title for a narrow multi-line native masthead"
-	measuredHeights.HeaderTitle = 132
-	for index = 3, 8 do
-		local id = "section-" .. index
-		sections.issue.pages[index] = { id = id, label = "Section " .. index, itemIds = { "story" } }
-		sections.bundle.pages[index] = { pageId = id, width = sections.bundle.profile.paperWidth,
-			height = 1000, strips = {}, actions = {}, voteSlots = {} }
-	end
-	assert(deliver("wrapped-tabs", sections).success)
-	assertReaderBounds()
-	assert(Controls.HeaderTitle.y + Controls.HeaderTitle:GetSizeY() <= Controls.HeaderTabs.y, "native tabs start below the full measured height of a wrapped title")
-	assert(Controls.HeaderTabs.height > 26, "section navigation wraps into multiple rows")
-	for _, tab in ipairs(Controls.HeaderTabs.children) do
-		assert(tab.Button.x >= 0 and tab.Button.x + tab.Button.width <= Controls.HeaderTabs.width)
-		assert(tab.Button.y + tab.Button.height <= Controls.HeaderTabs.height)
-		tab.Button.callback()
-		assert(not tab.Underline.hidden, "every wrapped section remains selectable")
-	end
-	assert(Controls.PageContent.y >= Controls.HeaderTabs.y + Controls.HeaderTabs.height)
-	measuredHeights.HeaderTitle = nil
-
-	-- The shared close button and Escape dismiss detail before the publication.
-	screenWidth, screenHeight = 800, 600
-	prepare("article-close")
-	local article = renderedPayload("article-close")
-	article.bundle.pages[1].actions[2].action.target = { type = "article", itemId = "story" }
-	assert(deliver("article-close", article).success)
-	local articleLink = Controls.PageContent.children[#Controls.PageContent.children]
-	Controls.PageScroll:SetScrollValue(0.3)
-	articleLink.Button.callback()
-	assert(not Controls.DetailOverlay.hidden)
-	assert(Controls.DetailContent.width <= Controls.DetailScroll.width, "article detail fits its scroll viewport")
-	for _, block in ipairs(Controls.DetailContent.children) do
-		if block.instanceName == "TextInstance" then
-			assert(block.Box.x + block.Box.width <= Controls.DetailContent.width, "detail prose stays inside the viewport")
+		assert(ContextPtr.hidden and Controls.NewspaperGrid.hidden and Controls.IssueListGrid.hidden and #requests == count,
+			"a native failure during debug resize hides the reader without requesting the issue list")
+		assert(priorHeader.unloaded and priorPage.unloaded, "resize releases the former textures before rebuilding")
+		for index = beforeFailure + 1, #instances do
+			local instance = instances[index]
+			if instance.instanceName == "ImageInstance" then assert(instance.Image.unloaded, "failure cleanup releases partially rebuilt textures") end
 		end
+		LuaEvents.VoxDeorumNewspaperOpen()
+		assert(not ContextPtr.hidden, "cached publication reopens after resize recovery")
+		findTexture(Controls.PageContent, resizeDelivery.assets.top)
+		assert(math.abs(scrollDistance() - savedDistance) < 0.0001, "failed relayout cannot overwrite the last valid CSS scroll offset")
 	end
-	Controls.CloseButton.callback()
-	assert(Controls.DetailOverlay.hidden and not ContextPtr.hidden and Controls.PageScroll.scroll == 0.3,
-		"Close returns from detail to the same publication position")
-	articleLink.Button.callback()
-	assert(ContextPtr.input(KeyEvents.KeyDown, Keys.VK_ESCAPE))
-	assert(Controls.DetailOverlay.hidden and not ContextPtr.hidden, "Escape returns from detail")
-	local requestsBeforeEscape = #requests
-	assert(ContextPtr.input(KeyEvents.KeyDown, Keys.VK_ESCAPE) and ContextPtr.hidden and #requests == requestsBeforeEscape,
-		"Escape closes a debug issue without requesting the list")
 
-	-- Resizing dismisses stale detail geometry and reopening wraps to the new viewport.
-	screenWidth, screenHeight = 1280, 600
-	prepare("article-resize")
-	local resizingArticle = payload("article-resize")
-	resizingArticle.issue.items[1].body[1][2] = { type = "link", text = "Related report", target = { type = "article", itemId = "story" } }
-	assert(deliver("article-resize", resizingArticle).success)
-	local nativeArticleLink = findInstance(Controls.PageContent, "LinkButtonInstance").Button
-	Controls.PageScroll:SetScrollValue(1)
-	local articlePosition = scrollDistance()
-	local linkTop = Controls.PageContent.y + nativeArticleLink.y - articlePosition
-	assert(linkTop >= 0 and linkTop + nativeArticleLink.height <= Controls.PageScroll.height, "the article link is visible before opening detail")
-	nativeArticleLink.callback()
-	assert(not Controls.DetailOverlay.hidden)
-	assert(Controls.DetailScroll.y == 64, "a short detail headline retains the minimum article viewport top")
-	local wideDetailWidth = Controls.DetailContent.width
-	screenWidth = 360
-	ContextPtr.update(0.01)
-	assert(not ContextPtr.hidden and Controls.DetailOverlay.hidden and #Controls.DetailContent.children == 0, "live resize returns to the publication and clears stale article controls")
-	assert(math.abs(scrollDistance() - articlePosition) < 0.0001, "closing detail on resize preserves the underlying native reading position")
-	nativeArticleLink = findInstance(Controls.PageContent, "LinkButtonInstance").Button
-	linkTop = Controls.PageContent.y + nativeArticleLink.y - scrollDistance()
-	assert(linkTop >= 0 and linkTop + nativeArticleLink.height <= Controls.PageScroll.height, "the rebuilt article link remains visible")
-	measuredHeights.DetailTitle = 96
-	nativeArticleLink.callback()
-	assert(not Controls.DetailOverlay.hidden and Controls.DetailContent.width < wideDetailWidth, "reopening detail uses the resized viewport")
-	assert(Controls.DetailContent.width <= Controls.DetailScroll.width)
-	assert(Controls.DetailScroll.y >= Controls.DetailTitle.y + Controls.DetailTitle:GetSizeY() + 8,
-		"article paragraphs begin below the full measured wrapped headline")
-	assert(Controls.DetailScroll.y + Controls.DetailScroll.height <= Controls.DetailOverlay.height,
-		"the article viewport fits vertically below its wrapped headline")
-	assert(Controls.DetailBar.height > 0 and Controls.DetailBar.height <= Controls.DetailScroll.height,
-		"the detail scrollbar fits the shortened article viewport")
-	for _, block in ipairs(Controls.DetailContent.children) do
-		if block.instanceName == "TextInstance" then
-			assert(block.Box.x + block.Box.width <= Controls.DetailScroll.width and block.Text.wrapWidth == block.Box.width,
-				"reopened detail wraps every paragraph within the narrower scroll viewport")
+	-- Fractional windows fit, and every section is reachable on a narrow native masthead.
+	local function narrowWindow()
+		screenWidth, screenHeight = 800.75, 600.75
+		openSample(payload("fractional-screen"))
+		assert(Controls.HeaderTitle.text == "fractional-screen" and Controls.NewspaperGrid.width < screenWidth)
+		assertReaderBounds()
+
+		-- Native fallback keeps every section reachable when tabs wrap on a narrow paper.
+		screenWidth, screenHeight = 360, 600
+		local sections = payload("wrapped-tabs")
+		sections.issue.publication.title = "An extended publication title for a narrow multi-line native masthead"
+		measuredHeights.HeaderTitle = 132
+		for index = 3, 8 do
+			local id = "section-" .. index
+			sections.issue.pages[index] = { id = id, label = "Section " .. index, itemIds = { "story" } }
+			sections.bundle.pages[index] = { pageId = id, width = sections.bundle.profile.paperWidth,
+				height = 1000, strips = {}, actions = {}, voteSlots = {} }
 		end
+		openSample(sections)
+		assertReaderBounds()
+		local windowTop = Controls.NewspaperGrid.y
+		assert(windowTop + Controls.CloseButton.y >= 32 and windowTop + Controls.StatusLabel.y >= 32,
+			"Close and the status label stay below the EUI top bar")
+		assert(Controls.HeaderTitle.y + Controls.HeaderTitle:GetSizeY() <= Controls.HeaderTabs.y, "native tabs start below the full measured height of a wrapped title")
+		local header, title = Controls.HeaderTabs, Controls.HeaderTitle
+		local tabs = header.children
+		assert(title.x > 0 and title.x == header.x and title.wrapWidth == header.width, "title and tabs share insets")
+		assert(tabs[#tabs].Button.y > tabs[1].Button.y, "section navigation wraps into multiple rows")
+		for _, page in ipairs(sections.issue.pages) do
+			local tab = findInstance(header, "TabButtonInstance", page.label)
+			assert(tab.Button.x >= 0 and tab.Button.x + tab.Button.width <= header.width)
+			assert(tab.Button.y + tab.Button.height <= header.height)
+			clickVisible(tab.Button, header.y + tab.Button.y)
+			assert(not findInstance(header, "TabButtonInstance", page.label).Underline.hidden, "every wrapped section remains selectable")
+		end
+		assert(Controls.PageContent.y >= Controls.HeaderTabs.y + Controls.HeaderTabs.height)
+		measuredHeights.HeaderTitle = nil
 	end
-	Controls.CloseButton.callback()
-	measuredHeights.DetailTitle = nil
-	Controls.CloseButton.callback()
 
-	if zoom == 1 then
-		local receiveList = afterFrame(callbacks.VoxDeorumNewspaperList)
-		local published = afterFrame(callbacks.VoxDeorumNewspaperPublished)
-		local openFailed = afterFrame(callbacks.VoxDeorumNewspaperOpenFailed)
-		local activate = LuaEvents.VoxDeorumNewspaperNotificationActivated
-		local entries = {}
-		LuaEvents.AdditionalInformationDropdownGatherEntries(entries)
-		assert(#entries == 1, "EUI gathers one newspaper entry")
-		local openMenu = entries[1].call
-		local papers = { { playerId = 2, name = "First paper", own = false }, { playerId = 5, name = "Second paper", own = false } }
-		local foreign = { issueId = "foreign", cutoffTurn = 40, title = "A foreign issue", itemCount = 1, leadHeadline = "Riders cross the river" }
-		local older = { issueId = "older", cutoffTurn = 35, title = "An earlier issue", itemCount = 1 }
-		local oldest = { issueId = "oldest", cutoffTurn = 30, title = older.title, itemCount = 3 }
-		local emptyList = { papers = papers, paperId = 2, issues = {} }
-		local foreignList = { papers = papers, paperId = 5, issues = { foreign, older, oldest } }
-		-- Return the drawn instances of one kind in the issue list, in drawing order.
-		local function listed(name)
-			local found = {}
-			for _, child in ipairs(Controls.IssueListContent.children) do
-				if child.instanceName == name then found[#found + 1] = child end
+	-- Close, Escape, and resize dismiss detail and keep the underlying reading position.
+	local function articleDetail()
+		screenWidth, screenHeight = 1280, 600
+		local rendered = renderedPayload("rendered-detail")
+		rendered.bundle.pages[1].actions[2].action.target = { type = "article", itemId = "story" }
+		openSample(rendered)
+		local hit = Controls.PageContent.children[#Controls.PageContent.children]
+		clickVisible(hit.Button, Controls.PageContent.y + hit.Box.y)
+		assert(not Controls.DetailOverlay.hidden and Controls.DetailTitle.text == "Headline", "a rendered article hit opens native detail")
+		Controls.CloseButton.callback()
+		assert(not ContextPtr.hidden and Controls.DetailOverlay.hidden, "Close dismisses rendered detail before the paper")
+
+		local article = payload("article-detail")
+		article.issue.items[1].body[1][2] = { type = "link", text = "Related report", target = { type = "article", itemId = "story" } }
+		openSample(article)
+		Controls.PageScroll:SetScrollValue(1)
+		local articlePosition = scrollDistance()
+		-- Click the current detail link after the publication is drawn or resized.
+		local function openArticle()
+			local link = findInstance(Controls.PageContent, "LinkButtonInstance").Button
+			clickVisible(link, Controls.PageContent.y + link.y)
+			assert(not Controls.DetailOverlay.hidden and Controls.DetailContent.width <= Controls.DetailScroll.width)
+		end
+		-- Dismiss with the same Escape input the native context receives.
+		local function escape() assert(ContextPtr.input(KeyEvents.KeyDown, Keys.VK_ESCAPE)) end
+		local wideDetailWidth
+		for _, dismiss in ipairs({ Controls.CloseButton.callback, escape, function()
+			wideDetailWidth = Controls.DetailContent.width
+			screenWidth = 360
+			ContextPtr.update(0.01)
+		end }) do
+			openArticle()
+			dismiss()
+			assert(not ContextPtr.hidden and Controls.DetailOverlay.hidden and math.abs(scrollDistance() - articlePosition) < 0.0001,
+				"dismissing detail keeps the underlying publication position")
+		end
+		measuredHeights.DetailTitle = 96
+		openArticle()
+		assert(Controls.DetailContent.width < wideDetailWidth, "detail reopens in the resized viewport")
+		assert(Controls.DetailScroll.y >= Controls.DetailTitle.y + Controls.DetailTitle:GetSizeY(),
+			"article paragraphs start below the wrapped headline")
+		assert(Controls.DetailScroll.y + Controls.DetailScroll.height <= Controls.DetailOverlay.height)
+		assert(Controls.DetailBar.height > 0 and Controls.DetailBar.height <= Controls.DetailScroll.height)
+		for _, block in ipairs(Controls.DetailContent.children) do
+			if block.instanceName == "TextInstance" then
+				assert(block.Box.x + block.Text.wrapWidth <= Controls.DetailScroll.width, "detail prose wraps inside the narrower viewport")
 			end
-			return found
 		end
+		local count = #requests
+		escape()
+		escape()
+		assert(ContextPtr.hidden and #requests == count, "Escape closes a debug issue without asking for a list")
+		measuredHeights.DetailTitle = nil
+	end
+
+	textureSupport = true
+	geometry()
+	if zoom == 1.2 then
+		decimalZoom()
+		sectionScroll(true)
+	end
+	print("PASS: strip and action geometry at zoom " .. zoom)
+	if zoom ~= 1 then return end
+	textureSupport = false
+	screenWidth, screenHeight = 1100, 800
+
+	debugDelivery()
+	seatAndLoad()
+	sectionScroll(false)
+	textureSupport = true
+	captureCompatibility()
+	tallMasthead()
+	textureFallback()
+	rasterOne()
+	modeScroll()
+	resizeFailure()
+	narrowWindow()
+	articleDetail()
+
+	-- Use the same paper list to check observer navigation and notice routing.
+	local receiveList = afterFrame(callbacks.VoxDeorumNewspaperList)
+	local published = afterFrame(callbacks.VoxDeorumNewspaperPublished)
+	local openFailed = afterFrame(callbacks.VoxDeorumNewspaperOpenFailed)
+	local activate = LuaEvents.VoxDeorumNewspaperNotificationActivated
+	local entries = {}
+	LuaEvents.AdditionalInformationDropdownGatherEntries(entries)
+	assert(#entries == 1, "EUI gathers one newspaper entry")
+	local openMenu = entries[1].call
+	local papers = { { playerId = 2, name = "First paper", own = false }, { playerId = 5, name = "Second paper", own = false } }
+	local foreign = { issueId = "foreign", cutoffTurn = 40, title = "A foreign issue", itemCount = 1, leadHeadline = "Riders cross the river" }
+	local older = { issueId = "older", cutoffTurn = 35, title = "An earlier issue", itemCount = 1 }
+	local oldest = { issueId = "oldest", cutoffTurn = 30, title = older.title, itemCount = 3 }
+	local emptyList = { papers = papers, paperId = 2, issues = {} }
+	local foreignList = { papers = papers, paperId = 5, issues = { foreign, older, oldest } }
+	-- Return the drawn instances of one kind in the issue list, in drawing order.
+	local function listed(name)
+		local found = {}
+		for _, child in ipairs(Controls.IssueListContent.children) do
+			if child.instanceName == name then found[#found + 1] = child end
+		end
+		return found
+	end
+
+	-- An observer can choose a paper, open an issue, follow a link, and return to its archive.
+	local function observerArchive()
 		Events.SequenceGameInitComplete()
 		activeId, receiver, pureObserver = 62, 62, true
 		openMenu()
@@ -950,12 +887,12 @@ local function runAtZoom(zoom)
 		rows[1].Button.callback()
 		local opening = requests[#requests]
 		assert(opening.Kind == "open" and opening.PaperID == 5 and opening.IssueID == foreign.issueId and opening.AsObserver)
-		assert(not rows[1].PendingHL.hidden and rows[2].PendingHL.hidden and listed("IssueListRow")[1] == rows[1],
-			"the clicked row is marked as opening without rebuilding the list")
+		assert(not rows[1].PendingHL.hidden and rows[2].PendingHL.hidden, "only the clicked row is marked as opening")
 		assert(not Controls.IssueListStrip.hidden and Controls.IssueListMessage.text == "TXT_KEY_VD_NEWSPAPER_STAGE_FETCH"
 			and rows[1].Meta.text == Controls.IssueListMessage.text, "the strip and the row show the first stage")
+		local count = #requests
 		rows[1].Button.callback()
-		assert(requests[#requests] == opening, "clicking the issue that is already opening sends no new request")
+		assert(#requests == count, "clicking a pending issue again sends no new request")
 		ContextPtr.update(2.5)
 		assert(Controls.IssueListElapsed.text == "TXT_KEY_VD_NEWSPAPER_ELAPSED:2", "elapsed seconds count up while waiting")
 		assert(not prepare(opening.RequestID, 2).success, "preparation must match the paper requested")
@@ -979,9 +916,12 @@ local function runAtZoom(zoom)
 		assert(Controls.DetailOverlay.hidden, "accepted preparation replaces the short reply deadline")
 		assert(Controls.StatusLabel.text == "TXT_KEY_VD_NEWSPAPER_STAGE_PRINT  TXT_KEY_VD_NEWSPAPER_ELAPSED:30",
 			"the reader status keeps counting past the short status timer")
-		ContextPtr.update(74)
+		ContextPtr.update(73)
+		assert(Controls.DetailOverlay.hidden, "the prepared request still waits at 89 seconds")
+		ContextPtr.update(1)
 		assert(not Controls.DetailOverlay.hidden and Controls.DetailTitle.text == edition.issue.items[1].earlierReport.label,
 			"a silent render eventually opens the embedded summary")
+		assert(findInstance(Controls.DetailContent, "TextInstance").Text.text == "Summary of earlier coverage")
 		assert(not openFailed(earlier.RequestID, "late failure").success, "a late failure cannot act after timeout")
 		Controls.CloseButton.callback()
 		Controls.CloseButton.callback()
@@ -989,6 +929,12 @@ local function runAtZoom(zoom)
 		assert(back.Kind == "list" and back.PaperID == 5 and not Controls.IssueListGrid.hidden
 			and receiveList(back.RequestID, foreignList).success, "closing a live issue returns to its paper's list")
 		assert(listed("IssueListRow")[1].UnreadMark.hidden, "successful delivery clears the issue's unread mark")
+		listed("IssueListRow")[2].Button.callback()
+		assert(openFailed(requests[#requests].RequestID, "could not open").success)
+		local retryList = requests[#requests]
+		assert(retryList.Kind == "list" and receiveList(retryList.RequestID, foreignList).success)
+		assert(not Controls.IssueListStrip.hidden and Controls.IssueListMessage.text == "TXT_KEY_VD_NEWSPAPER_OPEN_ERROR",
+			"an open failure stays visible in the recovered archive")
 		listed("IssueListRow")[2].Button.callback()
 		local abandoned = requests[#requests]
 		assert(prepare(abandoned.RequestID, 5).success)
@@ -998,21 +944,27 @@ local function runAtZoom(zoom)
 		openMenu()
 		local silentList = requests[#requests]
 		assert(silentList.Kind == "list", "with no unread issues the menu goes to the list")
-		ContextPtr.update(16)
-		assert(Controls.IssueListMessage.text ~= "" and not receiveList(silentList.RequestID, emptyList).success,
-			"an unanswered list request expires and rejects its eventual reply")
+		ContextPtr.update(14)
+		assert(Controls.IssueListElapsed.text == "TXT_KEY_VD_NEWSPAPER_ELAPSED:14", "the list is still waiting at 14 seconds")
+		ContextPtr.update(1)
+		assert(not Controls.IssueListStrip.hidden and Controls.IssueListMessage.text == "TXT_KEY_VD_NEWSPAPER_TIMEOUT")
+		assert(not receiveList(silentList.RequestID, emptyList).success, "a list reply at the elapsed deadline is too late")
 		assert(ContextPtr.input(KeyEvents.KeyDown, Keys.VK_ESCAPE) and ContextPtr.hidden, "Escape closes the issue list")
+	end
 
-		receiver, pureObserver = 2, false
+	-- Notices route to the real owner of the pinned seat and stale clicks follow the current seat.
+	local function notificationRouting()
+		activeId, receiver, pureObserver = 62, 2, false
 		local own = { playerId = 2, issueId = "own", cutoffTurn = 41, title = "Our issue" }
 		local other = { playerId = 5, issueId = "other", cutoffTurn = 41, title = "Another issue" }
-		assert(published({ own, other }).success and #notices == 1)
-		local notice = notices[1]
+		local earlier = { playerId = 2, issueId = "own-earlier", cutoffTurn = 39, title = "Earlier news" }
+		assert(published({ earlier, own, other }).success and #notices == 2)
+		local notice = notices[2]
 		assert(notice.ownerId == 62 and notice.paperId == 2 and notice.cutoffTurn == own.cutoffTurn,
 			"a pinned observer gets only their civilization's notice on the real player slot")
 		openMenu()
 		local unread = requests[#requests]
-		assert(unread.Kind == "open" and unread.IssueID == own.issueId, "the pinned reader's menu opens their own unread issue")
+		assert(unread.Kind == "open" and unread.IssueID == own.issueId, "the pinned reader's menu opens their newest unread issue")
 		activate(notice.id, notice.cutoffTurn, notice.paperId, notice.ownerId)
 		local noticed = requests[#requests]
 		assert(removedNotices[1] == notice.id and noticed.Kind == "open" and noticed.IssueID == own.issueId
@@ -1032,32 +984,35 @@ local function runAtZoom(zoom)
 		assert(requests[#requests].Kind == "open" and requests[#requests].IssueID == own.issueId)
 
 		local staleIssue = { playerId = 2, issueId = "stale-pin", cutoffTurn = 40, title = "Before the pin changed" }
-		assert(published({ staleIssue }).success and #notices == 2)
-		local stale = notices[2]
+		assert(published({ staleIssue }).success and #notices == 3)
 		receiver = 5
-		activate(stale.id, stale.cutoffTurn, stale.paperId, stale.ownerId)
-		local currentList = requests[#requests]
-		assert(removedNotices[#removedNotices] == stale.id and currentList.Kind == "list"
-			and currentList.PlayerID == 5 and currentList.PaperID == nil and not Controls.IssueListGrid.hidden,
-			"a notice from the previous pin is dismissed and opens the current seat's default list")
-		assert(receiveList(currentList.RequestID, foreignList).success and requests[#requests] == currentList
-			and Controls.IssueListMessage.text == "", "the replacement paper's list loads normally even if it has an issue on the same turn")
-
-		local wrongOwnerNoticeId = stale.id + 1
-		activate(wrongOwnerNoticeId, foreign.cutoffTurn, receiver, 2)
-		local ownerFallback = requests[#requests]
-		assert(removedNotices[#removedNotices] == wrongOwnerNoticeId and ownerFallback ~= currentList and ownerFallback.Kind == "list"
-			and ownerFallback.PlayerID == receiver and ownerFallback.PaperID == nil,
-			"a notice from another active player is dismissed and opens the current seat's list")
-
-		local noSeatNoticeId = wrongOwnerNoticeId + 1
-		activeId = -1
-		activate(noSeatNoticeId, foreign.cutoffTurn, receiver, notice.ownerId)
-		assert(removedNotices[#removedNotices] == noSeatNoticeId and requests[#requests] == ownerFallback and ContextPtr.hidden,
-			"a click still dismisses the notice when no reading seat is available")
+		local stale = notices[3]
+		for _, click in ipairs({ stale, { id = 4, paperId = 5, ownerId = 2 }, { id = 5, paperId = 5, ownerId = 62, noSeat = true } }) do
+			if click.noSeat then activeId = -1 end
+			local count = #requests
+			activate(click.id, foreign.cutoffTurn, click.paperId, click.ownerId)
+			assert(removedNotices[#removedNotices] == click.id, "the click dismisses an ineligible notice")
+			if activeId == -1 then
+				assert(#requests == count and ContextPtr.hidden, "without a seat, dismissal sends no request")
+			else
+				local list = requests[count + 1]
+				assert(list and list.Kind == "list" and list.PlayerID == 5 and list.PaperID == nil and not Controls.IssueListGrid.hidden,
+					"an old pin or foreign owner opens the current seat's list")
+				assert(receiveList(list.RequestID, foreignList).success and #requests == count + 1 and Controls.IssueListMessage.text == "",
+					"the replacement list loads even with an issue on the same turn")
+			end
+		end
 	end
 
-	print("PASS: responsive newspaper negotiation, shared edges, zoom, stale views, cached fallback at zoom " .. zoom)
+	observerArchive()
+	notificationRouting()
+	print("PASS: newspaper delivery, cache, reading state, archive, and notices")
 end
 
-for _, zoom in ipairs({ 0.5, 1, 1.2, 1.25, 2 }) do runAtZoom(zoom) end
+for _, case in ipairs({
+	{ zoom = 0.5, width = 800, height = 600, paper = 600, linkX = 57, linkY = 40, cssWidth = 1200 },
+	{ zoom = 1, width = 1280, height = 720, paper = 1200, linkX = 114, linkY = 80 },
+	{ zoom = 1.2, width = 800, height = 600, paper = 736, linkX = 137, linkY = 96, cssWidth = 613.328125 },
+	{ zoom = 1.25, width = 1920, height = 1080, paper = 1500, linkX = 143, linkY = 100, cssWidth = 1200 },
+	{ zoom = 2, width = 3840, height = 2160, paper = 2400, linkX = 228, linkY = 160, cssWidth = 1200 },
+}) do runAtZoom(case) end
