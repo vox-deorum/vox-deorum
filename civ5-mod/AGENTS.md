@@ -4,7 +4,7 @@ This folder is the in-game companion mod "(5) Vox Deorum" for Civilization V. It
 
 ## Deployment
 
-**Every time a task is complete, run `deploy.bat`** (from this folder). It:
+**When a task is complete, run `deploy.bat`** from this folder. A Sloth worker in a copy skips this, since deploying from a copy is barred. It:
 
 1. Runs `update_md5.py` to refresh the MD5 hashes in `VoxDeorum.modinfo` (aborts deployment if this fails)
 2. Copies the mod into `Documents\My Games\Sid Meier's Civilization 5\MODS\(5) Vox Deorum`

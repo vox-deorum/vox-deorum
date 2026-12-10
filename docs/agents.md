@@ -1,6 +1,6 @@
 # Documentation guide
 
-These instructions apply to the prose documentation under `docs/`. The repository-level [agents guide](../AGENTS.md) still applies, including its Documentation Rules: update docs in the same change that alters behavior, never create them proactively, and keep raw code out of pages.
+These instructions apply to the prose documentation under `docs/`. The repository-level [agents guide](../AGENTS.md) still applies: update docs in the same change that alters behavior, and never create them proactively.
 
 The model page is [Command Value and Priorities](developers/civ5-dll/unit-ai/commands/value.md). It explains a dense set of formulas with one overview diagram, tables in place of paragraphs, and every term and example number labeled where it appears. When a rule below is unclear, see how that page does it.
 
