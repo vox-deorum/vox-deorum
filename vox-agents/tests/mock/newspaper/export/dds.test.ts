@@ -49,51 +49,41 @@ describe('newspaper PNG to BGRA DDS', () => {
   });
 });
 
-/** Build one legacy DDS header and exact BC1 payload for the requested dimensions. */
-function createDds(width: number, height: number, fourCc = 0x31545844): Buffer {
-  const payloadBytes = Math.ceil(width / 4) * Math.ceil(height / 4) * 8;
-  const buffer = Buffer.alloc(128 + payloadBytes);
-  buffer.writeUInt32LE(0x20534444, 0);
+/** Build an 8 by 4 legacy DDS with two 8-byte BC1 blocks. */
+function legacyBc1(): Buffer {
+  const buffer = Buffer.alloc(144);
+  buffer.write('DDS ', 0);
   buffer.writeUInt32LE(124, 4);
-  buffer.writeUInt32LE(0x1 | 0x2 | 0x4 | 0x1000 | 0x80000, 8);
-  buffer.writeUInt32LE(height, 12);
-  buffer.writeUInt32LE(width, 16);
-  buffer.writeUInt32LE(payloadBytes, 20);
-  buffer.writeUInt32LE(0, 24);
+  buffer.writeUInt32LE(0x81007, 8);
+  buffer.writeUInt32LE(4, 12);
+  buffer.writeUInt32LE(8, 16);
+  buffer.writeUInt32LE(16, 20);
   buffer.writeUInt32LE(1, 28);
   buffer.writeUInt32LE(32, 76);
   buffer.writeUInt32LE(0x4, 80);
-  buffer.writeUInt32LE(fourCc, 84);
+  buffer.write('DXT1', 84);
   buffer.writeUInt32LE(0x1000, 108);
-  buffer.writeUInt32LE(0, 112);
   return buffer;
 }
 
 describe("newspaper DDS validation", () => {
   it("should accept a legacy BC1 texture with the expected dimensions", () => {
-    const info = validateDds(createDds(8, 4), 8, 4);
+    const info = validateDds(legacyBc1(), 8, 4);
     expect(info).toEqual({ width: 8, height: 4, format: "BC1_UNORM", payloadBytes: 16 });
   });
 
-  it("should reject truncated headers and payloads", () => {
-    expect(() => validateDds(Buffer.alloc(100))).toThrow();
-
-    const truncatedPayload = createDds(8, 8).subarray(0, 140);
-    expect(() => validateDds(truncatedPayload)).toThrow();
-  });
-
-  it("should reject DX10 headers", () => {
-    expect(() => validateDds(createDds(8, 8, 0x30315844))).toThrow();
-  });
-
-  it("should reject dimensions that differ from the bundle contract", () => {
-    expect(() => validateDds(createDds(8, 4), 8, 5)).toThrow();
-    expect(() => validateDds(createDds(8, 4), 9, 4)).toThrow();
-  });
-
-  it("should reject extra or missing payload bytes", () => {
-    const valid = createDds(8, 4);
+  it("should reject a short header, a short payload, or extra bytes", () => {
+    const valid = legacyBc1();
+    expect(() => validateDds(valid.subarray(0, 127))).toThrow();
+    expect(() => validateDds(valid.subarray(0, 143))).toThrow();
     expect(() => validateDds(Buffer.concat([valid, Buffer.alloc(1)]))).toThrow();
-    expect(() => validateDds(valid.subarray(0, valid.length - 1))).toThrow();
+  });
+
+  it("should reject non-legacy headers and each dimension mismatch", () => {
+    const valid = legacyBc1();
+    expect(() => validateDds(valid, 8, 5)).toThrow();
+    expect(() => validateDds(valid, 9, 4)).toThrow();
+    valid.write('DX10', 84);
+    expect(() => validateDds(valid, 8, 4)).toThrow();
   });
 });
