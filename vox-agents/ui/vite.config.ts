@@ -30,7 +30,7 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: 'http://localhost:5555',
+        target: `http://localhost:${parseInt(process.env.WEBUI_PORT || '5555')}`,
         changeOrigin: true,
       },
     },

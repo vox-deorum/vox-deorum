@@ -238,6 +238,8 @@ cd vox-agents
 npm run webui:dev     # Backend + frontend together
 ```
 
+Vite forwards `/api` requests it receives to `http://localhost:5555` by default. To point the proxy at another local backend, set `WEBUI_PORT` to a port number (for example, `5557`) before starting both processes. Set Vite's own port with `npm run dev -- --port 5174`. The dashboard's API client currently connects directly to port 5555 in development, bypassing the proxy.
+
 **Type-checking gate**: always verify with `npm run type-check` before considering UI changes done. It runs `vue-tsc --build`, which follows the project references and checks `tests/` too. Do **not** rely on a bare `vue-tsc --noEmit` — it can pass while the build fails, because it skips the test files (test-only errors like `Array.at` or implicit `any` in callbacks only surface in the `--build` check).
 
 ## Don'ts
