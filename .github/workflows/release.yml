@@ -35,7 +35,6 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-          lfs: true
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configure Git

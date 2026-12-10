@@ -1,6 +1,9 @@
 @echo off
 setlocal EnableDelayedExpansion
 
+:: Skip automatic LFS downloads, even if Git is configured to use LFS.
+set "GIT_LFS_SKIP_SMUDGE=1"
+
 :: Vox Deorum Quick Start Script
 :: Downloads Git, clones repository, and runs installation
 
@@ -39,15 +42,18 @@ set "GIT_VERSION=2.51.0"
 if "%TAG%"=="" (
     echo Fetching latest release tag from GitHub...
     :: Direct curl approach - most reliable
-    curl -s https://raw.githubusercontent.com/CIVITAS-John/vox-deorum/main/release.txt > "%TEMP%\vox_tag.txt" 2>nul
+    curl -fsS "%RELEASE_FILE_URL%" > "%TEMP%\vox_tag.txt" 2>nul
     if exist "%TEMP%\vox_tag.txt" (
         set /p TAG=<"%TEMP%\vox_tag.txt"
         del "%TEMP%\vox_tag.txt" >nul 2>&1
     )
 )
-if not "!TAG!"=="" (
-    echo [OK] Using release tag: !TAG!
+if not defined TAG (
+    echo   [FAIL] Could not fetch the latest release tag. Run this script again or pass a release tag.
+    pause
+    exit /b 1
 )
+echo [OK] Using release tag: !TAG!
 
 :: Banner
 echo.
@@ -67,32 +73,16 @@ echo.
 :: Create temp directory
 if not exist "%TEMP_DIR%" mkdir "%TEMP_DIR%"
 
-:: Check for Git and Git LFS
-echo [1/4] Checking for Git and Git LFS...
-set "NEED_INSTALL=0"
+:: Check for Git
+echo [1/4] Checking for Git...
 
 where git >nul 2>&1
-if %errorlevel% neq 0 (
+if errorlevel 1 (
     echo   Git not found. Installing Git for Windows...
-    set "NEED_INSTALL=1"
     goto :InstallGit
 )
 
-echo   Git is installed, checking for LFS support...
 for /f "delims=" %%i in ('git --version') do echo     %%i
-
-:: Check if Git LFS is available
-git lfs version >nul 2>&1
-if %errorlevel% neq 0 (
-    echo   [WARN] Git is installed but LFS is missing
-    echo   Reinstalling Git for Windows to ensure LFS support...
-    set "NEED_INSTALL=1"
-    goto :InstallGit
-)
-
-echo   [OK] Git and Git LFS are already installed
-:: Initialize Git LFS if needed
-git lfs install >nul 2>&1
 goto :CloneRepo
 
 :InstallGit
@@ -123,7 +113,7 @@ if not exist "%GIT_INSTALLER%" (
 )
 
 echo   Running Git installer...
-"%GIT_INSTALLER%" /VERYSILENT /NORESTART /NOCANCEL /SP- /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /COMPONENTS="gitlfs,icons,ext\reg\shellhere,assoc,assoc_sh"
+"%GIT_INSTALLER%" /VERYSILENT /NORESTART /NOCANCEL /SP- /CLOSEAPPLICATIONS /RESTARTAPPLICATIONS /COMPONENTS="icons,ext\reg\shellhere,assoc,assoc_sh"
 
 if %errorlevel% neq 0 (
     echo   [WARN] Git installation may have failed
@@ -150,64 +140,62 @@ if %errorlevel% neq 0 (
 
 echo   [OK] Git installed successfully
 :CloneRepo
-:: Check if installation directory already exists
+:: Get the selected release without checking it out yet
 echo.
-echo [2/4] Cloning repository...
-if exist "%INSTALL_DIR%" (
-    echo   [INFO] Installation directory already exists: %INSTALL_DIR%
-    cd /d "%INSTALL_DIR%"
+echo [2/4] Getting repository...
+if exist "%INSTALL_DIR%" goto :FetchRelease
 
-    :: Check if it's a git repository
-    git rev-parse --git-dir >nul 2>&1
-    if %errorlevel% equ 0 (
-        echo   Updating existing repository...
-
-        :: Simple force update - user configs are not tracked by git
-        echo   Fetching latest changes...
-        git fetch --depth 1 --force origin tag "%TAG%"
-
-        echo   Updating to tag %TAG%...
-        git reset --hard "%TAG%"
-        if %errorlevel% neq 0 (
-            echo   [WARN] Shallow update failed. Trying full fetch...
-            git fetch --unshallow 2>nul
-            git reset --hard "%TAG%"
-            if %errorlevel% neq 0 (
-                echo   [WARN] Update failed. Continuing with existing version...
-            )
-        )
-
-        echo   [OK] Repository updated successfully
-        goto :InitSubmodules
-    ) else (
-        echo   [FAIL] Directory exists but is not a Git repository
-        echo   Please delete or rename: %INSTALL_DIR%
-        pause
-        exit /b 1
-    )
-)
-
-:: Clone the repository (shallow clone for faster download)
 echo   Cloning from: %REPO_URL%
 echo   Tag: %TAG%
 echo   Destination: %INSTALL_DIR%
-echo   Using shallow clone for faster download...
-git clone --depth 1 --branch "%TAG%" "%REPO_URL%" "%INSTALL_DIR%"
+git clone --depth 1 --no-checkout --branch "%TAG%" "%REPO_URL%" "%INSTALL_DIR%"
+if errorlevel 1 goto :RepositoryError
+cd /d "%INSTALL_DIR%" || goto :RepositoryError
+goto :CheckRelease
 
-if %errorlevel% neq 0 (
-    echo   [FAIL] Failed to clone repository.
-    echo   Please check:
-    echo   1. Internet connection
-    echo   2. Repository URL is correct: %REPO_URL%
-    echo   3. You have access to the repository.
-    echo   You can manually clone with:
-    echo   git clone %REPO_URL% %INSTALL_DIR%
+:FetchRelease
+echo   [INFO] Installation directory already exists: %INSTALL_DIR%
+cd /d "%INSTALL_DIR%" || goto :RepositoryError
+if not exist ".git" (
+    echo   [FAIL] Directory exists but is not a Git repository
+    echo   Please delete or rename: %INSTALL_DIR%
+    pause
+    exit /b 1
+)
+git rev-parse --git-dir >nul 2>&1
+if errorlevel 1 goto :RepositoryError
+
+echo   Fetching release tag %TAG%...
+git fetch --depth 1 --force origin tag "%TAG%"
+if errorlevel 1 (
+    echo   [WARN] Shallow fetch failed. Trying full fetch...
+    git fetch --force origin tag "%TAG%"
+    if errorlevel 1 goto :RepositoryError
+)
+
+:CheckRelease
+:: Older releases stored the prebuilt DLLs in Git LFS. Use the release installer for those tags.
+git grep -q -F -e "filter=lfs" "%TAG%" -- .gitattributes
+if errorlevel 2 goto :RepositoryError
+if not errorlevel 1 (
+    echo   [FAIL] Release %TAG% uses Git LFS and cannot be installed with this script.
+    echo   Download the release installer at:
+    echo   https://github.com/CIVITAS-John/vox-deorum/releases/tag/%TAG%
     pause
     exit /b 1
 )
 
-echo   [OK] Repository cloned successfully
-cd /d "%INSTALL_DIR%"
+echo   Checking out %TAG%...
+git reset --hard "%TAG%"
+if errorlevel 1 goto :RepositoryError
+echo   [OK] Repository ready
+goto :InitSubmodules
+
+:RepositoryError
+echo   [FAIL] Could not prepare the repository for release %TAG%.
+echo   Check your connection and release tag, then try again.
+pause
+exit /b 1
 
 :InitSubmodules
 :: Initialize and update submodules
@@ -216,44 +204,26 @@ echo [3/4] Initializing submodules...
 
 :: Initialize submodules
 git submodule init
-if %errorlevel% neq 0 (
+if errorlevel 1 (
     echo   [WARN] Failed to initialize submodules
-)
-
-:: Initialize Git LFS (Git for Windows includes LFS)
-echo   Initializing Git LFS...
-git lfs install
-if %errorlevel% neq 0 (
-    echo   [WARN] Failed to initialize Git LFS. Prebuilt DLLs may not download correctly.
-) else (
-    echo   [OK] Git LFS initialized
 )
 
 :: Force update submodules with shallow clone for faster download
 echo   Downloading submodule content (this may take a few minutes)...
 :: Use force to ensure we get the latest commits referenced by the main repo
 git submodule update --init --recursive --depth 1 --force
-if %errorlevel% neq 0 (
+if errorlevel 1 (
     echo   [WARN] Some submodules may have failed with shallow clone
     echo   Attempting full submodule update...
     :: Try without depth limitation if shallow fails
     git submodule update --init --recursive --force
-    if %errorlevel% neq 0 (
+    if errorlevel 1 (
         echo   [WARN] Some submodules may have failed to download
         echo   You can manually update them later with:
         echo   git submodule update --init --recursive --force
     )
 ) else (
     echo   [OK] Submodules initialized
-
-    :: Pull LFS files for prebuilt DLLs
-    echo   Downloading prebuilt DLL files via Git LFS...
-    git lfs pull
-    if %errorlevel% neq 0 (
-        echo   [WARN] Failed to download LFS files. You may need to build DLLs manually.
-    ) else (
-        echo   [OK] Prebuilt DLLs downloaded
-    )
 )
 
 :: Run installation script

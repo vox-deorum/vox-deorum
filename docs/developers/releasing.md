@@ -14,7 +14,7 @@ Releases are made by a GitHub Actions workflow, not by hand. This page explains 
 | `dry_run` | When true, the job builds and verifies the installer but makes no commit, tag, or release. |
 | `release_notes` | Optional Markdown used as the release message. When empty, the last commit message is used instead. |
 
-The job runs on `windows-latest` and checks out the repository with submodules and Git LFS. From there it:
+The job runs on `windows-latest` and checks out the repository and its submodules. From there it:
 
 1. **Bumps the version** in `version.json`, then updates `release.txt`, the `MyAppVersion` define in `scripts/installer.iss`, and the version line in `README.md`.
 2. **Commits the version updates** locally as `Release v<version>`, without pushing yet.
@@ -73,8 +73,8 @@ For a themed release that deserves a page under `docs/versions/`, commit `docs/v
 1. **Fetches a portable Node.js** (v22.23.3) into `node/` if it is missing or holds a different version, so the installer can ship a self-contained runtime and no player needs system Node.
 2. **Installs all dependencies** from the root via npm workspaces, including dev dependencies needed to compile, plus the `vox-agents/ui` dependencies separately.
 3. **Builds everything** with `npm run build:all`, then **prunes to production dependencies** so only what's needed to run is bundled.
-4. **Uses the pre-built game DLL** already staged under `scripts/release/`. When it is missing, `scripts/install/download-dll.cmd` downloads the current default line from `scripts/vp-lines.txt` and its committed pin. The build does not verify an existing staged DLL against that pin. Stage 4 makes installer packaging consume the selected pin every time.
-5. **Compiles the installer** from `scripts/installer.iss` with Inno Setup.
+4. **Prepares the pinned game DLL** under `scripts/release/` using `scripts/install/download-dll.cmd` and verifies its version against the release pin.
+5. **Compiles the installer** from `scripts/installer.iss` with Inno Setup. The installer bundles the Lua DLL and symbols from the checkout.
 
 The result is `scripts/dist/VoxDeorum-<version>.exe`, versioned from `release.txt`. That single file is what gets attached to a GitHub release. Inno Setup resolves its output directory relative to the `.iss` file, which is why an `OutputDir=dist` in `scripts/installer.iss` means `scripts/dist/` rather than a repo-root folder.
 

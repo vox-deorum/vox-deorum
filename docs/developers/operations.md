@@ -10,9 +10,9 @@ All paths are relative to the repository root.
 
 #### `scripts/bootstrap.cmd`
 
-A from-nothing installer for someone who has no clone, and possibly no Git. It installs Git for Windows with LFS if missing, shallow-clones the repository at a release tag into a `vox-deorum` folder next to the script, initializes submodules, pulls the LFS-tracked prebuilt DLL binaries, and hands off to `install.cmd`.
+A source installer for a machine without a checkout. It installs Git for Windows if needed, shallow-clones the repository into a `vox-deorum` folder next to the script, initializes submodules, and runs `install.cmd`.
 
-Pass an optional release tag first, then `--line X.Y` and `--debug` in either order. The latest release tag is used when none is given. With a clone already, run `install.cmd` directly instead.
+Pass an optional release tag first, then `--line X.Y` and `--debug` in either order. The script uses the latest release tag by default. For an older tag that uses Git LFS, download its Windows installer from the [release page](https://github.com/CIVITAS-John/vox-deorum/releases). If you already have a current checkout, run `install.cmd` directly.
 
 #### `scripts/install.cmd`
 
