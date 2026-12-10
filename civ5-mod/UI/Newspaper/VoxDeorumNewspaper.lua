@@ -1440,7 +1440,9 @@ local function deliverNewspaper(requestId, payload)
 	local live = request ~= nil
 	if not live then
 		request = m_debugDelivery
-		if request == nil or request.id ~= requestId or request.scope ~= m_scope then
+		-- Compare against the live seat: a load or pin change need not fire an event first.
+		local seat = readSeat()
+		if request == nil or seat == nil or request.id ~= requestId or request.scope ~= seat.scope then
 			return reject("This newspaper request is no longer current.")
 		end
 		m_debugDelivery = nil
@@ -1462,7 +1464,11 @@ local function deliverNewspaper(requestId, payload)
 	end
 	queueUi(function()
 		if live and m_request ~= request then return end
-		if not live and request.scope ~= m_scope then return end
+		if not live then
+			-- The UI frame adopts the seat before drawing, so the next update keeps the sample.
+			local seat = syncSeat()
+			if seat == nil or seat.scope ~= request.scope then return end
+		end
 		local ok, displayed, displayError = pcall(openReader, payload, preparedView, request.paperId, live, request.itemId)
 		if ok and displayed then
 			if live then

@@ -242,8 +242,6 @@ local function runAtZoom(zoom)
 	assert(ContextPtr.hidden, "reader starts hidden")
 	LuaEvents.VoxDeorumNewspaperRegister()
 	assert(registrationCount == 5, "explicit DLL registration exposes the archive and reader callbacks")
-	-- Initialize the reading seat explicitly: the game does not guarantee an active-player event before Debug -> Show newspaper (vd-79).
-	Events.GameplaySetActivePlayer()
 	local prepare, deliver = callbacks.VoxDeorumNewspaperPrepare, callbacks.VoxDeorumNewspaperDeliver
 	-- Keep the raw reply to show that an acknowledgement waits for the frame that draws it.
 	local deliverNow = deliver
@@ -337,9 +335,10 @@ local function runAtZoom(zoom)
 	assert(math.abs(Controls.PageScroll.scroll - 0.6) < 0.0001, "cached callback reopen preserves scroll")
 	prepare("moved")
 	receiver = 3
-	Events.GameplaySetActivePlayer()
-	assert(not deliver("moved", payload("wrongseat", nil, 2)).success, "effective receiver change rejects late delivery")
-	assert(ContextPtr.hidden, "changing effective receiver closes the old reader")
+	assert(not deliver("moved", payload("wrongseat", nil, 2)).success, "effective receiver change without an active-player event rejects a late delivery")
+	assert(not ContextPtr.hidden, "the bridge callback leaves the old reader for the seat update to close")
+	ContextPtr.update(0.01)
+	assert(ContextPtr.hidden, "the next update closes the old reader after a receiver change")
 	LuaEvents.VoxDeorumNewspaperOpen()
 	assert(ContextPtr.hidden, "another receiver cannot reopen cached publication")
 	receiver = 2
@@ -355,6 +354,22 @@ local function runAtZoom(zoom)
 	receiver = 3
 	ContextPtr.update(0.01)
 	assert(ContextPtr.hidden, "observer override change without active-player event closes on update")
+	-- A pin change with no event or update rejects a prepared debug reply that is otherwise valid for the old seat, and draws nothing (vd-79).
+	assert(prepare("pin-rejected").success)
+	local pinnedReply = payload("pin-rejected")
+	receiver = 2
+	assert(not deliver("pin-rejected", pinnedReply).success, "a pin change before acknowledgement rejects the prepared debug reply")
+	assert(ContextPtr.hidden, "a rejected debug reply leaves the reader hidden")
+	-- A pin change after acknowledgement but before the UI frame keeps the stale sample off screen (vd-79).
+	Events.GameplaySetActivePlayer()
+	assert(prepare("pin-after-ack").success)
+	local pinAcknowledged = deliverNow("pin-after-ack", payload("pin-after-ack"))
+	assert(pinAcknowledged.success, "the debug reply acknowledges for the seat that prepared it")
+	receiver = 3
+	uiFrame()
+	assert(ContextPtr.hidden, "a pin change before the UI frame keeps the stale sample off screen")
+	receiver = 2
+	Events.GameplaySetActivePlayer()
 	LuaEvents.VoxDeorumNewspaperOpen()
 	assert(ContextPtr.hidden)
 	receiver = 2
@@ -374,11 +389,12 @@ local function runAtZoom(zoom)
 	assert(prepare("loadclose").success, "a current seat prepares an issue before the load-close event")
 	Events.LoadScreenClose()
 	assert(not deliver("loadclose", payload("loadclose")).success, "load activation invalidates prepared token")
-	-- Set the seat explicitly after a load; the game does not guarantee an active-player event here (vd-79).
-	Events.GameplaySetActivePlayer()
+	-- A load leaves the cached seat nil; the live seat still accepts a debug delivery with no active-player event (vd-79).
 	prepare("fresh")
 	assert(deliver("fresh", payload("fresh")).success)
 	assert(not findInstance(Controls.HeaderTabs, "TabButtonInstance", "First").Underline.hidden and findInstance(Controls.PageContent, "VoteButtonInstance").SelectedHL.hidden, "new issue resets state")
+	ContextPtr.update(0.01)
+	assert(not ContextPtr.hidden and Controls.HeaderTitle.text == "fresh", "the sample delivered after a load stays visible on the next seat update")
 
 	-- Native section changes save the masthead position reached while returning to visible tabs.
 	prepare("native-page-switch")
