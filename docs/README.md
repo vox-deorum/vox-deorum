@@ -22,6 +22,7 @@ Start with **[Architecture](developers/architecture.md)**: the components, how d
 - **[Testing](developers/testing.md)** covers the test tiers, how to run and write tests, and the pre-submit checklist
 - **[Operations](developers/distribution/operations.md)** covers the maintenance scripts, log locations, and debugging a running stack
 - **[Releasing](developers/distribution/releasing.md)** covers versioning, release notes, and the installer workflow
+- **[Implementation map](developers/implementation-map.md)** lists each module's documentation, tests and code
 
 Each component has its own folder under [developers/](developers/): the [civ5-dll](developers/civ5-dll/), the [civ5-mod](developers/civ5-mod/), the [bridge-service](developers/bridge-service/), the [mcp-server](developers/mcp-server/), and [Vox Agents](developers/vox-agents/overview.md).
 
