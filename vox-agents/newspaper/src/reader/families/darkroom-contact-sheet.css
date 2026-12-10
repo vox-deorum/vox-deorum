@@ -161,9 +161,6 @@
   & .vd-prose {
     font: 400 calc(16.5px * var(--vd-text-scale)) / 1.55 var(--vd-font-body);
   }
-  /* A print alone on its strip (the lead or a lone brief) keeps a readable measure inside the full-width frame. */
-  & .vd-proof-strip > .vd-story:only-child .vd-column-main > .vd-prose,
-  & .vd-proof-strip > .vd-story:only-child > .vd-story-content > :is(.vd-prose, .vd-story-footer, .vd-story-art) { max-width: 65ch; }
   & .vd-story .vd-number { color: var(--vd-ink); font-variant-numeric: normal; }
   & .vd-story-footer {
     margin-top: auto;

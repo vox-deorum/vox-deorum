@@ -554,7 +554,7 @@ Draw from the photographer's working proof: edge marks and an occasional marked 
 - **Material.** The thin gutters and narrow paper edge carry the design even when there are no photographs.
 - **Type.** Use Heros for the headlines and film lettering, and Schola for the body.
 - **Tone and links.** Vary the exposure of the pale prints slightly and keep links in the text ink.
-- **Layout.** Give a breaking story the full strip. Any print alone on its strip, the lead or a lone brief, keeps a full-width frame, headline and deck, while its copy, footer and art stop at a shared `65ch` measure, flush left. Paired briefs fill their half of the strip. Put the analysis table on a smaller print with two crop corners beside the lead, or below it on narrow paper.
+- **Layout.** Give a breaking story the full strip. Any print alone on its strip, the lead or a lone brief, fills the strip with its copy, footer and art as well as its frame, headline and deck. On wide paper a breaking lead with a photo sets the copy and photo side by side within its print. Paired briefs fill their half of the strip. Put the analysis table on a smaller print with two crop corners beside the lead, or below it on narrow paper.
 
 ## Cut-and-Paste Zine
 
