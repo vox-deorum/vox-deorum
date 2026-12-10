@@ -1,103 +1,95 @@
 # Newspaper replay and evidence
 
-Replay reads an MCP knowledge database to generate issues or inspect the evidence available to one player at a given turn. You can use the browser or CLI without Civilization V, the bridge, or a live MCP connection.
-
-Use the [browser reader](../reader/replay.md) to open a recording, start a run, or resume a saved issue.
-
-## Read Replay diagnostics
-
-Open **Replay diagnostics** below the paper to find out why a template never prints.
-
-**Template coverage** groups every authored template by desk (the catalogue file that defines it, such as `cities-conflict` or `war-fronts`). You can regroup by stage or tag, filter by tag or stage, and search by template or rule ID. Each template shows the furthest stage it failed to pass across the run's checks:
-
-| Stage | Meaning | Where to look |
-| --- | --- | --- |
-| Printed | Printed at least once, on its own, as a roundup's merge template, or absorbed into a roundup. | |
-| Passed over | Reached the editor but never printed. | The outcome counts (outranked, conflict, printed before, not positive, section dropped, check skipped) and the check where it came closest: its score there against that check's lowest printed score. Urgent stories and conflicts can override score order. |
-| Weighted out | Its rules matched, but the template's `when` was false or its weight was zero. | The template's `when` and `weight`; the funnel counts each separately. |
-| Unprintable | No variant could fill all its placeholders, or every variant was ineligible or weighed zero. | Variant placeholders, `when`, and weights. |
-| Not together | Each of its rules fired, but never on the same subject in overlapping periods. | The partial match count and each rule's subjects. |
-| Not fired | At least one of its rules never fired. | The rule funnel below. |
-
-Expand a template to see its rules' funnels. Each rule lists, in the order it applies them, every step that stopped subjects over the run: how many subjects reached the step and how many it stopped, with the guard's expression. Guards are numbered from 1 in the order of the rule's `when` list. Early guards often just narrow the subject, so the template's one-line reason names the last step that stopped subjects. For example, `city-under-siege` might check 820 city subjects and fire none: guard 1 (`city.own`) stops 600 foreign cities, and all 220 remaining cities stop at guard 3 (`city.is.besieged`). A rule with no subjects never saw a visible entity of its subject kind; a disabled rule never runs. Other stops are repeat memory, a failed chance draw, a group below its minimum size, or evidence hidden from the receiver.
-
-**Skipped checks in this batch** lists cutoffs and skip reasons. **Selected edition** lists each printed article with its template, rules, subject, importance, and editor score, followed by the strongest candidates that check did not print and the score they needed. **Inspect cutoff** appears only for **Inspect evidence only** replays. It queries the current window without advancing and shows the permitted values, dates, and row IDs behind each observation.
-
-Coverage is saved with each check. Checks run before coverage existed have none, so the summary counts the editions they printed separately; start a new run to cover them.
+Use replay to find a missing story or check the evidence behind a saved issue. A **cutoff** is the last game turn an editorial check can use. Choose the [browser reader](../reader/replay.md) to inspect one player's evidence at a cutoff or diagnose a saved run. Use the CLI to generate authored issues and compare audit files across catalogue changes. Both read an MCP knowledge database without a running game, bridge, or live MCP connection.
 
 ## Generate examples from the command line
 
-From the repository root, replace `recordings/game.db`, the player ID, and the turns with values from your recording. Use a new or empty output directory:
+From the repository root, substitute your recording, receiving player ID, and turns. Use a new or empty output directory. Paths resolve from the directory where you invoked npm.
 
 ```sh
 npm run newspaper:audit-replay -- --database recordings/game.db --player 7 --from 24 --to 99 --output .tmp/newspaper-examples
 ```
 
-Use `--help` for all options. Paths resolve from the directory where you invoked npm.
+`--from` defaults to 0; `--to` sets the inclusive final cutoff, even if the next interval would overshoot. Set both to the same turn for one authored publication check with no earlier publication history. `--every` sets the publication preference in Standard pace turns (default: 5), which replay converts to the recording's pace. `--comparison` stays in recorded turns (default: 10; 0 omits comparison snapshots). See `--help` for all options.
 
-| Option | When to use it |
-| --- | --- |
-| `--from`, `--to` | Check an inclusive range. The first turn defaults to zero. Use the same turn for both to inspect one cutoff without earlier publication history. |
-| `--every` | Change the frequency in Standard pace turns (default: five). |
-| `--comparison` | Change the comparison history in recorded turns (default: ten; zero omits it). |
-| `--config` | Add an editorial catalogue overlay. |
-| `--baseline` | Compare the variant report with a previous output directory for the same recording, player, and schedule. |
-| `--render-turns` | Request PNGs for comma-separated cutoffs in the range, for example `--render-turns 29` when the example recording uses Standard pace. Only published editions render. Stop the Vox Deorum server first: PNG mode rebuilds the shared reader and launches installed Edge or Chrome. If the build is interrupted, rebuild the reader before restarting the server. |
+The CLI builds MCP automatically. `--render-turns` takes comma-separated cutoffs, such as `--render-turns 29` for the command above at Standard pace. **Stop the Vox Deorum server before requesting PNGs:** PNG mode rebuilds the shared reader. It tries installed Edge first, then Chrome; executable locations vary by platform. If the build is interrupted, rebuild the reader before restarting the server.
 
-Open the output's `index.html` to read the issues and find the audit for each check. `audit-<turn>.json` records template `coverage` even when the check skips. For each printed article, `decision.selectedVariants` names the winner and `decision.variantDraws` lists the eligible variant IDs and their final draw weights after style adjustments. Both use the article ID as the key. Divide a variant's weight by the sum for that article to see its chance of printing. The audit's `articles` also show the [access level](visibility.md) and whether a generic rumor line opened the copy.
+Open `index.html` for issues and check audits. Each `audit-<turn>.json` has `decision.coverage`, including on skips. Only published checks have the top-level `articles` key (article sources, [access levels](visibility.md), and whether a generic rumor line opened the article) and an `issue-<turn>.json` file. Requested PNGs (`issue-<turn>-page-<n>.png`) are also limited to published cutoffs.
 
-`issue-<turn>.json` holds a published issue, `run.json` indexes the results, and `replay.sqlite` holds the editions, article sources, and checkpoint. If the CLI stops partway through, resume in the browser with run ID `examples` and `replay.sqlite` as the output path. A CLI rerun needs a fresh directory.
+`run.json` indexes the output. To resume a stopped CLI run in the [browser](../reader/replay.md#stop-resume-or-start-fresh), use `replay.sqlite` as the output path and `examples` as the run ID. The archive must already contain that run for the original recording and player. To rerun the CLI, use a fresh directory.
 
-After the checks finish, open **Event frequency and coverage** in `index.html` or use `event-frequency.csv`. The table counts distinct log rows per event type in the requested turn range. **Recorded** includes all players; **Evaluated**, **Fired**, and **Printed** follow direct newspaper rules for the selected player. **Cited** also includes rows used as background or in inferred stories. One roundup can cover several events. Great Person combat deaths have a separate row within combat kills, with direct counts for the dedicated obituary rule.
+**Event frequency and coverage** in `index.html` and `event-frequency.csv` count distinct log rows per event type in the turn range. **Recorded** covers all players; **Evaluated**, **Fired**, and **Printed** trace direct rules for the receiver. **Cited** also includes background evidence and inferred stories. A roundup can cover several events. The Great Person combat deaths row is a subset of combat kills; its direct counts track the dedicated obituary rule.
+
+### Iterate on a rule or overlay
+
+Load an **overlay**, a folder of [catalogue overrides](editorial.md#catalogue-and-eligibility), with `--config` or **Recording > Advanced > Editorial config directory**. Compare fresh runs with the same recording, receiver, turn range, and frequency.
+
+For a missing story, start with **Template coverage** or `decision.coverage`, then trace the [trigger match](triggers/overview.md#how-a-check-evaluates-triggers), candidate outcome, `mergedInto`, and `decision.choiceErrors`. For appearance, use `decision.designSelection` to see the previous design, reason, and candidate weights. `decision.mastheadRuleId` names the title rule if one won.
 
 ### Audit variant and style distributions
 
-The replay command also writes `variant-audit.md` and `variant-audit.json`. The report shows voice and stance distributions, hotspots by pool, and articles with only one eligible variant. A hotspot can also be a draw where one variant has at least 75% of the weight. **Printed** counts the winners; **Expected** sums each tag's normalized draw weights across the recording. Ordinary and merge variants are separate pools. To compare after edits, rerun with a fresh `--output` and pass the previous output directory as `--baseline`.
+For a printed article, `decision.selectedVariants` names the winner and `decision.variantDraws` lists eligible variants with their final weights after style adjustments. Both are keyed by article ID. Divide a variant's weight by the sum of weights for that article to get its draw probability.
 
-For stock inventory, with no recording, run from the repository root:
+Compare `variant-audit.md` or `variant-audit.json` across runs by passing the previous output directory as `--baseline` with a fresh `--output`. Keep the recording, player, and schedule the same. The report separates ordinary and merge pools and shows voice and stance distributions and draw hotspots, including one eligible variant or a favorite with at least 75% of the draw weight. **Printed** counts winners; **Expected** sums each tag's draw probabilities across articles.
+
+To list thin stock pools (default minimum: 3) and count authored tags, including conditional and unsettled variants, run this from the repository root without a recording. Replay shows which variants were eligible for actual articles.
 
 ```sh
 npm run newspaper:audit-variants -- --min-variants 5 --json
 ```
 
-This lists thin pools and counts authored tags, including conditional and unsettled variants.
-
 ### Find event fields the stock catalogue does not mention
-
-Run from the repository root. No recording is needed:
 
 ```sh
 npm run build -w mcp-server
 npm run --silent newspaper:unread-event-fields
 ```
 
-The JSON report gives one row per event type in MCP's newspaper projection. `unreadFields` lists top-level evidence keys, and `unreadFacts` lists their editorial names and derived event facts. The scan looks for whole camelCase names anywhere in the stock trigger and template JSON. A mention in prose or for another event can count as a read; indirect or computed reads and overlays are outside the scan. The report uses maintained lists and rules for extra projected fields, derived facts, and city and plot facts.
+Run from the repository root; no recording is needed. The JSON gives one row per projected event type: `unreadFields` lists top-level evidence keys and `unreadFacts` lists editorial field names and derived facts. The scan uses maintained lists and rules for extra fields, derived facts, and city and plot facts. It matches whole camelCase names in stock trigger and template JSON, so prose or another event can count as a read. Indirect or computed reads and overlays are outside the scan.
 
-### Iterate on a rule or overlay
+## Read Replay diagnostics
 
-An **overlay** is a folder that mirrors the stock catalogue. To change settler coverage, for example, put a rule with the existing ID under `triggers/cities-settlement.json` in that folder. Follow the [catalogue merge rules](editorial.md#catalogue-and-eligibility) and pass the folder with `--config` or **Recording > Advanced > Editorial config directory**.
+Open **Replay diagnostics** below the paper. **Template coverage** groups authored templates by **desk**, the catalogue file that defines them. Group by stage or tag, filter by tag or stage, or search by template or rule ID. The stage shows how far a template ever got across saved checks. Evidence-only replays have no template coverage.
 
-Compare fresh runs with the same recording, player, turn range, and frequency. For a missing story, start with its stage in **Template coverage** or in the audit's `coverage` field. Then trace its [trigger match](triggers/overview.md#how-a-check-evaluates-triggers) and check the candidate decision, `mergedInto`, and `choiceErrors`. For appearance changes, inspect `designSelection` for the previous design, reason, and candidate weights. The audit's `mastheadRuleId` identifies the rule that supplied the title when one won.
+Older editions without coverage count separately. To get coverage for those turns, [start a new run](../reader/replay.md#stop-resume-or-start-fresh) with the original recording and player and rerun the checks.
+
+| Stage | What happened and where to look |
+| --- | --- |
+| Printed | Printed on its own, wrote a roundup as its merge template, or contributed to a printed roundup. |
+| Passed over | Reached the editor without printing. Check outcome counts (such as outranked, already printed, or no page slot) and compare the closest candidate score with that check's lowest printed score, if any. Urgency and conflicts can override score order. |
+| Blocked by when or weight | The template's rules matched but its `when` was false or its weight was zero. The funnel counts these separately. |
+| Unprintable | No variant filled its placeholders, or every variant was ineligible or had zero weight. Check placeholders, variant conditions, and weights. |
+| Rules not together | Each rule fired, but never together on the same subject in overlapping periods. Check partial matches and each rule's subjects. |
+| Rule never fired | At least one rule never fired. Expand the rule funnel. |
+
+The **rule funnel** lists recorded stops in evaluation order and shows how many subjects reached and stopped at each step. For a **guard**, a condition in the rule's `when` list, the funnel shows its number (starting at 1) and its expression. After checking for a disabled rule or no visible subjects, the one-line reason reports the last step that stopped subjects. For example, of 820 city subjects checked by `city-under-siege`, guard 1 (`city.own`) might stop 600 foreign cities and guard 3 (`city.is.besieged`) all 220 remaining. Other stops include hidden evidence, errors, repeat limits, chance, and a group below its size threshold.
+
+**Skipped checks in this batch** gives cutoffs and reasons. **Selected edition** lists printed articles with their templates, rules, subjects, and importance, plus scores when available. If coverage exists, it also shows the strongest candidates that missed the issue and the lowest printed score.
 
 ## Historical evidence-query verification
 
-Use **Inspect evidence only** to verify dated visibility. Compare a city's row date with the cutoff, and check that each visible event has the expected participants. A visible city exposes its full record, and a visible major its policy names and military strength, so a field that is absent was not recorded. A recording can keep a final national summary after a civilization is eliminated. A city can disappear after a visible capture or raze, even when the event is outside the requested window. The diagnostics distinguish unresolved lifecycle coordinates from ambiguous same-turn ordering. See [evidence and visibility](triggers/facts.md#evidence-the-facts-rely-on).
+In browser mode **Inspect evidence only**, click **Inspect cutoff** under **Evidence at the current cutoff** to see permitted values, source turns, and row IDs without advancing. Compare the source date to the cutoff and check that each event has the expected participants. Projection can leave out fields the receiver cannot use. A field may also be absent if the query cannot match it to another row or if visible history has a gap. A civilization's last national summary can remain after elimination. A capture or raze by the cutoff can retire an older city observation even if the event falls outside the reporting window. Check the reported lifecycle limitations for unresolved coordinates or uncertain ordering within a turn. See [evidence and visibility](triggers/facts.md#evidence-the-facts-rely-on).
 
 ### Replaying private espionage reports
 
-Run the same turn range twice with separate outputs, once as the spy's owner and once as the defender. Use the [probe catalogue](triggers/examples.md#probe-catalogue-examples) or inspect the evidence directly. Compare the same operation in both audits. The owner can infer a technology from a matching gain; the defender's account uses its own evidence. See [event facts](triggers/facts.md#event) for the matching rules.
+Replay the same turns separately as the spy's owner and the defender. Use the [probe catalogue](triggers/examples.md#probe-catalogue-examples) and compare the same operation in both audits, or inspect the evidence directly. The owner can infer a technology from a matching gain. The defender uses its own evidence and can name the source only if the spy was identified or killed. See the [event facts](triggers/facts.md#event) for the matching rules.
 
 ### Replaying front reports and ship launches
 
-With the [probe catalogue](triggers/examples.md#probe-catalogue-examples), inspect a cutoff with a known tactical zone and one with a naval unit completion. Check that the front report cites a dated zone observation. A launch cites the training, earlier creation, and city observations; a purchase cannot qualify. See [tactical observations](triggers/facts.md#tactical-observations) and [inferred city facts](triggers/facts.md#inferred-city-facts).
+With the [probe catalogue](triggers/examples.md#probe-catalogue-examples), check cutoffs with a known tactical zone and a naval unit completion. A front report cites a dated zone observation. A launch cites the training, earlier creation on the same turn, and city observations. A purchase cannot qualify. See [tactical observations](triggers/facts.md#tactical-observations) and [inferred city facts](triggers/facts.md#inferred-city-facts).
 
 ## Source, storage, and API
 
-| Source | Responsibility |
-| --- | --- |
-| `mcp-server/src/newspaper/evidence/queries.ts`, `projection.ts` | Read dated evidence with visibility and field filtering. Replay opens the recording read-only. The MCP tool uses the same query and requires a cutoff before the current game turn. |
-| `replay/session.ts`, `replay/store.ts`, `mcp-server/src/newspaper/archive/replay-store.ts` | Replay serializes requests and validates its publication data. The MCP store saves each edition, its evidence, template coverage, and the latest checkpoint together. The archive keeps editions, coverage, and votes. Use CLI audits for full decisions. Failed reads or writes leave the cursor unchanged. Resume after a concurrent write conflict. |
-| `editorial/coverage.ts`, `contracts/coverage.ts` | Summarize where each template stopped in one check (rule stops, template matching, editor outcomes) and combine the saved checks into one stage per template. Desks come from the catalogue file names. |
-| `replay/http.ts`, `contracts/replay.ts`, `contracts/archive.ts` | Loopback API under `/api/newspaper/replay`. Use `POST /advance` to step the session and add `?view=summary` to omit the full evidence and decision. `POST /evidence` inspects the cutoff. `GET /issues` and `GET /issues/:issueId` read the archive. `GET /coverage` returns the run's template coverage, and `GET /coverage/:turn` returns one check's coverage with every candidate's outcome and score. Publication advances, vote writes, and preference writes carry a run ID and receiver, and archive and coverage reads accept the same scope; a stale scope returns 409. |
+[Evidence queries](../../../../../mcp-server/src/newspaper/evidence/queries.ts) read dated rows and [projection](../../../../../mcp-server/src/newspaper/evidence/projection.ts) filters access and fields. Replay opens the source read-only; the [MCP tool](../../../../../mcp-server/src/tools/knowledge/get-newspaper-evidence.ts) uses the same query and requires a cutoff before the current game turn. [Editorial coverage](../../../../../vox-agents/src/newspaper/editorial/coverage.ts) records rule stops, template matches, and candidate outcomes, then summarizes the saved checks.
 
-Relative source paths start in `vox-agents/src/newspaper/`. For tests, see [catalogue and projection checks](triggers/overview.md#verify-changes) and [reader and export tests](../reader/renderer.md#run-the-tests).
+The [replay session](../../../../../vox-agents/src/newspaper/replay/session.ts) serializes requests; the [replay store adapter](../../../../../vox-agents/src/newspaper/replay/store.ts) validates checkpoints. The separate [MCP replay store](../../../../../mcp-server/src/newspaper/archive/replay-store.ts) commits each checkpoint, coverage, and any issue and its evidence in one transaction. Votes and preferences update the checkpoint without advancing it. Failed reads or writes leave the cursor unchanged. Resume after a concurrent write conflict. Use CLI audits for full decisions. See [catalogue and projection checks](triggers/overview.md#verify-changes) and [reader and export tests](../reader/renderer.md#run-the-tests).
+
+The [loopback routes](../../../../../vox-agents/src/newspaper/replay/http.ts) are under `/api/newspaper/replay`. **Scope** is the run ID (`runId`) and receiving player (`receiverPlayerID`). A scope that names a different run or receiver returns HTTP 409.
+
+| Endpoint | Purpose and scope |
+| --- | --- |
+| `GET /`, `PUT /`, `GET /latest-recording` | Read session state, configure replay, or find the latest recording. |
+| `POST /evidence` | Read the current cutoff without advancing. May include scope in the body. |
+| `POST /advance` | Advance one check. A publication run requires scope in the body. Use `?view=summary` to omit full evidence and decisions. |
+| `GET /issues`, `GET /issues/:issueId`, `GET /coverage`, `GET /coverage/:turn` | List or read saved issues, or read coverage for the run or a single check. Single check coverage includes candidate outcomes and scores. Scope fields are optional query parameters. |
+| `PUT /votes`, `PUT /preferences` | Save an article vote or publication preferences. Both require scope in the body. |
