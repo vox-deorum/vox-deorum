@@ -234,11 +234,12 @@ npm run dev           # Dev server with HMR
 npm run type-check    # Project-wide type-check (vue-tsc --build) — covers src AND tests
 npm run build         # Production build to ../dist-ui/ (runs type-check first)
 
+# From the repository root in a separate terminal
 cd vox-agents
-npm run webui:dev     # Backend + frontend together
+npm run dev           # Backend
 ```
 
-Vite forwards `/api` requests it receives to `http://localhost:5555` by default. To point the proxy at another local backend, set `WEBUI_PORT` to a port number (for example, `5557`) before starting both processes. Set Vite's own port with `npm run dev -- --port 5174`. The dashboard's API client currently connects directly to port 5555 in development, bypassing the proxy.
+Open the dashboard at the Vite URL. Vite forwards its `/api` requests, including event streams, to the local backend on port 5555 by default. To use another backend port, set `WEBUI_PORT` (for example, to `5557`) in the environment of both processes before starting them. Set Vite's own port with `npm run dev -- --port 5174`. To run two pairs at once, use a different backend port and Vite port for each pair.
 
 **Type-checking gate**: always verify with `npm run type-check` before considering UI changes done. It runs `vue-tsc --build`, which follows the project references and checks `tests/` too. Do **not** rely on a bare `vue-tsc --noEmit` — it can pass while the build fails, because it skips the test files (test-only errors like `Array.at` or implicit `any` in callbacks only surface in the `--build` check).
 

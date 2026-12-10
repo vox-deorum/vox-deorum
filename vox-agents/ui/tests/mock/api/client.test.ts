@@ -90,18 +90,18 @@ afterEach(() => {
 })
 
 describe('ApiClient REST methods', () => {
-  it('GETs health from the configured base url', async () => {
+  it('GETs health from the same origin', async () => {
     const fetchFn = mockFetch(() => jsonResponse({ service: 'vox-agents-webui' }))
     const res = await api.getHealth()
     expect(res).toEqual({ service: 'vox-agents-webui' })
-    expect(fetchFn).toHaveBeenCalledWith('http://localhost:5555/api/health', undefined)
+    expect(fetchFn).toHaveBeenCalledWith('/api/health', undefined)
   })
 
   it('POSTs startSession with a JSON body and content-type', async () => {
     const fetchFn = mockFetch(() => jsonResponse({}))
     await api.startSession({ type: 'strategist' } as never, 'start')
     const [url, options] = fetchFn.mock.calls[0]! as [string, any]
-    expect(url).toBe('http://localhost:5555/api/session/start')
+    expect(url).toBe('/api/session/start')
     expect(options.method).toBe('POST')
     expect(options.headers['Content-Type']).toBe('application/json')
     expect(JSON.parse(options.body)).toEqual({ config: { type: 'strategist' }, gameMode: 'start' })
@@ -111,7 +111,7 @@ describe('ApiClient REST methods', () => {
     const fetchFn = mockFetch(() => jsonResponse({ success: true }))
     await api.deleteSessionConfig('my config.json')
     const [url, options] = fetchFn.mock.calls[0]! as [string, any]
-    expect(url).toBe('http://localhost:5555/api/session/config/my%20config.json')
+    expect(url).toBe('/api/session/config/my%20config.json')
     expect(options.method).toBe('DELETE')
   })
 
@@ -132,7 +132,7 @@ describe('ApiClient REST methods', () => {
       key: 'cached-key',
     })
     const [url, options] = fetchFn.mock.calls[0]! as [string, RequestInit]
-    expect(url).toBe('http://localhost:5555/api/debug/newspaper/show')
+    expect(url).toBe('/api/debug/newspaper/show')
     expect(options.method).toBe('POST')
   })
 
@@ -162,7 +162,7 @@ describe('ApiClient REST methods', () => {
     await api.discoverModels('openrouter', { OPENROUTER_API_KEY: 'secret' })
 
     const [url, options] = fetchFn.mock.calls[0]! as [string, RequestInit]
-    expect(url).toBe('http://localhost:5555/api/config/models')
+    expect(url).toBe('/api/config/models')
     expect(options.method).toBe('POST')
     expect(JSON.parse(options.body as string)).toEqual({
       provider: 'openrouter',
@@ -210,7 +210,7 @@ describe('ApiClient SSE streams', () => {
     const cleanup = api.streamLogs(onMessage, undefined, onHeartbeat)
 
     expect(esInstances).toHaveLength(1)
-    expect(esInstances[0]!.url).toBe('http://localhost:5555/api/logs/stream')
+    expect(esInstances[0]!.url).toBe('/api/logs/stream')
 
     esInstances[0]!.emit('log', JSON.stringify({ message: 'hello', level: 'info' }))
     expect(onMessage).toHaveBeenCalledTimes(1)
@@ -245,7 +245,7 @@ describe('ApiClient SSE streams', () => {
 
     expect(sseInstances).toHaveLength(1)
     const sse = sseInstances[0]
-    expect(sse.url).toBe('http://localhost:5555/api/agents/message')
+    expect(sse.url).toBe('/api/agents/message')
     expect(sse.options.method).toBe('POST')
     expect(JSON.parse(sse.options.payload)).toEqual({ chatId: 'c1', message: 'hi' })
     expect(sse.streamed).toBe(true)

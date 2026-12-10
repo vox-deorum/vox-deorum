@@ -153,6 +153,7 @@ function parseEvent<T>(
 /**
  * API client for managing communication with the Vox Agents backend server.
  * Handles both REST API calls and Server-Sent Events (SSE) streaming connections.
+ * Both use same-origin paths so Vite can proxy them during development.
  *
  * Features:
  * - Health status monitoring
@@ -165,14 +166,8 @@ function parseEvent<T>(
  * - Strong TypeScript typing for all methods
  */
 class ApiClient {
-  private baseUrl: string;
   /** Map of active SSE connections indexed by unique keys */
   private sseConnections: Map<string, EventSource | SSE> = new Map();
-
-  constructor() {
-    // In production, use same origin. In dev, use Vite proxy or configured port
-    this.baseUrl = import.meta.env.PROD ? '' : 'http://localhost:5555';
-  }
 
   /**
    * Generic fetch wrapper with error handling and strong typing
@@ -198,7 +193,7 @@ class ApiClient {
    * Fetch health status from the server
    */
   async getHealth(): Promise<HealthStatus> {
-    return this.fetchJson<HealthStatus>(`${this.baseUrl}/api/health`);
+    return this.fetchJson<HealthStatus>('/api/health');
   }
 
   /**
@@ -232,7 +227,7 @@ class ApiClient {
    */
   async getTelemetryDatabases(): Promise<TelemetryDatabasesResponse> {
     return this.fetchJson<TelemetryDatabasesResponse>(
-      `${this.baseUrl}/api/telemetry/databases`
+      '/api/telemetry/databases'
     );
   }
 
@@ -241,7 +236,7 @@ class ApiClient {
    */
   async getTelemetrySessions(): Promise<TelemetrySessionsResponse> {
     return this.fetchJson<TelemetrySessionsResponse>(
-      `${this.baseUrl}/api/telemetry/sessions/active`
+      '/api/telemetry/sessions/active'
     );
   }
 
@@ -250,7 +245,7 @@ class ApiClient {
    */
   async getSessionSpans(sessionId: string): Promise<SessionSpansResponse> {
     return this.fetchJson<SessionSpansResponse>(
-      `${this.baseUrl}/api/telemetry/sessions/${encodeURIComponent(sessionId)}/spans`
+      `/api/telemetry/sessions/${encodeURIComponent(sessionId)}/spans`
     );
   }
 
@@ -297,7 +292,7 @@ class ApiClient {
       offset: offset.toString()
     });
     return this.fetchJson<DatabaseTracesResponse>(
-      `${this.baseUrl}/api/telemetry/db/${encodeURIComponent(filename)}/traces?${params}`
+      `/api/telemetry/db/${encodeURIComponent(filename)}/traces?${params}`
     );
   }
 
@@ -311,7 +306,7 @@ class ApiClient {
     traceId: string
   ): Promise<TraceSpansResponse> {
     return this.fetchJson<TraceSpansResponse>(
-      `${this.baseUrl}/api/telemetry/db/${encodeURIComponent(filename)}/trace/${encodeURIComponent(traceId)}/spans`
+      `/api/telemetry/db/${encodeURIComponent(filename)}/trace/${encodeURIComponent(traceId)}/spans`
     );
   }
 
@@ -323,7 +318,7 @@ class ApiClient {
     const formData = new FormData();
     formData.append('database', file);
 
-    return this.fetchJson<UploadResponse>(`${this.baseUrl}/api/telemetry/upload`, {
+    return this.fetchJson<UploadResponse>('/api/telemetry/upload', {
       method: 'POST',
       body: formData
     });
@@ -335,14 +330,14 @@ class ApiClient {
    * Get current session status
    */
   async getSessionStatus(): Promise<SessionStatusResponse> {
-    return this.fetchJson<SessionStatusResponse>(`${this.baseUrl}/api/session/status`);
+    return this.fetchJson<SessionStatusResponse>('/api/session/status');
   }
 
   /**
    * Get list of available session configuration files
    */
   async getSessionConfigs(): Promise<SessionConfigsResponse> {
-    return this.fetchJson<SessionConfigsResponse>(`${this.baseUrl}/api/session/configs`);
+    return this.fetchJson<SessionConfigsResponse>('/api/session/configs');
   }
 
   /**
@@ -352,7 +347,7 @@ class ApiClient {
    */
   async startSession(config: SessionConfig, gameMode: StartSessionRequest['gameMode']): Promise<StartSessionResponse> {
     const request: StartSessionRequest = { config, gameMode };
-    return this.fetchJson<StartSessionResponse>(`${this.baseUrl}/api/session/start`, {
+    return this.fetchJson<StartSessionResponse>('/api/session/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request)
@@ -366,7 +361,7 @@ class ApiClient {
    */
   async saveSessionConfig(filename: string, config: SessionConfig): Promise<SaveSessionConfigResponse> {
     const request: SaveSessionConfigRequest = { filename, config };
-    return this.fetchJson<SaveSessionConfigResponse>(`${this.baseUrl}/api/session/save`, {
+    return this.fetchJson<SaveSessionConfigResponse>('/api/session/save', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request)
@@ -379,7 +374,7 @@ class ApiClient {
    */
   async deleteSessionConfig(filename: string): Promise<DeleteSessionConfigResponse> {
     return this.fetchJson<DeleteSessionConfigResponse>(
-      `${this.baseUrl}/api/session/config/${encodeURIComponent(filename)}`,
+      `/api/session/config/${encodeURIComponent(filename)}`,
       { method: 'DELETE' }
     );
   }
@@ -388,7 +383,7 @@ class ApiClient {
    * Stop the current session
    */
   async stopSession(): Promise<StopSessionResponse> {
-    return this.fetchJson<StopSessionResponse>(`${this.baseUrl}/api/session/stop`, {
+    return this.fetchJson<StopSessionResponse>('/api/session/stop', {
       method: 'POST'
     });
   }
@@ -397,7 +392,7 @@ class ApiClient {
    * Pause the current session (no new LLM runs; the game stalls in place)
    */
   async pauseSession(): Promise<PauseSessionResponse> {
-    return this.fetchJson<PauseSessionResponse>(`${this.baseUrl}/api/session/pause`, {
+    return this.fetchJson<PauseSessionResponse>('/api/session/pause', {
       method: 'POST'
     });
   }
@@ -406,7 +401,7 @@ class ApiClient {
    * Resume a paused session
    */
   async resumeSession(): Promise<ResumeSessionResponse> {
-    return this.fetchJson<ResumeSessionResponse>(`${this.baseUrl}/api/session/resume`, {
+    return this.fetchJson<ResumeSessionResponse>('/api/session/resume', {
       method: 'POST'
     });
   }
@@ -415,7 +410,7 @@ class ApiClient {
    * Get player summaries for the active session
    */
   async getPlayersSummary(): Promise<PlayersSummaryResponse> {
-    return this.fetchJson<PlayersSummaryResponse>(`${this.baseUrl}/api/session/players-summary`);
+    return this.fetchJson<PlayersSummaryResponse>('/api/session/players-summary');
   }
 
   // ============= Global Config API Methods =============
@@ -426,7 +421,7 @@ class ApiClient {
    */
   async getCurrentConfig(): Promise<ConfigResponse> {
     return this.fetchJson<ConfigResponse>(
-      `${this.baseUrl}/api/config`
+      '/api/config'
     );
   }
 
@@ -437,7 +432,7 @@ class ApiClient {
    */
   async updateCurrentConfig(data: Partial<ConfigResponse>): Promise<{ success: boolean }> {
     return this.fetchJson<{ success: boolean }>(
-      `${this.baseUrl}/api/config`,
+      '/api/config',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -454,7 +449,7 @@ class ApiClient {
     const request: DiscoverModelsRequest = { provider, ...(credentials ? { credentials } : {}) };
     let response: Response;
     try {
-      response = await fetch(`${this.baseUrl}/api/config/models`, {
+      response = await fetch('/api/config/models', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request)
@@ -480,20 +475,20 @@ class ApiClient {
 
   /** Start the browser-assisted ChatGPT sign-in flow. */
   async startCodexLogin(): Promise<CodexLoginResponse> {
-    return this.fetchJson<CodexLoginResponse>(`${this.baseUrl}/api/config/codex/login`, {
+    return this.fetchJson<CodexLoginResponse>('/api/config/codex/login', {
       method: 'POST'
     });
   }
 
   /** Read the current browser-assisted ChatGPT sign-in state. */
   async getCodexLoginStatus(): Promise<CodexStatusResponse> {
-    return this.fetchJson<CodexStatusResponse>(`${this.baseUrl}/api/config/codex/status`);
+    return this.fetchJson<CodexStatusResponse>('/api/config/codex/status');
   }
 
   /** Check whether the installation has a usable onboarding configuration. */
   async checkSetupStatus(): Promise<ConfigCheckResponse> {
     return this.fetchJson<ConfigCheckResponse>(
-      `${this.baseUrl}/api/config/check`
+      '/api/config/check'
     );
   }
 
@@ -504,7 +499,7 @@ class ApiClient {
    */
   async getAgents(): Promise<ListAgentsResponse> {
     return this.fetchJson<ListAgentsResponse>(
-      `${this.baseUrl}/api/agents`
+      '/api/agents'
     );
   }
 
@@ -513,7 +508,7 @@ class ApiClient {
    */
   async getPacingInterruptions(): Promise<ListPacingInterruptionsResponse> {
     return this.fetchJson<ListPacingInterruptionsResponse>(
-      `${this.baseUrl}/api/agents/pacing-interruptions`
+      '/api/agents/pacing-interruptions'
     );
   }
 
@@ -522,7 +517,7 @@ class ApiClient {
    */
   async createAgentChat(request: CreateChatRequest): Promise<CreateChatResponse> {
     return this.fetchJson<CreateChatResponse>(
-      `${this.baseUrl}/api/agents/chat`,
+      '/api/agents/chat',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -536,7 +531,7 @@ class ApiClient {
    */
   async getAgentChats(): Promise<ListChatsResponse> {
     return this.fetchJson<ListChatsResponse>(
-      `${this.baseUrl}/api/agents/chats`
+      '/api/agents/chats'
     );
   }
 
@@ -556,7 +551,7 @@ class ApiClient {
 
   /** Get models that the configured providers can currently reach. */
   async getConfigModels(): Promise<ConfiguredModelsResponse> {
-    return this.fetchJson<ConfiguredModelsResponse>(`${this.baseUrl}/api/config/models`);
+    return this.fetchJson<ConfiguredModelsResponse>('/api/config/models');
   }
 
   /**
@@ -564,7 +559,7 @@ class ApiClient {
    */
   async getAgentChat(chatId: string): Promise<GetChatResponse> {
     return this.reviveThreadDates(await this.fetchJson<GetChatResponse>(
-      `${this.baseUrl}/api/agents/chat/${encodeURIComponent(chatId)}`
+      `/api/agents/chat/${encodeURIComponent(chatId)}`
     ));
   }
 
@@ -573,7 +568,7 @@ class ApiClient {
    */
   async deleteAgentChat(chatId: string): Promise<DeleteChatResponse> {
     return this.fetchJson<DeleteChatResponse>(
-      `${this.baseUrl}/api/agents/chat/${encodeURIComponent(chatId)}`,
+      `/api/agents/chat/${encodeURIComponent(chatId)}`,
       { method: 'DELETE' }
     );
   }
@@ -584,7 +579,7 @@ class ApiClient {
    */
   async closeAgentChat(chatId: string, message?: string): Promise<GetChatResponse> {
     return this.reviveThreadDates(await this.fetchJson<GetChatResponse>(
-      `${this.baseUrl}/api/agents/chat/${encodeURIComponent(chatId)}/close`,
+      `/api/agents/chat/${encodeURIComponent(chatId)}/close`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -603,7 +598,7 @@ class ApiClient {
    */
   async inspectDeal(chatId: string, request: InspectDealRequest = {}): Promise<InspectDealResponse> {
     return this.fetchJson<InspectDealResponse>(
-      `${this.baseUrl}/api/agents/chat/${encodeURIComponent(chatId)}/deal/inspect`,
+      `/api/agents/chat/${encodeURIComponent(chatId)}/deal/inspect`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -623,7 +618,7 @@ class ApiClient {
    */
   async rejectDeal(chatId: string, request: DealRejectRequest): Promise<GetChatResponse> {
     return this.reviveThreadDates(await this.fetchJson<GetChatResponse>(
-      `${this.baseUrl}/api/agents/chat/${encodeURIComponent(chatId)}/deal/reject`,
+      `/api/agents/chat/${encodeURIComponent(chatId)}/deal/reject`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -639,7 +634,7 @@ class ApiClient {
    */
   async acceptDeal(chatId: string, request: DealAcceptRequest): Promise<GetChatResponse> {
     return this.reviveThreadDates(await this.fetchJson<GetChatResponse>(
-      `${this.baseUrl}/api/agents/chat/${encodeURIComponent(chatId)}/deal/accept`,
+      `/api/agents/chat/${encodeURIComponent(chatId)}/deal/accept`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -654,7 +649,7 @@ class ApiClient {
    */
   async getDealMessages(chatId: string): Promise<DealMessagesResponse> {
     return this.fetchJson<DealMessagesResponse>(
-      `${this.baseUrl}/api/agents/chat/${encodeURIComponent(chatId)}/deals`
+      `/api/agents/chat/${encodeURIComponent(chatId)}/deals`
     );
   }
 
@@ -671,7 +666,7 @@ class ApiClient {
     const key = `agent-chat-${request.chatId}`;
     this.closeSseConnection(key);
 
-    const url = `${this.baseUrl}/api/agents/message`;
+    const url = '/api/agents/message';
 
     // Create SSE connection with POST request
     const eventSource = new SSE(url, {
@@ -747,13 +742,13 @@ class ApiClient {
 
   /** List log files per source and read whether Civ 5 logging is on. */
   async getDebugStatus(): Promise<DebugStatusResponse> {
-    return this.fetchJson<DebugStatusResponse>(`${this.baseUrl}/api/debug/status`);
+    return this.fetchJson<DebugStatusResponse>('/api/debug/status');
   }
 
   /** Turn Civ 5's own logging on or off. Takes effect the next time Civ 5 starts. */
   async setCivLogging(enabled: boolean): Promise<SetCivLoggingResponse> {
     const request: SetCivLoggingRequest = { enabled };
-    return this.fetchJson<SetCivLoggingResponse>(`${this.baseUrl}/api/debug/civ-logging`, {
+    return this.fetchJson<SetCivLoggingResponse>('/api/debug/civ-logging', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(request)
@@ -762,67 +757,67 @@ class ApiClient {
 
   /** List the stock templates and configured writers. */
   getDeskCatalogue(): Promise<DeskCatalogueResponse> {
-    return this.fetchJson(this.baseUrl + writingDeskPath);
+    return this.fetchJson(writingDeskPath);
   }
 
   /** Read the current copy, variables, and candidates for a variant. */
   getDeskVariant(ref: DeskRef): Promise<DeskVariantDetail> {
-    return this.fetchJson(this.baseUrl + deskVariantPath(ref));
+    return this.fetchJson(deskVariantPath(ref));
   }
 
   /** Save the tags that describe the variant's style. */
   updateDeskVariantStyle(ref: DeskRef, request: DeskStyleRequest): Promise<DeskVariantDetail> {
-    return this.fetchJson(this.baseUrl + deskVariantPath(ref) + '/style', {
+    return this.fetchJson(deskVariantPath(ref) + '/style', {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
     });
   }
 
   /** Generate alternatives for the checked variants. */
   startDeskJob(request: DeskGenerateRequest): Promise<DeskJob> {
-    return this.fetchJson(this.baseUrl + writingDeskPath + '/jobs', {
+    return this.fetchJson(writingDeskPath + '/jobs', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
     });
   }
 
   /** Get the active batch or its most recent result. */
   getDeskJob(): Promise<DeskJob | null> {
-    return this.fetchJson(this.baseUrl + writingDeskPath + '/jobs/current');
+    return this.fetchJson(writingDeskPath + '/jobs/current');
   }
 
   /** Stop dispatching work and discard results that arrive after the stop. */
   stopDeskJob(): Promise<DeskJob | null> {
-    return this.fetchJson(this.baseUrl + writingDeskPath + '/jobs/current/stop', { method: 'POST' });
+    return this.fetchJson(writingDeskPath + '/jobs/current/stop', { method: 'POST' });
   }
 
   /** Discard all generated candidates from the desk. */
   clearDeskCandidates(): Promise<{ cleared: number }> {
-    return this.fetchJson(this.baseUrl + writingDeskPath + '/candidates', { method: 'DELETE' });
+    return this.fetchJson(writingDeskPath + '/candidates', { method: 'DELETE' });
   }
 
   /** Save the chosen copy to the stock template. */
   settleDeskVariant(ref: DeskRef, request: DeskSettleRequest): Promise<DeskVariantDetail> {
-    return this.fetchJson(this.baseUrl + deskVariantPath(ref) + '/settle', {
+    return this.fetchJson(deskVariantPath(ref) + '/settle', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
     });
   }
 
   /** Save multiple approved copies in one stock template update. */
   settleDeskVariants(ref: DeskRef, request: DeskSettleManyRequest): Promise<DeskVariantDetail> {
-    return this.fetchJson(this.baseUrl + deskVariantPath(ref) + '/settle-many', {
+    return this.fetchJson(deskVariantPath(ref) + '/settle-many', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request),
     });
   }
 
   /** Reopen a settled variant for drafting. */
   unsettleDeskVariant(ref: DeskRef, revision: string): Promise<DeskVariantDetail> {
-    return this.fetchJson(this.baseUrl + deskVariantPath(ref) + '/unsettle', {
+    return this.fetchJson(deskVariantPath(ref) + '/unsettle', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ revision }),
     });
   }
 
   /** Ask the running game to display the newspaper sample, resolving after it opens. */
   async showNewspaper(): Promise<ShowNewspaperResponse> {
-    return this.fetchJson<ShowNewspaperResponse>(`${this.baseUrl}/api/debug/newspaper/show`, {
+    return this.fetchJson<ShowNewspaperResponse>('/api/debug/newspaper/show', {
       method: 'POST'
     });
   }
@@ -830,7 +825,7 @@ class ApiClient {
   /** Read the newest part of one log file. */
   async getLogFile(source: DebugLogSource, name: string): Promise<DebugLogFileResponse> {
     return this.fetchJson<DebugLogFileResponse>(
-      `${this.baseUrl}/api/debug/logs/${encodeURIComponent(source)}/${encodeURIComponent(name)}`
+      `/api/debug/logs/${encodeURIComponent(source)}/${encodeURIComponent(name)}`
     );
   }
 
@@ -840,12 +835,12 @@ class ApiClient {
    */
   workspaceDownloadUrl(filename: string, commit?: number): string {
     const query = commit === undefined ? '' : `?commit=${commit}`;
-    return `${this.baseUrl}/api/telemetry/db/${encodeURIComponent(filename)}/workspace${query}`;
+    return `/api/telemetry/db/${encodeURIComponent(filename)}/workspace${query}`;
   }
 
   /** Link that downloads every log plus a setup summary as one zip. */
   get debugBundleUrl(): string {
-    return `${this.baseUrl}/api/debug/bundle`;
+    return '/api/debug/bundle';
   }
 
   // ============= Utility Methods =============
@@ -865,7 +860,7 @@ class ApiClient {
     onHeartbeat?: () => void,
   ): () => void {
     this.closeSseConnection(key);
-    const eventSource = new EventSource(`${this.baseUrl}${path}`);
+    const eventSource = new EventSource(path);
     eventSource.addEventListener(eventName, (event: MessageEvent) => {
       const data = parseEvent(event, parse, parseLabel);
       if (data !== undefined) onMessage(data);
