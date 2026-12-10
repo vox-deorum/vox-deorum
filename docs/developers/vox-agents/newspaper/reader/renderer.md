@@ -41,12 +41,12 @@ Warmup keeps any usable export page open. A capture with a different viewport, r
 
 The default disk cache is `vox-agents/data/newspaper-cache/`. Keys depend on the saved issue, reader build and assets, render profile, texture format, and schema and renderer versions. The cache evicts least recently used bundles toward a target of 256 MiB and protects the last acknowledged game delivery across restarts.
 
-`npm run build:newspaper` type-checks and rebuilds `dist-newspaper`, including the Steam-Press Broadsheet `sample.json`. The installer ships the reader, runtime catalogue, sample, and converter. Export uses the browser already installed on the system.
+`npm run build:newspaper` builds MCP first, then type-checks and rebuilds `dist-newspaper`, including the Steam-Press Broadsheet `sample.json`. The installer ships the reader, runtime catalogue, sample, and converter. Export uses the browser already installed on the system.
 
 ## Run the tests
 
-Run these commands from the repository root. From a fresh checkout, build MCP first with `npm run build -w mcp-server`. Run focused in-process checks with `npm run test:newspaper` or check browser types separately with `npm run type-check:newspaper`.
+Run these commands from the repository root. Each command builds MCP first, so a fresh checkout needs no separate step. Run focused in-process checks with `npm run test:newspaper` or check browser types separately with `npm run type-check:newspaper`.
 
-For browser layout, replay controls, and export checks, build with `npm run build:newspaper` and run `npm run test:newspaper:browser`. The suite needs installed Edge or Chrome. The texconv comparison also needs the converter from `npm run acquire:texconv`. Cases skip when a required dependency is missing. For broader checks, run `npm run build:all` and `npm run test:all`.
+For browser layout, replay controls, and export checks, run `npm run test:newspaper:browser`, which builds MCP and the reader before the suite. The suite needs installed Edge or Chrome. The texconv comparison also needs the converter from `npm run acquire:texconv`. Cases skip when a required dependency is missing. For broader checks, run `npm run build:all` and `npm run test:all`.
 
 Use [Plan 1's game checks](../../../../plans/newspaper/reader/01-renderer.md) to verify layout, link alignment, votes, and reading state in Civilization V. Try different resolutions and UI scales, and include issues with varied story lengths. A delivery acknowledgement confirms that the reader opened; inspect appearance and interaction in the game.

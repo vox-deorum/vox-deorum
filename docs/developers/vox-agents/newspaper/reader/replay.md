@@ -14,10 +14,9 @@ The command builds MCP's queries and opens the source reader at [127.0.0.1:5600]
 2. Enter the receiving **Player ID** (0 to 21) and the inclusive first and last turns. Click **Generate**.
 3. Use **Edition** to read a saved issue. The batch opens the latest edition if you haven't changed or focused the selection. Appearance controls affect the current browser view; choose **As published** and **Design default** to restore the saved appearance.
 
-On the normal Vox Deorum server, open `/newspaper/`. To run that server from source, build MCP and the reader before starting Vox Agents:
+On the normal Vox Deorum server, open `/newspaper/`. To run that server from source, build the reader before starting Vox Agents:
 
 ```sh
-npm run build -w mcp-server
 npm run build:newspaper
 npm run dev -w vox-agents
 ```
