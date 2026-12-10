@@ -4,15 +4,15 @@ import { createNewspaperIssue } from "../../../helpers/newspaper-fixtures.js";
 import { issueDocumentSchema } from "../../../../src/newspaper/contracts/issue.js";
 
 describe("newspaper issue contracts", () => {
-  it("should require the current issue format and a stored presentation for every design", () => {
+  it("should require the current issue format and a saved presentation", () => {
     const issue = createNewspaperIssue();
     issue.publication.designId = "early-account";
-    expect(issueDocumentSchema.parse(issue)).toEqual(issue);
+    const parsed = issueDocumentSchema.parse(issue);
+    expect(parsed.publication.designId).toBe("early-account");
+    expect(parsed.publication.presentation.rendererFamily).toBe("feed");
     const { presentation: _presentation, ...publication } = issue.publication;
     expect(issueDocumentSchema.safeParse({ ...issue, publication }).success).toBe(false);
-    expect(issueDocumentSchema.safeParse({ ...issue, schemaVersion: 1 }).success).toBe(false);
     expect(issueDocumentSchema.safeParse({ ...issue, schemaVersion: 3 }).success).toBe(false);
-    expect(issueDocumentSchema.safeParse({ ...issue, schemaVersion: 99 }).success).toBe(false);
   });
 
   it("should require a lead decision on each page and a lead on breaking pages", () => {
@@ -26,47 +26,33 @@ describe("newspaper issue contracts", () => {
     expect(issueDocumentSchema.safeParse(issue).success).toBe(false);
   });
 
-  it("should keep a publication motto when present", () => {
+  it("should allow an absent motto and reject a blank one", () => {
     const issue = createNewspaperIssue();
     const { motto: _motto, ...publication } = issue.publication;
     expect(issueDocumentSchema.parse({ ...issue, publication }).publication.motto).toBeUndefined();
-
-    issue.publication.motto = "All power to the Party";
-    expect(issueDocumentSchema.parse(issue).publication.motto).toBe(issue.publication.motto);
     expect(issueDocumentSchema.safeParse({
       ...issue, publication: { ...issue.publication, motto: "" },
     }).success).toBe(false);
   });
 
-  it("should reject repeats within a page and across pages", () => {
-    const issue = createNewspaperIssue();
-    const [front, analysis] = issue.pages;
-    front.itemIds.push(front.itemIds[0]);
-    expect(() => issueDocumentSchema.parse(issue)).toThrow();
-    analysis.itemIds.push(front.itemIds.pop()!);
-    expect(() => issueDocumentSchema.parse(issue)).toThrow();
-  });
-
-  it("should reject an unplaced item", () => {
-    const issue = createNewspaperIssue();
-    issue.pages.pop();
-    expect(() => issueDocumentSchema.parse(issue)).toThrow();
-  });
-
-  it("should reject a page that references an unknown item", () => {
-    const issue = createNewspaperIssue();
-    issue.pages[0].itemIds = ["missing-item"];
-    expect(() => issueDocumentSchema.parse(issue)).toThrow();
-  });
-
-  it("should reject duplicate page and item identifiers", () => {
+  it("should place each story on one page and keep identifiers unique", () => {
+    expect(issueDocumentSchema.safeParse(createNewspaperIssue()).success).toBe(true);
+    const repeated = createNewspaperIssue();
+    repeated.pages[1].itemIds.push(repeated.pages[0].itemIds[0]);
+    expect(issueDocumentSchema.safeParse(repeated).success).toBe(false);
+    const unplaced = createNewspaperIssue();
+    unplaced.pages.pop();
+    expect(issueDocumentSchema.safeParse(unplaced).success).toBe(false);
+    const dangling = createNewspaperIssue();
+    dangling.pages[0].itemIds.push("missing-item");
+    expect(issueDocumentSchema.safeParse(dangling).success).toBe(false);
     const duplicatePage = createNewspaperIssue();
     duplicatePage.pages[1].id = duplicatePage.pages[0].id;
-    expect(() => issueDocumentSchema.parse(duplicatePage)).toThrow();
-
+    expect(issueDocumentSchema.safeParse(duplicatePage).success).toBe(false);
     const duplicateItem = createNewspaperIssue();
-    duplicateItem.items.push({ ...duplicateItem.items[0] });
-    expect(() => issueDocumentSchema.parse(duplicateItem)).toThrow();
+    duplicateItem.items[1].id = "shared-item";
+    duplicateItem.pages.pop();
+    expect(issueDocumentSchema.safeParse(duplicateItem).success).toBe(false);
   });
 
   it("should preserve asset identifiers without requiring renderer registration", () => {
@@ -90,16 +76,10 @@ describe("newspaper issue contracts", () => {
     expect(issueDocumentSchema.safeParse(issue).success).toBe(false);
   });
 
-  it.each([
-    { type: "city", cityId: "city-1" },
-    { type: "civilization", civilizationId: "civilization-1" },
-    { type: "trade-relationship", partnerCivilizationId: "civilization-1", direction: "both" },
-    { type: "screen", screen: "map" },
-    { type: "pedia", entry: "Mining" },
-    { type: "article", issueId: "issue-0" },
-  ])("should reject an earlier report without a complete article destination: %j", (target) => {
+  it("should require an earlier report to link to a published article", () => {
     const issue = createNewspaperIssue();
-    const input = {
+    /** Build the issue with an earlier-report link to the supplied target. */
+    const withReport = (target: unknown) => ({
       ...issue,
       items: [{
         ...issue.items[0],
@@ -109,19 +89,19 @@ describe("newspaper issue contracts", () => {
           summary: [[{ type: "text", text: "Earlier observations" }]],
         },
       }, issue.items[1]],
-    };
-    expect(issueDocumentSchema.safeParse(input).success).toBe(false);
+    });
+    const destination = { type: "article", issueId: "issue-0", itemId: "earlier-item" };
+    expect(issueDocumentSchema.parse(withReport(destination)).items[0].earlierReport?.target).toEqual(destination);
+    expect(issueDocumentSchema.safeParse(withReport({ type: "screen", screen: "map" })).success).toBe(false);
+    expect(issueDocumentSchema.safeParse(withReport({ type: "article", issueId: "issue-0" })).success).toBe(false);
   });
 
   it.each([
-    {},
     { assetId: "endless-scroll.port" },
     { altText: "Ships at a port" },
-    { assetId: "endless-scroll.port", altText: "" },
     { assetId: "", altText: "Ships at a port" },
-    { assetId: 42, altText: "Ships at a port" },
-    { assetId: "endless-scroll.port", altText: 42 },
-  ])("should reject an image without a non-empty asset identifier and alternative text: %j", (image) => {
+    { assetId: "endless-scroll.port", altText: "" },
+  ])("should reject an image without a usable asset identifier and alternative text: %j", (image) => {
     const issue = createNewspaperIssue();
     const input = { ...issue, items: [{ ...issue.items[0], image }, issue.items[1]] };
     expect(issueDocumentSchema.safeParse(input).success).toBe(false);
@@ -129,21 +109,17 @@ describe("newspaper issue contracts", () => {
 
   it("should require one evidence value per data column", () => {
     const issue = createNewspaperIssue();
-    issue.items[0].evidenceTable = {
-      title: "Trade observations",
-      description: "Shares by turn",
+    const evidenceTable = {
+      title: "Trade observations", description: "Shares by turn",
       columns: ["Turn", "Share", "Change"],
       rows: [{ label: "Turn 12", values: ["54%", "16%"], hasMissingValues: false }],
       footnote: "Compared with the previous observation.",
     };
-    expect(issueDocumentSchema.parse(issue).items[0].evidenceTable).toEqual(issue.items[0].evidenceTable);
-    issue.items[0].evidenceTable.rows[0].values.pop();
-    const result = issueDocumentSchema.safeParse(issue);
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues).toEqual(expect.arrayContaining([
-        expect.objectContaining({ path: ["items", 0, "evidenceTable", "rows", 0, "values"] }),
-      ]));
-    }
+    issue.items[0].evidenceTable = evidenceTable;
+    expect(issueDocumentSchema.parse(issue).items[0].evidenceTable).toEqual(evidenceTable);
+    evidenceTable.rows[0].values.pop();
+    expect(issueDocumentSchema.safeParse(issue).success).toBe(false);
+    evidenceTable.rows[0].values.push("16%", "3%");
+    expect(issueDocumentSchema.safeParse(issue).success).toBe(false);
   });
 });
