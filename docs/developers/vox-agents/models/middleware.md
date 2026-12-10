@@ -39,7 +39,7 @@ The two wrappers that add system text use `appendSystemInstruction` (`src/agents
 
 These wrappers do not change prompt text:
 
-- **Concurrency limits** (`src/agents/models/concurrency.ts`) cap parallel requests per model.
+- **Concurrency limits** in `streamTextWithConcurrency` (`src/agents/models/concurrency.ts`) cap parallel requests per model.
 - **Provider outages** use exponential backoff. HTTP 503 and equivalent service unavailable errors in the response are retried even if the provider marks them as final.
 - **Claude Code subscription limits** wait until the provider's reset time. If no valid reset time is given, they retry slowly.
 - **Provider-executed calls.** Claude Code and Codex can run their own built-in tools (such as web search). These show in the dashboard and are recorded as built-in tool spans after the fact. Progress updates alone do not count as success: a failed or missing final result is recorded as an error.

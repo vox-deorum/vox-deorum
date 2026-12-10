@@ -10,9 +10,9 @@ This page explains the failure modes and how the bridge recovers from them. The 
 
 ## The error envelope
 
-Every HTTP endpoint returns the same envelope. On success it carries `success: true` and a `result`. On failure it carries `success: false` and an `error` object with a machine-readable `code`, a human-readable `message`, and optional `details`. Both shapes come from the `respondSuccess` and `respondError` helpers, and the game-control routes in `bridge-service/src/routes/external.ts` use them too, so a pause that cannot reach the game arrives as a real coded error rather than a bare flag. Setting production mode has no failure path at all and always succeeds.
+JSON API handlers use a shared envelope. On success it carries `success: true` and any `result`. On failure it carries `success: false` and an `error` with a machine-readable `code`, a message, and optional `details`. The game-control routes use the same helpers, so a failed pause arrives as a coded error.
 
-One thing to watch: a handled failure is still sent with HTTP 200. The only endpoints that use a different status are an unhandled exception (500), an unknown route (404), and `POST /shutdown`, which acknowledges with 202. Branch on `success`, not on the status.
+A handler that returns a failure envelope through `handleAPIError` still sends HTTP 200; check `success` in the body. An exception returns 500 and an unknown route returns 404. `POST /shutdown` sends a 202 acknowledgement, and `GET /events` sends a stream after connecting.
 
 The codes a caller actually has to reason about:
 

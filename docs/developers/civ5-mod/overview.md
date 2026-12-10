@@ -64,8 +64,10 @@ The manifest and the deploy scripts together define the packaging details.
 | --- | --- |
 | Saved games | The mod is marked as affecting saved games. |
 | Supported modes | Single-player, multiplayer, and hot-seat. |
-| File hashes | Each shipped file carries an MD5 in the `.modinfo`. |
-| After an edit | `update_md5.py` recomputes the hashes, and `deploy.bat` copies the mod into the local Civilization V `MODS` directory as `(5) Vox Deorum` for testing. |
+| VFS files | `import="1"` exposes files the game resolves by name, such as shared Lua, the map script, and the native `LeaderHeadRoot.xml` override. |
+| Files loaded by the manifest | `import="0"` covers the database actions and XML contexts loaded by entry points. An addin can also load Lua directly by path, as `VoxDeorumTest.lua` shows. |
+| File hashes | `deploy.bat` runs `update_md5.py` to refresh the manifest hashes and aborts if that step fails. |
+| Local install | The script copies into the current user's Documents folder at `My Games\Sid Meier's Civilization 5\MODS\(5) Vox Deorum` for in-game testing. It skips top-level batch scripts. |
 | Load order | The game loads mods alphabetically by folder name, so the folder must sort after (3a) for the mod's `LeaderHeadRoot` override to win. |
 
 ## Where to start reading

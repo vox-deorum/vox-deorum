@@ -61,7 +61,7 @@ Adding a tool therefore means two steps:
 1. Write its class in the right `src/tools/` subdirectory.
 2. Add its factory to the registry in `src/tools/index.ts`.
 
-From there it is exposed automatically to every connecting agent. The mechanics of writing and testing a new tool are covered in the [MCP contributor guide](../../../mcp-server/AGENTS.md) and in [testing.md](../testing.md).
+From there it is exposed automatically to every connecting agent. See the [MCP test tiers](../testing.md#mcp-server-both-transports) for testing its contract through a client.
 
 Because tool instances are shared across connections, they hold no per-client state. Anything game-specific lives in the managers (database, knowledge, bridge) they call into, which keeps every agent looking at the same consistent game.
 

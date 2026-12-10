@@ -25,9 +25,13 @@ The REST API is an Express app defined in `bridge-service/src/index.ts`, with ro
 | External functions and game control | `routes/external.ts` | `/external/register`, `/external/functions`, `/external/pause`, `/external/resume`, `/external/pause-player/:id`, `/external/paused-players`, `/external/production-mode` |
 | Event streaming | `routes/events.ts` | `GET /events` (a long-lived SSE connection) |
 
-Every endpoint but one returns the same envelope: a `success` flag, a `result` on success, or a structured `error` on failure. The envelope is built by the `respondSuccess` and `respondError` helpers in `bridge-service/src/types/api.ts`, and every route uses them. The exception is `POST /shutdown`, which answers `202` with a short acknowledgement and then tears the process down.
+JSON API handlers use `handleAPIError` and the `respondSuccess` and `respondError` helpers. The standard envelope carries a `success` flag and either a result or a structured error. `POST /shutdown` answers `202` with a short acknowledgement; `GET /events` opens a stream.
 
-A handled failure still comes back with HTTP 200, so callers should branch on `success`, not on the status code. Exact bodies are in [api-reference.md](../../../bridge-service/docs/api-reference.md); error codes and recovery are covered in [error-handling.md](error-handling.md).
+A handler that returns a failure envelope through `handleAPIError` still sends HTTP 200. Callers should check `success` even on HTTP 200. Exact bodies are in the [API reference](../../../bridge-service/docs/api-reference.md); the [error handling guide](error-handling.md) covers exceptions and recovery.
+
+### Server-Sent Events
+
+`routes/events.ts` registers each subscriber with a `better-sse` channel. The channel manages disconnected sessions; the route stops each subscriber's five-second ping timer on disconnect. Game events are batched for both the channel and the [event pipe](connection.md#the-event-pipe), with DLL status changes flushed immediately.
 
 ## Pacing the game
 
@@ -51,7 +55,7 @@ On **startup** the HTTP server in `index.ts` begins listening and publishes its 
 
 On **shutdown** it runs in reverse: the HTTP server stops accepting connections, the DLL connection is torn down, the event pipe is stopped, and the pause manager releases anything it was holding. Shutdown can be triggered by a signal (`SIGINT`, `SIGTERM`, or `SIGBREAK`), by an uncaught error, or by an HTTP `POST /shutdown`.
 
-The components are singletons, each in `bridge-service/src/services/`, wired together through events:
+The components in `bridge-service/src/services/` are singletons. The DLL connector is the only one that extends `EventEmitter`; the other services expose methods and subscribe to its events where needed.
 
 - **DLL connector** (`dll-connector.ts`) owns the named-pipe connection, message framing, batching, request/response tracking, and reconnection. Everything else talks to the game through it. See [connection.md](connection.md).
 - **Lua manager** (`lua-manager.ts`) is the registry of game-side Lua functions and the entry point for executing calls and scripts. See [lua.md](lua.md).
@@ -86,6 +90,6 @@ Following the project's documentation rule, this folder explains what and why in
 - [event-pipe.md](../../../bridge-service/docs/event-pipe.md) covers the event-pipe wire format and a client example.
 - [protocol.md](../../../bridge-service/docs/protocol.md) has sequence diagrams for the message flows.
 
-Before changing code here, read [bridge-service/AGENTS.md](../../../bridge-service/AGENTS.md). It carries the conventions this service is built on: singleton services, the `respondSuccess`/`respondError`/`handleAPIError` response pattern, SSE client handling, and the testing setup.
+Before changing code here, read the [Bridge Service contributor rules](../../../bridge-service/AGENTS.md).
 
 For settings, see [configuration.md](configuration.md). For failure modes and recovery, see [error-handling.md](error-handling.md).

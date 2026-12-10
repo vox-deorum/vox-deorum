@@ -76,7 +76,7 @@ Archive and save restoration are outside [Plan 5](05-live-integration.md).
 
 ## Seats and later checks
 
-Use `VoxDeorumSeat.EffectiveSeat()` for the publication's civilization. A pure observer has no receiving civilization until the product defines a selection. Native notification delivery follows the real active player, including when an observer is viewing another seat; `civ5-mod/AGENTS.md` documents this distinction. Votes, campaign preferences, and publication history follow the receiving civilization.
+Use `VoxDeorumSeat.EffectiveSeat()` for the publication's civilization. A pure observer has no receiving civilization until the product defines a selection. Native notification delivery follows the real active player, including when an observer is viewing another seat; see [seat resolution](../../../developers/civ5-mod/ui.md#seat-resolution-in-human-strategist-mode). Votes, campaign preferences, and publication history follow the receiving civilization.
 
 Provide controls for publication frequency and LLM use, and restore those preferences for the receiving civilization when loading a campaign.
 

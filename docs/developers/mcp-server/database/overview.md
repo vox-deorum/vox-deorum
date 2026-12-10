@@ -38,7 +38,7 @@ The `database/` module has three main parts:
 | Part | Role |
 | --- | --- |
 | `DatabaseManager` (`database/manager.ts`) | Owns both connections, opens them at startup and again when a connected game does not match them, and is the single route from database-query tools to the data. Each open reads from both files, so a cache the game is still writing makes the open fail before any query. |
-| `database/database.d.ts` | Generated main-database schema for Kysely's type checking, produced by `kysely-codegen`. |
+| `database/database.d.ts` | Generated main-database schema for Kysely's type checking, produced by `kysely-codegen`. Some existing tables are commented out in the `DB` interface. Check the game schema before enabling one for a new query. |
 | `database/localization.d.ts` | Generated localization schema, also from `kysely-codegen`. `npm run codegen` in `mcp-server/` regenerates only this file. |
 
 ## Localization and TXT_KEY resolution

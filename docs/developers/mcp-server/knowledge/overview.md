@@ -26,9 +26,11 @@ The per-game lifecycle follows these rules:
 | Concern | Behavior |
 | --- | --- |
 | Game switch | The manager detects the new game identity, saves and closes the old store, opens a new one, and notifies clients with `GameSwitched`. Each game keeps its own isolated database. |
-| Schema | `knowledge/schema/setup.ts` creates missing tables and adds missing nullable text columns while preserving existing rows. |
+| Schema | `knowledge/schema/setup.ts` creates missing tables. Its `ensureTextColumns` helper adds nullable text columns to existing tables while preserving their rows. |
 | Storage | Kysely over SQLite in WAL mode for concurrent reads, a JSON-serialization plugin that stores complex payloads in single columns, and a write queue (PQueue at concurrency 1) that serializes writes. |
 | Saving | The manager flushes pending state to disk every 30 seconds, and a final save runs on shutdown. |
+
+`knowledge/history.ts` reads events, current versions, historical versions, and snapshots at or across turns through a caller-supplied Kysely connection. The store still owns its connection and any refresh callbacks; the read helpers can also serve [newspaper replay](../../vox-agents/newspaper/editorial/replay.md#source-storage-and-api) without refreshing against a live game.
 
 ## The four kinds of knowledge
 
@@ -81,6 +83,8 @@ Query helpers in `knowledge/expressions.ts` are Kysely expressions that tools us
 | `isBeforeOrAt(ID)` | Rows recorded at or before that event ID. |
 
 A tool that asks for player N's view through these helpers gets only the rows player N can see.
+
+In `knowledge/helpers/`, `report-projection.ts` selects visible report fields, `event-redaction.ts` removes hidden resource details, and `event-subjects.ts` identifies the players and teams named by events. Generic field selection lives in `utils/fields.ts`.
 
 ## Getters: pulling state from the game
 

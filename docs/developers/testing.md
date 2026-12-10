@@ -39,7 +39,7 @@ The mock implements the whole protocol, including registering Lua functions dyna
 
 The MCP server supports stdio and HTTP transports, and the rule is that tests must pass on **both**. The `TEST_TRANSPORT` environment variable selects which; HTTP is the default and `npm run test:stdio` forces stdio.
 
-The default `npm test` and `npm run test:mock` run the in-process mock tier. Tool tests go through an MCP client rather than invoking tool methods directly, so they validate input handling, errors, and output exactly as an agent would experience them.
+The default `npm test` and `npm run test:mock` run `tests/mock/` and `tests/newspaper/`. Most tests use in-process dependencies; the transport contract tests start the source server and exercise both HTTP and stdio without a running game. For a tool test, use the client helpers in `tests/mock/tool-client.ts` or the real-tier `mcpClient` from `tests/setup.ts`. The client exercises the tool's input handling, errors, and output as an agent sees them.
 
 `npm run test:real` runs `mcp-server/tests/real/`, booting the real MCP server against the real bridge service in mock-DLL mode through `tests/real.setup.ts`. That stack needs no copy of Civilization V, but the existing real-tier tests were written for a live game and still need adaptation before the tier passes reliably.
 
@@ -51,7 +51,7 @@ The default `npm test` and `npm run test:mock` run the in-process mock tier. Too
 | --- | --- | --- |
 | **Mock** | `npm test` or `npm run test:mock` | The default tier in `tests/mock/**`, with the MCP client replaced at the client seam. Tests run in-process, except the Archivist CLI test, which runs the source CLI as a child process against temp fixtures. Telepathist coverage lives under `tests/mock/telepathist` and skips when recorded telemetry is unavailable. |
 | **Real** | `npm run test:real` | **Not wired yet.** `tests/real/` does not exist, and the script runs with `--passWithNoTests`, so it is a clean no-op. The tier is reserved for a future out-of-process run against a real MCP server over a mock-DLL bridge. |
-| **Game** | `npm run test:game` | The live Civilization V tier in `tests/live/game/**`. It needs Windows and Civ V, runs sequentially with long timeouts, and is excluded from the default suite. |
+| **Game** | `npm run test:game` | The live Civilization V tier in `tests/live/game/**`. It needs Windows and Civ V, uses one worker (`maxWorkers: 1`) with long timeouts, and is excluded from the default suite. |
 | **OBS** | `npm run test:obs` | The live OBS tier in `tests/live/obs/**`. It needs OBS Studio with its WebSocket server, and is excluded from the default suite. |
 | **Claude Code** | `npm run test:claude-code` | The live Claude Code tier in `tests/live/claude-code/**`. A short run against the real CLI checks that tools are called natively, their results reach the model, and one query spans the run. It needs a logged-in Claude Code CLI, uses a little subscription usage, and is excluded from the default suite. Rerun it after upgrading the Agent SDK or the Claude Code provider. |
 | **Newspaper browser** | `npm run test:newspaper:browser` | Opt-in tests in `tests/browser/newspaper/**` for reader layout, replay controls, and image export. See [renderer testing](vox-agents/newspaper/reader/renderer.md#run-the-tests) for setup. |
@@ -62,7 +62,7 @@ Because the game and OBS suites are environment-heavy and slow, the convention i
 
 ### Vox agents UI: a suite of its own
 
-`vox-agents/ui` is a separate Vue project with its own `vitest.config.ts`, running in a jsdom environment with shared setup in `tests/setup.ts`. It has roughly 26 test files, all under `tests/mock/**`, organized to mirror the app: API clients, stores, composables, views, and components for chat, deals, logging, sessions, and telemetry.
+`vox-agents/ui` is a separate Vue project with its own `vitest.config.ts`, running in a jsdom environment with shared setup in `tests/setup.ts`. Tests under `tests/mock/**` mirror the app: API clients, stores, composables, views, and components for chat, deals, logging, sessions, and telemetry.
 
 Its scripts are `npm test`, `npm run test:watch`, and `npm run test:coverage`, run from `vox-agents/ui`. Remember that root `test:all` already includes it. See [Agents UI](vox-agents/ui.md).
 

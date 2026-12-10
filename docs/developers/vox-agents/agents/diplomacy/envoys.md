@@ -13,6 +13,15 @@ A third agent, the **negotiator**, works behind the diplomat and makes the actua
 
 Envoys work in chat threads that can span many turns. In-game and dashboard chats share the runner in `src/web/chat/turn.ts`. See [Web API](../../web-api.md) for the HTTP routes and [Diplomacy](../../../diplomacy.md) for the in-game path.
 
+## Source layout
+
+| Under `vox-agents/src/` | What it holds |
+| --- | --- |
+| `envoy/` | The base classes, concrete agents in `agents/`, send and close tools in `tools/`, deal language in `ledger/`, and agent context in `context/`. |
+| `diplomacy/` | Shared conversation infrastructure: `transcript/` persists chat history, `turn/` manages active turns, `deal/` handles deal state and actions, and `ingame/` connects the game UI. |
+
+`envoy/` depends on `diplomacy/`. Corresponding mock tests live under `tests/mock/envoy/`, `tests/mock/diplomacy/`, and `tests/mock/web/`.
+
 ## Threads
 
 `Envoy` (`src/envoy/envoy.ts`) is the base class. Its unit of work is an `EnvoyThread` (`src/types/chat.ts`), which records:

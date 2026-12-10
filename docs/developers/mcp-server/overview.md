@@ -34,6 +34,17 @@ Tools register through a factory pattern with lazy loading. `mcp-server/src/tool
 
 Domain helpers live beside the subsystem that owns them: `knowledge/helpers/` handles visibility, caching, and archiving; `database/helpers/` handles localization, formatting, search, and JSON persistence; `diplomacy/` holds transcript contracts and deal helpers. Shared primitives stay in `utils/`.
 
+### Newspaper modules
+
+The modules in `mcp-server/src/newspaper/` read dated game evidence and store the results of editorial checks. Vox Agents owns the publication schema; MCP stores its documents and checkpoints as JSON.
+
+| Folder | Role |
+| --- | --- |
+| `contracts/` | Browser-safe evidence schemas in `evidence.ts` and archive scope, index, and query schemas in `protocol.ts`. |
+| `evidence/` | Dated reads in `queries.ts`, reporting policy in `projection.ts`, and topic modules for game facts. |
+| `visibility/` | Access grades, spy and diplomat placement, and which newspapers a reader can open. |
+| `archive/` | Shared reads in `store.ts`. The [live store](../vox-agents/newspaper/editorial/live.md#live-newspaper-archive) only advances checkpoints in the game database. The [replay store](../vox-agents/newspaper/editorial/replay.md#source-storage-and-api) keeps evidence and coverage in a separate file and rejects stale write revisions. |
+
 ### Transports and server modes
 
 The server supports two MCP transports, chosen by configuration:
@@ -53,7 +64,7 @@ The write happens inside the `listen` callback and reads the host and port back 
 
 ## Notifications back to clients
 
-The flow is not purely request/response. When the game advances, the server pushes a custom MCP notification, `vox-deorum/game-event`, to connected clients, carrying the event name, player, turn, and payload. An agent can therefore react to turns as they happen rather than polling for them.
+When the game advances, `MCPServer.sendNotification` pushes `vox-deorum/game-event` to connected clients, carrying the event name, player ID, turn, latest event ID (`latestID`), and payload. An agent can react to turns as they happen without polling.
 
 Not every event is broadcast. `server.ts` holds an explicit allow-list, currently covering connection changes (`DLLConnected`, `DLLDisconnected`), game changes (`GameSwitched`), turn and victory (`PlayerDoneTurn`, `PlayerVictory`), the render cues used for session recording (`PlayerPanelSwitch`, `AnimationStarted`), the human-control decision (`HumanDecision`), and the diplomacy panel events. Anything not on that list is recorded but not pushed. A separate `vox-deorum/heartbeat` notification keeps the channel alive across long synchronous work such as the victory archive.
 

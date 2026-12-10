@@ -31,7 +31,7 @@ Opening a `strategist.turn.N` span in Telemetry shows a summary of that turn ins
 - **Repeated calls.** When a tool was called several times, each field shows its latest value and outcome, including MCP errors.
 - **Evaluator strategist.** It shares the same sections. Its rows add a score histogram and confidence, and hovering a row shows the evaluator's original answer.
 
-`ui/src/presentation/strategist-turn.ts` builds the view from the trace. The telemetry and log presentation helpers share that folder; `ui/src/api/client.ts` owns API requests. The components are in `components/telemetry/strategist/`.
+`ui/src/presentation/strategist-turn.ts` builds the view from the trace. The components are in `ui/src/components/telemetry/strategist/`.
 
 ### Debug page
 
@@ -46,12 +46,26 @@ The Debug page gathers logs into one card and can send the sample issue to the g
 
 ### Writing Desk
 
-Open **Debug ? Writing Desk** in a writable source checkout to draft and review stock newspaper variants. See the [Writing Desk guide](newspaper/editorial/writing-desk.md) for the editorial workflow.
+Open **Debug → Writing Desk** in a writable source checkout to draft and review stock newspaper variants. See the [Writing Desk guide](newspaper/editorial/writing-desk.md) for the editorial workflow.
+
+## Source layout
+
+| Under `vox-agents/ui/src/` | What it holds |
+| --- | --- |
+| `views/`, `router/` | Pages and their lazy-loaded routes. See `SessionView.vue` for the session page and `ConfigView.vue` for configuration. |
+| `components/`, `composables/` | Reusable views and behavior. `logging/LogTable.vue` and `chat/ChatMessages.vue` use virtual scrolling; `shared/AIMessagesViewer.vue` displays recorded model messages. |
+| `api/client.ts`, `stores/` | The typed API client and shared reactive state. The browser's `EventSource` reconnects log and live span streams. `stores/logs.ts` retains the newest 1,000 log entries; the stored trace query in the API client defaults to 100 traces per page. |
+| `presentation/`, `utils/` | Display transforms for telemetry, logs, and strategist turns, plus shared helpers and backend type exports. `utils/polling.ts` provides shared polling used by views such as Telemetry. |
+| `styles/` | The Civ V theme preset (`civ5-theme.ts`), general layout in `global.css`, panels and tables in `panel.css` and `data-table.css`, feedback in `states.css`, and chat in `chat.css`. `App.vue` toggles the preset's `.dark-mode` class on the document root. |
+
+The [UI contributor guide](../../../vox-agents/ui/AGENTS.md) gives the design rules for new pages.
 
 ## Development
 
 Install the service dependencies from the repository root with `npm install`. The UI has its own package and lockfile outside the npm workspaces; install it from the same root with `npm install --prefix vox-agents/ui --include=dev`.
 
-- From `vox-agents/`, `cd ui && npm run dev` starts the UI dev server, which proxies to the backend.
-- `npm run build` at the `vox-agents` root builds both.
+Start the backend with `npm run dev` in `vox-agents/`. In a separate terminal, run `npm run dev` in `vox-agents/ui/` and open Vite's printed URL. The Vite server forwards `/api` requests, including streams, to the backend on port 5555 by default.
+
+- To run a second pair, set `WEBUI_PORT` (for example, `5557`) in both terminals and start the second UI with `npm run dev -- --port 5174`.
+- `npm run build` in `vox-agents/ui/` runs the type check alongside the Vite build and writes to `vox-agents/dist-ui/`. The build in `vox-agents/` includes the UI.
 - To check that a UI change type-checks, run `npm run type-check` in `ui/`. It runs `vue-tsc --build`, which also checks `tests/`. A bare `vue-tsc --noEmit` can pass while the build fails, because it skips the test files.

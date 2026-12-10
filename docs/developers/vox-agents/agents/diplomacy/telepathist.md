@@ -13,6 +13,8 @@ Telepathists are [envoys](envoys.md). They reuse the same chat-thread machinery,
 | Telemetry | `{gameID}-player-{playerID}.db` | read-only | The raw OpenTelemetry spans from the original run. Never modified. |
 | Telepathist | `.telepathist.db` (beside it) | read-write | Everything the telepathist generates: per-turn summaries, phase summaries, and a content-hash cache of summarization calls so the same material is never summarized twice. |
 
+`createTelepathistParameters` in `src/telepathist/telepathist-parameters.ts` opens the two connections.
+
 Setup also inspects the database to discover the available turns and the player's identity (civilization and leader), recovered from the recorded game-metadata tool output.
 
 ## Preparation: summarizing the game once

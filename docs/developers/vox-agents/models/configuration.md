@@ -45,6 +45,8 @@ The `llms` block maps a name to a provider and model, for example `openai/gpt-5-
 
 The built-in registry contains only an openai-compatible `default` and `embedder`.
 
+For embeddings, set `options.embeddingSize` to the vector width on the `embedder` model. `getEmbeddingModel` in `src/agents/models/models.ts` builds the configured OpenAI, Google, or OpenAI-compatible embedder.
+
 ## Response timeouts
 
 Set these optional environment variables in `vox-agents/.env`, then restart Vox Agents. Both accept positive integer milliseconds up to 2,147,483,647; blank values leave the override unset. A malformed value stops Vox Agents at startup, and the settings page refuses to save one.

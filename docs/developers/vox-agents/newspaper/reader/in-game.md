@@ -10,6 +10,15 @@ The DLL calls the newspaper's bridge functions from game-core pumps, which run o
 
 `VoxDeorumNewspaperArchive.lua` keeps unread marks in memory and clears a mark when the issue opens. A notice for the effective seat's own paper goes to the real active player, including the observer slot in human-strategist mode. A pure observer gets no notices. Clicking a notice dismisses it and opens its issue if it still matches the reading seat. For example, after switching the observer pin to another civilization, clicking an old notice opens the issue list for the new reading seat. If no reading seat is available, the click only dismisses the notice. Unclicked notices expire at turn end; the issues stay in the archive.
 
+### UI hooks
+
+| Event | What the reader does |
+| --- | --- |
+| `LuaEvents.AdditionalInformationDropdownGatherEntries` | Adds the Newspaper item to EUI's menu. |
+| `LuaEvents.VoxDeorumNewspaperRegister` | Registers the newspaper bridge functions after the game connection is ready. |
+| `Events.SequenceGameInitComplete`, `Events.LoadScreenClose` | Clear pending requests and reset the views. Game initialization also clears the notice archive. |
+| `LuaEvents.VoxDeorumNewspaperNotificationActivated` | Receives the notification ID, cutoff turn, paper ID, and real owner ID from either EUI notification panel. |
+
 Links in an issue lead to these places:
 
 | Link | What the reader does |
