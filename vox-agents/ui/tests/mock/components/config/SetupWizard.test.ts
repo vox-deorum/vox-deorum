@@ -146,6 +146,14 @@ describe('SetupWizard', () => {
     expect(wrapper.text()).toContain('Connect your Synthetic.new account');
   });
 
+  it('opens game setup without discovering or saving models when agentic AI is skipped', async () => {
+    const wrapper = mountWizard();
+    await clickButton(wrapper, 'Play without agentic AI');
+    expect(push).toHaveBeenCalledWith('/session?setup=game-without-agents');
+    expect(api.discoverModels).not.toHaveBeenCalled();
+    expect(api.updateCurrentConfig).not.toHaveBeenCalled();
+  });
+
   it('checks entered credentials and discovers models in one action', async () => {
     api.discoverModels.mockResolvedValue({
       provider: 'openrouter',

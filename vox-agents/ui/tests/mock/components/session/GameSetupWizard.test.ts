@@ -163,7 +163,7 @@ describe('GameSetupWizard', () => {
     expect(civs.attributes('min')).toBe('2');
     expect(civs.attributes('max')).toBe('12');
     expect(civs.attributes('step')).toBe('2');
-    expect(agentic.attributes('min')).toBe('1');
+    expect(agentic.attributes('min')).toBe('0');
     expect(agentic.attributes('max')).toBe('7');
     expect(agentic.attributes('step')).toBe('1');
     expect(civs.attributes('aria-labelledby')).toBe('wizard-civs-label');
@@ -201,6 +201,45 @@ describe('GameSetupWizard', () => {
     await click(explicit, 'Save only');
     await flushPromises();
     expect(api.saveSessionConfig.mock.calls[1]?.[1].llmPlayers[1].llms).toEqual({ default: 'openai/gpt-5' });
+  });
+
+  it.each(['play', 'watch', 'direct'] as const)('saves a %s game with zero agentic seats without loading AI choices', async role => {
+    const wrapper = mountWizard();
+    await wrapper.setProps({ agents: [], agentsError: 'Unavailable' });
+    await wrapper.get(`input[value="${role}"]`).setValue(true);
+    await click(wrapper, 'Next');
+    await wrapper.get('#wizard-agentic').setValue('0');
+    await click(wrapper, 'Next');
+
+    expect(wrapper.get('[aria-current="step"]').text()).toContain('3. Confirm');
+    expect(wrapper.findAll('[role="columnheader"]')).toHaveLength(2);
+    await click(wrapper, 'Save & Play');
+    await flushPromises();
+
+    const config = api.saveSessionConfig.mock.calls[0]?.[1];
+    expect(config.autoPlay).toBe(role !== 'play');
+    for (let seat = 0; seat < 8; seat++) {
+      const expected = seat === 0 && role === 'play' ? undefined
+        : seat === 7 && role === 'direct' ? { strategist: 'human-strategist', mode: 'Flavor' }
+          : { strategist: 'none-strategist' };
+      expect(config.llmPlayers[seat]).toEqual(expected);
+    }
+    expect(api.getConfigModels).not.toHaveBeenCalled();
+    expect(api.getPacingInterruptions).not.toHaveBeenCalled();
+  });
+
+  it('restores the minds step when a player goes back and adds an agentic seat', async () => {
+    const wrapper = mountWizard();
+    await wrapper.setProps({ visible: false, startWithoutAgents: true });
+    await wrapper.setProps({ visible: true });
+    await click(wrapper, 'Next');
+    await click(wrapper, 'Next');
+    expect(wrapper.find('#wizard-name').exists()).toBe(true);
+    await click(wrapper, 'Back');
+    await wrapper.get('#wizard-agentic').setValue('1');
+    await click(wrapper, 'Next');
+    expect(wrapper.find('#wizard-model').exists()).toBe(true);
+    expect(api.getConfigModels).toHaveBeenCalledOnce();
   });
 
   it('emits saved with the requested post-save action', async () => {

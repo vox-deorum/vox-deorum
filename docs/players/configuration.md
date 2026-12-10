@@ -1,6 +1,6 @@
 # Configuration
 
-Choose an AI service and model for your first game, then adjust the setup for the speed and cost you want. Use the dashboard's **Setup wizard** to get started. You can make changes later in **Settings**.
+Use the dashboard's **Setup wizard** to choose an AI service and model for agentic opponents. To use Vox Populi AI for every computer player, choose **Play without agentic AI** to skip model setup. You can configure a model later in **Settings**.
 
 ## Choosing a provider
 

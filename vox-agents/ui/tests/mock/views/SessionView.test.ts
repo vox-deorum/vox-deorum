@@ -50,7 +50,7 @@ const SessionConfigListStub = defineComponent({
 
 const GameSetupWizardStub = defineComponent({
   name: 'GameSetupWizard',
-  props: ['visible', 'agents', 'agentsLoading', 'agentsError', 'globalLlms', 'existingConfigNames'],
+  props: ['visible', 'startWithoutAgents', 'agents', 'agentsLoading', 'agentsError', 'globalLlms', 'existingConfigNames'],
   emits: ['update:visible', 'saved', 'retryAgents', 'advanced'],
   template: '<div class="game-wizard-stub" />',
 });
@@ -124,6 +124,19 @@ describe('SessionView', () => {
     expect(routerReplace).toHaveBeenCalledWith({ query: {} });
     expect(api.getAgents).toHaveBeenCalledTimes(1);
     expect(wrapper.findComponent(SessionConfigListStub).props('globalLlms')).toEqual({ default: 'openai/gpt-5-mini' });
+  });
+
+  it('starts with zero agentic seats only for the handoff that skipped model setup', async () => {
+    route.query.setup = 'game-without-agents';
+    const wrapper = mountView();
+    await flushPromises();
+    const wizard = wrapper.findComponent(GameSetupWizardStub);
+    expect(wizard.props('visible')).toBe(true);
+    expect(wizard.props('startWithoutAgents')).toBe(true);
+    wizard.vm.$emit('update:visible', false);
+    wrapper.findComponent(SessionConfigListStub).vm.$emit('create');
+    await flushPromises();
+    expect(wizard.props('startWithoutAgents')).toBe(false);
   });
 
   it('reloads and highlights a saved wizard config, then sends launch mode outside the config', async () => {

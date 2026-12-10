@@ -19,6 +19,7 @@ import { errorMessage } from '@/utils/errors';
 /** Props supplied by the session view's shared catalogue state. */
 interface Props {
   visible: boolean;
+  startWithoutAgents?: boolean;
   agents: readonly SetupAgent[];
   agentsLoading: boolean;
   agentsError: string | null;
@@ -41,7 +42,7 @@ const confirm = useConfirm();
 const step = ref(1);
 const role = ref<WizardRole>('play');
 const civCount = ref(8);
-const agenticCount = ref(3);
+const agenticCount = ref(props.startWithoutAgents ? 0 : 3);
 const strategist = ref('');
 const everyTurns = ref(5);
 const interruption = ref('none');
@@ -67,19 +68,22 @@ const offeredStrategists = computed(() => props.agents.filter(agent => agent.off
 /** Reports whether either remote choice source is currently loading. */
 const loadingChoices = computed(() => loadingPacing.value || loadingModels.value);
 
+/** Games without agentic seats go straight from choosing the world to confirmation. */
+const confirmStep = computed(() => agenticCount.value === 0 ? 3 : 4);
+
 /** Reports invalid numeric choices before previewing or saving a configuration. */
 const numericValidationError = computed(() => {
-  if (!Number.isInteger(agenticCount.value) || agenticCount.value < 1 || agenticCount.value > maxAgenticCount.value) {
-    return `Agentic AI must be a whole number from 1 through ${maxAgenticCount.value}.`;
+  if (!Number.isInteger(agenticCount.value) || agenticCount.value < 0 || agenticCount.value > maxAgenticCount.value) {
+    return `Agentic AI must be a whole number from 0 through ${maxAgenticCount.value}.`;
   }
-  if (!Number.isInteger(everyTurns.value) || everyTurns.value < 1) {
+  if (agenticCount.value > 0 && (!Number.isInteger(everyTurns.value) || everyTurns.value < 1)) {
     return 'Decision pacing must be a positive whole number of turns.';
   }
   return '';
 });
 
 const roleOptions: Array<{ value: WizardRole; label: string; description: string; badge?: string }> = [
-  { value: 'play', label: 'Play the game yourself', description: 'You take one civilization. Agentic AI runs the rivals.', badge: 'Recommended' },
+  { value: 'play', label: 'Play the game yourself', description: 'You take one civilization and choose how many rivals use agentic AI.', badge: 'Recommended' },
   { value: 'watch', label: 'Watch AI self-play', description: 'The game plays itself with agentic AI and Vox Populi AI.' },
   { value: 'direct', label: 'Direct a civilization like an agent', description: 'You set the strategy each decision turn while Civ V handles units and cities.', badge: 'Advanced' },
 ];
@@ -165,7 +169,7 @@ function reset(): void {
   step.value = 1;
   role.value = 'play';
   civCount.value = 8;
-  agenticCount.value = 3;
+  agenticCount.value = props.startWithoutAgents ? 0 : 3;
   strategist.value = offeredStrategists.value[0]?.name ?? '';
   everyTurns.value = 5;
   interruption.value = defaultInterruption.value;
@@ -243,7 +247,7 @@ async function goTo(nextStep: number): Promise<void> {
     return;
   }
   step.value = nextStep;
-  if (nextStep === 3) await loadMindChoices();
+  if (nextStep === 3 && nextStep !== confirmStep.value) await loadMindChoices();
 }
 
 /** Closes the wizard without writing a configuration. */
@@ -309,8 +313,8 @@ watch(offeredStrategists, options => {
       <div class="setup-wizard-progress" aria-label="Game setup progress">
         <span :aria-current="step === 1 ? 'step' : undefined">1. Your role</span>
         <span :aria-current="step === 2 ? 'step' : undefined">2. The world</span>
-        <span :aria-current="step === 3 ? 'step' : undefined">3. The minds</span>
-        <span :aria-current="step === 4 ? 'step' : undefined">4. Confirm</span>
+        <span v-if="agenticCount > 0" :aria-current="step === 3 ? 'step' : undefined">3. The minds</span>
+        <span :aria-current="step === confirmStep ? 'step' : undefined">{{ confirmStep }}. Confirm</span>
       </div>
     </template>
 
@@ -334,7 +338,7 @@ watch(offeredStrategists, options => {
     <section v-else-if="step === 2" class="setup-wizard-step">
       <div class="setup-wizard-heading"><h2>Who is in the game?</h2><p>{{ civCount }} civilizations on a {{ summary?.mapSize ?? 'selected' }} map.</p></div>
       <div class="setup-wizard-field"><label id="wizard-civs-label">Civilizations in the game: {{ civCount }}</label><Slider id="wizard-civs" v-model="civCount" :min="2" :max="12" :step="2" ariaLabelledby="wizard-civs-label" /></div>
-      <div class="setup-wizard-field"><label id="wizard-agentic-label">Agentic AI civilizations: {{ agenticCount }}</label><Slider id="wizard-agentic" v-model="agenticCount" :min="1" :max="maxAgenticCount" :step="1" ariaLabelledby="wizard-agentic-label" /></div>
+      <div class="setup-wizard-field"><label id="wizard-agentic-label">Agentic AI civilizations: {{ agenticCount }}</label><Slider id="wizard-agentic" v-model="agenticCount" :min="0" :max="maxAgenticCount" :step="1" ariaLabelledby="wizard-agentic-label" /></div>
       <p v-if="numericValidationError" class="setup-wizard-error">{{ numericValidationError }}</p>
       <div v-if="summary" class="setup-wizard-summary">
         <p class="mb-3">{{ summary.sentence }}</p>
@@ -342,7 +346,7 @@ watch(offeredStrategists, options => {
       </div>
     </section>
 
-    <section v-else-if="step === 3" class="setup-wizard-step">
+    <section v-else-if="step < confirmStep" class="setup-wizard-step">
       <div class="setup-wizard-heading"><h2>How do the agentic AI civilizations think?</h2></div>
       <div v-if="!strategist" class="setup-wizard-error-panel" role="status">
         <p v-if="agentsLoading">Loading game setup styles...</p>
@@ -399,9 +403,9 @@ watch(offeredStrategists, options => {
         <Button label="Cancel" severity="secondary" :disabled="saving" @click="close" />
         <div class="setup-wizard-footer-next">
           <Button v-if="step > 1" label="Back" severity="secondary" :disabled="saving" @click="goTo(step - 1)" />
-          <Button v-if="step < 4" label="Next" :disabled="!!numericValidationError || (step === 3 && !strategist)" @click="goTo(step + 1)" />
+          <Button v-if="step < confirmStep" label="Next" :disabled="!!numericValidationError || (step === 3 && !strategist)" @click="goTo(step + 1)" />
           <Button v-else label="Save only" severity="secondary" :disabled="saving || !name.trim() || !!numericValidationError" @click="save(false)" />
-          <Button v-if="step === 4" label="Save & Play" :loading="saving" :disabled="!name.trim() || !!numericValidationError" @click="save(true)" />
+          <Button v-if="step === confirmStep" label="Save & Play" :loading="saving" :disabled="!name.trim() || !!numericValidationError" @click="save(true)" />
         </div>
       </div>
     </template>

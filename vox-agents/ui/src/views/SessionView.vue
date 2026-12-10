@@ -54,6 +54,7 @@ const editingConfigName = ref('');
 
 // Game setup wizard state
 const showGameSetupWizard = ref(false);
+const startWithoutAgents = ref(false);
 
 // Game mode dialog state
 const showGameModeDialog = ref(false);
@@ -319,10 +320,17 @@ function openAdvancedFromGameSetup(): void {
   openConfigDialog('add');
 }
 
+/** Open the wizard with the seat count chosen by the model setup handoff or the usual default. */
+function openGameSetup(withoutAgents = false): void {
+  startWithoutAgents.value = withoutAgents;
+  showGameSetupWizard.value = true;
+}
+
 /** Open game setup from the model wizard handoff once, then remove the trigger query. */
 function openRequestedGameSetup(): void {
-  if (route.query.setup !== 'game') return;
-  showGameSetupWizard.value = true;
+  const setup = route.query.setup;
+  if (setup !== 'game' && setup !== 'game-without-agents') return;
+  openGameSetup(setup === 'game-without-agents');
   const query = { ...route.query };
   delete query.setup;
   void router.replace({ query });
@@ -379,7 +387,7 @@ onUnmounted(() => {
       :session-active="!!sessionStatus?.active"
       :starting-session="startingSession"
       :highlighted-config-name="highlightedConfigName"
-      @create="showGameSetupWizard = true"
+      @create="openGameSetup()"
       @advanced-create="openConfigDialog('add')"
       @start="showGameModeSelection"
       @edit="openConfigDialog('edit', $event)"
@@ -389,6 +397,7 @@ onUnmounted(() => {
 
     <GameSetupWizard
       v-model:visible="showGameSetupWizard"
+      :start-without-agents="startWithoutAgents"
       :agents="agents"
       :agents-loading="loadingAgents"
       :agents-error="agentCatalogueWarning"

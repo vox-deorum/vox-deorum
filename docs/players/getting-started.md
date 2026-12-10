@@ -6,7 +6,7 @@ Vox Deorum adds opponents powered by language models like GPT, Claude, and Gemin
 
 - Windows 10 or 11.
 - [Civilization V](https://store.steampowered.com/app/8930/) installed through Steam, ideally with the _Gods & Kings_ and _Brave New World_ expansions. Vox Deorum builds on [Community Patch and Vox Populi](https://github.com/LoneGazebo/Community-Patch-DLL) and is tested with the full game.
-- An AI service account or a local model. Hosted providers may charge for usage; see [Configuration](configuration.md).
+- For language-model features such as agentic opponents and diplomacy chat, an AI service account or a local model. Hosted providers may charge for usage; see [Configuration](configuration.md).
 
 ## Install
 
@@ -21,9 +21,9 @@ If the installer cannot find your game, see [Troubleshooting](troubleshooting.md
 
 Start **Vox Deorum** from the Start menu. It opens a console window and the dashboard in your browser. Keep the console open while you play, and use its prompt to stop Vox Deorum when you finish. If the dashboard doesn't open, visit `http://localhost:5555`.
 
-Follow Setup to connect an AI service and choose your Main AI. Keep the optional Judge AI off for your first game.
+To play against Vox Populi AI alone, choose **Play without agentic AI** on the first Setup screen. To add language-model opponents, connect an AI service and choose your Main AI. You can leave the optional Judge AI off for your first game.
 
-Then open **Play** and follow the game setup. You can play normally, watch the AIs play, or direct a civilization's strategy while the game handles its units and cities. Start with the default settings; Vox Deorum launches Civilization V with the mods enabled.
+In game setup, choose whether to play, watch, or direct a civilization's strategy while the game handles its units and cities. Set **Agentic AI civilizations** to **0** to use Vox Populi AI for every computer player. The wizard then goes straight to confirmation. Choose **Save & Play** to launch Civilization V with the mods enabled.
 
 ## Game options
 

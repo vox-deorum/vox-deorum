@@ -756,6 +756,12 @@ onUnmounted(invalidatePendingWork);
         <Button label="Cancel" severity="secondary" :disabled="saving" @click="closeWizard" />
         <div class="setup-wizard-footer-next">
           <Button
+            v-if="currentStep === 'path'"
+            label="Play without agentic AI"
+            severity="secondary"
+            @click="router.push('/session?setup=game-without-agents')"
+          />
+          <Button
             v-if="currentStep !== 'path'"
             label="Back"
             severity="secondary"

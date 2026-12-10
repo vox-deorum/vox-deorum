@@ -201,6 +201,14 @@
   min-width: 424px;
 }
 
+.table-seat-summary-basic {
+  min-width: 0;
+}
+
+.table-seat-summary-basic > [role="row"] {
+  grid-template-columns: 80px 1fr;
+}
+
 .table-seat-summary-header {
   border-bottom: 1px solid var(--p-content-border-color);
   font-weight: 600;

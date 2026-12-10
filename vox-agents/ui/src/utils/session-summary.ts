@@ -51,8 +51,8 @@ function assertSupportedCivCount(civCount: number): void {
 /** Rejects agentic counts that the launcher cannot represent exactly. */
 function assertSupportedAgenticCount(agenticCount: number, role: WizardRole, civCount: number): void {
   const limit = agenticLimit(role, civCount);
-  if (!Number.isInteger(agenticCount) || agenticCount < 1 || agenticCount > limit) {
-    throw new Error(`Agentic AI count must be a whole number from 1 through ${limit}.`);
+  if (!Number.isInteger(agenticCount) || agenticCount < 0 || agenticCount > limit) {
+    throw new Error(`Agentic AI count must be a whole number from 0 through ${limit}.`);
   }
 }
 
@@ -131,8 +131,8 @@ export function buildSeats(answers: WizardAnswers): StrategistSessionConfig['llm
   assertSupportedCivCount(answers.civCount);
   const civCount = answers.civCount;
   assertSupportedAgenticCount(answers.agenticCount, answers.role, civCount);
-  assertSupportedPacing(answers.pacing.everyTurns);
   const count = answers.agenticCount;
+  if (count > 0) assertSupportedPacing(answers.pacing.everyTurns);
   const firstAgenticSeat = answers.role === 'play' ? 1 : 0;
   const lastAgenticSeat = firstAgenticSeat + count - 1;
   const players: StrategistSessionConfig['llmPlayers'] = {};
@@ -141,7 +141,7 @@ export function buildSeats(answers: WizardAnswers): StrategistSessionConfig['llm
     const isDirectSeat = answers.role === 'direct' && seat === civCount - 1;
     const isAgenticSeat = seat <= lastAgenticSeat && !isDirectSeat;
     players[seat] = isDirectSeat
-      ? { strategist: 'human-strategist', mode: 'Flavor', pacing: { ...answers.pacing } }
+      ? { strategist: 'human-strategist', mode: 'Flavor', ...(count > 0 ? { pacing: { ...answers.pacing } } : {}) }
       : isAgenticSeat
         ? {
           strategist: answers.strategist,
