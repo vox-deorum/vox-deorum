@@ -1,83 +1,80 @@
 # War and peace coverage
 
-Use an [incident](facts.md#incident) for a declaration or settlement and the parties it drew in. Use a [pair](facts.md#pair) to follow two players over time. The stock rules `vassals-join-war` and `war-advantage-stalls` show each approach. Battle reports and city captures use event or city rules.
+Choose the evidence that can support your diplomatic or military story. The **receiver** is the player the paper reports for.
+
+| Use | When the story needs |
+| --- | --- |
+| [Event](facts.md#event) | A recorded action, such as a battle or a city capture. Use a city fact when the story needs the city's later state. |
+| [Pair](facts.md#pair) | A dated relationship between two players, such as a sustained war advantage. |
+| [Incident](facts.md#incident) | An inferred declaration, war opening or settlement and the parties it drew in. |
 
 ## From observations to one incident
 
-The inference reads native `DeclareWar` and `MakePeace` calls in recorded order and uses permitted relationship snapshots to interpret them. The first unmatched call with a distinct, resolvable origin and target supplies a likely root. Later calls of the same kind can join it that turn when a fresh pact, vassal tie or city-state alliance connects the sides. A turn, initiator or enemy shared by unrelated calls is insufficient.
+The editor reads native `DeclareWar` and `MakePeace` calls in recorded order alongside dated relationship observations. The first unmatched call with two distinct, resolvable players supplies a likely **root**. Later calls of the same kind that turn can join it if a fresh pact, vassal tie or city-state alliance connects the sides. Sharing a turn, initiator or enemy is insufficient.
 
-For example, if Shaka declares on Brazil and India follows its defensive pact with Brazil, the calls can become one incident. Recursive calls may repeat Shaka as the origin or even name his own team as the target. The inference can use those calls to group responses and look to relationship observations to establish additional opponent pairs.
+If Shaka declares on Brazil and India follows its pact with Brazil, those calls may form one incident. Recursive calls can repeat Shaka as origin or even target his own team. Relationship observations can establish the additional opponent pairs.
 
-## Incident facts in rules
+### Incident facts in rules
 
-To report a pact drawing in the receiver, require an incident of kind `war`, readable role `joined`, and readable reason `pact`. Name participants with readable player names. Rules for the same incident share a conflict key, so selection keeps one account per issue. Mark a declaration urgent when it warrants a breaking front.
+If India is the receiver, a rule can require `incident.kind === 'war'`, `incident.role === 'joined'` and `incident.reason === 'pact'`. The inference labels the cause `defensivePact` internally and exposes `pact` to rules. Name only readable participants. Rules for the same incident share a conflict key; use urgency for a declaration that warrants a breaking headline.
+
+### How sure the facts are
+
+| Evidence | What it supports |
+| --- | --- |
+| Native call with an origin and target team | A likely first call; the actual acting pair or obligation can be uncertain. An attack redirected from a vassal records the master as target. The aggressor flag and inherited calls cannot establish who voluntarily chose war. |
+| Opening seen only in snapshots | `incident.observed` supports saying fighting was seen. The direction or receiver's role may be hidden. |
+| Settlement call and later deal on the same turn | A matching deal with [readable terms](../visibility.md#foreign-deals) can establish concessions and who gave them. Peace, third-party peace and vassalage clauses are excluded from concessions. Fresh evidence of a new capitulated relationship can establish capitulation. The call supplies no proposer or winner; a readable `incident.pair.lastWarScore` gives the last recorded balance. |
+| Another recent war still open for a settling party | `incident.partial` supports reporting another open front, which may be unrelated. City-state war lists can be incomplete. |
 
 ## Combining declaration reports
 
-Each independent declaration keeps its incident. An incoming war story can name the visible city-states that joined the attacker. A city-state that declares independently gets its own incident.
+Independent declarations have separate incidents. A declaration can name visible city-states that joined the attacker; a city-state that declares independently gets its own incident.
 
-When the paper is due to report **War on N fronts**, that story can absorb selected declarations by major civs still at war with the reader. It identifies the new attackers and separates the other active fronts. If that overview is unavailable, three or more distinct major civs declaring on the same turn can share a breaking headline. One or two declarations can still run separately, with each attacker's allies reported in the same story. The rules count distinct major declarers and can name their shared city-state allies once.
+The stock [`war-on-three-fronts` rule](../../../../../../vox-agents/newspaper/triggers/war.json) requires the receiver to be at war with at least three known major opponents, all with readable names. Its overview of the active fronts can absorb selected incoming major declarations whose named attackers are still current opponents. The [war templates](../../../../../../vox-agents/newspaper/templates/war.json) distinguish the new attackers from the other active fronts. A separate `incoming-war-wave` merge can combine selected declarations from at least three distinct named majors on the same turn and mention shared allies once. When neither merge applies, individual declarations can still run.
 
-The editor [combines reports](../editorial.md#combining-stories) when enough articles still remain to fill the front. A combined report uses one slot and keeps the original sources. The CLI audit shows which candidates merged into it.
+[Combining stories](../editorial.md#combining-stories) keeps the original sources. If a merge leaves too few briefs to fill the front, the editor disables the lowest-priority merge in use and fills the pages again. The replay audit shows the merged candidates.
 
 ## When a city changes hands again
 
-The paper combines selected capture reports involving the receiver when the records show the same map tile. City IDs can change with ownership, so a city loss can appear alongside a recapture even when the recapture ran as a capital story. The roundup counts the reported gains and losses. A lone capture stays dated, and can use its recorded city name when the city can no longer be linked.
-
-## Unit reports
-
-Production, our losses, and enemy losses each have their own batch for the reporting period. Land, naval and aircraft reports use the same split, and production also has a conventional missile category. When one category makes up more than half the batch, it leads and the rest appear as extras. With no majority, each category with at least two units gets a report and any remainder goes into a general roundup. A single unit gets a category report if its category is known. The stock rules use `unitReportBucket` to keep each event in one report.
-
-The roster lists up to three unit types, puts Great People first, tallies repeats, and summarizes the rest. It marks units captured alive. A live capture followed by its matching kill counts once, as a capture; other sequences can contribute both records. An unclassified unit can still appear in the roundup or as an extra, with “unidentified unit” when its type is unknown.
-
-A general enemy loss roundup lists known opponents and uses a generic label for unidentified forces. Enemy units we capture alive use the dedicated capture story instead of entering the loss roundup. A capture between two other civilizations can name both sides and the unit when the evidence identifies them.
-
-When selected ordinary loss reports on both sides identify the same single opponent, the paper can print one dispatch with separate totals and rosters. Dedicated stories stay separate, as do reports involving mixed or unknown opponents, captures, or Great People.
-
-Nuclear weapons, settlers, religious units, traders, workers, named Great Person births and unique units have dedicated production coverage. Faith purchases enter the unit reports when the unit is religious. When one of our cities shrinks with positive food after training a settler, `settler-departure` covers that completion, while `settlers-built` still reports training elsewhere or without a population drop. A unique unit lost or defeated has a dedicated report too. The first recorded completion of each unique unit, building or improvement for a civilization gets an importance bonus. Later copies use the ordinary weight for that kind of report.
-
-Veteran promotions at level five or higher and unit upgrades get separate reports for each turn. The upgrade batch includes `UnitConverted` when the recorder supplies it in place of `UnitUpgraded`. A report of a newly sighted barbarian camp names the receiver's nearest city when it is within `neighboring` distance.
+Selected captures involving the receiver can combine by map tile, so a loss and a recapture can share a roundup even if city IDs changed or the recapture ran as a capital story. The roundup counts reported gains and losses. A lone capture keeps its event date and can use a readable recorded name after the city link is gone.
 
 ## Pair facts in rules
 
-To report an advantage in the receiver's war, use a `short` window with `pair.involvesSelf && pair.atWar`, `crossed(pair.warScore, pair.before.warScore, 25)` and `held(pair, s => s.warScore >= 25, 2)`. At turn 100 on Standard speed, `before` is turn 90. The last condition checks turns 98 through 100, inclusive.
+For a worked authoring rule, use a `short` window with `pair.involvesSelf && pair.atWar`, `crossed(pair.warScore, pair.before.warScore, 25)` and `held(pair, s => s.warScore >= 25, 2)`. At turn 100 on Standard speed, `before` is turn 90. The pair test needs actual samples from the same phase on turns 98 through 100, including both endpoints.
 
 | Turn 90 | Turns 98, 99, 100 | Result |
 | --- | --- | --- |
-| 10 | 27, 27, 30 | Fires: the score crossed 25 and stayed there for the confirmation span. |
-| 10 | 18, 18, 30 | Waits: the score crossed 25 but only on the last turn. |
+| 10 | 27, 27, 30 | Fires: the score crossed 25 and held. |
+| 10 | 18, 18, 30 | Waits: the confirmation span includes scores below 25. |
 | 40 | 42, 42, 45 | Silent: the score was already above 25 at the baseline. |
-| Hidden | 27, 27, 30 | Stops: the rule has no score to compare. |
+| Hidden | 27, 27, 30 | Stops: the baseline is unreadable. |
 
-War score is the balance of damage between two major civilizations. It has its own scale and applies to one pair, separate from national score. See [reading the past](facts.md#reading-the-past) for how gaps and phase changes affect comparisons.
+War score measures damage balance for one pair of major civilizations. The stock `war-advantage-stalls` rule instead looks for a score of at least 25 in the current phase of its `long` history and checks that each `short` span sample is within 5 points of the cutoff score. See [dated comparisons](facts.md#reading-the-past) and the [stock guards](../../../../../../vox-agents/newspaper/triggers/war.json).
 
-`postwar-army-recovery` follows a recorded peace between the receiver and another major. After at least `recent` turns, it compares the receiver's military strength with the reading at the peace. Growth of at least 25 percent qualifies while the peace remains in effect and the settlement is still within the `long` window. Publication memory limits the report to one per peace with that opponent.
+`postwar-army-recovery` needs continued peace between the receiver and another major, lasting at least `recent` turns and fewer than `long` turns. It requires a `MakePeace` call matching the pair and settlement date and a readable positive military strength at peace. Growth of at least 25% qualifies, with publication memory allowing one report per peace with that opponent.
 
-## Reuse relationship helpers
+## Unit reports
 
-Use the parser and relationship checks in `mcp-server/src/diplomacy/relationships.ts` when adding facts. Projection resolves relationship labels to unique, visible identities at the observation date. See [relationship direction and access](facts.md#relationship-direction-and-access) for what `player.relation(other)` can establish and [pair facts](facts.md#pair) for the separate pair timeline.
+The [unit rules](../../../../../../vox-agents/newspaper/triggers/war-fronts.json) batch ordinary production, our losses and enemy losses separately. For each batch, [`unitReportBucket`](facts.md#globals) assigns land, naval or air reports, plus conventional missiles for production. A strict majority leads and includes the rest as extras. Without a majority, categories with at least two units get separate reports and the remainder goes in a general roundup. A single unit in a known category forms a majority of one.
 
-## How sure the facts are
+Production reports require our `CityTrained` event with a recorded unit type and purchase flags that show no purchase or a religious unit bought with Faith. Dedicated reports cover settlers ([`settler-departure`](overview.md#a-first-example) when its city conditions cover the training, otherwise `settlers-built`), nuclear weapons, religious units, traders, workers and unique units. A matching named Great Person birth goes to [`great-person-born`](../../../../../../vox-agents/newspaper/triggers/culture.json).
 
-| What the evidence supports | What to say in a story |
-| --- | --- |
-| A call records an origin and target team, but can omit the actual acting pair and the cause. The aggressor flag cannot prove who chose war. An attack redirected from a vassal records the master as the target. | Treat the root and obligations as inferred. The original vassal target may be unknown. |
-| Snapshots can reveal a war opening without a declaration. | `incident.observed` can support a report that fighting was seen. Check availability before naming the attacker or assigning a role. |
-| A visible deal on the same turn and after the peace calls can supply concessions. The peace treaty itself, third-party peace for allied city-states and vassalage are excluded. Foreign terms need contact with both signers and any named teams; see [deal terms](facts.md#evidence-the-facts-rely-on). A prior relationship and fresh evidence of a new capitulated tie can establish capitulation. | Name each concession as recorded and attribute it to the side that gave it. The call establishes no proposer or winner; a readable `incident.pair.lastWarScore` describes the last recorded balance. |
-| One party to a settlement has another recent known war open. City-state war lists can be incomplete. | `incident.partial` supports saying that another front is open. The war may be unrelated. |
+Outside those batches, `veteran-unit-promotion` covers our units promoted at level five or higher, `army-unit-upgrades` groups our upgrades by turn and accepts `UnitConverted` marked as an upgrade in place of `UnitUpgraded`, and `barbarian-camp-founded-nearby` names our nearest city when it has a readable name and lies within `neighboring` distance of a visible new camp.
+
+A live capture with a matched kill and known parties counts once, as a capture; our live captures of enemy units use a dedicated report. Captures between two other civilizations can name both sides and the unit when readable, and unique unit losses have dedicated reports. A casualty can count with an unidentified unit. A named Great Person can also get an obituary, but the [event facts](facts.md#event-types) must tie a recorded personal name to that casualty. The stock roster tallies repeats, marks live captures and puts Great People first. Selected ordinary loss reports can combine when both identify the same single opponent; reports with unknown or mixed opponents, captures or Great People stay separate.
+
+The receiver earns an importance bonus for the first recorded qualifying completion of each of their unique units, buildings or improvements. Gold purchases and building purchases with Faith are excluded; a unit bought with Faith qualifies only if religious. A building at the same founding site and turn is excluded, using a recorded plot or a matching city ID where applicable. See the [completion criteria](../../../../../../mcp-server/src/newspaper/evidence/unique-completions.ts) and [stock rule examples](examples.md) for dedicated reports.
 
 ## Where to work
 
 | Source | Responsibility |
 | --- | --- |
-| `mcp-server/src/newspaper/evidence/projection.ts` | Visibility, identity matching and permitted relationship fields |
-| `editorial/diplomacy/diplomacy-facts.ts` | Dated relationship lookup, pair identity and game speed |
-| `editorial/diplomacy/diplomacy-incidents.ts` | Root calls, obligations and settlement context |
-| `editorial/diplomacy/pair-history.ts` | Dated pair states, score history and continuity |
-| `editorial/diplomacy/war-peace.ts` | Incidents, snapshot-only openings and the inference audit |
-| `editorial/facts/diplomacy.ts` | Fields exposed to triggers |
-| `contracts/diplomacy.ts` | Pair memory and inference audit contracts |
+| [Projection](../../../../../../mcp-server/src/newspaper/evidence/projection.ts) and [relationship parser](../../../../../../mcp-server/src/diplomacy/relationships.ts) | Dated visibility, unique identities and directional relationship fields |
+| [Diplomacy facts](../../../../../../vox-agents/src/newspaper/editorial/diplomacy/diplomacy-facts.ts) and [pair history](../../../../../../vox-agents/src/newspaper/editorial/diplomacy/pair-history.ts) | Relationship lookup, game speed, pair states and score continuity |
+| [Incident inference](../../../../../../vox-agents/src/newspaper/editorial/diplomacy/diplomacy-incidents.ts) and [war and peace](../../../../../../vox-agents/src/newspaper/editorial/diplomacy/war-peace.ts) | Root calls, obligations, settlements, observed openings and the audit |
+| [Fact builder](../../../../../../vox-agents/src/newspaper/editorial/facts/diplomacy.ts) and [contracts](../../../../../../vox-agents/src/newspaper/contracts/diplomacy.ts) | Trigger fields, pair memory and inference audit records |
 
-The relative paths start in `vox-agents/src/newspaper/`. For another story angle, add a [trigger and template](overview.md). For a new fact, extend the inference and update the [fact reference](facts.md). Test independent wars, recursive calls, gaps and skipped checks with the [CLI replay audit](../replay.md#generate-examples-from-the-command-line).
+### Reuse relationship helpers
 
-Publication saves pair memory and advances the reporting boundary. After a skip, both stay at the previous publication, so the next check can consider the incident again.
+Use the [relationship facts](facts.md#relationship-direction-and-access) for direction and the [replay audit](../replay.md#generate-examples-from-the-command-line) to check independent wars, recursive calls, gaps and skipped checks. Publication saves pair memory and advances the reporting boundary. A skipped check keeps both at the previous publication, so the next check can consider the incident again.
