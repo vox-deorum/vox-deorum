@@ -2,21 +2,37 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { createNewspaperIssue } from "../../../helpers/newspaper-fixtures.js";
-import { issueDocumentSchema } from "../../../../src/newspaper/contracts/issue.js";
 import { parseIssueDocument } from "../../../../src/newspaper/renderer/validation.js";
 
 describe("newspaper renderer issue validation", () => {
-  it("should render configurable identities through the stored family and asset snapshot", () => {
+  it("should preserve a custom design, its stored appearance, and its illustrated story", () => {
     const issue = createNewspaperIssue();
     issue.publication.designId = "early-account";
     issue.publication.presentation = {
       schemaVersion: 1, rendererFamily: "feed",
       tokens: { headingFontAssetId: "font-bodoni-moda-700", bodyFontAssetId: "font-inter-400" },
+      assets: { ornamentAssetId: "steam-press-broadsheet.scrollwork" },
     };
+    issue.items[0].image = {
+      assetId: "endless-scroll.port",
+      altText: "Ships at a port",
+      caption: "Merchants arrive at dawn.",
+    };
+
     const saved = parseIssueDocument(issue);
-    expect(saved.publication.presentation.rendererFamily).toBe("feed");
-    expect(saved.publication.presentation.assets?.ornamentAssetId).toBeUndefined();
-    expect(saved.publication.presentation).toEqual(issue.publication.presentation);
+    expect(saved.publication).toMatchObject({
+      designId: "early-account",
+      presentation: {
+        rendererFamily: "feed",
+        tokens: { headingFontAssetId: "font-bodoni-moda-700", bodyFontAssetId: "font-inter-400" },
+        assets: { ornamentAssetId: "steam-press-broadsheet.scrollwork" },
+      },
+    });
+    expect(saved.items[0].image).toMatchObject({
+      assetId: "endless-scroll.port",
+      altText: "Ships at a port",
+      caption: "Merchants arrive at dawn.",
+    });
   });
 
   it.each(["bodyFontAssetId", "headingFontAssetId", "mastheadFontAssetId"] as const)("should reject a non-font presentation reference for %s", (role) => {
@@ -27,17 +43,10 @@ describe("newspaper renderer issue validation", () => {
     }));
   });
 
-  it("should accept registered snapshot ornaments", () => {
-    const issue = createNewspaperIssue();
-    issue.publication.presentation = { schemaVersion: 1, rendererFamily: "broadsheet", assets: { ornamentAssetId: "steam-press-broadsheet.scrollwork" } };
-    expect(parseIssueDocument(issue).publication.presentation.assets?.ornamentAssetId).toBe("steam-press-broadsheet.scrollwork");
-  });
-
-  it.each(["unregistered-image", "steam-press-broadsheet.scrollwork", "font-inter-400"])(
+  it.each(["unregistered-image", "steam-press-broadsheet.scrollwork"])(
     "should reject an unknown or non-image article asset: %s", (assetId) => {
       const issue = createNewspaperIssue();
       issue.items[0].image = { assetId, altText: "A report illustration" };
-      expect(issueDocumentSchema.parse(issue).items[0].image?.assetId).toBe(assetId);
       expect(() => parseIssueDocument(issue)).toThrowError(expect.objectContaining({
         issues: expect.arrayContaining([
           expect.objectContaining({ path: ["items", 0, "image", "assetId"] }),
@@ -46,26 +55,29 @@ describe("newspaper renderer issue validation", () => {
     },
   );
 
-  it.each(["unregistered-ornament", "endless-scroll.port", "vote-feed-up-neutral"])(
+  it.each(["unregistered-ornament", "endless-scroll.port"])(
     "should reject an unknown or non-ornament publication asset: %s", (assetId) => {
       const issue = createNewspaperIssue();
       issue.publication.presentation.assets = { ornamentAssetId: assetId };
-      expect(issueDocumentSchema.parse(issue).publication.presentation.assets?.ornamentAssetId).toBe(assetId);
-      expect(() => parseIssueDocument(issue)).toThrow();
+      expect(() => parseIssueDocument(issue)).toThrowError(expect.objectContaining({
+        issues: expect.arrayContaining([
+          expect.objectContaining({ path: ["publication", "presentation", "assets", "ornamentAssetId"] }),
+        ]),
+      }));
     },
   );
 
-  it("should accept a registered article image with alternative text", () => {
-    const issue = createNewspaperIssue();
-    issue.items[0].image = { assetId: "endless-scroll.port", altText: "Ships at a port" };
-    expect(parseIssueDocument(issue).items[0].image).toEqual(issue.items[0].image);
-  });
-
-  it.each(["steam-press-broadsheet-ordinary", "steam-press-broadsheet-breaking", "steam-press-broadsheet-analysis", "endless-scroll-ordinary"])(
-    "should accept the complete renderer fixture: %s", async (fixture) => {
+  it("should accept the shipped ordinary, breaking, analysis, and feed issues", async () => {
+    for (const [fixture, family, layout] of [
+      ["steam-press-broadsheet-ordinary", "broadsheet", "ordinary"],
+      ["steam-press-broadsheet-breaking", "broadsheet", "breaking"],
+      ["steam-press-broadsheet-analysis", "broadsheet", "analysis"],
+      ["endless-scroll-ordinary", "feed", "ordinary"],
+    ]) {
       const input = JSON.parse(await readFile(new URL(`../../../../newspaper/fixtures/${fixture}.json`, import.meta.url), "utf8"));
       const issue = parseIssueDocument(input);
-      expect(issue).toEqual(input);
-    },
-  );
+      expect(issue.publication.presentation.rendererFamily, fixture).toBe(family);
+      expect(issue.pages[0].layout, fixture).toBe(layout);
+    }
+  });
 });

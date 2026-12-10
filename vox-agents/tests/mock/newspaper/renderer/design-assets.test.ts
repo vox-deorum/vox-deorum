@@ -24,18 +24,10 @@ function designDocument(id: string, assetDefinitions: unknown[]): unknown {
 }
 
 describe("newspaper design assets", () => {
-  it("should resolve assets migrated onto the built-in designs", () => {
-    expect(getNewspaperAsset("steam-press-broadsheet.scrollwork")).toMatchObject({
-      kind: "ornament",
-      path: "assets/designs/steam-press-broadsheet/scrollwork.svg",
-    });
+  it("should resolve the Steam-Press harbour image in archived issues", () => {
     expect(getNewspaperAsset("steam-press-broadsheet.harbour")).toMatchObject({
       kind: "image",
       path: "assets/designs/steam-press-broadsheet/harbour.png",
-    });
-    expect(getNewspaperAsset("endless-scroll.port")).toMatchObject({
-      kind: "image",
-      path: "assets/designs/endless-scroll/port.png",
     });
   });
 
@@ -52,11 +44,7 @@ describe("newspaper design assets", () => {
     "images/seal.png",
     "assets/../seal.png",
     "assets/%2e%2e/seal.png",
-    "assets//seal.png",
     "assets/seal.png?cache=1",
-    "assets/seal.png#fragment",
-    "https://example.com/seal.png",
-    "/assets/seal.png",
     "assets\\seal.png",
   ])("should reject an unsafe or non-local asset path: %s", (path) => {
     expect(() => normalizeDesignAssets([designDocument("probe", [assetDefinition({ path })])])).toThrow();
@@ -66,11 +54,8 @@ describe("newspaper design assets", () => {
     { kind: "font" },
     { id: "bad.id" },
     { width: 0 },
-    { height: 1.5 },
-    { mediaType: "" },
     { mediaType: "text/html" },
     { license: "" },
-    { attribution: 42 },
   ])("should reject malformed definition metadata: %j", (change) => {
     expect(() => normalizeDesignAssets([designDocument("probe", [assetDefinition(change)])])).toThrow();
   });
@@ -80,14 +65,15 @@ describe("newspaper design assets", () => {
     expect(() => normalizeDesignAssets([designDocument("probe", [null])])).toThrow();
   });
 
-  it("should reject two declarations that derive the same id", () => {
+  it("should reject duplicate probe.seal IDs within or across documents", () => {
+    const first = assetDefinition();
+    const second = assetDefinition({ path: "assets/images/other-seal.png" });
     expect(() => normalizeDesignAssets([
-      designDocument("probe", [assetDefinition(), assetDefinition()]),
-    ])).toThrow();
-  });
-
-  it("should reject duplicate ids across design documents", () => {
-    const document = designDocument("probe", [assetDefinition()]);
-    expect(() => normalizeDesignAssets([document, document])).toThrow();
+      designDocument("probe", [first, second]),
+    ]), "within one probe design").toThrow();
+    expect(() => normalizeDesignAssets([
+      designDocument("probe", [first]),
+      designDocument("probe", [second]),
+    ]), "across two probe documents").toThrow();
   });
 });

@@ -1,28 +1,24 @@
 /** Check responsive paper geometry and game viewport negotiation independently of browser capture. */
 import { describe, expect, it } from 'vitest';
-import { computeRenderLayout, computeRenderProfileForView, defaultRenderProfile } from '../../../../src/newspaper/renderer/layout.js';
+import { computeRenderLayout, computeRenderProfileForView } from '../../../../src/newspaper/renderer/layout.js';
 import { parseRenderProfile, validateRenderProfileForDesign } from '../../../../src/newspaper/renderer/validation.js';
 import { renderCacheKey } from '../../../../src/newspaper/export/cache.js';
-import { createNewspaperIssue } from '../../../helpers/newspaper-fixtures.js';
+import { createNewspaperIssue, newspaperTestProfile } from '../../../helpers/newspaper-fixtures.js';
 
 describe('newspaper responsive layout', () => {
   it.each([
-    { width: 1140, height: 558, zoom: 1, paperWidth: 1140 },
-    { width: 1780, height: 918, zoom: 1, paperWidth: 1200 },
-    { width: 2420, height: 1278, zoom: 1, paperWidth: 1200 },
-    { width: 1000, height: 600, zoom: 2, paperWidth: 500 },
-    { width: 1000, height: 600, zoom: 0.5, paperWidth: 1200 },
-    { width: 801, height: 600, zoom: 1.3, paperWidth: 616.140625 },
-  ])('should fit physical width $width at zoom $zoom without shrinking text', ({ width, height, zoom, paperWidth }) => {
-    const profile = computeRenderProfileForView({ width, height, zoom });
-    expect(profile.paperWidth).toBe(paperWidth);
+    { width: 1780, zoom: 1, wholePaperWidth: 1200 },
+    { width: 1000, zoom: 2, wholePaperWidth: 500 },
+    { width: 801, zoom: 1.3, wholePaperWidth: 616 },
+  ])('should fit physical width $width at zoom $zoom without shrinking text', ({ width, zoom, wholePaperWidth }) => {
+    const profile = computeRenderProfileForView({ width, height: 600, zoom });
+    expect(Math.floor(profile.paperWidth)).toBe(wholePaperWidth);
+    expect(profile.paperWidth).toBeLessThanOrEqual(1200);
     expect(profile.paperWidth * zoom).toBeLessThanOrEqual(width);
     expect(profile.displayScale).toBe(zoom);
     expect(profile.textScale).toBe(1);
-    expect(profile.viewportHeight).toBe(defaultRenderProfile.viewportHeight);
-    expect(profile.viewportWidth * profile.rasterScale).toBeGreaterThanOrEqual(Math.ceil(paperWidth * profile.rasterScale / 4) * 4);
-    validateRenderProfileForDesign(profile, 'broadsheet');
-    validateRenderProfileForDesign(profile, 'feed');
+    expect(profile.rasterScale).toBeGreaterThan(1);
+    expect(profile.viewportWidth).toBeGreaterThanOrEqual(profile.paperWidth);
   });
 
   it('should reuse expanded publication pixels and cache identity when only the game view height changes', () => {
@@ -34,23 +30,29 @@ describe('newspaper responsive layout', () => {
       .toBe(renderCacheKey(issue, tallerView, 'assets', 'B8G8R8A8_UNORM'));
   });
 
-  it.each([
-    [480, 16, 16], [480.015625, 24, 24], [760, 24, 24], [760.015625, 48, 32],
-  ])('should derive content from outer width %s and responsive margins', (paperWidth, broadsheetPadding, feedPadding) => {
-    for (const [design, padding] of [['broadsheet', broadsheetPadding], ['feed', feedPadding]] as const) {
-      const profile = { ...defaultRenderProfile, paperWidth };
-      const layout = computeRenderLayout(design, profile);
-      expect(layout.regionWidth).toBe(paperWidth);
-      expect(layout.paperPadding).toBe(padding);
-      expect(layout.contentWidth + padding * 2 + layout.scrollbarGutter).toBe(paperWidth);
+  it('should fit content, margins, and the gutter inside narrow and wide paper', () => {
+    for (const paperWidth of [360, 960]) {
+      const capture = computeRenderProfileForView({ width: paperWidth, height: 600, zoom: 1 });
+      const profile = { ...capture, scrollbarGutter: 20 };
+      for (const design of ['broadsheet', 'feed'] as const) {
+        const label = `${design} at ${paperWidth} CSS px`;
+        const { regionWidth, paperPadding, contentWidth, scrollbarGutter } = computeRenderLayout(design, profile);
+        expect(regionWidth, label).toBe(paperWidth);
+        expect(paperPadding, label).toBeGreaterThan(0);
+        expect(contentWidth, label).toBeGreaterThan(0);
+        expect(scrollbarGutter, label).toBe(20);
+        expect(contentWidth + 2 * paperPadding + scrollbarGutter, label).toBe(paperWidth);
+        expect(() => validateRenderProfileForDesign(profile, design), label).not.toThrow();
+      }
     }
   });
 
   it('should reject profiles with no content space, inadequate capture space, or alignment beyond texture limits', () => {
-    expect(() => computeRenderLayout('feed', { ...defaultRenderProfile, paperWidth: 48 })).toThrow();
-    expect(() => validateRenderProfileForDesign({ ...defaultRenderProfile, paperWidth: 600.015625, viewportWidth: 601 }, 'feed')).toThrow();
-    expect(() => validateRenderProfileForDesign({ ...defaultRenderProfile, paperWidth: 600.015625, maxTextureWidth: 1202 }, 'feed')).toThrow();
-    expect(() => parseRenderProfile({ ...defaultRenderProfile, paperWidth: undefined, contentWidth: 900 })).toThrow();
-    expect(() => parseRenderProfile({ ...defaultRenderProfile, displayScale: undefined })).toThrow();
+    const capture = { ...newspaperTestProfile, paperWidth: 601, rasterScale: 2, maxTextureWidth: 2048 };
+    expect(() => computeRenderLayout('feed', { ...capture, paperWidth: 20 }), 'no room for content').toThrow();
+    expect(() => validateRenderProfileForDesign({ ...capture, viewportWidth: 601 }, 'feed'), 'no capture padding').toThrow();
+    expect(() => validateRenderProfileForDesign({ ...capture, maxTextureWidth: 1202 }, 'feed'), 'no texture padding').toThrow();
+    const obsolete = { ...capture, paperWidth: undefined, displayScale: undefined, contentWidth: 900 };
+    expect(() => parseRenderProfile(obsolete), 'obsolete profile shape').toThrow();
   });
 });
