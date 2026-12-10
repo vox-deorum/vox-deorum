@@ -6,7 +6,7 @@ Use this guide to write or revise a [stock variant](editorial/editorial.md#catal
 
 Use only the [placeholders listed for your task](editorial/editorial.md#placeholders-and-facts). A missing value makes the variant unprintable if its copy uses that placeholder. A shared link's label only needs a value when the variant uses the link's placeholder. A link without a destination prints as plain text.
 
-A placeholder prints its own unit. Write `on {{observedTurn}}` for the date of an event. `{{turn}}` is the issue's current turn, `{{turnsLeft}}` prints `3 turns`, and `{{distance}}` prints `4 tiles`. Add a noun to a plain count with `{{count|regiment|regiments}}`.
+A numeric placeholder prints its own unit when one applies. Write `on {{observedTurn}}` for the date of an event. `{{turn}}` is the issue's current turn. With numeric values of 3 and 4, `{{turnsLeft}}` prints `3 turns` and `{{distance}}` prints `4 tiles`. Add a noun to a plain count with `{{count|regiment|regiments}}`.
 
 Use a [Civilopedia link](editorial/editorial.md#sharing-links) for a single game concept, such as Mining. The `pedia` target uses the concept's printed name as its `entry`. In the paper, an underline marks a link. Names without a single destination print as plain text.
 
@@ -46,7 +46,7 @@ Put the subject and verb close together: “Merchants brought grain from Memphis
 
 ## Name the people and places that define the story
 
-At first mention, name the city, civilization, leader, or religion the story is about. Write “peace with Rome” or “Roman scholars.” Keep official names such as World Congress. If a capture report cannot name the city, leave the story out and fix the gap in the recording or the rule where the name should be available. Do not add an unnamed variant to cover the gap. A report specifically about an unidentified operative or a documented rumor can still reflect what the reader is meant to know.
+At first mention, name the city, civilization, leader, or religion the story is about. Write “peace with Rome” or “Roman scholars.” Keep official names such as World Congress. If a capture report is missing a city name that should be available, leave the story out and fix the gap in the recording or the rule. Do not add an unnamed variant to cover the gap. A report specifically about an unidentified operative or a documented rumor can still reflect what the reader is meant to know. For example, a rumor can name the captor while leaving an unseen capital and its unmet former owner unnamed.
 
 - When a placeholder names the actor, the origin, or the destination, use it: “{{proposer}} brought {{proposal}} before the Congress.”
 - When available, use [civic terms](editorial/editorial.md#civic-vocabulary) for government, people, and titles, in place of generic words such as “the central government”, “citizens”, or “royal”. Use the people term as a plural and the form of address as a complete phrase.
@@ -115,7 +115,7 @@ Examples:
 Choose wording readers can picture, and turn a figure or a game term into words when it would break the scene.
 
 - “We lead by 3 technologies” works because readers understand what the count measures.
-- `{{population}}` and `{{largestPopulation}}` print the game's census estimate, such as `4.4 million`. You can follow the placeholder with “people” or “residents”.
+- For numeric values, `{{population}}` and `{{largestPopulation}}` use the game's census estimate. Exact coverage prints a figure such as `4.4 million`; coarse and rumor coverage use words. You can follow the placeholder with “people” or “residents”.
 - Write “The city is badly damaged” in place of “The city has 100/300 HP.” Hit points have no place in the world.
 - A puppet city is “semi-autonomous”, and a front posture is printed through its placeholder.
 - Use `regiment` for military units and `team` for civilian units.
@@ -201,7 +201,7 @@ Each row is a draft the editor corrected before settling it.
 
 - Does the headline have a subject and a verb?
 - Does the first sentence tell readers what happened and who did it?
-- Is the body one paragraph, unless it is a ledger?
+- Is the body one paragraph, unless it is a ledger or a longer piece that changes scene or speaker?
 - Did you use concrete names and pick civic terms where they fit?
 - Does the story get the event right and sound like it came from this civilization?
 - Can you tell who is speaking and through what medium, and does the piece avoid reusing the guidance's sample line?

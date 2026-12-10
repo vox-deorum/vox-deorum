@@ -1,19 +1,35 @@
 # Writing Desk
 
-Open **Debug → Writing Desk** from a writable source checkout. Use a configured chat model to draft stock variants, then save approved copy to the catalogue. See the [catalogue and authoring reference](editorial.md) for template fields.
+Open **Debug → Writing Desk** from a writable source checkout to draft, review, and save **stock variants**, the versions of a story in the [newspaper catalogue](editorial.md#catalogue-and-eligibility).
 
-1. **Choose variants.** The list includes ordinary and combined stories. Use search, topic tags, or the All/Unsettled/Settled filter to narrow it. In **Templates**, check **Has unsettled variants** to hide fully settled templates. With **All** selected, the remaining templates still show their settled variants. Unsettled variants are checked by default; **Generate** uses checked variants that match the filters.
-2. **Generate.** Pick choices per model and one or more models. Each request groups up to eight checked variants by voice, stance, and genre. The model gets the [writing guide](../writing.md) and each variant's saved catalogue copy as a reference for ideas to avoid. The desk [repairs placeholders](editorial.md#placeholders-and-facts) before checking and saving replies.
-3. **Review.** A variant lists its current copy and candidates by model. Click an unsettled row to edit; those working drafts survive editor and variant switches.
-4. **Settle.** Settling repairs placeholders in the submitted copy, saves it to the catalogue, and marks it settled. **Unsettle** reopens it. **Settle multiple…** keeps one copy at the original ID and appends the rest with numbered suffixes such as `-1` and `-2`. Ordinary copies go in a companion such as `war-variants.json`; combined copies go beside their source in the base file. Each inherits the original's style, eligibility, weight, and links.
-5. **Reset.** Stop a running batch, then **Clear drafts** to remove generated candidates, their saved copies, and edits while keeping current copies.
+1. **Select.** The list includes ordinary variants and [combined stories](editorial.md#combining-stories), including templates with only combined copy. It leaves out `llmOnly` templates and templates with neither ordinary variants nor a merge.
+   Search, topic tags, and **All / Unsettled / Settled** narrow the rows. Unsettled rows start checked. In **Templates**, **Has unsettled variants** hides fully settled templates; it affects only the list, and a template it keeps can still show settled rows.
+2. **Generate.** Pick one or more configured chat models and click **Generate**. The batch takes checked, unsettled rows that match search, topics, and status.
+   **Choices per model** defaults to 3 per variant and allows 1 to 30. Each request covers up to eight variants with the same [voice, stance, and genre](editorial.md#variant-styles). The writer gets the [writing rules](../writing.md) and the saved copy to help it find a fresh angle.
+   Each request also includes all settled variants from the templates being drafted, plus up to six settled examples from other templates that share a topic or style tag.
+3. **Settle.** Open a variant to compare **Current** copy with candidates grouped by model. Click a row to edit it while the variant is unsettled. The desk [repairs placeholders](editorial.md#placeholders-and-facts) in drafts and when saving copy.
+   Use the row's checkmark to save the copy and mark it reviewed. Use **Unsettle** to reopen it. The newspaper uses its [normal eligibility rules](editorial.md#authoring-choices) to decide what can print. If the variant changed on disk and the save is refused, reload it and try again.
+   With **Settle multiple…**, approve at least two copies and choose **Keep ID** for the primary. It stays in its original file. New ordinary siblings go in a companion file; combined siblings stay in the original merge pool. Siblings inherit style, eligibility, weight, and links, and get numbered suffixes that skip IDs already in use.
+4. **Clear.** Stop any running batch, then use **Clear drafts** and confirm with **Clear all drafts**. This removes generated candidates and edits to them, including rows hidden by filters. Current copy and your local edits to it stay.
 
-Generated candidates are saved to `telemetry/newspaper/newspaper-desk-drafts.json` and come back after a restart. Each variant keeps its newest 30. Settling or reopening a variant drops its candidates. Your edits to a row last only for the current visit.
+For example, search for `war-on-three-fronts-account` and reopen `war-on-three-fronts-report` and `war-on-three-fronts-merged-press-notice`. Check just those two variants, generate drafts with one model, then review and use **Settle multiple…** on each to save two copies.
+Both primaries stay in `war.json`. The ordinary sibling goes to `war-variants.json`; the combined sibling stays in the `war.json` merge pool and gets `-2` when `-1` is already used.
 
-From the repository root, run `npm run newspaper:export-drafts` to review saved candidates in `.tmp/newspaper-drafts/`. Each Markdown report matches a template source, such as `espionage.md` for `espionage.json`. Under each variant, a candidate starts with its headline and shows any subheadline as `Byline:`, any author credit as `Credit:`, and any warnings after the body. Pass a different output folder after `--`. The export leaves the saved JSON unchanged.
+## Draft storage and export
 
-The model field lists configured chat models; **More models…** adds a model from a saved provider connection for this visit. Choices default to 3 and cap at 30. **Edit style** corrects voice, stance, and genre and clears that variant's drafts for the old style; the article and its settled state stay. The writer sees each drafted template's settled variants and up to six from others with shared tags or style. Merge variants and `mode: llmOnly` templates are outside the desk.
+Generated candidates return after a restart from `telemetry/newspaper/newspaper-desk-drafts.json`. The desk keeps the newest 30 per variant. Settling or reopening a variant drops its candidates. Unsaved row edits survive switching rows or variants and last only for the current visit.
 
-In **Telemetry**, select an `agent.newspaper-writer` trace in the `newspaper-desk` database to read each call's prompt and reply. Search by variant or model; **Refresh** and **Load older traces** reach more. Replies are kept in `newspaper/newspaper-desk-player-0.db`. The desk shows provider token totals, and Telemetry splits visible output and reasoning.
+Export one Markdown report per template source with saved candidates, such as `espionage.md` for `espionage.json`. Each report shows headlines, any subheadline as `Byline:`, any author credit as `Credit:`, and warnings after the body. The saved JSON stays unchanged. Run this from the repository root to write to `.tmp/newspaper-drafts/`, or pass another output folder after `--`:
 
-The UI starts at `WritingDeskView.vue`. The catalogue and writer brief live in `vox-agents/src/newspaper/desk/`, and the prompt is `vox-agents/prompts/newspaper-writer.md`.
+```sh
+npm run newspaper:export-drafts
+```
+
+## Troubleshoot drafts
+
+Use **More models…** to add a chat model from a saved provider connection for this visit. If the copy is being drafted in the wrong [style](editorial.md#variant-styles), use **Edit style**. Saving a style change clears that variant's generated drafts and leaves its copy and review mark in place.
+
+To inspect a model call, open the `newspaper-desk` database (`telemetry/newspaper/newspaper-desk-player-0.db`) in [Telemetry](../../ui.md#the-dashboard). Search by variant or model and open the `agent.newspaper-writer` trace for the prompt and reply.
+The desk shows the provider's input and output token totals for the batch. Telemetry lists visible output and reasoning tokens separately when available.
+
+For the implementation, start with the [Writing Desk view](../../../../../vox-agents/ui/src/views/WritingDeskView.vue), [catalogue and writer code](../../../../../vox-agents/src/newspaper/desk/), or [writer prompt](../../../../../vox-agents/prompts/newspaper-writer.md).
