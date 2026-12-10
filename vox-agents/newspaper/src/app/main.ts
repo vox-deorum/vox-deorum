@@ -261,7 +261,7 @@ const restoreRecording = mountReplayControls({
     const version = readingVersion;
     return async () => {
       if (version === readingVersion && source === 'recorded' && latestEdition && selectedEdition !== latestEdition
-        && !readerRoot.contains(document.activeElement)) await openSaved(latestEdition);
+        && !readerRoot.contains(document.activeElement) && document.activeElement !== editionPicker) await openSaved(latestEdition);
     };
   },
   onEvidence: diagnostics.setEvidence,

@@ -238,6 +238,72 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('replay b
     }
   }, 60_000);
 
+  it('should keep the open edition when a batch publishes a newer one while the Edition picker has focus', async context => {
+    if (!browser) { context.skip(unavailable); return; }
+    const recording = await createReplayRecording('Epic', [6, 23]);
+    const output = path.join(path.dirname(recording.filename), 'run.sqlite');
+    const catalogue = await writeReplayPublicationCatalogue(recording.filename);
+    const state = new ReplaySession();
+    const replayHost = await startNewspaperHost({ mountApplicationRoutes: app => mountReplayRoutes(app, () => state) });
+    const page = await browser.newPage({ viewport: { width: 390, height: 850 } });
+    let releaseFirst!: () => void;
+    let releaseSecond!: () => void;
+    const first = new Promise<void>(resolve => { releaseFirst = resolve; });
+    const second = new Promise<void>(resolve => { releaseSecond = resolve; });
+    let advances = 0;
+    await page.route('**/api/newspaper/replay/advance?view=summary', async route => {
+      advances += 1;
+      if (advances === 1) await first;
+      if (advances === 2) await second;
+      await route.continue();
+    });
+    try {
+      await page.goto(`${replayHost.url}/newspaper/`);
+      await openRecorded(page);
+      await recordingOptions(page, 'Saved run');
+      await page.getByLabel('Recording database').fill(recording.filename);
+      await page.locator('[name=outputPath]').fill(output);
+      await page.getByLabel('First turn').fill('6');
+      await page.getByLabel('Last turn').fill('23');
+      await recordingOptions(page, 'Advanced');
+      await page.locator('[name=editorialConfigDirectory]').fill(catalogue);
+      const firstRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/advance'));
+      await page.locator('#replay-generate').click();
+      await firstRequest;
+      await page.locator('#replay-stop').click();
+      releaseFirst();
+      await settled(page);
+      const editions = page.locator('#recorded-edition');
+      // Only the Turn 6 issue carries the war story, so its presence tells the two editions apart.
+      const warStory = page.getByRole('tabpanel').locator('.vd-story').filter({ hasText: /War declared/i });
+      await warStory.waitFor();
+      expect(await editions.locator('option:checked').textContent()).toBe('Turn 6');
+
+      const secondRequest = page.waitForRequest(request => new URL(request.url()).pathname.endsWith('/advance'));
+      await page.locator('#replay-continue').click();
+      await secondRequest;
+      await editions.focus();
+      releaseSecond();
+      await settled(page);
+      expect(await page.locator('#replay-status').innerText()).toContain('Complete · 1 edition published.');
+      expect(await editions.getByRole('option', { name: 'Turn 23' }).count()).toBe(1);
+      expect(await editions.locator('option:checked').textContent()).toBe('Turn 6');
+      expect(await editions.evaluate(node => node === document.activeElement)).toBe(true);
+      expect(await warStory.count()).toBe(1);
+
+      await editions.selectOption({ label: 'Turn 23' });
+      await warStory.waitFor({ state: 'detached' });
+      expect(await page.getByRole('tabpanel').locator('.vd-story').count()).toBeGreaterThan(0);
+    } finally {
+      releaseFirst();
+      releaseSecond();
+      await page.close();
+      await state.close();
+      await replayHost.close();
+      await recording.cleanup();
+    }
+  }, 60_000);
+
   it('should load a linked source fixture and check a recording with the default player', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const recording = await createReplayRecording();
