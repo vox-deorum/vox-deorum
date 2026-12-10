@@ -38,6 +38,23 @@ npm run build:all
 
 The command builds every npm workspace, and the vox-agents build also builds the web UI. The UI's dependencies install separately, as shown above. The matching root scripts are `npm run test:all`, `npm run lint:all`, and `npm run clean:all`; the clean script runs only in workspaces that define one. Each service has its own `build`, `dev`, `test`, `lint`, and `type-check` scripts if you want to work on just one.
 
+### Lua 5.1 interpreter
+
+`scripts/tests/newspaper-reader.lua` runs under Lua 5.1 against the game's 32-bit Lua library. The repository provides the `lua51` interpreter through `scripts/setup.mjs`, which Sloth runs with `sloth setup check` or `sloth setup apply`. Without a Sloth server, set `SLOTH_TOOLS` to an absolute tools folder and run:
+
+```powershell
+$env:SLOTH_TOOLS = Join-Path $HOME 'tools'
+node scripts/setup.mjs apply
+```
+
+The compiler runs in a temporary folder, so a relative tools path does not work.
+
+Apply reuses an existing `Lua-5.1.5/lua.exe` in the tools folder. Otherwise it builds a 32-bit host from the tracked headers, import library and `scripts/release/lua51_Win32.dll` with the x86 Visual C++ build tools, then copies the DLL beside the interpreter. It prints a hand step when it cannot finish. After `lua51` is installed and its folder is on `PATH`, run the script from the repository root:
+
+```bash
+lua51 scripts/tests/newspaper-reader.lua
+```
+
 ## Building the DLL
 
 You only need this when you change the C++ gamecore, which for Vox Deorum mainly means the connection service. The DLL is a separate submodule with its own upstream history and its own detailed build documentation, so this page stays brief and defers to [civ5-dll/building.md](../civ5-dll/building.md).

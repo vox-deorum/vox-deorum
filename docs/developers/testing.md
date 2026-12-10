@@ -66,6 +66,14 @@ Because the game and OBS suites are environment-heavy and slow, the convention i
 
 Its scripts are `npm test`, `npm run test:watch`, and `npm run test:coverage`, run from `vox-agents/ui`. Remember that root `test:all` already includes it. See [Agents UI](vox-agents/ui.md).
 
+### Lua test scripts
+
+`scripts/tests/newspaper-reader.lua` is a standalone Lua 5.1 test and is not part of a Vitest suite. After the [Lua 5.1 interpreter](distribution/setup.md#lua-51-interpreter) is installed, run it from the repository root:
+
+```bash
+lua51 scripts/tests/newspaper-reader.lua
+```
+
 ## Before you submit
 
 Nothing checks this for you, so run it yourself:
