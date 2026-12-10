@@ -4,23 +4,19 @@ import { inlineText, leadHeadline } from "../../../../src/newspaper/contracts/is
 import { createNewspaperIssue } from "../../../helpers/newspaper-fixtures.js";
 
 describe("newspaper issue text", () => {
-  it("should join inline nodes and read a break as a space", () => {
+  it("should keep the link label and read a break as a space in plain text", () => {
     expect(inlineText([
-      { type: "text", text: "Harbor " },
-      { type: "strong", text: "closed" },
+      { type: "text", text: "The " },
+      { type: "link", text: "harbor", target: { type: "city", cityId: "city-1" } },
+      { type: "strong", text: " closed" },
       { type: "break" },
       { type: "text", text: "for repairs" },
-    ])).toBe("Harbor closed for repairs");
+    ])).toBe("The harbor closed for repairs");
   });
 
-  it("should read the first story on the front page as the lead headline", () => {
+  it("should use front-page order rather than stored story order for the archive headline", () => {
     const issue = createNewspaperIssue();
-    issue.items[0].headline = [
-      { type: "text", text: "Trade" },
-      { type: "break" },
-      { type: "text", text: "surges" },
-    ];
     issue.items.reverse();
-    expect(leadHeadline(issue)).toBe("Trade surges");
+    expect(leadHeadline(issue)).toBe("Front page report");
   });
 });
