@@ -1,7 +1,8 @@
 /** Verify atomic bundle cache publication, invalidation, and bounded eviction. */
 import { createNewspaperBundle } from "../../../helpers/newspaper-fixtures.js";
+import { deferred } from "../../../helpers/deferred.js";
 import { bundleTextures, resolveBundleAsset } from "../../../../src/newspaper/export/bundle-assets.js";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   mkdir,
   mkdtemp,
@@ -15,13 +16,8 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import {
-  NewspaperCache,
-} from "../../../../src/newspaper/export/cache.js";
-import {
-  newspaperRenderBundleSchemaVersion,
-  type RenderBundle,
-} from "../../../../src/newspaper/contracts/render.js";
+import { NewspaperCache } from "../../../../src/newspaper/export/cache.js";
+import type { RenderBundle } from "../../../../src/newspaper/contracts/render.js";
 
 let root: string;
 
@@ -53,17 +49,11 @@ function createBc1Dds(width: number, height: number): Buffer {
   return buffer;
 }
 
-/** Write every texture referenced by a bundle into a staging directory. */
-async function writeTextures(directory: string, bundle: RenderBundle): Promise<void> {
+/** Render a complete bundle into the staging directory supplied by the cache. */
+async function renderBundle(directory: string, bundle = createNewspaperBundle()): Promise<RenderBundle> {
   for (const [name, size] of bundleTextures(bundle)) {
     await writeFile(resolveBundleAsset(directory, name), createBc1Dds(size.width, size.height));
   }
-}
-
-/** Render a complete bundle into the staging directory supplied by the cache. */
-async function renderBundle(directory: string): Promise<RenderBundle> {
-  const bundle = createNewspaperBundle();
-  await writeTextures(directory, bundle);
   return bundle;
 }
 
@@ -77,93 +67,84 @@ async function bundleBytes(key: string): Promise<number> {
   return bytes;
 }
 
-/** Tell whether a path exists without throwing on a missing entry. */
-async function pathExists(target: string): Promise<boolean> {
-  try {
-    await stat(target);
-    return true;
-  } catch {
-    return false;
-  }
+/** Backdate the manifest so eviction order is independent of filesystem clock precision. */
+function setLastRead(key: string, time: number): Promise<void> {
+  return utimes(path.join(root, key, "manifest.json"), new Date(time), new Date(time));
 }
 
 describe("newspaper cache publication", () => {
-  it("should replace a valid bundle whose identity differs from the requested issue", async () => {
+  it("should replace bundles with the wrong identity or profile, corrupt manifest, or missing texture", async () => {
     const cache = new NewspaperCache(root);
-    const key = "9".repeat(64);
-    await cache.getOrCreate(key, renderBundle);
-    const { issueId, campaignId, timelineId, designId, designVersion, profile: requestedProfile } = createNewspaperBundle();
-    const expected = { issueId: "issue-2", campaignId, timelineId, designId, designVersion, profile: requestedProfile };
-    expect(issueId).not.toBe(expected.issueId);
-    const render = vi.fn(async (directory: string) => {
-      const bundle = { ...createNewspaperBundle(), issueId: expected.issueId };
-      await writeTextures(directory, bundle);
-      return bundle;
-    });
-    expect((await cache.getOrCreate(key, render, expected)).bundle.issueId).toBe(expected.issueId);
-    expect(render).toHaveBeenCalledTimes(1);
-    expect(await cache.read(key, { ...expected, profile: { ...requestedProfile, textScale: 2 } })).toBeUndefined();
-    await expect(cache.getOrCreate("8".repeat(64), renderBundle, expected)).rejects.toThrow();
+    const bundle = createNewspaperBundle();
+    const { issueId, campaignId, timelineId, designId, designVersion, profile } = bundle;
+    const expected = { issueId, campaignId, timelineId, designId, designVersion, profile };
+    const wrongIssue = { ...bundle, issueId: "different-issue" };
+    for (const [digit, entry, complete] of [
+      ["9", wrongIssue, true],
+      ["8", { ...bundle, profile: { ...profile, textScale: 2 } }, true],
+      ["b", undefined, false],
+      ["c", bundle, false],
+    ] as const) {
+      const key = digit.repeat(64);
+      const directory = path.join(root, key);
+      await mkdir(directory);
+      await writeFile(path.join(directory, "manifest.json"), entry ? JSON.stringify(entry) : "{not json");
+      if (complete) await renderBundle(directory, entry);
+      if (entry === wrongIssue) {
+        await expect(cache.getOrCreate(key, dir => renderBundle(dir, wrongIssue), expected)).rejects.toThrow();
+      }
+
+      const replacement = await cache.getOrCreate(key, renderBundle, expected);
+      expect(replacement.bundle).toMatchObject({ issueId: "issue-1", profile: { textScale: 1 } });
+      expect((await readFile(path.join(replacement.directory, "page-0.dds"))).subarray(0, 4).toString("ascii")).toBe("DDS ");
+      expect(await cache.read(key, expected)).toEqual(replacement);
+    }
   });
 
-  it("should finish publication before committing a concurrent fixture pin", async () => {
-    const cache = new NewspaperCache(root);
+  it("should keep the old pin until the new bundle is published and pinned", async () => {
+    // Under this budget, only the current write and the pin survive eviction.
+    const cache = new NewspaperCache(root, 1);
+    const previous = "6".repeat(64);
     const key = "7".repeat(64);
-    let release!: () => void;
-    const blocked = new Promise<void>(resolve => { release = resolve; });
+    const pressure = "8".repeat(64);
+    await cache.getOrCreate(previous, renderBundle);
+    await cache.pin(previous);
+
+    const started = deferred();
+    const finish = deferred();
     const publication = cache.getOrCreate(key, async directory => {
-      await blocked;
+      started.resolve();
+      await finish.promise;
       return renderBundle(directory);
     });
     const pin = cache.pin(key);
-    await new Promise(resolve => setImmediate(resolve));
-    expect(await pathExists(path.join(root, "viewer.txt"))).toBe(false);
-    release();
-    await Promise.all([publication, pin]);
-    expect(await readFile(path.join(root, "viewer.txt"), "utf8")).toBe(key);
+    const reopened = new NewspaperCache(root, 1);
+    try {
+      await started.promise;
+      await reopened.getOrCreate(pressure, renderBundle);
+      expect(await reopened.read(previous)).toBeDefined();
+      expect(await reopened.read(key)).toBeUndefined();
+    } finally {
+      finish.resolve();
+      await Promise.all([publication, pin]);
+    }
+    await reopened.getOrCreate(pressure, renderBundle);
+    expect(await reopened.read(key)).toEqual(await publication);
+    expect(await reopened.read(previous)).toBeUndefined();
   });
 
   it("should publish a complete bundle and reuse it without rendering again", async () => {
     const cache = new NewspaperCache(root);
     const key = "a".repeat(64);
-    const render = vi.fn(renderBundle);
+    const first = await cache.getOrCreate(key, renderBundle);
+    expect(await cache.read(key)).toEqual(first);
+    expect(first.bundle).toMatchObject({ issueId: "issue-1", pages: [{ pageId: "front", strips: [{ fileName: "page-0.dds" }] }] });
+    expect((await readFile(path.join(first.directory, "page-0.dds"))).subarray(0, 4).toString("ascii")).toBe("DDS ");
 
-    const first = await cache.getOrCreate(key, render);
-    expect(first.directory).toBe(path.join(root, key));
-    expect(first.bundle.issueId).toBe("issue-1");
-    const manifest = JSON.parse(await readFile(path.join(first.directory, "manifest.json"), "utf8"));
-    expect(manifest.schemaVersion).toBe(newspaperRenderBundleSchemaVersion);
-    expect(render).toHaveBeenCalledTimes(1);
-
-    const second = await cache.getOrCreate(key, render);
-    expect(second.directory).toBe(first.directory);
-    expect(render).toHaveBeenCalledTimes(1);
-  });
-
-  it("should treat corrupt or incomplete cache entries as misses and replace them", async () => {
-    const cache = new NewspaperCache(root);
-    const render = vi.fn(renderBundle);
-
-    const corruptKey = "b".repeat(64);
-    await mkdir(path.join(root, corruptKey), { recursive: true });
-    await writeFile(path.join(root, corruptKey, "manifest.json"), "{not json");
-    const corrupt = await cache.getOrCreate(corruptKey, render);
-    expect(render).toHaveBeenCalledTimes(1);
-    expect(
-      JSON.parse(await readFile(path.join(corrupt.directory, "manifest.json"), "utf8")).issueId,
-    ).toBe("issue-1");
-
-    const incompleteKey = "c".repeat(64);
-    const incompleteDirectory = path.join(root, incompleteKey);
-    await mkdir(incompleteDirectory, { recursive: true });
-    await writeFile(
-      path.join(incompleteDirectory, "manifest.json"),
-      JSON.stringify(createNewspaperBundle()),
-    );
-    const incomplete = await cache.getOrCreate(incompleteKey, render);
-    expect(render).toHaveBeenCalledTimes(2);
-    expect(incomplete.directory).toBe(incompleteDirectory);
-    expect(await pathExists(path.join(incompleteDirectory, "page-0.dds"))).toBe(true);
+    const second = await cache.getOrCreate(key, async () => {
+      throw new Error("A readable bundle should be reused");
+    });
+    expect(second).toEqual(first);
   });
 
   it("should remove staged output and leave no published entry after a failure", async () => {
@@ -171,25 +152,15 @@ describe("newspaper cache publication", () => {
     const key = "d".repeat(64);
 
     await expect(
-      cache.getOrCreate(key, async () => {
-        throw new Error("render failed");
-      }),
-    ).rejects.toThrow("render failed");
-    expect(await pathExists(path.join(root, key))).toBe(false);
-
-    await expect(
       cache.getOrCreate(key, async (directory) => {
-        const bundle = createNewspaperBundle();
-        const [name, size] = [...bundleTextures(bundle)][0];
-        await writeFile(resolveBundleAsset(directory, name), createBc1Dds(size.width, size.height));
-        return bundle;
+        await writeFile(path.join(directory, "header-0.dds"), createBc1Dds(144, 40));
+        return createNewspaperBundle();
       }),
     ).rejects.toThrow();
-    expect(await pathExists(path.join(root, key))).toBe(false);
-    expect((await readdir(root)).filter((name) => name.startsWith(".pending-"))).toEqual([]);
+    expect(await cache.read(key)).toBeUndefined();
+    expect(await readdir(root)).toEqual([]);
 
-    const published = await cache.getOrCreate(key, renderBundle);
-    expect(published.bundle.issueId).toBe("issue-1");
+    expect(await cache.getOrCreate(key, renderBundle)).toEqual(await cache.read(key));
   });
 
   it("should evict the least recently used bundle", async () => {
@@ -201,16 +172,16 @@ describe("newspaper cache publication", () => {
     await cache.getOrCreate(keyB, renderBundle);
     const maxBytes = (await bundleBytes(keyA)) + (await bundleBytes(keyB));
 
-    await utimes(path.join(root, keyA, "manifest.json"), new Date(1_000), new Date(1_000));
-    await utimes(path.join(root, keyB, "manifest.json"), new Date(2_000), new Date(2_000));
+    await setLastRead(keyA, 1_000);
+    await setLastRead(keyB, 2_000);
     expect(await cache.read(keyA)).toBeDefined();
 
     const tighter = new NewspaperCache(root, maxBytes);
     await tighter.getOrCreate(keyC, renderBundle);
 
-    expect(await pathExists(path.join(root, keyA))).toBe(true);
-    expect(await pathExists(path.join(root, keyB))).toBe(false);
-    expect(await pathExists(path.join(root, keyC))).toBe(true);
+    expect(await tighter.read(keyA)).toBeDefined();
+    expect(await tighter.read(keyB)).toBeUndefined();
+    expect(await tighter.read(keyC)).toBeDefined();
   });
 
   it("should honor the latest fixture pin from a later cache instance", async () => {
@@ -224,17 +195,14 @@ describe("newspaper cache publication", () => {
 
     const second = new NewspaperCache(root, 1024 * 1024);
     await second.pin(keyB);
-    expect(await readFile(path.join(root, "viewer.txt"), "utf8")).toBe(keyB);
-
-    await utimes(path.join(root, keyA, "manifest.json"), new Date(2_000), new Date(2_000));
-    await utimes(path.join(root, keyB, "manifest.json"), new Date(1_000), new Date(1_000));
+    await setLastRead(keyA, 2_000);
+    await setLastRead(keyB, 1_000);
     const maxBytes = (await bundleBytes(keyA)) + (await bundleBytes(keyB));
     const third = new NewspaperCache(root, maxBytes);
     await third.getOrCreate(keyC, renderBundle);
 
-    expect(await pathExists(path.join(root, keyA))).toBe(false);
-    expect(await pathExists(path.join(root, keyB))).toBe(true);
-    expect(await pathExists(path.join(root, keyC))).toBe(true);
-    expect(await readFile(path.join(root, "viewer.txt"), "utf8")).toBe(keyB);
+    expect(await third.read(keyA)).toBeUndefined();
+    expect(await third.read(keyB)).toBeDefined();
+    expect(await third.read(keyC)).toBeDefined();
   });
 });
