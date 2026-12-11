@@ -68,10 +68,11 @@ Its scripts are `npm test`, `npm run test:watch`, and `npm run test:coverage`, r
 
 ### Lua test scripts
 
-`scripts/tests/newspaper-reader.lua` is a standalone Lua 5.1 test and is not part of a Vitest suite. After the [Lua 5.1 interpreter](distribution/setup.md#lua-51-interpreter) is installed, run it from the repository root:
+The standalone Lua tests run outside Vitest. After the [Lua 5.1 interpreter](distribution/setup.md#lua-51-interpreter) is installed, run them from the repository root:
 
 ```bash
 lua51 scripts/tests/newspaper-reader.lua
+lua51 scripts/tests/mcp-player-opinions.lua
 ```
 
 ## Before you submit

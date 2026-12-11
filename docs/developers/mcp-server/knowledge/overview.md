@@ -96,7 +96,7 @@ Events tell the store that something happened. The full state of a player or cit
 | `random-seeds` | Pregame random seeds. | Nothing; the getter returns the values to the caller and the store saves them as metadata at startup. |
 | `player-information` | Civilization, leader, team, and human or AI status. | `PlayerInformations` (Public). |
 | `player-summary` | Score, economy, military, and diplomacy. | `PlayerSummaries` (Mutable). |
-| `player-opinions` | Diplomatic opinions toward and from each player. | `PlayerOpinions` (Mutable). |
+| `player-opinions` | `getAllPlayerOpinions(firstPlayer)` reads opinions in both directions with other living major civilizations in one Lua call. For a specific pair, use that civilization's entry in the result. | `PlayerOpinions` (Mutable). |
 | `player-strategy` | AI strategy selections. | `StrategyChanges` (Mutable). |
 | `player-persona` | Personality traits. | `PersonaChanges` (Mutable). |
 | `city-information` | Population, production, buildings, wonders, and happiness. | `CityInformations` (Mutable). |

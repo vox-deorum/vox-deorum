@@ -4,9 +4,6 @@
  */
 
 import { LuaFunction } from '../../bridge/lua-function.js';
-import { createLogger } from '../../utils/logger.js';
-
-const logger = createLogger("GameIdentity");
 
 /**
  * Game identity information
@@ -36,10 +33,7 @@ const luaFunc = () => (luaFuncInstance ??= LuaFunction.fromFile(
  */
 export async function syncGameIdentity(): Promise<GameIdentity | undefined> {
   const response = await luaFunc().execute(Date.now(), crypto.randomUUID());
-  if (!response.success) {
-    logger.warn("Sync identity failed!", response.error);
-    return undefined;
-  }
+  if (!response.success) return undefined;
   if (!response.result) throw new Error("Lua serialization malfunctions!");
   return response.result as GameIdentity;
 }

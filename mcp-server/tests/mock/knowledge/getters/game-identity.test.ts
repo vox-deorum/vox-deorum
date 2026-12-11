@@ -1,7 +1,7 @@
 /**
  * Tests for the game-identity getter: syncGameIdentity is a thin wrapper around a Lua
  * call. We mock the Lua boundary (LuaFunction.prototype.execute) and assert the
- * success/failure mapping.
+ * result handling. Failed calls are covered in lua-call-failures.test.ts.
  */
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -19,15 +19,6 @@ describe('syncGameIdentity', () => {
 
     const result = await syncGameIdentity();
     expect(result).toEqual(identity);
-  });
-
-  it('returns undefined when the Lua call fails', async () => {
-    vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({
-      success: false,
-      error: { code: 'BOOM', message: 'nope' },
-    } as any);
-
-    expect(await syncGameIdentity()).toBeUndefined();
   });
 
   it('throws when the Lua call succeeds but returns no result', async () => {

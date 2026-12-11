@@ -27,12 +27,10 @@ const luaFunc = () => (luaFuncInstance ??= LuaFunction.fromFile(
   []
 ));
 
+/** Read the pregame seeds and validate the Lua result. */
 export async function getRandomSeeds(): Promise<RandomSeeds | undefined> {
   const response = await luaFunc().execute();
-  if (!response.success) {
-    logger.warn('Failed to retrieve Civ random seeds', response.error);
-    return undefined;
-  }
+  if (!response.success) return undefined;
 
   const parsed = RandomSeedsSchema.safeParse(response.result);
   if (!parsed.success) {

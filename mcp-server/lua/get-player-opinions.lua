@@ -114,10 +114,7 @@ function getPlayerOpinionsWithAll(firstPlayer)
 	return result;
 end
 
--- Legacy function for backwards compatibility (gets mutual opinions between two players)
--- firstPlayer: Me
--- secondPlayer: Others
--- returns: others' opinion to me; my opinion to others
+-- Returns the other player's opinion first, then the first player's opinion.
 function getPlayerOpinions(firstPlayer, secondPlayer)
 	return { 
 	-- Second player's opinion of first player
@@ -127,9 +124,4 @@ function getPlayerOpinions(firstPlayer, secondPlayer)
 	}
 end
 
--- Determine which function to call based on arguments
-if secondPlayer then
-	return getPlayerOpinions(firstPlayer, secondPlayer);
-else
-	return getPlayerOpinionsWithAll(firstPlayer);
-end
+return getPlayerOpinionsWithAll(firstPlayer);

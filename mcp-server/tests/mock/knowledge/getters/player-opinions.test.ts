@@ -22,7 +22,7 @@ afterEach(async () => {
 
 /** Stub the Lua boundary to return a canned opinions payload. */
 function mockLua(result: unknown, success = true) {
-  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success, result } as any);
+  return vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success, result } as any);
 }
 
 describe('getPlayerOpinions', () => {
@@ -36,9 +36,14 @@ describe('getPlayerOpinions', () => {
   });
 
   it('maps opinion lists into From/To fields and persists with player visibility', async () => {
-    mockLua({ 2: [['Likes your culture'], ['You distrust them']] });
+    const call = mockLua({ 2: [['Likes your culture'], ['You distrust them']] });
 
     const result = await getPlayerOpinions(1);
+    expect(call).toHaveBeenCalledExactlyOnceWith(1);
+    expect(call.mock.contexts[0]).toMatchObject({
+      name: 'getAllPlayerOpinions',
+      arguments: ['firstPlayer'],
+    });
     expect(result).toMatchObject({
       Key: 1,
       OpinionFrom2: 'Likes your culture',

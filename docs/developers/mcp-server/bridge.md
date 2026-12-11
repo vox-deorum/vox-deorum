@@ -38,6 +38,8 @@ Reading game state means running Lua inside the game. The manager offers two pat
 
 The queued path is the important one: knowledge getters fire many small Lua calls per turn, and bundling them cuts the per-message overhead of crossing into the game. When the DLL (the C++ game core) is disconnected, a queued call returns a `DLL_DISCONNECTED` failure at once, so callers fail fast instead of hanging.
 
+`LuaFunction` logs registration failures and warns on call failures, except for `DLL_DISCONNECTED` during reloads. The game identity and pregame seed getters return without a second warning on a failed call. A successful reply with no game identity still raises an error, and a successful reply with invalid seed data still produces a warning.
+
 ## Pacing the game under load
 
 The queue also protects the server from getting overwhelmed through **back-pressure**: when the AI side is busy, the game waits for it, so the server never has to drop work or grow memory without bound.
