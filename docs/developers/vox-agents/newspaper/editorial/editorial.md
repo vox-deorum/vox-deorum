@@ -184,11 +184,16 @@ The editor takes the best remaining candidate by urgency, then rank, then ID. It
 | Rank component | Stock calculation |
 | --- | --- |
 | Importance and template weight | Adjusted tier score plus resolved template weight |
+| Template bonus | +1 for each earlier check where the template had a printable candidate in contention and missed publication, until it prints |
 | Series history | 15% of the highest series score. Published importance adds to the series, which decays by 0.94 per recorded turn. |
 | Novelty and variety | +6 if none of the candidate's series has printed; +8 if it adds a tag the issue has not placed yet |
 | Votes | [Feedback](#votes-and-preferences), capped at ±25 |
 | Rule repetition | Subtract `defaults.rulePenalty` (15) per earlier placed story with an overlapping rule ID |
 | Rule fatigue | Subtract `defaults.ruleFatigue` (10) per printed item with an overlapping rule ID, faded by `defaults.decayPerTurn` (0.94) per turn since its issue |
+
+### Template bonuses
+
+A **template bonus** gives kinds of stories that keep missing the paper a better chance later. A template gains one point per completed check, even if several candidates miss or the check publishes no issue. Candidates without printable ordinary variants and stories already covered in an earlier issue do not earn a point. An issue clears the bonus for each template it prints, including the templates credited in a roundup. For example, after three checks where eligible building openings miss the issue, the next opening gets three extra rank points. The bonus leaves importance, urgency and page rules unchanged. The CLI audit records it as `templateBonus` on candidate scores where it applies.
 
 ### Rule penalties
 

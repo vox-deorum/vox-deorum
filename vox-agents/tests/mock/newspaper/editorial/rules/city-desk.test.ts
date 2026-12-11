@@ -5,6 +5,7 @@ import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.
 
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
+import { ruleSubjectKey } from '../../../../../src/newspaper/editorial/rules/subjects.js';
 import { relationship, snapshot as diplomacySnapshot } from '../../replay/support/newspaper-diplomacy.js';
 import { editionBriefTemplate, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
@@ -43,27 +44,43 @@ function fixture(cities: NewspaperSnapshot[], before: NewspaperSnapshot[] = [], 
 }
 
 /** Run the complete stock editor and expose the audit alongside published articles. */
-async function check(input: NewspaperEvidence, catalogue = config) {
-  const { evidence, config } = withEditionBriefs(input, catalogue);
+async function check(input: NewspaperEvidence, catalogue = config, state = createInitialPublicationState(),
+  speedMultiplier = 1, briefs = 4) {
+  const { evidence, config } = withEditionBriefs(input, catalogue, briefs);
   const facts = buildNewspaperFacts(evidence, { playerIdentities: {
     0: { name: 'France', major: true, teamId: 100 }, 1: { name: 'Brazil', major: true, teamId: 101 },
     2: { name: 'Carthage', major: true, teamId: 102 },
   } });
   const result = await runEditorialCheck({
     campaignId: 'fixture', timelineId: 'city-desk', receiver: { playerId: 0, label: 'France' },
-    evidence, facts, config, speedMultiplier: 1, state: createInitialPublicationState(),
+    evidence, facts, config, speedMultiplier, state,
   });
   const audit = (id: string) => result.decision.triggerAudit.find(rule => rule.rule === id)!;
-  const archived = (result.state.issues[0]?.items ?? []).filter(item => !item.templateIds.includes(editionBriefTemplate.id));
+  const archived = (result.status === 'published' ? result.state.issues.at(-1)!.items : [])
+    .filter(item => !item.templateIds.includes(editionBriefTemplate.id));
   const items = result.issue?.items.filter(item => archived.some(record => record.id === item.id)) ?? [];
   const variants = items.map(item => result.decision.selectedVariants[item.id]);
   expect(result.decision.choiceErrors ?? []).toEqual([]);
   /** Find printed articles whose archived evidence includes this rule. */
   function stories(rule: string) {
-    const ids = result.state.issues[0]?.items.filter(item => item.ruleIds?.includes(rule)).map(item => item.id);
-    return items.filter(item => ids?.includes(item.id));
+    return items.filter(item => archived.some(record => record.id === item.id && record.ruleIds?.includes(rule)));
   }
-  return { archived, audit, items, variants, stories };
+  return { archived, audit, items, variants, stories, state: result.state };
+}
+
+const grievance = 'cities-share-grievance';
+
+/** Replay the stock grievance story on the next check with three updated city reports. */
+function grievanceRound(turn: number, causes: (Record<string, number> | undefined)[],
+  state = createInitialPublicationState(), speed = 1, briefs = 4) {
+  const evidence = fixture(causes.map((cause, index) => city(index + 10, turn, index * 4, 0, `City ${index}`,
+    cause === undefined ? {} : { UnhappinessSources: cause })));
+  evidence.request = { ...evidence.request, cutoffTurn: turn, previousCheckTurn: state.reportingThroughTurn ?? 5 };
+  return check(evidence, {
+    ...config,
+    triggers: config.triggers.filter(rule => rule.id === grievance),
+    templates: config.templates.filter(template => template.triggers.includes(grievance)),
+  }, state, speed, briefs);
 }
 
 const home = city(10, 10, 0, 0, 'Tours');
@@ -74,6 +91,53 @@ const settlers = event(100, 'CityTrained', {
 describe('stock city desk', () => {
   beforeAll(async () => {
     config = await stockEditorialConfig();
+  });
+
+  it('should let a changed grievance print after the wait without spending an unprinted match', async () => {
+    const culture = { Culture: 3 };
+    const distress = { Distress: 3 };
+    const first = await grievanceRound(10, [culture, culture, culture]);
+    expect(first.stories(grievance)).toHaveLength(1);
+    const early = await grievanceRound(15, [distress, distress, distress], first.state);
+    expect(early.audit(grievance).subjects.map(subject => subject.outcome)).toEqual(['repeat', 'repeat', 'repeat']);
+
+    const mixed = await grievanceRound(20, [distress, distress, culture], early.state);
+    expect(mixed.audit(grievance).groups).toMatchObject([{ key: 'distress', outcome: 'too-small' }]);
+    expect(mixed.audit(grievance).subjects).toContainEqual(expect.objectContaining({ subject: 'city/12', outcome: 'repeat' }));
+    expect(mixed.stories(grievance)).toEqual([]);
+
+    const missed = await grievanceRound(25, [distress, distress, distress], mixed.state, 1, 0);
+    expect(missed.audit(grievance).groups).toMatchObject([{ key: 'distress', outcome: 'fired' }]);
+    expect(missed.stories(grievance)).toEqual([]);
+    expect(missed.state.triggerRepeats).toEqual(mixed.state.triggerRepeats);
+    const later = await grievanceRound(30, [distress, distress, distress], missed.state);
+    expect(later.stories(grievance)).toHaveLength(1);
+    expect(later.state.triggerRepeats[ruleSubjectKey(grievance, 'city/12')]).toEqual({
+      lastTurn: 30, armed: false, groupKey: 'distress',
+    });
+  });
+
+  it('should rearm an old city entry on a visible clear and still honor game speed', async () => {
+    const culture = { Culture: 3 };
+    const first = await grievanceRound(10, [culture, culture, culture], undefined, 1.5);
+    const legacy = {
+      ...first.state,
+      triggerRepeats: Object.fromEntries(Object.entries(first.state.triggerRepeats).map(([key, { lastTurn, armed }]) =>
+        [key, { lastTurn, armed }])),
+    };
+    const clear = await grievanceRound(15, [{}, {}, undefined], legacy, 1.5);
+    expect(clear.state.triggerRepeats[ruleSubjectKey(grievance, 'city/10')].armed).toBe(true);
+    expect(clear.state.triggerRepeats[ruleSubjectKey(grievance, 'city/12')].armed).toBe(false);
+    const early = await grievanceRound(20, [culture, culture, culture], clear.state, 1.5);
+    expect(early.audit(grievance).groups).toEqual([]);
+
+    const distress = { Distress: 3 };
+    const late = await grievanceRound(25, [distress, distress, distress], early.state, 1.5);
+    expect(late.audit(grievance).groups).toMatchObject([{ key: 'distress', outcome: 'too-small' }]);
+    expect(late.audit(grievance).subjects).toContainEqual(expect.objectContaining({ subject: 'city/12', outcome: 'repeat' }));
+    const lastClear = await grievanceRound(30, [distress, distress, {}], late.state, 1.5);
+    const later = await grievanceRound(35, [distress, distress, distress], lastClear.state, 1.5);
+    expect(later.stories(grievance)).toHaveLength(1);
   });
 
   it('should cover a neighboring annexation only when the owner remains the same', async () => {

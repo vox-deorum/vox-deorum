@@ -23,6 +23,7 @@
       "by": "city.unhappiness.top",
       "min": 3
     },
+    "repeat": { "groupChangeAfter": 10 },
     "tier": "notable",
     "adjust": "10 * (count - 3)",
     "tags": ["cities", "domestic"]

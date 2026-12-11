@@ -85,7 +85,7 @@ export const editorialTriggerRuleSchema = z.strictObject({
     values: z.record(editorialValueNameSchema, expressionSchema).optional(),
   }).optional(),
   chance: z.number().min(0).max(1).optional(),
-  repeat: spanSchema.optional(),
+  repeat: z.union([spanSchema, z.strictObject({ groupChangeAfter: spanSchema })]).optional(),
   tags: z.array(z.string().min(1)).default([]),
   enabled: z.boolean().optional(),
 }).superRefine((rule, ctx) => {
@@ -93,6 +93,8 @@ export const editorialTriggerRuleSchema = z.strictObject({
     ctx.addIssue({ code: 'custom', path: ['event'], message: 'Set event to a type name or a nonempty list of type names.' });
   else if (rule.subject !== 'event' && rule.event !== undefined)
     ctx.addIssue({ code: 'custom', path: ['event'], message: 'Remove event or change the subject to event.' });
+  if (typeof rule.repeat === 'object' && (!rule.group || rule.subject === 'event' || rule.subject === 'incident'))
+    ctx.addIssue({ code: 'custom', path: ['repeat'], message: 'Group change repeats require a grouped stateful rule.' });
 });
 export type EditorialTriggerRule = z.infer<typeof editorialTriggerRuleSchema>;
 /** Merge expressions combine qualifying stories before choosing a variant. */
@@ -271,8 +273,9 @@ export const editorialConfigSchema = z
       if (tier !== undefined && !Object.hasOwn(config.constants.tiers, tier))
         ctx.addIssue({ code: 'custom', path: ['triggers', index, 'tier'], message: `Unknown editorial tier "${tier}".` });
       for (const field of ['window', 'repeat'] as const) {
-        const span = rule[field];
-        if (field === 'repeat' && (span === 'rearm' || span === 'once')) continue;
+        const setting = rule[field];
+        if (field === 'repeat' && (setting === 'rearm' || setting === 'once')) continue;
+        const span = typeof setting === 'object' ? setting.groupChangeAfter : setting;
         if (typeof span === 'string' && !Object.hasOwn(config.constants.spans, span))
           ctx.addIssue({
             code: 'custom',

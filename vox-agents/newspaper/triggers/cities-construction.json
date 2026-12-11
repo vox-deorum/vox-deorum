@@ -75,7 +75,7 @@
     "event": "CityConstructed",
     "when": [
       "event.is.ourCity",
-      "event.is.regularBuilding && event.is.notableBuilding",
+      "event.is.regularBuilding && (event.get('isFaithPurchase') === true || event.is.notableBuilding)",
       "event.is.purchased"
     ],
     "values": {
@@ -162,7 +162,7 @@
     "event": "CityConstructed",
     "when": [
       "event.is.theirCity",
-      "event.is.regularBuilding && event.is.notableBuilding",
+      "event.is.regularBuilding && (event.get('isFaithPurchase') === true || event.is.notableBuilding)",
       "event.is.purchased"
     ],
     "values": {

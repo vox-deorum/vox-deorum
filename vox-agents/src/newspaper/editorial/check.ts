@@ -231,6 +231,13 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
     for (const [key, current] of Object.entries(rules.repeatState))
       if (current.armed || printed.has(key)) state.triggerRepeats[key] = current;
   };
+  /** Reward each missed template once and clear all templates credited in the final issue. */
+  const commitTemplateBonuses = (published: readonly PublishedItemRecord[]) => {
+    const bonuses = new Map(Object.entries(input.state.templateBonuses));
+    for (const template of selection.competingTemplates) bonuses.set(template, (bonuses.get(template) ?? 0) + 1);
+    for (const item of published) for (const template of item.templateIds) bonuses.delete(template);
+    state.templateBonuses = Object.fromEntries(bonuses);
+  };
   /** Record where every template stopped in this check, given the candidates that reached the page. */
   const recordCoverage = (
     printed: ReadonlySet<string>, mergedInto: ReadonlyMap<string, string>,
@@ -244,6 +251,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
   /** Leave matches and diplomacy available for the next check. */
   const skip = (reason: string): EditorialCheckResult => {
     commitRepeats([]);
+    commitTemplateBonuses([]);
     decision.reason = reason;
     recordChoiceErrors();
     recordCoverage(new Set(), new Map());
@@ -315,6 +323,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
   state.reportingThroughTurn = turn;
   state.diplomacy = diplomacy.memory;
   commitRepeats(records);
+  commitTemplateBonuses(records);
   state.series = advanceSeries(state.series, records, turn);
   state.issues.push({ issueId: issue.issueId, turn, items: records, designId: issue.publication.designId });
   decision.status = 'published';

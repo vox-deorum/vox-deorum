@@ -133,6 +133,48 @@ describe('editorial engine', () => {
   });
 
   describe('authored selection and history', () => {
+    it('should advance a passed-over culture template one point per check until it prints', async () => {
+      const catalogue = editorialConfigSchema.parse({
+        ...config,
+        defaults: { ...config.defaults, sections: 0, seriesWeight: 0, noveltyBonus: 0, varietyBonus: 0 },
+        triggers: [...config.triggers.map(rule => rule.id === 'culture' ?
+          { ...rule, adjust: 'player.culturePerTurn > 11 ? 5 : 4' } : rule), {
+          id: 'front-brief', subject: 'event', event: 'PlayerAdoptPolicyBranch', when: 'true', tier: 'routine', adjust: '6.5',
+        }],
+        templates: [...config.templates, {
+          ...config.templates[1], id: 'unprintable', variants: [],
+        }, {
+          id: 'front-brief', triggers: ['front-brief'], tags: [],
+          variants: [{ id: 'brief', headline: 'A council update', body: ['The council met today.'] }],
+        }],
+      });
+      /** Two culture stories face four slightly higher-ranked briefs at each cutoff. */
+      function edition(turn: number) {
+        const evidence = fixture(turn, turn - 5, 0);
+        evidence.players.push(snapshot(2, turn, { CulturePerTurn: 10 }));
+        evidence.events = Array.from({ length: 4 }, (_, index) => ({
+          type: 'PlayerAdoptPolicyBranch',
+          values: { PlayerID: 0, Branch: 'Progress' },
+          source: { table: 'GameEvents', id: turn * 10 + index, turn, createdAt: turn * 1000 + index },
+        }));
+        return evidence;
+      }
+      let state = createInitialPublicationState();
+      for (const turn of [10, 15, 20]) {
+        const result = await check(edition(turn), state, catalogue, 'branch', 'campaign', 0);
+        const expectedBonus = (turn - 10) / 5;
+        const scores = result.decision.candidateScores.filter(candidate => candidate.id.startsWith('culture/'));
+        expect(scores).toHaveLength(2);
+        expect(scores.map(candidate => candidate.templateBonus ?? 0)).toEqual(Array(2).fill(expectedBonus));
+        expect(result.status).toBe('published');
+        const culture = result.state.issues.at(-1)?.items.filter(item => item.templateIds.includes('culture'));
+        expect(culture?.length).toBe(turn < 20 ? 0 : 1);
+        expect(result.state.templateBonuses.culture).toBe(turn < 20 ? expectedBonus + 1 : undefined);
+        expect(result.state.templateBonuses.unprintable).toBeUndefined();
+        state = result.state;
+      }
+    });
+
     it('should publish a full front whether or not a merge closes the importance gap', async () => {
       const catalogue = editorialConfigSchema.parse({
         ...config,
@@ -187,7 +229,8 @@ describe('editorial engine', () => {
       if (leadless.status !== 'published') throw new Error(leadless.reason);
       expect(newspaperPageProblems(leadless.issue)).toEqual([]);
 
-      const result = await check(fixture(), undefined, catalogue, 'branch', 'campaign', 4);
+      const state = { ...createInitialPublicationState(), templateBonuses: { culture: 1, roundup: 1 } };
+      const result = await check(fixture(), state, catalogue, 'branch', 'campaign', 4);
       expect(result.status).toBe('published');
       if (result.status !== 'published') return;
       expect(newspaperPageProblems(result.issue)).toEqual([]);
@@ -195,6 +238,8 @@ describe('editorial engine', () => {
       const displayedIssueItem = result.issue.items.find(entry => entry.id === item.id)!;
       expect(displayedIssueItem.headline).toContainEqual({ type: 'text', text: '32' });
       expect(item.importance).toBe(70);
+      expect(result.state.templateBonuses).not.toHaveProperty('culture');
+      expect(result.state.templateBonuses).not.toHaveProperty('roundup');
       expect(item.ruleIds).toEqual(expect.arrayContaining(['balance', 'ledger', 'culture']));
       expect(item.sources.map(source => source.id)).toEqual(expect.arrayContaining([1000, 1001]));
       const fingerprints = publicationStateSchema.parse(result.state).issues[0].items
@@ -222,6 +267,7 @@ describe('editorial engine', () => {
         candidates: originals, state: result.state, config: catalogue, feedback, turn: 10, sections,
       });
       expect(originalsFill.pages.flatMap(page => page.stories)).toEqual([]);
+      expect(originalsFill.competingTemplates.size).toBe(0);
 
       const newCandidates = await matchTemplates([
         development('ledger', 'player/0'), development('culture', 'player/1'),
@@ -748,6 +794,7 @@ describe('editorial engine', () => {
       const skipped = await check(fixture(15, 10, 0), first.state);
       expect(skipped.status).toBe('skipped');
       expect(skipped.state.lastCheckTurn).toBe(15);
+      expect(skipped.state.templateBonuses['fixture-brief-0']).toBe(1);
       expect(skipped.state.series[key].importance).toBeCloseTo(first.state.series[key].importance * config.defaults.decayPerTurn ** 5);
       expect(decaySeries(skipped.state.series, 15, config.defaults.decayPerTurn)).toEqual(skipped.state.series);
       const later = await check(fixture(20, 10, 35), skipped.state, config, 'branch', 'campaign', 4);
@@ -760,7 +807,9 @@ describe('editorial engine', () => {
     });
 
     it('should lead with a rule marked urgent and record heuristic fallback', async () => {
-      const result = await check(fixture(10, 5, 150), createInitialPublicationState({ llmEnabled: true }));
+      const state = createInitialPublicationState({ llmEnabled: true });
+      state.templateBonuses.culture = 100;
+      const result = await check(fixture(10, 5, 150), state);
       expect(result.status).toBe('published');
       if (result.status !== 'published') return;
       const lead = result.state.issues[0].items.find(item => item.id === result.issue.pages[0].itemIds[0]);

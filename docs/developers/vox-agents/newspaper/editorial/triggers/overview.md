@@ -119,8 +119,11 @@ A **stateful match** is a city, player, pair or world match. It spends its repea
 | `rearm` (default) | After a check with a falsy guard, even if no issue publishes. A hidden guard or error leaves the prior state in place. |
 | `once` | Never after a story it supported has printed. |
 | A duration such as `medium` | After this many [Standard turns](constants.md#spans) since publication, even if the condition stayed true. |
+| `{ "groupChangeAfter": 10 }` | On a grouped stateful rule, after the wait in Standard turns, if a guard cleared or the subject now belongs to a different group than when it printed. |
 
 Event and incident rules always use `once`. The reporting period bounds their subjects, and published fingerprints suppress developments the paper has already covered.
+
+The shared city grievance rule uses a 10-turn wait. A city that appeared in a culture story can join a distress story once that wait has passed, if at least three eligible cities share distress as their leading complaint. The wait also applies when a guard clears. If an older checkpoint has no saved cause for a city, a guard must clear before it can join another story. Hidden facts or errors leave repeat memory unchanged.
 
 ## Publication memory
 

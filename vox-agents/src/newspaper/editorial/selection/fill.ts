@@ -2,7 +2,7 @@
  * Fill the front and the sections in one loop: take the best remaining story, put it on the
  * first page with room, merge combined reports, and repeat until the stories run out.
  */
-import type { FeedbackRecord, PublicationState } from '../../contracts/publication.js';
+import type { EditorialDecisionRecord, FeedbackRecord, PublicationState } from '../../contracts/publication.js';
 import type { EditorialConfig } from '../config/schema.js';
 import { frontBriefCount, pageAccepts, pageComplete, pageMaxStories, planPage, sectionMinBriefs } from '../presentation/page-plan.js';
 import { candidateFeedback } from './feedback.js';
@@ -26,9 +26,11 @@ export interface PageFill {
   /** Whether the front holds a complete page. */
   frontComplete: boolean;
   /** Each original candidate's score when the editor considered it. */
-  scores: { id: string; score: number; selected: boolean }[];
+  scores: EditorialDecisionRecord['candidateScores'];
   /** Each original candidate's outcome; `selected` stories in a dropped section were not printed. */
   outcomes: Map<string, SelectionOutcome>;
+  /** Templates with an ordinary story in contention, whether or not placement reached it. */
+  competingTemplates: Set<string>;
 }
 
 export interface FillInput {
@@ -110,6 +112,12 @@ async function fillOnce(
     else return true;
     return false;
   });
+  const competingTemplates = new Set(remaining.map(candidate => candidate.templateIds[0]));
+  const templateBonuses = new Map(Object.entries(state.templateBonuses));
+  const appliedBonuses = new Map(remaining.flatMap(candidate => {
+    const bonus = templateBonuses.get(candidate.templateIds[0]);
+    return bonus === undefined ? [] : [[candidate.id, bonus] as const];
+  }));
   const fatigue = new Map(candidates.map(candidate => [candidate.id, ruleFatigue(candidate.ruleIds, state, turn, defaults)]));
   const usedSeries = new Set<string>();
   const usedTriggers = new Set<string>();
@@ -145,6 +153,7 @@ async function fillOnce(
       candidate.importance +
       memory * defaults.seriesWeight +
       candidate.weight +
+      (appliedBonuses.get(candidate.id) ?? 0) +
       (fresh ? defaults.noveltyBonus : 0) +
       (variety ? defaults.varietyBonus : 0) +
       candidateFeedback(candidate.seriesKeys, candidate.tags, feedback) -
@@ -252,9 +261,14 @@ async function fillOnce(
       pages: filled,
       frontComplete: pageComplete(view[0], true),
       outcomes,
-      scores: candidates.map(candidate => ({
-        id: candidate.id, score: scores.get(candidate.id)!, selected: printed.has(candidate.id),
-      })),
+      competingTemplates,
+      scores: candidates.map(candidate => {
+        const templateBonus = appliedBonuses.get(candidate.id);
+        return {
+          id: candidate.id, score: scores.get(candidate.id)!, selected: printed.has(candidate.id),
+          ...(templateBonus === undefined ? {} : { templateBonus }),
+        };
+      }),
     },
   };
 }

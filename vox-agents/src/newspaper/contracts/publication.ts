@@ -63,7 +63,10 @@ export const editorialDecisionRecordSchema = z.object({
   checkId: z.string(), cutoffTurn: z.number().int(), configurationId: z.string(),
   configurationSnapshot: z.unknown(), seed: z.string(), editor: z.literal('heuristic'),
   fallbackReason: z.string().optional(), status: z.enum(['published', 'skipped']), reason: z.string().optional(),
-  candidateScores: z.array(z.object({ id: z.string(), score: z.number(), selected: z.boolean(), mergedInto: z.string().optional() })),
+  candidateScores: z.array(z.object({
+    id: z.string(), score: z.number(), selected: z.boolean(), mergedInto: z.string().optional(),
+    templateBonus: z.number().int().positive().optional(),
+  })),
   selectedVariants: z.record(z.string(), z.string()), designId: z.string().nullable(),
   /** Draw options by printed article ID, after all eligibility and style adjustments. */
   variantDraws: z.record(z.string(), z.array(variantDrawOptionSchema).min(1)).optional(),
@@ -95,6 +98,7 @@ export const publicationStateSchema = z.object({
   /** Last covered turn, or the turn before a new replay begins. */
   reportingThroughTurn: z.number().int().nullable(),
   issues: z.array(publishedIssueRecordSchema), series: z.record(z.string(), seriesStateSchema),
+  templateBonuses: z.record(z.string(), z.number().int().positive()).default({}),
   votes: z.record(z.string(), z.union([z.literal(-1), z.literal(0), z.literal(1)])),
   preferences: publicationPreferencesSchema,
   diplomacy: diplomacyMemorySchema,
@@ -106,6 +110,6 @@ export type PublicationState = z.infer<typeof publicationStateSchema>;
 /** Create an empty receiver checkpoint with resolved publication preferences. */
 export function createInitialPublicationState(preferences: Partial<PublicationPreferences> = {}): PublicationState {
   return { schemaVersion: publicationSchemaVersion, lastCheckTurn: null, reportingThroughTurn: null,
-    issues: [], series: {}, votes: {}, diplomacy: { pairs: {} }, triggerRepeats: {},
+    issues: [], series: {}, templateBonuses: {}, votes: {}, diplomacy: { pairs: {} }, triggerRepeats: {},
     preferences: publicationPreferencesSchema.parse(preferences) };
 }

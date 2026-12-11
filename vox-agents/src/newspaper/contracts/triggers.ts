@@ -29,7 +29,9 @@ const expressionAuditSchema = z.strictObject({
   hidden: z.string().optional(),
   sources: sourcesSchema.optional(),
 });
-const repeatEntrySchema = z.strictObject({ lastTurn: z.number().int().nonnegative(), armed: z.boolean() });
+const repeatEntrySchema = z.strictObject({
+  lastTurn: z.number().int().nonnegative(), armed: z.boolean(), groupKey: scalarSchema.optional(),
+});
 export const triggerRepeatStateSchema = z.record(z.string(), repeatEntrySchema);
 
 export const triggerRuleAuditSchema = z.strictObject({

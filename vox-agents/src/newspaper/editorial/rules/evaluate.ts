@@ -11,7 +11,7 @@ import { stableDraw } from '../shared/determinism.js';
 import type { ExpressionBatch, ExpressionResult } from '../shared/expressions.js';
 import { uniqueSources } from '../shared/sources.js';
 import { auditExpressions, expressionSources } from './audit.js';
-import { canRepeat, repeatPolicy } from './repeat.js';
+import { canEvaluateRepeat, repeatPolicy } from './repeat.js';
 import { listRuleSubjects, ruleSubjectKey } from './subjects.js';
 
 export type { RuleDevelopment, TriggerRepeatState, TriggerRuleAudit } from '../../contracts/triggers.js';
@@ -125,7 +125,7 @@ export async function evaluateTriggerRules({
     const limit = rule.window === undefined ? facts.previous : Math.max(-1,
       facts.turn - resolveEditorialSpan(rule.window, constants, speedMultiplier));
     const keys = subjects.map(subject => ruleSubjectKey(rule.id, subject.key));
-    const allowed = keys.map(key => canRepeat(repeatState[key], policy, facts.turn));
+    const allowed = keys.map(key => canEvaluateRepeat(repeatState[key], policy, facts.turn));
     // Ungrouped chance is known before the batch, so a failed draw stops rating and value steps.
     const chanceFailed = subjects.map(subject =>
       rule.group === undefined && rule.chance !== undefined &&
@@ -173,7 +173,7 @@ export async function evaluateTriggerRules({
 
     /** Create one development and remember only subjects that actually contributed to it. */
     function emit(subject: string, memberSubjects: string[], placeholders: RuleDevelopment['values'], sources: Sources,
-      rating: readonly ExpressionResult[], record: AuditSubject | AuditGroup) {
+      rating: readonly ExpressionResult[], record: AuditSubject | AuditGroup, groupKey?: RuleScalar) {
       const tier = literalTier ?? scalar(rating[rate.findIndex(step => step.field === 'tier')]);
       if (typeof tier !== 'string' || !Object.hasOwn(constants.tiers, tier)) {
         const expression = record.expressions.find(step => step.field === 'tier');
@@ -215,7 +215,10 @@ export async function evaluateTriggerRules({
         values: placeholders, sources,
       });
       if (!periodSubject)
-        for (const key of seriesKeys) nextState[key] = { lastTurn: facts.turn, armed: false };
+        for (const key of seriesKeys) nextState[key] = {
+          lastTurn: facts.turn, armed: false,
+          ...(typeof policy === 'object' && groupKey !== undefined ? { groupKey } : {}),
+        };
     }
 
     for (const [index, subject] of subjects.entries()) {
@@ -231,7 +234,7 @@ export async function evaluateTriggerRules({
         const result = results[guardFailure];
         record.failedWhen = guardFailure;
         record.outcome = 'error' in result ? result.error.hidden ? 'hidden' : 'error' : 'false';
-        if (record.outcome === 'false' && policy === 'rearm' && previous)
+        if (record.outcome === 'false' && (policy === 'rearm' || typeof policy === 'object') && previous)
           nextState[keys[index]] = record.repeat = { ...previous, armed: true };
         continue;
       }
@@ -262,6 +265,11 @@ export async function evaluateTriggerRules({
       if (key === undefined) {
         record.outcome = 'error';
         expressions[expressions.length - 1].error = 'Expected a grouping key.';
+        continue;
+      }
+      if (typeof policy === 'object' && previous && !previous.armed &&
+          (previous.groupKey === undefined || previous.groupKey === key)) {
+        record.outcome = 'repeat';
         continue;
       }
       let partition = partitions.get(key);
@@ -305,7 +313,7 @@ export async function evaluateTriggerRules({
         }
         const summary = matchValues(results.slice(0, groupValues.length), groupValues);
         emit(subject, entries.map(entry => entry.subject), { ...placeholders, ...summary }, record.sources,
-          results.slice(groupValues.length), record);
+          results.slice(groupValues.length), record, key);
       };
       if (groupSteps.length) pending.push({
         batch: {

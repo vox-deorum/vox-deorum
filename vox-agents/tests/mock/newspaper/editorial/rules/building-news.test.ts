@@ -171,7 +171,7 @@ async function check(evidence: NewspaperEvidence) {
   });
   expect(result.decision.choiceErrors ?? []).toEqual([]);
   const audit = (id: string) => result.decision.triggerAudit.find(rule => rule.rule === id)!;
-  return { audit };
+  return { audit, coverage: result.decision.coverage! };
 }
 
 /** Read an audited event subject for a rule. */
@@ -246,6 +246,24 @@ describe('stock building news', () => {
     expect(purchased).toMatchObject({ outcome: 'fired', tier: 'filler' });
     expect(placeholder(purchased, 'values.building')).toBe('Market');
     expect(placeholder(purchased, 'values.currency')).toBe(currency);
+  });
+
+  it.each([false, undefined])('should let a Faith purchase compete when building importance is %s', async important => {
+    const faith = { faith: true };
+    for (const [evidence, rule] of [
+      [own('Mandir', { important, purchase: faith }), 'building-purchased'],
+      [foreign('Mandir', 12, faith, important), 'foreign-building-purchased'],
+    ] as const) {
+      const { audit, coverage } = await check(evidence);
+      expect(subject(audit(rule)).outcome).toBe('fired');
+      expect(coverage.candidates).toContainEqual(expect.objectContaining({ template: `${rule}-account` }));
+    }
+
+    const gold = await check(own('Mandir', { important, purchase: { gold: true } }));
+    const ordinary = await check(own('Mandir', { important }));
+    const blocked = important === false ? 'false' : 'hidden';
+    expect(subject(gold.audit('building-purchased')).outcome).toBe(blocked);
+    expect(subject(ordinary.audit('building-completed')).outcome).toBe(blocked);
   });
 
   it('should report an activated building investment with its city', async () => {
@@ -368,11 +386,11 @@ describe('stock building news', () => {
     expect(subject(audit('building-purchased')).outcome).toBe('false');
   });
 
-  it('should report a distant foreign purchase and leave an unknown importance to the audit', async () => {
+  it('should report a distant foreign Gold purchase only when building importance is known', async () => {
     const distantPurchase = await check(foreign('Library', 40, { gold: true }, true));
     expect(subject(distantPurchase.audit('foreign-building-purchased')).outcome).toBe('fired');
 
-    const unknownPurchase = await check(foreign('Library', 12, { faith: true }));
+    const unknownPurchase = await check(foreign('Library', 12, { gold: true }));
     expect(subject(unknownPurchase.audit('foreign-building-purchased'))).toMatchObject({ outcome: 'hidden' });
   });
 

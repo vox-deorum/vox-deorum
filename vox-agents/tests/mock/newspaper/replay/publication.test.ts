@@ -60,6 +60,14 @@ describe('durable replay publication', () => {
     ]);
     const configured = { ...settings(), fromTurn: 100, toTurn: 115 };
     await session.configure(configured);
+    await session.close();
+    const archive = new Database(outputPath);
+    try {
+      // Simulate a checkpoint saved before the template bonus was introduced.
+      archive.prepare("UPDATE NewspaperCheckpoints SET Checkpoint = json_remove(Checkpoint, '$.publication.templateBonuses')").run();
+    } finally { archive.close(); }
+    session = new ReplaySession();
+    await session.configure({ ...configured, mode: 'resume' });
     const first = await session.advance();
     expect(first.check?.status).toBe('published');
     expect(newspaperPageProblems(first.check!.issue!)).toEqual([]);
@@ -73,6 +81,7 @@ describe('durable replay publication', () => {
     const next = await session.advance();
     expect(next.evidence.request).toMatchObject({ previousCheckTurn: 100, cutoffTurn: 110 });
     expect(next.check?.status).toBe('published');
+    expect(next.check?.decision.candidateScores.map(entry => entry.templateBonus)).toEqual([1, 1, 1, 1]);
     expect(newspaperPageProblems(next.check!.issue!)).toEqual([]);
     const { articles } = await session.getIssue(next.check!.issue!.issueId);
     const sourceIds = articles.flatMap(article => article.sources.filter(source => source.table === 'GameEvents').map(source => source.id));
@@ -81,6 +90,7 @@ describe('durable replay publication', () => {
     const full = await session.advance();
     expect(full.evidence.request).toMatchObject({ previousCheckTurn: 110, cutoffTurn: 115 });
     expect(full.check?.decision.candidateScores).toHaveLength(11);
+    expect(full.check?.decision.candidateScores.some(entry => entry.templateBonus !== undefined)).toBe(false);
     expect(full.check?.decision.candidateScores.filter(score => score.selected).length).toBeGreaterThan(0);
     const pages = full.check!.issue!.pages;
     expect(newspaperPageProblems(full.check!.issue!)).toEqual([]);
