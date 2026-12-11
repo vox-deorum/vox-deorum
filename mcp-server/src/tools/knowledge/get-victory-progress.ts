@@ -34,6 +34,19 @@ interface VisibilityContext {
 }
 
 /**
+ * Report keys that hold totals or shared status instead of one player's progress
+ */
+const sharedVictoryKeys = new Set([
+  "CapitalsNeeded",
+  "PartsNeeded",
+  "CivsNeeded",
+  "VotesNeeded",
+  "Status",
+  "ActiveResolutions",
+  "Proposals",
+]);
+
+/**
  * Input schema for the GetVictoryProgress tool
  */
 const GetVictoryProgressInputSchema = z.object({
@@ -109,8 +122,8 @@ class GetVictoryProgressTool extends ToolBase {
       throw new Error("No victory progress data available");
     }
 
-    // Parse and filter victory fields based on visibility
-    const filterContext: VisibilityContext | undefined = args.PlayerID !== undefined && playerSummaries.length > 0 && playerInfos.length > 0
+    // Parse and filter victory fields based on visibility, even when snapshots are incomplete
+    const filterContext: VisibilityContext | undefined = args.PlayerID !== undefined
       ? { playerSummaries, playerInfos, viewingPlayerID: args.PlayerID }
       : undefined;
 
@@ -160,21 +173,26 @@ function parseVictoryField(
 }
 
 /**
- * Helper to check if a player is visible to the viewing player
+ * Helper to check if a civilization is visible to the viewing player
+ * The viewing player's own progress stays without a summary; a rival needs its own
+ * summary to record positive visibility, and an unmapped civilization stays hidden
  */
 function isPlayerVisible(
   civName: string,
   context: VisibilityContext
 ): boolean {
   const playerInfo = context.playerInfos.find(info => info.Civilization === civName);
-  if (!playerInfo) return true;
+  if (!playerInfo) return false;
+  if (playerInfo.Key === context.viewingPlayerID) return true;
 
-  const visibility = getPlayerVisibility(
+  const targetSummary = context.playerSummaries.find(summary => summary.Key === playerInfo.Key);
+  if (!targetSummary) return false;
+
+  return getPlayerVisibility(
     context.playerSummaries,
     context.viewingPlayerID,
     playerInfo.Key
-  );
-  return visibility > 0;
+  ) > 0;
 }
 
 /**
@@ -198,32 +216,47 @@ function filterInfluenceDetails(
 
 /**
  * Filter player-keyed victory data based on visibility
- * Removes data for unmet players and filters nested influence information
+ * Keeps shared totals and status, removes invisible rows and an unestablished
+ * contender, and filters nested influence information
  */
 function filterVictoryData<T extends Record<string, any>>(
   data: T,
   context: VisibilityContext
 ): T {
-  const filtered = { ...data };
+  const filtered: Record<string, any> = { ...data };
 
   for (const key in filtered) {
+    // Keep shared totals and status
+    if (sharedVictoryKeys.has(key)) {
+      continue;
+    }
+
+    // Omit a contender whose visibility cannot be established; pick no replacement
+    if (key === "Contender") {
+      const contender = filtered[key];
+      if (typeof contender === "string" && !isPlayerVisible(contender, context)) {
+        delete filtered[key];
+      }
+      continue;
+    }
+
     // Delete invisible players
     if (!isPlayerVisible(key, context)) {
       delete filtered[key];
       continue;
     }
 
-    // Filter nested Influences for visible players
+    // Filter nested Influences for visible players without changing the stored row
     const playerData = filtered[key] as { Influences?: Record<string, string> };
     if (playerData?.Influences && typeof playerData.Influences === 'object') {
-      playerData.Influences = filterInfluenceDetails(
-        playerData.Influences,
-        context
-      );
+      filtered[key] = {
+        ...playerData,
+        Influences: filterInfluenceDetails(playerData.Influences, context)
+      };
     }
   }
 
-  return filtered;
+  return filtered as T;
 }
 
 /**

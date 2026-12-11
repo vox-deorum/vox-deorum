@@ -173,3 +173,11 @@ Before the ideology unlock, available first tenets appear in `Options.Policies` 
 | `Current` | Whenever `Ideology` is present | The adopted ideology, or `None` before adoption. |
 | `FirstTenet` | Before adoption | The tenet queued in the game, or `None`. |
 | `Rationale` | Before adoption, when the recorded choice matches the game's queued first tenet | The reason given when the matching tenet was queued. |
+
+### get-victory-progress
+
+With `PlayerID`, the report keeps the requested player's own progress when a public player identity names that civilization. It shows a rival's progress only when the civilization maps to a player and that player's own summary records positive visibility for the requester. A civilization with no public identity, or a rival with no summary, is withheld even when its victory row exists. The same rule filters civilization names in cultural `Influences` and the `Contender` field; a contender that cannot be placed is omitted and no replacement is chosen. Shared totals and status, such as `CapitalsNeeded`, `PartsNeeded` and the World Congress status, stay in the report.
+
+For example, Greece can have a victory row without a summary while Rome asks for its own report: Rome's report omits Greece, including as an influence target or contender.
+
+Without `PlayerID`, the report is complete and includes the rows, influences and contender a scoped report withholds.
