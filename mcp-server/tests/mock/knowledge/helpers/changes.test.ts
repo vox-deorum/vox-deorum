@@ -5,70 +5,34 @@ import { describe, it, expect } from 'vitest';
 import { detectChanges } from '../../../../src/knowledge/helpers/changes.js';
 
 describe('detectChanges', () => {
-  describe('first version (no previous data)', () => {
-    it('should report all non-metadata fields as changes', () => {
-      const changes = detectChanges(null, { Name: 'Rome', Gold: 100, ID: 1, Turn: 5 });
-      expect(changes.sort()).toEqual(['Gold', 'Name']);
-    });
-
-    it('should respect ignoreFields', () => {
-      const changes = detectChanges(null, { Name: 'Rome', Gold: 100 }, ['Gold']);
-      expect(changes).toEqual(['Name']);
-    });
+  it('reports every caller field, but no metadata or ignored field, on a first version', () => {
+    const changes = detectChanges(null, { Name: 'Rome', Gold: 100, Science: 4, ID: 1, Turn: 5 }, ['Gold']);
+    expect(changes.sort()).toEqual(['Name', 'Science']);
   });
 
-  describe('subsequent versions', () => {
-    it('should return an empty array when nothing changed', () => {
-      const data = { Name: 'Rome', Gold: 100 };
-      expect(detectChanges({ ...data }, { ...data })).toEqual([]);
-    });
+  it('reports only fields whose value changed in a mixed update', () => {
+    const oldData = {
+      ID: 1, Turn: 5, Key: 1, Version: 1, IsLatest: 1, CreatedAt: 'a', Changes: '[]',
+      Gold: 100, Name: 'Rome', Science: 4, Culture: 3, Faith: 0,
+    };
+    // Culture is explicitly ignored; Faith disappears from the new row and is not compared.
+    const newData = {
+      ID: 2, Turn: 6, Key: 2, Version: 2, IsLatest: 0, CreatedAt: 'b', Changes: '["Gold"]',
+      Gold: 150, Name: 'Rome', Science: 4, Culture: 7,
+    };
+    expect(detectChanges<Partial<typeof oldData>>(oldData, newData, ['Culture'])).toEqual(['Gold']);
+  });
 
-    it('should detect changed scalar values', () => {
-      expect(detectChanges({ Gold: 100 }, { Gold: 150 })).toEqual(['Gold']);
-    });
+  it('compares null, undefined and falsy values by meaning', () => {
+    const oldData = { Leader: null, Religion: 'Shinto', Gold: 0, Name: '', Notes: null, Faith: 0 };
+    const newData = { Leader: 'Caesar', Religion: null, Gold: null, Name: null, Notes: undefined, Faith: 0 };
+    expect(detectChanges<typeof oldData | typeof newData>(oldData, newData).sort())
+      .toEqual(['Gold', 'Leader', 'Name', 'Religion']);
+  });
 
-    it('should detect null-to-value and value-to-null transitions', () => {
-      expect(detectChanges({ Leader: null } as any, { Leader: 'Caesar' } as any)).toEqual(['Leader']);
-      expect(detectChanges({ Leader: 'Caesar' } as any, { Leader: null } as any)).toEqual(['Leader']);
-    });
-
-    it('should treat null and undefined as equivalent (no change)', () => {
-      expect(detectChanges({ Leader: null } as any, { Leader: undefined } as any)).toEqual([]);
-    });
-
-    it('should treat falsy-but-present values (0, "") as distinct from null', () => {
-      expect(detectChanges({ Gold: 0 } as any, { Gold: null } as any)).toEqual(['Gold']);
-      expect(detectChanges({ Name: '' } as any, { Name: null } as any)).toEqual(['Name']);
-      expect(detectChanges({ Gold: 0 }, { Gold: 0 })).toEqual([]);
-    });
-
-    it('should not detect fields absent from the new data', () => {
-      // Detection iterates newData keys only: versioned rows always carry the
-      // full column set, so a "removed" field must arrive as an explicit null.
-      expect(detectChanges({ Gold: 100, Name: 'Rome' } as any, { Name: 'Rome' } as any)).toEqual([]);
-    });
-
-    it('should deep-compare JSON object fields', () => {
-      const oldData = { Cities: { Rome: { pop: 5 } } };
-      const sameData = { Cities: { Rome: { pop: 5 } } };
-      const newData = { Cities: { Rome: { pop: 6 } } };
-      expect(detectChanges(oldData, sameData)).toEqual([]);
-      expect(detectChanges(oldData, newData)).toEqual(['Cities']);
-    });
-
-    it('should deep-compare array fields', () => {
-      expect(detectChanges({ Techs: [1, 2] }, { Techs: [1, 2] })).toEqual([]);
-      expect(detectChanges({ Techs: [1, 2] }, { Techs: [1, 2, 3] })).toEqual(['Techs']);
-    });
-
-    it('should skip metadata fields', () => {
-      const oldData = { ID: 1, Turn: 5, Key: 1, Version: 1, IsLatest: 1, CreatedAt: 'a', Changes: '[]', Gold: 1 };
-      const newData = { ID: 2, Turn: 6, Key: 2, Version: 2, IsLatest: 0, CreatedAt: 'b', Changes: '["x"]', Gold: 1 };
-      expect(detectChanges(oldData, newData)).toEqual([]);
-    });
-
-    it('should skip ignored fields even when changed', () => {
-      expect(detectChanges({ Gold: 1, Science: 1 }, { Gold: 2, Science: 2 }, ['Gold'])).toEqual(['Science']);
-    });
+  it('deep-compares nested objects and arrays instead of their references', () => {
+    const oldData = { Cities: { Rome: { pop: 5 } }, Capital: { name: 'Rome' }, Techs: [1, 2], Units: ['Warrior'] };
+    const newData = { Cities: { Rome: { pop: 6 } }, Capital: { name: 'Rome' }, Techs: [1, 2, 3], Units: ['Warrior'] };
+    expect(detectChanges(oldData, newData).sort()).toEqual(['Cities', 'Techs']);
   });
 });

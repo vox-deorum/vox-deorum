@@ -1,28 +1,14 @@
 /**
- * Tests for the capture-recording collection in the archive utility
- * (src/knowledge/helpers/archive.ts). With VOX_RL_CAPTURE=1 the game DLL writes
- * an RL recording tree under the Civ V user folder and finalizes it (final
- * commit, handles released) when the victory event fires; the archive then
- * publishes that finalized recording as a raw ZIP package through the
- * recording archive script and deletes the game's source capture folder. A
- * missing recording is skipped, a failed package keeps the source in place,
- * and neither ever fails the rest of the archive.
- *
- * The outside seams archive.ts touches — the Documents path, the
- * knowledgeManager singleton, and (to force the package failure path) the
- * recording archive command via node:child_process execFile — are replaced
- * with in-test fakes; everything else runs against real temp directories.
+ * Tests for capture-recording publication in the archive utility
+ * (src/knowledge/helpers/archive.ts). A finalized recording is published through
+ * the recording archive script as a ZIP of the game's files, skipping derived
+ * training data; a failed package keeps the source and any earlier ZIP in place.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Mutable state shared with the hoisted vi.mock factories below. */
-const mockEnv = vi.hoisted(() => ({
-  documentsPath: '',
-  gameId: 'game-1',
-  failRawArchive: false,
-  rawArchiveArgs: [] as unknown[],
-}));
+const mockEnv = vi.hoisted(() => ({ documentsPath: '', gameId: 'game-1', failRawArchive: false }));
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:child_process')>();
@@ -50,28 +36,15 @@ vi.mock('../../../../src/server.js', () => ({
   },
 }));
 
+import Database from 'better-sqlite3';
 import fs from 'fs/promises';
+import { execFile, execFileSync } from 'node:child_process';
 import os from 'os';
 import path from 'path';
 import { archiveGameData } from '../../../../src/knowledge/helpers/archive.js';
 
-const tempDirs: string[] = [];
-
-/** Create a temp directory that is removed after each test. */
-async function makeTempDir(): Promise<string> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vox-archive-captures-'));
-  tempDirs.push(dir);
-  return dir;
-}
-
-afterEach(async () => {
-  mockEnv.failRawArchive = false;
-  await Promise.all(tempDirs.splice(0).map((dir) => fs.rm(dir, { recursive: true, force: true })));
-});
-
-/** The per-game capture root inside the mocked Documents folder. */
-const captureRoot = (gameId: string) =>
-  path.join(mockEnv.documentsPath, 'My Games', "Sid Meier's Civilization 5", 'VoxDeorumRL', gameId);
+const streamPath = 'segments/player-0/turn-3/world-1/stream.bin';
+const streamBytes = Buffer.from([1, 2, 3, 4]);
 
 /** Write one file (creating parent directories) under a root. */
 async function writeFileUnder(root: string, relativePath: string, content: string | Buffer): Promise<void> {
@@ -80,65 +53,123 @@ async function writeFileUnder(root: string, relativePath: string, content: strin
   await fs.writeFile(filePath, content);
 }
 
-/**
- * Write a small but realistic recording tree: two baselines and one
- * committed segment, exactly as the DLL leaves it after finalizing.
- */
-async function writeRecording(gameId: string): Promise<void> {
-  await writeFileUnder(captureRoot(gameId), 'baselines/static/static-1.bin', 'STATIC');
-  await writeFileUnder(captureRoot(gameId), 'baselines/campaign/player-0/turn-3/campaign-1.bin', 'CAMPAIGN');
-  await writeFileUnder(captureRoot(gameId), 'segments/player-0/turn-3/world-1/index.jsonl', '{"type":"segment"}\n{"type":"commit"}\n');
-  await writeFileUnder(captureRoot(gameId), 'segments/player-0/turn-3/world-1/stream.bin', Buffer.from([1, 2, 3, 4]));
+/** Write a finalized recording tree, including derived training data the package must skip. */
+async function writeRecording(root: string): Promise<void> {
+  await writeFileUnder(root, 'baselines/static/static-1.bin', 'STATIC');
+  await writeFileUnder(root, streamPath, streamBytes);
+  await writeFileUnder(root, 'tactical-training/train.bin', 'TRAIN');
+}
+
+/** Create a SQLite database holding one committed row. */
+async function writeDatabase(dbPath: string, label: string): Promise<void> {
+  await fs.mkdir(path.dirname(dbPath), { recursive: true });
+  const db = new Database(dbPath);
+  db.exec('CREATE TABLE rows (label TEXT)');
+  db.prepare('INSERT INTO rows (label) VALUES (?)').run(label);
+  db.close();
+}
+
+/** Read the single label stored in a database written by writeDatabase. */
+function readDatabase(dbPath: string): string {
+  const db = new Database(dbPath, { readonly: true });
+  try {
+    return db.prepare('SELECT label FROM rows').pluck().get() as string;
+  } finally {
+    db.close();
+  }
 }
 
 describe('archiveGameData capture wiring', () => {
+  const { gameId } = mockEnv;
+  const experiment = 'exp-test';
   const originalCwd = process.cwd();
+  let root: string;
   let workDir: string;
+  let savesDir: string;
+  let captureRoot: string;
+  let archiveDir: string;
+  let zipPath: string;
 
   beforeEach(async () => {
-    workDir = await makeTempDir();
-    mockEnv.documentsPath = await makeTempDir();
+    root = await fs.mkdtemp(path.join(os.tmpdir(), 'vox-archive-captures-'));
+    workDir = path.join(root, 'work');
+    await fs.mkdir(workDir, { recursive: true });
     process.chdir(workDir);
-    // A save file so archiveGameData gets past its save-file requirement.
-    await writeFileUnder(mockEnv.documentsPath, path.join('My Games', "Sid Meier's Civilization 5", 'ModdedSaves', 'single', 'auto', 'auto.Civ5Save'), 'SAVE');
+    mockEnv.documentsPath = path.join(root, 'documents');
+    mockEnv.failRawArchive = false;
+    vi.mocked(execFile).mockClear();
+    const civDir = path.join(mockEnv.documentsPath, 'My Games', "Sid Meier's Civilization 5");
+    savesDir = path.join(civDir, 'ModdedSaves', 'single', 'auto');
+    captureRoot = path.join(civDir, 'VoxDeorumRL', gameId);
+    archiveDir = path.join(workDir, 'archive', experiment);
+    zipPath = path.join(archiveDir, `${gameId}.zip`);
+    await writeFileUnder(savesDir, 'auto.Civ5Save', 'SAVE');
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     process.chdir(originalCwd);
+    await fs.rm(root, { recursive: true, force: true });
   });
 
-  it('publishes the recording through the archive script and deletes the source folder', async () => {
-    const gameId = mockEnv.gameId;
-    await writeRecording(gameId);
-
-    const result = await archiveGameData('exp-test');
+  it('publishes the recording as a ZIP of game files and deletes the source folder', async () => {
+    await writeRecording(captureRoot);
+    const result = await archiveGameData(experiment);
 
     expect(result).not.toBeNull();
-    const packagePath = path.join(workDir, 'archive', 'exp-test', `${gameId}.zip`);
-    expect((await fs.readFile(packagePath)).subarray(0, 2).toString()).toBe('PK');
-    expect(await fs.readdir(path.dirname(captureRoot(gameId)))).toEqual([]);
+    const member = `${gameId}/${streamPath}`;
+    const stdout = execFileSync('python', ['-c', [
+      'import json, sys, zipfile',
+      'with zipfile.ZipFile(sys.argv[1]) as z:',
+      '    stream = z.getinfo(sys.argv[2])',
+      '    print(json.dumps(dict(members=sorted(z.namelist()), stream=list(z.read(stream)),',
+      '                          stored=stream.compress_type == zipfile.ZIP_STORED)))',
+    ].join('\n'), zipPath, member], { encoding: 'utf8' });
+    expect(JSON.parse(stdout)).toEqual({
+      members: [`${gameId}/baselines/static/static-1.bin`, member],
+      stream: [...streamBytes],
+      stored: true,
+    });
+    expect(await fs.readdir(path.dirname(captureRoot))).toEqual([]);
     await expect(fs.access(result!.savePath)).resolves.toBeUndefined();
   });
 
-  it('creates no captures directory when the game has no capture root', async () => {
-    const result = await archiveGameData('exp-test');
+  it('archives the latest save, game and telemetry databases without a capture ZIP', async () => {
+    // The older save sorts first, so directory order cannot stand in for modification time.
+    await writeFileUnder(savesDir, 'a-older.Civ5Save', 'OLDER');
+    const older = new Date('2026-01-01');
+    const newer = new Date('2026-01-02');
+    await fs.utimes(path.join(savesDir, 'a-older.Civ5Save'), older, older);
+    await fs.utimes(path.join(savesDir, 'auto.Civ5Save'), newer, newer);
+    await writeDatabase(path.join(workDir, 'data', `${gameId}.db`), 'game');
+    await writeDatabase(path.join(root, 'vox-agents', 'telemetry', `${gameId}-player-0.db`), 'telemetry');
+
+    const result = await archiveGameData(experiment);
 
     expect(result).not.toBeNull();
-    await expect(fs.access(path.join(workDir, 'archive', 'exp-test', 'captures'))).rejects.toThrow();
-    await expect(fs.access(result!.savePath)).resolves.toBeUndefined();
+    const { savePath, dbPath, telemetryPaths = [] } = result!;
+    expect([savePath, dbPath, ...telemetryPaths].map((file) => path.dirname(path.resolve(file))))
+      .toEqual([archiveDir, archiveDir, archiveDir]);
+    await expect(fs.readFile(savePath, 'utf8')).resolves.toBe('SAVE');
+    expect(readDatabase(dbPath)).toBe('game');
+    expect(readDatabase(telemetryPaths[0]!)).toBe('telemetry');
+    await expect(fs.access(zipPath)).rejects.toMatchObject({ code: 'ENOENT' });
+
+    await fs.writeFile(path.join(workDir, 'archive', 'blocked'), 'not a directory');
+    expect(await archiveGameData('blocked')).toBeNull();
   });
 
-  it('keeps the finalized source when raw package publication fails', async () => {
-    const gameId = mockEnv.gameId;
+  it('keeps the finalized source and the prior ZIP when packaging fails', async () => {
     mockEnv.failRawArchive = true;
-    await writeRecording(gameId);
+    await writeRecording(captureRoot);
+    await writeFileUnder(archiveDir, `${gameId}.zip`, 'PRIOR ZIP');
 
-    const result = await archiveGameData('exp-test');
+    const result = await archiveGameData(experiment);
 
-    // The capture failure does not take the rest of the archive down, and the source stays put.
     expect(result).not.toBeNull();
-    await expect(fs.access(captureRoot(gameId))).resolves.toBeUndefined();
-    await expect(fs.access(path.join(workDir, 'archive', 'exp-test', 'captures'))).rejects.toThrow();
-    await expect(fs.access(result!.savePath)).resolves.toBeUndefined();
+    expect(execFile).toHaveBeenCalledWith(process.execPath,
+      [expect.stringMatching(/archive-raw\.mjs$/), captureRoot, archiveDir], expect.any(Object), expect.any(Function));
+    await expect(fs.readFile(zipPath, 'utf8')).resolves.toBe('PRIOR ZIP');
+    await expect(fs.readFile(path.join(captureRoot, streamPath))).resolves.toEqual(streamBytes);
+    await expect(fs.readFile(result!.savePath, 'utf8')).resolves.toBe('SAVE');
   });
 });
