@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupStore, seedPlayer } from '../helpers.js';
+import { LuaFunction } from '../../../src/bridge/lua-function.js';
 import * as playerSummary from '../../../src/knowledge/getters/player-summary.js';
 import { connectToolClient } from '../tool-client.js';
 import createGetPlayersTool from '../../../src/tools/knowledge/get-players.js';
@@ -10,6 +11,7 @@ let store: KnowledgeStore;
 let client: Awaited<ReturnType<typeof connectToolClient>>;
 
 beforeEach(async () => {
+  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false });
   store = await setupStore(12);
   await seedPlayer(store, 0, { civilization: 'Rome', leader: 'Augustus', teamID: 0 });
   await seedPlayer(store, 1, { civilization: 'Egypt', leader: 'Ramesses', teamID: 1 });
@@ -19,16 +21,6 @@ beforeEach(async () => {
     { Key: 1, Player0: 2, Score: 145, Era: 'Medieval', Gold: 75, GoldPerTurn: 4, MilitaryUnits: 3, MilitaryStrength: 29 } as any,
     { Key: 2, Player0: 0, Player1: 2, Score: 132, Era: 'Ancient' } as any,
   ]);
-  await store.storeMutableKnowledge('PlayerOpinions', 0, {
-    OpinionFrom1: 'Egypt respects us',
-    OpinionTo1: 'We trust Egypt',
-  } as any);
-  await store.storeMutableKnowledge('PlayerOpinions', 1, {
-    OpinionFrom0: 'Rome provides a clear signal',
-    OpinionTo0: 'Egypt considers Rome carefully',
-    OpinionFrom2: 'Greece keeps its distance',
-    OpinionTo2: 'Egypt respects Greece',
-  } as any);
   client = await connectToolClient(tool);
 });
 
@@ -40,26 +32,38 @@ afterEach(async () => {
 
 describe('get-players', () => {
   it('preserves diplomat thresholds, resource display counts, relationships and minor-civ stripping', async () => {
-    await seedPlayer(store, 22, { civilization: 'Minor', isMajor: 0 });
+    await seedPlayer(store, 22, { civilization: 'Geneva', teamID: 24, isMajor: 0 });
     const foreign = {
       Key: 1, Player0: 1, CulturePerTurn: 5, SciencePerTurn: 9, CurrentResearch: 'Writing',
-      MilitaryUnits: 3, MilitarySupply: 8, PolicyBranches: { Tradition: ['A', 'B'] },
-      DiplomaticDeals: { Rome: [{ WeGive: ['Gold'], TheyGive: [] }] },
+      MilitaryUnits: 3, MilitarySupply: 8, PolicyBranches: { Tradition: ['Aristocracy', 'Oligarchy'] },
+      DiplomaticDeals: { Rome: [{ WeGive: ['Gold'], TheyGive: ['Iron'] }] },
       Resources: { Iron: '2 / 7', Horses: '0 / 3' },
       Relationships: { Rome: ['War; War Weariness: 10%'], Greece: ['Friendship'] }
     };
-    for (const points of [199, 200, 499, 500, 799, 800]) {
+    const policies = ['Aristocracy', 'Oligarchy'];
+    const visibleDeals = { Rome: [{ WeGive: ['Gold'], TheyGive: ['Iron'] }] };
+    const thresholds = [
+      [199, 2, undefined, undefined],
+      [200, policies, undefined, undefined],
+      [499, policies, undefined, undefined],
+      [500, policies, 3, undefined],
+      [799, policies, 3, undefined],
+      [800, policies, 3, visibleDeals],
+    ] as const;
+    for (const [points, tradition, units, deals] of thresholds) {
       vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
         { Key: 0, Player0: 2, DiplomatPoints: { Player1: points } }, foreign,
         { Key: 2, Player0: 0 },
         { Key: 22, Player0: 1, Gold: 100, CulturePerTurn: 7, Era: 'Classical', Quests: { Player0: [' Quest '] } }
       ] as any);
       const result = await client.call({ PlayerID: 0 });
-      expect(result['1']).toMatchObject({ ResourcesAvailable: { Iron: 2 }, PolicyBranches: { Tradition: points < 200 ? 2 : ['A', 'B'] }, Relationships: { Rome: ['War'] } });
-      for (const key of ['Resources', 'SciencePerTurn', 'CurrentResearch', 'MilitarySupply']) expect(result['1']).not.toHaveProperty(key);
-      expect(result['1'].Relationships).not.toHaveProperty('Greece');
-      expect('MilitaryUnits' in result['1']).toBe(points >= 500);
-      expect('DiplomaticDeals' in result['1']).toBe(points >= 800);
+      const rival = result['1'];
+      expect(rival.PolicyBranches, `${points} diplomat points`).toEqual({ Tradition: tradition });
+      expect(rival.MilitaryUnits, `${points} diplomat points`).toBe(units);
+      expect(rival.DiplomaticDeals, `${points} diplomat points`).toEqual(deals);
+      expect(rival.ResourcesAvailable).toEqual({ Iron: 2 });
+      expect(rival.Relationships).toEqual({ Rome: ['War'] });
+      for (const key of ['Resources', 'SciencePerTurn', 'CurrentResearch', 'MilitarySupply']) expect(rival).not.toHaveProperty(key);
       for (const key of ['Gold', 'CulturePerTurn', 'Era', 'TeamID']) expect(result['22']).not.toHaveProperty(key);
       expect(result['22'].Quests).toEqual(['Quest']);
     }
@@ -104,8 +108,7 @@ describe('get-players', () => {
       MilitaryUnits: 3,
       MilitaryStrength: 29,
     });
-    expect(result['2']).toEqual(expect.any(String));
-    expect(result['2']).not.toHaveProperty('Civilization');
+    expect(result['2']).toBe('Unmet Major Civilization');
 
     const egyptView = await client.call({ PlayerID: 1 });
     expect(egyptView['2']).toMatchObject({ Civilization: 'Greece', Leader: 'Alexander', Era: 'Ancient', Score: 132 });

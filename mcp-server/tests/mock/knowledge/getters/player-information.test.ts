@@ -1,19 +1,13 @@
-/**
- * Tests for the player-information getter: the Lua boundary is stubbed and the
- * filter + public-knowledge store-write path runs against a real in-memory
- * KnowledgeStore.
- */
-
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupStore } from '../../helpers.js';
 import { LuaFunction } from '../../../../src/bridge/lua-function.js';
 import { getPlayerInformations } from '../../../../src/knowledge/getters/player-information.js';
-import type { KnowledgeStore } from '../../../../src/knowledge/store.js';
 
-let store: KnowledgeStore;
+let store: Awaited<ReturnType<typeof setupStore>>;
 
 beforeEach(async () => {
-  store = await setupStore(10);
+  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false });
+  store = await setupStore();
 });
 
 afterEach(async () => {
@@ -21,55 +15,40 @@ afterEach(async () => {
   await store.close();
 });
 
-/** Stub the Lua boundary to return a canned players payload. */
-function mockLua(result: unknown, success = true) {
-  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success, result } as any);
-}
-
-const player = (key: number, over: Record<string, unknown> = {}) => ({
-  Key: key,
-  TeamID: key,
-  Civilization: `Civ${key}`,
-  Leader: `Leader${key}`,
-  IsHuman: 0,
-  IsMajor: 1,
-  ...over,
-});
+// The live collector omits seats that were never occupied, such as seat 1 here.
+const activePlayers = [
+  { Key: 0, TeamID: 0, Civilization: 'Rome', Leader: 'Augustus', IsHuman: 1, IsMajor: 1 },
+  { Key: 2, TeamID: 2, Civilization: 'Egypt', Leader: 'Ramesses', IsHuman: 0, IsMajor: 1 },
+];
 
 describe('getPlayerInformations', () => {
-  it('returns an empty array when the Lua call fails (no store write)', async () => {
-    mockLua(undefined, false);
-
-    const result = await getPlayerInformations();
-    expect(result).toEqual([]);
-    expect(await store.getAllPublicKnowledge('PlayerInformations')).toHaveLength(0);
+  it('returns no identities and saves nothing after a failed or malformed Lua reply', async () => {
+    for (const reply of [
+      { success: false, result: activePlayers },
+      { success: true, result: { Civilization: 'Rome' } },
+    ]) {
+      vi.mocked(LuaFunction.prototype.execute).mockResolvedValueOnce(reply);
+      expect(await getPlayerInformations()).toEqual([]);
+      expect(await store.getAllPublicKnowledge('PlayerInformations')).toEqual([]);
+    }
   });
 
-  it('stores each returned player as public knowledge and returns them', async () => {
-    mockLua([player(0), player(1, { IsHuman: 1 })]);
+  it('returns active identities without writing on request, and saves them by default', async () => {
+    vi.mocked(LuaFunction.prototype.execute).mockResolvedValue({ success: true, result: activePlayers });
 
-    const result = await getPlayerInformations();
-    expect(result).toHaveLength(2);
+    const noSave = await getPlayerInformations(false);
+    expect(noSave).toEqual([
+      { Key: 0, TeamID: 0, Civilization: 'Rome', Leader: 'Augustus', IsHuman: 1, IsMajor: 1 },
+      { Key: 2, TeamID: 2, Civilization: 'Egypt', Leader: 'Ramesses', IsHuman: 0, IsMajor: 1 },
+    ]);
+    expect(await store.getAllPublicKnowledge('PlayerInformations')).toEqual([]);
 
-    const stored = await store.getAllPublicKnowledge('PlayerInformations');
-    expect(stored).toHaveLength(2);
+    expect(await getPlayerInformations()).toEqual(noSave);
     expect(await store.getPublicKnowledge('PlayerInformations', 0)).toMatchObject({
-      Key: 0,
-      Civilization: 'Civ0',
-      Leader: 'Leader0',
+      Key: 0, Civilization: 'Rome', Leader: 'Augustus', IsHuman: 1,
     });
-    expect(await store.getPublicKnowledge('PlayerInformations', 1)).toMatchObject({
-      Key: 1,
-      IsHuman: 1,
+    expect(await store.getPublicKnowledge('PlayerInformations', 2)).toMatchObject({
+      Key: 2, Civilization: 'Egypt', Leader: 'Ramesses', IsHuman: 0,
     });
-  });
-
-  it('does not write to the store when saving=false but still returns the players', async () => {
-    mockLua([player(0), player(1)]);
-
-    const result = await getPlayerInformations(false);
-    expect(result).toHaveLength(2);
-    // Public knowledge is global (no visibility columns), so emptiness proves no write.
-    expect(await store.getAllPublicKnowledge('PlayerInformations')).toHaveLength(0);
   });
 });

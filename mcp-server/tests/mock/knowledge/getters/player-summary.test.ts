@@ -1,19 +1,12 @@
-/**
- * Tests for the player-summary getter: the Lua boundary is stubbed and the era-name
- * mapping, quest parsing, and PlayerSummaries store-write path run for real against an
- * in-memory store. Visibility is carried on the Lua payload (Player<N> columns), so we
- * seed those and assert the per-player read filter honors them.
- */
-
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupStore } from '../../helpers.js';
 import { LuaFunction } from '../../../../src/bridge/lua-function.js';
 import { getPlayerSummaries } from '../../../../src/knowledge/getters/player-summary.js';
-import type { KnowledgeStore } from '../../../../src/knowledge/store.js';
 
-let store: KnowledgeStore;
+let store: Awaited<ReturnType<typeof setupStore>>;
 
 beforeEach(async () => {
+  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success: false });
   store = await setupStore(10);
 });
 
@@ -22,106 +15,79 @@ afterEach(async () => {
   await store.close();
 });
 
-/** Stub the Lua boundary to return canned summaries. */
-function mockLua(result: unknown, success = true) {
-  vi.spyOn(LuaFunction.prototype, 'execute').mockResolvedValue({ success, result } as any);
+/** Model a fresh Lua reply for each call, including when the collector normalizes nested data. */
+function mockSummaries(...rows: unknown[]) {
+  vi.mocked(LuaFunction.prototype.execute)
+    .mockImplementation(async () => ({ success: true, result: structuredClone(rows) }));
 }
 
-/** A summary with all not-null columns populated; visibility via Player<N> fields. */
-const baseSummary = (key: number, overrides: Record<string, any> = {}) => ({
-  Key: key,
-  Era: 'ERA_MEDIEVAL',
-  Cities: 3,
-  Population: 12,
-  Gold: 500,
-  GoldPerTurn: 25.5,
-  Technologies: 18,
-  // Visibility carried on the payload (set by the Lua script in production).
-  Player0: 2,
-  Player1: 0,
-  ...overrides,
-});
+const rome = {
+  Key: 0, Era: 'ERA_MEDIEVAL', Cities: 3, Population: 12, Gold: 500, GoldPerTurn: 25.5,
+  Technologies: 18, Player0: 2, Player1: 0,
+};
+const geneva = {
+  Key: 22, Cities: 1, Population: 6, Gold: 71, GoldPerTurn: 3,
+  Technologies: 11, MajorAlly: 'Rome', Player0: 1, Player1: 0,
+};
 
 describe('getPlayerSummaries', () => {
-  it('returns an empty array when the Lua call fails', async () => {
-    mockLua(undefined, false);
-    expect(await getPlayerSummaries()).toEqual([]);
+  it('returns no summaries and saves nothing after a failed or malformed Lua reply', async () => {
+    for (const reply of [
+      { success: false, result: [rome] },
+      { success: true, result: rome },
+    ]) {
+      vi.mocked(LuaFunction.prototype.execute).mockResolvedValueOnce(reply);
+      expect(await getPlayerSummaries()).toEqual([]);
+      expect(await store.getMutableKnowledge('PlayerSummaries', 0)).toBeUndefined();
+    }
   });
 
-  it('maps the era enum and persists per-player honoring carried visibility', async () => {
-    mockLua([baseSummary(0)]);
+  it('returns major and minor summaries on a no-save read and saves them by player by default', async () => {
+    mockSummaries(rome, geneva);
+    const expected = [{ Key: 0, Era: 'Medieval', Cities: 3 }, { Key: 22, Gold: 71, MajorAlly: 'Rome' }];
 
-    const result = await getPlayerSummaries();
-    expect(result[0].Era).toBe('Medieval');
+    expect(await getPlayerSummaries(false)).toMatchObject(expected);
+    expect(await store.getMutableKnowledge('PlayerSummaries', 0)).toBeUndefined();
+    expect(await store.getMutableKnowledge('PlayerSummaries', 22)).toBeUndefined();
 
-    // Persisted as mutable knowledge under the summary's Key.
-    const stored = await store.getMutableKnowledge('PlayerSummaries', 0);
-    expect(stored).toMatchObject({ Key: 0, Era: 'Medieval', Cities: 3, Turn: 10 });
-
-    // Visibility carried on the payload: visible to player 0, not player 1.
-    expect(await store.getMutableKnowledge('PlayerSummaries', 0, 0)).toBeTruthy();
-    expect(await store.getMutableKnowledge('PlayerSummaries', 0, 1)).toBeFalsy();
-  });
-
-  it('parses [NEWLINE]-separated quest strings into grouped quest arrays', async () => {
-    const summary = baseSummary(0, {
-      Quests: {
-        CityState1:
-          'Global Quests:[NEWLINE]* Build a Wonder[NEWLINE]Reward is gold[NEWLINE]* Bully a City-State[NEWLINE]Reward is influence',
-      },
+    expect(await getPlayerSummaries()).toMatchObject(expected);
+    expect(await store.getMutableKnowledge('PlayerSummaries', 0, 0)).toMatchObject({
+      Key: 0, Era: 'Medieval', Cities: 3, Turn: 10,
     });
-    mockLua([summary]);
+    expect(await store.getMutableKnowledge('PlayerSummaries', 22, 0)).toMatchObject({
+      Key: 22, Gold: 71, MajorAlly: 'Rome', Turn: 10,
+    });
+    expect(await store.getMutableKnowledge('PlayerSummaries', 0, 1)).toBeUndefined();
+    expect(await store.getMutableKnowledge('PlayerSummaries', 22, 1)).toBeUndefined();
+  });
 
-    const result = await getPlayerSummaries();
-    const quests = (result[0].Quests as any).CityState1 as string[];
-    expect(quests.join(' ')).toContain('Build a Wonder');
-    expect(quests.join(' ')).toContain('Reward is gold');
-    expect(quests.join(' ')).toContain('Bully a City-State');
-    expect(quests.join(' ')).toContain('Reward is influence');
+  it('parses quest and reward text from city-state tooltips', async () => {
+    mockSummaries({ ...geneva, Quests: {
+      Player0: 'Global Quests:[NEWLINE]* Build a Wonder[NEWLINE]Reward is gold[NEWLINE]* Bully a City-State[NEWLINE]Reward is influence',
+    } });
+
+    const [summary] = await getPlayerSummaries();
+    const quests = (summary.Quests as Record<string, string[]>).Player0.join(' ');
+    expect(quests).toContain('Build a Wonder');
+    expect(quests).toContain('Reward is gold');
+    expect(quests).toContain('Bully a City-State');
+    expect(quests).toContain('Reward is influence');
   });
 
   it('drops TurnsRemaining for permanent or already-expired deals and keeps finite terms', async () => {
-    const summary = baseSummary(0, {
-      DiplomaticDeals: {
-        Egypt: [
-          { TurnsRemaining: -75, WeGive: ['Embassy'], TheyGive: ['Embassy'] },
-          { TurnsRemaining: 0, WeGive: ['Open Borders'], TheyGive: ['Gold per turn: 5'] },
-          { TurnsRemaining: 12, WeGive: ['Gold: 100'], TheyGive: ['Iron'] },
-        ],
-      },
-    });
-    mockLua([summary]);
+    mockSummaries({ ...rome, DiplomaticDeals: { Egypt: [
+      { TurnsRemaining: -1, WeGive: ['Embassy'], TheyGive: ['Embassy'] },
+      { TurnsRemaining: 0, WeGive: ['Open Borders'], TheyGive: ['Gold per turn: 5'] },
+      { TurnsRemaining: 12, WeGive: ['Gold: 100'], TheyGive: ['Iron'] },
+    ] } });
+    const expected = { Egypt: [
+      { WeGive: ['Embassy'], TheyGive: ['Embassy'] },
+      { WeGive: ['Open Borders'], TheyGive: ['Gold per turn: 5'] },
+      { TurnsRemaining: 12, WeGive: ['Gold: 100'], TheyGive: ['Iron'] },
+    ] };
 
-    const result = await getPlayerSummaries();
-    const deals = (result[0].DiplomaticDeals as any).Egypt as Array<Record<string, unknown>>;
-    // The -1/0 sentinels come out with no TurnsRemaining field at all; a real term survives.
-    expect(deals[0]).not.toHaveProperty('TurnsRemaining');
-    expect(deals[1]).not.toHaveProperty('TurnsRemaining');
-    expect(deals[2].TurnsRemaining).toBe(12);
-    expect(deals[0]).toMatchObject({ WeGive: ['Embassy'] });
-
-    // The stored row carries the same sanitized deals.
-    const stored = await store.getMutableKnowledge('PlayerSummaries', 0);
-    const storedDeals = (stored!.DiplomaticDeals as any).Egypt as Array<Record<string, unknown>>;
-    expect(storedDeals[0]).not.toHaveProperty('TurnsRemaining');
-    expect(storedDeals[2].TurnsRemaining).toBe(12);
-  });
-
-  it('stores each player summary under its own key', async () => {
-    mockLua([
-      baseSummary(0, { Era: 'ERA_ANCIENT' }),
-      baseSummary(5, { Era: 'ERA_MODERN', Player0: 0, Player5: 2 }),
-    ]);
-
-    await getPlayerSummaries();
-    expect((await store.getMutableKnowledge('PlayerSummaries', 0))!.Era).toBe('Ancient');
-    expect((await store.getMutableKnowledge('PlayerSummaries', 5))!.Era).toBe('Modern');
-  });
-
-  it('does not write to the store when saving=false', async () => {
-    mockLua([baseSummary(0)]);
-    const result = await getPlayerSummaries(false);
-    expect(result[0].Era).toBe('Medieval');
-    expect(await store.getMutableKnowledge('PlayerSummaries', 0)).toBeUndefined();
+    const [summary] = await getPlayerSummaries();
+    expect(summary.DiplomaticDeals).toEqual(expected);
+    expect((await store.getMutableKnowledge('PlayerSummaries', 0))?.DiplomaticDeals).toEqual(expected);
   });
 });
