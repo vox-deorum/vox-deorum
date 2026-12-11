@@ -9,7 +9,6 @@ import {
   createPublicKnowledgeTable,
   createTimedKnowledgeTable,
   createTimedKnowledgeIndexes,
-  createPublicKnowledgeIndexes,
   createMutableKnowledgeTable,
   createMutableKnowledgeIndexes
 } from './table-utils.js';
@@ -28,13 +27,13 @@ async function ensureTextColumns(
 
 /** Add missing integer columns to an existing table, backfilling old rows with the given default. */
 async function ensureIntegerColumns(
-  db: Kysely<KnowledgeDatabase>, tableName: keyof KnowledgeDatabase, columns: string[], defaultValue?: number
+  db: Kysely<KnowledgeDatabase>, tableName: keyof KnowledgeDatabase, columns: string[], defaultValue: number
 ): Promise<void> {
   const table = (await db.introspection.getTables()).find(entry => entry.name === tableName);
   for (const name of columns) {
     if (table && !table.columns.some(column => column.name === name)) {
       await db.schema.alterTable(tableName)
-        .addColumn(name, 'integer', (col) => defaultValue === undefined ? col : col.defaultTo(defaultValue))
+        .addColumn(name, 'integer', (col) => col.defaultTo(defaultValue))
         .execute();
     }
   }
@@ -358,7 +357,13 @@ export async function setupKnowledgeDatabase(
     .addColumn('IsMajor', 'integer', (col) => col.notNull())
     .execute();
   // Create indexes for PlayerInformation table
-  await createPublicKnowledgeIndexes(db, 'PlayerInformations');
+  await db.schema
+    .createIndex('idx_playerinformations_key')
+    .on('PlayerInformations')
+    .columns(['Key'])
+    .unique()
+    .ifNotExists()
+    .execute();
 
   // Create VictoryProgress table (MutableKnowledge implementation)
   await createMutableKnowledgeTable(db, 'VictoryProgress')

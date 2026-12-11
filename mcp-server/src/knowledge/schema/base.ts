@@ -49,32 +49,17 @@ export const MaxPlayers = 64;
 export const MINOR_CIV_LEADER = "City State";
 
 /**
- * Player visibility flags for knowledge entries
+ * The 0 through 21 major-civ slots, as a union of numeric literals for building named columns.
  */
-export interface PlayerVisibility {
-  Player0: Generated<number>; // Whether Player 0 knows this
-  Player1: Generated<number>; // Whether Player 1 knows this
-  Player2: Generated<number>; // Whether Player 2 knows this
-  Player3: Generated<number>; // Whether Player 3 knows this
-  Player4: Generated<number>; // Whether Player 4 knows this
-  Player5: Generated<number>; // Whether Player 5 knows this
-  Player6: Generated<number>; // Whether Player 6 knows this
-  Player7: Generated<number>; // Whether Player 7 knows this
-  Player8: Generated<number>; // Whether Player 8 knows this
-  Player9: Generated<number>; // Whether Player 9 knows this
-  Player10: Generated<number>; // Whether Player 10 knows this
-  Player11: Generated<number>; // Whether Player 11 knows this
-  Player12: Generated<number>; // Whether Player 12 knows this
-  Player13: Generated<number>; // Whether Player 13 knows this
-  Player14: Generated<number>; // Whether Player 14 knows this
-  Player15: Generated<number>; // Whether Player 15 knows this
-  Player16: Generated<number>; // Whether Player 16 knows this
-  Player17: Generated<number>; // Whether Player 17 knows this
-  Player18: Generated<number>; // Whether Player 18 knows this
-  Player19: Generated<number>; // Whether Player 19 knows this
-  Player20: Generated<number>; // Whether Player 20 knows this
-  Player21: Generated<number>; // Whether Player 21 knows this
-}
+export type MajorCivSlot = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+  | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
+
+/**
+ * Player visibility flags for knowledge entries: one required Player column per major-civ slot.
+ */
+export type PlayerVisibility = {
+  [Slot in MajorCivSlot as `Player${Slot}`]: Generated<number>;
+};
 
 /**
  * Metadata key-value store for game state

@@ -60,7 +60,7 @@ export function createMutableKnowledgeTable<T extends string>(
 
 /**
  * Creates standard indexes for TimedKnowledge tables
- * Includes composite indexes for turn/type queries and key/latest lookups
+ * Includes one composite index per major civ over ID, Turn and the player column
  */
 export async function createTimedKnowledgeIndexes(
   db: Kysely<KnowledgeDatabase>,
@@ -69,79 +69,31 @@ export async function createTimedKnowledgeIndexes(
 ): Promise<void> {
   // Create index for owner queries
   for (let i = 0; i < MaxMajorCivs; i++) {
-    if (typeColumn) {
-      await db.schema
-        .createIndex(`idx_${tableName.toLowerCase()}_player${i}`)
-        .on(tableName)
-        .columns([`ID`, `Turn`, typeColumn, `Player${i}`])
-        .ifNotExists()
-        .execute();
-    } else {
-      await db.schema
-        .createIndex(`idx_${tableName.toLowerCase()}_player${i}`)
-        .on(tableName)
-        .columns([`ID`, `Turn`, `Player${i}`])
-        .ifNotExists()
-        .execute();
-    }
+    const columns = ['ID', 'Turn', ...(typeColumn ? [typeColumn] : []), `Player${i}`];
+    await db.schema
+      .createIndex(`idx_${tableName.toLowerCase()}_player${i}`)
+      .on(tableName)
+      .columns(columns)
+      .ifNotExists()
+      .execute();
   }
 }
 
 /**
  * Creates standard indexes for MutableKnowledge tables
- * Includes composite indexes for turn/type queries and key/latest lookups
+ * Includes one composite index per major civ over ID, Turn, Key, IsLatest and the player column
  */
 export async function createMutableKnowledgeIndexes(
   db: Kysely<KnowledgeDatabase>,
-  tableName: string,
-  typeColumn?: string
+  tableName: string
 ): Promise<void> {
   // Create index for owner queries
   for (let i = 0; i < MaxMajorCivs; i++) {
-    if (typeColumn) {
-      await db.schema
-        .createIndex(`idx_${tableName.toLowerCase()}_player${i}`)
-        .on(tableName)
-        .columns([`ID`, `Turn`, `Key`, `IsLatest`, typeColumn, `Player${i}`])
-        .ifNotExists()
-        .execute();
-    } else {
-      await db.schema
-        .createIndex(`idx_${tableName.toLowerCase()}_player${i}`)
-        .on(tableName)
-        .columns([`ID`, `Turn`, `Key`, `IsLatest`, `Player${i}`])
-        .ifNotExists()
-        .execute();
-    }
-  }
-}
-
-/**
- * Creates standard indexes for PublicKnowledge tables
- * Can be extended for specific index requirements
- */
-export async function createPublicKnowledgeIndexes(
-  db: Kysely<KnowledgeDatabase>,
-  tableName: string,
-  uniqueColumns?: string[]
-): Promise<void> {
     await db.schema
-      .createIndex(`idx_${tableName.toLowerCase()}_key`)
+      .createIndex(`idx_${tableName.toLowerCase()}_player${i}`)
       .on(tableName)
-      .columns([`Key`])
-      .unique()
+      .columns([`ID`, `Turn`, `Key`, `IsLatest`, `Player${i}`])
       .ifNotExists()
       .execute();
-  // Create unique indexes if specified
-  if (uniqueColumns && uniqueColumns.length > 0) {
-    for (const column of uniqueColumns) {
-      await db.schema
-        .createIndex(`idx_${tableName.toLowerCase()}_${column.toLowerCase()}`)
-        .on(tableName)
-        .column(column)
-        .unique()
-        .ifNotExists()
-        .execute();
-    }
   }
 }
