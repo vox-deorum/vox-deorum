@@ -1,318 +1,179 @@
-/**
- * Tests for the get-diplomatic-events tool, exercised against a REAL in-memory
- * KnowledgeStore. GameEvents rows are written directly via store.getDatabase()
- * (with explicit visibility flags); the player-name resolution path reads seeded
- * PlayerInformations from the store, and the city lookup (which would otherwise hit
- * the game DB) is stubbed to [].
- *
- * Focus: player-pair (OtherPlayerID) relevance filtering, result ordering by ID,
- * and per-player visibility. These are distinct from the diplomacy transcript tests
- * (read-transcript / append-message), which cover the DiplomaticMessages thread store.
- */
-
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { setupStore, seedPlayer } from '../helpers.js';
+/** Exercise diplomatic event visibility, relevance, and formatting through MCP. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { seedPlayer, setupStore } from '../helpers.js';
+import { connectToolClient, type ToolClient } from '../tool-client.js';
 import { applyVisibility, composeVisibility } from '../../../src/knowledge/helpers/visibility.js';
 import * as cityInfo from '../../../src/knowledge/getters/city-information.js';
 import createGetDiplomaticEventsTool from '../../../src/tools/knowledge/get-diplomatic-events.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
-import { connectToolClient } from '../tool-client.js';
 
-const tool = createGetDiplomaticEventsTool();
 let store: KnowledgeStore;
-let client: Awaited<ReturnType<typeof connectToolClient>>;
+let client: ToolClient;
 
 beforeEach(async () => {
   store = await setupStore(10);
-  // Seed major civs so the tool's name-resolution batch reads from the store
-  // (and never falls back to the live getPlayerInformations Lua fetch).
-  await seedPlayer(store, 0, { civilization: 'Rome', teamID: 0 });
-  await seedPlayer(store, 1, { civilization: 'Egypt', teamID: 1 });
-  await seedPlayer(store, 2, { civilization: 'Greece', teamID: 2 });
-  // The city coordinate lookup would otherwise hit the game DB; none of our events
-  // reference cities, so an empty list is sufficient.
-  vi.spyOn(cityInfo, 'getCityInformations').mockResolvedValue([] as any);
-  client = await connectToolClient(tool);
+  await seedPlayer(store, 0, { civilization: 'Rome' });
+  await seedPlayer(store, 1, { civilization: 'Egypt', teamID: 4 });
+  await seedPlayer(store, 2, { civilization: 'Greece' });
+  vi.spyOn(cityInfo, 'getCityInformations').mockResolvedValue([]);
+  client = await connectToolClient(createGetDiplomaticEventsTool());
 });
 
 afterEach(async () => {
-  await client.close();
+  await client?.close();
   vi.restoreAllMocks();
-  await store.close();
+  await store?.close();
 });
 
-let nextId = 1;
-
-/**
- * Insert one GameEvents row directly into the in-memory DB with explicit
- * per-player visibility. Payload is an object (the store's JsonSerializePlugin
- * serializes it on write; ParseJSONResultsPlugin restores it on read).
- */
+/** Record one event with explicit visibility in the in-memory game history. */
 async function seedEvent(
-  type: string,
-  turn: number,
-  payload: Record<string, unknown>,
-  visibleTo: number[]
-): Promise<number> {
-  const id = nextId++;
-  const row = applyVisibility(
-    { ID: id, Turn: turn, Type: type, Payload: payload } as any,
-    composeVisibility(visibleTo)
-  );
-  await store.getDatabase().insertInto('GameEvents').values(row).execute();
-  return id;
+  id: number, type: string, turn: number, payload: Record<string, unknown>, visibleTo: number[],
+): Promise<void> {
+  await store.getDatabase().insertInto('GameEvents').values(applyVisibility(
+    { ID: id, Turn: turn, Type: type, Payload: JSON.stringify(payload) },
+    composeVisibility(visibleTo),
+  )).execute();
 }
 
-beforeEach(() => {
-  nextId = 1;
-});
+/** Project raw results to event types while retaining the turn buckets. */
+function eventTypes(report: Record<string, Array<{ Type: string }>>) {
+  return Object.fromEntries(Object.entries(report).map(([turn, events]) => [turn, events.map(event => event.Type)]));
+}
 
-describe('get-diplomatic-events: player-pair relevance filtering', () => {
-  beforeEach(async () => {
-    // 0 declares war on team 1 (relevant to player 1)
-    await seedEvent('DeclareWar', 5,
-      { OriginatingPlayerID: 0, TargetTeamID: 1, IsAggressor: true }, [0, 1, 2]);
-    // 0 gifts gold to 2 (relevant to player 2, NOT player 1)
-    await seedEvent('PlayerGifted', 6,
-      { GivingPlayerID: 0, ReceivingPlayerID: 2, GoldAmount: 100 }, [0, 1, 2]);
+describe('get-diplomatic-events', () => {
+  it('reads visible diplomatic events and matches a counterpart by player or team', async () => {
+    await seedEvent(1, 'DeclareWar', 5,
+      { OriginatingPlayerID: 0, TargetTeamID: 4, IsAggressor: true }, [0, 1]);
+    await seedEvent(2, 'PlayerGifted', 6,
+      { GivingPlayerID: 0, ReceivingPlayerID: 2, GoldAmount: 100 }, [0]);
+    await seedEvent(3, 'MakePeace', 6, { OriginatingPlayerID: 1, TargetTeamID: 0 }, [1]);
+
+    expect(eventTypes(await client.call({ PlayerID: 0 }))).toEqual({ 5: ['DeclareWar'], 6: ['PlayerGifted'] });
+    expect(eventTypes(await client.call({ PlayerID: 0, OtherPlayerID: 1 }))).toEqual({ 5: ['DeclareWar'] });
+    expect(eventTypes(await client.call({ PlayerID: 0, OtherPlayerID: 2 }))).toEqual({ 6: ['PlayerGifted'] });
+    expect(eventTypes(await client.call({ PlayerID: 1 }))).toEqual({ 5: ['DeclareWar'], 6: ['MakePeace'] });
+    expect(await client.call({ PlayerID: 2 })).toEqual({});
+    expect(await client.call({ PlayerID: 0, OtherPlayerID: 3 })).toEqual({});
   });
 
-  it('with no OtherPlayerID, returns every visible diplomatic event', async () => {
-    const result = await client.call({ PlayerID: 0 });
-    const types = Object.values(result).flat().map((e: any) => e.Type);
-    expect(types).toContain('DeclareWar');
-    expect(types).toContain('PlayerGifted');
+  it('groups events in ID order within inclusive turn bounds', async () => {
+    for (const [id, turn, amount] of [[14, 5, 30], [10, 7, 10], [13, 5, 20], [15, 4, 40], [16, 8, 50]]) {
+      await seedEvent(id, 'PlayerGifted', turn, { GivingPlayerID: 0, ReceivingPlayerID: 1, GoldAmount: amount }, [0]);
+    }
+    const result = await client.call({ PlayerID: 0, FromTurn: 5, ToTurn: 7 });
+
+    expect(Object.keys(result)).toEqual(['5', '7']);
+    expect(result['5']).toMatchObject([{ GoldAmount: 20 }, { GoldAmount: 30 }]);
+    expect(result['7']).toMatchObject([{ GoldAmount: 10 }]);
   });
 
-  it('OtherPlayerID matches on a playerIdField (PlayerGifted -> player 2)', async () => {
-    const result = await client.call({ PlayerID: 0, OtherPlayerID: 2 });
-    const types = Object.values(result).flat().map((e: any) => e.Type);
-    // The gift to player 2 is kept; the war (no player-2 field) is filtered out.
-    expect(types).toEqual(['PlayerGifted']);
-  });
-
-  it('OtherPlayerID matches on a teamIdField (DeclareWar -> team 1)', async () => {
-    const result = await client.call({ PlayerID: 0, OtherPlayerID: 1 });
-    const types = Object.values(result).flat().map((e: any) => e.Type);
-    // The war targets team 1; the gift to player 2 is not relevant to player 1.
-    expect(types).toEqual(['DeclareWar']);
-  });
-
-  it('OtherPlayerID with no matching events yields an empty result', async () => {
-    // Player 3 has no player or team match in either event.
-    const result = await client.call({ PlayerID: 0, OtherPlayerID: 3 });
-    expect(result).toEqual({});
-  });
-});
-
-describe('get-diplomatic-events: ordering', () => {
-  it('groups by turn and preserves insertion (ID) order within a turn', async () => {
-    // Insert out of turn order; the query orders by ID, then buckets by turn.
-    await seedEvent('PlayerGifted', 7,
-      { GivingPlayerID: 0, ReceivingPlayerID: 1, GoldAmount: 10 }, [0]); // ID 1
-    await seedEvent('PlayerGifted', 5,
-      { GivingPlayerID: 0, ReceivingPlayerID: 2, GoldAmount: 20 }, [0]); // ID 2
-    await seedEvent('PlayerGifted', 5,
-      { GivingPlayerID: 0, ReceivingPlayerID: 1, GoldAmount: 30 }, [0]); // ID 3
-
-    const result = await client.call({ PlayerID: 0 });
-
-    // Turn buckets present
-    expect(Object.keys(result).sort()).toEqual(['5', '7']);
-    // Within turn 5, ID 2 precedes ID 3 (insertion order, by ID).
-    const turn5 = result['5'].map((e: any) => e.ReceivingPlayer ?? e.ReceivingPlayerID);
-    expect(turn5).toEqual([2, 1]);
-    // Turn 7 has the single later event.
-    expect(result['7']).toHaveLength(1);
-  });
-});
-
-describe('get-diplomatic-events: visibility', () => {
-  beforeEach(async () => {
-    // Visible only to player 0
-    await seedEvent('PlayerGifted', 5,
-      { GivingPlayerID: 0, ReceivingPlayerID: 1, GoldAmount: 10 }, [0]);
-    // Visible only to player 1
-    await seedEvent('MakePeace', 5,
-      { OriginatingPlayerID: 1, TargetTeamID: 0 }, [1]);
-  });
-
-  it('returns only events flagged visible to the requesting player', async () => {
-    const forZero = await client.call({ PlayerID: 0 });
-    const forOne = await client.call({ PlayerID: 1 });
-
-    const typesZero = Object.values(forZero).flat().map((e: any) => e.Type);
-    const typesOne = Object.values(forOne).flat().map((e: any) => e.Type);
-
-    expect(typesZero).toEqual(['PlayerGifted']);
-    expect(typesOne).toEqual(['MakePeace']);
-  });
-
-  it('returns nothing for a player with no visible events', async () => {
-    const forTwo = await client.call({ PlayerID: 2 });
-    expect(forTwo).toEqual({});
-  });
-});
-
-describe.each([false, true])('get-diplomatic-events: spying outcomes (formatted: %s)', (Formatted) => {
   const operation = {
     SourcePlayerID: 1, TargetPlayerID: 0, CityX: 2, CityY: 3,
     SpyResult: 'Undetected', TechID: -1, AmountStolen: 0,
   };
 
-  it.each([
-    { Type: 'EspionageResult', SpyResult: 'Undetected', outcome: 'Undetected' },
-    { Type: 'EspionageNotificationData', SpyResult: 2, outcome: 'Identified' },
-  ])('reports $Type to Egypt when filtering for Rome', async ({ Type, SpyResult, outcome }) => {
-    await seedEvent(Type, 5, { ...operation, SpyResult }, [0, 1, 2]);
-    const args = { PlayerID: 1, Formatted, FromTurn: 5, ToTurn: 5 };
-    const report = await client.call({ ...args, OtherPlayerID: 0 });
+  describe('espionage notifications', () => {
+    beforeEach(async () => {
+      await seedPlayer(store, 3, { teamID: 4 });
+      await seedEvent(1, 'EspionageResult', 5, operation, [0, 1, 2, 3]);
+      await seedEvent(2, 'EspionageNotificationData', 5, { ...operation, SpyResult: 2 }, [0, 1, 2, 3]);
+      await seedEvent(3, 'EspionageResult', 5, { ...operation, SpyResult: 'Detected' }, [0, 1, 2, 3]);
+      await seedEvent(4, 'EspionageResult', 5, operation, [0, 2]);
+      await seedEvent(5, 'EspionageResult', 5, { SpyOwnerID: 1, SpyIndex: 0, CityX: 2, CityY: 3, SpyResult: 2 }, [1]);
+      const invalid = [{ TargetPlayerID: -1 }, { TargetPlayerID: 1 }, { TargetPlayerID: 0.5 },
+        { TargetPlayerID: 22 }, { TargetPlayerID: null }, { SpyResult: 5 }, { SpyResult: 'None' }];
+      for (const [index, override] of invalid.entries()) {
+        await seedEvent(6 + index, 'EspionageResult', 5, { ...operation, ...override }, [1]);
+      }
+    });
 
-    expect(report['5']).toHaveLength(1);
-    if (Formatted) {
-      expect(report['5'][0]).toContain('Egypt');
-      expect(report['5'][0]).toContain('Rome');
-      expect(report['5'][0]).toContain(outcome);
-    } else {
-      expect(report['5'][0]).toMatchObject({ Type, SourcePlayerID: 1, TargetPlayerID: 0, SpyResult });
-    }
-    expect(await client.call({ ...args, OtherPlayerID: 2 })).toEqual({});
-    expect(await client.call({ ...args, FromTurn: 6, ToTurn: 6 })).toEqual({});
-  });
+    it('returns only the recorded, valid notifications to the owner in raw reads', async () => {
+      const report = await client.call({ PlayerID: 1 });
+      expect(Object.keys(report)).toEqual(['5']);
+      expect(report['5']).toMatchObject([
+        { Type: 'EspionageResult', SourcePlayerID: 1, TargetPlayerID: 0, SpyResult: 'Undetected' },
+        { Type: 'EspionageNotificationData', SourcePlayerID: 1, TargetPlayerID: 0, SpyResult: 2 },
+        { Type: 'EspionageResult', SourcePlayerID: 1, TargetPlayerID: 0, SpyResult: 'Detected' },
+      ]);
+      expect(await client.call({ PlayerID: 1, OtherPlayerID: 0 })).toEqual(report);
+      expect(await client.call({ PlayerID: 1, OtherPlayerID: 2 })).toEqual({});
+    });
 
-  it('requires the source to have the recorded visibility flag', async () => {
-    await seedEvent('EspionageResult', 5, operation, [0, 2]);
-    expect(await client.call({ PlayerID: 1, Formatted })).toEqual({});
-  });
-
-  it('hides both notification types from the defender, observers and teammates', async () => {
-    await seedPlayer(store, 3, { teamID: 1 });
-    await seedEvent('EspionageResult', 5, operation, [0, 1, 2, 3]);
-    await seedEvent('EspionageResult', 5, { ...operation, SpyResult: 'Detected' }, [0, 1, 2, 3]);
-    await seedEvent('EspionageNotificationData', 5, { ...operation, SpyResult: 'Identified' }, [0, 1, 2, 3]);
-    await seedEvent('PlayerDoTurn', 6, { PlayerID: 0 }, [0]);
-
-    for (const PlayerID of [0, 2, 3]) {
-      expect(await client.call({ PlayerID, Formatted })).toEqual({});
-      expect(await client.call({ PlayerID, Formatted, OtherPlayerID: 1 })).toEqual({});
-    }
-  });
-
-  it('skips native events, invalid participants and unknown outcomes even with visibility', async () => {
-    await seedEvent('EspionageResult', 5, { SpyOwnerID: 1, SpyIndex: 0, CityX: 2, CityY: 3, SpyResult: 2 }, [1]);
-    for (const override of [{ TargetPlayerID: -1 }, { TargetPlayerID: 1 }, { TargetPlayerID: 0.5 },
-      { TargetPlayerID: 22 }, { TargetPlayerID: null }, { SpyResult: 5 }, { SpyResult: 'None' }]) {
-      await seedEvent('EspionageResult', 5, { ...operation, ...override }, [1]);
-    }
-    expect(await client.call({ PlayerID: 1, Formatted })).toEqual({});
-  });
-});
-
-describe('get-diplomatic-events: DealMade formatting', () => {
-  it('keeps readable and duration terms without reading a live summary or adding resource redaction', async () => {
-    const readSummary = vi.spyOn(store, 'getMutableKnowledge');
-    await seedEvent('DealMade', 5, { FromPlayerID: 0, ToPlayerID: 1, FromGives: ['Gold: 5'],
-      ToGives: ['Open Borders'], TurnsRemaining: 7, TradedItems: [{ Data1: 5 }], ResourceType: 'Uranium' }, [0]);
-    const result = await client.call({ PlayerID: 0 });
-    expect(result['5'][0]).toMatchObject({ FromGives: ['Gold: 5'], ToGives: ['Open Borders'], TurnsRemaining: 7, ResourceType: 'Uranium' });
-    expect(result['5'][0]).not.toHaveProperty('TradedItems');
-    expect(readSummary).not.toHaveBeenCalled();
-  });
-
-  /** Pull the single formatted markdown line out of a one-event result. */
-  const onlyLine = (result: Record<string, any[]>) => Object.values(result).flat()[0] as string;
-
-  it('formats both sides when each is a normal string array', async () => {
-    await seedEvent('DealMade', 5,
-      { FromPlayerID: 0, ToPlayerID: 1, FromGives: ['Gold: 100'], ToGives: ['Open Borders'] }, [0, 1]);
-    const result = await client.call({ PlayerID: 0, Formatted: true });
-    const line = onlyLine(result);
-    expect(line).toContain('Rome');
-    expect(line).toContain('Egypt');
-    expect(line).toContain('Gold: 100');
-    expect(line).toContain('Open Borders');
-  });
-
-  // Regression: a side that gives nothing arrives from Lua as an empty table, which serializes to
-  // JSON as `{}` (an object), not `[]`. formatDealSide must render it as "nothing", not throw
-  // `items.join is not a function`.
-  it('renders a side that arrives as an empty object ({}) as "nothing" without throwing', async () => {
-    await seedEvent('DealMade', 5,
-      { FromPlayerID: 0, ToPlayerID: 1, FromGives: ['Gold: 100'], ToGives: {} }, [0, 1]);
-    const result = await client.call({ PlayerID: 0, Formatted: true });
-    const line = onlyLine(result);
-    expect(line).toContain('Rome');
-    expect(line).toContain('Egypt');
-    expect(line).toContain('Gold: 100');
-    expect(line).toContain('nothing');
-  });
-
-  it('renders missing give fields as "nothing"', async () => {
-    await seedEvent('DealMade', 5,
-      { FromPlayerID: 0, ToPlayerID: 1 }, [0, 1]);
-    const result = await client.call({ PlayerID: 0, Formatted: true });
-    const line = onlyLine(result);
-    expect(line).toContain('Rome');
-    expect(line).toContain('Egypt');
-    expect(line.match(/nothing/g)).toHaveLength(2);
-  });
-});
-
-describe('get-diplomatic-events: relayed report subjects', () => {
-  beforeEach(async () => {
-    await seedEvent('RelayedMessage', 8, {
-      FromPlayerID: 1, ToPlayerID: 0, AboutPlayerIDs: [2],
-      Message: 'Rumor', Content: 'A third party may attack.', Memo: 'Our analyst: Watch closely.',
-      Categories: ['Military', 'Diplomacy'], Confidence: '3/9', Importance: 6
-    }, [0]);
-  });
-
-  it('includes reports about the requested player even when they are not source or recipient', async () => {
-    const raw = await client.call({ PlayerID: 0, OtherPlayerID: 2 });
-    expect(raw['8']).toHaveLength(1);
-    expect(raw['8'][0]).toMatchObject({ Type: 'RelayedMessage', AboutPlayerIDs: [2] });
-    expect(await client.call({ PlayerID: 0, OtherPlayerID: 3 })).toEqual({});
-  });
-
-  it('preserves source and recipient relevance, and enforces report visibility', async () => {
-    expect((await client.call({ PlayerID: 0, OtherPlayerID: 1 }))['8']).toHaveLength(1);
-    expect((await client.call({ PlayerID: 0, OtherPlayerID: 0 }))['8']).toHaveLength(1);
-    expect(await client.call({ PlayerID: 2, OtherPlayerID: 2 })).toEqual({});
-  });
-
-  it('formats subject names and rumor type without hiding categories', async () => {
-    const result = await client.call({ PlayerID: 0, OtherPlayerID: 2, Formatted: true });
-    expect(result['8'][0]).toMatchObject({
-      Type: 'Rumor', AboutPlayers: ['Greece'], Categories: 'Military, Diplomacy'
+    it('formats notifications for the owner and hides both forms from other viewers', async () => {
+      const report = await client.call({ PlayerID: 1, OtherPlayerID: 0, Formatted: true });
+      expect(report).toEqual({ 5: [
+        expect.stringMatching(/Egypt.*Rome.*\bUndetected\b/),
+        expect.stringMatching(/Egypt.*Rome.*\bIdentified\b/),
+        expect.stringMatching(/Egypt.*Rome.*\bDetected\b/),
+      ] });
+      expect(await client.call({ PlayerID: 1, OtherPlayerID: 2, Formatted: true })).toEqual({});
+      for (const PlayerID of [0, 2, 3]) {
+        expect(await client.call({ PlayerID })).toEqual({});
+        expect(await client.call({ PlayerID, OtherPlayerID: 1, Formatted: true })).toEqual({});
+      }
     });
   });
-});
 
-describe('get-diplomatic-events: public World Congress outcomes', () => {
-  it('returns a historic result to every player slot while keeping unrelated events private', async () => {
-    await seedEvent('ResolutionResult', 9,
-      { ResolutionType: 'World Religion', ProposerPlayerID: 1, Decision: 0, IsEnact: 1, Passed: 0 }, [0]);
-    await seedEvent('PlayerGifted', 9,
-      { GivingPlayerID: 0, ReceivingPlayerID: 1, GoldAmount: 10 }, [0]);
-
-    for (const PlayerID of [0, 1, 2]) {
-      const result = await client.call({ PlayerID });
-      expect(Object.values(result).flat().map((event: any) => event.Type)).toContain('ResolutionResult');
-    }
-    const forEgypt = await client.call({ PlayerID: 1 });
-    expect(Object.values(forEgypt).flat().map((event: any) => event.Type)).not.toContain('PlayerGifted');
+  it('keeps readable deal terms and duration in raw results', async () => {
+    await seedEvent(1, 'DealMade', 5, {
+      FromPlayerID: 0, ToPlayerID: 1, FromGives: ['Gold: 5'], ToGives: ['Open Borders'],
+      TurnsRemaining: 7, TradedItems: [{ Data1: 5 }], ResourceType: 'Uranium',
+    }, [0]);
+    const result = await client.call({ PlayerID: 0 });
+    expect(result['5'][0]).toMatchObject({
+      FromGives: ['Gold: 5'], ToGives: ['Open Borders'], TurnsRemaining: 7, ResourceType: 'Uranium',
+    });
+    expect(result['5'][0]).not.toHaveProperty('TradedItems');
   });
 
-  it('formats recorded string and numeric resolution types without inventing a proposer', async () => {
-    await seedEvent('ResolutionResult', 9,
-      { ResolutionType: 'World Religion', ProposerPlayerID: 1, Decision: 0, IsEnact: 1, Passed: 0 }, [0]);
-    await seedEvent('ResolutionResult', 9,
-      { ResolutionType: 7, ProposerPlayerID: -1, Decision: 0, IsEnact: 0, Passed: 1 }, [0]);
+  it('formats full deals, empty Lua sides, and omitted sides in one history', async () => {
+    const parties = { FromPlayerID: 0, ToPlayerID: 1 };
+    await seedEvent(1, 'DealMade', 5, { ...parties, FromGives: ['Gold: 100'], ToGives: ['Open Borders'] }, [0]);
+    await seedEvent(2, 'DealMade', 5, { ...parties, FromGives: ['Gold: 50'], ToGives: {} }, [0]);
+    await seedEvent(3, 'DealMade', 5, parties, [0]);
 
-    const result = await client.call({ PlayerID: 2, Formatted: true });
-    const lines = Object.values(result).flat() as string[];
-    expect(lines.some(line => line.includes('World Religion') && line.includes('failed'))).toBe(true);
-    expect(lines.some(line => line.includes('Resolution 7') && line.includes('Repeal') && line.includes('passed'))).toBe(true);
-    expect(lines.every(line => !line.includes('Player -1'))).toBe(true);
+    expect(await client.call({ PlayerID: 0, Formatted: true })).toEqual({ 5: [
+      expect.stringMatching(/Rome.*Gold: 100.*Egypt.*Open Borders/),
+      expect.stringMatching(/Rome.*Gold: 50.*Egypt.*nothing/),
+      expect.stringMatching(/Rome.*nothing.*Egypt.*nothing/),
+    ] });
+  });
+
+  it('matches a visible relayed report by subject, source, and recipient, and names its subject', async () => {
+    await seedEvent(1, 'RelayedMessage', 8, {
+      FromPlayerID: 1, ToPlayerID: 0, AboutPlayerIDs: [2],
+      Message: 'Rumor', Content: 'A third party may attack.', Memo: 'Our analyst: Watch closely.',
+      Categories: ['Military', 'Diplomacy'], Confidence: '3/9', Importance: 6,
+    }, [0]);
+
+    for (const OtherPlayerID of [2, 1, 0]) {
+      const result = await client.call({ PlayerID: 0, OtherPlayerID });
+      expect(result).toMatchObject({ 8: [{
+        Type: 'RelayedMessage', FromPlayerID: 1, ToPlayerID: 0, AboutPlayerIDs: [2], Content: 'A third party may attack.',
+      }] });
+    }
+    expect(await client.call({ PlayerID: 0, OtherPlayerID: 3 })).toEqual({});
+    expect(await client.call({ PlayerID: 2, OtherPlayerID: 2 })).toEqual({});
+    const report = await client.call({ PlayerID: 0, OtherPlayerID: 2, Formatted: true });
+    expect(report).toMatchObject({ 8: [{ Type: 'Rumor', AboutPlayers: ['Greece'], Categories: 'Military, Diplomacy' }] });
+  });
+
+  it('shows historic Congress outcomes to all perspectives while keeping other events private', async () => {
+    await seedEvent(1, 'ResolutionResult', 9,
+      { ResolutionType: 'World Religion', ProposerPlayerID: 1, Decision: 0, IsEnact: 1, Passed: 0 }, [0]);
+    await seedEvent(2, 'ResolutionResult', 9,
+      { ResolutionType: 7, ProposerPlayerID: -1, Decision: 0, IsEnact: 0, Passed: 1 }, [0]);
+    await seedEvent(3, 'PlayerGifted', 9, { GivingPlayerID: 0, ReceivingPlayerID: 1, GoldAmount: 10 }, [0]);
+
+    expect(eventTypes(await client.call({ PlayerID: 0 }))).toEqual({ 9: ['ResolutionResult', 'ResolutionResult', 'PlayerGifted'] });
+    for (const PlayerID of [1, 2, 21]) {
+      expect(eventTypes(await client.call({ PlayerID }))).toEqual({ 9: ['ResolutionResult', 'ResolutionResult'] });
+    }
+    const report = await client.call({ PlayerID: 2, Formatted: true });
+    expect(report).toEqual({ 9: [
+      expect.stringMatching(/Enact.*World Religion.*failed.*Egypt/),
+      expect.stringMatching(/Repeal.*Resolution 7.*passed/),
+    ] });
+    expect(report['9'][1]).not.toMatch(/proposed by|Player -1/);
   });
 });

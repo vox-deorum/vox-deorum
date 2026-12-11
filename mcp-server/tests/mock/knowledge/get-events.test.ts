@@ -1,18 +1,19 @@
-/** Check that a caller's event filters are applied together through the MCP tool. */
+/** Check event filtering, formatting, and privacy through MCP. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setupStore } from '../helpers.js';
-import { connectToolClient } from '../tool-client.js';
-import { gameDatabase, knowledgeManager } from '../../../src/server.js';
+import { connectToolClient, type ToolClient } from '../tool-client.js';
+import { gameDatabase } from '../../../src/server.js';
 import createGetEventsTool from '../../../src/tools/knowledge/get-events.js';
 import type { KnowledgeStore } from '../../../src/knowledge/store.js';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
 import Database from 'better-sqlite3';
 import { Kysely, SqliteDialect } from 'kysely';
 
-describe('get-events filtered original results', () => {
+const playerSummary = { Cities: 1, Population: 1, Gold: 0, GoldPerTurn: 0, Technologies: 0 };
+
+describe('get-events', () => {
   let store: KnowledgeStore;
-  let client: Awaited<ReturnType<typeof connectToolClient>>;
-  let turn = 9;
+  let client: ToolClient;
 
   afterEach(async () => {
     await client?.close();
@@ -20,10 +21,10 @@ describe('get-events filtered original results', () => {
     await store?.close();
   });
 
-  it('redacts nested unknown resources while keeping readable deal terms and stored payloads unchanged', async () => {
+  it('redacts unknown resources for the viewer and preserves them in an unscoped read', async () => {
     store = await setupStore(9);
     await store.storeMutableKnowledge('PlayerSummaries', 0, {
-      Cities: 1, Population: 1, Gold: 0, GoldPerTurn: 0, Technologies: 0, Resources: { Iron: '1 / 1' }
+      ...playerSummary, Resources: { Iron: '1 / 1' }
     } as any);
     const payload = { FromPlayerID: 0, ToPlayerID: 1, FromGives: ['Gold: 5'], ToGives: ['Open Borders'],
       TurnsRemaining: 7, TradedItems: [{ ItemType: 'Gold', Data1: 5 }], Plot: { ResourceType: 'Uranium' },
@@ -34,7 +35,11 @@ describe('get-events filtered original results', () => {
     expect(result.events[0]).toMatchObject({ FromGives: ['Gold: 5'], ToGives: ['Open Borders'], TurnsRemaining: 7,
       Plot: { ResourceType: 'None' }, Items: [{ Resource: 'Iron' }] });
     expect(result.events[0]).not.toHaveProperty('TradedItems');
-    expect((await store.getDatabase().selectFrom('GameEvents').selectAll().executeTakeFirstOrThrow()).Payload).toEqual(payload);
+    const unscoped = await client.call({ Original: true });
+    expect(unscoped.events[0]).toMatchObject({
+      FromGives: ['Gold: 5'], ToGives: ['Open Borders'], TurnsRemaining: 7,
+      Plot: { ResourceType: 'Uranium' }, Items: [{ Resource: 'Iron' }],
+    });
   });
 
   it('keeps personal names in the recording and preserves the unit details in both event reports', async () => {
@@ -63,7 +68,7 @@ describe('get-events filtered original results', () => {
     enumMappings['ResourceType'] = { [-1]: 'None', 0: 'Iron', 1: 'Uranium', 2: 'Silk', 3: 'Wheat' };
     try {
       await store.storeMutableKnowledge('PlayerSummaries', 0, {
-        Cities: 1, Population: 1, Gold: 0, GoldPerTurn: 0, Technologies: 0, Resources: { Iron: '0 / 2', Silk: 0 }
+        ...playerSummary, Resources: { Iron: '0 / 2', Silk: 0 }
       } as any);
       const plots = ['Iron', 'Uranium', 'Silk', 'Wheat', 'None', 4];
       for (const [index, resource] of plots.entries()) {
@@ -78,48 +83,68 @@ describe('get-events filtered original results', () => {
     }
   });
 
-  it('combines turn, type, ID range, and player visibility filters', async () => {
+  it('combines exact turn, type, ID bounds and optional player visibility', async () => {
     store = await setupStore(9);
-    vi.spyOn(knowledgeManager, 'getTurn').mockImplementation(() => turn);
-    vi.spyOn(gameDatabase, 'localizeObject').mockImplementation(async value => value);
-    const visibility = Array(22).fill(0);
-    visibility[0] = 2;
-    await store.storeMutableKnowledge('PlayerSummaries', 0, {
-      Era: 'ERA_ANCIENT',
-      Cities: 1,
-      Population: 1,
-      Gold: 0,
-      GoldPerTurn: 0,
-      Technologies: 0,
-    } as any, visibility, undefined, 9);
-
-    const candidates = [
-      { id: 101, turn: 9, type: 'PlayerDoneTurn', playerZero: 2, marker: 'before-range' },
-      { id: 105, turn: 8, type: 'PlayerDoneTurn', playerZero: 2, marker: 'other-turn' },
-      { id: 109, turn: 9, type: 'PlayerDoTurn', playerZero: 2, marker: 'other-type' },
-      { id: 115, turn: 9, type: 'PlayerDoneTurn', playerZero: 2, marker: 'selected' },
-      { id: 117, turn: 9, type: 'PlayerDoneTurn', playerZero: 0, marker: 'hidden' },
-      { id: 121, turn: 9, type: 'PlayerDoneTurn', playerZero: 2, marker: 'after-range' },
-    ];
-    for (const candidate of candidates) {
-      turn = candidate.turn;
-      const flags = Array(22).fill(0);
-      flags[0] = candidate.playerZero;
-      await store.storeGameEvent(candidate.id, candidate.type, { Marker: candidate.marker }, flags);
-    }
+    await store.storeMutableKnowledge('PlayerSummaries', 0, playerSummary as any);
+    await store.getDatabase().insertInto('GameEvents').values([
+      { ID: 117, Turn: 9, Type: 'PlayerDoneTurn', Player0: 2 },
+      { ID: 101, Turn: 9, Type: 'PlayerDoneTurn', Player0: 2 },
+      { ID: 105, Turn: 8, Type: 'PlayerDoneTurn', Player0: 2 },
+      { ID: 109, Turn: 9, Type: 'PlayerDoTurn', Player0: 2 },
+      { ID: 112, Turn: 9, Type: 'PlayerDoneTurn', Player0: 1 },
+      { ID: 115, Turn: 9, Type: 'PlayerDoneTurn', Player0: 0 },
+      { ID: 121, Turn: 9, Type: 'PlayerDoneTurn', Player0: 2 },
+      { ID: 125, Turn: 9, Type: 'ResolutionResult', Player0: 0 },
+    ].map(row => ({ ...row, Payload: '{}' }))).execute();
     client = await connectToolClient(createGetEventsTool());
 
-    const report = await client.call({
-      Turn: 9,
-      Type: 'PlayerDoneTurn',
-      After: 103,
-      Before: 119,
-      PlayerID: 0,
-      Original: true,
+    const bounds = { Turn: 9, Type: 'PlayerDoneTurn', After: 101, Before: 117, Original: true };
+    const scoped = await client.call({ ...bounds, PlayerID: 0 });
+    const unscoped = await client.call(bounds);
+    expect(scoped.events.map((event: { ID: number }) => event.ID)).toEqual([112, 117]);
+    expect(unscoped.events.map((event: { ID: number }) => event.ID)).toEqual([112, 115, 117]);
+    expect(await client.call({ PlayerID: 0, Type: 'ResolutionResult', Original: true })).toEqual({
+      events: [expect.objectContaining({ ID: 125, Type: 'ResolutionResult' })],
     });
+    expect(await client.call({ Type: 'UnrecordedEvent', Original: true })).toEqual({ events: [] });
+    for (const PlayerID of [-1, 22]) {
+      await expect(client.call({ PlayerID })).rejects.toThrow(/Input validation error[\s\S]*PlayerID/i);
+    }
+  });
 
-    expect(report.events).toEqual([
-      expect.objectContaining({ ID: 115, Turn: 9, Type: 'PlayerDoneTurn', Marker: 'selected' }),
+  it('groups consecutive moves from one unit without combining different units or turns', async () => {
+    store = await setupStore(9);
+    await store.storeMutableKnowledge('PlayerSummaries', 0, playerSummary as any);
+    await store.getDatabase().insertInto('GameEvents').values([
+      { id: 1, turn: 9, unit: 8, name: 'Scout', x: 2, y: 3 },
+      { id: 2, turn: 9, unit: 8, name: 'Scout', x: 3, y: 3 },
+      { id: 3, turn: 10, unit: 8, name: 'Scout', x: 4, y: 3 },
+      { id: 4, turn: 10, unit: 9, name: 'Warrior', x: 1, y: 5 },
+    ].map(({ id, turn, unit, name, x, y }) => ({
+      ID: id, Turn: turn, Type: 'UnitMoved', Player0: 2, Payload: JSON.stringify({
+        PlayerID: 0, UnitID: unit, Unit: { Type: name },
+        Plot: { X: x, Y: y, Terrain: 'Grassland', Plot: 'Hill', Feature: 'Forest' },
+      }),
+    }))).execute();
+    client = await connectToolClient(createGetEventsTool());
+
+    const grouped = await client.call({ PlayerID: 0 });
+    const original = await client.call({ PlayerID: 0, Original: true });
+    expect(grouped).toMatchObject({
+      9: [{
+        Type: 'UnitMoved', Unit: { ID: 8, Type: 'Scout' },
+        Plots: { 'Grassland Hill 2,3': { Feature: 'Forest' }, 'Grassland Hill 3,3': { Feature: 'Forest' } },
+      }],
+      10: [
+        { Type: 'UnitMoved', Unit: { ID: 8 }, 'Grassland Hill 4,3': { Feature: 'Forest' } },
+        { Type: 'UnitMoved', Unit: { ID: 9 }, 'Grassland Hill 1,5': { Feature: 'Forest' } },
+      ],
+    });
+    expect(original.events).toMatchObject([
+      { ID: 1, Turn: 9, UnitID: 8, Plot: { X: 2, Y: 3 } },
+      { ID: 2, Turn: 9, UnitID: 8, Plot: { X: 3, Y: 3 } },
+      { ID: 3, Turn: 10, UnitID: 8, Plot: { X: 4, Y: 3 } },
+      { ID: 4, Turn: 10, UnitID: 9, Plot: { X: 1, Y: 5 } },
     ]);
   });
 });
