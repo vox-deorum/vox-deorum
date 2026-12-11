@@ -31,7 +31,7 @@ const getPlayerOpinionsFunc = () => (getPlayerOpinionsFuncInstance ??= LuaFuncti
 export async function getPlayerOpinions(firstPlayer?: number, saving: boolean = true): Promise<Partial<Selectable<PlayerOpinions>> | undefined> {
   if (firstPlayer === undefined) return undefined;
   const response = await getPlayerOpinionsFunc().execute(firstPlayer);
-  if (!response.success || typeof response.result !== 'object') {
+  if (!response.success || response.result === null || typeof response.result !== 'object') {
     return undefined;
   }
   

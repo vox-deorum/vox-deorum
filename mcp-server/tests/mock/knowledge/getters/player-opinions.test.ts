@@ -24,6 +24,7 @@ describe('getPlayerOpinions', () => {
     for (const reply of [
       { success: false, result: opinions },
       { success: true, result: 'unavailable' },
+      { success: true, result: null },
     ]) {
       execute.mockResolvedValueOnce(reply);
       expect(await getPlayerOpinions(1)).toBeUndefined();
