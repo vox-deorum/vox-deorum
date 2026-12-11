@@ -12,11 +12,12 @@ import { createTestTelemetryPath } from './tests/helpers/telemetry-test-dir.js'
 //   live/obs       — real OBS Studio (run by test:obs).
 //   live/claude-code — the real Claude Code CLI (run by test:claude-code).
 //   browser/newspaper: reader and export in an installed browser (run by test:newspaper:browser).
-// The live tiers are gated inside their own spec files on TEST_TIER, so they only run
-// under their dedicated scripts and can never touch a live game, OBS, or CLI by accident.
-// USE_MOCK toggles mock<->real for parity with the other packages; TEST_TIER lets the
-// live and browser scripts target their directory explicitly.
-const tier = process.env.TEST_TIER || (process.env.USE_MOCK === 'false' ? 'real' : 'mock')
+// The live tiers are gated inside their own spec files on TEST_TIER, so their specs run
+// only when TEST_TIER names the tier, from a dedicated script or an inherited value.
+// Each test script sets TEST_TIER for the tier it targets. Bare Vitest reads an
+// explicit TEST_TIER and otherwise defaults to mock, so the mock tier and its socket
+// guard load unless a script or an explicit run selects another tier.
+const tier = process.env.TEST_TIER || 'mock'
 
 export default defineConfig({
   test: {

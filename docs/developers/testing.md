@@ -51,7 +51,7 @@ Mock and newspaper tests block outbound Node TCP and IPC connections except to l
 
 ### Vox agents: six tiers
 
-`vox-agents/vitest.config.ts` picks a tier from `TEST_TIER` (or from `USE_MOCK=false`) and includes only `tests/<tier>/**`:
+Each Vox Agents test script sets `TEST_TIER` for the tier it targets, so `npm test` and the other mock scripts pin the tier to `mock` and load the mock socket guard even when `TEST_TIER` is inherited as a live value. `vox-agents/vitest.config.ts` includes only `tests/<tier>/**`. Bare Vitest without `TEST_TIER` defaults to the mock tier; bare Vitest with an explicit `TEST_TIER` uses that tier.
 
 | Tier | Command | Notes |
 | --- | --- | --- |
