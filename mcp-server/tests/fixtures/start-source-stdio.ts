@@ -1,4 +1,5 @@
 /** Start the production stdio transport with external game managers isolated. */
+import '../../../scripts/tests/owned-loopback.mjs';
 import { configureGameDatabase } from './game-database.js';
 import { gameDatabase } from '../../src/server.js';
 import { config } from '../../src/utils/config.js';

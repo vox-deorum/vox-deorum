@@ -1,5 +1,19 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createNewspaperPreview } from '../../../../src/newspaper/cli/preview.js';
+
+vi.mock('vite', async importOriginal => {
+  const vite = await importOriginal<typeof import('vite')>();
+  return {
+    ...vite,
+    /** Serve the fixture without starting a compiler for client modules this test never requests. */
+    createServer: (options: Parameters<typeof vite.createServer>[0]) => vite.createServer({
+      ...options,
+      configLoader: 'native',
+      optimizeDeps: { noDiscovery: true, include: [] },
+      server: { ...options?.server, preTransformRequests: false },
+    }),
+  };
+});
 
 it('should serve the source reader alias, stylesheet and replay API', async () => {
   const host = await createNewspaperPreview({ port: 0 });

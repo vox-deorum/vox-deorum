@@ -15,7 +15,7 @@ import {
   logSuccess
 } from '../../test-utils/helpers.js';
 import { MockExternalService } from '../../test-utils/mock-external-service.js';
-import { TEST_PORTS, TEST_URLS, TEST_TIMEOUTS } from '../../test-utils/constants.js';
+import { TEST_TIMEOUTS } from '../../test-utils/constants.js';
 import {
   registerExternalFunction,
   triggerExternalCall,
@@ -30,7 +30,7 @@ import { pauseManager } from '../../../src/services/pause-manager.js';
 import { USE_MOCK } from '../../setup.js';
 
 describe('External Routes', () => {
-  let mockExternalService = new MockExternalService(TEST_PORTS.MOCK_EXTERNAL_SERVICE);
+  const mockExternalService = new MockExternalService();
   const sentMessages: any[] = [];
 
   // Capture messages sent to DLL
@@ -72,7 +72,7 @@ describe('External Routes', () => {
   describe('External Function Management', () => {
     const testRegistration = {
       name: 'testFunction',
-      url: TEST_URLS.MOCK_SERVICE,
+      get url() { return mockExternalService.url; },
       async: true,
       timeout: TEST_TIMEOUTS.DEFAULT,
       description: 'Test function for unit tests'
@@ -113,9 +113,9 @@ describe('External Routes', () => {
       });
 
       it.each([
-        { registration: { name: '123-invalid!', url: TEST_URLS.MOCK_SERVICE, async: true }, expectedError: 'valid identifier' },
+        { registration: { name: '123-invalid!', url: 'http://unused.invalid/execute', async: true }, expectedError: 'valid identifier' },
         { registration: { name: 'testFunction', url: 'not-a-valid-url', async: true }, expectedError: 'valid URL' },
-        { registration: { name: 'testFunction', url: TEST_URLS.MOCK_SERVICE, async: true, timeout: -1000 }, expectedError: 'positive integer' }
+        { registration: { name: 'testFunction', url: 'http://unused.invalid/execute', async: true, timeout: -1000 }, expectedError: 'positive integer' }
       ])('should reject invalid registration: $expectedError', async ({ registration, expectedError }) => {
         const response = await request(app).post('/external/register').send(registration).expect(200);
         expectErrorResponse(response, ErrorCode.INVALID_ARGUMENTS, expectedError);
@@ -157,9 +157,9 @@ describe('External Routes', () => {
     describe('Listing', () => {
       it('should return multiple registered functions with details', async () => {
         const functions = [
-          { name: 'func1', url: TEST_URLS.MOCK_SERVICE, async: true },
-          { name: 'func2', url: TEST_URLS.MOCK_SERVICE, async: false },
-          { name: 'func3', url: TEST_URLS.MOCK_SERVICE, async: true, description: 'Test function 3' }
+          { name: 'func1', url: mockExternalService.url, async: true },
+          { name: 'func2', url: mockExternalService.url, async: false },
+          { name: 'func3', url: mockExternalService.url, async: true, description: 'Test function 3' }
         ];
 
         for (const func of functions) {
@@ -186,14 +186,14 @@ describe('External Routes', () => {
       // Register test functions using helper that works for both modes
       const syncFunction = createTestExternalRegistration(
         'syncTestFunction',
-        TEST_URLS.MOCK_SERVICE,
+        mockExternalService.url,
         // The timeout for sync external call is 1s (to avoid clogging the game)
         { async: false, timeout: TEST_TIMEOUTS.VERY_SHORT }
       );
       
       const asyncFunction = createTestExternalRegistration(
         'asyncTestFunction',
-        TEST_URLS.MOCK_SERVICE,
+        mockExternalService.url,
         { async: true, timeout: TEST_TIMEOUTS.SHORT }
       );
       
@@ -302,8 +302,8 @@ describe('External Routes', () => {
 
     it('should properly handle function re-registration', async () => {
       const functionName = 'reregisterTestFunction';
-      const oldUrl = TEST_URLS.MOCK_SERVICE;
-      const newUrl = TEST_URLS.MOCK_SERVICE + '/v2';
+      const oldUrl = mockExternalService.url;
+      const newUrl = mockExternalService.url + '/v2';
       
       // Register the function with initial URL
       await registerExternalFunction(app, createTestExternalRegistration(

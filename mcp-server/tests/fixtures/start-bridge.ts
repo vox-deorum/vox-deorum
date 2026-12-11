@@ -3,7 +3,23 @@
  * tests/real.setup.ts spawns this with the port, host, pipe ID, and event pipe settings.
  */
 
-process.env.NODE_ENV ??= 'test';
+import { createRequire } from 'node:module';
+
+const mutexName = process.env.TEST_PAUSE_MUTEX_NAME;
+if (process.env.NODE_ENV !== 'test' || !mutexName?.startsWith('vox-deorum-pause-test-')) {
+  throw new Error('Mock-DLL bridge requires NODE_ENV=test and a separate test pause mutex');
+}
+
+if (process.platform === 'win32') {
+  const native: typeof import('windows-mutex-prebuilt') = createRequire(import.meta.url)('windows-mutex-prebuilt');
+  native.Mutex = new Proxy(native.Mutex, {
+    /** Never let a regression in PauseManager open the live game's mutex. */
+    construct(Target, [name]) {
+      if (name !== mutexName) throw new Error('Mock-DLL bridge attempted to open a non-fixture mutex');
+      return new Target(name);
+    },
+  });
+}
 
 /** Boot a mock DLL beneath the production bridge and serve hand-authored script results. */
 async function main(): Promise<void> {

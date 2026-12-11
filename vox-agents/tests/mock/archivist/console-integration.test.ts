@@ -5,21 +5,18 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import Database from 'better-sqlite3';
 import net from 'node:net';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { DuckDBInstance, type DuckDBConnection } from '@duckdb/node-api';
 import { spansTableSql } from '../../../src/agents/telemetry/schema.js';
 import { seedKnowledgePlayers } from '../../helpers/knowledge-db.js';
 import { insertSpans } from '../../helpers/telemetry-db.js';
+import { spawnMockArchivist } from '../../helpers/mock-archivist.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const consolePath = path.resolve(__dirname, '../../../src/archivist/console.ts');
-// The child runs from a temp directory, so resolve tsx's public entry here instead of by bare name.
-const tsxLoaderUrl = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href;
 
 let tempDir: string | undefined;
 let occupiedSockets: net.Server[] = [];
@@ -68,7 +65,7 @@ async function reserveAdjacentPortPair(): Promise<{ firstPort: number; sockets: 
 /** Run one source-CLI invocation with isolated paths and a bounded completion time. */
 function runArchivist(args: string[], cwd: string, env: NodeJS.ProcessEnv): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['--import', tsxLoaderUrl, consolePath, ...args], {
+    const child = spawnMockArchivist(consolePath, args, {
       cwd,
       env,
       stdio: ['pipe', 'pipe', 'pipe'],

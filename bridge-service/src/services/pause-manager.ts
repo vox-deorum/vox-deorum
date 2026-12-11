@@ -27,10 +27,12 @@ class PauseManager {
   private pausedPlayerIds: Set<number> = new Set();
   // Manual pause state (only external/manual pauses); the game is paused while mutex !== null
   private mutex: any = null;
-  private readonly mutexName = 'TurnByTurn';
+  private readonly mutexName =
+    (process.env.NODE_ENV === 'test' && process.env.TEST_PAUSE_MUTEX_NAME) || 'TurnByTurn';
   // Vox Deorum: Production mode state (synced with DLL)
   private productionMode = false;
 
+  /** Subscribe to reconnections so player pause state follows the DLL. */
   constructor() {
     // Listen for DLL reconnection to resync state
     dllConnector.on('connected', () => {

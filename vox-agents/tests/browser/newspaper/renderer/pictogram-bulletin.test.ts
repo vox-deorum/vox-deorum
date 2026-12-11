@@ -71,8 +71,17 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('Pictogram Bullet
       ],
     };
     issue.items[0].evidenceTable = evidence;
-    const page = await browser.newPage();
+    const browserContext = await browser.newContext({ serviceWorkers: 'block' });
+    const origin = new URL(host.url).origin;
+    const outsideRequests: string[] = [];
     try {
+      await browserContext.route('**/*', route => {
+        const url = route.request().url();
+        if (new URL(url).origin === origin) return route.continue();
+        outsideRequests.push(url);
+        return route.abort();
+      });
+      const page = await browserContext.newPage();
       await page.goto(`${host.url}/newspaper/export.html`);
       const mount = (paperWidth: number) => page.evaluate(({ issue, profile }) =>
         window.voxDeorumNewspaperExport!.mount(issue, profile), {
@@ -128,8 +137,9 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('Pictogram Bullet
         expect(await page.locator('.vd-evidence-reading').count(), label).toBe(0);
         expect(await page.locator('.vd-evidence-key').count(), label).toBe(0);
       }
+      expect(outsideRequests).toEqual([]);
     } finally {
-      await page.close();
+      await browserContext.close();
     }
   }, 60_000);
 });

@@ -13,7 +13,7 @@ export default defineConfig({
     environment: 'node',
     include: useMock ? ['tests/mock/**/*.test.ts', 'tests/newspaper/**/*.test.ts'] : ['tests/real/**/*.test.ts'],
     // The shared server/client setup and the bridge-spawning global setup are real-tier only.
-    setupFiles: useMock ? [] : ['./tests/setup.ts'],
+    setupFiles: useMock ? ['./tests/mock.setup.ts'] : ['./tests/setup.ts'],
     globalSetup: useMock ? [] : ['./tests/real.setup.ts'],
     coverage: {
       include: ['src/**/*.ts'],

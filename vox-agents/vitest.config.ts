@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config'
-import { TEST_TELEMETRY_DIR } from './tests/helpers/telemetry-test-dir'
+import { createTestTelemetryPath } from './tests/helpers/telemetry-test-dir.js'
 
 // Unified convention. The tier selects which tests/<tier>/** directory runs:
 //   mock (default) — MCP client replaced in-process via vi.mock of the mcp-client
@@ -22,12 +22,13 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: [`tests/${tier}/**/*.test.ts`],
-    setupFiles: ['./tests/setup.ts'],
+    setupFiles: tier === 'mock' ? ['./tests/mock-isolation.mjs', './tests/setup.ts'] : ['./tests/setup.ts'],
+    sequence: { setupFiles: 'list' },
     // Redirect all test telemetry to an isolated temp dir so test-created
     // VoxContext databases never pollute the real `telemetry/` directory (the
     // "Past Games" UI). Applied before any source module loads, so config.ts
     // picks it up as `config.telemetryDir`. The dir is wiped by global-setup.ts.
-    env: { TELEMETRY_DIR: TEST_TELEMETRY_DIR },
+    env: { TELEMETRY_DIR: createTestTelemetryPath() },
     globalSetup: ['./tests/global-setup.ts'],
     coverage: {
       include: ['src/**/*.ts'],

@@ -3,12 +3,11 @@
  * against a temporary DuckDB episode database.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { spawnMockArchivist } from '../../helpers/mock-archivist.js';
 import { DuckDBInstance, DuckDBListType, FLOAT, listValue, type DuckDBConnection } from '@duckdb/node-api';
 import {
   clusterStoryPitches,
@@ -18,7 +17,6 @@ import {
 } from '../../../src/archivist/pipeline/story-clustering.js';
 
 const consolePath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../src/archivist/cluster-console.ts');
-const tsxLoaderUrl = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href;
 const realListType = new DuckDBListType(FLOAT);
 
 let tempDir: string | undefined;
@@ -101,7 +99,7 @@ async function createPitchDatabase(dbPath: string, rows: StoryPitchRow[]): Promi
 /** Run one source-CLI invocation in a temp folder with production logging. */
 function runCluster(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ['--import', tsxLoaderUrl, consolePath, ...args], {
+    const child = spawnMockArchivist(consolePath, args, {
       cwd: tempDir,
       env: { ...process.env, LOG_LEVEL: 'error', NODE_ENV: 'production' },
       stdio: ['ignore', 'pipe', 'pipe'],

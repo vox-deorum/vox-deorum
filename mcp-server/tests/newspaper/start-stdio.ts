@@ -1,3 +1,4 @@
+import '../../../scripts/tests/owned-loopback.mjs';
 import { knowledgeManager } from '../../src/server.js';
 import type { KnowledgeStore } from '../../src/knowledge/store.js';
 import { config } from '../../src/utils/config.js';

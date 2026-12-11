@@ -35,13 +35,19 @@ The bridge talks to a named pipe, so its tests can run against either a **mock D
 
 The mock implements the whole protocol, including registering Lua functions dynamically and simulating game events with adjustable response delays, so integration paths are covered without a running game.
 
+Mock setup ignores inherited HTTP and IPC bindings. It binds HTTP to `127.0.0.1` on an OS-assigned port, uses fresh DLL and event pipe names, and leaves the event pipe off unless a test explicitly enables it. Read the bound address from the listener for REST, SSE, or a mock external callback. When testing shutdown URL publication, point `BRIDGE_SHUTDOWN_URL_FILE` at a file in a directory owned by the test.
+
+Manual pause in the mock tier uses a fresh `TEST_PAUSE_MUTEX_NAME`. The bridge reads this variable only with `NODE_ENV=test`. The live DLL tier clears it and, like a normal bridge, uses `TurnByTurn`.
+
 ### MCP server: both transports
 
 The MCP server supports stdio and HTTP transports, and the rule is that tests must pass on **both**. The `TEST_TRANSPORT` environment variable selects which; HTTP is the default and `npm run test:stdio` forces stdio.
 
 The default `npm test` and `npm run test:mock` run `tests/mock/` and `tests/newspaper/`. Most tests use in-process dependencies; the transport contract tests start the source server and exercise both HTTP and stdio without a running game. For a tool test, use the client helpers in `tests/mock/tool-client.ts` or the real-tier `mcpClient` from `tests/setup.ts`. The client exercises the tool's input handling, errors, and output as an agent sees them.
 
-`npm run test:real` runs `mcp-server/tests/real/`, booting the real MCP server against the real bridge service in mock-DLL mode through `tests/real.setup.ts`. That stack needs no copy of Civilization V, but the existing real-tier tests were written for a live game and still need adaptation before the tier passes reliably.
+Mock and newspaper tests block outbound Node TCP and IPC connections except to loopback TCP listeners opened by the same process and still listening. The source stdio fixtures install the same guard before startup. Fake Bridge Service responses and events at their client seams, or open an HTTP fixture on loopback with port `0` and use its bound address.
+
+`npm run test:real` runs `mcp-server/tests/real/`, booting the real MCP server against a separate Bridge Service on a mock DLL through `tests/real.setup.ts`. The bridge publishes its OS-assigned loopback port to a fresh shutdown URL file and uses its own DLL pipe and test mutex. Both transports use that bridge. This stack needs no copy of Civilization V, but some existing real-tier tests still expect live game data.
 
 ### Vox agents: six tiers
 
@@ -59,6 +65,10 @@ The default `npm test` and `npm run test:mock` run `tests/mock/` and `tests/news
 Run the newspaper browser tier from the repository root. Root `npm run test:all` and mock coverage use the default mock tier for Vox Agents.
 
 Because the game and OBS suites are environment-heavy and slow, the convention is firm: **don't touch the OBS tests unless you're changing OBS code, and don't touch the game tests unless you're changing the game-launch or process code.**
+
+Only the resolved `mock` tier uses the Node socket guard and blocks unfaked child process launches. Use the test's MCP, provider, or sidecar fake; for HTTP integration, open a loopback listener in the worker and use its assigned port. Mock Archivist source CLI fixtures preload the guard in their child processes. Each Vitest invocation writes telemetry to its own temporary directory, removed after workers exit.
+
+The browser tier uses installed Edge or Chrome to render built assets from a loopback fixture host. The Pictogram Bulletin test checks page requests against that host. Page request interception cannot measure browser or operating-system background traffic.
 
 ### Vox agents UI: a suite of its own
 

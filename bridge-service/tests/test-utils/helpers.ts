@@ -5,9 +5,9 @@
 import { expect } from 'vitest';
 import request from 'supertest';
 import { Application } from 'express';
+import type { Server } from 'node:http';
 import { setTimeout } from 'node:timers/promises';
 import bridgeService from '../../src/service';
-import { TEST_TIMEOUTS } from './constants';
 import { pauseManager } from '../../src/services/pause-manager.js';
 
 /**
@@ -89,30 +89,34 @@ export function delay(ms: number): Promise<void> {
  * Test server lifecycle management
  */
 export class TestServer {
-  private server: any = null;
+  private server: Server | null = null;
 
-  async start(app: Application, port: number, host: string = '127.0.0.1'): Promise<void> {
-    return new Promise(async (resolve) => {
-      // Start the bridge service (DLL connection)
-      if (!bridgeService.isServiceRunning()) {
-        await bridgeService.start();
-      }
-      // Start the Express server
-      this.server = app.listen(port, host, () => resolve());
-      // Wait for server to be ready
-      await delay(TEST_TIMEOUTS.VERY_SHORT);
+  /** Start the bridge and return the HTTP listener's actual address. */
+  async start(app: Application, port: number, host = '127.0.0.1'): Promise<string> {
+    if (!bridgeService.isServiceRunning()) await bridgeService.start();
+    const server = app.listen(port, host);
+    this.server = server;
+    await new Promise<void>((resolve, reject) => {
+      server.once('listening', resolve);
+      server.once('error', reject);
     });
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Expected a Bridge Service TCP listener');
+    return `http://${host}:${address.port}`;
   }
 
+  /** Shut down the Bridge Service and test HTTP listener. */
   async stop(): Promise<void> {
-    if (this.server) {
+    const server = this.server;
+    if (server) {
       await bridgeService.shutdown();
       pauseManager.finalize();
-      await new Promise<void>((resolve) => this.server.close(() => resolve()));
+      await new Promise<void>((resolve) => server.close(() => resolve()));
       this.server = null;
     }
   }
 
+  /** Report whether the helper has started a listener. */
   isRunning(): boolean {
     return this.server !== null;
   }

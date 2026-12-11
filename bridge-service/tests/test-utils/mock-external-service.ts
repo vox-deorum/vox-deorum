@@ -3,18 +3,20 @@
  */
 
 import express from 'express';
+import type { Server } from 'node:http';
 import { setTimeout } from 'node:timers/promises';
 
 export class MockExternalService {
   private app: express.Application;
-  private server: any;
+  private server?: Server;
   private callCount: number = 0;
   private lastRequest: any = null;
   private responseDelay: number = 0;
   private shouldFail: boolean = false;
   private failureStatus: number = 500;
 
-  constructor(private port: number) {
+  /** Configure an echo endpoint with controllable failures and delays. */
+  constructor(private port = 0) {
     this.app = express();
     this.app.use(express.json());
     
@@ -41,21 +43,29 @@ export class MockExternalService {
     });
   }
 
+  /** Start a loopback listener; default to the OS assigning its port. */
   async start(): Promise<void> {
-    return new Promise(resolve => {
-      this.server = this.app.listen(this.port, () => {
-        resolve();
-      });
+    await new Promise<void>((resolve, reject) => {
+      this.server = this.app.listen(this.port, '127.0.0.1', resolve);
+      this.server.once('error', reject);
     });
   }
 
+  /** Return the address of the active mock endpoint. */
+  get url(): string {
+    const address = this.server?.address();
+    if (!address || typeof address === 'string') throw new Error('Mock external service is not listening');
+    return `http://127.0.0.1:${address.port}/execute`;
+  }
+
+  /** Release the mock listener and its connections. */
   async stop(): Promise<void> {
-    return new Promise(resolve => {
-      if (this.server) {
-        this.server.close(() => resolve());
-      } else {
-        resolve();
-      }
+    const server = this.server;
+    if (!server) return;
+    this.server = undefined;
+    await new Promise<void>(resolve => {
+      server.close(() => resolve());
+      server.closeAllConnections();
     });
   }
 

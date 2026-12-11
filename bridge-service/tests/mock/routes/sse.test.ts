@@ -42,8 +42,8 @@ function waitForSSEEvent(
 /**
  * Helper to create an SSE client connection
  */
-function createSSEClient(): EventSource {
-  return new EventSource(`http://127.0.0.1:${config.rest.port}/events`, {
+function createSSEClient(baseUrl: string): EventSource {
+  return new EventSource(`${baseUrl}/events`, {
     withCredentials: false
   });
 }
@@ -51,11 +51,12 @@ function createSSEClient(): EventSource {
 // SSE service functionality tests
 describe('SSE Service', () => {
   const testServer = new TestServer();
+  let baseUrl: string;
 
   // Setup and teardown
   beforeAll(async () => {
     // Start the test server
-    await testServer.start(app, config.rest.port, config.rest.host);
+    baseUrl = await testServer.start(app, config.rest.port, config.rest.host);
   });
 
   afterAll(async () => {
@@ -68,7 +69,7 @@ describe('SSE Service', () => {
     let client: EventSource;
 
     it('should establish SSE connection and receive connected event', async () => {
-      client = createSSEClient();
+      client = createSSEClient(baseUrl);
       
       const connectedEvent = await waitForSSEEvent(client, 'connected');
       
@@ -110,7 +111,7 @@ describe('SSE Service', () => {
     it('should handle multiple concurrent SSE connections', async () => {
       // Create multiple clients sequentially to avoid race conditions
       for (let i = 0; i < clientCount; i++) {
-        const client = createSSEClient();
+        const client = createSSEClient(baseUrl);
         clients.push(client);
         await waitForSSEEvent(client, 'connected');
       }
@@ -159,7 +160,7 @@ describe('SSE Service', () => {
     
     beforeAll(async () => {
       for (let i = 0; i < 2; i++) {
-        const client = createSSEClient();
+        const client = createSSEClient(baseUrl);
         clients.push(client);
         await waitForSSEEvent(client, 'connected');
       }
