@@ -26,10 +26,6 @@ import { sortBySchema } from "../../utils/schema.js";
 import { stripTags } from "../../database/helpers/localized.js";
 import { annotateSubjects } from "./get-opinions.js";
 
-// Re-export the minor-civ leader sentinel so `get-players` consumers can still find it here; the
-// single source of truth lives in the dependency-free base schema alongside MaxMajorCivs.
-export { MINOR_CIV_LEADER };
-
 /**
  * Input schema for the GetPlayers tool
  */
@@ -197,7 +193,7 @@ class GetPlayersTool extends ToolBase {
         continue;
       }
       
-      // Strip metadata and rename Key to PlayerID
+      // Strip metadata, including Key
       const cleanSummary = stripMutableKnowledgeMetadata<PlayerSummary>(summary!);
       
       let playerData: z.infer<typeof PlayerDataSchema> = {
@@ -296,21 +292,8 @@ function postProcessData(
       // Find the player info by civilization name
       const targetInfo = playerInfos.find(info => info.Civilization === civName);
 
-      if (targetInfo) {
-        // Check visibility of the target player
-        const targetVisibility = getPlayerVisibility(playerSummaries, viewingPlayerID, targetInfo.Key);
-
-        if (targetVisibility === 0) {
-          // Player hasn't met this civilization
-          delete updatedRelationships[civName];
-        } else {
-          // Player has met this civilization, keep the original relationships
-          updatedRelationships[civName] = summary.Relationships[civName];
-        }
-      } else {
-        // Keep original if we can't find the player (shouldn't happen)
-        updatedRelationships[civName] = summary.Relationships[civName];
-      }
+      if (targetInfo && getPlayerVisibility(playerSummaries, viewingPlayerID, targetInfo.Key) === 0) continue;
+      updatedRelationships[civName] = summary.Relationships[civName];
     }
 
     summary.Relationships = updatedRelationships;
@@ -329,11 +312,9 @@ function postProcessData(
     }
   }
 
-  // Remove info from minor civs
-  if (!summary.IsMajor) {
-    if (viewingPlayerID !== -1 && summary.Quests)
-      summary.Quests = ((summary.Quests as unknown as Record<string, string[]>)[`Player${viewingPlayerID}`]).map((Quest: string) => Quest.trim());
-    else delete summary.Quests;
+  // Keep only the viewing player's city-state quests.
+  if (!summary.IsMajor && viewingPlayerID !== -1 && summary.Quests) {
+    summary.Quests = ((summary.Quests as unknown as Record<string, string[]>)[`Player${viewingPlayerID}`]).map((Quest: string) => Quest.trim());
   } else {
     delete summary.Quests;
   }

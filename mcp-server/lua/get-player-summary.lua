@@ -77,7 +77,7 @@ local function getVisibility(fromPlayerID, toPlayerID)
 end
 
 -- Helper function to format a single deal item as a readable string
-local function formatDealItem(itemType, data1, data2, data3, flag1, fromPlayer, toPlayer)
+local function formatDealItem(itemType, data1, data2, fromPlayer, toPlayer)
   if itemType == TradeableItems.TRADE_ITEM_GOLD then
     return string.format("%d Gold", data1)
 
@@ -118,7 +118,7 @@ local function formatDealItem(itemType, data1, data2, data3, flag1, fromPlayer, 
   elseif itemType == TradeableItems.TRADE_ITEM_PEACE_TREATY then
     return "Peace Treaty"
 
-  elseif itemType == TradeableItems.TRADE_ITEM_THIRD_PARTY_PEACE then
+  elseif itemType == TradeableItems.TRADE_ITEM_THIRD_PARTY_PEACE or itemType == TradeableItems.TRADE_ITEM_THIRD_PARTY_WAR then
     local teamName = "Unknown"
     if data1 and Teams[data1] then
       local team = Teams[data1]
@@ -130,21 +130,8 @@ local function formatDealItem(itemType, data1, data2, data3, flag1, fromPlayer, 
         end
       end
     end
-    return string.format("Make Peace with %s", teamName)
-
-  elseif itemType == TradeableItems.TRADE_ITEM_THIRD_PARTY_WAR then
-    local teamName = "Unknown"
-    if data1 and Teams[data1] then
-      local team = Teams[data1]
-      local leaderID = team:GetLeaderID()
-      if leaderID >= 0 then
-        local leader = Players[leaderID]
-        if leader then
-          teamName = getCivName(leader)
-        end
-      end
-    end
-    return string.format("Declare War on %s", teamName)
+    local format = itemType == TradeableItems.TRADE_ITEM_THIRD_PARTY_PEACE and "Make Peace with %s" or "Declare War on %s"
+    return string.format(format, teamName)
 
   elseif itemType == TradeableItems.TRADE_ITEM_ALLOW_EMBASSY then
     return "Embassy"
@@ -171,6 +158,38 @@ local function formatDealItem(itemType, data1, data2, data3, flag1, fromPlayer, 
 
   else
     return string.format("Unknown Item (Type: %d)", itemType or -1)
+  end
+end
+
+-- Add trade routes to the supplied table using their city and civilization names.
+local function addTradeRoutes(destination, routes)
+  if not routes then return end
+  for _, route in ipairs(routes) do
+    local fromCityName = route.FromCityName or "Unknown"
+    local toCityName = route.ToCityName or "Unknown"
+    local fromCivName = "Unknown"
+    local toCivName = "Unknown"
+
+    if route.FromID and Players[route.FromID] then
+      fromCivName = getCivName(Players[route.FromID])
+    end
+    if route.ToID and Players[route.ToID] then
+      toCivName = getCivName(Players[route.ToID])
+    end
+
+    local routeKey = string.format("%s (%s) => %s (%s)", fromCityName, fromCivName, toCityName, toCivName)
+    destination[routeKey] = {
+      TurnsLeft = route.TurnsLeft,
+      Domain = route.Domain == DomainTypes.DOMAIN_LAND and "Land" or "Sea",
+      FromGold = route.FromGPT > 0 and route.FromGPT / 100 or -1,
+      ToGold = route.ToGPT > 0 and route.ToGPT / 100 or -1,
+      ToFood = route.ToFood > 0 and route.ToFood / 100 or -1,
+      ToProduction = route.ToProduction > 0 and route.ToProduction / 100 or -1,
+      FromScience = route.FromScience > 0 and route.FromScience / 100 or -1,
+      ToScience = route.ToScience > 0 and route.ToScience / 100 or -1,
+      FromCulture = route.FromCulture > 0 and route.FromCulture / 100 or -1,
+      ToCulture = route.ToCulture > 0 and route.ToCulture / 100 or -1,
+    }
   end
 end
 
@@ -457,10 +476,7 @@ Game.RegisterFunction("${Name}", function(${Arguments})
               relationshipList[#relationshipList + 1] = "They Denounced Us"
             end
 
-            -- Only add if there are relationships
-            if #relationshipList > 0 then
-              relationships[getCivName(otherPlayer)] = relationshipList
-            end
+            relationships[getCivName(otherPlayer)] = relationshipList
           end
         end
       end
@@ -497,72 +513,12 @@ Game.RegisterFunction("${Name}", function(${Arguments})
         outgoingTradeRoutes["Available"] = unassignedCount
       end
 
-      if playerTradeRoutes then
-        for _, route in ipairs(playerTradeRoutes) do
-          local fromCityName = route.FromCityName or "Unknown"
-          local toCityName = route.ToCityName or "Unknown"
-          local fromCivName = "Unknown"
-          local toCivName = "Unknown"
-
-          if route.FromID and Players[route.FromID] then
-            fromCivName = getCivName(Players[route.FromID])
-          end
-
-          if route.ToID and Players[route.ToID] then
-            toCivName = getCivName(Players[route.ToID])
-          end
-
-          local routeKey = string.format("%s (%s) => %s (%s)", fromCityName, fromCivName, toCityName, toCivName)
-          outgoingTradeRoutes[routeKey] = {
-            TurnsLeft = route.TurnsLeft,
-            Domain = route.Domain == DomainTypes.DOMAIN_LAND and "Land" or "Sea",
-            FromGold = route.FromGPT > 0 and route.FromGPT / 100 or -1, -- If the value is 0, set to -1 to indicate no gold from origin
-            ToGold = route.ToGPT > 0 and route.ToGPT / 100 or -1,
-            ToFood = route.ToFood > 0 and route.ToFood / 100 or -1,
-            ToProduction = route.ToProduction > 0 and route.ToProduction / 100 or -1,
-            FromScience = route.FromScience > 0 and route.FromScience / 100 or -1,
-            ToScience = route.ToScience > 0 and route.ToScience / 100 or -1,
-            FromCulture = route.FromCulture > 0 and route.FromCulture / 100 or -1,
-            ToCulture = route.ToCulture > 0 and route.ToCulture / 100 or -1,
-          }
-        end
-      end
+      addTradeRoutes(outgoingTradeRoutes, playerTradeRoutes)
       summary.OutgoingTradeRoutes = outgoingTradeRoutes
 
       -- Get incoming trade routes
       local incomingTradeRoutes = {}
-      local incomingRoutes = player:GetTradeRoutesToYou()
-
-      if incomingRoutes then
-        for _, route in ipairs(incomingRoutes) do
-          local fromCityName = route.FromCityName or "Unknown"
-          local toCityName = route.ToCityName or "Unknown"
-          local fromCivName = "Unknown"
-          local toCivName = "Unknown"
-
-          if route.FromID and Players[route.FromID] then
-            fromCivName = getCivName(Players[route.FromID])
-          end
-
-          if route.ToID and Players[route.ToID] then
-            toCivName = getCivName(Players[route.ToID])
-          end
-
-          local routeKey = string.format("%s (%s) => %s (%s)", fromCityName, fromCivName, toCityName, toCivName)
-          incomingTradeRoutes[routeKey] = {
-            TurnsLeft = route.TurnsLeft,
-            Domain = route.Domain == DomainTypes.DOMAIN_LAND and "Land" or "Sea",
-            FromGold = route.FromGPT > 0 and route.FromGPT / 100 or -1,
-            ToGold = route.ToGPT > 0 and route.ToGPT / 100 or -1,
-            ToFood = route.ToFood > 0 and route.ToFood / 100 or -1,
-            ToProduction = route.ToProduction > 0 and route.ToProduction / 100 or -1,
-            FromScience = route.FromScience > 0 and route.FromScience / 100 or -1,
-            ToScience = route.ToScience > 0 and route.ToScience / 100 or -1,
-            FromCulture = route.FromCulture > 0 and route.FromCulture / 100 or -1,
-            ToCulture = route.ToCulture > 0 and route.ToCulture / 100 or -1,
-          }
-        end
-      end
+      addTradeRoutes(incomingTradeRoutes, player:GetTradeRoutesToYou())
       summary.IncomingTradeRoutes = incomingTradeRoutes
 
       -- Get spy information
@@ -641,7 +597,7 @@ Game.RegisterFunction("${Name}", function(${Arguments})
                 dealFinalTurn = finalTurn
               end
 
-              local itemStr = formatDealItem(itemType, data1, data2, data3, flag1, playerID, otherPlayerID)
+              local itemStr = formatDealItem(itemType, data1, data2, playerID, otherPlayerID)
 
               if fromPlayer == playerID then
                 table.insert(weGive, itemStr)
