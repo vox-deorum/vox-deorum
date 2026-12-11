@@ -2,6 +2,8 @@
  * Utility functions for detecting changes in MutableKnowledge entries
  */
 
+const metadataFields = ['ID', 'Turn', 'Key', 'Version', 'IsLatest', 'CreatedAt', 'Changes'];
+
 /**
  * Detect changes between two objects for MutableKnowledge versioning
  * Returns an array of field names that have changed
@@ -19,22 +21,13 @@ export function detectChanges<T extends Record<string, any>>(
   if (!oldData) {
     // If no previous version exists, all fields are considered changes
     return Object.keys(newData).filter(key =>
-      !isMetadataField(key) &&
-      !(ignoreFields?.includes(key))
+      !metadataFields.includes(key) && !ignoreFields?.includes(key)
     );
   }
 
   const changes: string[] = [];
   for (const key in newData) {
-    // Skip metadata fields
-    if (isMetadataField(key)) {
-      continue;
-    }
-
-    // Skip ignored fields
-    if (ignoreFields?.includes(key)) {
-      continue;
-    }
+    if (metadataFields.includes(key) || ignoreFields?.includes(key)) continue;
 
     // Compare values (handle JSON fields properly)
     const oldValue = oldData[key];
@@ -42,30 +35,10 @@ export function detectChanges<T extends Record<string, any>>(
     const oldNull = oldValue === undefined || oldValue === null;
     const newNull = newValue === undefined || newValue === null;
 
-    if (oldNull && newNull)
-      continue;
-
-    if (oldNull && !newNull) {
-      changes.push(key);
-      continue;
-    }
-
-    if (!oldNull && newNull) {
-      changes.push(key);
-      continue;
-    }
-
-    if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+    if (oldNull !== newNull || (!oldNull && JSON.stringify(oldValue) !== JSON.stringify(newValue))) {
       changes.push(key);
     }
   }
 
   return changes;
-}
-
-/**
- * Check if a field is a metadata field that should be excluded from change detection
- */
-function isMetadataField(key: string): boolean {
-  return ['ID', 'Turn', 'Key', 'Version', 'IsLatest', 'CreatedAt', 'Changes'].includes(key);
 }

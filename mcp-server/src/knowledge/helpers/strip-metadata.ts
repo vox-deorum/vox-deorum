@@ -36,9 +36,9 @@ export function stripTimedKnowledgeMetadata<T extends TimedKnowledge>(obj: Parti
     if (key === 'ID' || key === 'CreatedAt') continue;
     
     // Skip Player visibility fields
-    if (key.startsWith('Player') && /^Player\d+$/.test(key)) {
+    if (/^Player\d+$/.test(key)) {
       const playerNum = parseInt(key.substring(6));
-      if (!isNaN(playerNum) && playerNum >= 0 && playerNum < MaxMajorCivs) continue;
+      if (playerNum < MaxMajorCivs) continue;
     }
     
     // Skip base TimedKnowledge fields
@@ -54,22 +54,16 @@ export function stripTimedKnowledgeMetadata<T extends TimedKnowledge>(obj: Parti
  * Strip database metadata fields from a MutableKnowledge object
  * Reuses TimedKnowledge stripping and removes additional MutableKnowledge fields
  * @param obj MutableKnowledge object with metadata
- * @param keyFieldName Optional name to rename the Key field (e.g., 'PlayerID')
  * @returns Clean object without database metadata
  */
 export function stripMutableKnowledgeMetadata<T extends MutableKnowledge>(
-  obj: Partial<Selectable<T>>, 
-  keyFieldName?: string
+  obj: Partial<Selectable<T>>
 ): Omit<Selectable<T>, keyof MutableKnowledge | 'ID' | 'CreatedAt' | 'Key'> {
   // First strip TimedKnowledge metadata
   const stripped = stripTimedKnowledgeMetadata(obj);
   
-  // Remove MutableKnowledge-specific fields except Key
-  const { Key, Version: _Version, IsLatest: _IsLatest, Changes: _Changes, ...rest } = stripped as any;
-  
-  // Add Key back with optional rename
-  if (keyFieldName)
-    rest[keyFieldName] = Key;
+  // Remove MutableKnowledge-specific fields
+  const { Key: _Key, Version: _Version, IsLatest: _IsLatest, Changes: _Changes, ...rest } = stripped as any;
   
   return rest;
 }
