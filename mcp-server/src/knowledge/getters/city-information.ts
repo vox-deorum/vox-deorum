@@ -14,8 +14,6 @@ const logger = createLogger('CityInformation');
  * Building relationship data structure
  */
 interface BuildingRelationship {
-  buildingClass: string;
-  prerequisites: Set<string>;  // BuildingClass types this needs
   unlocks: Set<string>;        // BuildingClass types this unlocks
   prereqTech: string | null;   // Technology required to build
   techEra: string | null;      // Era of the prerequisite technology
@@ -30,7 +28,7 @@ let cacheGeneration = -1;
 
 /**
  * Build comprehensive building relationship cache
- * Creates a unified cache with all building prerequisites and unlock relationships
+ * Creates a unified cache of building tech requirements and unlock relationships
  */
 async function buildRelationshipCache(): Promise<void> {
   // Return if already cached from the current database
@@ -76,8 +74,6 @@ async function buildRelationshipCache(): Promise<void> {
       // Initialize relationship object if not exists
       if (!buildingRelationshipCache.has(building.BuildingClass)) {
         buildingRelationshipCache.set(building.BuildingClass, {
-          buildingClass: building.BuildingClass,
-          prerequisites: new Set<string>(),
           unlocks: new Set<string>(),
           prereqTech: building.PrereqTech,
           techEra: building.TechEra
@@ -86,19 +82,13 @@ async function buildRelationshipCache(): Promise<void> {
     }
   }
 
-  // Populate prerequisites and unlocks
+  // Populate reverse unlock links from the prerequisite rows
   for (const prereq of prerequisites) {
     if (!prereq.BuildingType || !prereq.PrerequisiteClass) continue;
 
     // Find the building class for this building type
     const buildingInfo = allBuildings.find(b => b.BuildingType === prereq.BuildingType);
     if (!buildingInfo || !buildingInfo.BuildingClass) continue;
-
-    // Add prerequisite to the building
-    const relationship = buildingRelationshipCache.get(buildingInfo.BuildingClass);
-    if (relationship) {
-      relationship.prerequisites.add(prereq.PrerequisiteClass);
-    }
 
     // Add this building as "unlocked by" the prerequisite
     const prereqRelationship = buildingRelationshipCache.get(prereq.PrerequisiteClass);
@@ -119,7 +109,7 @@ async function buildRelationshipCache(): Promise<void> {
  * 3. Buildings that are superseded (their unlocked buildings are in the list)
  */
 async function filterBuildings(allBuildings: string[]): Promise<string[]> {
-  if (!allBuildings || allBuildings.length === 0) return [];
+  if (allBuildings.length === 0) return [];
 
   // Ensure cache is built
   await buildRelationshipCache();

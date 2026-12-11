@@ -60,33 +60,22 @@ local function getProductionName(city)
     return nil
   end
 
-  local productionName = ""
+  local info = nil
   if city:IsProductionUnit() then
-    local unitID = city:GetProductionUnit()
-    local unitInfo = GameInfo.Units[unitID]
-    if unitInfo then
-      productionName = Locale.ConvertTextKey(unitInfo.Description)
-    end
+    info = GameInfo.Units[city:GetProductionUnit()]
   elseif city:IsProductionBuilding() then
-    local buildingID = city:GetProductionBuilding()
-    local buildingInfo = GameInfo.Buildings[buildingID]
-    if buildingInfo then
-      productionName = Locale.ConvertTextKey(buildingInfo.Description)
-    end
+    info = GameInfo.Buildings[city:GetProductionBuilding()]
   elseif city:IsProductionProject() then
-    local projectID = city:GetProductionProject()
-    local projectInfo = GameInfo.Projects[projectID]
-    if projectInfo then
-      productionName = Locale.ConvertTextKey(projectInfo.Description)
-    end
+    info = GameInfo.Projects[city:GetProductionProject()]
   elseif city:IsProductionProcess() then
-    local processID = city:GetProductionProcess()
-    local processInfo = GameInfo.Processes[processID]
-    if processInfo then
-      productionName = Locale.ConvertTextKey(processInfo.Description)
-    end
+    info = GameInfo.Processes[city:GetProductionProcess()]
   end
 
+  if not info then
+    return nil
+  end
+
+  local productionName = Locale.ConvertTextKey(info.Description)
   return productionName ~= "" and productionName or nil
 end
 

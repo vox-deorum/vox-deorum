@@ -25,10 +25,9 @@ end
 local dominationVictory = GameInfo.Victories["VICTORY_DOMINATION"]
 if dominationVictory and Game:IsVictoryValid(dominationVictory.ID) then
   local totalCapitals = getTotalOriginalCapitals()
-  local capitalsNeeded = totalCapitals -- Need all original capitals
 
   local dominationData = {
-    CapitalsNeeded = capitalsNeeded,
+    CapitalsNeeded = totalCapitals,
     Contender = nil
   }
 
@@ -325,6 +324,12 @@ if diplomaticVictory and Game:IsVictoryValid(diplomaticVictory.ID) then
       Proposals = {}
     }
 
+    -- Raw Help text (TXT_KEY markers) shared by active resolutions and proposals
+    local function getResolutionDescription(resolutionType)
+      local resolutionEntry = GameInfo.Resolutions[resolutionType]
+      return resolutionEntry and Locale.Lookup(resolutionEntry.Help) or "Unknown resolution"
+    end
+
     -- Extract active proposals (exclude on-hold)
     local function processProposals(proposalList, direction)
       for _, proposal in ipairs(proposalList) do
@@ -340,10 +345,7 @@ if diplomaticVictory and Game:IsVictoryValid(diplomaticVictory.ID) then
 
         local choice = proposal.ProposerDecision or -1
         local resolutionName = league:GetResolutionName(proposal.Type, proposal.ID, choice, false)
-
-        -- Get the raw Help text (contains TXT_KEY markers) instead of localized text
-        local resolutionEntry = GameInfo.Resolutions[proposal.Type]
-        local description = resolutionEntry and Locale.Lookup(resolutionEntry.Help) or "Unknown resolution"
+        local description = getResolutionDescription(proposal.Type)
 
         -- Use direction-prefixed name as key (like ActiveResolutions)
         local proposalKey = direction .. ": " .. resolutionName
@@ -364,11 +366,8 @@ if diplomaticVictory and Game:IsVictoryValid(diplomaticVictory.ID) then
 
     -- Extract active resolutions from the league
     for _, resolution in ipairs(league:GetActiveResolutions()) do
-      local resolutionEntry = GameInfo.Resolutions[resolution.Type]
       local resolutionName = league:GetResolutionName(resolution.Type, resolution.ID, resolution.ProposerDecision or -1, false)
-
-      -- Get the raw Help text (contains TXT_KEY markers) instead of localized text
-      local description = resolutionEntry and Locale.Lookup(resolutionEntry.Help) or "Unknown resolution"
+      local description = getResolutionDescription(resolution.Type)
 
       diplomaticData.ActiveResolutions[resolutionName] = {
         Description = description,

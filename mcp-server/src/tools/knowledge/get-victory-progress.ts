@@ -8,9 +8,7 @@ import { ToolBase } from "../base.js";
 import * as z from "zod";
 import { getVictoryProgress } from "../../knowledge/getters/victory-progress.js";
 import { readPublicKnowledgeBatch } from "../../knowledge/helpers/cached.js";
-import { stripMutableKnowledgeMetadata } from "../../knowledge/helpers/strip-metadata.js";
 import {
-  VictoryProgress,
   PlayerSummary,
   DominationVictoryDataSchema,
   ScienceVictoryDataSchema,
@@ -111,19 +109,16 @@ class GetVictoryProgressTool extends ToolBase {
       throw new Error("No victory progress data available");
     }
 
-    // Strip metadata (readPlayerKnowledge already strips it, but ensure clean data)
-    const cleanProgress = victoryProgress as unknown as Omit<VictoryProgress, keyof typeof stripMutableKnowledgeMetadata>;
-
     // Parse and filter victory fields based on visibility
     const filterContext: VisibilityContext | undefined = args.PlayerID !== undefined && playerSummaries.length > 0 && playerInfos.length > 0
       ? { playerSummaries, playerInfos, viewingPlayerID: args.PlayerID }
       : undefined;
 
     return {
-      DominationVictory: parseVictoryField(cleanProgress.DominationVictory, DominationVictoryDataSchema, filterContext),
-      ScienceVictory: parseVictoryField(cleanProgress.ScienceVictory, ScienceVictoryDataSchema, filterContext),
-      CulturalVictory: parseVictoryField(cleanProgress.CulturalVictory, CulturalVictoryDataSchema, filterContext),
-      DiplomaticVictory: parseVictoryField(cleanProgress.DiplomaticVictory, DiplomaticVictoryDataSchema, filterContext),
+      DominationVictory: parseVictoryField(victoryProgress.DominationVictory, DominationVictoryDataSchema, filterContext),
+      ScienceVictory: parseVictoryField(victoryProgress.ScienceVictory, ScienceVictoryDataSchema, filterContext),
+      CulturalVictory: parseVictoryField(victoryProgress.CulturalVictory, CulturalVictoryDataSchema, filterContext),
+      DiplomaticVictory: parseVictoryField(victoryProgress.DiplomaticVictory, DiplomaticVictoryDataSchema, filterContext),
     };
   }
 }
@@ -133,12 +128,12 @@ class GetVictoryProgressTool extends ToolBase {
  * Parses JSON strings, filters out unmet players if visibility data is provided, and sorts by schema
  */
 function parseVictoryField(
-  field: string | object,
+  field: string | object | undefined,
   schema: z.ZodObject<any, any>,
   filterContext?: VisibilityContext
-): string | object {
+): string | object | undefined {
   // Parse JSON if it's a string
-  let parsed: string | object = field;
+  let parsed: string | object | undefined = field;
   if (typeof field === "string") {
     try {
       parsed = JSON.parse(field);
@@ -154,12 +149,7 @@ function parseVictoryField(
 
     // Apply visibility filtering if context provided
     if (filterContext) {
-      result = filterVictoryData(
-        result,
-        filterContext.playerSummaries,
-        filterContext.playerInfos,
-        filterContext.viewingPlayerID
-      );
+      result = filterVictoryData(result, filterContext);
     }
 
     // Apply sorting based on schema
@@ -212,16 +202,8 @@ function filterInfluenceDetails(
  */
 function filterVictoryData<T extends Record<string, any>>(
   data: T,
-  playerSummaries: Selectable<PlayerSummary>[],
-  playerInfos: Selectable<PlayerInformation>[],
-  viewingPlayerID: number
+  context: VisibilityContext
 ): T {
-  const context: VisibilityContext = {
-    playerSummaries,
-    playerInfos,
-    viewingPlayerID
-  };
-
   const filtered = { ...data };
 
   for (const key in filtered) {
