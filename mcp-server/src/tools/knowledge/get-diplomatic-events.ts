@@ -64,6 +64,18 @@ function getCityName(payload: Record<string, any>, ctx: FormatContext): string {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- event payloads have diverse dynamic fields
 type DiplomaticEventFormatter = (payload: Record<string, any>, ctx: FormatContext) => string | Record<string, unknown> | null;
 
+const spyResultNames = Object.values(enumMappings.SpyResult);
+
+/** Read a known outcome from a stored name or an older numeric code. */
+function readSpyResult(value: unknown): string | undefined {
+  if (typeof value === "number") return enumMappings.SpyResult[value];
+  return typeof value === "string" && spyResultNames.includes(value) ? value : undefined;
+}
+
+/** Format a notification that has passed the spy owner's access check. */
+const formatEspionage: DiplomaticEventFormatter = (e, ctx) =>
+  `Espionage: **${ctx.player(e.SourcePlayerID)}** conducted operation against **${ctx.player(e.TargetPlayerID)}** (result: ${e.SpyResult})`;
+
 /** Markdown formatters keyed by the event types in the shared relevance metadata. */
 const diplomaticEvents: Record<DiplomaticEventType, DiplomaticEventFormatter> = {
 
@@ -131,8 +143,8 @@ const diplomaticEvents: Record<DiplomaticEventType, DiplomaticEventFormatter> = 
 
   // ── Espionage ──
 
-  EspionageNotificationData: (e, ctx) =>
-    `Espionage: **${ctx.player(e.SourcePlayerID)}** conducted operation against **${ctx.player(e.TargetPlayerID)}** (result: ${e.SpyResult})`,
+  EspionageResult: formatEspionage,
+  EspionageNotificationData: formatEspionage,
   ElectionResultSuccess: (e, ctx) =>
     `**${ctx.player(e.PlayerID)}** successfully rigged election of ${getCityName(e, ctx)} (+${e.Value} influence)`,
   ElectionResultFailure: (e, ctx) => {
@@ -304,7 +316,17 @@ class GetDiplomaticEventsTool extends ToolBase {
       const format = diplomaticEvents[event.Type as DiplomaticEventType];
       if (!format) continue;
 
-      const payload = event.Payload as Record<string, any>;
+      let payload = event.Payload as Record<string, any>;
+
+      if (event.Type === "EspionageResult" || event.Type === "EspionageNotificationData") {
+        const { SourcePlayerID, TargetPlayerID, SpyResult } = payload;
+        // Native spy hooks lack SourcePlayerID. Only the exact source can read a notification.
+        if (SourcePlayerID !== args.PlayerID || TargetPlayerID === SourcePlayerID ||
+          !Number.isInteger(TargetPlayerID) || TargetPlayerID < 0 || TargetPlayerID >= MaxMajorCivs) continue;
+        const outcome = readSpyResult(SpyResult);
+        if (outcome === undefined) continue;
+        if (args.Formatted && outcome !== SpyResult) payload = { ...payload, SpyResult: outcome };
+      }
 
       // Apply OtherPlayerID relevance filter
       if (args.OtherPlayerID !== undefined) {

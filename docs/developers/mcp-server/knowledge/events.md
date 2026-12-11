@@ -66,6 +66,8 @@ Step 3 renames a handful of raw types.
 | `CityExtendsWLTKD` | `CityExtendsWeLoveKingDay` | Spells out the abbreviation. |
 | `IdeologyAdopted` | `PlayerAdoptPolicyBranch` | Fires on each branch unlock; the DLL skips the game's own event of that name. |
 
+In both formats, `get-diplomatic-events` reports a spying outcome only to the spy's owner and only when that player has recorded visibility. It reads notification payloads stored as `EspionageResult` or under the older `EspionageNotificationData` name. The native `EspionageResult` hook lacks the notification's source and target fields and stays out. For example, Egypt can filter for Rome to see its own operation there. Rome cannot use the tool to see that operation or match it by filtering for Egypt.
+
 The handler also drops events that carry no new information: a `TileRevealed` from a player outside the major civs, a `PlotX` or `PlotY` value of `-2147483647` (a sentinel coordinate), unchanged population, and an `IdeologyAdopted` whose branch is locked.
 
 `DiplomaticMissionCompleted` records the unit, city-state, and influence awarded by a successful mission. `CityStateEmbassyEstablished` records the embassy builder and host. Both hooks run before the unit is consumed so the visibility pass can record a named Great Diplomat. The newspaper reports these actions from the acting civilization’s records.

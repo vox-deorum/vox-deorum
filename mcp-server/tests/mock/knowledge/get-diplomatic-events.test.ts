@@ -154,6 +154,60 @@ describe('get-diplomatic-events: visibility', () => {
   });
 });
 
+describe.each([false, true])('get-diplomatic-events: spying outcomes (formatted: %s)', (Formatted) => {
+  const operation = {
+    SourcePlayerID: 1, TargetPlayerID: 0, CityX: 2, CityY: 3,
+    SpyResult: 'Undetected', TechID: -1, AmountStolen: 0,
+  };
+
+  it.each([
+    { Type: 'EspionageResult', SpyResult: 'Undetected', outcome: 'Undetected' },
+    { Type: 'EspionageNotificationData', SpyResult: 2, outcome: 'Identified' },
+  ])('reports $Type to Egypt when filtering for Rome', async ({ Type, SpyResult, outcome }) => {
+    await seedEvent(Type, 5, { ...operation, SpyResult }, [0, 1, 2]);
+    const args = { PlayerID: 1, Formatted, FromTurn: 5, ToTurn: 5 };
+    const report = await client.call({ ...args, OtherPlayerID: 0 });
+
+    expect(report['5']).toHaveLength(1);
+    if (Formatted) {
+      expect(report['5'][0]).toContain('Egypt');
+      expect(report['5'][0]).toContain('Rome');
+      expect(report['5'][0]).toContain(outcome);
+    } else {
+      expect(report['5'][0]).toMatchObject({ Type, SourcePlayerID: 1, TargetPlayerID: 0, SpyResult });
+    }
+    expect(await client.call({ ...args, OtherPlayerID: 2 })).toEqual({});
+    expect(await client.call({ ...args, FromTurn: 6, ToTurn: 6 })).toEqual({});
+  });
+
+  it('requires the source to have the recorded visibility flag', async () => {
+    await seedEvent('EspionageResult', 5, operation, [0, 2]);
+    expect(await client.call({ PlayerID: 1, Formatted })).toEqual({});
+  });
+
+  it('hides both notification types from the defender, observers and teammates', async () => {
+    await seedPlayer(store, 3, { teamID: 1 });
+    await seedEvent('EspionageResult', 5, operation, [0, 1, 2, 3]);
+    await seedEvent('EspionageResult', 5, { ...operation, SpyResult: 'Detected' }, [0, 1, 2, 3]);
+    await seedEvent('EspionageNotificationData', 5, { ...operation, SpyResult: 'Identified' }, [0, 1, 2, 3]);
+    await seedEvent('PlayerDoTurn', 6, { PlayerID: 0 }, [0]);
+
+    for (const PlayerID of [0, 2, 3]) {
+      expect(await client.call({ PlayerID, Formatted })).toEqual({});
+      expect(await client.call({ PlayerID, Formatted, OtherPlayerID: 1 })).toEqual({});
+    }
+  });
+
+  it('skips native events, invalid participants and unknown outcomes even with visibility', async () => {
+    await seedEvent('EspionageResult', 5, { SpyOwnerID: 1, SpyIndex: 0, CityX: 2, CityY: 3, SpyResult: 2 }, [1]);
+    for (const override of [{ TargetPlayerID: -1 }, { TargetPlayerID: 1 }, { TargetPlayerID: 0.5 },
+      { TargetPlayerID: 22 }, { TargetPlayerID: null }, { SpyResult: 5 }, { SpyResult: 'None' }]) {
+      await seedEvent('EspionageResult', 5, { ...operation, ...override }, [1]);
+    }
+    expect(await client.call({ PlayerID: 1, Formatted })).toEqual({});
+  });
+});
+
 describe('get-diplomatic-events: DealMade formatting', () => {
   it('keeps readable and duration terms without reading a live summary or adding resource redaction', async () => {
     const readSummary = vi.spyOn(store, 'getMutableKnowledge');

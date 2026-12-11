@@ -5,6 +5,9 @@ export interface EventSubjects {
   teamIdFields?: string[];
 }
 
+/** Current and historical espionage notifications name the same participants. */
+const espionageSubjects = { playerIdFields: ["SourcePlayerID", "TargetPlayerID"] };
+
 /** Diplomatic subject metadata, independent of presentation formatters. */
 const subjectsByType = {
   DeclareWar: {
@@ -58,9 +61,8 @@ const subjectsByType = {
   PlayerRevoked: {
     playerIdFields: ["MajorPlayerID", "MinorPlayerID"],
   },
-  EspionageNotificationData: {
-    playerIdFields: ["SourcePlayerID", "TargetPlayerID"],
-  },
+  EspionageResult: espionageSubjects,
+  EspionageNotificationData: espionageSubjects,
   ElectionResultSuccess: {
     playerIdFields: ["PlayerID"],
   },
