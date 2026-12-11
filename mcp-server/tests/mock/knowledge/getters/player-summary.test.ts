@@ -61,17 +61,61 @@ describe('getPlayerSummaries', () => {
     expect(await store.getMutableKnowledge('PlayerSummaries', 22, 1)).toBeUndefined();
   });
 
-  it('parses quest and reward text from city-state tooltips', async () => {
+  it('keeps each reward with the quest it follows', async () => {
     mockSummaries({ ...geneva, Quests: {
       Player0: 'Global Quests:[NEWLINE]* Build a Wonder[NEWLINE]Reward is gold[NEWLINE]* Bully a City-State[NEWLINE]Reward is influence',
     } });
 
     const [summary] = await getPlayerSummaries();
-    const quests = (summary.Quests as Record<string, string[]>).Player0.join(' ');
-    expect(quests).toContain('Build a Wonder');
-    expect(quests).toContain('Reward is gold');
-    expect(quests).toContain('Bully a City-State');
-    expect(quests).toContain('Reward is influence');
+    expect((summary.Quests as Record<string, string[]>).Player0).toEqual([
+      'Build a Wonder\nReward is gold',
+      'Bully a City-State\nReward is influence',
+    ]);
+  });
+
+  it('groups the EUI tooltip by its icon markers and keeps each reward with its quest', async () => {
+    // Markup from the shipped helper and reward strings: the (3a) EUI CityStateStatusHelper
+    // prefixes quests with type icons and joins them with [NEWLINE] under one heading, while
+    // CvMinorCivQuest::GetRewardString appends the coloured heading and reward bullet lines.
+    mockSummaries({ ...geneva, Quests: {
+      Player0: '[COLOR_POSITIVE_TEXT]Personal Quests:[ENDCOLOR][NEWLINE]' +
+        '[ICON_PIRATE] They want you to bully a City-State. (Turns remaining: 5)[NEWLINE]' +
+        '[COLOR_POSITIVE_TEXT]     Potential Quest Reward:[ENDCOLOR][NEWLINE]' +
+        '[COLOR_POSITIVE_TEXT]      [ICON_BULLET] 44[ENDCOLOR] [ICON_INFLUENCE] Influence' +
+        '[NEWLINE][ICON_WONDER] They want you to build Stonehenge. (Turns remaining: 10)[NEWLINE]' +
+        '[COLOR_POSITIVE_TEXT]     Potential Quest Reward:[ENDCOLOR][NEWLINE]' +
+        '[COLOR_POSITIVE_TEXT]      [ICON_BULLET] 220[ENDCOLOR] [ICON_GOLD] Gold' +
+        '[NEWLINE][ICON_CAPITAL] They want you to find a City-State. (Turns remaining: 20)' +
+        '[NEWLINE][NEWLINE][COLOR_POSITIVE_TEXT]Other Information:[ENDCOLOR][NEWLINE]' +
+        '[ICON_RAZING] Barbarians are threatening Geneva!',
+    } });
+
+    const [summary] = await getPlayerSummaries();
+    expect((summary.Quests as Record<string, string[]>).Player0).toEqual([
+      'They want you to bully a City-State. (Turns remaining: 5)\nPotential Quest Reward:\n* 44 Influence',
+      'They want you to build Stonehenge. (Turns remaining: 10)\nPotential Quest Reward:\n* 220 Gold',
+      'They want you to find a City-State. (Turns remaining: 20)',
+      'Barbarians are threatening Geneva!',
+    ]);
+  });
+
+  it('groups the non-EUI tooltip by its bullet markers', async () => {
+    // The non-EUI helpers join every quest with [NEWLINE] and start each entry with
+    // [ICON_BULLET], so only the reward heading and its coloured bullets continue an entry.
+    mockSummaries({ ...geneva, Quests: {
+      Player0: '[ICON_BULLET]They want you to build Stonehenge. (Turns remaining: 10)[NEWLINE]' +
+        '[COLOR_POSITIVE_TEXT]     Potential Quest Reward:[ENDCOLOR][NEWLINE]' +
+        '[COLOR_POSITIVE_TEXT]      [ICON_BULLET] 220[ENDCOLOR] [ICON_GOLD] Gold[NEWLINE]' +
+        '[ICON_BULLET]They want you to bully a City-State. (Turns remaining: 5)[NEWLINE]' +
+        '[COLOR_POSITIVE_TEXT]     Potential Quest Reward:[ENDCOLOR][NEWLINE]' +
+        '[COLOR_POSITIVE_TEXT]      [ICON_BULLET] 44[ENDCOLOR] [ICON_INFLUENCE] Influence',
+    } });
+
+    const [summary] = await getPlayerSummaries();
+    expect((summary.Quests as Record<string, string[]>).Player0).toEqual([
+      'They want you to build Stonehenge. (Turns remaining: 10)\nPotential Quest Reward:\n* 220 Gold',
+      'They want you to bully a City-State. (Turns remaining: 5)\nPotential Quest Reward:\n* 44 Influence',
+    ]);
   });
 
   it('drops TurnsRemaining for permanent or already-expired deals and keeps finite terms', async () => {

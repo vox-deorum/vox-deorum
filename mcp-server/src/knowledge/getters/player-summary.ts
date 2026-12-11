@@ -20,6 +20,44 @@ const luaFunc = () => (luaFuncInstance ??= LuaFunction.fromFile(
   []
 ));
 
+/** Section headings printed above the quest entries. */
+const questHeadings = /^(Global Quests:|Personal Quests:|Other Information:)\s*/i;
+
+/**
+ * Group each city-state quest with the reward lines that follow it.
+ *
+ * The tooltip starts a quest entry with a bullet or a type icon such as `[ICON_WONDER]`, and
+ * keeps a reward's heading and bullets on the lines after it. A quest starts from the raw line,
+ * because stripping tags removes that icon and with it the boundary between two quests.
+ */
+function groupQuests(tooltip: string): string[] {
+  const quests: string[] = [];
+  let group: string[] = [];
+  /** Push the collected lines as one quest entry and start the next. */
+  const flush = () => {
+    if (group.length)
+      quests.push(group.join('\n'));
+    group = [];
+  };
+  for (const line of tooltip.split('[NEWLINE]')) {
+    const startsQuest = /^\s*(\*|\[ICON_)/.test(line);
+    let text = stripTags(line)?.replace(questHeadings, '').trim();
+    if (!text)
+      continue;
+    if (startsQuest) {
+      flush();
+      // The reported tooltip and the non-EUI helper prefix entries with a bullet, which is not
+      // part of the quest text.
+      text = text.replace(/^\*\s*/, '');
+      if (!text)
+        continue;
+    }
+    group.push(text);
+  }
+  flush();
+  return quests;
+}
+
 /**
  * Get all player summary information from the current game
  * Returns summary data for all active players (major civs, minor civs)
@@ -37,31 +75,8 @@ export async function getPlayerSummaries(saving: boolean = true): Promise<Select
     summary.Era = getEraName(summary.Era);
     // Quests
     if (summary.Quests) {
-      for (const key of Object.keys(summary.Quests)) {
-        const questLines = (summary.Quests[key] as string)
-          .split("[NEWLINE]")
-          .filter(line => line)
-          .map(line => stripTags(line)
-            .replace(/^(Global Quests:|Personal Quests:|Other Information:)\s*/i, "")
-            .trim())
-          .filter(line => line !== "");
-        const quests: string[] = [];
-        let currentQuest = "";
-        let seenAsterick = false;
-        for (const line of questLines) {
-          const asterick = line.startsWith("*");
-          if (!asterick && seenAsterick) {
-            quests.push(currentQuest);
-            currentQuest = line;
-          } else {
-            currentQuest += " " + line;
-          }
-          seenAsterick = asterick;
-        }
-        if (currentQuest !== "")
-          quests.push(currentQuest);
-        summary.Quests[key] = quests;
-      }
+      for (const key of Object.keys(summary.Quests))
+        summary.Quests[key] = groupQuests(summary.Quests[key] as string);
     }
 
     // Diplomatic deals: permanent deals arrive from Lua with the -1 sentinel (and an
