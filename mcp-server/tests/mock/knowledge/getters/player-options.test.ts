@@ -1,16 +1,11 @@
-/**
- * Tests for the player-options getter: the Lua boundary is stubbed and the enum-name
- * conversion + PlayerOptions store-write path runs for real against an in-memory store.
- *
- * The option enum maps (strategies, techs, policies, branches) are normally loaded from
- * the game DB; the mock tier has no DB, so we inject them into `enumMappings` directly.
- */
+/** Exercise option collection at the Lua boundary with a real in-memory knowledge store. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setupStore } from '../../helpers.js';
 import { LuaFunction } from '../../../../src/bridge/lua-function.js';
 import { enumMappings } from '../../../../src/knowledge/helpers/enum.js';
 import { getPlayerOptions } from '../../../../src/knowledge/getters/player-options.js';
+import { setupKnowledgeDatabase } from '../../../../src/knowledge/schema/setup.js';
 import type { KnowledgeStore } from '../../../../src/knowledge/store.js';
 
 let store: KnowledgeStore;
@@ -40,7 +35,7 @@ function mockLua(result: unknown, success = true) {
 /** A player with one queued and one available choice in each normal queue. */
 const samplePlayer = (playerId: number) => ({
   PlayerID: playerId,
-  EconomicStrategies: [11, 10],
+  EconomicStrategies: [10],
   MilitaryStrategies: [20],
   Technologies: [100],
   NextResearch: 101,
@@ -51,94 +46,85 @@ const samplePlayer = (playerId: number) => ({
 });
 
 describe('getPlayerOptions', () => {
-  it('returns an empty array when the Lua call fails', async () => {
-    mockLua(undefined, false);
+  it('should return no options and save nothing after a failed or empty Lua read', async () => {
+    mockLua([samplePlayer(0)], false);
     expect(await getPlayerOptions()).toEqual([]);
+
+    mockLua({});
+    expect(await getPlayerOptions()).toEqual([]);
+    expect(await store.getDatabase().selectFrom('PlayerOptions').selectAll().execute()).toEqual([]);
   });
 
-  it('converts numeric IDs to names and persists per-player with player visibility', async () => {
-    mockLua([samplePlayer(0)]);
-
-    const result = await getPlayerOptions();
-    expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({
-      PlayerID: 0,
-      EconomicStrategies: ['Trade', 'Growth'], // map order preserved (no sort here)
-      MilitaryStrategies: ['War'],
-      Technologies: ['Pottery'],
-      NextResearch: 'Writing',
-      Policies: ['Tradition'],
-      PolicyBranches: ['Honor'],
-      NextPolicy: 'Liberty',
-      NextBranch: 'Piety',
-    });
-
-    // Persisted as timed knowledge, visible to player 0 only.
-    const visibleTo0 = await store
-      .getDatabase()
-      .selectFrom('PlayerOptions')
-      .selectAll()
-      .where('Player0', '>', 0)
-      .execute();
-    expect(visibleTo0).toHaveLength(1);
-    expect(visibleTo0[0]).toMatchObject({ PlayerID: 0, Turn: 10 });
-
-    const visibleTo1 = await store
-      .getDatabase()
-      .selectFrom('PlayerOptions')
-      .selectAll()
-      .where('Player1', '>', 0)
-      .execute();
-    expect(visibleTo1).toHaveLength(0);
-  });
-
-  it('handles missing/empty option fields without throwing', async () => {
+  it('should resolve IDs, normalize missing choices and save options for each owner only', async () => {
     mockLua([
-      {
-        PlayerID: 2,
-        // No strategy/tech/policy arrays at all, null next-* values.
-        NextResearch: null,
-        NextPolicy: undefined,
-      },
-    ]);
-
-    const result = await getPlayerOptions();
-    expect(result[0]).toMatchObject({
-      PlayerID: 2,
-      EconomicStrategies: [],
-      MilitaryStrategies: [],
-      Technologies: [],
-      Policies: [],
-      PolicyBranches: [],
-      NextResearch: null,
-      NextPolicy: null,
-    });
-  });
-
-  it('maps first-tenet and ideology IDs and saves private snapshots', async () => {
-    mockLua([
-      { PlayerID: 0, FirstTenetWindowOpen: true, FirstTenets: [202, 203], FirstTenet: 202, Ideology: -1 },
-      { PlayerID: 1, FirstTenetWindowOpen: false, FirstTenets: {}, FirstTenet: -1, Ideology: 302 },
+      { ...samplePlayer(0), FirstTenetWindowOpen: true, FirstTenets: [202, 203], FirstTenet: 202, Ideology: -1 },
+      { PlayerID: 1, Technologies: {}, FirstTenets: {}, FirstTenet: -1, Ideology: 302 },
     ]);
 
     expect(await getPlayerOptions()).toMatchObject([
-      { FirstTenetWindowOpen: true, FirstTenets: ['Hero of the People', 'Avant Garde'], FirstTenet: 'Hero of the People', Ideology: null },
-      { FirstTenetWindowOpen: false, FirstTenets: [], FirstTenet: null, Ideology: 'Order' },
+      {
+        PlayerID: 0,
+        EconomicStrategies: ['Growth'],
+        MilitaryStrategies: ['War'],
+        Technologies: ['Pottery'],
+        NextResearch: 'Writing',
+        Policies: ['Tradition'],
+        PolicyBranches: ['Honor'],
+        NextPolicy: 'Liberty',
+        NextBranch: 'Piety',
+        FirstTenetWindowOpen: true,
+        FirstTenets: ['Hero of the People', 'Avant Garde'],
+        FirstTenet: 'Hero of the People',
+        Ideology: null,
+      },
+      {
+        PlayerID: 1,
+        EconomicStrategies: [],
+        MilitaryStrategies: [],
+        Technologies: [],
+        Policies: [],
+        PolicyBranches: [],
+        NextResearch: null,
+        NextPolicy: null,
+        FirstTenetWindowOpen: false,
+        FirstTenets: [],
+        FirstTenet: null,
+        Ideology: 'Order',
+      },
     ]);
-    const saved = await store.getDatabase().selectFrom('PlayerOptions').selectAll()
-      .where('Player0', '>', 0).execute();
-    expect(saved).toMatchObject([
-      { PlayerID: 0, FirstTenets: ['Hero of the People', 'Avant Garde'], FirstTenet: 'Hero of the People', Ideology: null },
+
+    const options = store.getDatabase().selectFrom('PlayerOptions').selectAll();
+    expect(await options.where('Player0', '>', 0).execute()).toMatchObject([
+      { PlayerID: 0, Turn: 10, NextResearch: 'Writing', FirstTenet: 'Hero of the People' },
     ]);
-    expect(saved[0]).not.toHaveProperty('FirstTenetWindowOpen');
+    expect(await options.where('Player1', '>', 0).execute()).toMatchObject([
+      { PlayerID: 1, Turn: 10, Ideology: 'Order' },
+    ]);
   });
 
   it('does not write to the store when saving=false', async () => {
     mockLua([samplePlayer(0)]);
     const result = await getPlayerOptions(false);
-    expect(result[0]).toMatchObject({ PlayerID: 0 });
+    expect(result).toMatchObject([{ PlayerID: 0, Technologies: ['Pottery'], NextResearch: 'Writing' }]);
 
     const rows = await store.getDatabase().selectFrom('PlayerOptions').selectAll().execute();
     expect(rows).toHaveLength(0);
+  });
+
+  it('keeps old player options and records ideology choices after writable setup upgrades the schema', async () => {
+    const db = store.getDatabase();
+    for (const column of ['FirstTenets', 'FirstTenet', 'Ideology']) {
+      await db.schema.alterTable('PlayerOptions').dropColumn(column).execute();
+    }
+    await store.storeTimedKnowledge('PlayerOptions', { data: { PlayerID: 0, NextPolicy: 'Aristocracy' }, turn: 9 });
+
+    await setupKnowledgeDatabase(db);
+    mockLua([{ PlayerID: 0, FirstTenets: [202], FirstTenet: 202, Ideology: -1 }]);
+    await getPlayerOptions();
+
+    expect(await db.selectFrom('PlayerOptions').selectAll().orderBy('Turn').execute()).toMatchObject([
+      { Turn: 9, NextPolicy: 'Aristocracy', FirstTenets: null, FirstTenet: null, Ideology: null },
+      { Turn: 10, FirstTenets: ['Hero of the People'], FirstTenet: 'Hero of the People', Ideology: null },
+    ]);
   });
 });

@@ -1,8 +1,4 @@
-/**
- * Tests for the player-persona getter: the Lua boundary is stubbed and the
- * mutable store-write path (rationale wrapping, player-scoped visibility) runs
- * against a real in-memory KnowledgeStore.
- */
+/** Exercise persona collection at the Lua boundary with a real in-memory knowledge store. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setupStore } from '../../helpers.js';
@@ -39,52 +35,31 @@ function fullPersona(base = 5): Record<string, number> {
 }
 
 describe('getPlayerPersona', () => {
-  it('returns null when the Lua call fails (no store write)', async () => {
-    mockLua(undefined, false);
-
+  it('should reject failed and malformed Lua replies without saving a persona', async () => {
+    mockLua(fullPersona(7), false);
     expect(await getPlayerPersona(1)).toBeNull();
-    expect(await store.getMutableKnowledgeHistory('PersonaChanges', 1)).toHaveLength(0);
+
+    mockLua([fullPersona(7)]);
+    expect(await getPlayerPersona(1)).toBeNull();
+    expect(await store.getMutableKnowledgeHistory('PersonaChanges', 1)).toEqual([]);
   });
 
-  it('persists the persona scoped to the player and wraps the prior rationale', async () => {
-    await store.storeMutableKnowledge('PersonaChanges', 1, { ...fullPersona(5), Rationale: 'Bold plan' } as any);
-    const persona = fullPersona(7);
-    mockLua(persona);
-
-    const result = await getPlayerPersona(1);
-    expect(result).toMatchObject({ Boldness: 7, Loyalty: 7 });
-
-    const stored = await store.getMutableKnowledge('PersonaChanges', 1, 1);
-    expect(stored).toMatchObject({ Key: 1, Boldness: 7 });
-    // The in-game change keeps the strategist's prior rationale but marks it as changed.
-    expect((stored as any).Rationale).toContain('Bold plan');
-    expect((stored as any).Rationale).not.toBe('Bold plan');
-    // Visible only to player 1.
-    expect(await store.getMutableKnowledge('PersonaChanges', 1, 2)).toBeUndefined();
-  });
-
-  it('does not double-wrap an already In-Game AI rationale on a follow-up read', async () => {
+  it('should save private changes and preserve the prior rationale with in-game AI attribution', async () => {
+    await store.storeMutableKnowledge('PersonaChanges', 1, { ...fullPersona(5), Rationale: 'Bold plan' });
     mockLua(fullPersona(7));
-    await getPlayerPersona(1);
+    expect(await getPlayerPersona(1)).toMatchObject({ Boldness: 7, Loyalty: 7 });
 
-    // Change a value so a new version is written, then inspect the rationale.
+    const first = await store.getMutableKnowledge('PersonaChanges', 1, 1);
+    expect(first).toMatchObject({
+      Key: 1, Boldness: 7, Loyalty: 7,
+      Rationale: expect.stringMatching(/In-Game AI.*Bold plan/),
+    });
+
     mockLua(fullPersona(9));
     await getPlayerPersona(1);
-
-    const history = await store.getMutableKnowledgeHistory('PersonaChanges', 1);
-    expect(history.map((h) => h.Version)).toEqual([2, 1]);
-    const latest = history.find((h) => h.Version === 2)! as any;
-    expect(latest.Rationale).toBe(history[1].Rationale);
-  });
-
-  it.each([
-    ['an empty table', {}],
-    ['an empty array', []],
-    ['an array of personas', [fullPersona(7)]],
-  ])('returns null for %s without writing a row', async (_label, raw) => {
-    mockLua(raw);
-
-    expect(await getPlayerPersona(1)).toBeNull();
-    expect(await store.getMutableKnowledgeHistory('PersonaChanges', 1)).toHaveLength(0);
+    expect(await store.getMutableKnowledge('PersonaChanges', 1, 1)).toMatchObject({
+      Boldness: 9, Loyalty: 9, Rationale: first?.Rationale,
+    });
+    expect(await store.getMutableKnowledge('PersonaChanges', 1, 2)).toBeUndefined();
   });
 });

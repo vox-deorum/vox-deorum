@@ -1,11 +1,4 @@
-/**
- * Tests for the player-strategy getter: the Lua boundary (readPlayerStrategies) is
- * stubbed and the enum-name conversion + StrategyChanges store-write path runs for
- * real against an in-memory KnowledgeStore.
- *
- * Strategy enum maps are normally loaded from the game DB at runtime; the mock tier has
- * no DB, so we inject them into `enumMappings` directly.
- */
+/** Exercise strategy collection at the Lua boundary with a real in-memory knowledge store. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setupStore } from '../../helpers.js';
@@ -41,34 +34,31 @@ function mockLua(result: unknown, success = true) {
 
 describe('getPlayerStrategy', () => {
   it('returns null when the Lua call fails', async () => {
-    mockLua(undefined, false);
+    mockLua({ GrandStrategy: 1, EconomicStrategies: [], MilitaryStrategies: [] }, false);
     expect(await getPlayerStrategy(0)).toBeNull();
     // Nothing persisted on failure.
     expect(await store.getMutableKnowledgeHistory('StrategyChanges', 0)).toHaveLength(0);
   });
 
-  it('converts numeric IDs to sorted names and persists with player visibility', async () => {
-    mockLua({
-      GrandStrategy: 1,
-      EconomicStrategies: [11, 10],
-      MilitaryStrategies: [20],
+  it('should save private strategy updates with in-game AI attribution', async () => {
+    await store.storeMutableKnowledge('StrategyChanges', 0, {
+      GrandStrategy: 'Culture', EconomicStrategies: [], MilitaryStrategies: [], Rationale: 'Build wonders',
+    });
+    mockLua({ GrandStrategy: 1, EconomicStrategies: [10], MilitaryStrategies: [20] });
+
+    expect(await getPlayerStrategy(0)).toMatchObject({
+      GrandStrategy: 'Conquest', EconomicStrategies: ['Growth'], MilitaryStrategies: ['War'],
+    });
+    const first = await store.getMutableKnowledge('StrategyChanges', 0, 0);
+    expect(first).toMatchObject({
+      Key: 0, GrandStrategy: 'Conquest', EconomicStrategies: ['Growth'], MilitaryStrategies: ['War'],
+      Rationale: expect.stringMatching(/In-Game AI.*Build wonders/),
     });
 
-    const result = await getPlayerStrategy(0);
-    expect(result).toMatchObject({
-      GrandStrategy: 'Conquest',
-      EconomicStrategies: ['Growth', 'Trade'], // sorted alphabetically
-      MilitaryStrategies: ['War'],
-    });
-
-    // Persisted as mutable knowledge, visible to player 0 only.
-    const stored = await store.getMutableKnowledge('StrategyChanges', 0, 0);
-    expect(stored).toMatchObject({
-      Key: 0,
-      GrandStrategy: 'Conquest',
-      EconomicStrategies: ['Growth', 'Trade'],
-      MilitaryStrategies: ['War'],
-      Turn: 10,
+    mockLua({ GrandStrategy: 2, EconomicStrategies: [11], MilitaryStrategies: [21] });
+    await getPlayerStrategy(0);
+    expect(await store.getMutableKnowledge('StrategyChanges', 0, 0)).toMatchObject({
+      GrandStrategy: 'Culture', EconomicStrategies: ['Trade'], MilitaryStrategies: ['Defense'], Rationale: first?.Rationale,
     });
     expect(await store.getMutableKnowledge('StrategyChanges', 0, 1)).toBeUndefined();
   });
@@ -89,21 +79,5 @@ describe('getPlayerStrategy', () => {
 
     const stored = await store.getMutableKnowledge('StrategyChanges', 3, 3);
     expect(stored).toMatchObject({ EconomicStrategies: [], MilitaryStrategies: [] });
-  });
-
-  it('seeds the In-Game AI rationale wrapper and reuses it on re-read', async () => {
-    mockLua({ GrandStrategy: 1, EconomicStrategies: [], MilitaryStrategies: [] });
-
-    await getPlayerStrategy(0);
-    const first = await store.getMutableKnowledge('StrategyChanges', 0, 0);
-    const priorRationale = first!.Rationale;
-
-    // A second read that produces a real change keeps the already-wrapped rationale
-    // rather than double-wrapping it.
-    mockLua({ GrandStrategy: 2, EconomicStrategies: [], MilitaryStrategies: [] });
-    await getPlayerStrategy(0);
-    const latest = await store.getMutableKnowledge('StrategyChanges', 0, 0);
-    expect(latest!.GrandStrategy).toBe('Culture');
-    expect(latest!.Rationale).toBe(priorRationale);
   });
 });

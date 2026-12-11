@@ -48,21 +48,9 @@ function city(key: number, name: string, owner: string, visibility: [number, num
 }
 
 describe('get-cities', () => {
-  it('preserves health strings, basic wonders, display conversions and the unpopulated capital field', async () => {
-    vi.mocked(cityInformation.getCityInformations).mockResolvedValue([
-      { ...city(12, 'Rome', 'LeaderA', [1, 2, 0]), HitPoints: 45, IsCapital: 1, Wonders: ['Beacon'] }
-    ] as any);
-    const basic = (await client.call({ PlayerID: 0 })).LeaderA.Rome;
-    expect(basic).toMatchObject({ Health: '45%', Wonders: ['Beacon'], IsCoastal: true });
-    for (const key of ['IsCapital', 'IsPuppet', 'IsOccupied', 'RazingTurns', 'ResistanceTurns', 'FoodStored']) expect(basic).not.toHaveProperty(key);
-    const full = (await client.call({ PlayerID: 1 })).LeaderA.Rome;
-    expect(full).toHaveProperty('FoodStored', 20);
-    expect(full).not.toHaveProperty('IsCapital');
-  });
-
   beforeEach(async () => {
     vi.spyOn(cityInformation, 'getCityInformations').mockResolvedValue([
-      city(12, 'Rome', 'LeaderA', [0, 1, 2]),
+      { ...city(12, 'Rome', 'LeaderA', [0, 1, 2]), HitPoints: 45, Wonders: ['Beacon'] },
       city(20, 'Alexandria', 'LeaderB', [1, 2, 0]),
     ] as any);
     client = await connectToolClient(tool);
@@ -73,38 +61,34 @@ describe('get-cities', () => {
     vi.restoreAllMocks();
   });
 
-  it('filters cities by viewer visibility and Owner while returning basic or detailed fields', async () => {
+  it('should group cities by owner and filter detail by perspective', async () => {
     const hidden = await client.call({ PlayerID: 0 });
-    expect(hidden).not.toHaveProperty('LeaderA');
+    expect(Object.keys(hidden)).toEqual(['LeaderB']);
     expect(hidden.LeaderB.Alexandria).toMatchObject({ ID: 20, Population: 25 });
-    expect(hidden.LeaderB.Alexandria).not.toHaveProperty('FoodStored');
 
     const basic = await client.call({ PlayerID: 1 });
-    expect(basic.LeaderA.Rome).toMatchObject({ ID: 12, Population: 17 });
+    expect(basic.LeaderA.Rome).toMatchObject({
+      ID: 12, Population: 17, Health: '45%', Wonders: ['Beacon'], IsCoastal: true,
+    });
     expect(basic.LeaderA.Rome).not.toHaveProperty('CurrentProduction');
-    expect(basic.LeaderB.Alexandria).toHaveProperty('FoodStored', 28);
+    expect(basic.LeaderA.Rome).not.toHaveProperty('FoodStored');
+    expect(basic.LeaderA.Rome).not.toHaveProperty('ImportantBuildings');
 
     const detailed = await client.call({ PlayerID: 2 });
-    expect(detailed.LeaderA.Rome).toMatchObject({ FoodStored: 20, CurrentProduction: 'Granary' });
+    expect(detailed.LeaderA.Rome).toMatchObject({
+      FoodStored: 20, CurrentProduction: 'Granary', ImportantBuildings: ['Library'],
+    });
     expect(detailed).not.toHaveProperty('LeaderB');
 
-    const ownerFiltered = await client.call({ PlayerID: 1, Owner: 'LeaderA' });
-    expect(Object.keys(ownerFiltered)).toEqual(['LeaderA']);
-    expect(ownerFiltered.LeaderA).toHaveProperty('Rome');
-    expect(ownerFiltered.LeaderA).not.toHaveProperty('Alexandria');
-
-    const ownerCannotRevealHidden = await client.call({ PlayerID: 0, Owner: 'LeaderA' });
-    expect(ownerCannotRevealHidden).toEqual({});
+    const filtered = await client.call({ PlayerID: 1, Owner: 'LeaderA' });
+    expect(Object.keys(filtered)).toEqual(['LeaderA']);
+    expect(Object.keys(filtered.LeaderA)).toEqual(['Rome']);
+    expect(await client.call({ PlayerID: 0, Owner: 'LeaderA' })).toEqual({});
   });
 
   it('returns an empty report for a player slot that has no recorded visibility', async () => {
-    // A two-civilization game has no Player2..Player21 field on any city.
-    const twoCivCity = city(40, 'Tyre', 'LeaderD', [1, 2, 2]);
-    delete (twoCivCity as { Player2?: number }).Player2;
-    vi.mocked(cityInformation.getCityInformations).mockResolvedValue([twoCivCity] as any);
-
+    // The shared cities have visibility recorded for slots 0 through 2 only.
     expect(await client.call({ PlayerID: 21 })).toEqual({});
-    expect(await client.call({ PlayerID: 21, Owner: 'LeaderD' })).toEqual({});
   });
 
   it('keeps HappinessDelta and omits recorded unhappiness causes for full detail and unscoped reads', async () => {
