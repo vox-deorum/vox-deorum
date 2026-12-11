@@ -5,8 +5,6 @@ local currentEventType
 
 -- Helper function to get player's civilization name
 local function getPlayerCivName(player)
-  if not player then return nil end
-
   if player:IsMinorCiv() then
     return "City-State " .. player:GetName()
   elseif player:IsBarbarian() then
@@ -17,7 +15,7 @@ local function getPlayerCivName(player)
 end
 
 -- Helper function to format a DealMade item using the same wording as player summaries
-local function formatDealItem(itemType, data1, data2, data3, fromPlayer, toPlayer)
+local function formatDealItem(itemType, data1, data2, fromPlayer, toPlayer)
   if itemType == TradeableItems.TRADE_ITEM_GOLD then
     return string.format("%d Gold", data1)
 
@@ -58,7 +56,7 @@ local function formatDealItem(itemType, data1, data2, data3, fromPlayer, toPlaye
   elseif itemType == TradeableItems.TRADE_ITEM_PEACE_TREATY then
     return "Peace Treaty"
 
-  elseif itemType == TradeableItems.TRADE_ITEM_THIRD_PARTY_PEACE then
+  elseif itemType == TradeableItems.TRADE_ITEM_THIRD_PARTY_PEACE or itemType == TradeableItems.TRADE_ITEM_THIRD_PARTY_WAR then
     local teamName = "Unknown"
     if data1 and Teams[data1] then
       local team = Teams[data1]
@@ -70,19 +68,8 @@ local function formatDealItem(itemType, data1, data2, data3, fromPlayer, toPlaye
         end
       end
     end
-    return string.format("Make Peace with %s", teamName)
-
-  elseif itemType == TradeableItems.TRADE_ITEM_THIRD_PARTY_WAR then
-    local teamName = "Unknown"
-    if data1 and Teams[data1] then
-      local team = Teams[data1]
-      local leaderID = team:GetLeaderID()
-      if leaderID >= 0 then
-        local leader = Players[leaderID]
-        if leader then
-          teamName = getPlayerCivName(leader)
-        end
-      end
+    if itemType == TradeableItems.TRADE_ITEM_THIRD_PARTY_PEACE then
+      return string.format("Make Peace with %s", teamName)
     end
     return string.format("Declare War on %s", teamName)
 
@@ -133,7 +120,7 @@ local function shapeDealMadePayload(payload)
     if type(item) == "table" then
       local itemFromPlayerID = item.FromPlayerID
       local itemToPlayerID = itemFromPlayerID == fromPlayerID and toPlayerID or fromPlayerID
-      local itemStr = formatDealItem(item.ItemType, item.Data1, item.Data2, item.Data3, itemFromPlayerID, itemToPlayerID)
+      local itemStr = formatDealItem(item.ItemType, item.Data1, item.Data2, itemFromPlayerID, itemToPlayerID)
 
       if itemFromPlayerID == fromPlayerID then
         table.insert(fromGives, itemStr)
@@ -184,27 +171,27 @@ end
 -- Helper function to mark player as able to see the event
 local function setVisible(playerID, value)
   -- For visibility, we only care about major civs
-  if playerID <= ${MaxMajorCivs} and visibilityFlags[playerID + 1] < value then
+  if visibilityFlags[playerID + 1] < value then
     visibilityFlags[playerID + 1] = value
   end
 end
 
 -- Helper function to propagate visibility to all civs that have met a given team
-local function addMetTeam(teamID, value)
+local function addMetTeam(teamID)
   if teamID < 0 then return end
   for otherID = 0, maxMajorCivs do
     local otherPlayer = Players[otherID]
     if otherPlayer and otherPlayer:IsAlive() then
       local otherTeam = Teams[otherPlayer:GetTeam()]
       if otherTeam and otherTeam:IsHasMet(teamID) then
-        setVisible(otherID, value)
+        setVisible(otherID, 1)
       end
     end
   end
 end
 
 -- Helper function to add team-based visibility
-local function addTeam(teamID, value, key)
+local function addTeam(teamID, key)
   if teamID < 0 then return end
 
   -- All team players should have the same visibility
@@ -213,7 +200,7 @@ local function addTeam(teamID, value, key)
     local otherPlayer = Players[otherID]
     if otherPlayer and otherPlayer:GetTeam() == teamID then
       metadata["Player_" .. otherID] = otherPlayer:GetName()
-      setVisible(otherID, value)
+      setVisible(otherID, 2)
     end
   end
 
@@ -231,30 +218,28 @@ local function addTeam(teamID, value, key)
 
   -- If whitelisted, propagate to met players with reduced visibility
   if propagateToMet then
-    addMetTeam(teamID, math.min(1, value - 1))
+    addMetTeam(teamID)
   end
 end
 
 -- Helper function to add player-based visibility
-local function addPlayer(playerID, value, key)
+local function addPlayer(playerID, key)
   -- Check if player exists
   local player = Players[playerID]
   if not player or player:IsMinorCiv() then return end
 
   -- Team members can see each other's events
-  addTeam(player:GetTeam(), value)
+  addTeam(player:GetTeam())
 
   -- Get the succinct metadata for the player
-  if key ~= nil then
-    local metadata = {}
-    metadata["Name"] = player:GetName()
-    metadata["Civilization"] = getPlayerCivName(player)
-    addPayload(key, metadata)
-  end
+  local metadata = {}
+  metadata["Name"] = player:GetName()
+  metadata["Civilization"] = getPlayerCivName(player)
+  addPayload(key, metadata)
 end
 
 -- Helper function to handle plot-based visibility
-local function addPlotVisibility(plotX, plotY, value, key)
+local function addPlotVisibility(plotX, plotY, key)
   if plotX < 0 or plotY < 0 then return end
   
   local plot = Map.GetPlot(plotX, plotY)
@@ -278,9 +263,9 @@ local function addPlotVisibility(plotX, plotY, value, key)
       -- Check if plot is revealed to this team
       if player:IsAlive() and plot:IsRevealed(teamID) then
         if plot:IsVisible(teamID) then
-          setVisible(playerID, value)
+          setVisible(playerID, 2)
         elseif propagateToRevealed then
-          setVisible(playerID, math.min(1, value - 1))  -- Reduced visibility if revealed but not visible
+          setVisible(playerID, 1)  -- Reduced visibility if revealed but not visible
         end
       end
     end
@@ -370,7 +355,7 @@ local function unitObservers(unit, transport)
 end
 
 -- Add unit-based visibility and record names on great person life events.
-local function addUnit(unitID, value, key, ownerID, recordName, recordObservers, transport)
+local function addUnit(unitID, key, ownerID, recordName, recordObservers, transport)
   if type(unitID) ~= "number" or unitID < 0 then return end
 
   local unit
@@ -402,29 +387,27 @@ local function addUnit(unitID, value, key, ownerID, recordName, recordObservers,
   -- Check if unit is visible to other players based on plot visibility
   local plotX = unit:GetX()
   local plotY = unit:GetY()
-  addPlotVisibility(plotX, plotY, value)
+  addPlotVisibility(plotX, plotY)
 
   -- Get unit metadata
-  if key ~= nil then
-    local metadata = {}
-    metadata["UnitType"] = unit:GetUnitType()
-    metadata["AIType"] = unit:GetUnitAIType()
-    if unit:GetMaxHitPoints() ~= unit:GetCurrHitPoints() then
-      metadata["Health"] = math.floor(unit:GetCurrHitPoints() / unit:GetMaxHitPoints() * 100) .. "%"
-    end
-    metadata["Level"] = unit:GetLevel()
-    if recordObservers then
-      metadata["VisibleTo"] = unitObservers(unit, transport)
-    end
-
-    metadata["GreatPerson"] = greatPerson
-    metadata["GreatPersonVisibility"] = greatPersonVisibility
-    addPayload(key, metadata)
+  local metadata = {}
+  metadata["UnitType"] = unit:GetUnitType()
+  metadata["AIType"] = unit:GetUnitAIType()
+  if unit:GetMaxHitPoints() ~= unit:GetCurrHitPoints() then
+    metadata["Health"] = math.floor(unit:GetCurrHitPoints() / unit:GetMaxHitPoints() * 100) .. "%"
   end
+  metadata["Level"] = unit:GetLevel()
+  if recordObservers then
+    metadata["VisibleTo"] = unitObservers(unit, transport)
+  end
+
+  metadata["GreatPerson"] = greatPerson
+  metadata["GreatPersonVisibility"] = greatPersonVisibility
+  addPayload(key, metadata)
 end
 
 -- Helper function to add city-based visibility
-local function addCity(cityID, value, key)
+local function addCity(cityID, key)
   -- Check if the city exists
   if cityID < 0 then return end
 
@@ -444,18 +427,16 @@ local function addCity(cityID, value, key)
   if city == nil then return end
   local plotX = city:GetX()
   local plotY = city:GetY()
-  addPlotVisibility(plotX, plotY, value)
+  addPlotVisibility(plotX, plotY)
 
   -- Get city metadata
-  if key ~= nil then
-    local metadata = {}
-    metadata["Name"] = city:GetName()
-    metadata["Population"] = city:GetPopulation()
-    if city:GetDamage() ~= 0 then
-      metadata["Health"] = 1 - math.ceil(city:GetDamage() / city:GetMaxHitPoints() * 100) .. "%"
-    end
-    addPayload(key, metadata)
+  local metadata = {}
+  metadata["Name"] = city:GetName()
+  metadata["Population"] = city:GetPopulation()
+  if city:GetDamage() ~= 0 then
+    metadata["Health"] = 1 - math.ceil(city:GetDamage() / city:GetMaxHitPoints() * 100) .. "%"
   end
+  addPayload(key, metadata)
 end
 
 Game.RegisterFunction("${Name}", function(${Arguments})
@@ -472,19 +453,19 @@ Game.RegisterFunction("${Name}", function(${Arguments})
   for key, value in pairs(payload) do
     -- Check for player-related fields in payload
     if (string.match(key, "PlayerID$") or string.match(key, "OwnerID$")) then
-      addPlayer(value, 2, key)
+      addPlayer(value, key)
     end
     
     -- Check for team-related fields in payload
     if string.match(key, "TeamID$") then
-      addTeam(value, 2, key)
+      addTeam(value, key)
     end
     
     -- Handle plot coordinates for visibility
     if string.match(key, "X$") then
       local plotY = payload[string.sub(key, 1, -2) .. "Y"]
       if plotY then
-        addPlotVisibility(value, plotY, 2, key .. "$")
+        addPlotVisibility(value, plotY, key .. "$")
       end
     end
   end
@@ -512,12 +493,12 @@ Game.RegisterFunction("${Name}", function(${Arguments})
         if ownerID == nil then ownerID = payload.OwnerID end
       end
       -- A missing or invalid unit should only affect enrichment, never the event itself.
-      pcall(addUnit, value, 2, key, ownerID, key == "UnitID" and recordName, recordObservers, transport)
+      pcall(addUnit, value, key, ownerID, key == "UnitID" and recordName, recordObservers, transport)
     end
     
     -- Check for city-related fields in payload
     if string.match(key, "CityID$") then
-      addCity(value, 2, key)
+      addCity(value, key)
     end
   end
 

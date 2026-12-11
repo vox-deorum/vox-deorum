@@ -18,20 +18,16 @@ local gameSpeedID = Game.GetGameSpeedType()
 local gameSpeed = getLocalizedGameInfo("GameSpeeds", gameSpeedID)
 
 -- Get map size
-local map = Map
-local mapSizeID = map.GetWorldSize()
-local mapSize = getLocalizedGameInfo("Worlds", mapSizeID)
+local mapSize = getLocalizedGameInfo("Worlds", Map.GetWorldSize())
 
 -- Get map type (from map script name if available)
 local mapType = Game:GetMapScriptName()
 
 -- Get difficulty
-local difficultyID = Game.GetHandicapType()
-local difficulty = getLocalizedGameInfo("HandicapInfos", difficultyID)
+local difficulty = getLocalizedGameInfo("HandicapInfos", Game.GetHandicapType())
 
 -- Get start era
-local startEraID = Game.GetStartEra()
-local startEra = getLocalizedGameInfo("Eras", startEraID)
+local startEra = getLocalizedGameInfo("Eras", Game.GetStartEra())
 
 -- Get max turns
 local maxTurns = Game.GetMaxTurns()

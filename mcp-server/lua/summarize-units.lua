@@ -58,9 +58,6 @@ for iPlayerLoop = 0, GameDefines.MAX_PLAYERS - 1 do
           end
           unitsForThisCiv[aiType][unitType].Count = unitsForThisCiv[aiType][unitType].Count + 1
         else
-          if not unitsForThisCiv[aiType] then
-            unitsForThisCiv[aiType] = {}
-          end
           -- Non-military units: keep simple count
           unitsForThisCiv[aiType][unitType] = (unitsForThisCiv[aiType][unitType] or 0) + 1
         end
