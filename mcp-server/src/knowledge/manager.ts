@@ -117,21 +117,19 @@ export class KnowledgeManager {
   /**
    * Check game context and detect changes
    */
-  private async checkGameContext(): Promise<boolean> {
+  private async checkGameContext(): Promise<void> {
     // Never switch to a game (and start agents) before the mappings match it
-    if (!(await this.ensureEnumMappings())) return false;
+    if (!(await this.ensureEnumMappings())) return;
     try {
       const gameIdentity = await syncGameIdentity();
       if (gameIdentity && gameIdentity.gameId !== this.gameIdentity?.gameId) {
         logger.info(`Game context change detected: ${this.gameIdentity?.gameId ?? "(empty)"} -> ${gameIdentity.gameId}`);
         await this.switchGameContext(gameIdentity);
-        return true;
+        return;
       }
       if (gameIdentity && this.knowledgeStore) await this.refreshNewspaperGameCatalog();
-      return false;
     } catch (error) {
       logger.error('Error checking game context:', error);
-      return false;
     }
   }
 
@@ -215,7 +213,6 @@ export class KnowledgeManager {
     this.gameIdentity = identity;
     await this.loadKnowledge(identity.gameId);
     await this.refreshNewspaperGameCatalog();
-    this.updateActivePlayer();
 
     // Notify our clients
     MCPServer.getInstance().sendNotification("GameSwitched", -1, this.getTurn(), 

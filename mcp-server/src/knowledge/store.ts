@@ -69,7 +69,6 @@ export class KnowledgeStore {
   private db?: Kysely<KnowledgeDatabase>;
   private sqliteDb?: Database.Database;
   private newspaperStore?: LiveNewspaperStore;
-  private gameId?: string;
   private resyncing: boolean = true;
 
   // Database operation bottleneck
@@ -84,8 +83,6 @@ export class KnowledgeStore {
       await this.close();
     }
 
-    this.gameId = gameId;
-    
     // Ensure the directory for the database file exists
     const dbDir = path.dirname(dbPath);
     await fs.mkdir(dbDir, { recursive: true });
@@ -190,7 +187,7 @@ export class KnowledgeStore {
    * Drop all game events with ID greater than the specified ID
    * Returns the number of events dropped
    */
-  async dropEventsAfterId(id: number): Promise<number> {
+  private async dropEventsAfterId(id: number): Promise<number> {
     const db = this.getDatabase();
 
     try {
@@ -239,13 +236,6 @@ export class KnowledgeStore {
    */
   isInitialized(): boolean {
     return !!this.db;
-  }
-
-  /**
-   * Get current game ID
-   */
-  getGameId(): string | undefined {
-    return this.gameId;
   }
 
   /**
@@ -448,8 +438,7 @@ export class KnowledgeStore {
           newEntry.Payload ??= {};
 
           // Apply visibility flags if provided
-          if (visibilityFlags !== undefined)
-            applyVisibility(newEntry, visibilityFlags);
+          applyVisibility(newEntry, visibilityFlags);
 
           // Insert the entry
           await trx.insertInto(tableName)
@@ -504,8 +493,7 @@ export class KnowledgeStore {
       newEntry.Payload = {};
 
     // Apply visibility flags if provided
-    if (visibilityFlags !== undefined)
-      applyVisibility(newEntry, visibilityFlags);
+    applyVisibility(newEntry, visibilityFlags);
 
     try {
       const inserted = await this.writeQueue.add(() => db
@@ -621,8 +609,7 @@ export class KnowledgeStore {
           if (!newEntry.payload) newEntry.payload = {};
 
           // Apply visibility flags if provided
-          if (visibilityFlags)
-            applyVisibility(newEntry, visibilityFlags);
+          applyVisibility(newEntry, visibilityFlags);
 
           // Insert the new version
           await trx

@@ -25,62 +25,50 @@ interface SaveFileInfo {
 }
 
 /**
- * Generic function to find the latest file with a specific extension in a directory
+ * Find the newest save file in Civilization V's autosave directory
  */
-async function findLatestFile(
-  directoryPath: string,
-  extension: string,
-  fileType: string
-): Promise<SaveFileInfo | null> {
+async function findLatestSaveFile(): Promise<SaveFileInfo | null> {
+  const documentsPath = await getDocumentsPath();
+  const savesPath = path.join(documentsPath, 'My Games', 'Sid Meier\'s Civilization 5', 'ModdedSaves', 'single', 'auto');
   try {
     // Check if directory exists
     try {
-      await fs.access(directoryPath);
+      await fs.access(savesPath);
     } catch (error) {
-      logger.warn(`${fileType} directory does not exist: ${directoryPath}`);
+      logger.warn(`save directory does not exist: ${savesPath}`);
       return null;
     }
 
     // Read all files in the directory
-    const files = await fs.readdir(directoryPath);
+    const files = await fs.readdir(savesPath);
 
-    // Filter for files with the specified extension and get their stats
-    const matchingFiles: SaveFileInfo[] = [];
+    // Keep the candidate with the newest modified time; the first entry wins a tie
+    let latest: SaveFileInfo | null = null;
     for (const file of files) {
-      if (file.endsWith(extension)) {
-        const filePath = path.join(directoryPath, file);
+      if (file.endsWith('.Civ5Save')) {
+        const filePath = path.join(savesPath, file);
         const stats = await fs.stat(filePath);
-        matchingFiles.push({
-          path: filePath,
-          name: file,
-          modifiedTime: stats.mtime
-        });
+        if (!latest || stats.mtime.getTime() > latest.modifiedTime.getTime()) {
+          latest = {
+            path: filePath,
+            name: file,
+            modifiedTime: stats.mtime
+          };
+        }
       }
     }
 
-    // Sort by modified time (newest first) and return the latest
-    matchingFiles.sort((a, b) => b.modifiedTime.getTime() - a.modifiedTime.getTime());
-
-    if (matchingFiles.length > 0) {
-      logger.info(`Found latest ${fileType} file: ${matchingFiles[0].name}`);
-      return matchingFiles[0];
+    if (latest) {
+      logger.info(`Found latest save file: ${latest.name}`);
+      return latest;
     }
 
-    logger.warn(`No ${fileType} files found`);
+    logger.warn(`No save files found`);
     return null;
   } catch (error) {
-    logger.error(`Error finding latest ${fileType} file:`, error);
+    logger.error(`Error finding latest save file:`, error);
     return null;
   }
-}
-
-/**
- * Find the latest save file for Civilization V
- */
-export async function findLatestSaveFile(): Promise<SaveFileInfo | null> {
-  const documentsPath = await getDocumentsPath();
-  const savesPath = path.join(documentsPath, 'My Games', 'Sid Meier\'s Civilization 5', 'ModdedSaves', 'single', 'auto');
-  return findLatestFile(savesPath, '.Civ5Save', 'save');
 }
 
 /**
