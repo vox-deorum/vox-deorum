@@ -65,6 +65,31 @@ describe('get-players', () => {
     }
   });
 
+  it('redacts both war weariness spellings from foreign relationships and keeps visible weariness', async () => {
+    await seedPlayer(store, 3, { civilization: 'Songhai', leader: 'Askia', teamID: 0 });
+    vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
+      { Key: 0, Player0: 2, Relationships: { Egypt: ['War (Our Score: 12%; Our War Weariness: 40%)'] } },
+      {
+        Key: 1, Player0: 1,
+        Relationships: {
+          Rome: ['War (Our Score: -38%; Our War Weariness: 71%)'],
+          Songhai: ['War; War Weariness: 10%'],
+        }
+      },
+      { Key: 2, Player0: 0 },
+      { Key: 3, Player0: 2, Relationships: { Egypt: ['War (Our Score: -12%; Our War Weariness: 24%)'] } },
+    ] as any);
+
+    const result = await client.call({ PlayerID: 0 });
+
+    expect(result['1'].Relationships).toEqual({
+      Rome: ['War (Our Score: -38%)'],
+      Songhai: ['War'],
+    });
+    expect(result['0'].Relationships).toEqual({ Egypt: ['War (Our Score: 12%; Our War Weariness: 40%)'] });
+    expect(result['3'].Relationships).toEqual({ Egypt: ['War (Our Score: -12%; Our War Weariness: 24%)'] });
+  });
+
   it('returns civilization names and documented summary fields for each player', async () => {
     const result = await client.call({ PlayerID: 0 });
 

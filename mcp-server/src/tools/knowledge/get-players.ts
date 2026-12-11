@@ -278,8 +278,9 @@ function postProcessData(
   if (summary.Relationships && summary.IsMajor)
     for (const player in summary.Relationships) {
       summary.Relationships[player] = (summary.Relationships[player] as string[]).map(rel => {
-        // Remove war weariness from war relationships (keep only the score)
-        const warRegex = /; War Weariness: -?[\d.]+%/;
+        // Remove war weariness from war relationships (keep only the score).
+        // "Our " covers the current collector wording; the bare form stays for older stored rows.
+        const warRegex = /; (?:Our )?War Weariness: -?[\d.]+%/;
         return rel.replace(warRegex, "");
       });
     }
