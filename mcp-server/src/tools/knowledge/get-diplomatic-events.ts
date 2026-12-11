@@ -60,195 +60,136 @@ function getCityName(payload: Record<string, any>, ctx: FormatContext): string {
 
 // ─── Diplomatic Event Configuration ───────────────────────────────────
 
-/** Configuration for a single diplomatic event type */
-interface DiploEventConfig {
-  /** Convert event payload to a formatted summary (string for most events, object for structured ones), or null to skip */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- event payloads have diverse dynamic fields
-  toMarkdown: (payload: Record<string, any>, ctx: FormatContext) => string | Record<string, unknown> | null;
-}
+/** Convert a payload to a summary, or return null to skip it in formatted mode. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- event payloads have diverse dynamic fields
+type DiplomaticEventFormatter = (payload: Record<string, any>, ctx: FormatContext) => string | Record<string, unknown> | null;
 
-/**
- * Diplomatic event configuration object.
- * Keys are event type names used as the database filter list.
- * Values define markdown formatters; shared subject metadata controls relevance filtering.
- */
-const diplomaticEvents: Record<DiplomaticEventType, DiploEventConfig> = {
+/** Markdown formatters keyed by the event types in the shared relevance metadata. */
+const diplomaticEvents: Record<DiplomaticEventType, DiplomaticEventFormatter> = {
 
   // ── Major Civ Diplomacy ──
 
-  DeclareWar: {
-    toMarkdown: (e, ctx) => {
-      const aggressor = e.IsAggressor ? " (aggressor)" : "";
-      return `**${ctx.player(e.OriginatingPlayerID)}**  declared war on **${ctx.team(e.TargetTeamID)}**${aggressor}`;
-    }
+  DeclareWar: (e, ctx) => {
+    const aggressor = e.IsAggressor ? " (aggressor)" : "";
+    return `**${ctx.player(e.OriginatingPlayerID)}**  declared war on **${ctx.team(e.TargetTeamID)}**${aggressor}`;
   },
-  MakePeace: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.player(e.OriginatingPlayerID)}** made peace with **${ctx.team(e.TargetTeamID)}**`
-  },
-  DealMade: {
-    toMarkdown: (e, ctx) =>
-      formatStringDeal({
-        leftLabel: ctx.player(e.FromPlayerID),
-        rightLabel: ctx.player(e.ToPlayerID),
-        leftGive: e.FromGives ?? [],
-        rightGive: e.ToGives ?? [],
-        framing: getDealExpirySuffix(e, ctx.currentTurn),
-      })
-  },
-  TeamMeet: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.team(e.CurrentTeamID)}** met **${ctx.team(e.OtherTeamID)}** for the first time`
-  },
+  MakePeace: (e, ctx) =>
+    `**${ctx.player(e.OriginatingPlayerID)}** made peace with **${ctx.team(e.TargetTeamID)}**`,
+  DealMade: (e, ctx) =>
+    formatStringDeal({
+      leftLabel: ctx.player(e.FromPlayerID),
+      rightLabel: ctx.player(e.ToPlayerID),
+      leftGive: e.FromGives ?? [],
+      rightGive: e.ToGives ?? [],
+      framing: getDealExpirySuffix(e, ctx.currentTurn),
+    }),
+  TeamMeet: (e, ctx) =>
+    `**${ctx.team(e.CurrentTeamID)}** met **${ctx.team(e.OtherTeamID)}** for the first time`,
 
   // ── City Ownership ──
 
-  CityCaptureComplete: {
-    toMarkdown: (e, ctx) => {
-      const method = e.IsConquest ? "conquered" : "acquired";
-      return `**${ctx.player(e.NewOwnerID)}** ${method} **${getCityName(e, ctx)}** from **${ctx.player(e.OldOwnerID)}** (pop ${e.Population})`;
-    }
+  CityCaptureComplete: (e, ctx) => {
+    const method = e.IsConquest ? "conquered" : "acquired";
+    return `**${ctx.player(e.NewOwnerID)}** ${method} **${getCityName(e, ctx)}** from **${ctx.player(e.OldOwnerID)}** (pop ${e.Population})`;
   },
-  CityFlipped: {
-    toMarkdown: (e, ctx) =>
-      `**${getCityName(e, ctx)}** flipped from **${ctx.player(e.OldOwnerID)}** to **${ctx.player(e.NewOwnerID)}**`
-  },
-  PlayerLiberated: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.player(e.LiberatingPlayerID)}** liberated **${getCityName(e, ctx)}**, restoring the rule of **${ctx.player(e.LiberatedPlayerID)}**`
-  },
+  CityFlipped: (e, ctx) =>
+    `**${getCityName(e, ctx)}** flipped from **${ctx.player(e.OldOwnerID)}** to **${ctx.player(e.NewOwnerID)}**`,
+  PlayerLiberated: (e, ctx) =>
+    `**${ctx.player(e.LiberatingPlayerID)}** liberated **${getCityName(e, ctx)}**, restoring the rule of **${ctx.player(e.LiberatedPlayerID)}**`,
 
   // ── City-State Relations ──
 
-  MinorAlliesChanged: {
-    toMarkdown: (e, ctx) => {
-      const status = e.IsNowAlly ? "became ally of" : "lost alliance with";
-      return `**${ctx.player(e.MajorPlayerID)}** ${status} **${ctx.player(e.MinorPlayerID)}** (at ${e.NewFriendship} influence)`;
-    }
+  MinorAlliesChanged: (e, ctx) => {
+    const status = e.IsNowAlly ? "became ally of" : "lost alliance with";
+    return `**${ctx.player(e.MajorPlayerID)}** ${status} **${ctx.player(e.MinorPlayerID)}** (at ${e.NewFriendship} influence)`;
   },
-  MinorFriendsChanged: {
-    toMarkdown: (e, ctx) => {
-      const status = e.IsNowFriend ? "became friend of" : "lost friendship with";
-      return `**${ctx.player(e.MajorPlayerID)}** ${status} **${ctx.player(e.MinorPlayerID)}** (at ${e.NewFriendship} influence)`;
-    }
+  MinorFriendsChanged: (e, ctx) => {
+    const status = e.IsNowFriend ? "became friend of" : "lost friendship with";
+    return `**${ctx.player(e.MajorPlayerID)}** ${status} **${ctx.player(e.MinorPlayerID)}** (at ${e.NewFriendship} influence)`;
   },
-  SetAlly: {
-    toMarkdown: (e, ctx) => {
-      const oldAlly = e.OldAllyPlayerID >= 0 ? ctx.player(e.OldAllyPlayerID) : "none";
-      const newAlly = e.NewAllyPlayerID >= 0 ? ctx.player(e.NewAllyPlayerID) : "none";
-      return `**${ctx.player(e.MinorPlayerID)}** ally changed: **${oldAlly}** → **${newAlly}**`;
-    }
+  SetAlly: (e, ctx) => {
+    const oldAlly = e.OldAllyPlayerID >= 0 ? ctx.player(e.OldAllyPlayerID) : "none";
+    const newAlly = e.NewAllyPlayerID >= 0 ? ctx.player(e.NewAllyPlayerID) : "none";
+    return `**${ctx.player(e.MinorPlayerID)}** ally changed: **${oldAlly}** → **${newAlly}**`;
   },
-  MinorGiftUnit: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.player(e.MinorPlayerID)}** gifted a military unit to **${ctx.player(e.MajorPlayerID)}**`
+  MinorGiftUnit: (e, ctx) =>
+    `**${ctx.player(e.MinorPlayerID)}** gifted a military unit to **${ctx.player(e.MajorPlayerID)}**`,
+  PlayerGifted: (e, ctx) => {
+    const detail = e.GoldAmount > 0 ? ` ${e.GoldAmount} gold` : "";
+    return `**${ctx.player(e.GivingPlayerID)}** gifted${detail} to **${ctx.player(e.ReceivingPlayerID)}**`;
   },
-  PlayerGifted: {
-    toMarkdown: (e, ctx) => {
-      const detail = e.GoldAmount > 0 ? ` ${e.GoldAmount} gold` : "";
-      return `**${ctx.player(e.GivingPlayerID)}** gifted${detail} to **${ctx.player(e.ReceivingPlayerID)}**`;
-    }
+  PlayerBullied: (e, ctx) => {
+    const tribute = e.Amount > 0 ? ` (${e.Amount})` : "";
+    return `**${ctx.player(e.BullyingPlayerID)}** bullied **${ctx.player(e.MinorPlayerID)}** for tribute${tribute}`;
   },
-  PlayerBullied: {
-    toMarkdown: (e, ctx) => {
-      const tribute = e.Amount > 0 ? ` (${e.Amount})` : "";
-      return `**${ctx.player(e.BullyingPlayerID)}** bullied **${ctx.player(e.MinorPlayerID)}** for tribute${tribute}`;
-    }
-  },
-  PlayerBoughtOut: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.player(e.BuyingPlayerID)}** bought out **${ctx.player(e.MinorPlayerID)}**`
-  },
-  PlayerProtected: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.player(e.MajorPlayerID)}** pledged to protect **${ctx.player(e.MinorPlayerID)}**`
-  },
-  PlayerRevoked: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.player(e.MajorPlayerID)}** revoked protection of **${ctx.player(e.MinorPlayerID)}**`
-  },
+  PlayerBoughtOut: (e, ctx) =>
+    `**${ctx.player(e.BuyingPlayerID)}** bought out **${ctx.player(e.MinorPlayerID)}**`,
+  PlayerProtected: (e, ctx) =>
+    `**${ctx.player(e.MajorPlayerID)}** pledged to protect **${ctx.player(e.MinorPlayerID)}**`,
+  PlayerRevoked: (e, ctx) =>
+    `**${ctx.player(e.MajorPlayerID)}** revoked protection of **${ctx.player(e.MinorPlayerID)}**`,
 
   // ── Espionage ──
 
-  EspionageNotificationData: {
-    toMarkdown: (e, ctx) =>
-      `Espionage: **${ctx.player(e.SourcePlayerID)}** conducted operation against **${ctx.player(e.TargetPlayerID)}** (result: ${e.SpyResult})`
-  },
-  ElectionResultSuccess: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.player(e.PlayerID)}** successfully rigged election of ${getCityName(e, ctx)} (+${e.Value} influence)`
-  },
-  ElectionResultFailure: {
-    toMarkdown: (e, ctx) => {
-      if (e.DiminishAmount === 0) return null;
-      return `**${ctx.player(e.PlayerID)}** failed to rig election of ${getCityName(e, ctx)} (-${e.DiminishAmount} influence)`;
-    }
+  EspionageNotificationData: (e, ctx) =>
+    `Espionage: **${ctx.player(e.SourcePlayerID)}** conducted operation against **${ctx.player(e.TargetPlayerID)}** (result: ${e.SpyResult})`,
+  ElectionResultSuccess: (e, ctx) =>
+    `**${ctx.player(e.PlayerID)}** successfully rigged election of ${getCityName(e, ctx)} (+${e.Value} influence)`,
+  ElectionResultFailure: (e, ctx) => {
+    if (e.DiminishAmount === 0) return null;
+    return `**${ctx.player(e.PlayerID)}** failed to rig election of ${getCityName(e, ctx)} (-${e.DiminishAmount} influence)`;
   },
 
   // ── Trade ──
 
-  PlayerPlunderedTradeRoute: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.player(e.PlunderingPlayerID)}** plundered trade route between **${ctx.player(e.OriginOwnerID)}** and **${ctx.player(e.DestinationOwnerID)}** (+${e.PlunderGoldValue} gold)`
-  },
+  PlayerPlunderedTradeRoute: (e, ctx) =>
+    `**${ctx.player(e.PlunderingPlayerID)}** plundered trade route between **${ctx.player(e.OriginOwnerID)}** and **${ctx.player(e.DestinationOwnerID)}** (+${e.PlunderGoldValue} gold)`,
 
   // ── Territory ──
 
-  StealPlot: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.player(e.ToPlayerID)}** stole territory from **${ctx.player(e.FromPlayerID)}** at (${e.PlotX},${e.PlotY})`
-  },
+  StealPlot: (e, ctx) =>
+    `**${ctx.player(e.ToPlayerID)}** stole territory from **${ctx.player(e.FromPlayerID)}** at (${e.PlotX},${e.PlotY})`,
 
   // ── World Congress ──
 
-  ResolutionResult: {
-    toMarkdown: (e, ctx) => {
-      const enact = recordedBoolean(e.IsEnact);
-      const passed = recordedBoolean(e.Passed);
-      if (enact === undefined || passed === undefined) return null;
-      const action = enact ? "Enact" : "Repeal";
-      const result = passed ? "passed" : "failed";
-      const resolution = resolutionName(e.ResolutionType);
-      const proposer = typeof e.ProposerPlayerID === 'number' && e.ProposerPlayerID >= 0
-        ? ` (proposed by **${ctx.player(e.ProposerPlayerID)}**)` : "";
-      return `World Congress ${action}: **${resolution}** ${result}${proposer}`;
-    }
+  ResolutionResult: (e, ctx) => {
+    const enact = recordedBoolean(e.IsEnact);
+    const passed = recordedBoolean(e.Passed);
+    if (enact === undefined || passed === undefined) return null;
+    const action = enact ? "Enact" : "Repeal";
+    const result = passed ? "passed" : "failed";
+    const resolution = resolutionName(e.ResolutionType);
+    const proposer = typeof e.ProposerPlayerID === 'number' && e.ProposerPlayerID >= 0
+      ? ` (proposed by **${ctx.player(e.ProposerPlayerID)}**)` : "";
+    return `World Congress ${action}: **${resolution}** ${result}${proposer}`;
   },
 
   // ── Multi-Civ Events (synced from event-categories.json) ──
 
-  UnitConverted: {
-    toMarkdown: (e, ctx) =>
-      `**${ctx.player(e.NewOwnerID)}** converted a unit from **${ctx.player(e.OldOwnerID)}**`
-  },
-  PlayerTradeRouteCompleted: {
-    toMarkdown: (e, ctx) =>
-      `Trade route completed: **${ctx.player(e.OriginPlayerID)}** → **${ctx.player(e.DestinationPlayerID)}**`
-  },
-  NuclearDetonation: {
-    toMarkdown: (e, ctx) => {
-      const bystander = e.HurtBystander ? " (and hurt bystanders)" : "";
-      return `**${ctx.player(e.PlayerID)}** detonated a nuclear weapon${bystander}`;
-    }
+  UnitConverted: (e, ctx) =>
+    `**${ctx.player(e.NewOwnerID)}** converted a unit from **${ctx.player(e.OldOwnerID)}**`,
+  PlayerTradeRouteCompleted: (e, ctx) =>
+    `Trade route completed: **${ctx.player(e.OriginPlayerID)}** → **${ctx.player(e.DestinationPlayerID)}**`,
+  NuclearDetonation: (e, ctx) => {
+    const bystander = e.HurtBystander ? " (and hurt bystanders)" : "";
+    return `**${ctx.player(e.PlayerID)}** detonated a nuclear weapon${bystander}`;
   },
 
   // ── Dynamic Events ──
 
-  RelayedMessage: {
-    toMarkdown: (e, ctx) => ({
-      Title: `${ctx.player(e.FromPlayerID)} → ${ctx.player(e.ToPlayerID)}`,
-      Type: e.Message === "Diplomatic" ? "Diplomatic message" : e.Message,
-      AboutPlayers: (e.AboutPlayerIDs ?? []).map((id: number) => ctx.player(id)),
-      Confidence: e.Confidence,
-      Importance: e.Importance,
-      Categories: Array.isArray(e.Categories) ? e.Categories.join(", ") : "",
-      Message: e.Content,
-      Memo: e.Memo
-    })
-  }
+  RelayedMessage: (e, ctx) => ({
+    Title: `${ctx.player(e.FromPlayerID)} → ${ctx.player(e.ToPlayerID)}`,
+    Type: e.Message === "Diplomatic" ? "Diplomatic message" : e.Message,
+    AboutPlayers: (e.AboutPlayerIDs ?? []).map((id: number) => ctx.player(id)),
+    Confidence: e.Confidence,
+    Importance: e.Importance,
+    Categories: Array.isArray(e.Categories) ? e.Categories.join(", ") : "",
+    Message: e.Content,
+    Memo: e.Memo
+  })
 };
 
-/** All diplomatic event type names, derived from the config keys */
+/** All diplomatic event type names, derived from the shared relevance metadata */
 const diplomaticEventTypes = Object.keys(diplomaticEventSubjects);
 
 // ─── Tool Definition ──────────────────────────────────────────────────
@@ -360,8 +301,8 @@ class GetDiplomaticEventsTool extends ToolBase {
     const result: Record<string, any[]> = {};
 
     for (const event of events) {
-      const config = diplomaticEvents[event.Type as DiplomaticEventType];
-      if (!config) continue;
+      const format = diplomaticEvents[event.Type as DiplomaticEventType];
+      if (!format) continue;
 
       const payload = event.Payload as Record<string, any>;
 
@@ -370,22 +311,18 @@ class GetDiplomaticEventsTool extends ToolBase {
         if (!matchesEventSubject(event.Type, payload, args.OtherPlayerID, otherTeamId)) continue;
       }
 
+      let entry;
       if (args.Formatted) {
-        // Formatted mode: markdown summaries (skip irrelevant events returning null)
-        const line = config.toMarkdown(payload, ctx);
-        if (line === null) continue;
-        const turnKey = String(event.Turn);
-        if (!result[turnKey]) result[turnKey] = [];
-        result[turnKey].push(line);
+        entry = format(payload, ctx);
+        if (entry === null) continue;
       } else {
-        // Raw mode: cleaned event payloads with type
-        const turnKey = String(event.Turn);
-        if (!result[turnKey]) result[turnKey] = [];
         const rawPayload = event.Type === "DealMade"
           ? hideDealMadeTradeItems(payload)
           : payload;
-        result[turnKey].push(cleanEventData({ Type: event.Type, ...rawPayload }, false));
+        entry = cleanEventData({ Type: event.Type, ...rawPayload }, false);
       }
+      const turnKey = String(event.Turn);
+      (result[turnKey] ??= []).push(entry);
     }
 
     return result;

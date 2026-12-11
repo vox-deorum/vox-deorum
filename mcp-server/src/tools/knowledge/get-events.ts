@@ -160,14 +160,8 @@ class GetEventsTool extends ToolBase {
     });
     
     // If consolidation is requested, group events by turn
-    if (!args.Original) {
-      const consolidatedEvents = consolidateEventsByTurn(formattedEvents);
-      return consolidatedEvents;
-    } else {
-      return {
-        events: formattedEvents
-      }
-    }
+    if (!args.Original) return consolidateEventsByTurn(formattedEvents);
+    return { events: formattedEvents };
   }
 }
 
@@ -180,7 +174,7 @@ export default function createGetEventsTool() {
 
 /**
  * Configuration for event consolidation
- * Maps event types to their matching field paths (uses ID sub-field for matching)
+ * Maps event types to their matching fields (uses ID sub-field for matching)
  */
 const consolidationConfig: Record<string, string[]> = {
   "StealPlot": ["FromPlayer", "ToPlayer"],
@@ -253,12 +247,7 @@ function consolidateConsecutiveEvents(events: Array<Record<string, unknown>>): A
       continue;
     }
     
-    // Check if we can add to current group
-    if (currentGroup && 
-        currentGroup.Type === eventType &&
-        eventsMatch(currentGroup, event, matchFields)) {
-      // Event belongs to the current group: it is appended below, so nothing to do here
-    } else {
+    if (!currentGroup || currentGroup.Type !== eventType || !eventsMatch(currentGroup, event, matchFields)) {
       // Flush current group if exists
       if (currentGroup) result.push(currentGroup);
       
@@ -287,7 +276,7 @@ function consolidateConsecutiveEvents(events: Array<Record<string, unknown>>): A
     delete eventCopy.Type;
     
     // Only add if there are remaining fields
-    if (eventCopy && Object.keys(eventCopy).length > 0) {
+    if (Object.keys(eventCopy).length > 0) {
       currentGroup.Events.push(eventCopy);
     }
   }
@@ -434,23 +423,11 @@ function consolidateConsecutiveEvents(events: Array<Record<string, unknown>>): A
 }
 
 /**
- * Extracts the ID value from a nested field path
+ * Reads a matching field, using its ID when present on an object.
  */
-function getFieldID(obj: Record<string, unknown>, fieldPath: string): unknown {
-  const parts = fieldPath.split('.');
-  let current: unknown = obj;
-
-  for (const part of parts) {
-    if (!current || typeof current !== 'object') return undefined;
-    current = (current as Record<string, unknown>)[part];
-  }
-
-  // If the field is an object with an ID property, return the ID
-  if (current && typeof current === 'object' && 'ID' in current) {
-    return (current as Record<string, unknown>).ID;
-  }
-  
-  return current;
+function getFieldID(obj: Record<string, unknown>, field: string): unknown {
+  const value = obj[field];
+  return value && typeof value === 'object' && 'ID' in value ? value.ID : value;
 }
 
 /**

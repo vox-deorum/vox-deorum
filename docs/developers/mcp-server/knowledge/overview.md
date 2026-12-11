@@ -73,16 +73,16 @@ Knowledge must respect what a civilization can see. An agent that could read eve
 
 The flags are set when the data is stored. Inside the game, Lua computes them for real game events; a tool that injects an event sets them in TypeScript through `composeVisibility`, from its `PlayerID` or `VisibleTo` arguments, so the caller decides who sees the event (see [injecting events](events.md#injecting-events)).
 
-Query helpers in `knowledge/expressions.ts` are Kysely expressions that tools use to filter stored knowledge:
+`readEvents` in `knowledge/history.ts` applies these filters when supplied:
 
-| Helper | Filters by |
+| Filter | Rows returned |
 | --- | --- |
-| `isVisible(playerID, level)` | Rows visible to that player at or above the level (basic by default). |
-| `isAtTurn(turn)` | Rows recorded at that turn. |
-| `isAfter(ID)` | Rows recorded after that event ID. |
-| `isBeforeOrAt(ID)` | Rows recorded at or before that event ID. |
+| `PlayerID` | Events with at least basic visibility for the requested player, plus public World Congress results regardless of the visibility flag. |
+| `Turn` | Events recorded on that exact turn. |
+| `After` | Events with IDs greater than this ID. |
+| `Before` | Events with IDs at or below this ID. |
 
-A tool that asks for player N's view through these helpers gets only the rows player N can see.
+`FromTurn` and `ToTurn` set inclusive turn bounds. Results are ordered by event ID.
 
 In `knowledge/helpers/`, `report-projection.ts` selects visible report fields, `event-redaction.ts` removes hidden resource details, and `event-subjects.ts` identifies the players and teams named by events. Generic field selection lives in `utils/fields.ts`.
 

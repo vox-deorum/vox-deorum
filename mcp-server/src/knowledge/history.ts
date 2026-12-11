@@ -1,6 +1,5 @@
 import { expressionBuilder, sql, type Expression, type Kysely, type Selectable, type SqlBool } from 'kysely';
-import type { KnowledgeDatabase } from './schema/base.js';
-import { isAfter, isAtTurn, isBeforeOrAt, isVisible } from './expressions.js';
+import type { KnowledgeDatabase, PlayerVisibility } from './schema/base.js';
 
 /** Filters shared with the live event tool, with optional inclusive turn bounds. */
 export interface EventReadOptions {
@@ -19,15 +18,15 @@ export const resolutionResultEventType = 'ResolutionResult';
 /** Widen a receiver's event read to public types, so historic rows need no rewrite. */
 export function isVisibleOrPublic(playerID: number): Expression<SqlBool> {
   const eb = expressionBuilder<KnowledgeDatabase, 'GameEvents'>();
-  return eb.or([isVisible(playerID), eb('Type', '=', resolutionResultEventType)]);
+  return eb.or([eb(`Player${playerID}` as keyof PlayerVisibility, '>=', 1), eb('Type', '=', resolutionResultEventType)]);
 }
 
 /** Read events without formatting, consolidation, refresh, or connection ownership. */
 export async function readEvents(db: Kysely<KnowledgeDatabase>, options: EventReadOptions = {}) {
   let query = db.selectFrom('GameEvents').selectAll();
-  if (options.Turn !== undefined) query = query.where(isAtTurn(options.Turn));
-  if (options.After !== undefined) query = query.where(isAfter(options.After));
-  if (options.Before !== undefined) query = query.where(isBeforeOrAt(options.Before));
+  if (options.Turn !== undefined) query = query.where('Turn', '=', options.Turn);
+  if (options.After !== undefined) query = query.where('ID', '>', options.After);
+  if (options.Before !== undefined) query = query.where('ID', '<=', options.Before);
   if (options.Type !== undefined) query = query.where('Type', '=', options.Type);
   if (options.PlayerID !== undefined) query = query.where(isVisibleOrPublic(options.PlayerID));
   if (options.FromTurn !== undefined) query = query.where('Turn', '>=', options.FromTurn);
