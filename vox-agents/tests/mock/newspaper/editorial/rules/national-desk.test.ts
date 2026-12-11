@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import type { NewspaperAccess, NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
+import type { IssueItem } from '../../../../../src/newspaper/contracts/issue.js';
 import { editionBriefTemplate, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 
@@ -18,15 +18,18 @@ function snapshot(subjectID: number, turn: number, values: NewspaperSnapshot['va
 /** Build dated and visible evidence for controlled domestic and foreign comparisons. */
 function fixture({
   populations = [10, 6, 5], strengths = [20, 20], oldStrengths = [20, 20],
-  technologies = [13, 12], oldTechnologies = [13, 12], goldenAge, atWar = true,
+  technologies = [13, 12], oldTechnologies = [13, 12], goldenAge, atWar = true, access,
 }: {
   populations?: number[]; strengths?: (number | null | undefined)[]; oldStrengths?: (number | undefined)[];
   technologies?: (number | undefined)[]; oldTechnologies?: number[];
-  goldenAge?: boolean; atWar?: boolean;
+  goldenAge?: boolean; atWar?: boolean; access?: NewspaperAccess[];
 } = {}): NewspaperEvidence {
-  const players = [0, 1].map(id => snapshot(id, 30, {
-    ...(strengths[id] === undefined ? {} : { MilitaryStrength: strengths[id] }),
-    ...(technologies[id] === undefined ? {} : { Technologies: technologies[id] }),
+  const players = [0, 1].map(id => ({
+    ...snapshot(id, 30, {
+      ...(strengths[id] === undefined ? {} : { MilitaryStrength: strengths[id] }),
+      ...(technologies[id] === undefined ? {} : { Technologies: technologies[id] }),
+    }),
+    ...(access?.[id] === undefined ? {} : { access: access[id] }),
   }));
   const earlier = [0, 1].map(id => snapshot(id, 10, {
     ...(oldStrengths[id] === undefined ? {} : { MilitaryStrength: oldStrengths[id] }),
@@ -53,6 +56,11 @@ function fixture({
   };
 }
 
+/** Read the text on the page rather than pinning a variant's phrasing. */
+function articleText(item: IssueItem): string {
+  return [item.headline, item.subheadline ?? [], ...item.body].flat().map(node => node.text).join(' ');
+}
+
 /** Exercise the real editor with the shipped national rules and authored copy. */
 async function check(observations: NewspaperEvidence, state = createInitialPublicationState()) {
   const input = withEditionBriefs(observations, config);
@@ -70,7 +78,8 @@ async function check(observations: NewspaperEvidence, state = createInitialPubli
 describe('national desk', () => {
   beforeAll(async () => {
     const stock = await stockEditorialConfig();
-    const ids = ['capital-outgrown', 'neighbor-army-overtakes', 'technology-leader-changes', 'golden-age-in-wartime'];
+    const ids = ['capital-outgrown', 'neighbor-army-overtakes', 'our-army-overtakes-neighbor',
+      'technology-leader-changes', 'golden-age-in-wartime'];
     config = { ...stock,
       triggers: stock.triggers.filter(rule => ids.includes(rule.id)),
       templates: stock.templates.filter(template => template.triggers.some(id => ids.includes(id))) };
@@ -105,6 +114,24 @@ describe('national desk', () => {
         expect.objectContaining({ ruleIds: ['neighbor-army-overtakes'] }),
       ]);
     });
+
+    it.each([
+      ['neighbor-army-overtakes', 20, 25, 'dozens of'],
+      ['our-army-overtakes-neighbor', 25, 20, 'a dozen or so'],
+    ])('should print our exact strength and coarsen the foreign estimate for %s at rumor access',
+      async (rule, ours, theirs, foreign) => {
+        const result = await check(fixture({
+          strengths: [ours, theirs],
+          access: [{ level: 'exact', source: 'party' }, { level: 'rumor', source: 'met' }],
+        }));
+        expect(result.status).toBe('published');
+        expect(result.records).toEqual([
+          expect.objectContaining({ ruleIds: [rule] }),
+        ]);
+        const text = articleText(result.articles[0]);
+        expect(text).toMatch(new RegExp(`\\b${ours}\\b`));
+        expect(text).toContain(foreign);
+      });
 
     it('should require a known baseline and present comparison for an overtake', async () => {
       expect((await check(fixture({ strengths: [20, 25], oldStrengths: [20, 25] }))).records).toEqual([]);

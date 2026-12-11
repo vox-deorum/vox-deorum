@@ -116,6 +116,7 @@ Choose wording readers can picture, and turn a figure or a game term into words 
 
 - “We lead by 3 technologies” works because readers understand what the count measures.
 - For numeric values, `{{population}}` and `{{largestPopulation}}` use the game's census estimate. Exact coverage prints a figure such as `4.4 million`; coarse and rumor coverage use words. You can follow the placeholder with “people” or “residents”.
+- A figure about our own civilization, such as `{{ourStrength}}`, prints exactly even in coarse or rumor coverage. Figures about foreign parties stay coarse.
 - Write “The city is badly damaged” in place of “The city has 100/300 HP.” Hit points have no place in the world.
 - A puppet city is “semi-autonomous”, and a front posture is printed through its placeholder.
 - Use `regiment` for military units and `team` for civilian units.

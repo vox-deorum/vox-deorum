@@ -154,6 +154,11 @@ function coarseWords(style: PrintStyle | undefined): EditorialCoarseWords | unde
   return level !== undefined && level !== 'exact' ? style?.coarse : undefined;
 }
 
+/** Whether a placeholder names one of the receiver's own figures, which the paper always knows exactly. */
+function ownValue(name: string): boolean {
+  return (name.split('.').at(-1) ?? name).startsWith('our');
+}
+
 /** Census residents for a city size, following Civ V's CvCity::getRealPopulation. */
 function residents(size: number): number {
   return Math.floor(size ** 2.8) * 1000;
@@ -161,11 +166,11 @@ function residents(size: number): number {
 
 /**
  * Print a value with its placeholder unit. A coarse story swaps counts, amounts, populations and percentages
- * for words; turns, spans, points and distances stay exact.
+ * for words; turns, spans, points, distances and the receiver's own figures stay exact.
  */
 function formatted(value: RuleScalar, unit: PlaceholderUnit | undefined, name: string, style?: PrintStyle): string {
   if (value === anonymousName) return anonymousPhrase(name, style);
-  const coarse = coarseWords(style);
+  const coarse = ownValue(name) ? undefined : coarseWords(style);
   if (typeof value === 'string')
     // Deal terms are text, so their standalone figures are coarsened in place. Names keep their digits.
     return coarse && style?.presentation?.terms !== undefined

@@ -35,6 +35,15 @@ describe('coarse story numbers', () => {
     expect(exact).toContain('450 gold');
   });
 
+  it('should keep the receiver own figures exact below the exact level', () => {
+    const mixed = { ourStrength: 20, theirStrength: 25, 'triggerValues.report.ourUnits': 3 };
+    for (const level of ['coarse', 'rumor'] as const) {
+      expect(substitute('Ours {{ourStrength}}, their {{theirStrength}}, {{triggerValues.report.ourUnits}} regiments',
+        mixed, undefined, { presentation: { level }, coarse }))
+        .toBe('Ours 20, their MANY, 3 regiments');
+    }
+  });
+
   it('should capitalize a coarse word that opens a sentence', () => {
     const lower = { ...coarse, numbers: [{ word: 'a few' }] };
     expect(substitute('{{count}} regiments marched.', { count: 3 }, '', { presentation: { level: 'coarse' }, coarse: lower }))
