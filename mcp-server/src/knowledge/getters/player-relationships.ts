@@ -12,7 +12,7 @@ const logger = createLogger("GetPlayerRelationships");
 /**
  * Relationship change data for a specific target
  */
-export interface RelationshipData {
+interface RelationshipData {
   Public: number;
   Private: number;
   Rationale: string;
@@ -36,8 +36,7 @@ export async function getPlayerRelationships(playerId: number): Promise<Record<s
     const playerInfos = await readPublicKnowledgeBatch("PlayerInformations", getPlayerInformations);
 
     // Validate that the player exists
-    const playerInfo = playerInfos.find(p => p.Key === playerId);
-    if (!playerInfo) {
+    if (!playerInfos.some(p => p.Key === playerId)) {
       throw new Error(`No player found with ID ${playerId}. Player may not be alive or does not exist.`);
     }
 

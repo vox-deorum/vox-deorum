@@ -22,10 +22,8 @@ export function orderPlayerPair(playerAID: number, playerBID: number): { player1
   };
 }
 
-/**
- * Optional filters for narrowing a transcript read.
- */
-export interface DiplomaticMessageFilters {
+/** Optional filters for narrowing a transcript read. */
+interface DiplomaticMessageFilters {
   /** Only messages of this type (e.g. 'deal-proposal'). */
   messageType?: string;
   /** Only messages whose speaking endpoint holds this role (free-form descriptor). */
@@ -37,22 +35,17 @@ export interface DiplomaticMessageFilters {
 }
 
 /** One cursor-based transcript page with metadata based on the raw SQL scan. */
-export interface DiplomaticMessagePage {
+interface DiplomaticMessagePage {
   messages: Selectable<DiplomaticMessage>[];
   hasMore: boolean;
   NextBeforeID?: number;
 }
 
 /**
- * Read the transcript between two endpoints as one ordered thread, optionally filtered.
- * The order is independent of the argument order: {A, B} and {B, A} read identically.
- *
- * @param playerAID One endpoint (may be the observer sentinel -1)
- * @param playerBID The other endpoint
- * @param filters Optional message-type / speaker-role filters
- * @returns A page whose messages are ordered by append ID
+ * Read a transcript between two endpoints as one ordered thread, optionally filtered.
+ * The order is independent of the argument order: {A, B} and {B, A} read identically,
+ * and a read with no paging inputs stays unbounded.
  */
-/** Read a transcript as one page, retaining unbounded reads when no paging inputs are supplied. */
 export async function getDiplomaticMessages(
   playerAID: number,
   playerBID: number,
@@ -89,10 +82,10 @@ export async function getDiplomaticMessages(
   const rawRows = await query.orderBy('ID', 'desc').limit(limit + 1).execute();
   const scannedRows = rawRows.slice(0, limit);
   const nextBeforeID = scannedRows[scannedRows.length - 1]?.ID;
-  const ascendingRows = [...scannedRows].reverse();
+  scannedRows.reverse();
 
   return {
-    messages: filterSpeakerRole(ascendingRows, filters.speakerRole),
+    messages: filterSpeakerRole(scannedRows, filters.speakerRole),
     hasMore: rawRows.length > limit,
     NextBeforeID: nextBeforeID,
   };

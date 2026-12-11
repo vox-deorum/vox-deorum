@@ -21,7 +21,7 @@ let lastDynamicTurn = -1;
  * Uses an in-memory counter that resets when the turn changes.
  * IDs follow the pattern: turn * 1000000 + 900000 + counter
  */
-export function nextDynamicEventId(turn: number): number {
+function nextDynamicEventId(turn: number): number {
   if (turn !== lastDynamicTurn) {
     dynamicEventCounter = 0;
     lastDynamicTurn = turn;
@@ -57,9 +57,7 @@ export async function storeDynamicEvent(
  * @returns Map from player ID to PlayerInformation
  */
 export async function getPlayerMap(): Promise<Map<number, Selectable<PlayerInformation>>> {
-  const players = await readPublicKnowledgeBatch(
-    'PlayerInformations', getPlayerInformations
-  ) as Selectable<PlayerInformation>[];
+  const players = await readPublicKnowledgeBatch('PlayerInformations', getPlayerInformations);
 
   const map = new Map<number, Selectable<PlayerInformation>>();
   for (const p of players) {

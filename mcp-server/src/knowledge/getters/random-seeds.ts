@@ -12,12 +12,12 @@ import { createLogger } from '../../utils/logger.js';
 
 const logger = createLogger('RandomSeeds');
 
-export const RandomSeedsSchema = z.object({
+const RandomSeedsSchema = z.object({
   SyncRandSeed: z.number(),
   MapRandSeed: z.number()
 });
 
-export type RandomSeeds = z.infer<typeof RandomSeedsSchema>;
+type RandomSeeds = z.infer<typeof RandomSeedsSchema>;
 
 let luaFuncInstance: LuaFunction | undefined;
 /** Lazily constructed so the (file-reading) init runs on first use, not at import. */
