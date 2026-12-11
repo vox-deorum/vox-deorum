@@ -97,6 +97,16 @@ describe('get-cities', () => {
     expect(ownerCannotRevealHidden).toEqual({});
   });
 
+  it('returns an empty report for a player slot that has no recorded visibility', async () => {
+    // A two-civilization game has no Player2..Player21 field on any city.
+    const twoCivCity = city(40, 'Tyre', 'LeaderD', [1, 2, 2]);
+    delete (twoCivCity as { Player2?: number }).Player2;
+    vi.mocked(cityInformation.getCityInformations).mockResolvedValue([twoCivCity] as any);
+
+    expect(await client.call({ PlayerID: 21 })).toEqual({});
+    expect(await client.call({ PlayerID: 21, Owner: 'LeaderD' })).toEqual({});
+  });
+
   it('keeps HappinessDelta and omits recorded unhappiness causes for full detail and unscoped reads', async () => {
     vi.mocked(cityInformation.getCityInformations).mockResolvedValue([
       {

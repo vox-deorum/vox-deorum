@@ -148,7 +148,7 @@ Running the whole-world snapshot once per round instead of once per civilization
 | `get-diplomatic-events` | Diplomatic events grouped by turn, including relayed reports. `OtherPlayerID` matches report sources, recipients, and subjects; formatted reports include subject names | `PlayerID`, `OtherPlayerID?`, `FromTurn?`, `ToTurn?`, `Formatted?` |
 | `get-players` | Player summary with scores, era, resources, military, and diplomatic opinions | `PlayerID?` (0-21) |
 | `get-opinions` | Diplomatic opinions to/from a player with all alive major civilizations | `PlayerID` (0-21), `RevealAll?` |
-| `get-cities` | City info from a player's perspective with visibility filtering | `PlayerID?` (0-21), `Owner?` |
+| `get-cities` | City info from a player's perspective with visibility filtering. A valid `PlayerID` for a slot that was never used returns an empty object | `PlayerID?` (0-21), `Owner?` |
 | `get-game-settings` | Static game settings (speed, map, difficulty, victory types, etc.). A nonnegative `PlayerID` also requests that player's `YouAre` identity | `PlayerID?` |
 | `get-metadata` | Read a metadata value by key from the knowledge store | `Key`: string |
 | [`get-options`](#get-options) | Available strategic options, current selections, and live strategist state | `PlayerID` (0-21), `Mode?`: "Flavor" or "Strategy" |

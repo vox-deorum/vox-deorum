@@ -125,35 +125,31 @@ class GetCitiesTool extends ToolBase {
         continue;
       }
 
-      // Check visibility level based on ownership and team
-      const visibility = 
+      // Check visibility level based on ownership and team. A slot that was never alive has no
+      // recorded field, which counts as hidden.
+      const visibility =
         args.PlayerID !== undefined ? rawCity[`Player${PlayerID}` as keyof CityInformation] : 2;
+      if (visibility !== 1 && visibility !== 2) continue;
 
-      const city = projectCityReportFields(rawCity, visibility as number) as typeof rawCity;
+      const city = projectCityReportFields(rawCity, visibility) as typeof rawCity;
 
       // Build city data object
-      let cityData: any;
-
-      if (visibility === 0) continue;
-      if (visibility === 1 || visibility === 2) {
-        // Basic visibility only
-        cityData = {
-          ID: city.Key,
-          X: city.X,
-          Y: city.Y,
-          Population: city.Population,
-          MajorityReligion: city.MajorityReligion,
-          DefenseStrength: city.DefenseStrength,
-          Health: city.HitPoints === city.MaxHitPoints ? undefined : 
-            Math.round(city.HitPoints / city.MaxHitPoints * 100) + "%",
-          IsPuppet: city.IsPuppet === 1,
-          IsOccupied: city.IsOccupied === 1,
-          IsCoastal: city.IsCoastal === 1,
-          Wonders: city.Wonders,
-          RazingTurns: city.RazingTurns === 0 ? -1 : city.RazingTurns,
-          ResistanceTurns: city.ResistanceTurns === 0 ? -1 : city.ResistanceTurns,
-        };
-      }
+      let cityData: any = {
+        ID: city.Key,
+        X: city.X,
+        Y: city.Y,
+        Population: city.Population,
+        MajorityReligion: city.MajorityReligion,
+        DefenseStrength: city.DefenseStrength,
+        Health: city.HitPoints === city.MaxHitPoints ? undefined : 
+          Math.round(city.HitPoints / city.MaxHitPoints * 100) + "%",
+        IsPuppet: city.IsPuppet === 1,
+        IsOccupied: city.IsOccupied === 1,
+        IsCoastal: city.IsCoastal === 1,
+        Wonders: city.Wonders,
+        RazingTurns: city.RazingTurns === 0 ? -1 : city.RazingTurns,
+        ResistanceTurns: city.ResistanceTurns === 0 ? -1 : city.ResistanceTurns,
+      };
       if (visibility === 2) {
         // Full visibility - include all fields
         cityData = {
