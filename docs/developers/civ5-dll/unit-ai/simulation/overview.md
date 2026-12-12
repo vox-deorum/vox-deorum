@@ -38,7 +38,7 @@ The search builds a tree of positions by adding assignments. Child positions reu
 | Limit participants | Keep up to 19 participants, ranked by their best single moves, with each [aircraft group](air.md#aircraft-groups-and-limits) counting once. With air search off, keep up to 13 land and naval units. Block excess units for later passes. |
 | Propose actions | Query [reachable plots](../pathfinding.md#reachable-plots) and ranged targets. Try moving, staying, attacking, pillaging, other valid special actions, and a blocked fallback. Scores and provisional safety narrow choices; friendly blockers can trigger a limited swap or one-step chain. |
 | Expand and prune | Start broad and best-first, then follow promising lines more deeply with fewer choices. Difficulty bounds branches, choices per unit, and complete positions. Discard equivalent siblings to avoid action permutations. |
-| Reveal a new enemy | End that branch with a restart marker. |
+| Reveal a new enemy or capture a city | Add a restart marker if any unit remains available or a land or naval unit on a temporary hold still has movement and survives the simulated actions. |
 
 If no acceptable complete plan exists, the wrapper can drop unusable units and retry. [Acceptance and replay](#acceptance-and-replay) describes when a plan succeeds and how retries work.
 
@@ -98,7 +98,7 @@ flowchart LR
     M -->|interrupted or new enemy| R
 ```
 
-Initial-state, temporary-finish, wait, and double-move bookkeeping rows issue no mission; blocked aircraft rows also issue none. A restart marker returns to the wrapper.
+Initial-state, temporary-finish, wait, and double-move bookkeeping rows issue no mission; blocked aircraft rows also issue none. A restart marker returns to the wrapper. For example, if an archer holds and a scout spends its last move revealing an enemy, the scout stays where it moved and the next search can give the archer a shot.
 
 Replay ignores ordinary danger stopping because planning has already evaluated danger. A plain surface ranged shot can unexpectedly kill its defender and still continue if no later row targets that tile. For example, another unit can finish on a different tile, but a planned follow-up attack on the same defender triggers a retry. A planned ranged kill that leaves the target alive also triggers a retry.
 
