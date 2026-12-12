@@ -94,10 +94,10 @@
         "voice": "press",
         "stance": "industrialist",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} secures vital resources from {{partner}}",
-        "subheadline": "Supply chains reinforced",
+        "headline": "How long can our mills hold their prices?",
+        "subheadline": "{{terms.civilization}} strikes a bargain with {{partner}}",
         "body": [
-          "Our envoys have concluded a deal with {{partner}} to exchange {{weGive}} for {{weGet}}. {{dealTerms}} For our industries, this is a matter of basic arithmetic: more raw materials mean more finished goods. With a steady supply of {{weGet}} arriving at our ports, the factories can now operate at full capacity without fear of shortage."
+          "Under the new agreement with {{partner}}, we give {{weGive}} in return for {{weGet}}. A mill owner showed us a stack of orders he can now afford to fill. \"I can promise them this price as long as the agreement lasts. After that, ask our envoys.\""
         ],
         "settled": true
       }
@@ -344,9 +344,9 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "routes > 1",
-        "headline": "The last trade routes collapse",
+        "headline": "Where did our trade routes go?",
         "body": [
-          "The last of our {{routes}} outgoing trade routes have vanished, leaving {{terms.civilization}} without a trade route of its own. The {{terms.civic.government}}'s failure to maintain diplomatic ties has strangled our merchants. With those shipments gone, the economy will contract, and the {{terms.civic.people}} will be the ones to starve."
+          "{{terms.civilization}} has lost the last of its {{routes}} outgoing trade routes. The {{terms.civic.government}} owes the {{terms.civic.people}} an explanation. How many of those routes fell prey to raiders, and how many simply expired while our merchants waited for fresh orders?"
         ],
         "subheadline": "From {{routes}} routes to zero",
         "settled": true
@@ -403,7 +403,7 @@
         "genre": "analysis",
         "headline": "The Great Run to {{destinationCity}}",
         "body": [
-          "Our traders have completed their run from {{originCity}} to {{destinationCity}}, spanning {{routeDistance}}. The sheer scale of this route proves that no distance is too great for {{terms.civilizationAdjective}} ambition. Now that the path is paved, we should establish permanent embassies to secure this lucrative lifeline."
+          "Our merchants have completed the run from {{originCity}} to {{destinationCity}}, a distance of {{routeDistance}}. They say the journey paid for itself in gold alone. The {{terms.civilizationAdjective}} weavers' guild sent a man along. He came home with plans for a loom that does the work of three of ours."
         ],
         "settled": true
       },
@@ -643,9 +643,9 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} breaks into global markets",
+        "headline": "Our merchants choose their markets",
         "body": [
-          "{{terms.civilization}} has successfully launched {{routes}} trade routes, ending our era of economic isolation. Navigating the diplomatic hurdles of foreign ports required a level of foresight only the {{terms.civic.government}} could provide. This first step into the global market transforms our nation from a regional power into a commercial competitor."
+          "{{terms.civilization}} now has {{routes|trade route|trade routes}} of its own. Credit the {{terms.civic.government}} for putting our merchants in a position to choose where their goods go. A shipment of grain can fetch a handsome price abroad or feed a growing town at home."
         ],
         "settled": true
       },
@@ -776,7 +776,7 @@
         "genre": "analysis",
         "headline": "{{partner}} Dictates the Market",
         "body": [
-          "With {{routes}} outgoing routes established on {{observedTurn}}, {{partner}} now handles {{routePercentage}} of our exports. This imbalance gives {{partner}} an alarming amount of leverage over the {{terms.civilizationAdjective}} economy, turning our merchants into mere dependents. The time has come to force a trade treaty that ensures we are partners, not servants, to {{partner}}'s demands."
+          "As of {{observedTurn}}, {{partner}} accounts for {{routePercentage}} of all outgoing {{terms.civilizationAdjective}} trade routes. One declaration of war could cut all {{routes}} at once. If {{partner}} sends us an ultimatum, our merchants will be the first to urge us to yield."
         ],
         "settled": true
       },

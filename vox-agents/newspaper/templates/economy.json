@@ -139,7 +139,7 @@
         "genre": "analysis",
         "headline": "{{terms.civilization}} gains time to close its deficit",
         "body": [
-          "With {{gold}} now in the vaults, {{terms.civilization}} can sustain its current spending pace for {{turnsLeft}}. The persistent deficit of {{deficit}} is a calculated investment in the future, steered carefully by the {{terms.civic.government}}. By maintaining this reserve, the state avoids the panic of insolvency. The focus now shifts to narrowing the gap without sacrificing growth."
+          "With {{gold}} gold in reserve, {{terms.civilization}} can cover a deficit of {{deficit}} gold a turn for {{turnsLeft}}. The {{terms.civic.government}} was wise to give our new markets time to grow. If the extra revenue covers even half the shortfall, our reserves will last twice as long."
         ],
         "settled": true
       },

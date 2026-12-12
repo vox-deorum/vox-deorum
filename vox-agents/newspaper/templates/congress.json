@@ -470,7 +470,7 @@
         "when": "target",
         "headline": "World Congress restores ties with {{target}}",
         "body": [
-          "The news our exporters have been waiting for: the World Congress has lifted sanctions against {{target}}. While some critics argue the move was premature, our {{terms.civic.government}} correctly identifies this as a victory for global stability. By reintegrating {{target}} into the international community, we are securing new markets for our exporters. We go now to our trade correspondent for a look at the first shipments leaving port."
+          "The news our exporters have been waiting for: the World Congress has lifted sanctions against {{target}}. The {{terms.civic.government}} advised merchants to keep in touch with their old customers throughout the ban. Let's go live to the docks to see whether that advice paid off."
         ],
         "settled": true
       },
@@ -752,7 +752,7 @@
         "when": "turnsUntil >= 2",
         "headline": "The {{league}} Prepares to Convene",
         "body": [
-          "The {{league}} will convene in {{turnsUntil}}, with {{count}} proposals on the docket. While {{terms.civilization}} holds considerable sway, the voting bloc is unpredictable. We must coordinate our allies now to ensure the results favor our expansion."
+          "The {{league}} will convene in {{turnsUntil}}, with {{count|proposal|proposals}} on the docket. While {{terms.civilization}} holds considerable sway, the voting bloc is unpredictable. We must coordinate our allies now to ensure the results favor our expansion."
         ],
         "settled": true
       },

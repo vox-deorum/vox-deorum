@@ -131,7 +131,9 @@ Naval and combined armies whose members are not all ocean-going avoid ocean. Gat
 
 **Yield.** March watches for new threats during spotting and after each action. A new enemy that can attack a member, a defender blocking the approach, or a city that can range strike a member can send control back to the queue. A yield spends its command slot. `ObserveMarchContacts` remembers contacts already seen so the same enemy does not yield the March twice.
 
-The March command issues no safety move of its own. `FinishPreparedArmies` runs the army safety pass after all commands, then the native move finish and stage transition. See [operation stages](../operations/stages.md#standard-military-operations).
+When Gather yields to a new contact, moves and attacks already made stand. An earlier hold still clears the unit's mission queue, but Gather does not mark it processed. A unit with movement left can join the new fight. If the formation instead refuses a destination, Gather commits the earlier finishes.
+
+The March command issues no safety move of its own. `FinishPreparedArmies` runs the army safety pass after all commands, then the native move finish and stage transition. If a held member is still unprocessed and in danger after a yield, the safety pass can move it to a safer plot. See [operation stages](../operations/stages.md#standard-military-operations).
 
 ## Fighting and withdrawing with armies
 
