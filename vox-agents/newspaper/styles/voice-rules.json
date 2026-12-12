@@ -3,55 +3,55 @@
     "id": "voice-spoken-out-of-era",
     "match": { "voice": "spoken" },
     "when": "self.get('era') && !['Ancient', 'Classical'].includes(self.era.replace(' Era', ''))",
-    "multiplier": 0.05
+    "multiplier": 0.1
   },
   {
     "id": "voice-crier-out-of-era",
     "match": { "voice": "crier" },
     "when": "self.get('era') && !['Ancient', 'Classical', 'Medieval', 'Renaissance'].includes(self.era.replace(' Era', ''))",
-    "multiplier": 0.05
+    "multiplier": 0.1
   },
   {
     "id": "voice-chronicle-out-of-era",
     "match": { "voice": "chronicle" },
     "when": "self.get('era') && !['Classical', 'Medieval', 'Renaissance'].includes(self.era.replace(' Era', ''))",
-    "multiplier": 0.05
+    "multiplier": 0.1
   },
   {
     "id": "voice-gazette-out-of-era",
     "match": { "voice": "gazette" },
     "when": "self.get('era') && !['Renaissance', 'Industrial', 'Modern'].includes(self.era.replace(' Era', ''))",
-    "multiplier": 0.05
+    "multiplier": 0.1
   },
   {
     "id": "voice-pamphlet-out-of-era",
     "match": { "voice": "pamphlet" },
     "when": "self.get('era') && !['Renaissance', 'Industrial', 'Modern'].includes(self.era.replace(' Era', ''))",
-    "multiplier": 0.05
+    "multiplier": 0.1
   },
   {
     "id": "voice-press-out-of-era",
     "match": { "voice": "press" },
     "when": "self.get('era') && !['Renaissance', 'Industrial', 'Modern', 'Atomic'].includes(self.era.replace(' Era', ''))",
-    "multiplier": 0.05
+    "multiplier": 0.1
   },
   {
     "id": "voice-tabloid-out-of-era",
     "match": { "voice": "tabloid" },
     "when": "self.get('era') && !['Industrial', 'Modern', 'Atomic', 'Information', 'Future'].includes(self.era.replace(' Era', ''))",
-    "multiplier": 0.05
+    "multiplier": 0.1
   },
   {
     "id": "voice-broadcast-out-of-era",
     "match": { "voice": "broadcast" },
     "when": "self.get('era') && !['Modern', 'Atomic', 'Information', 'Future'].includes(self.era.replace(' Era', ''))",
-    "multiplier": 0.05
+    "multiplier": 0
   },
   {
     "id": "voice-feed-out-of-era",
     "match": { "voice": "feed" },
     "when": "self.get('era') && !['Information', 'Future'].includes(self.era.replace(' Era', ''))",
-    "multiplier": 0.05
+    "multiplier": 0
   },
   {
     "id": "voice-feed-information-and-future",
