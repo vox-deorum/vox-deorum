@@ -36,7 +36,9 @@ The search keeps two damage records:
 
 For example, a strike that would deal 40 damage to a unit with 30 HP, but has a 50% landing chance, receives credit for 15 expected damage. The search keeps the target alive so later actions cannot rely on that kill.
 
-Sinking a ship or capturing a city removes its aircraft from the interceptor state. A ship sunk inside a city that holds still takes its cargo down, as the game kills a transport's cargo wherever it dies. Sinking an enemy ship also scores its visible aircraft cargo. Killing a city's garrison by air leaves the city hostile, targetable, and exerting zone of control. A later capture does not count that garrison again.
+Sinking a ship or capturing a city removes its aircraft from the interceptor state. A ship sunk inside a city that holds still takes its cargo down, as the game kills a transport's cargo wherever it dies. Sinking an enemy ship also scores its visible aircraft cargo.
+
+An air strike, ranged attack or melee attack that kills the garrison without taking the city leaves the city hostile. The search can still target it, and pathfinding respects its zone of control. A later capture counts the city once and skips the dead garrison.
 
 ## Why a sweep can be worth choosing
 
