@@ -1,118 +1,101 @@
 # mcp-server: Events
 
-An **event** is one fact the game reports as a turn plays out: a city was founded, a unit finished building, war was declared, a player ended their turn. The MCP server records that stream and keeps its knowledge of the game current from it. A few events also mark moments when the server pulls a fresh snapshot or archives a finished game.
-
-This page follows an event from the wire to the store for a developer new to the component. The knowledge code lives in `mcp-server/src/knowledge/`, with event consumption in `mcp-server/src/bridge/`. Event schemas sit in domain folders under `mcp-server/src/knowledge/schema/events/`, and that folder's generated `index.ts` maps each event name to its schema. Per-event reference pages stay in `mcp-server/docs/events/`.
+When a game event is missing from a report, trace it from the DLL to the bridge feed, the game database, and the tool that reads it. For example, look for a worker's completed farm under `UnitBuildCompleted`, the stored name for the DLL's `PlayerBuilt` hook. If you are adding a hook, use the [event schema generation guide](../schemas/events.md#generating-schema-outputs).
 
 ```mermaid
 flowchart TD
-    A["Game event<br/>type, payload, timestamp"] --> B["Bridge service<br/>event pipe or SSE"]
-    B --> C["BridgeManager<br/>re-emits gameEvent"]
-    C --> D{"KnowledgeManager<br/>route by type"}
-    D -->|"dll_status"| E["Connection state<br/>verify, pause, resync"]
-    D -->|"Render:*"| F["RenderEvents<br/>and client notifications"]
-    D -->|"ordinary"| G["Knowledge store<br/>validate, rename, store"]
-    G --> H[("GameEvents<br/>per-game SQLite")]
-    I["event-visibility.lua<br/>inside the game"] -.->|"visibility flags"| G
+    A["Game DLL<br/>hooks and render cues"] --> B["Bridge Service<br/>event pipe and SSE"]
+    B --> C["BridgeManager<br/>emits gameEvent"]
+    C --> D{"KnowledgeManager<br/>routes by type"}
+    D -->|"dll_status"| E["Connection state"]
+    D -->|"Render:*"| F["RenderEvents<br/>and notification request"]
+    D -->|"ordinary"| G["Knowledge store<br/>validates and writes GameEvents"]
 ```
 
-| Route | Recognized by | What happens | Stored in |
-| --- | --- | --- | --- |
-| **DLL status** | Type `dll_status` | Tracks the game connection and verifies the game before ordinary events are accepted. | Nothing |
-| **Render** | Type prefixed with `Render:` | Records a presentation cue and forwards allow-listed names to clients. | `RenderEvents` |
-| **Ordinary** | Any other type | Gets visibility flags, then validates, renames, and stores the event. | `GameEvents` |
+The Bridge Service broadcasts to pipe and Server-Sent Events (SSE) clients. The MCP server prefers the local named pipe when `bridgeService.eventPipe.enabled` is on (off by default), and uses SSE if the pipe is off or unavailable. See the [bridge integration guide](../bridge.md#consuming-the-event-stream) for configuration and retries.
 
-## Where events come from
+The [bridge message](../../../../bridge-service/src/types/event.ts) carries `type` and `payload`. Ordinary events carry an event `id` and may include `extraPayload` and `visibility`. There is no common timestamp field. DLL status messages can omit the ID; render cues carry `time` and `turn` inside the payload.
 
-Events originate in the game and reach the MCP server through the [bridge-service](../../bridge-service/overview.md). The server subscribes to the bridge's event feed, preferring the local named **event pipe** when `bridgeService.eventPipe.enabled` is on (off by default) and falling back to **Server-Sent Events** when the pipe is unavailable. The `BridgeManager` re-emits each one as a `gameEvent` for the rest of the server to handle.
+## DLL-status events
 
-The subscription itself is covered in [the bridge page](../bridge.md); this page starts when an event arrives. Each event carries a type, a payload, and a timestamp. The knowledge manager (`knowledge/manager.ts`) listens for these events and decides what each one means.
+The [knowledge manager](../../../../mcp-server/src/knowledge/manager.ts) uses `dll_status` to track the connection. It needs an open store for both ordinary events and render cues, and ordinary events also wait for verified enum mappings (the game's IDs and their names).
 
-## The pipeline
+- **On connect**, it verifies the [enum mappings](../database/overview.md#enum-mappings) and checks or switches the game context before attempting to register the Lua postprocessor. If registration returns false, the manager logs the failure and still sends `DLLConnected`.
+- **If verification fails**, the manager can retry an unsuccessful checksum fetch. If the mappings differ, it closes the game context and pauses the game. Ordinary events stay blocked until the DLL reconnects and the mappings pass.
+- **On disconnect**, if the DLL was connected, the manager clears the mapping check, marks the open store for resync, and sends `DLLDisconnected`.
 
-The manager sends each event to the handler for its type.
+## Render events
 
-### DLL-status events
+A **render cue** reports presentation activity such as a player panel switch. The manager strips `Render:` from the type and writes the cue name, `time`, `turn`, and remaining payload to `RenderEvents`.
 
-These track the game connection and never become knowledge:
+The manager then calls [`MCPServer.sendNotification`](../../../../mcp-server/src/server.ts), which forwards only allow-listed names. The notification carries the turn and remaining payload. It uses the payload's numeric `playerID`, or `-1` if absent or nonnumeric. See the [OBS recording guide](../../vox-agents/agents/strategists/recording.md#productioncontroller-cutting-segments) for how these notifications start or extend a segment.
 
-- **On connect**, the manager checks its ID-to-name mappings against the live game (see [the enum mapping check](../database/overview.md#enum-mappings)). Only when they match does it confirm the game context, register the Lua function used for visibility analysis, and notify clients with `DLLConnected`.
-- **On a mismatch**, it closes the open game context, pauses the game, and drops game events until the DLL reconnects.
-- **On disconnect**, it puts the store into a resyncing state and notifies clients with `DLLDisconnected`.
+## Ordinary game events
 
-### Render events
+Before delivery, the DLL adds any extra fields and [visibility flags](overview.md#visibility-the-fog-of-war) returned by the registered [Lua postprocessor](../../../../mcp-server/lua/event-visibility.lua). The server uses those flags as received. Inside the [store](../../../../mcp-server/src/knowledge/store.ts), an ordinary event goes through these steps in order:
 
-Types that begin with `Render:` are presentation cues for downstream consumers such as session recording. The manager strips the prefix and writes the cue to `RenderEvents`. For names on the notification allow-list in `server.ts`, it also forwards the cue to MCP clients as a notification carrying the player, turn, and payload. The segment controller in [media and recording](../../vox-agents/agents/strategists/recording.md) uses these cues to start and extend an OBS recording segment.
+1. **Find the schema and advance the turn.** An unknown raw type is logged and dropped. The turn encoded as `floor(ID / 1,000,000)` advances the manager's current turn only if it is higher.
+2. **Resync if needed.** A store enters resync mode on opening or a DLL disconnect. The first ordinary event with a known schema prompts the store to delete `GameEvents` rows with `ID >=` its ID across the table, then leave resync mode. Replay can replace that tail. Other tables stay intact, and the triggering event can itself be dropped by the next steps.
+3. **Apply early exclusions.** Drop `TileRevealed` if `PlayerID >= MaxMajorCivs` (22) and `IdeologyAdopted` if `extraPayload.BranchLocked` is truthy. Also drop any event if `PlotX` or `PlotY` equals the sentinel `-2147483647`, or if a truthy `OldPopulation` equals `NewPopulation`.
+4. **Validate the original payload.** Zod checks it against the raw type's schema. An invalid payload is logged and dropped. See the [per-event payload reference](../../../../mcp-server/docs/events/md/) for individual layouts.
+5. **Write using the stored name.** Merge the extra fields into the validated payload, enrich and localize enum fields, and attempt the `GameEvents` write with the ID, stored type, and visibility flags. The row uses the manager's current turn, which may be higher than the encoded turn. The handler then updates `lastID`; an insert failure is logged and can still be followed by this update.
 
-### Ordinary game events
-
-These are the bulk of the stream and go to the store's event handler. A stored event passes through four steps; the first happens inside the game before delivery.
-
-| Step | Where | What happens |
+| Raw type | Stored type | When tracing it |
 | --- | --- | --- |
-| 1. Visibility analysis | In the game, `mcp-server/lua/event-visibility.lua` | The game decides which players could have witnessed the event and writes the per-player visibility flags (0 none, 1 basic, 2 detailed). Only the game knows who can see what, so the function is registered when the DLL connects. The recorded flags make an event respect fog of war when an agent queries it; see [the knowledge system](overview.md). |
-| 2. Validation | `knowledge/store.ts` | The payload is checked against the event's Zod schema (in `knowledge/schema/events/`), the server's contract for the event's shape. An unknown type, or a payload that fails its schema, is logged and dropped. |
-| 3. Name remapping | `knowledge/store.ts` | A few raw names are stored under a clearer name, so related signals land under consistent terms. |
-| 4. Storage | `knowledge/store.ts` | The event is written to `GameEvents` with its ID, turn (advanced from `floor(ID / 1,000,000)`), type, payload, and visibility flags. Enum values are turned into readable names first, and the `lastID` metadata advances. |
+| `PlayerBuilt` | `UnitBuildCompleted` | A unit completed a build action on a plot. |
+| `PlayerBuilding` | `UnitBuildStart` | A unit made progress on a plot build. `IsFirstTime` marks the start. |
+| `UnitSetXY` | `UnitMoved` | |
+| `EspionageNotificationData` | `EspionageResult` | See the spy report rules below. |
+| `CityExtendsWLTKD` | `CityExtendsWeLoveKingDay` | |
+| `IdeologyAdopted` | `PlayerAdoptPolicyBranch` | The raw hook reports policy branch unlocks outside the revolution path. The DLL skips forwarding the separate `PlayerAdoptPolicyBranch` hook. |
 
-Step 3 renames a handful of raw types.
+### What event reads show
 
-| Raw type | Stored type | Why |
-| --- | --- | --- |
-| `PlayerBuilt` | `UnitBuildCompleted` | The build finished. |
-| `PlayerBuilding` | `UnitBuildStart` | Fires on every work turn; the `IsFirstTime` flag marks the start. |
-| `UnitSetXY` | `UnitMoved` | A unit changed plot. |
-| `EspionageNotificationData` | `EspionageResult` | The notification is a spying outcome. |
-| `CityExtendsWLTKD` | `CityExtendsWeLoveKingDay` | Spells out the abbreviation. |
-| `IdeologyAdopted` | `PlayerAdoptPolicyBranch` | Fires on each branch unlock; the DLL skips the game's own event of that name. |
+**Great Person names.** `UnitCreated`, `GreatPersonExpended`, `DiplomaticMissionCompleted`, and `CityStateEmbassyEstablished` can attach a name if the owner's unit resolves to a named Great Person. Unit removal does not record a name. The Lua postprocessor saves the visibility flags already gathered from the event's plot and participants before adding the unit's own plot visibility.
 
-In both formats, `get-diplomatic-events` reports a spying outcome only to the spy's owner and only when that player has recorded visibility. It reads notification payloads stored as `EspionageResult` or under the older `EspionageNotificationData` name. The native `EspionageResult` hook lacks the notification's source and target fields and stays out. For example, Egypt can filter for Rome to see its own operation there. Rome cannot use the tool to see that operation or match it by filtering for Egypt.
+The two diplomatic hooks run before consuming the unit so a named Great Diplomat can appear in the acting civilization's newspaper. Both `get-events` formats strip the name and its visibility metadata.
 
-The handler also drops events that carry no new information: a `TileRevealed` from a player outside the major civs, a `PlotX` or `PlotY` value of `-2147483647` (a sentinel coordinate), unchanged population, and an `IdeologyAdopted` whose branch is locked.
+**Spy reports.** Both `get-diplomatic-events` formats require recorded visibility, `SourcePlayerID` matching the requester, a different major-civ target (slots 0 through 21), and a recognized result. For example, Egypt can see its own operation in Rome if it has recorded access. Rome cannot retrieve it through this tool.
 
-`DiplomaticMissionCompleted` records the unit, city-state, and influence awarded by a successful mission. `CityStateEmbassyEstablished` records the embassy builder and host. Both hooks run before the unit is consumed so the visibility pass can record a named Great Diplomat. The newspaper reports these actions from the acting civilization’s records.
-
-For unit creation, great person expenditure and unit removal, the recorder keeps the great person's name and the visibility from the event's plot and participants. Unit IDs belong to individual players, so an unrelated unit with the same ID cannot establish visibility for a newspaper story. Both formats of `get-events` omit the personal name and its visibility metadata.
+The tool reads spy notifications stored as `EspionageResult` or under the older `EspionageNotificationData` name. The native `EspionageResult` hook supplies `SpyOwnerID` and city coordinates instead of `SourcePlayerID` and `TargetPlayerID`, so it does not qualify.
 
 ## Special events that do more than get recorded
 
-Some ordinary events trigger extra work beyond storage, because they mark moments when the server should pull fresh state or archive a finished game. The getters behind the refreshes are described in [the knowledge system](overview.md).
+Turn events that pass the ordinary checks can refresh game state. These are the checkpoints for the [knowledge collectors](overview.md#collectors):
 
 | Event | Condition | Work triggered |
 | --- | --- | --- |
-| `PlayerDoneTurn` | `PlayerID` below 22 (`MaxMajorCivs`, the number of major-civ slots) | Refresh that civ's opinions, strategy, persona, and military report. One snapshot set per major civ turn, so normally at most 22 per round. |
-| `PlayerDoneTurn` | `PlayerID` 63, the barbarian slot | Refresh player summaries and city information for everyone at once. The barbarian turn always ends last, so treating it as a sentinel runs the expensive whole-world snapshot once per round. |
-| `PlayerDoTurn` | Every occurrence | Set the active player to `PlayerID`. |
-| `PlayerDoneTurn` | Every occurrence | Set the active player to `NextPlayerID`. |
-| `PlayerVictory` | At game end | Save a replay, archive the game's data, then notify clients. |
+| `PlayerDoTurn` | Any player | Set the active player to `PlayerID`. |
+| `PlayerDoneTurn` | A major civ (`PlayerID < 22`) | Refresh that civ's opinions, strategy, persona, and military report. |
+| `PlayerDoneTurn` | Barbarian slot (`PlayerID = 63`) | Take the round snapshot by convention: national summaries for living majors and city-states, and cities for living players with cities. |
+| `PlayerDoneTurn` | Any player | After any refresh, set the active player to `NextPlayerID` and notify clients. |
 
-The victory archive holds the save, the game database, the telemetry databases, and, when present, the capture recording. Vox Agents may still have its telemetry databases open at that point, which is why `archiveGameData` copies the game database and each telemetry database through SQLite's backup rather than as raw files. Each archived database is one closed file that includes rows still waiting in the source's write-ahead log.
+The handler waits for the refresh reads, logs individual rejections, and continues to the notification.
 
-Doing the heavy work only at these checkpoints keeps it bounded.
+### Victory and archives
+
+On `PlayerVictory`, the handler saves victory metadata, attempts to save a replay, and waits for [archiving](../../../../mcp-server/src/knowledge/helpers/archive.ts) before sending the notification. In `archive/<experiment>/`, the server copies the latest modded single-player autosave and tries to add backups of the game database and the game's Vox Agents telemetry databases, plus the DLL capture package if available. SQLite backups work while Vox Agents still has telemetry databases open and include committed changes from the write-ahead log (WAL) in self-contained files.
+
+Check the archive or logs for the outcome. A missing autosave stops archiving, and individual database, telemetry, or capture copies can fail.
 
 ### Archiving the DLL recording
 
-The MCP server packages the DLL recording as `archive/<experiment>/<game-id>.zip`, with one game-ID root folder, excluding `tactical-training/` and storing `stream.bin` without compression. `archiveRawCaptureRecording` in `mcp-server/src/knowledge/helpers/archive.ts` calls `scripts/maintenance/archive-raw.mjs` for packaging.
+When a DLL capture is available, the server packages it at `archive/<experiment>/<game-id>.zip` relative to its working directory. Without an override or stored experiment, the experiment is `none`. The ZIP has one game-ID root folder, excludes `tactical-training/`, and stores `stream.bin` without compression.
 
-The utility replaces the previous zip only after a temporary archive is complete. A packaging failure preserves the source and any earlier zip. After success, the source is renamed to a hidden `.removing` folder before deletion. Cleanup failures are logged; leftover `.partial` files or `.removing` folders can be removed by hand.
+To package a finalized recording by hand, run from the repository root:
 
-To package manually, run `npm run archive:raw -- SOURCE_ROOT OUTPUT_DIRECTORY` from the repository root.
+```sh
+npm run archive:raw -- SOURCE_ROOT OUTPUT_DIRECTORY
+```
 
-## Resync after a reconnect
+Both paths use the [same ZIP script](../../../../scripts/maintenance/archive-raw.mjs). It replaces a previous ZIP only after the temporary ZIP is complete. Publication failure preserves the source and any earlier ZIP.
 
-The connection can drop and return, for example when a save is reloaded or the bridge restarts. Events recorded before the drop may then be replayed.
-
-The store enters a resyncing state on disconnect. The first ordinary event after the reconnect deletes stored events with an ID at or after its own ID, then records from there. A replay therefore replaces history instead of double-counting it. The per-game database, keyed by game identity, keeps the server's knowledge of the game intact across interruptions.
+The manual command leaves the source in place. After successful publication, the server moves the source aside to a `.removing` folder and deletes it. Once the process stops, leftover `.partial` files and `.removing` folders can be cleaned up by hand.
 
 ## Injecting events
 
-Events also flow inward from tools. A tool built on `DynamicEventTool` (see [the tools guide](../tools.md)) writes a synthetic event straight into the store. `relay-message`, which records an analyst's relayed report (a diplomatic message, intelligence, or a rumor) as a game event, is currently the only one.
+A **synthetic event** comes from a tool rather than a DLL hook. [`DynamicEventTool`](../../../../mcp-server/src/tools/abstract/dynamic-event.ts) assigns visibility from an explicit `VisibleTo` array if supplied, or from `PlayerID` otherwise. Its only registered subclass, [`relay-message`](../../../../mcp-server/src/tools/actions/relay-message.ts), exposes only the receiving `PlayerID` for access.
 
-| Event source | Visibility computed by | Flags come from |
-| --- | --- | --- |
-| Real game event | `event-visibility.lua` inside the game | Who witnessed the event. |
-| Injected event | `composeVisibility` in `knowledge/helpers/visibility.ts`, a pure TypeScript function with no view of the game | Full visibility (2) to the player IDs named in the tool's `VisibleTo` argument, or to its `PlayerID` when that is omitted; 0 to everyone else. |
+If an analyst relays a report from Egypt about Rome to Greece, the `RelayedMessage` gives Greece level 2 and every other slot level 0. Naming the source and subject grants neither access.
 
-**Injected events carry only the visibility you give them.** Nothing in the game adjusts that list, so their visibility is entirely your responsibility. The base class also stores the event under a synthetic ID from the turn's reserved 900,000 block and skips the schema validation and renaming that ordinary events pass through.
-
-See [event schemas](../schemas/events.md) for schema generators and the native hook inventory.
+The tool has its own input schema. The [synthetic event helper](../../../../mcp-server/src/knowledge/helpers/dynamic-event.ts) uses IDs starting at offset 900,000 in the current turn's ID space, with a process-local counter that resets when the turn changes. It writes directly through the store, skipping the ordinary handler's schema validation, renaming, and `lastID` update.
