@@ -68,10 +68,18 @@
     ],
     "values": {
       "tech": "event.tech",
-      "team": "event.players.filter(p => p.get('major') && p.get('name')).map(p => p.name).join(' and ')"
+      "team": "event.players.filter(p => p.get('major') && p.get('name')).map(p => p.name).join(' and ')",
+      "theirLead": "event.players.length === 1 && event.players[0].knows('technologies') && self.knows('technologies') ? event.players[0].technologies - self.technologies : null",
+      "previousLead": "event.players.length === 1 && event.players[0].get('before.technologies') !== undefined && self.get('before.technologies') !== undefined ? event.players[0].before.technologies - self.before.technologies : null",
+      "ourTech": "eventsOf('TeamTechResearched').findLast(e => e.get('teamId') === self.teamId && e.is.techGain && e.tech !== tech)?.tech ?? null",
+      "ourResearchTurns": "(() => { const research = self.get('currentResearch') ?? ''; const prefix = tech + ' (Estimated in '; if (!research.startsWith(prefix)) return null; const estimate = Number(research.slice(prefix.length).split(' ')[0]); return estimate > 0 ? estimate : null; })()"
     },
     "tier": "routine",
-    "adjust": ["Math.max(...event.players.filter(p => p.get('major')).map(p => p.stake.relation))", "event.get('access.score') ?? 0"],
+    "adjust": [
+      "Math.max(...event.players.filter(p => p.get('major')).map(p => p.stake.relation))",
+      "event.get('access.score') ?? 0",
+      "ourResearchTurns !== null ? 8 : 0"
+    ],
     "tags": ["science", "international"]
   },
   {

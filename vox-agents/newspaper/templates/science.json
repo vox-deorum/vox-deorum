@@ -66,9 +66,10 @@
     "id": "nearby-team-gains-technology-account",
     "triggers": ["nearby-team-gains-technology"],
     "tags": ["science", "international"],
-    "names": ["team", "tech"],
+    "names": ["team", "tech", "ourTech"],
     "links": [
-      { "placeholder": "tech", "label": "{{tech}}", "target": { "type": "pedia", "entry": "{{tech}}" } }
+      { "placeholder": "tech", "label": "{{tech}}", "target": { "type": "pedia", "entry": "{{tech}}" } },
+      { "placeholder": "ourTech", "label": "{{ourTech}}", "target": { "type": "pedia", "entry": "{{ourTech}}" } }
     ],
     "variants": [
       {
@@ -93,11 +94,70 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "{{team}} masters {{tech}}, widening the capability gap",
+        "when": "theirLead > 0 && theirLead === previousLead && ourTech !== null",
+        "headline": "{{terms.civilization}} keeps pace with {{team}}",
         "body": [
-          "Reports confirm that {{team}} achieved mastery of {{tech}} on {{observedTurn}}. The discovery gives them a head start while our own labs are still catching up. The rational response is an immediate increase in funding for the relevant scientific departments."
+          "While our scholars were at work on {{ourTech}}, those of {{team}} were busy with {{tech}}. Both have now announced their success. At last count {{team}} led us by {{theirLead|technology|technologies}}. They still do."
         ],
-        "settled": true
+        "weight": { "base": 2 }
+      },
+      {
+        "id": "nearby-team-gains-technology-press-analysis",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "when": "theirLead > previousLead && previousLead > 0",
+        "headline": "{{team}} widens its lead in science",
+        "body": [
+          "With the discovery of {{tech}}, {{team}} now leads us by {{theirLead|technology|technologies}}. The {{terms.civic.government}} asks us to give our scholars time to catch up. Has it persuaded the scholars of {{team}} to wait?"
+        ]
+      },
+      {
+        "id": "nearby-team-gains-technology-gazette-analysis",
+        "voice": "gazette",
+        "stance": "ambitious",
+        "genre": "analysis",
+        "when": "theirLead > 0 && previousLead > theirLead && ourTech !== null",
+        "headline": "Our scholars gain on {{team}}",
+        "body": [
+          "News that {{team}} has mastered {{tech}} rather spoiled the celebrations here over {{ourTech}}. Our scholars have good reason to celebrate all the same. They have narrowed the gap to {{theirLead|technology|technologies}}."
+        ],
+        "weight": { "base": 2 }
+      },
+      {
+        "id": "nearby-team-gains-technology-chronicle-analysis",
+        "voice": "chronicle",
+        "stance": "neutral",
+        "genre": "analysis",
+        "when": "theirLead === 0 && ourTech !== null",
+        "headline": "{{terms.civilization}} and {{team}} stand equal in learning",
+        "body": [
+          "Our scholars have mastered {{ourTech}}, those of {{team}} have mastered {{tech}}, and the two nations now count the same number of technologies. The keepers of the records have wisely left it to the scholars to dispute which discovery is the greater."
+        ]
+      },
+      {
+        "id": "nearby-team-gains-technology-press-national-analysis",
+        "voice": "press",
+        "stance": "national",
+        "genre": "analysis",
+        "when": "ourResearchTurns !== null",
+        "headline": "{{team}} beats us to {{tech}}",
+        "body": [
+          "The news from {{team}} comes as a disappointment to our scholars, who expect to master {{tech}} in {{ourResearchTurns}}. The honour of the discovery has gone abroad. The first practical use of it may yet be ours."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "nearby-team-gains-technology-rumor-report-rationalist",
+        "voice": "rumor",
+        "stance": "rationalist",
+        "genre": "report",
+        "when": "ourResearchTurns !== null",
+        "headline": "Word of {{tech}} reaches {{terms.capital}}",
+        "body": [
+          "A merchant from {{team}} claims his countrymen have mastered {{tech}}. He offered to sell us the secret. On learning that our own scholars expect to finish the work in {{ourResearchTurns}}, he came down considerably in price."
+        ],
+        "weight": { "base": 3 }
       },
       {
         "id": "nearby-team-gains-technology-notice",

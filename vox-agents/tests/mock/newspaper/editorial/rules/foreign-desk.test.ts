@@ -757,6 +757,40 @@ describe('stock foreign desk', () => {
     if (gained !== undefined) expect(record?.sources).toContainEqual(ownChange);
   });
 
+  it.each([
+    [30, 'press-analysis'],
+    [31, 'analysis'],
+    [32, 'gazette-analysis'],
+    [undefined, undefined],
+  ] as const)('should compare both countries when Brazil previously had %s technologies', async (before, angle) => {
+    const rule = 'nearby-team-gains-technology';
+    const input = evidence([
+      event('TeamTechResearched', 1, 8, 0, 0, { TeamID: 100, Tech: 'Machinery', ChangeAmount: 1 }),
+      event('TeamTechResearched', 2, 9, 1, 1, { TeamID: 101, Tech: 'Banking', ChangeAmount: 1 }),
+    ], [snapshot(0, 10, [relationship(1)])]);
+    input.players[0].values = { Technologies: 31 };
+    input.players[1].values = { Technologies: 33 };
+    const result = await publish(input, [home], [], [
+      { subjectID: 0, source: snapshot(0, 5, []).source, values: { Technologies: 29 } },
+      { subjectID: 1, source: snapshot(1, 5, []).source, values: before === undefined ? {} : { Technologies: before } },
+    ]);
+    const story = expectStory(result, rule, ['Brazil', 'Banking']);
+    const eligible = result.decision.variantDraws?.[story.id].map(entry => entry.id);
+    expect(eligible?.filter(id => id.endsWith('analysis'))).toEqual(angle ? [`${rule}-${angle}`] : []);
+  });
+
+  it('should recognize a race for the same technology even without comparative standings', async () => {
+    const rule = 'nearby-team-gains-technology';
+    const input = evidence([
+      event('TeamTechResearched', 1, 9, 1, 1, { TeamID: 101, Tech: 'Printing Press', ChangeAmount: 1 }),
+      event('TeamTechResearched', 2, 9, 1, 1, { TeamID: 101, Tech: 'Writing', ChangeAmount: 1 }),
+    ], [snapshot(0, 10, [relationship(1)])]);
+    input.players[0].values = { CurrentResearch: 'Printing Press (Estimated in 1 turns)' };
+    const result = await publish(input, [home]);
+    expect(ruleStory(result, rule, 'event/1').values.ourResearchTurns).toBe(1);
+    expect(ruleStory(result, rule, 'event/2').values.ourResearchTurns).toBeNull();
+  });
+
   it('should report Geneva changing sides and exclude a city-state that merely lost its ally', async () => {
     const result = await publish(evidence([
       event('SetAlly', 1, 9, 10, 1, { MinorPlayerID: 10, OldAllyPlayerID: 0, NewAllyPlayerID: 1 }),

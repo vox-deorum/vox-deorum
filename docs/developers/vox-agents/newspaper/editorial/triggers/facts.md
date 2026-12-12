@@ -231,7 +231,9 @@ Each helper returns `true` on an exact recorded match and cites the national row
 | `false` | A recorded loss |
 | `undefined` | A rival's technology, an earlier snapshot or an unlogged technology, including some starting technologies |
 
-For unknown technology, an era comparison can provide a fallback. The stock science rules use the shared technology angle for a recorded gain and the catch-up angle for a recorded loss or missing history.
+For a recorded gain, the paper can say we know the technology too. For a recorded loss or missing history, [nearby-team-gains-technology](../../../../../../vox-agents/newspaper/triggers/science.json) can still report the foreign discovery. A matching estimate in `self.currentResearch` gives the story an 8-point boost and supplies `ourResearchTurns`.
+
+For a single named rival, `theirLead` and `previousLead` subtract our technology count from theirs at the cutoff and the start of the reporting period. A positive number means they lead. If both sides gained a technology and the lead held, the paper can name our latest gain (`ourTech`) alongside theirs. Missing figures rule out only the comparisons that need them.
 
 ### Covert presence and roster points
 
