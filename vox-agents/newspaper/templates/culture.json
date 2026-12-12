@@ -1146,7 +1146,7 @@
         "genre": "letter",
         "headline": "Show Us the Calculus!",
         "body": [
-          "Editor, we have spent {{person}}! The {{terms.civic.government}} claims this citadel is a victory, but where is the data? A fort is a fixed point, while a general is a variable that can move! Who decided this trade was logical?"
+          "Editor, by my reckoning the {{terms.civic.government}} has gained one citadel and lost one General {{person}}. If the enemy crosses the frontier elsewhere, how do we propose to move the citadel?"
         ],
         "byline": "A Disgraced Accountant",
         "settled": true

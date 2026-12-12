@@ -32,7 +32,7 @@
         "headline": "{{terms.civilization}} treasury slides into deficit",
         "subheadline": "The cost of administrative waste",
         "body": [
-          "The national treasury is now bleeding {{deficit}} every turn. While the {{terms.civic.government}} continues to fund vanity projects in {{terms.capital}}, the basic infrastructure of the provinces is crumbling. This deficit is not a mathematical error; it is a choice to prioritize prestige over solvency. {{terms.civic.leaderAddress}}, who will pay the bill when the coin finally runs out?"
+          "The national treasury is losing {{deficit}} every turn. The {{terms.civic.government}} still finds money for monuments in {{terms.capital}} while the provinces wait for repairs to their bridges. {{terms.civic.leaderAddress}}, how much would we save by postponing the next monument?"
         ],
         "settled": true
       },

@@ -1781,7 +1781,7 @@
         "genre": "letter",
         "headline": "{{civilization}} Returns to the Map!",
         "body": [
-          "Editor, do you hear the bells? {{civilization}} has returned on {{observedTurn}}! The {{player.civic.government}} never truly abandoned us, and now we are a sovereign power once more. Who could have predicted such a triumph? Let us all rally behind {{player.civic.leaderAddress}} to rebuild our home!"
+          "Editor, the bells rang all day on {{observedTurn}} to celebrate the return of {{civilization}}! The {{player.civic.government}} never gave up on us. Now that we are free once more, let us rally behind {{player.civic.leaderAddress}} to rebuild our home!"
         ],
         "byline": "A Loyal Subject",
         "settled": true
@@ -1909,7 +1909,7 @@
         "headline": "The stars are not for us!",
         "byline": "A Wheat Farmer",
         "body": [
-          "Sir, {{civilization}} finished the Apollo Program on {{observedTurn}} and now looks to the stars! Why waste such treasure on the void when the earth is still full of hunger? Is this the madness of the new age?"
+          "Sir, {{civilization}} finished the Apollo Program on {{observedTurn}} and now looks to the stars. My father taught me to feed my family before spending a penny on travel. Surely the same goes for a nation!"
         ],
         "settled": true
       },
@@ -2395,7 +2395,7 @@
         "genre": "report",
         "headline": "Global Recognition Grows for {{terms.civilizationAdjective}} Statecraft",
         "body": [
-          "{{civilization}} has reached {{delegates}} delegates, more than halfway to the {{votesNeeded}} threshold needed for diplomatic victory on {{observedTurn}}. The {{terms.civic.government}} attributes this success to a new era of generous trade and strong alliances. We are now the primary broker of power in the World Congress."
+          "As of {{observedTurn}}, {{civilization}} holds {{delegates}} of the {{votesNeeded}} votes needed for diplomatic victory. The {{terms.civic.government}} attributes our growing influence in the World Congress to generous trade agreements and strong alliances. Foreign delegates now seek our support before they even bring a proposal to the floor."
         ],
         "settled": true
       },
@@ -2406,7 +2406,7 @@
         "genre": "notice",
         "headline": "Global Recognition for {{terms.civilization}}",
         "body": [
-          "A triumph of statecraft! On {{observedTurn}}, we secured {{delegates}} of the {{votesNeeded}} delegates required for victory. Such a result proves that the world finally recognizes the superior stewardship of our {{terms.civic.government}}."
+          "A triumph of statecraft! On {{observedTurn}}, we secured {{delegates}} of the {{votesNeeded}} delegates required for victory. How wise of the {{terms.civic.government}} to entrust our embassies to families who have served at foreign courts for generations!"
         ],
         "settled": true
       },
@@ -2429,7 +2429,7 @@
         "headline": "The Price of Global Favor",
         "byline": "A Concerned Ratepayer",
         "body": [
-          "Madam, while we are told {{civilization}} now commands {{delegates}} of the {{votesNeeded}} delegates required for victory, I must ask at what cost to our treasury this influence was purchased. Does the {{terms.civic.government}} truly believe that rented loyalty is a stable foundation for an empire?"
+          "Madam, I read that {{civilization}} now commands {{delegates}} of the {{votesNeeded}} delegates required for victory. May I ask the {{terms.civic.government}} to publish two further figures? How much did we pay for the loyalty of our friends, and how much more to keep it?"
         ],
         "settled": true
       },
@@ -2438,9 +2438,9 @@
         "voice": "feed",
         "stance": "pro-government",
         "genre": "anecdote",
-        "headline": "Majority reached in World Congress",
+        "headline": "More than halfway to diplomatic victory!",
         "body": [
-          "A historic day for {{terms.civilization}}. A group of students were cheering in the streets as news of our diplomatic majority broke. The foresight of the {{terms.civic.government}} has put us on the path to victory."
+          "A historic day for {{terms.civilization}}! The {{terms.civic.government}} spent years making friends with the city-states. I just saw a crowd of students cheering in the street, waving the flags of our allies alongside our own!"
         ],
         "settled": true
       }
@@ -2692,7 +2692,7 @@
         "genre": "letter",
         "headline": "Are we losing ourselves?",
         "body": [
-          "Editor, {{civilization}} has won over {{influentialCivs}} of our {{civsNeeded}} rivals, the {{terms.civic.government}} reported on {{observedTurn}}. Our plays fill foreign theaters and our fashions are copied in foreign courts. When the whole world becomes us, who will remember what we were?"
+          "Editor, {{civilization}} has won over {{influentialCivs}} of our {{civsNeeded}} rivals, the {{terms.civic.government}} reported on {{observedTurn}}. Our plays fill foreign theaters. I went to see my father's favorite comedy last night and found they'd cut half the jokes because foreigners wouldn't understand them."
         ],
         "settled": true
       },

@@ -93,7 +93,7 @@
         "genre": "analysis",
         "headline": "A Pattern of Neglect",
         "body": [
-          "Why is {{key}} suddenly the primary grievance in {{count}} of our cities? The {{terms.civic.government}} claims these are isolated incidents of unrest, but the numbers suggest a systemic failure. When so many {{terms.civic.people}} share the same hardship, it is no longer a local issue; it is a national crisis. {{terms.civic.leaderAddress}}, who is paying the price for this administrative blindness?"
+          "The {{terms.civic.government}} calls the unrest a series of isolated incidents. Yet the {{terms.civic.people}} in {{count}} cities now name {{key}} as their chief grievance. {{terms.civic.leaderAddress}}, how many more cities must report the same problem before you treat it as a national crisis?"
         ],
         "subheadline": "{{key}} discontent spreads across {{count}} cities",
         "settled": true
@@ -280,7 +280,7 @@
         "genre": "letter",
         "headline": "{{city}} TRADES TREES FOR PEOPLE",
         "body": [
-          "Editor, {{city}} is now a {{milestone}} with {{population}} residents, but where are the oaks? I remember when the east slope was green, not gray stone. We trade our breath for more rooms. Is a bigger city worth a dead forest? — Silas Thorne, Elder Gardener."
+          "Editor, {{city}} is now a {{milestone}} with {{population}} residents, but where are the oaks? I remember when they grew so thick on the east slope you could hardly see a house. Now you can hardly see a tree. Signed, Silas Thorne, Elder Gardener."
         ],
         "settled": true
       }

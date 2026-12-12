@@ -842,7 +842,7 @@
         "genre": "analysis",
         "headline": "{{partner}} Trade Lines Severed",
         "body": [
-          "By {{observedTurn}}, every single one of our {{previousRoutes}} routes to {{partner}} has been terminated. {{contextLine}} The collapse of such a vital artery suggests a catastrophic failure of diplomacy or a complete lack of security for our merchants. We are left to wonder if {{terms.civic.government}} even knew the relationship was deteriorating until the caravans stopped arriving."
+          "By {{observedTurn}}, we had lost all {{previousRoutes}} trade routes to {{partner}}.{{contextLine}} Did our diplomats warn the {{terms.civic.government}} in time to protect our merchants?"
         ],
         "settled": true
       },
@@ -853,7 +853,7 @@
         "genre": "obituary",
         "headline": "OUR BRIDGE TO {{partner}} COLLAPSES",
         "body": [
-          "We bid a sad adieu to the trade of {{partner}}. Those {{previousRoutes}} routes were the veins of our economy, pumping raw ore and fine fabric into the heart of {{terms.civilization}}. {{contextLine}} We built a world of production together. Now, the machinery stands still."
+          "We bid a sad farewell to our trade with {{partner}}.{{contextLine}} Those {{previousRoutes}} routes brought ore and fine cloth to the workshops of {{terms.civilization}}. The tailors are down to their last bolt of cloth. The forges have already gone cold."
         ],
         "settled": true
       },
@@ -864,7 +864,7 @@
         "genre": "notice",
         "headline": "Empty Shelves!",
         "body": [
-          "{{terms.civic.people}}, the trade with {{partner}} has vanished! As of {{observedTurn}}, {{previousRoutes}} routes are gone.{{contextLine}} Where are the goods we were promised? The markets are bleeding!"
+          "{{terms.civic.people}}, as of {{observedTurn}}, we have lost all {{previousRoutes}} trade routes to {{partner}}!{{contextLine}} The shopkeepers promise us a fresh shipment tomorrow. That's what they told us yesterday!"
         ],
         "settled": true
       },
@@ -875,7 +875,7 @@
         "genre": "editorial",
         "headline": "Local Workers Abandoned in {{partner}} Trade Crash",
         "body": [
-          "The loss of {{previousRoutes}} routes to {{partner}} on {{observedTurn}} has left our local dockhands and teamsters with no work.{{contextLine}} While the capital treats this as a diplomatic footnote, our families are struggling to eat. {{terms.civic.leaderAddress}} must secure a new trade pact now to save our local economy."
+          "We lost all {{previousRoutes}} trade routes to {{partner}} on {{observedTurn}}.{{contextLine}} In the capital, that's one line in a trade report. Here in town, our dockhands and teamsters went home without pay. {{terms.civic.leaderAddress}}, get us a new trade deal before our families go hungry!"
         ],
         "settled": true
       }

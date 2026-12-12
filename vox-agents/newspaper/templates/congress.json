@@ -1122,7 +1122,7 @@
         "genre": "notice",
         "headline": "Will the World Build {{project}}?",
         "body": [
-          "Notice! {{proposer}} has formally proposed {{project}} to the Congress. The data confirms this is the next logical step for all civilizations. Who among you will demand its completion?"
+          "Notice! {{proposer}} has laid plans for {{project}} before the World Congress. Our engineers will present their estimates at the town hall tonight. Come and judge for yourselves whether we can afford our share!"
         ],
         "settled": true
       },
@@ -1439,7 +1439,7 @@
         "byline": "A Nervous Traveler",
         "headline": "Will my cousins make it to my table?",
         "body": [
-          "Sir, my cousins across the border were to join us for a family supper. Now {{proposer}} has proposed {{resolution}}. Can your paper find out what the Congress want to do? I can give up the supper. I cannot give up my cousins."
+          "Sir, my cousins across the border were to join us for a family supper. Now {{proposer}} has brought {{resolution}} before Congress. Can your paper find out if the ban would apply to family visits? I can give up the supper. I cannot give up my cousins."
         ],
         "weight": {
           "base": 1

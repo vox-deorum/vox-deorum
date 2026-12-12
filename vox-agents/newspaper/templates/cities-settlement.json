@@ -21,7 +21,7 @@
         "genre": "analysis",
         "headline": "The {{terms.civilizationAdjective}} Horizon",
         "body": [
-          "By founding {{city}} at a distance of {{distance}}, {{terms.civic.leaderAddress}} has pushed our borders further than ever before. The logistics of supplying a colony so far from the heartland will strain our current networks, yet the potential for new trade is immense. If {{terms.civic.people}} can tame this wild frontier, {{terms.civilization}} will soon dominate the continent's wealth. "
+          "The founding of {{city}}, {{distance}} from the capital, has pushed the borders of {{terms.civilization}} farther than ever before. Supplying the {{terms.civic.people}} who settled there will be costly at first. Take the long view, {{terms.civic.leaderAddress}}. The road we build to reach one colony could soon carry half the trade of the continent."
         ],
         "settled": true
       },

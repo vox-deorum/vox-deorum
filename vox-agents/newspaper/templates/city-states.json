@@ -111,7 +111,7 @@
         "genre": "editorial",
         "headline": "Betrayal at {{cityState}}!",
         "body": [
-          "{{captor}} has seized {{cityState}}! Where were our armies when our allies screamed for help? The {{terms.civic.government}} promised a shield of protection, yet we watched from {{distance}} as the city fell. Who will be next? {{terms.civic.leaderAddress}}, explain this failure to the {{terms.civic.people}} now!"
+          "{{captor}} has seized {{cityState}}! Where were our armies when our allies cried for help? The {{terms.civic.government}} promised to defend them, yet we watched from {{distance}} away as the city fell. {{terms.civic.leaderAddress}}, explain this betrayal to the {{terms.civic.people}}!"
         ],
         "settled": true
       },
@@ -156,7 +156,7 @@
         "headline": "The Betrayal of {{cityState}}",
         "subheadline": "The {{terms.civic.government}}'s failure abroad",
         "body": [
-          "{{cityState}} has cast aside its ties to {{terms.civilization}} to align with {{rival}}. While the {{terms.civic.leaderTitle}} claims this was an unforeseen pivot, the warning signs of {{cityState}}'s dissatisfaction were clear. Who in the diplomatic corps ignored these signals, and how many more allies are currently shopping for a better deal?"
+          "{{cityState}} has broken its alliance with {{terms.civilization}} to side with {{rival}}. The {{terms.civic.leaderTitle}} professes surprise. Our diplomats have known for months that {{cityState}} was shopping for a better offer. How many more surprises do they have in store for us?"
         ],
         "settled": true
       },
@@ -946,7 +946,7 @@
         "genre": "letter",
         "headline": "More favors for {{cityState}}?",
         "body": [
-          "Editor, why must we rush for {{cityState}}? They want it done within {{turnsLeft}}!{{questTermsLine}} Do the lords think our laborers are nothing more than servants to every foreign whim?"
+          "Editor, {{cityState}} has asked us for a favor and given us just {{turnsLeft}} to oblige.{{questTermsLine}} Have our lords asked the men who must do the work how long it will take?"
         ],
         "settled": true
       }
@@ -1137,7 +1137,7 @@
         "genre": "letter",
         "headline": "{{cityState}} burns while we wait!",
         "body": [
-          "Editor, {{aggressor}} is slaughtering our friends in {{cityState}}! How can the {{terms.civic.government}} remain silent on {{observedTurn}}? Must we wait until the fires reach our own gates to act?"
+          "Editor, {{aggressor}} attacked our friends in {{cityState}} on {{observedTurn}}. Their pleas for help have reached the {{terms.civic.government}}. Must the flames reach the palace too?"
         ],
         "settled": true
       }
@@ -1319,7 +1319,7 @@
         "genre": "letter",
         "headline": "A Bright Beginning with {{cityStates}}",
         "body": [
-          "Dear Editor, have you seen the gifts from {{cityStates}}? Does this not signal a bright era of trade for {{civilization}}? Let us welcome our new neighbors with open arms and open markets! Yours, A Silk Merchant"
+          "Dear Editor, have you seen the gifts from {{cityStates}}? I say {{civilization}} should welcome our new neighbors with open arms and open markets! Yours, A Silk Merchant"
         ],
         "settled": true
       },

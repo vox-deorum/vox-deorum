@@ -393,7 +393,7 @@
         "genre": "letter",
         "headline": "A Clumsy Abandonment of Security!",
         "body": [
-          "Sir, have you seen that {{first}} and {{second}} have cast aside their defense pact? Such a reckless abandonment of security! One wonders if their leaders have forgotten the value of a steady hand in a volatile world. Who will fill the void? Signed, A Retired Attaché."
+          "Sir, {{first}} and {{second}} have cast aside their defense pact. In my day, a competent diplomat would have secured a new guarantee of protection before surrendering the old one. Signed, A Retired Attaché."
         ],
         "settled": true
       }

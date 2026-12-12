@@ -185,7 +185,7 @@
         "genre": "anecdote",
         "headline": "RAIDERS STRIP {{city}}!",
         "body": [
-          "Old Tom found his hen-house empty and his fence smashed this morning. {{pillagedPopulation|resident is|residents are}} surveying the wreckage. Where were the patrols?"
+          "Old Tom found his henhouse empty and his fence smashed this morning. In all, {{pillagedPopulation|resident is|residents are}} counting losses after the raid. \"They even took the eggs!\" said Tom."
         ],
         "settled": true
       },
@@ -294,7 +294,7 @@
         "genre": "editorial",
         "headline": "SAVE THE TREES OF {{city}}!",
         "body": [
-          "The {{terms.civic.government}} is razing {{city}} in {{turns}}! But what of the ancient groves and the parks that {{population}} people loved? Will the axes spare the trees, or will they fall with the walls? Stop the demolition and turn the city into a sanctuary instead!"
+          "The {{terms.civic.government}} is razing {{city}} in {{turns}}! Must the ancient groves and parks that {{population}} people loved come down with the walls? Stop the demolition and turn the city into a sanctuary instead!"
         ],
         "settled": true
       }

@@ -277,7 +277,7 @@
         "headline": "The Cost of the {{building}}",
         "subheadline": "Questionable priorities in {{city}}",
         "body": [
-          "{{terms.civilization}} has invested in a {{building}} in {{city}}, but at what cost to the {{terms.civic.people}}? While the {{terms.civic.government}} celebrates this addition, the surrounding districts still lack basic infrastructure. {{terms.civic.leaderAddress}}, why does a luxury of stone and mortar take precedence over the daily needs of your constituents?"
+          "{{terms.civilization}} has set aside funds for the {{building}} in {{city}}. The {{terms.civic.government}} found the money as soon as the builders asked. {{terms.civic.leaderAddress}}, the {{terms.civic.people}} who live on that street have been asking for years to have it paved."
         ],
         "weight": {
           "base": 1
@@ -314,7 +314,7 @@
         "headline": "The {{building}} becomes a priority for {{city}}",
         "subheadline": "Industrial capacity on the rise",
         "body": [
-          "An investment has been finalized to speed the completion of the {{building}} in {{city}}. Idle land in the district is finally being put to use, turning a vacant lot into a hub of activity. Once the doors open, this facility will provide the infrastructure needed to support a larger workforce and increase the city's total output."
+          "New funds will speed up construction of the {{building}} in {{city}}. A lot that stood empty for years now keeps a crew of builders busy. The local brickyard has taken on a second shift to keep up with orders."
         ],
         "settled": true
       },

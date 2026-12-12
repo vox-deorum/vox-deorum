@@ -641,7 +641,7 @@
         },
         "headline": "The Spy in Our Midst!",
         "body": [
-          "A spy from {{culprit}} was {{result}} in {{city}}! How did they get past our guards? Who else is watching us from the shadows? Close the borders and find the traitors!"
+          "A spy from {{culprit}} was {{result}} in {{city}}! Before we congratulate the guards, let them explain how the spy got past them in the first place. Close the borders and find the traitors!"
         ],
         "settled": true
       },
@@ -1103,7 +1103,7 @@
         "when": "target !== null",
         "headline": "A Sloppy Failure in {{city}}",
         "body": [
-          "The identification of our operative in {{target}} on {{observedTurn}} is an embarrassment to our intelligence services. We paid for a ghost, yet we sent a target. {{terms.civic.leaderAddress}}, stop wasting the treasury on amateur espionage and replace the incompetent directors of the secret service immediately."
+          "On {{observedTurn}}, {{target}} identified one of our spies. The directors of the secret service will no doubt tell us the agent was careless. {{terms.civic.leaderAddress}}, before you give them another penny, ask who trained the agent and approved the mission."
         ],
         "subheadline": "Our operative is identified in {{target}}",
         "settled": true
@@ -1141,7 +1141,7 @@
         "genre": "letter",
         "headline": "Danger to our Merchants!",
         "body": [
-          "Sir, {{target}} has caught our spy! Does this mean our merchants in {{city}} will now be arrested? Why does the {{terms.civic.government}} gamble with the lives of ordinary people?"
+          "Sir, {{target}} has identified our spy! My husband sells cloth in {{city}}. If they arrest him on suspicion of spying, will the {{terms.civic.government}} send someone to get him out?"
         ],
         "settled": true
       },
@@ -1420,7 +1420,7 @@
         "genre": "letter",
         "headline": "Shadows in {{city}}!",
         "body": [
-          "Editor, we have a spy in {{city}} now! Why are we sneaking around in {{civilization}} instead of fixing the roads at home? What does the {{terms.civic.government}} hope to find that is worth our coin?"
+          "Editor, the {{terms.civic.government}} has found the money to send a spy to {{city}}. I hope he finds out how they pay for road repairs in {{civilization}}. We could use that secret here!"
         ],
         "settled": true
       }
@@ -1459,7 +1459,7 @@
           "genre": "anecdote",
           "headline": "Who is actually watching the watchmen?",
           "body": [
-            "A shopkeeper in {{city}} reported a strange man sketching the garrison for weeks before he was finally {{result}}. With {{merge.values.operations}} operations detected, why is the {{terms.civic.government}} so slow to act? We are paying for 'security' while the enemy walks our streets."
+            "A shopkeeper in {{city}} says he reported a stranger sketching the garrison. It took weeks before the man was {{result}}. The {{terms.civic.government}} takes credit for uncovering {{merge.values.operations}} operations. Give the shopkeeper his share!"
           ],
           "settled": true
         },
@@ -1588,7 +1588,7 @@
         "genre": "report",
         "headline": "The Conclusion of a Diplomatic Tenure",
         "body": [
-          "We are informed that the representative of {{civilization}} has formally departed our capital, having completed their assigned duties. The {{terms.civic.government}} expresses its gratitude for the envoy's courtesy and the spirit of cooperation they maintained throughout their residency."
+          "The envoy from {{civilization}} has left our capital with the warm thanks of the {{terms.civic.government}}. Merchants of both nations will remember the courtesy with which the envoy received them, even on those occasions when they arrived to complain of one another."
         ],
         "settled": true
       },
@@ -1599,7 +1599,7 @@
         "genre": "editorial",
         "headline": "The Empty Embassy",
         "body": [
-          "The diplomat from {{civilization}} has departed {{terms.capital}}, leaving a silence that screams of diplomatic failure. This exodus is a stinging rebuke of the current administration's foreign policy. {{terms.civic.leaderAddress}}, tell the {{terms.civic.people}} why our most critical partners are packing their bags and leaving us isolated."
+          "The envoy from {{civilization}} has left {{terms.capital}}. Our foreign ministry can tell us when the diplomat left, but has little to say about a successor. {{terms.civic.leaderAddress}}, the {{terms.civic.people}} deserve to know why one of our closest partners would leave the post vacant."
         ],
         "subheadline": "{{civilization}}'s diplomat leaves our capital",
         "settled": true

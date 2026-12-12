@@ -521,7 +521,7 @@
         "genre": "letter",
         "headline": "Man the walls of {{city}}!",
         "body": [
-          "Sir, {{enemies}} are at the gates of {{city}}! Why are the walls not manned? Our fathers would have had the beacons lit hours ago! Will we just wait for the blow to fall?"
+          "Sir, troops from {{enemies}} are at the gates of {{city}}! Why are the walls not manned? Our fathers would have had the beacons lit hours ago!"
         ],
         "byline": "A Night Watchman",
         "settled": true
@@ -2490,7 +2490,7 @@
         "when": "count === 1",
         "headline": "Where is the discipline?",
         "body": [
-          "Madam, the new {{roster}} is finally ready. But does it have the spirit of the old guard? Can a factory{{productionPlace}} replace a lifetime of discipline and courage?"
+          "Madam, you say the new {{roster}}{{productionPlace}} is ready for service. It took me years to drill the old guard. Do they issue discipline and courage with the uniform these days?"
         ],
         "byline": "A Retired Sergeant",
         "settled": true

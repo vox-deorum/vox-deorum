@@ -1054,7 +1054,7 @@
         "headline": "Defend the hearth!",
         "byline": "A Village Headman",
         "body": [
-          "Madam, {{initiator}} has declared war upon us! On {{observedTurn}}, our peace was shattered! Will we stand and fight for our hearths, or do we bow to the bully? Stand firm!"
+          "Madam, {{initiator}} declared war upon us on {{observedTurn}}! My father defended this hearth, and his father before him. Shall I be the first to bow to a bully?"
         ],
         "settled": true
       },
@@ -1460,7 +1460,7 @@
         "headline": "A nation besieged by {{count}} enemies",
         "subheadline": "Strategic overextension in the face of {{enemies}}",
         "body": [
-          "{{terms.civilization}} is now engaged in war with {{count}} different nations: {{enemies}}. The army is stretched to the breaking point, with regiments shuffled from one disaster to the next. This is not a grand strategy; it is a desperate scramble. If the {{terms.civic.government}} does not find a way to end these conflicts, the army will simply vanish."
+          "{{terms.civilization}} is now at war with {{count}} nations: {{enemies}}. Each time the {{terms.civic.government}} announces that reinforcements have reached a town in danger, it neglects to say which town they left undefended."
         ],
         "settled": true
       },
@@ -1482,7 +1482,7 @@
         "genre": "report",
         "headline": "{{count}} wars and counting for {{terms.civilization}}",
         "body": [
-          "JUST IN: We are now fighting {{enemies}} all at the same time. The {{terms.civic.people}} are being stretched thin while the palaces stay quiet. How many more borders must we defend before the {{terms.civic.government}} realizes we can't feed an army on promises?"
+          "JUST IN: We're fighting {{enemies}} all at once. The {{terms.civic.government}} assures the {{terms.civic.people}} there's enough grain to feed our troops on every front. Great. How much is left for us?"
         ],
         "settled": true
       },
@@ -1493,7 +1493,7 @@
         "genre": "editorial",
         "headline": "The Necessary Defense of Our Sovereignty",
         "body": [
-          "To be besieged by the combined aggression of {{enemies}} is a trial of the highest order, yet the {{terms.civic.government}} manages this complex crisis with steady hands. Through the strategic genius of {{terms.civic.leaderTitle}} {{terms.leader}}, we are transforming this encirclement into an opportunity to prove our martial superiority. We look forward to a peace dictated on our own terms."
+          "With {{enemies}} arrayed against us, some have criticized the {{terms.civic.government}} for moving our regiments so often. Thanks to the foresight of {{terms.civic.leaderTitle}} {{terms.leader}}, the very men who saved one town last week have arrived in time to save another. We look forward to a peace dictated on our own terms."
         ],
         "settled": true
       }
@@ -1933,7 +1933,7 @@
         "genre": "notice",
         "headline": "Peace with a Stranger!",
         "body": [
-          "{{terms.civic.people}}, be warned! {{known}} signed a peace treaty with the mysterious {{unknown}} on {{observedTurn}}. Who are these people? Can we trust a peace bought by those we have never even met?"
+          "{{terms.civic.people}}, be wary! On {{observedTurn}}, {{known}} made peace with {{unknown}}. How much faith can we put in the word of a nation whose name we do not even know?"
         ],
         "settled": true
       },

@@ -1334,7 +1334,7 @@
         "genre": "letter",
         "headline": "Why Open Our Gates to {{partner}} Again?",
         "body": [
-          "Sir, why do we renew these open borders for {{partner}}? Our fathers knew that a closed gate is a safe gate! Do we truly wish for foreign influence to wander every street of {{terms.civilization}}? Who will answer for the trouble they bring?"
+          "Sir, we have once again opened our borders to {{partner}}. Our fathers knew that a closed gate was a safe gate. Those who signed the agreement ought to answer for the trouble it brings to the streets of {{terms.civilization}}!"
         ],
         "byline": "A Concerned Weaver",
         "settled": true
@@ -1468,7 +1468,7 @@
         "genre": "anecdote",
         "headline": "Back in {{partner}}'s good graces?",
         "body": [
-          "My cousin finally got his permit to visit {{capital}}, but only because the {{terms.civic.government}} begged for a renewal. Why are we pleading for the right to walk on dirt? The {{terms.civic.people}} deserve a leader who doesn't beg for favors."
+          "My cousin finally got his permit to visit {{capital}}. All it took was for the {{terms.civic.government}} to go begging for a renewal. The {{terms.civic.people}} deserve a little more dignity at the border."
         ],
         "settled": true
       },
