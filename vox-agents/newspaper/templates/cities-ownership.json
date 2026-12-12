@@ -129,7 +129,7 @@
         "when": "!(works > 0)",
         "headline": "{{city}} falls to {{captor}}",
         "body": [
-          "Good evening. We begin tonight with a heavy heart as we confirm {{city}} has fallen to {{captor}}. For generations, this city stood as a proud pillar of {{terms.civilization}}, weathering countless storms. We go live to a former resident who remembers the old festivals."
+          "Good evening. We have sad news to bring you tonight. {{city}} has fallen to {{captor}}. For generations, families from across {{terms.civilization}} came here for the festivals. One former resident remembers the journey. \"We children knew it was close when we started to hear the drums.\""
         ],
         "settled": true
       }

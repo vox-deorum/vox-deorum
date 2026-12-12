@@ -439,7 +439,7 @@
         "when": "turnsToInfluential !== null",
         "headline": "{{terms.civilizationAdjective}} Culture Gains Ground in {{rival}}",
         "body": [
-          "Good evening. Our top story: {{terms.civilizationAdjective}} cultural influence in {{rival}} is now {{trend}}, up from {{previousTrend}}. We are currently {{level}}, but analysts say we will reach influential status in just {{turnsToInfluential}}. Let's keep building our wonders to ensure the world looks to us for inspiration."
+          "Good morning. We start with encouraging news from {{rival}}. The trend in {{terms.civilizationAdjective}} cultural influence there has gone from {{previousTrend}} to {{trend}}. Our standing is still {{level}}, but analysts say we could reach influential status in just {{turnsToInfluential}}."
         ],
         "settled": true
       },
@@ -473,7 +473,7 @@
         "genre": "analysis",
         "headline": "A Shift in the Spirit of {{rival}}",
         "body": [
-          "Hello. We go live to our correspondent in {{rival}}, where the cultural trend has pivoted from {{previousTrend}} to {{trend}}. While we are currently {{level}}, the question is whether they love our soul or simply our style."
+          "We're going straight to our correspondent in {{rival}}, where our cultural standing is {{level}} and the trend has gone from {{previousTrend}} to {{trend}}. \"I heard one of our songs in the taxi this morning. The driver knew every word. I only knew the chorus.\""
         ],
         "settled": true
       }
@@ -516,7 +516,7 @@
         "genre": "analysis",
         "headline": "A Shift in the Spirit of {{rival}}",
         "body": [
-          "Hello. We go live to our correspondent in {{rival}}, where the cultural trend has pivoted from {{previousTrend}} to {{trend}}. While we are currently {{level}}, the question is whether they love our soul or simply our style."
+          "Our cultural standing in {{rival}} is {{level}}, but the trend has gone from {{previousTrend}} to {{trend}}. We asked our correspondent there when she last heard one of our songs on the radio. \"Yesterday, actually. I had to ring up and ask them to play it.\""
         ],
         "settled": true
       }
@@ -1804,7 +1804,7 @@
         "genre": "report",
         "headline": "{{civilization}} takes the lead in global tourism",
         "body": [
-          "Good evening. Our top story tonight is a shift in cultural influence, as {{civilization}} has become the world's leading destination for travelers. With {{tourism}} tourism per turn, they have officially overtaken the previous leader. We will look at the sites drawing these crowds in our next segment."
+          "Good evening. Our top story tonight takes us to {{civilization}}, now the world leader in tourism with {{tourism}} visitors per turn. After the break, our travel correspondent visits three of the sites drawing those crowds."
         ],
         "settled": true
       }

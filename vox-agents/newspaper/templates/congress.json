@@ -77,7 +77,7 @@
         "genre": "report",
         "headline": "The World Congress receives {{count}} new motions",
         "body": [
-          "Good evening. Our top story tonight takes us to the World Congress, where {{count}} new proposals have been entered into the record. Among them is a motion on {{proposal}}, brought forward by {{proposer}}. We will have more on the potential impact of these measures after the break."
+          "We're at the World Congress, where delegates have filed {{count|new proposal|new proposals}}. {{proposer}} has put forward a motion on {{proposal}}. We will have more on the potential impact of these measures after the break."
         ],
         "settled": true
       }
@@ -470,7 +470,7 @@
         "when": "target",
         "headline": "World Congress restores ties with {{target}}",
         "body": [
-          "Good evening. Our top story: the World Congress has officially repealed sanctions against {{target}}. While some critics argue the move was premature, our {{terms.civic.government}} correctly identifies this as a victory for global stability. By reintegrating {{target}} into the international community, we are securing new markets for our exporters. We go now to our trade correspondent for a look at the first shipments leaving port."
+          "The news our exporters have been waiting for: the World Congress has lifted sanctions against {{target}}. While some critics argue the move was premature, our {{terms.civic.government}} correctly identifies this as a victory for global stability. By reintegrating {{target}} into the international community, we are securing new markets for our exporters. We go now to our trade correspondent for a look at the first shipments leaving port."
         ],
         "settled": true
       },
@@ -737,7 +737,7 @@
         "when": "turnsUntil >= 2 && count !== null",
         "headline": "{{league}} Sets Agenda for Meeting",
         "body": [
-          "Hello. We go live to our diplomatic correspondent for the current tally.",
+          "Here are the latest figures from our correspondent at the {{league}}.",
           "Session start: {{turnsUntil}}",
           "Total proposals: {{count}}",
           "The volume of proposals suggests a more contentious session ahead."
@@ -874,7 +874,7 @@
         "genre": "analysis",
         "headline": "Voting Power Shifts for {{terms.civilization}}",
         "body": [
-          "Good evening. We begin with a shift in the World Congress, where {{terms.civilization}} now holds {{votes}} votes, a change of {{change}} from the previous tally. While the {{terms.civic.government}} views this as a stabilization of influence, analysts question if it is enough to sway the next round of global resolutions. The core question now is whether {{terms.civilizationAdjective}} diplomats can leverage this new number into actual policy changes."
+          "Good morning. {{terms.civilization}} has gained {{change|vote|votes}} in the World Congress, bringing our total to {{votes}}. The {{terms.civic.government}} says our position is stronger. Our correspondent in the chamber has been counting heads to see which decisions we could now swing."
         ],
         "settled": true
       }
@@ -934,7 +934,7 @@
         "genre": "analysis",
         "headline": "Voting Power Shifts for {{terms.civilization}}",
         "body": [
-          "Good evening. We begin with a shift in the World Congress, where {{terms.civilization}} now holds {{votes}} votes, a change of {{change}} from the previous tally. While the {{terms.civic.government}} views this as a stabilization of influence, analysts question if it is enough to sway the next round of global resolutions. The core question now is whether {{terms.civilizationAdjective}} diplomats can leverage this new number into actual policy changes."
+          "A setback for {{terms.civilization}} at the World Congress. Our vote count has fallen from {{previous}} to {{votes}}. While the {{terms.civic.government}} says it can still count on its friends, our diplomatic correspondent says she was not so sure about having more of them."
         ],
         "settled": true
       }
@@ -1008,7 +1008,7 @@
         "genre": "notice",
         "headline": "Voting begins at the {{league}}",
         "body": [
-          "Good evening. Our top story is that voting has officially opened at the {{league}}. We go live to our diplomatic correspondent for more on the {{count|proposal|proposals}} currently on the floor."
+          "Voting is under way at the {{league}}. Our correspondent in the chamber will take us through the {{count|proposal|proposals}} on the floor."
         ],
         "settled": true
       }
@@ -1083,7 +1083,7 @@
         "genre": "report",
         "headline": "World Congress settles on {{resolution}}",
         "body": [
-          "Good evening. Our top story: the World Congress has adopted {{resolution}}, establishing {{choice}} as the global standard. This decision aligns the world's powers under one ideological banner to ensure international stability. We go live to our correspondent at the assembly for more on how this affects our diplomatic standing."
+          "The result is in. The World Congress has adopted {{resolution}}, making {{choice}} the world's official ideology. This decision aligns the world's powers under one ideological banner to ensure international stability. We go live to our correspondent at the assembly for more on how this affects our diplomatic standing."
         ],
         "settled": true
       }
@@ -1176,7 +1176,7 @@
         "genre": "report",
         "headline": "World Congress greenlights {{project}}",
         "body": [
-          "Good evening. The World Congress has officially launched the {{project}}, sparking an immediate surge in industrial tenders. From the shipyards to the smelting plants, thousands of our {{terms.civic.people}} are looking at full order books for years to come. We go live to our correspondent at the heavy machinery docks to see the first shipments of steel leaving for the site."
+          "The phones are ringing in factories across the country. The World Congress has just launched the {{project}}. From the shipyards to the smelting plants, thousands of our {{terms.civic.people}} are looking at full order books for years to come. We go live to our correspondent at the heavy machinery docks to see the first shipments of steel leaving for the site."
         ],
         "settled": true
       },
@@ -1336,7 +1336,7 @@
         "genre": "anecdote",
         "headline": "The World Congress weighs {{resolution}}",
         "body": [
-          "Hello everyone. We go live to the plaza, where an elderly scholar is debating the {{resolution}} proposed by {{proposer}} with a visiting student. They argue that blocking a nation is like blinding one's own eye to the world's colors. The student holds up a foreign prayer book, a symbol of the dialogue they fear losing."
+          "We're live in the plaza, where an elderly scholar and a visiting student are discussing {{resolution}}, proposed by {{proposer}}. They argue that blocking a nation is like blinding one's own eye to the world's colors. The student holds up a foreign prayer book, a symbol of the dialogue they fear losing."
         ],
         "settled": true
       }

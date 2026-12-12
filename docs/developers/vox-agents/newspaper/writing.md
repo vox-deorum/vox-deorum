@@ -8,6 +8,8 @@ Use only the [placeholders listed for your task](editorial/editorial.md#placehol
 
 A numeric placeholder prints its own unit when one applies. Write `on {{observedTurn}}` for the date of an event. `{{turn}}` is the issue's current turn. With numeric values of 3 and 4, `{{turnsLeft}}` prints `3 turns` and `{{distance}}` prints `4 tiles`. Add a noun to a plain count with `{{count|regiment|regiments}}`.
 
+Read the sentence with a sample value in place. A placeholder can supply a whole phrase: in “{{civilization}} has given up {{stateFaith}}”, `{{stateFaith}}` can print “Buddhism as its state religion” or “a state religion”.
+
 Use a [Civilopedia link](editorial/editorial.md#sharing-links) for a single game concept, such as Mining. The `pedia` target uses the concept's printed name as its `entry`. In the paper, an underline marks a link. Names without a single destination print as plain text.
 
 ## Keep the body to one short paragraph
@@ -16,8 +18,8 @@ Write the piece as a single `body` entry. The genre sets the length, and most pi
 
 A joke and a proverb each have their own two-part shape, described under [Tell a joke](#tell-a-joke) and [Quote a proverb](#quote-a-proverb). Every other piece covers these jobs in order:
 
-1. **Report the news.** Open with who did what to whom, in the active voice: “{{terms.civilization}} has founded {{city}}.” A crier can call the city by name first. A pamphlet can open with “At last!” An anecdote can open on its person and give the news in the next sentence.
-2. **Add one useful detail.** Give a fact from the record, or one small scene of people responding: clerks filing the repeal, a boy touching the new wall.
+1. **Report the news.** Use the active voice to say who did what: “{{terms.civilization}} has founded {{city}}.” A crier can call the city by name first. A pamphlet can open with “At last!” An anchor can greet the audience. An anecdote can open on its person and give the news in the next sentence.
+2. **Add one useful detail.** In analysis, connect the change to a second fact or a threshold. How long will the treasury last at this rate? In an anecdote, show what changes for someone. A girl waiting for her father at the station lets other children add their fathers' names to her welcome sign.
 3. **End on something only this story could say.** Close with the next step, a named party's reaction, a request, or a dry joke that follows from the news: “Tomorrow, copies of the decision will go out to every capital.” Help readers see why happiness, defense, or a potential cultural victory matters, without prescribing a choice. If the only line left sums up the piece or draws a moral, stop one sentence earlier.
 
 ## Write the headline
@@ -57,17 +59,18 @@ At first mention, name the city, civilization, leader, or religion the story is 
 Write in the variant's [voice, stance, and genre](editorial/editorial.md#variant-styles). They set how the piece sounds, what position it takes, and what job it does.
 
 - Write from what the paper's civilization knows. A science report can say “First in learning” without accounting for countries its readers have never met. A military analysis can sound like the general staff, and a mayor can take credit for a new library.
-- Keep the event itself straight: who acted, who was affected, and what changed. You may invent a reaction or a small detail that brings the story to life: a crowd can wave flags when a country gains its freedom, or a resident can curse the government when things go wrong. Leave unknown details out when they would change what happened.
+- Keep the event itself straight: who acted, who was affected, and what changed. You may invent reactions. A minister can take too much credit, a witness can be mistaken and a correspondent can doubt the official account. Leave unknown details out when they would change what happened.
+- Let the stance guide whom you interview, what you notice and which question you ask. When the treasury runs low, a government critic asks which programs will keep their funding. A populist asks the workers if they've been paid.
 
 ## Sound like the medium
 
-The voice guidance describes a medium and gives one sample line. Treat the sample as one way the voice can sound. Picture who is speaking, how the words reach the audience, and what that speaker would notice, then write what they would say about this story. Change the devices from piece to piece, so that two pieces in the same voice do not open or close the same way.
+Picture who is speaking, how the words reach the audience and what that speaker would notice. Use the sample line for inspiration. Familiar greetings can recur, but vary what follows them. A morning roundup, a live interview and an interruption for breaking news each sound different.
 
 The two modern voices need the most care:
 
 | Voice | Who is speaking | Habits you can borrow | What breaks the voice |
 | --- | --- | --- | --- |
-| Broadcast | An anchor at the news desk, often with a correspondent at the scene. The audience hears it once. | A greeting, “our top story”, a handover to the correspondent, a line of live speech, “after the break”, “stay with us”. The place and time sit inside a full sentence. | A bare label such as “The war zone.” A phrase that carries no fact, such as “the situation is fluid”. A slogan or a call to action in a report: the stance shows in the facts the bulletin picks. |
+| Broadcast | An anchor at the desk or a correspondent on the scene. The audience hears it once. | Open with a greeting, the key figure, or something the audience can hear or see. A handover can give the correspondent the next line or tell us what they'll investigate after the break. | A bare label such as “The war zone.” A vague handover like “We go live for more on the situation.” |
 | Feed | A public account. The stance tells you which: a government office, a serious news outlet, or an influencer who backs or attacks the government. | An office is brisk and reassuring, and tells residents what to do. An outlet is terse: “JUST IN”, the fact, then what it changes. An influencer is loud and personal, talks to followers, and names who deserves the credit or the blame. | Pointing at screens the world does not have, such as “check your active tasks”. Business jargon such as “strategic edge”. An opener or closer that any post could carry, such as “Let's see how long it lasts.” |
 
 ## Tell a joke
@@ -155,17 +158,17 @@ High unrest:
 
 > {{terms.civilization}} founded {{founded}}, but {{majorityFaith}} is now the main faith in most cities. In many towns, followers of {{founded}} struggle to keep their ancestral shrines. As discontent spreads, the old faith could soon lose its place in {{terms.civilizationAdjective}} public life.
 
-**Broadcast · Hawkish · Report.** Open from the desk, and let the chosen fact carry the stance.
+**Broadcast · Neutral · Analysis.** Open the morning news with the figures and say what the correspondent is checking.
 
-> Good evening. Our top story comes from {{holyCity}}, where {{civilization}} has founded a new faith called {{religion}}. Our correspondent says the first preachers left the city before the ceremony was over. They are heading our way, and we'll have reaction from the border towns after the break.
+> Good morning. {{terms.civilization}} has gained {{change|vote|votes}} in the World Congress, bringing our total to {{votes}}. The {{terms.civic.government}} says our position is stronger. Our correspondent in the chamber has been counting heads to see which decisions we could now swing.
 
-**Broadcast · Neutral · Report.** Hand over to the correspondent for the detail.
+**Broadcast · Government-critical · Report.** Lead with the money left and put a question to the government.
 
-> The war with {{opponent}} has turned against us. We go live to our correspondent at the front. “The field hospitals here are full, and the supply columns are running late.” The {{terms.civic.government}} meets in the morning, and this station will carry it live.
+> Only {{gold}} left in the treasury. At the current rate of spending, that buys us {{turnsLeft}}. At this afternoon's press conference, our correspondent asked the {{terms.civic.government}} which programs it would protect from cuts.
 
-**Broadcast · Neutral · Report.** Break the news and stay on the air.
+**Broadcast · Traditional · Anecdote.** Let the audience hear the street and the caller's reaction.
 
-> Breaking tonight: {{initiator}} and {{target}} have signed a peace treaty. The terms include {{count|concession|concessions}}: {{concessions}}. Crowds are gathering in both capitals as we speak. Stay with us.
+> We have a grandmother on the line from {{city}}. You can hear the shouting in the street behind her. “I used to have to call the children in for supper. Now I'm afraid to let them out.” {{civilization}} may hold the city, but they no longer hold the peace.
 
 **Feed · Pro-government · Notice.** Post as a government office that has the matter in hand.
 
@@ -201,10 +204,10 @@ Each row is a draft the editor corrected before settling it.
 ## Before it goes to print
 
 - Does the headline have a subject and a verb?
-- Does the first sentence tell readers what happened and who did it?
+- Does the opening tell readers what happened and who did it?
 - Is the body one paragraph, unless it is a ledger or a longer piece that changes scene or speaker?
 - Did you use concrete names and pick civic terms where they fit?
 - Does the story get the event right and sound like it came from this civilization?
-- Can you tell who is speaking and through what medium, and does the piece avoid reusing the guidance's sample line?
+- Can you tell who is speaking and through what medium? Would the opening still sound natural alongside the other pieces in this voice?
 - If it is a joke or a proverb, does the news come first in plain words?
 - Does the ending follow from the news and fit the genre, and would it be out of place in any other story?

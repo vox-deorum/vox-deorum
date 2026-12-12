@@ -368,7 +368,7 @@
         "genre": "analysis",
         "headline": "{{civilization}} reshapes {{religion}}",
         "body": [
-          "Good evening. Our top story is the official reformation of {{religion}} within {{civilization}}. While some traditionalists may balk, this shift introduces a fresh set of doctrines to the world stage. For those of us who value a diversity of thought, this evolution is a welcome addition to the global conversation. The real question is whether this new version of the faith will attract followers beyond their own borders."
+          "Good evening. Our top story is the official reformation of {{religion}} within {{civilization}}. While some traditionalists may balk, this shift introduces a fresh set of doctrines to the world stage. For those of us who value a diversity of thought, this evolution is a welcome addition to the global conversation. It is unclear whether this new version of the faith will attract followers beyond their own borders."
         ],
         "settled": true
       },
@@ -537,7 +537,7 @@
         "genre": "report",
         "headline": "{{civilization}} founds {{religion}}",
         "body": [
-          "Good evening. We start tonight with a development in {{holyCity}}, where {{civilization}} has officially founded the faith of {{religion}} on {{observedTurn}}. Our analysts warn that this is more than just spirituality; it is a calculated bid for cultural dominance. We must remain vigilant against this ideological expansion."
+          "Good evening. Our top story comes from {{holyCity}}, where {{civilization}} founded {{religion}} on {{observedTurn}}. Our correspondent picked up a leaflet at the ceremony. He says he didn't need his interpreter to read it: it was printed in our language."
         ],
         "settled": true
       },
@@ -1416,7 +1416,7 @@
         "genre": "anecdote",
         "headline": "{{civilization}} abandons {{stateFaith}}",
         "body": [
-          "Good evening. In {{civilization}}, the official ties to {{stateFaith}} have been severed. We go to a local chapel, where an elderly deacon is quietly polishing a silver chalice for the last time. A heavy, grieving silence now hangs over the sanctuary."
+          "{{civilization}} has given up {{stateFaith}}. We take you now to a little chapel where an elderly deacon is polishing a silver chalice. \"They've told me to put it away,\" he says. \"I want it to be ready.\""
         ],
         "settled": true
       },

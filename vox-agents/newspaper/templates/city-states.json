@@ -238,7 +238,7 @@
           "when": "merge.values.ready",
           "headline": "Diplomatic realignment among city-states",
           "body": [
-            "Good evening. We start tonight with a look at the shifting diplomatic landscape. Our foreign office reports several changes in city-state alignments, including {{merge.values.changes}}. We go now to our diplomatic correspondent for a look at how these shifts impact our trade corridors."
+            "We start the morning news with a look at the shifting diplomatic landscape. Our foreign office reports several changes in city-state alignments, including {{merge.values.changes}}. We go now to our diplomatic correspondent for a look at how these shifts impact our trade corridors."
           ],
           "settled": true
         }

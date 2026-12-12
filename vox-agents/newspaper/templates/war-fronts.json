@@ -368,7 +368,7 @@
         "genre": "report",
         "headline": "{{civilization}} stabilizes lines near {{city}}",
         "body": [
-          "Good evening. Military analysts report that {{civilization}} is no longer retreating from the {{front}} near {{city}}. On {{observedTurn}}, the enemy stopped its withdrawal and began to stabilize its positions. We go live to our strategic expert to discuss if this is a prelude to a new offensive."
+          "Our correspondent near {{city}} reports that {{civilization}} has stopped pulling back on the {{front}}. The first signs of regrouping came on {{observedTurn}}. After the break, our military analyst will discuss whether this could be the start of a new offensive."
         ],
         "settled": true
       },
@@ -549,7 +549,7 @@
         "genre": "obituary",
         "headline": "Enemy loses {{leadCount}} aircraft",
         "body": [
-          "Good evening. We mark the end of a threat tonight as our defenses bring down {{leadRoster}} in the fighting{{opponentContext}}. Enemy aircraft once dominated the clouds, casting shadows of fear over our border towns. Now, only twisted metal remains in our fields, a permanent reminder that {{terms.civilization}} will not be intimidated."
+          "Tonight we mark the end of a threat from the air. Our forces have brought down {{leadRoster}} in the fighting{{opponentContext}}. In the border towns of {{terms.civilization}}, families knew to run for shelter at the sound of those engines. This evening our correspondent found the children out in the fields collecting souvenirs."
         ],
         "settled": true
       },
@@ -965,7 +965,7 @@
         "genre": "report",
         "headline": "Combat clash depletes forces of {{opponents}}",
         "body": [
-          "Good evening. We have breaking news of a major engagement where {{opponents}} suffered the loss of {{count}} units. The roster of destroyed assets includes {{roster}}. {{extraLine}} We'll continue to monitor the situation as it develops."
+          "We have breaking news from the front. The first reports put losses for {{opponents}} at {{count|unit|units}}, including {{roster}}.{{extraLine}} We'll bring you the full tally as soon as the figures are confirmed."
         ],
         "settled": true
       },
@@ -1030,7 +1030,7 @@
         "genre": "report",
         "headline": "{{winner}} captures {{cityLabel}}",
         "body": [
-          "Good evening. Our top story: {{capitalDescription}} has fallen to {{winner}} as of {{observedTurn}}. Our correspondent reports that forces from {{winner}} are now securing the city center. It remains unclear if a temporary government is currently being formed."
+          "Good evening. We can now confirm that {{capitalDescription}} fell to {{winner}} on {{observedTurn}}. Our correspondent reports that troops from {{winner}} are securing the city center. It remains unclear if a temporary government is currently being formed."
         ],
         "settled": true
       },
@@ -1518,7 +1518,7 @@
         "genre": "report",
         "headline": "{{city}} shifts to counterattack posture",
         "body": [
-          "Good evening. We begin with a military update from {{city}}, where our forces are preparing a counterattack on the {{front}}. This change, effective {{observedTurn}}, marks a departure from the previous strategy of holding the line. We'll have more on the operational goals after the break."
+          "We return now to {{city}}, where our forces are preparing a counterattack on the {{front}}. Until {{observedTurn}}, their orders were to hold the line. Our correspondent joins us at the map to explain what's changed."
         ],
         "settled": true
       },
@@ -1693,7 +1693,7 @@
         "genre": "obituary",
         "headline": "{{terms.civilization}} mourns {{roster}}",
         "body": [
-          "Good evening. We honor the memory of {{roster}}, lost today to {{opponent}}. This unit fought with unmatched distinction in every campaign it joined. Its sacrifice ensures the safety of {{terms.civilization}}, and its banner will be flown high in the capital."
+          "Before we close, we pause to remember {{roster}}, lost today to {{opponent}}. Its banner will fly in the capital of {{terms.civilization}}. At the request of the families, we'll end tonight's broadcast with the regimental march."
         ],
         "settled": true
       },
@@ -1887,7 +1887,7 @@
         "genre": "report",
         "headline": "Air arm reports combat losses",
         "body": [
-          "Good evening. The Ministry of Defense has confirmed the loss of {{leadCount}} aircraft, including {{leadRoster}},{{opponentContext}}. While these losses are heavy, the {{terms.civic.government}} remains committed to maintaining air superiority for the safety of the realm. We go live to the airbase for a report on the replacement schedule."
+          "Good evening. The Ministry of Defense has confirmed that we lost {{leadCount}} aircraft{{opponentContext}}. The list includes {{leadRoster}}. At this morning's briefing, the {{terms.civic.government}} pledged to make up the losses. We go live to our correspondent at the airbase for word on when the replacements are due."
         ],
         "settled": true
       }
@@ -1926,7 +1926,7 @@
           "genre": "report",
           "headline": "Military update on the conflict with {{opponent}}",
           "body": [
-            "Good evening. A new report from the Ministry of Defense details the cost of recent engagements against {{opponent}}. Our losses are confirmed at {{merge.values.ourCount|unit|units}}, consisting of {{merge.values.ourRoster}}. Enemy losses are estimated at {{merge.values.enemyCount|unit|units}}, with {{merge.values.enemyRoster}} confirmed destroyed. We go now to our military analyst for the strategic outlook."
+            "The Ministry of Defense has released its morning report on the fighting against {{opponent}}. Our confirmed losses stand at {{merge.values.ourCount|unit|units}}: {{merge.values.ourRoster}}. The ministry estimates enemy losses at {{merge.values.enemyCount|unit|units}}: {{merge.values.enemyRoster}}. We go now to our military analyst to discuss how long it might take each side to replace its losses."
           ],
           "settled": true
         },
@@ -2691,7 +2691,7 @@
         "when": "count > 1",
         "headline": "{{terms.civilization}} boosts strategic deterrence",
         "body": [
-          "Good evening. Our top story tonight is the expansion of our strategic deterrent, as {{terms.civilization}} adds {{leadCount}} new missiles to the national arsenal. While these systems represent a massive investment of resources, the {{terms.civic.government}} emphasizes that peace is best maintained through undeniable strength. This surge in firepower ensures that no foreign power will mistake our desire for stability for a lack of resolve."
+          "Our defense correspondent reports that {{terms.civilization}} has added {{leadCount|new missile|new missiles}} to its arsenal. At today's press conference, the {{terms.civic.government}} defended the cost. Asked how the public could measure the return on that investment, a spokesman replied, \"In years of peace.\""
         ],
         "settled": true
       },
@@ -2756,7 +2756,7 @@
         "when": "count > 1",
         "headline": "{{leadCount}} new units march out",
         "body": [
-          "Good evening. {{leadCount}} new units have just departed our gates on {{observedTurn}}. While the {{terms.civic.government}} cheers this success, we have to ask: who is left to guard our own neighborhood?"
+          "Several listeners have called about the marching they heard on {{observedTurn}}. That was the send-off for {{leadCount|new regiment|new regiments}}. While the {{terms.civic.government}} celebrates, one caller asks, \"Who's left to guard our neighborhood?\""
         ],
         "settled": true
       },

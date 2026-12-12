@@ -499,7 +499,7 @@
         "genre": "anecdote",
         "headline": "National approval sinks to {{happiness}}",
         "body": [
-          "Good evening. We go live to a market in {{terms.capital}}, where a mother is counting coins for a single loaf of bread. She says the {{terms.civic.government}} lives in a different world than she does. She stands alone in the wind, clutching a nearly empty purse."
+          "With national approval down to {{happiness}}, we took our microphones to the morning market in {{terms.capital}}. We asked a mother counting out coins for a loaf of bread what she thought of the {{terms.civic.government}}. \"Ask them what this costs. I'll bet you my change they don't know.\""
         ],
         "settled": true
       },
@@ -602,7 +602,7 @@
         "genre": "report",
         "headline": "Public spirits lift across {{terms.civilization}}",
         "body": [
-          "Hello and welcome. We begin tonight with a positive turn for the {{terms.civic.people}}, as public satisfaction hits {{happinessPercentage}}. We go live to {{terms.capital}}, where our correspondent reports that the atmosphere in the streets is electric. It is clear that {{terms.civic.leaderTitle}} {{terms.leader}}'s vision for prosperity is finally being felt on every corner."
+          "Hello and welcome to the lunchtime news. Public satisfaction among the {{terms.civic.people}} is back up to {{happinessPercentage}}. We go live to {{terms.capital}}, where our correspondent reports that the atmosphere in the streets is electric. It is clear that {{terms.civic.leaderTitle}} {{terms.leader}}'s vision for prosperity is finally being felt on every corner."
         ],
         "settled": true
       },
@@ -709,7 +709,7 @@
         "genre": "report",
         "headline": "{{terms.civilization}} Embraces {{ideology}}",
         "body": [
-          "Good evening. Our top story tonight: {{terms.civilization}} has officially adopted {{ideology}} to guide our future. We go live to {{terms.capital}}, where thousands of {{terms.civic.people}} are celebrating the announcement. {{terms.civic.leaderTitle}} {{terms.leader}} has long prepared the nation for this transition, ensuring our stability in a changing world."
+          "Good evening. {{terms.civilization}} has adopted {{ideology}}. Listen to the cheers from the thousands of {{terms.civic.people}} gathered in {{terms.capital}}. {{terms.civic.leaderTitle}} {{terms.leader}} has long prepared the nation for this transition, ensuring our stability in a changing world."
         ],
         "settled": true
       }
@@ -786,7 +786,7 @@
         "genre": "report",
         "headline": "{{civilization}} announces shift to {{ideology}}",
         "body": [
-          "Good evening. Our top story: {{civilization}} has formally transitioned its national ideology from {{formerIdeology}} to {{ideology}}. The change was announced on {{observedTurn}} and marks a new direction for the state. We will have an analysis of what this means for their foreign policy after the break."
+          "News just in from {{civilization}}. On {{observedTurn}}, the country announced it was giving up {{formerIdeology}} in favor of {{ideology}}. We will have an analysis of what this means for their foreign policy after the break."
         ],
         "settled": true
       }
@@ -864,7 +864,7 @@
         "genre": "report",
         "headline": "{{civilization}} announces shift to {{ideology}}",
         "body": [
-          "Good evening. Our top story: {{civilization}} has formally transitioned its national ideology from {{formerIdeology}} to {{ideology}}. The change was announced on {{observedTurn}} and marks a new direction for the state. We will have an analysis of what this means for our foreign policy after the break."
+          "Our top story this morning is here at home. On {{observedTurn}}, {{civilization}} replaced {{formerIdeology}} with {{ideology}}. Joining us in the studio is a former ambassador to discuss what the change means for our foreign policy."
         ],
         "settled": true
       }
@@ -1080,7 +1080,7 @@
         "genre": "anecdote",
         "headline": "New {{branch}} policies enacted",
         "body": [
-          "Hello. Our lead story tonight is the opening of the {{branch}} policy branch. We spoke with a village elder who recalls a time when simple customs sufficed without the need for {{count}} different branches of state law. He watched the new posters go up with a look of profound doubt."
+          "Our next story takes us to a village where the first posters announcing the new {{branch}} policies have gone up. We asked a village elder what he made of them. \"That makes {{count|branch|branches}} of law now, does it? We used to settle most things on that bench over there.\""
         ],
         "settled": true
       }
@@ -1191,7 +1191,7 @@
         "genre": "report",
         "headline": "National happiness plunges to {{happiness}}",
         "body": [
-          "Good evening. A worrying trend in national morale has reached a breaking point, with public happiness dropping to {{happiness}}. We are seeing signs of deep unrest among the {{terms.civic.people}}. The {{terms.civic.government}} must act now to restore order, for the unity of the nation depends on it."
+          "Public happiness has fallen to {{happiness}}. Tonight, we ask how close the country is to revolt. We are seeing signs of deep unrest among the {{terms.civic.people}}. The {{terms.civic.government}} must act now to restore order, for the unity of the nation depends on it."
         ],
         "settled": true
       },
@@ -1245,7 +1245,7 @@
         "genre": "analysis",
         "headline": "{{rival}} embraces {{ideology}}",
         "body": [
-          "Hello, and thank you for joining us. In a bold move, {{rival}} has formally adopted {{ideology}}. This isn't just a change in policy; it is a declaration of ideological war against our way of life. With their economy now geared toward this new vision, the tension between {{terms.civilization}} and {{rival}} has reached a breaking point. We must assume their next step is a direct challenge to our hegemony."
+          "We interrupt our regular program for news from {{rival}}. The country has adopted {{ideology}}. Our correspondent believes the announcement was aimed squarely at us. \"I counted six mentions of {{terms.civilization}} in the speech before they even got around to naming the new ideology.\""
         ],
         "settled": true
       },
@@ -1863,7 +1863,7 @@
         "genre": "report",
         "headline": "{{civilization}} conquers the moon",
         "body": [
-          "Good evening. History was made on {{observedTurn}} as {{civilization}} successfully completed the Apollo Program. This monumental achievement places our nation at the absolute peak of scientific progress. We go live to the launch center where the {{terms.civic.people}} are gathered to celebrate this victory."
+          "A date for the history books: on {{observedTurn}}, {{civilization}} completed the Apollo Program. We go live to the launch center, where thousands of our {{terms.civic.people}} have gathered. Listen for a moment as they sing the national anthem."
         ],
         "settled": true
       }
@@ -1942,7 +1942,7 @@
         "genre": "analysis",
         "headline": "{{civilization}} clears path for Space Race",
         "body": [
-          "Good evening. We start with a major development in science: {{civilization}} completed the Apollo Program on {{observedTurn}}. While this is a triumph for {{player.civic.leaderTitle}} {{player.leader}}, the real challenge begins now as they transition from theoretical research to the massive physical construction of a spaceship. The rest of the world must now decide if they can accelerate their own programs to keep pace."
+          "We start our science report with news from {{civilization}}, where the Apollo Program was completed on {{observedTurn}}, a triumph for {{player.civic.leaderTitle}} {{player.leader}}. Our science correspondent says the next race will be held in the factories, as the rest of the world must now decide if they can accelerate their own programs to keep pace."
         ],
         "settled": true
       }
@@ -2164,7 +2164,7 @@
         "genre": "report",
         "headline": "{{civilization}} Surpasses Halfway Point in Space Race",
         "body": [
-          "Good evening. Our top story tonight: {{civilization}} has officially completed {{parts}} of the {{partsNeeded}} parts for our great spaceship! We go live now to the assembly yard in {{terms.capital}}, where the sheer scale of the vessel is finally visible. With the majority of the work behind us, the {{terms.civic.government}} urges our engineers to keep the momentum high until we touch the void."
+          "More than halfway there! Engineers in {{civilization}} have finished {{parts}} of the {{partsNeeded}} parts for our spaceship. We go live to the assembly yard in {{terms.capital}}, where the {{terms.civic.government}} has invited the press inside for a visit. \"You'll have to give our cameraman a moment. He's still backing up.\""
         ],
         "settled": true
       }
@@ -2521,7 +2521,7 @@
         "genre": "report",
         "headline": "{{civilization}} secures diplomatic majority",
         "body": [
-          "Good evening. Our top story: {{civilization}} has reached a critical threshold in the diplomatic arena. As of {{observedTurn}}, they hold {{delegates}} delegates, which is more than half of the {{votesNeeded}} needed for a full victory. The world now watches to see if this momentum can be sustained."
+          "Here are the latest figures from our diplomatic desk. As of {{observedTurn}}, {{civilization}} controls {{delegates}} of the {{votesNeeded}} votes needed for diplomatic victory. That puts them past the halfway mark."
         ],
         "settled": true
       }

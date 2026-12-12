@@ -365,7 +365,7 @@
         "genre": "report",
         "headline": "{{initiator}} and {{target}} sign peace treaty",
         "body": [
-          "Good evening. {{initiator}} and {{target}} have signed a peace treaty on {{observedTurn}}. The agreement includes {{count}} concessions: {{concessions}}. We go live to the diplomatic corps for a reaction to these terms."
+          "Good afternoon. We now have the terms of the peace treaty {{initiator}} and {{target}} signed on {{observedTurn}}. The agreement lists {{count|concession|concessions}}: {{concessions}}. We go live to our diplomatic correspondent for reaction from both sides."
         ],
         "settled": true
       },
@@ -456,7 +456,7 @@
         "genre": "anecdote",
         "headline": "{{initiator}} and {{target}} secure lasting peace",
         "body": [
-          "Good evening. We go live to a crowded platform in {{initiator}}, where a young girl is clutching a drawing for her father, returning from the front on {{observedTurn}}. Her country has made peace with {{target}}. The treaty, involving {{concessions}}, finally brings the soldiers home."
+          "{{initiator}} and {{target}} made peace on {{observedTurn}}. The treaty includes {{concessions}}. Our reporter in {{initiator}} asked a tailor how business was now that the soldiers were coming home. \"Best morning I've had in years. Three wedding suits before lunch.\""
         ],
         "settled": true
       },
@@ -521,7 +521,7 @@
         "genre": "anecdote",
         "headline": "{{initiator}} and {{target}} secure lasting peace",
         "body": [
-          "Good evening. We go live to the train station in {{terms.capital}}, where a young girl is clutching a drawing for her father, returning from the front on {{observedTurn}}. Thanks to the foresight of {{terms.civic.leaderTitle}} {{terms.leader}}, the war is over. The treaty, involving {{concessions}}, finally brings our heroes home."
+          "You can barely hear the station announcements over the cheering here in {{terms.capital}}. Thanks to {{terms.civic.leaderTitle}} {{terms.leader}}, the war is over. The peace terms announced on {{observedTurn}} include {{concessions}}. A girl beside me has painted a welcome sign for her father. She's letting the other children add their fathers' names."
         ],
         "settled": true
       },
@@ -1020,7 +1020,7 @@
         "when": "direct && !!initiator && !!target",
         "headline": "{{initiator}} declares war on {{terms.civilization}}",
         "body": [
-          "Good evening. Our nation stands at a crossroads tonight after a direct declaration of war from {{initiator}}. {{hostileAllies}}{{pactAllies}} While the threat is grave, the spirit of the {{terms.civic.people}} remains unbroken. {{terms.civic.leaderTitle}} {{terms.leader}} has called on the nation to support the war effort."
+          "Good evening. We interrupt this program for a special bulletin. {{initiator}} has declared war on us.{{hostileAllies}}{{pactAllies}} In an address to the {{terms.civic.people}}, {{terms.civic.leaderTitle}} {{terms.leader}} asked every {{terms.civic.people}} to support the war effort."
         ],
         "settled": true
       },
@@ -1352,7 +1352,7 @@
         "when": "!!sideName && !!opponent",
         "headline": "{{terms.civilization}} allies with {{sideName}} against {{opponent}}",
         "body": [
-          "Good evening. {{terms.civilization}} officially joined the war against {{opponent}} on {{observedTurn}} to stand with {{sideName}}. At the rail station, a young recruit is hugging his mother goodbye before boarding the train for the front. He goes so that the nation may prosper.{{pactAllies}}"
+          "We go live to the station as our troops board the train. On {{observedTurn}}, {{terms.civilization}} joined {{sideName}} in the war against {{opponent}}.{{pactAllies}} A young recruit leans out of the window to call to his mother. \"You can go home now, Mum.\" She's staying until the train leaves."
         ],
         "settled": true
       }
@@ -1535,7 +1535,7 @@
         "genre": "report",
         "headline": "Military situation with {{opponent}} worsens",
         "body": [
-          "Good evening. Our top story tonight: the war against {{opponent}} has taken a turn for the worse. Reports from the front indicate significant setbacks for our forces. We go live to the field hospital for a look at the current conditions."
+          "The war against {{opponent}} has taken a turn for the worse. We go live to our correspondent at a field hospital. \"They're putting up another tent here. The last one filled up before they could get all the beds in.\""
         ],
         "settled": true
       },

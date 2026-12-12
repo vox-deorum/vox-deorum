@@ -272,7 +272,7 @@
         "genre": "notice",
         "headline": "{{team}} Masters {{tech}}",
         "body": [
-          "Good evening. Our top story: {{team}} achieved mastery of {{tech}} on {{observedTurn}}. While this is a new milestone for them, {{terms.civilization}} has already integrated this technology into our own national systems."
+          "A brief update from our science desk. {{team}} mastered {{tech}} on {{observedTurn}}. Our own scholars here in {{terms.civilization}} are already putting that knowledge to use."
         ],
         "settled": true
       }

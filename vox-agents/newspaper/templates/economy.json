@@ -213,7 +213,7 @@
         "genre": "report",
         "headline": "{{terms.civilization}} faces imminent financial collapse",
         "body": [
-          "Good evening. Our top story tonight: the {{terms.civic.government}} is spending money it simply does not have. Current projections show our reserves will be empty in {{turnsLeft}}. We go live to our financial correspondent: who is paying the price for this deficit while our treasury dries up?"
+          "Only {{gold}} left in the treasury. At the current rate of spending, that buys us {{turnsLeft}}. At the press conference this afternoon, our correspondent asked: which government spending does the {{terms.civic.government}} still prioritize?"
         ],
         "settled": true
       },

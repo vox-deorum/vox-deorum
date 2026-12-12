@@ -44,7 +44,7 @@
         "when": "attacker && place",
         "headline": "{{attacker}} poisons the soil of {{place}}",
         "body": [
-          "Good evening. We go live to a survivor in {{place}}, where {{attacker}} detonated a nuclear weapon on {{observedTurn}}. A local gardener describes the horrific sight: the ancient oaks turned to ash in seconds. Only a blackened, radioactive silence remains where the forest once breathed."
+          "Tonight we hear from a gardener who survived the nuclear explosion in {{place}}. {{attacker}} detonated the weapon there on {{observedTurn}}. \"My grandfather planted those oaks. I went out to see how many we'd lost. I couldn't even tell where the row began.\""
         ],
         "settled": true
       },
@@ -259,7 +259,7 @@
         "genre": "anecdote",
         "headline": "A Divine Gift: {{terms.civilization}} reaches {{feature}}",
         "body": [
-          "Hello. Our top story is the discovery of {{feature}}. A junior cartographer reports he felt a sudden, holy warmth as the site came into view. We see him now, clutching his prayer beads and weeping at the majesty of the Creator's work."
+          "We have the first pictures of {{feature}} from the team that discovered it. Watch the young mapmaker on the left. He's put down his pencil and taken out his prayer beads. He told us later he'd never felt so close to the Creator."
         ],
         "settled": true
       },
@@ -862,7 +862,7 @@
         "genre": "obituary",
         "headline": "{{conqueror}} seizes the capital of {{loser}}",
         "body": [
-          "Good evening. Word reaches us of a great tragedy across the seas: {{conqueror}} has seized the capital of {{loser}}. That city was once the heartbeat of an entire era's diplomacy and power. A golden age ends tonight, leaving only echoes of its former glory."
+          "Word reaches us from overseas that {{conqueror}} has seized the capital of {{loser}}. Our former ambassador remembers a city where the world's great powers once met. \"When the bells rang at noon, you'd hear half a dozen languages in the square. Nowadays everything is gone.\""
         ],
         "settled": true
       },

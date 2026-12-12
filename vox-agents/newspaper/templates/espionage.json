@@ -123,7 +123,7 @@
         "genre": "anecdote",
         "headline": "{{terms.civilization}} strengthens ties with {{cityState}}",
         "body": [
-          "Good evening. Our correspondent in {{cityState}} describes a festive mood in the market today. Following the elections on {{observedTurn}}, {{terms.civilizationAdjective}} merchants are being welcomed with open arms. It seems the people of {{cityState}} have finally found a partner they can trust."
+          "That music you can hear is coming from the market in {{cityState}}. Following the elections on {{observedTurn}}, {{terms.civilizationAdjective}} merchants are being welcomed with open arms. It seems the people of {{cityState}} have finally found a partner they can trust."
         ],
         "settled": true
       }
@@ -197,7 +197,7 @@
         "genre": "report",
         "headline": "{{terms.civilization}} suffers setback in {{cityState}} election",
         "body": [
-          "Good evening. We begin with a diplomatic setback for {{terms.civilization}}, which failed to influence the recent election in {{cityState}} on {{observedTurn}}. Reports indicate the operation resulted in a loss of standing with the city-state. We will return to this story as the {{terms.civic.government}} reviews the outcome."
+          "We open the midday news with a setback for {{terms.civilization}} in {{cityState}}. Our attempt to sway the election there on {{observedTurn}} failed. Our correspondent says the affair has cost us friends in the city-state. We will return to this story as the {{terms.civic.government}} reviews the outcome."
         ],
         "settled": true
       }
@@ -426,7 +426,7 @@
         "genre": "report",
         "headline": "Our envoy arrives in {{capital}}",
         "body": [
-          "Good evening. Our top story: a {{terms.civilizationAdjective}} diplomat has arrived in {{capital}}. We go live to our correspondent on the scene, who reports that our envoy is there to ensure our interests are respected. It is time for {{civilization}} to see that we are watching their every move."
+          "Good evening. Our top story: a {{terms.civilizationAdjective}} diplomat has arrived in {{capital}}. At the press conference this morning, the envoy announced her goal as to ensure our overseas interests. It is time for {{civilization}} to see we are watching their every move."
         ],
         "settled": true
       },
@@ -585,7 +585,7 @@
         "genre": "notice",
         "headline": "Foreign agent exposed in {{city}}",
         "body": [
-          "Good evening. An agent from {{culprit}} was {{result}} in {{city}} on {{observedTurn}}. We urge {{terms.civic.people}} to return to the vigilance of our fathers. Please report any strange activity to the local guards immediately."
+          "A word for our listeners in {{city}}. An agent from {{culprit}} was {{result}} there on {{observedTurn}}. We urge {{terms.civic.people}} to return to the vigilance of our fathers. Please report any strange activity to the local guards immediately."
         ],
         "settled": true
       }
@@ -977,7 +977,7 @@
         "genre": "anecdote",
         "headline": "Internal strife grips {{city}}",
         "body": [
-          "Good evening. We go live to a contact in {{city}}, where the streets are echoing with discontent. A grandmother was seen clutching her prayer beads, fearing the neighborhood is no longer safe for her grandchildren. {{civilization}} may hold the city, but they no longer hold the peace."
+          "We have a grandmother on the line from {{city}}. You can hear the shouting in the street behind her. \"I used to have to call the children in for supper. Now I'm afraid to let them out.\" {{civilization}} may hold the city, but they no longer hold the peace."
         ],
         "settled": true
       },
@@ -1331,7 +1331,7 @@
         "when": "target !== null",
         "headline": "{{terms.civilization}} may gain an edge over {{target}}",
         "body": [
-          "Good evening. Our top story tonight concerns a major intelligence breakthrough, as reports suggest we have successfully acquired the secrets of {{possibleTechnology}} from {{target}}. While the operation remains officially classified, the potential leap in our capabilities is immense. If our scholars can integrate this knowledge quickly, we won't just match {{target}}—we will leave them in the dust."
+          "Have we caught up with {{target}}? Our intelligence correspondent believes one of our agents may have brought home the secrets of {{possibleTechnology}}. The operation is still classified, but one of our scholars had this to say. \"Let me see those papers and I'll tell you how soon we can pull ahead.\""
         ],
         "settled": true
       },

@@ -580,7 +580,7 @@
         "genre": "report",
         "headline": "{{raiders}} intercept trade shipment to {{destinationCity}}",
         "body": [
-          "Good evening. Our top story involves a disruption on the road to {{destinationCity}}, where {{raiders}} have intercepted one of our caravans. While the loss of goods is regrettable, we hope this is merely a misunderstanding between neighbors. We go live to the border, where officials are working to ensure our mutual trade interests remain secure."
+          "News just in of a raid on the trade route to {{destinationCity}}. Our merchants say they lost a shipment to {{raiders}}. Officials still hope the incident was a misunderstanding. We go live to our trade correspondent for word on when shipments can resume."
         ],
         "settled": true
       },

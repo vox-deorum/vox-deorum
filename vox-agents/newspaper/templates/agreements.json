@@ -273,7 +273,7 @@
         "genre": "report",
         "headline": "{{terms.civilization}} secures research access to {{partner}}",
         "body": [
-          "Hello, and thank you for joining us. {{terms.civilization}} has signed a research agreement with {{partner}} to optimize our scientific output. {{dealTerms}} By leveraging {{partner}}'s documented findings, our scholars can now bypass several trial-and-error phases in our current projects. Stay with us for the full report."
+          "Hello, and thank you for joining us. Tonight, {{terms.civilization}} and {{partner}} have signed a research agreement. {{dealTerms}} By leveraging {{partner}}'s documented findings, our scholars can now bypass several trial-and-error phases in our current projects. Stay with us for the full report."
         ],
         "settled": true
       }
@@ -607,7 +607,7 @@
         "when": "angle === 'bought'",
         "headline": "{{terms.civilization}} acquires charts from {{partner}}",
         "body": [
-          "Hello. {{terms.civilization}} has paid {{weGive}} for a map from {{partner}}. The Ministry of Industry calls it a bargain, though they neglected to mention the map is fifty years old."
+          "Here's what {{terms.civilization}} got for {{weGive}}: a map from {{partner}}. The Ministry of Industry calls it a bargain, though they neglected to mention the map is fifty years old."
         ],
         "settled": true
       }
@@ -992,7 +992,7 @@
         "when": "angle === 'gave'",
         "headline": "{{terms.civilization}} extends a hand to {{partner}}",
         "body": [
-          "Hello. We open tonight with a dispatch of friendship. On {{observedTurn}}, {{terms.civilization}} pledged its voting support to {{partner}}. {{dealTerms}} In the capital, people are calling it a handshake of peace that costs us nothing but gives {{partner}} a helping hand."
+          "Hello. We open tonight with a dispatch of friendship. On {{observedTurn}}, {{terms.civilization}} pledged its support to {{partner}} in the World Congress. {{dealTerms}} In the capital, people are calling it a handshake of peace that costs us nothing but gives {{partner}} a helping hand."
         ],
         "settled": true
       },
@@ -1199,7 +1199,7 @@
         "genre": "joke",
         "headline": "{{terms.civilization}} and {{partner}} renew defensive pact",
         "body": [
-          "Good evening. Our top story: we've renewed our defensive pact with {{partner}}. A military analyst says we are now too powerful to be challenged, and suggests we find an even larger ally to intimidate."
+          "Good evening. We've renewed our defensive pact with {{partner}}. A military analyst says we are now too powerful to be challenged, and suggests we find an even larger ally to intimidate."
         ],
         "settled": true
       },
@@ -1357,7 +1357,7 @@
         "genre": "proverb",
         "headline": "{{terms.civilization}} renews border access for {{partner}}",
         "body": [
-          "Hello. We begin with {{terms.civilization}} renewing open borders for {{partner}}. This keeps our supply lines flowing and our warehouses full. As the merchants say, a rising tide lifts all boats."
+          "For those of you in the freight business, {{terms.civilization}} has renewed open borders for {{partner}}. This keeps our supply lines flowing and our warehouses full. As the merchants say, a rising tide lifts all boats."
         ],
         "settled": true
       },
@@ -2214,7 +2214,7 @@
         "genre": "anecdote",
         "headline": "{{terms.civilization}} and {{partner}} open borders",
         "body": [
-          "Good evening. Our top story: the gates are open. At the border, a young student is already sketching the skyline of {{partner}}'s capital. This is more than just a map change; it is the first step toward a global empire of {{terms.civilizationAdjective}} influence."
+          "The gates are open in both directions tonight. Here at the crossing, a young student is already sketching the skyline of {{partner}}'s capital. This is more than just a map change; it is the first step toward a global empire of {{terms.civilizationAdjective}} influence."
         ],
         "settled": true
       }

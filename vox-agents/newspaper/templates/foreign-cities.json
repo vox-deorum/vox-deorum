@@ -240,7 +240,7 @@
         "genre": "anecdote",
         "headline": "{{city}} stripped by pillagers",
         "body": [
-          "Good evening. Reports are coming in that {{city}} has been pillaged. A farmer in {{owner}} describes his ruined apple orchards, the branches snapped by raiding parties. He stands amidst the fallen fruit, wondering how long it will take for the land to heal from this greed."
+          "Good afternoon. We're in an apple orchard in {{city}}, where pillagers have snapped whole branches off the trees. The farmer tells us he's never seen damage like this anywhere in {{owner}}. \"They could have taken every apple on the place. We'd still have had a crop next year.\""
         ],
         "settled": true
       },
