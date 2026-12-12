@@ -8,6 +8,8 @@ Use only the [placeholders listed for your task](editorial/editorial.md#placehol
 
 A numeric placeholder prints its own unit when one applies. Write `on {{observedTurn}}` for the date of an event. `{{turn}}` is the issue's current turn. With numeric values of 3 and 4, `{{turnsLeft}}` prints `3 turns` and `{{distance}}` prints `4 tiles`. Add a noun to a plain count with `{{count|regiment|regiments}}`.
 
+`{{tourism}}` prints the full rate, such as “600 tourism points per turn”. Describe the crowds without assigning a visitor count to that figure.
+
 Read the sentence with a sample value in place. A placeholder can supply a whole phrase: in “{{civilization}} has given up {{stateFaith}}”, `{{stateFaith}}` can print “Buddhism as its state religion” or “a state religion”.
 
 Use a [Civilopedia link](editorial/editorial.md#sharing-links) for a single game concept, such as Mining. The `pedia` target uses the concept's printed name as its `entry`. In the paper, an underline marks a link. Names without a single destination print as plain text.

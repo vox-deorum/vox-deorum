@@ -55,6 +55,7 @@ export function placeholderUnit(name: string): PlaceholderUnit | undefined {
     (last.endsWith('Turn') && !last.endsWith('PerTurn')))
     return { kind: 'turn' };
   if (last === 'population' || last === 'largestPopulation') return { kind: 'population' };
+  if (last === 'tourism') return { kind: 'unit', singular: 'tourism point per turn', plural: 'tourism points per turn' };
   const unit = unitMatchers.find((entry) => entry.pattern.test(name))?.unit;
   if (unit === undefined) return undefined;
   const [singular, plural] = unit.split('|');

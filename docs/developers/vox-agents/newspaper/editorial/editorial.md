@@ -75,6 +75,7 @@ The Writing Desk lists trigger values, short reference names such as `owner`, an
 | --- | --- |
 | Exact `period.from` or `period.to`; a final segment of `turn` or ending in `Turn` except `PerTurn` (case-sensitive) | `turn 42`, or `Turn 42` at the start of a sentence |
 | Final segment exactly `population` or `largestPopulation` | Census estimate from Civ V's population formula. Other counts, such as citizens affected by famine, keep their scale. |
+| Final segment exactly `tourism` | `1 tourism point per turn` or `600 tourism points per turn` |
 | Ends in `percentage` or contains `happiness` or `weariness` (case-insensitive) | percent |
 | Contains `points`, `turns`, or `distance` (case-insensitive) | point, turn, or tile, with plurals as needed |
 

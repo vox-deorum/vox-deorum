@@ -351,6 +351,12 @@ describe('newspaper placeholder printing', () => {
       .toBe('7 gold, 3 turns left');
   });
 
+  it('should print the tourism rate for bare and qualified names without changing ratios', () => {
+    expect(substitute('{{tourism}}, {{merge.values.tourism}}, {{tourismCultureRatio}}',
+      { tourism: 600, 'merge.values.tourism': 1, tourismCultureRatio: 8 }))
+      .toBe('600 tourism points per turn, 1 tourism point per turn, 8');
+  });
+
   it('should print the current turn as turn', async () => {
     const template = {
       ...standard, triggers: ['report'],
