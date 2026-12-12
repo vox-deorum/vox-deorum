@@ -129,9 +129,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "BLOOD ON THE BRICKS",
+        "headline": "A GUARD WEEPS FOR THE EAST WALL",
         "body": [
-          "A guard in {{city}} leaned against a jagged wall and wept. He remembers when the ramparts were smooth and strong; now, there are more holes than stone. The enemy is too close."
+          "The siege of {{city}} has torn great holes in the east wall. A guard sat down on the rubble and wept. \"My father built this stretch,\" he said. \"I carried the bricks.\""
         ],
         "settled": true
       },
@@ -219,7 +219,7 @@
         "byline": "A Guardian of the Glade",
         "headline": "The Ruin of {{city}}'s Hinterlands",
         "body": [
-          "Madam, the raiders who brought misery to {{pillagedPopulation}} {{terms.civic.people}} in {{city}} have also broken the hedges that hold our precious soil. I pray the {{owner.civic.government}} restores the greenery with care, lest the coming rains wash our future into the sea."
+          "Madam, the {{owner.civic.government}} has counted {{pillagedPopulation|resident|residents}} in {{city}} who suffered losses in the raid. I pray it will send men to mend the hedges the raiders broke. One night of rain has washed the best soil in my field halfway down the lane."
         ],
         "settled": true
       }

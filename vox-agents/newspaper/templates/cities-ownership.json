@@ -313,7 +313,7 @@
           "genre": "letter",
           "headline": "{{city}} becomes a revolving door",
           "body": [
-            "Madam, the banners in {{city}} change every other week: {{merge.values.transfers}} Which law are we supposed to follow today? My shop is empty, my shelves are bare, and my government is just a name on a different piece of paper."
+            "Madam, the flags keep changing in {{city}}. {{merge.values.transfers}} The new tax collector agrees that my receipt for last week's shop tax is genuine. He regrets that I paid a foreign government."
           ],
           "byline": "— A tired merchant",
           "settled": true
@@ -465,7 +465,7 @@
         "genre": "anecdote",
         "headline": "GOODBYE {{formerOwner}}!",
         "body": [
-          "The tavern keeper in {{city}} changed the sign on his door. He’s serving {{newOwner}}'s beer now. A few coins at hand, he says it tastes better than the stuff from {{formerOwner}}. "
+          "When {{city}} changed sides, the tavern keeper took down his sign advertising the finest beer in {{formerOwner}}. By noon he was serving the finest beer in {{newOwner}} out of the same barrel."
         ],
         "settled": true
       },
@@ -750,7 +750,7 @@
         "genre": "anecdote",
         "headline": "Order returns to {{city}}",
         "body": [
-          "An national banker in {{city}} told me he can finally breathe now that the {{owner.civic.government}} of {{owner}} has ended the self-autonomy administration: the uncertainty of local governance was simply uncivilized. Now, the ledger books are being rewritten with a steady, {{terms.civilizationAdjective}} hand."
+          "Now that {{owner}} has annexed {{city}}, my banker has approved a loan he turned down three times. Same borrower, same house. With the seal of the {{owner.civic.government}} on the deed, any respectable {{terms.civilizationAdjective}} bank would take it."
         ],
         "settled": true
       },

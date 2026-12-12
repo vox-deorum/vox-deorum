@@ -280,9 +280,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "EMPTY CHAIRS AT DINNER",
+        "headline": "AN EMPTY CHAIR AT SUPPER",
         "body": [
-          "The taverns in {{city}} are a little quieter tonight. A whole group of families has left to chase a dream in the wild. They left behind {{lost}} vacancies and a lot of heartbroken parents."
+          "The tavern in {{city}} has {{lost|empty chair|empty chairs}} tonight. The landlady's son left with the settlers this morning. She set his place out of habit. When she came round with the stew, she filled his bowl too."
         ],
         "settled": true
       },

@@ -40,9 +40,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "The {{building}} opens, and the neighbors peek in",
+        "headline": "The {{building}} is finished, to one boy's dismay",
         "body": [
-          "The {{building}} is complete in {{city}}, and the last ladder came down at sunrise. Mrs. Vale brought her grandson to watch the workers sweep the steps; he asked if they could come back tomorrow. They will have no work here, but the doors are ready."
+          "Every morning Mrs. Vale took her grandson to watch the men build the {{building}} in {{city}}. Today the men took down the last ladder. The boy ran after the foreman to ask where they'd be working tomorrow."
         ],
         "weight": {
           "base": 1
@@ -213,9 +213,9 @@
         "stance": "local",
         "genre": "anecdote",
         "when": "count > 1",
-        "headline": "{{count}} new {{improvement}}s now operational",
+        "headline": "It's finally quiet on our hill",
         "body": [
-          "Old Mara finally stopped complaining about the construction noise today. With {{count}} {{improvement}}s finished across our hills, the silence is almost eerie. Now we just have to hope these projects bring us something more than just a fancy view."
+          "Old Mara spent weeks complaining about the builders waking her up at dawn. They finished the last of our {{count}} {{improvement}}s yesterday. Guess who slept through the morning market."
         ],
         "settled": true
       },
@@ -567,7 +567,7 @@
         "genre": "letter",
         "headline": "{{city}} welcomes a {{building}}",
         "body": [
-          "Sir, the completion of the {{building}} in {{city}} is a victory for decency. I spent Tuesday watching the mob cheer in the streets, blissfully unaware that the law now has a proper home to judge them. It is time the rabble learned their place."
+          "Sir, I welcome the opening of the {{building}} in {{city}}. I trust its first order of business will be to fine the mob that kept me awake all night celebrating the occasion."
         ],
         "byline": "Alistair Thorne, Esq",
         "settled": true

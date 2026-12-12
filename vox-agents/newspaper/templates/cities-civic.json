@@ -55,7 +55,7 @@
         "when": "!tied",
         "headline": "CAPITAL LOSES ITS CROWN",
         "body": [
-          "A tailor in {{largest}} just took an order for a hundred new banners. He doesn't care about the politics or the officials back in {{capital}}. {{largest}} is the new heart of the nation."
+          "A tailor in {{largest}} asked his brother in {{capital}} to help sew a hundred banners. His brother was delighted until he read the order: \"{{largest}}, biggest city in the land!\""
         ],
         "settled": true
       },
@@ -118,7 +118,7 @@
         "when": "key == 'culture'",
         "headline": "WHERE IS THE LIFE?",
         "body": [
-          "A student threw his textbook into the mud this morning. He says the books talk of a glory he cannot see or feel. In {{count}} cities, the {{terms.civic.people}} are waking up to a very dull reality."
+          "In {{count}} cities, the {{terms.civic.people}} complain there's nothing to see or do. A student flung his textbook into the mud this morning. \"I've read every play in that book. Just once I'd like to see one!\""
         ],
         "settled": true
       },
@@ -170,9 +170,9 @@
         "voice": "tabloid",
         "stance": "populist",
         "genre": "anecdote",
-        "headline": "BELLY OF FIRE!",
+        "headline": "STILL WAITING FOR SUPPER",
         "body": [
-          "Mrs. Gable stared into her cooking pot today and found only water. In {{city}}, {{faminePopulation}} {{owner.civic.people}} are feeling that same hollow ache. Whose table is full tonight?"
+          "In {{city}}, {{faminePopulation|resident is|residents are}} going hungry. Mrs. Gable kept a pot of water simmering until her children fell asleep. \"As long as they hear it bubbling, they think supper's coming.\""
         ],
         "settled": true
       },
@@ -490,7 +490,7 @@
         "genre": "letter",
         "headline": "The Cost of Festivity in {{city}}",
         "body": [
-          "Sir, the celebration on {{observedTurn}} looks grand, but the street sweepers are already complaining about the mess. While the {{terms.civic.government}} toasts to our success, the local shopkeepers are the ones paying for the extra security. I hope the party pays for itself in trade. — Alistair Finch, Shopkeeper"
+          "Sir, the {{terms.civic.government}} will be pleased to hear I did twice my usual trade at the celebration on {{observedTurn}}. After paying my share for the extra guards and street sweepers, I made about what I would on an ordinary Tuesday. Signed, Alistair Finch, Shopkeeper"
         ],
         "settled": true
       }
