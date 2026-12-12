@@ -15,7 +15,7 @@ import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 const ruleIds = [
   'denounced-by-major', 'becomes-vassal', 'gains-vassal', 'score-leader-changes',
   'falls-to-last-place', 'golden-age-begins', 'faith-drifts', 'treasury-falls-into-deficit',
-  'unhappiness-sets-in', 'revolt-threshold-crossed', 'war-weariness-sets-in',
+  'treasury-reserve-recovers', 'unhappiness-sets-in', 'revolt-threshold-crossed', 'war-weariness-sets-in',
   'war-turns-against-us', 'war-turns-our-way',
   'ideology-adopted', 'rival-adopts-ideology', 'policy-branch-opened', 'religion-founded', 'pantheon-founded',
   'new-era', 'happiness-recovers', 'treasury-returns-to-surplus', 'golden-age-ends', 'peace-returns',
@@ -319,6 +319,22 @@ describe('stock politics desk', () => {
       expect(firedSubjects(rule(none, 'faith-drifts'))).toEqual([]);
     });
 
+    it.each([
+      [120, -20, 'gazette-analysis'],
+      [60, -10, 'press-analysis'],
+    ] as const)('should distinguish a smaller deficit from a larger reserve (previous treasury %i, income %i)',
+      async (Gold, GoldPerTurn, angle) => {
+        const id = 'treasury-reserve-recovers';
+        const edition = withEditionBriefs(fixture({
+          players: [playerRow(0, 10, { Gold: 120, GoldPerTurn: -10 })],
+          beforePlayers: [playerRow(0, 5, { Gold, GoldPerTurn })],
+        }), config);
+        const result = await runCheck(edition.evidence, edition.config);
+        const article = result.state.issues[0].items.find(item => item.ruleIds?.includes(id))!;
+        const draws = result.decision.variantDraws![article.id].map(draw => draw.id);
+        expect(draws.filter(name => name.endsWith('-analysis'))).toEqual([id + '-' + angle]);
+      });
+
     it('should report a treasury moving from surplus to deficit in the recent window', async () => {
       const cutoff = 30;
       const deficit = await check(fixture({
@@ -331,6 +347,7 @@ describe('stock politics desk', () => {
       expect(fired).toHaveLength(1);
       expect(fired[0].subject).toBe('world');
       expect(subjectValue(fired[0], 'deficit')).toBe(4);
+      expect(subjectValue(fired[0], 'turnsLeft')).toBeNull();
 
       const alreadyNegative = await check(fixture({
         cutoff, previous: 25,
@@ -371,6 +388,12 @@ describe('stock politics desk', () => {
   });
 
   describe('war pairs', () => {
+    it.each([60, 20, undefined])('should use our weariness reading of %s alongside an advantage', async warWeariness => {
+      const audit = await check(warEvidence({ warScore: 32, warWeariness }));
+      const [battle] = firedSubjects(rule(audit, 'war-turns-our-way'));
+      expect(subjectValue(battle, 'wearinessPercent')).toBe(warWeariness ?? null);
+    });
+
     it('should report weariness only from our own directional war record', async () => {
       const weary = await check(warEvidence({ warWeariness: 60 }));
       const record = rule(weary, 'war-weariness-sets-in');
@@ -409,6 +432,23 @@ describe('stock politics desk', () => {
   });
 
   describe('city unrest', () => {
+    it.each([
+      [80, -1, 'gazette-analysis'],
+      [48, -1, 'press-analysis'],
+      [100, 0, 'chronicle-analysis'],
+    ] as const)('should distinguish national happiness of %i from the local balance of %i', async (national, local, angle) => {
+      const id = 'cities-share-grievance';
+      const cities = ['Paris', 'Tours', 'Lyon'].map((name, index) => cityRow(10 + index, 10, 0, name, {
+        UnhappinessSources: { Distress: 2 }, HappinessDelta: index === 1 ? local : 1,
+      }));
+      const edition = withEditionBriefs(fixture({ players: [playerRow(0, 10, { HappinessPercentage: national })], cities }), config);
+      const result = await runCheck(edition.evidence, edition.config);
+      const article = result.state.issues[0].items.find(item => item.ruleIds?.includes(id))!;
+      const draws = result.decision.variantDraws![article.id].map(draw => draw.id);
+      expect(draws).toContain(id + '-' + angle);
+      expect(draws.includes(id + '-analysis')).toBe(national < 50);
+    });
+
     it('should group three cities that share the largest unhappiness cause', async () => {
       const cities = ['Paris', 'Tours', 'Lyon'].map((name, index) =>
         cityRow(10 + index, 10, 0, name, { UnhappinessSources: { Distress: 6, Famine: 2 } }));

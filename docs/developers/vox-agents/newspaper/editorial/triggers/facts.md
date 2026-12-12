@@ -418,7 +418,10 @@ The source can read the recorded technology name and a positive `amountStolen` w
 | `science.players` | Known major civilizations with `apolloComplete`, `partsCompleted` and, when available, `partsPercentage`. The recognized pre-Apollo status gives each major known on both dates `apolloComplete: false` and `partsCompleted: 0`. |
 | `domination.contender`, `science.contender` | Link to the recorded contender when the receiver has met that player |
 | `culture.civsNeeded`, `culture.players` | Number of other living majors and the `influentialCivs` count for each known major. The count includes Influential and Dominant without naming any of their targets. |
+| `influences` | Cultural readings involving the receiver from the same `VictoryProgress` row. Each gives a known `rival`, `direction` (`incoming` or `outgoing`), `percentage` and `influential` (Influential or Dominant). A missing reading leaves that direction unknown. |
 | `diplomatic.votesNeeded`, `diplomatic.players` | Diplomatic victory vote threshold and the starting `delegates` for each known major. Starting delegates measure voting strength before a ballot; they do not show how anyone voted. |
+
+For example, if Morocco has won over six of seven rivals, a Brazilian paper can identify Brazil as the last holdout when Morocco's incoming influence is below Influential. If Morocco has already won over Brazil, the paper knows someone else is holding out. Only Morocco's own paper can use outgoing readings to name that rival.
 
 ## Trade partner share
 
@@ -431,7 +434,9 @@ The source can read the recorded technology name and a positive `amountStolen` w
 | `game.trade.newDominantPartners` | Changes in the window where a partner reached a strict majority and had at least two routes. For example, two of four routes is a tie; two of three is dominant. |
 | `game.trade.lostPartners` | Changes in the window where a partner fell to zero routes after holding at least two routes and at least one third of the total. |
 
-Both change lists give `partner`, `turn`, `previousTurn`, `routes`, `share`, `previousRoutes`, and `previousShare`. A change needs two readable snapshots with resolved destinations, so a missing snapshot breaks the comparison. Losses also give `completed`, `plundered`, and `warDeclared`, from matching `PlayerTradeRouteCompleted`, `PlayerPlunderedTradeRoute`, and `DeclareWar` events between the two snapshots. Those events explain a loss; the snapshots establish it.
+Both change lists give `partner`, `turn`, `previousTurn`, `routes`, `share`, `totalRoutes`, `previousRoutes`, `previousShare` and `previousTotalRoutes`. A change needs two readable snapshots with resolved destinations, so a missing snapshot breaks the comparison. Losses also give `completed`, `plundered`, and `warDeclared`, from matching `PlayerTradeRouteCompleted`, `PlayerPlunderedTradeRoute`, and `DeclareWar` events between the two snapshots. Those events explain a loss; the snapshots establish it.
+
+The [trade rules](../../../../../../vox-agents/newspaper/triggers/trade.json) compare the majority on the day it formed with `current`. A plundered partner loss in the same interval adds 8 points to the new majority story. The [trade templates](../../../../../../vox-agents/newspaper/templates/trade.json) can combine the two accounts, for example when a partner goes from two routes out of four to two out of three without gaining a route.
 
 ## World history
 

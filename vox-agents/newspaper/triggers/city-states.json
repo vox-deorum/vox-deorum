@@ -37,12 +37,34 @@
     "tags": ["politics", "military", "international"]
   },
   {
+    "id": "city-state-ally-reversal",
+    "summary": "The same city-state joined and left our alliance, or left and returned, in one reporting period.",
+    "subject": "event",
+    "event": "SetAlly",
+    "when": [
+      "event.is.allianceChange && event.is.allianceReversed",
+      "event.minorPlayer.events.findLast(e => e.is.allianceChange).id === event.id"
+    ],
+    "values": {
+      "cityState": "event.minorPlayer.name",
+      "cityStateId": "event.minorPlayer.id",
+      "returned": "event.get('newAllyPlayer.self') === true",
+      "other": "event.get(returned ? 'oldAllyPlayer.name' : 'newAllyPlayer.name') ?? null",
+      "otherId": "event.get(returned ? 'oldAllyPlayer.id' : 'newAllyPlayer.id') ?? null",
+      "turnsApart": "event.turn - event.minorPlayer.events.filter(e => e.is.allianceChange).at(-2).turn"
+    },
+    "tier": "major",
+    "adjust": "event.minorPlayer.stake.cityState",
+    "tags": ["politics", "international"]
+  },
+  {
     "id": "city-state-ally-defects",
     "subject": "event",
     "event": "SetAlly",
     "when": [
       "event.oldAllyPlayer.self",
-      "event.newAllyPlayer.get('anonymous') === true || event.newAllyPlayer.is.rival"
+      "event.newAllyPlayer.get('anonymous') === true || event.newAllyPlayer.is.rival",
+      "!event.is.allianceReversed"
     ],
     "values": { "cityState": "event.minorPlayer.name", "cityStateId": "event.minorPlayer.id", "rival": "nameOf(event.newAllyPlayer)" },
     "tier": "major",
@@ -54,7 +76,8 @@
     "event": "SetAlly",
     "when": [
       "event.newAllyPlayer.self",
-      "!event.get('oldAllyPlayer.self')"
+      "!event.get('oldAllyPlayer.self')",
+      "!event.is.allianceReversed"
     ],
     "values": { "cityState": "event.minorPlayer.name", "cityStateId": "event.minorPlayer.id", "distance": "event.minorPlayer.get('capital.distance.capital') ?? null", "replaced": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.name : null", "replacedId": "event.knows('oldAllyPlayer') && event.oldAllyPlayer.knows('name') ? event.oldAllyPlayer.id : null" },
     "tier": "notable",
@@ -67,7 +90,8 @@
     "event": "SetAlly",
     "when": [
       "event.oldAllyPlayer.self",
-      "event.newAllyPlayerId === -1"
+      "event.newAllyPlayerId === -1",
+      "!event.is.allianceReversed"
     ],
     "values": {
       "cityState": "event.minorPlayer.name",
@@ -85,7 +109,8 @@
     "when": [
       "event.oldAllyPlayer.self",
       "event.newAllyPlayer.is.foreignMajor",
-      "event.newAllyPlayer.friend"
+      "event.newAllyPlayer.friend",
+      "!event.is.allianceReversed"
     ],
     "values": {
       "cityState": "event.minorPlayer.name",

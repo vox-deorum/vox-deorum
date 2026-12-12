@@ -829,11 +829,11 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "Strategic Plateau in Conflict with {{opponent}}",
+        "when": "score >= 25",
+        "headline": "What Have We Gained in {{stalledTurns}}?",
         "body": [
-          "Military progress against {{opponent}} has entered a period of stagnation, with war scores remaining flat over several turns. The initial momentum of the campaign has been neutralized by {{opponent}}'s defensive adaptations. This deadlock suggests a deficiency in our current offensive doctrine. The {{terms.civic.government}} must now evaluate if a tactical pivot is required to break the stalemate."
-        ],
-        "settled": true
+          "We still have the upper hand against {{opponent}}, but our war score has barely moved in {{stalledTurns}}. Before the {{terms.civic.government}} calls for a fresh levy, it might tell us what we can demand of {{opponent}} today that we could not have asked for then."
+        ]
       },
       {
         "id": "war-advantage-stalls-letter",
@@ -961,11 +961,12 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "War with {{opponent}} Reaches {{turns}}",
+        "when": "score !== null && Math.abs(score) < 25",
+        "headline": "{{turns}} at war with {{opponent}}",
         "body": [
-          "The conflict with {{opponent}} has now persisted for {{turns}}, evolving into a grueling war of attrition. Despite numerous offensives, neither side has secured a decisive advantage on the battlefield. The long-term sustainability of this effort now depends entirely on the economic resilience of our {{terms.civic.government}}."
+          "After {{turns}} of fighting, neither {{terms.civilization}} nor {{opponent}} has much of an advantage. When the war began our readers wanted to know how soon we could win it. More of the letters we receive now ask what terms {{opponent}} would accept."
         ],
-        "settled": true
+        "weight": { "base": 3 }
       },
       {
         "id": "war-duration-milestone-chronicle",
@@ -999,6 +1000,54 @@
           "The conflict with {{opponent}} has now persisted for {{turns}}, yet where the enemy falters in resolve, the {{terms.civilizationAdjective}} spirit only grows more resolute. It is evident that their capacity to withstand our pressure is waning as the seasons pass. We must now press our advantage with an overwhelming offensive to ensure a swift and total victory."
         ],
         "settled": true
+      },
+      {
+        "id": "war-duration-milestone-chronicle-analysis",
+        "voice": "chronicle",
+        "stance": "national",
+        "genre": "analysis",
+        "when": "score >= 25",
+        "headline": "{{terms.civilization}} holds the advantage after {{turns}}",
+        "body": [
+          "For {{turns}} we have been at war with {{opponent}}, and the advantage is now ours. When the war began, the counselors of the {{terms.civic.leaderTitle}} swore that no part of {{terms.civilization}} should pass into foreign hands. Those same counselors now take a lively interest in the lands of {{opponent}}."
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "war-duration-milestone-gazette-analysis",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "analysis",
+        "when": "score !== null && score <= -25",
+        "headline": "{{opponent}} has the better of a long war",
+        "body": [
+          "After {{turns}} of war with {{opponent}}, we have the worse of the fighting. Our envoys may soon have to ask for terms they once had the pleasure of refusing. We hope, for their sakes and ours, that they refused politely."
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "war-duration-milestone-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "populist",
+        "genre": "analysis",
+        "when": "wearinessPercent >= 50",
+        "headline": "{{turns}} of war with {{opponent}}",
+        "body": [
+          "We first took you to the front {{turns}} ago, when war broke out with {{opponent}}. Tonight we're at the station in {{terms.capital}}. War weariness has reached {{wearinessPercent}}. Those cheers you hear are for the men coming home on leave. Now listen as the train going the other way pulls out."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "war-duration-milestone-gazette-rationalist-analysis",
+        "voice": "gazette",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "when": "wearinessPercent > 0 && wearinessPercent < 50 && score !== null && Math.abs(score) < 25",
+        "headline": "How long can {{opponent}} keep it up?",
+        "body": [
+          "After {{turns}} of fighting, neither side has a clear advantage. A merchant just back from {{opponent}} was asked how many regiments he saw on the road. With war weariness here at {{wearinessPercent}}, we should like to know whether the people still came out to cheer them."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   },
@@ -1385,10 +1434,22 @@
           "settled": true
         },
         {
+          "id": "war-on-three-fronts-merged-gazette-analysis",
+          "voice": "gazette",
+          "stance": "rationalist",
+          "genre": "analysis",
+          "when": "!!merge.values.allies",
+          "headline": "Who else has a hand in our {{count}} wars?",
+          "body": [
+            "The declarations from {{merge.values.attackers}} leave us at war with {{enemies}}. To the {{terms.civic.government}}, that makes {{count}} fronts. To a town on the border, a neighbor's treaty may matter more than a distant enemy's declaration.{{merge.values.allies}}"
+          ]
+        },
+        {
           "id": "war-on-three-fronts-merged-press-notice",
           "voice": "press",
           "stance": "government-critical",
           "genre": "notice",
+          "when": "!merge.values.allies",
           "headline": "{{terms.civic.government}} Fails to Contain Conflict",
           "body": [
             "New attacks from {{merge.values.attackers}} leave us fighting {{enemies}} across {{count}} separate fronts. While {{terms.civic.leaderTitle}} {{terms.leader}} speaks of victory, the record shows a total diplomatic collapse. Mobilization begins on {{turn}}."
@@ -1401,6 +1462,7 @@
           "voice": "pamphlet",
           "stance": "populist",
           "genre": "letter",
+          "when": "!merge.values.allies",
           "headline": "{{count}} wars and no one to harvest!",
           "body": [
             "Sir, {{terms.civilization}} is now at war with {{enemies}}! My sons are gone to the front, and the fields are rotting in the rain. Who in the {{terms.civic.government}} thinks we can fight three fires with one bucket of water? Tell the council we cannot eat their glory! — A starving plowman."
@@ -1412,6 +1474,7 @@
           "voice": "tabloid",
           "stance": "hawkish",
           "genre": "anecdote",
+          "when": "!merge.values.allies",
           "headline": "SURROUNDED BY VULTURES!",
           "body": [
             "A foundry foreman didn't even finish his coffee before the orders for {{count}} different fronts hit his desk. The latest threats from {{merge.values.attackers}} mean every hammer must strike twice as hard. We will bury {{enemies}} in steel."
@@ -1423,6 +1486,7 @@
           "voice": "crier",
           "stance": "traditional",
           "genre": "proverb",
+          "when": "!merge.values.allies",
           "headline": "{{enemies}} declare war on {{terms.civilization}}",
           "body": [
             "Hear it, {{terms.civic.people}}! {{enemies}} have declared war. Our peace is gone! Our peace is gone! We trade plows for spears once more. The old saying holds: a chain is only as strong as its weakest link."
@@ -1434,6 +1498,7 @@
           "voice": "press",
           "stance": "hawkish",
           "genre": "notice",
+          "when": "!merge.values.allies",
           "headline": "{{terms.civilization}} Now Fighting on {{count}} Fronts",
           "body": [
             "With war now declared by {{merge.values.attackers}}, our forces are dangerously overextended. {{terms.civic.people}} must report for duty immediately. The {{terms.civic.government}} promised a secure border, yet we now face {{enemies}} simultaneously."
@@ -1521,6 +1586,7 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
+        "when": "previousScore === null || score <= previousScore",
         "headline": "The Butcher's Bill",
         "body": [
           "The numbers are in: our war effort against {{opponent}} is failing with a score of {{score}}. While the {{terms.civic.government}} speaks of 'tactical adjustments,' the families of our soldiers see only empty chairs at the table. It is time to stop the bleeding and admit that this conflict is lost."
@@ -1563,6 +1629,30 @@
           "Such a deficit of power is an invitation to further aggression and a demand for more spears."
         ],
         "settled": true
+      },
+      {
+        "id": "war-turns-against-us-gazette-analysis",
+        "voice": "gazette",
+        "stance": "conciliatory",
+        "genre": "analysis",
+        "when": "previousScore !== null && previousScore > score",
+        "headline": "Delay favours {{opponent}}",
+        "body": [
+          "Our war score against {{opponent}} has fallen from {{previousScore}} to {{score}}. The {{terms.civic.government}} may think the terms of peace too dear today. We advise it to enquire what they will cost after another such reverse."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "war-turns-against-us-press-analysis",
+        "voice": "press",
+        "stance": "national",
+        "genre": "analysis",
+        "when": "previousScore !== null && score > previousScore",
+        "headline": "{{opponent}} Loses a Little of Its Swagger",
+        "body": [
+          "{{opponent}} still has the better of the fighting, but our war score has improved from {{previousScore}} to {{score}}. An officer home on leave brought us a copy of the enemy's paper. For the first time in weeks we had to turn to the back page to find news of the war."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   },
@@ -1588,11 +1678,13 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "{{terms.civilization}} Seizes Initiative Against {{opponent}}",
+        "when": "previousScore !== null && previousScore < 25",
+        "headline": "Our Envoys Take Their Turn",
+        "subheadline": "{{terms.civilization}} gains the upper hand against {{opponent}}",
         "body": [
-          "The war against {{opponent}} has reached a critical tipping point in our favor. By securing key objectives and inflicting heavy losses, the {{terms.civilizationAdjective}} army has fundamentally crippled the enemy's offensive capability. We are no longer fighting to hold the line; we are fighting to end the war."
+          "Our war score against {{opponent}} has risen from {{previousScore}} to {{score}}. The army has given our envoys the upper hand at last. The men at the front will be reading the peace terms closely to see what the {{terms.civic.government}} got for their trouble."
         ],
-        "settled": true
+        "weight": { "base": 3 }
       },
       {
         "id": "war-turns-our-way-notice",
@@ -1626,6 +1718,30 @@
           "We have the upper hand against {{opponent}}, but look at the fields of the dead! The {{terms.civic.government}} boasts of a war score of {{score}}, but the {{terms.civic.people}} pay in blood. {{terms.civic.leaderAddress}}, stop the slaughter and sign a peace treaty today!"
         ],
         "settled": true
+      },
+      {
+        "id": "war-turns-our-way-press-analysis",
+        "voice": "press",
+        "stance": "conciliatory",
+        "genre": "analysis",
+        "when": "wearinessPercent >= 50",
+        "headline": "The army is winning. The public wants peace.",
+        "body": [
+          "We have the upper hand against {{opponent}}, with a war score of {{score}}. At home, war weariness has reached {{wearinessPercent}}. The {{terms.civic.government}} may find it easier to persuade {{opponent}} to come to terms than to persuade our own people to fight on."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "war-turns-our-way-gazette-analysis",
+        "voice": "gazette",
+        "stance": "hawkish",
+        "genre": "analysis",
+        "when": "previousScore >= 25 && score > previousScore",
+        "headline": "{{opponent}} loses ground at the bargaining table",
+        "body": [
+          "Our war score against {{opponent}} has risen from {{previousScore}} to {{score}}. We hear that our envoys intend to insist upon every one of our original demands. A pity. At the rate the army is going, the list is already out of date."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   },
@@ -1662,11 +1778,11 @@
         "voice": "press",
         "stance": "national",
         "genre": "analysis",
-        "headline": "The Spirit of the {{terms.civic.people}} Returns",
+        "when": "score >= 25",
+        "headline": "{{terms.civilization}} can afford to wait",
         "body": [
-          "A noticeable dip in war weariness to {{wearinessPercent}} suggests that the initial shock of the conflict with {{opponent}} has faded. The public is once again calling for a decisive conclusion rather than a fragile peace. This renewed vigor allows the {{terms.civic.leaderTitle}} to maintain offensive pressure without fear of unrest."
-        ],
-        "settled": true
+          "We have the upper hand against {{opponent}}, and war weariness at home has fallen to {{wearinessPercent}}. Until lately, {{opponent}} had good reason to let our own {{terms.civic.people}} press the {{terms.civic.government}} for peace. Our envoys can now afford to keep the other side waiting."
+        ]
       },
       {
         "id": "war-weariness-eases-feed",
@@ -1752,6 +1868,19 @@
           "Editor, I read with horror that war weariness has hit {{wearinessPercent}}. To falter now is to invite {{opponent}} to our very gates! We must not let a temporary fatigue turn into a permanent surrender. Strength is the only language {{opponent}} understands. — Major G. Sterling"
         ],
         "settled": true
+      },
+      {
+        "id": "war-weariness-sets-in-press-analysis",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "when": "turns > 0 && score !== null && score <= -25",
+        "headline": "How Long Is a Little Longer?",
+        "subheadline": "{{turns}} at war with {{opponent}}",
+        "body": [
+          "{{opponent}} holds the advantage after {{turns}} of fighting. With war weariness at {{wearinessPercent}}, the {{terms.civic.government}} asks the {{terms.civic.people}} for a little more patience. A woman whose sons are at the front sent us the same appeal clipped from an old edition of this paper. She had circled the date."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   },
@@ -1790,11 +1919,23 @@
           "settled": true
         },
         {
+          "id": "incoming-war-wave-merged-press-analysis",
+          "voice": "press",
+          "stance": "conciliatory",
+          "genre": "analysis",
+          "when": "merge.values.distinctAttackers >= 3 && !!merge.values.allies",
+          "headline": "Who Can Make Peace?",
+          "subheadline": "{{merge.values.distinctAttackers|power|powers}} declare war in a single turn",
+          "body": [
+            "On {{observedTurn}}, {{terms.civilization}} received declarations of war from {{merge.values.attackers}}. Treaties have already drawn others into the fighting.{{merge.values.allies}} Our envoys once had their pick of neutral capitals in which to arrange a meeting. The list grows shorter by the hour."
+          ]
+        },
+        {
           "id": "incoming-war-wave-merged-press-anecdote",
           "voice": "press",
           "stance": "traditional",
           "genre": "anecdote",
-          "when": "merge.values.distinctAttackers >= 3",
+          "when": "merge.values.distinctAttackers >= 3 && !merge.values.allies",
           "headline": "{{merge.values.distinctAttackers|power|powers}} strike {{terms.civilization}} in sudden wave",
           "body": [
             "In the halls of the {{terms.civic.government}}, clerks spent {{observedTurn}} frantically filing the declarations of {{merge.values.attackers}}. One old secretary wept for the peace his father had helped build. He watched the ink dry on a world that had turned hostile in an hour."
@@ -1806,7 +1947,7 @@
           "voice": "crier",
           "stance": "hawkish",
           "genre": "proverb",
-          "when": "merge.values.distinctAttackers >= 3",
+          "when": "merge.values.distinctAttackers >= 3 && !merge.values.allies",
           "headline": "{{merge.values.distinctAttackers|power|powers}} strike at {{terms.civilization}}",
           "body": [
             "Hear it, {{terms.civic.people}}! {{merge.values.distinctAttackers|power|powers}} have declared war on {{terms.civilization}} on {{observedTurn}}! An army of foes! We must crush the combined greed of {{merge.values.attackers}} before they set foot in our lands. The proverb says: strike while the iron is hot."
@@ -1818,7 +1959,7 @@
           "voice": "gazette",
           "stance": "national",
           "genre": "ledger",
-          "when": "merge.values.distinctAttackers >= 3",
+          "when": "merge.values.distinctAttackers >= 3 && !merge.values.allies",
           "headline": "{{terms.civilization}} faces simultaneous declarations of war",
           "body": [
             "We are informed that our tranquility has been shattered by the sudden aggression of multiple distant shores.",
@@ -1833,7 +1974,7 @@
           "voice": "pamphlet",
           "stance": "pro-government",
           "genre": "editorial",
-          "when": "merge.values.distinctAttackers >= 3",
+          "when": "merge.values.distinctAttackers >= 3 && !merge.values.allies",
           "headline": "A League of Envy Attacks!",
           "body": [
             "Citizens! {{merge.values.distinctAttackers|power|powers}}—{{merge.values.attackers}}—have dared to threaten us all at once! This is a desperate act by those who fear our rise. The {{terms.civic.government}} has already fortified our borders to ensure the safety of every home. Trust in {{terms.civic.leaderAddress}} and stand firm! Let us repel these invaders and secure a lasting peace."

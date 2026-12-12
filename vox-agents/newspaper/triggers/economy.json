@@ -5,7 +5,10 @@
     "window": "recent",
     "when": "dropped(self.goldPerTurn, self.before.goldPerTurn, 0)",
     "values": {
-      "deficit": "-self.goldPerTurn"
+      "deficit": "-self.goldPerTurn",
+      "gold": "self.get('gold') ?? null",
+      "turnsLeft": "gold !== null && gold >= 0 ? Math.floor(gold / deficit) : null",
+      "sinceDeficitTurns": "(() => { const last = printed('treasury-falls-into-deficit'); return last ? turn - last.turn : null; })()"
     },
     "tier": "notable",
     "tags": ["politics", "domestic"]
@@ -37,7 +40,10 @@
     "values": {
       "gold": "self.gold",
       "deficit": "-self.goldPerTurn",
-      "turnsLeft": "Math.floor(self.gold / -self.goldPerTurn)"
+      "turnsLeft": "Math.floor(self.gold / -self.goldPerTurn)",
+      "previousGold": "self.before.gold",
+      "previousDeficit": "-self.before.goldPerTurn",
+      "previousTurns": "Math.floor(previousGold / previousDeficit)"
     },
     "tier": "routine",
     "tags": ["economy", "domestic"]

@@ -115,6 +115,7 @@ export function buildTradeFact(
       const entry = {
         turn, field: fact({
           turn: fact(turn), previousTurn: fact(before.turn),
+          totalRoutes: fact(current.total), previousTotalRoutes: fact(before.total),
           partner: fact(reference('player', id, now ? turn : before.turn)),
           routes: fact(routes), share: fact(current.total ? routes / current.total : 0),
           previousRoutes: fact(previousRoutes), previousShare: fact(before.total ? previousRoutes / before.total : 0),

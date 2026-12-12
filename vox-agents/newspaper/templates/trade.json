@@ -756,13 +756,48 @@
     "id": "trade-partner-becomes-dominant-account",
     "triggers": ["trade-partner-becomes-dominant"],
     "tags": ["economy", "trade"],
-    "names": ["partner"],
+    "names": ["partner", "otherMarket", "merge.values.lostPartner"],
     "links": [
       { "placeholder": "partner", "label": "{{partner}}", "target": { "type": "civilization", "civilizationId": "{{partnerId}}" } }
     ],
+    "merge": {
+      "match": "!!member.triggerValues['trade-partner-lost'] && member.partnerId === lead.lostPartnerId && member.observedTurn === lead.observedTurn",
+      "min": 1,
+      "values": {
+        "lostPartner": "merge.members.find(m => m.partnerId === lostPartnerId).partner",
+        "allPlundered": "merge.members.some(m => m.partnerId === lostPartnerId && m.plundered === m.previousRoutes)",
+        "lostRoutes": "merge.members.find(m => m.partnerId === lostPartnerId).previousRoutes"
+      },
+      "variants": [
+        {
+          "id": "trade-partner-becomes-dominant-merged-press-analysis",
+          "voice": "press",
+          "stance": "industrialist",
+          "genre": "analysis",
+          "when": "merge.values.allPlundered && revised && otherMarket !== null && currentRoutes > 0 && currentRoutes * totalRoutes < routes * currentTotal",
+          "headline": "A Second Market for Our Goods",
+          "subheadline": "How the loss of {{merge.values.lostPartner}} left us dependent on {{partner}}",
+          "body": [
+            "Of our {{previousTotalRoutes}} outgoing routes, {{previousRoutes}} led to {{partner}}. Then all {{merge.values.lostRoutes}} routes to {{merge.values.lostPartner}} were plundered. By {{observedTurn}}, {{partner}} accounted for {{routePercentage}} of our routes. Today's returns show {{currentRoutes}} of our {{currentTotal}} routes going to {{partner}} and the rest to {{otherMarket}}. \"With two offers for my cloth,\" said a mill owner, \"I can afford to turn one down.\""
+          ]
+        },
+        {
+          "id": "trade-partner-becomes-dominant-merged-gazette-analysis",
+          "voice": "gazette",
+          "stance": "rationalist",
+          "genre": "analysis",
+          "when": "previousRoutes === routes && currentRoutes === routes",
+          "headline": "{{partner}} gains a majority without gaining a route",
+          "body": [
+            "Our merchants ran {{routes}} routes to {{partner}} before we lost all {{merge.values.lostRoutes}} routes to {{merge.values.lostPartner}}. They ran {{routes}} there afterward, and this was enough to give {{partner}} {{routePercentage}} of our outgoing routes. A curious way to become our chief customer."
+          ]
+        }
+      ]
+    },
     "variants": [
       {
         "id": "trade-partner-becomes-dominant-report",
+        "when": "!revised",
         "headline": "{{partner}} dominates our outgoing trade",
         "body": [
           "{{partner}} became the primary destination for our trade routes on {{observedTurn}}. With {{routes}} routes representing {{routePercentage}} of our total, our economy is now heavily tied to their markets. Merchants are reporting a surge in demand for our exports."
@@ -774,6 +809,7 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
+        "when": "!revised",
         "headline": "{{partner}} Dictates the Market",
         "body": [
           "As of {{observedTurn}}, {{partner}} accounts for {{routePercentage}} of all outgoing {{terms.civilizationAdjective}} trade routes. One declaration of war could cut all {{routes}} at once. If {{partner}} sends us an ultimatum, our merchants will be the first to urge us to yield."
@@ -785,6 +821,7 @@
         "voice": "pamphlet",
         "stance": "industrialist",
         "genre": "proverb",
+        "when": "!revised",
         "headline": "Our goods flow only to {{partner}}!",
         "body": [
           "On {{observedTurn}}, {{partner}} became our primary trade partner with {{routes}} routes. Our mills serve one master now! He who pays the piper calls the tune."
@@ -796,6 +833,7 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "joke",
+        "when": "!revised",
         "headline": "THE {{partner}} STRANGLEHOLD!",
         "body": [
           "{{partner}} now controls {{routePercentage}} of our trade routes. The {{terms.civic.government}} calls this \"economic synergy.\" The local guilds call it a monopoly."
@@ -807,6 +845,7 @@
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "ledger",
+        "when": "!revised",
         "headline": "A Flourishing Commercial Bond with {{partner}}",
         "body": [
           "Primary Partner: {{partner}}",
@@ -815,6 +854,65 @@
           "We are informed that such opulent wealth provides the most auspicious foundation for our own expanding dominion."
         ],
         "settled": true
+      },
+      {
+        "id": "trade-partner-becomes-dominant-press-analysis",
+        "voice": "press",
+        "stance": "industrialist",
+        "genre": "analysis",
+        "when": "currentRoutes > routes && currentRoutes * 2 > currentTotal && currentTotal - currentRoutes > totalRoutes - routes",
+        "headline": "A Good Customer to Keep Happy",
+        "subheadline": "{{partner}} keeps a majority of our trade routes",
+        "body": [
+          "On {{observedTurn}}, {{routes}} of our {{totalRoutes}} outgoing routes led to {{partner}}. Today the count is {{currentRoutes}} out of {{currentTotal}}. Our exporters have found new markets, but a quarrel with {{partner}} could still cost us more than half our routes. Expect a full gallery of factory owners the next time the ambassador speaks."
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "trade-partner-becomes-dominant-gazette-analysis",
+        "voice": "gazette",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "when": "previousRoutes === routes && !revised",
+        "headline": "{{partner}} takes a larger share of a smaller trade",
+        "body": [
+          "Readers have asked what new business our merchants have found in {{partner}}, which now accounts for {{routePercentage}} of our outgoing trade routes. We counted {{routes}} routes there before and count {{routes}} today. To explain the increase, one must look for the customers we have lost elsewhere."
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "trade-partner-becomes-dominant-gazette-report",
+        "voice": "gazette",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "revised && currentTotal > 0",
+        "headline": "Our merchants revise the figures for {{partner}}",
+        "body": [
+          "On {{observedTurn}}, {{routes}} of our {{totalRoutes}} outgoing trade routes led to {{partner}}. The latest return puts the number at {{currentRoutes}} out of {{currentTotal}}."
+        ]
+      },
+      {
+        "id": "trade-partner-becomes-dominant-press-report",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "revised && currentTotal === 0",
+        "headline": "Our last trade route closes",
+        "body": [
+          "As recently as {{observedTurn}}, {{partner}} accounted for {{routes}} of our {{totalRoutes}} outgoing trade routes. Today we have none left, to {{partner}} or anywhere else."
+        ]
+      },
+      {
+        "id": "trade-partner-becomes-dominant-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "analysis",
+        "when": "revised && currentRoutes > 0 && currentRoutes * 2 <= currentTotal",
+        "headline": "{{partner}} loses its majority",
+        "body": [
+          "An update from the trading floor. On {{observedTurn}}, {{partner}} accounted for {{routePercentage}} of our outgoing trade routes. The latest tally has just come in. With {{currentRoutes}} out of {{currentTotal}} routes going to {{partner}}, at least half our routes now lead to other markets."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   },
@@ -840,6 +938,7 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
+        "when": "warDeclared || plundered > 0",
         "headline": "{{partner}} Trade Lines Severed",
         "body": [
           "By {{observedTurn}}, we had lost all {{previousRoutes}} trade routes to {{partner}}.{{contextLine}} Did our diplomats warn the {{terms.civic.government}} in time to protect our merchants?"
@@ -878,6 +977,30 @@
           "We lost all {{previousRoutes}} trade routes to {{partner}} on {{observedTurn}}.{{contextLine}} In the capital, that's one line in a trade report. Here in town, our dockhands and teamsters went home without pay. {{terms.civic.leaderAddress}}, get us a new trade deal before our families go hungry!"
         ],
         "settled": true
+      },
+      {
+        "id": "trade-partner-lost-gazette-analysis",
+        "voice": "gazette",
+        "stance": "industrialist",
+        "genre": "analysis",
+        "when": "warDeclared && plundered === previousRoutes && totalRoutes < previousTotalRoutes",
+        "headline": "The first bill for the war with {{partner}}",
+        "body": [
+          "War broke out with {{partner}} and all {{previousRoutes}} of our trade routes there were plundered. By {{observedTurn}} the number of our outgoing routes had fallen from {{previousTotalRoutes}} to {{totalRoutes}}. One merchant assures us that he has already found a new buyer. He is now looking for someone to lend him the price of a second cargo."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "trade-partner-lost-press-analysis",
+        "voice": "press",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "when": "!warDeclared && plundered === 0 && completed === previousRoutes",
+        "headline": "Our merchants finish their business in {{partner}}",
+        "body": [
+          "By {{observedTurn}}, our merchants had completed all {{previousRoutes}} routes to {{partner}} without renewing a single one. Every cargo got through. If the buyers in {{partner}} want to know why the traffic stopped, they might start by looking at the prices they offered."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   }

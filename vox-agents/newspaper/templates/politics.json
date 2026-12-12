@@ -2443,6 +2443,18 @@
           "A historic day for {{terms.civilization}}! The {{terms.civic.government}} spent years making friends with the city-states. I just saw a crowd of students cheering in the street, waving the flags of our allies alongside our own!"
         ],
         "settled": true
+      },
+      {
+        "id": "victory-watch-diplomatic-majority-domestic-press-analysis",
+        "voice": "press",
+        "stance": "ambitious",
+        "genre": "analysis",
+        "headline": "The Hunt for {{shortfall|Vote|Votes}}",
+        "subheadline": "{{terms.civilization}} passes the halfway mark",
+        "body": [
+          "Our {{delegates}} delegates can supply more than half the {{votesNeeded}} votes required for Global Hegemony. That leaves {{shortfall|vote|votes}} to find abroad. Our envoys would do well to call first on the smaller delegations. For once we need them more than they need us."
+        ],
+        "weight": { "base": 4 }
       }
     ]
   },
@@ -2461,11 +2473,12 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "Weight of world opinion shifts toward {{civilization}}",
+        "when": "ourDelegates !== null && ourDelegates < shortfall",
+        "headline": "Even our votes would leave {{civilization}} short",
         "body": [
-          "With {{delegates}} delegates held on {{observedTurn}}, {{civilization}} has surpassed half of the {{votesNeeded}} needed for Global Hegemony. This shift in influence transforms the {{player.civic.leaderTitle}} into the world's primary arbiter. Whether this momentum can be sustained depends on the continued generosity of its partners and the stability of its foreign treaties."
+          "With {{delegates}} delegates, {{civilization}} is {{shortfall|vote|votes}} short of the {{votesNeeded}} needed for Global Hegemony. Even if we pledged our entire delegation of {{ourDelegates}}, the envoys of {{civilization}} would have at least one more capital to visit."
         ],
-        "settled": true
+        "weight": { "base": 4 }
       },
       {
         "id": "victory-watch-diplomatic-majority-feed-anecdote",
@@ -2524,6 +2537,18 @@
           "Here are the latest figures from our diplomatic desk. As of {{observedTurn}}, {{civilization}} controls {{delegates}} of the {{votesNeeded}} votes needed for diplomatic victory. That puts them past the halfway mark."
         ],
         "settled": true
+      },
+      {
+        "id": "victory-watch-diplomatic-majority-gazette-analysis",
+        "voice": "gazette",
+        "stance": "national",
+        "genre": "analysis",
+        "when": "ourDelegates !== null && ourDelegates >= shortfall",
+        "headline": "{{civilization}} could win with our votes",
+        "body": [
+          "We are informed that {{civilization}}, with {{delegates}} delegates, is only {{shortfall|vote|votes}} short of the {{votesNeeded}} required for Global Hegemony. Our own delegation commands {{ourDelegates|vote|votes}}. If the {{terms.civic.government}} has any old grievances with {{civilization}}, this would be a most agreeable time to bring them up."
+        ],
+        "weight": { "base": 4 }
       }
     ]
   },
@@ -2592,6 +2617,18 @@
           "They say {{civilization}} has won the support of {{delegates}} nations. He who has friends has everything."
         ],
         "settled": true
+      },
+      {
+        "id": "victory-watch-diplomatic-threshold-domestic-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "national",
+        "genre": "analysis",
+        "when": "margin > 0",
+        "headline": "{{terms.civilization}} can afford to lose {{margin|vote|votes}}",
+        "body": [
+          "Good morning from the World Congress. Our correspondent has just finished counting the seats. With {{delegates}} delegates and {{votesNeeded}} votes needed for Global Hegemony, we could leave {{margin|seat|seats}} empty and still win. Judging by the line outside, nobody intends to miss it."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   },
@@ -2610,11 +2647,12 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}} holds enough delegates for global victory",
+        "when": "margin === 0",
+        "headline": "{{civilization}} needs every last vote",
         "body": [
-          "By {{observedTurn}}, {{civilization}} had secured {{delegates}} delegates, meeting the {{votesNeeded}} minimum for Global Hegemony. While the math favors the {{player.civic.government}}, a single diplomatic betrayal could still derail the process. The focus now shifts from accumulating support to securing the actual votes in the chamber."
+          "On {{observedTurn}}, {{civilization}} had {{delegates}} delegates, exactly enough to carry the vote for Global Hegemony. A single abstention would force its envoys to seek support abroad. Our correspondent reports an unusual interest in the health of every member of the delegation."
         ],
-        "settled": true
+        "weight": { "base": 4 }
       },
       {
         "id": "victory-watch-diplomatic-threshold-spoken-proverb",
@@ -2661,6 +2699,18 @@
           "{{civilization}} reached {{delegates}} delegates on {{observedTurn}}, hitting the {{votesNeeded}} mark for global rule! Why did our {{terms.civic.government}} let them slide into power? {{terms.civic.people}}, wake up before we are forgotten!"
         ],
         "settled": true
+      },
+      {
+        "id": "victory-watch-diplomatic-threshold-gazette-analysis",
+        "voice": "gazette",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "when": "margin > 0",
+        "headline": "{{civilization}} has votes to spare",
+        "body": [
+          "The roll of the World Congress gives {{civilization}} {{delegates}} delegates, against the {{votesNeeded}} votes required for Global Hegemony. Our envoys may spend a fortune persuading {{margin|delegate|delegates}} to stay away and still have the pleasure of watching {{civilization}} win."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   },
@@ -2740,6 +2790,19 @@
           "As of {{observedTurn}}, the beauty of {{terms.civilizationAdjective}} art and song has reached a tipping point, with {{influentialCivs}} of our {{civsNeeded}} rivals now under our cultural spell. This is more than a diplomatic victory; it is a triumph of the soul over the sword. {{player.civic.leaderAddress}}, let us double our patronage of the arts to ensure the world speaks our language forever."
         ],
         "settled": true
+      },
+      {
+        "id": "victory-watch-influence-majority-domestic-press-analysis",
+        "voice": "press",
+        "stance": "artistic",
+        "genre": "analysis",
+        "when": "remaining > 1",
+        "headline": "The Hardest Dates on the Tour",
+        "subheadline": "Our artists win over more than half our rivals",
+        "body": [
+          "Our theater companies play to full houses abroad. With {{influentialCivs}} of our {{civsNeeded}} rivals already under our cultural influence, we can afford to send our best actors to the {{remaining}} countries we still need to win over. Now try persuading the managers to let them go."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   },
@@ -2758,11 +2821,12 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "{{civilization}}'s cultural wave sweeps the globe",
+        "when": "influentialHere === true",
+        "headline": "{{civilization}} wins an audience here at home",
         "body": [
-          "On {{observedTurn}}, {{civilization}} established an Influential or Dominant standing with {{influentialCivs}} of its {{civsNeeded}} rivals. This pervasive appeal suggests that {{civilization}}'s values and arts have become the global standard. The few remaining holdouts now face an uphill battle to preserve their own unique cultural identities against this tide."
+          "By {{observedTurn}}, {{civilization}} had brought {{influentialCivs}} of its {{civsNeeded}} rivals under its cultural influence, including {{terms.civilization}}. Our music critic walked out halfway through last night's concert of works by a composer from {{civilization}}. He missed both encores."
         ],
-        "settled": true
+        "weight": { "base": 3 }
       },
       {
         "id": "victory-watch-influence-majority-spoken-joke",
@@ -2808,6 +2872,18 @@
           "On {{observedTurn}}, {{civilization}} won over {{influentialCivs}} of its {{civsNeeded}} rivals. Their music and art are flooding our streets, drowning out our own traditions. We cannot let {{terms.civilizationAdjective}} culture vanish into a shadow. The {{terms.civic.government}} must fund our artists now, or we lose our soul."
         ],
         "settled": true
+      },
+      {
+        "id": "victory-watch-influence-majority-gazette-analysis",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "analysis",
+        "when": "influentialHere === false",
+        "headline": "{{civilization}} has yet to win us over",
+        "body": [
+          "The artists of {{civilization}} have won over {{influentialCivs}} of their {{civsNeeded}} rivals. We are among the {{remaining}} still to be persuaded. Our poets, who have long been advised to find an honest trade, might now apply to the {{terms.civic.government}} for a share of the defense budget."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   },
@@ -2878,6 +2954,18 @@
           "{{terms.civic.people}}, take heed! {{civilization}} has swayed {{influentialCivs}} of {{civsNeeded}} rivals to our ways. Only one nation still clings to its own customs. Will we forget our own roots in this rush to lead the world?"
         ],
         "settled": true
+      },
+      {
+        "id": "victory-watch-last-influence-domestic-press-analysis",
+        "voice": "press",
+        "stance": "ambitious",
+        "genre": "analysis",
+        "when": "holdout !== null",
+        "headline": "Our artists have one audience left to win",
+        "body": [
+          "{{terms.civilization}} now holds cultural sway over {{influentialCivs}} of our {{civsNeeded}} rivals. Only {{holdout}} remains. A poor review in {{holdout}} will be read with more interest here than a standing ovation anywhere else."
+        ],
+        "weight": { "base": 5 }
       }
     ]
   },
@@ -2896,17 +2984,20 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "analysis",
-        "headline": "The final cultural bastion stands against {{civilization}}",
+        "when": "influentialHere === false",
+        "headline": "The Defense of {{terms.civilization}}",
+        "subheadline": "Only {{terms.civilization}} stands between {{civilization}} and cultural victory",
         "body": [
-          "{{civilization}} now holds sway over {{influentialCivs}} of its {{civsNeeded}} rivals as of {{observedTurn}}. This near-total dominance leaves a single rival isolated in its cultural convictions. Should that last wall crumble, {{civilization}} will have achieved a victory of the mind that no army could ever enforce."
+          "By {{observedTurn}}, {{civilization}} had won over {{influentialCivs}} of its {{civsNeeded}} rivals. We alone hold out. When our correspondent asked who would lead the defense, the {{terms.civic.government}} referred him to the army. He has gone to interview a playwright."
         ],
-        "settled": true
+        "weight": { "base": 5 }
       },
       {
         "id": "victory-watch-last-influence-pamphlet-notice",
         "voice": "pamphlet",
         "stance": "national",
         "genre": "notice",
+        "when": "influentialHere === null",
         "headline": "OUR MINDS ARE NOT FOR SALE!",
         "body": [
           "{{civilization}} has already charmed {{influentialCivs}} of {{civsNeeded}} rivals! Only one nation refuses their lure. Will we be the next to forget our own ways?"
@@ -2918,6 +3009,7 @@
         "voice": "tabloid",
         "stance": "pluralist",
         "genre": "editorial",
+        "when": "influentialHere !== false",
         "headline": "{{civilization}} ALMOST OWNS OUR MINDS!",
         "body": [
           "As of {{observedTurn}}, {{civilization}} has charmed {{influentialCivs}} of {{civsNeeded}} rivals. Our streets are full of their songs and their strange new clothes. One lonely holdout remains, clinging to the old ways. Let the last wall fall so we can all argue in the same square."
@@ -2929,6 +3021,7 @@
         "voice": "gazette",
         "stance": "ambitious",
         "genre": "letter",
+        "when": "influentialHere !== false",
         "headline": "The Rising Tide of {{civilization}}'s Culture",
         "byline": "A Court Poet",
         "body": [
@@ -2941,11 +3034,36 @@
         "voice": "feed",
         "stance": "populist",
         "genre": "anecdote",
+        "when": "influentialHere !== false",
         "headline": "{{civilization}} captures the hearts of the world",
         "body": [
           "The girls in town are all wearing {{civilization}} silk now, ignoring our own local looms. It starts with a dress, then a song, and soon we'll forget how to speak our own tongue. Only one nation is still resisting this velvet invasion."
         ],
         "settled": true
+      },
+      {
+        "id": "victory-watch-last-influence-press-analysis",
+        "voice": "press",
+        "stance": "national",
+        "genre": "analysis",
+        "when": "influentialHere === true",
+        "headline": "Who Still Holds Out Against {{civilization}}?",
+        "body": [
+          "{{civilization}} has won over {{influentialCivs}} of its {{civsNeeded}} rivals. Readers who take pride in the independence of our tastes will be disappointed to learn that we are among the {{influentialCivs}}. We thank the gentleman who sent us a patriotic song in protest. We recognized the tune. It comes from {{civilization}}."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "victory-watch-last-influence-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "artistic",
+        "genre": "analysis",
+        "when": "influentialHere === false",
+        "headline": "{{terms.civilization}} holds out against {{civilization}}",
+        "body": [
+          "Good evening from the theater in {{terms.capital}}. {{civilization}} has won over {{influentialCivs}} of its {{civsNeeded}} rivals, and we alone stand in its way. The curtain's just come down. Our arts correspondent is at the door with one question for the audience. When did you last see a play written here at home?"
+        ],
+        "weight": { "base": 3 }
       }
     ]
   }

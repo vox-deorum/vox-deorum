@@ -19,9 +19,19 @@
       "city.own",
       "city.unhappiness.top !== null"
     ],
+    "values": {
+      "cityName": "city.get('name') ?? null",
+      "localBalance": "city.get('happinessDelta') ?? null"
+    },
     "group": {
       "by": "city.unhappiness.top",
-      "min": 3
+      "min": 3,
+      "values": {
+        "complaint": "({ culture: 'boredom', science: 'illiteracy', gold: 'poverty', pillaged: 'pillage' })[key] ?? key",
+        "nationalHappiness": "self.get('happinessPercentage') ?? null",
+        "unhappyCity": "matches.find(m => m.values.localBalance < 0 && m.values.cityName)?.values.cityName ?? null",
+        "balanced": "matches.every(m => m.values.localBalance !== null && m.values.localBalance >= 0)"
+      }
     },
     "repeat": { "groupChangeAfter": 10 },
     "tier": "notable",

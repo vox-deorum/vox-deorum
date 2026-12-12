@@ -50,7 +50,9 @@
     ],
     "values": {
       "tech": "event.tech",
-      "team": "event.players.filter(p => p.get('major') && p.get('name')).map(p => p.name).join(' and ')"
+      "team": "event.players.filter(p => p.get('major') && p.get('name')).map(p => p.name).join(' and ')",
+      "theirLead": "event.players.length === 1 && event.players[0].knows('technologies') && self.knows('technologies') ? event.players[0].technologies - self.technologies : null",
+      "previousLead": "event.players.length === 1 && event.players[0].get('before.technologies') !== undefined && self.get('before.technologies') !== undefined ? event.players[0].before.technologies - self.before.technologies : null"
     },
     "tier": "routine",
     "adjust": ["Math.max(...event.players.filter(p => p.get('major')).map(p => p.stake.relation))", "event.get('access.score') ?? 0"],

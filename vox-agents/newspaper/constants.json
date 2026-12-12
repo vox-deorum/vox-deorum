@@ -197,6 +197,8 @@
       "uniqueBuildingCompletion": "event.get('uniqueBuilding') === true && !!event.get('building') && !event.is.purchased && !event.is.foundingFreebie",
       "dealPartnerNamed": "event.get('fromPlayer') && event.get('toPlayer') && (event.fromPlayer.self ? event.get('toPlayer.name') : event.get('fromPlayer.name'))",
       "techGain": "event.get('tech') && !event.knows('coveredByDeal') && (event.get('changeAmount') === undefined || event.changeAmount > 0)",
+      "allianceChange": "event.type === 'SetAlly' && (event.get('newAllyPlayer.self') === true) !== (event.get('oldAllyPlayer.self') === true)",
+      "allianceReversed": "(() => { const changes = event.minorPlayer.events.filter(e => e.is.allianceChange); return changes.length >= 2 && (changes.at(-1).get('newAllyPlayer.self') === true) !== (changes.at(-2).get('newAllyPlayer.self') === true); })()",
       "foundingFreebie": "eventsOf('PlayerCityFounded', 'UnitCityFounded').some(e => e.turn === event.turn && event.get('plot') && e.get('plot.x') === event.plot.x && e.get('plot.y') === event.plot.y)"
     },
     "player": {

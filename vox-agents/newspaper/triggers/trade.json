@@ -139,9 +139,18 @@
       "partnerId": "player.id",
       "observedTurn": "game.trade.newDominantPartners[changeIndex].turn",
       "routes": "game.trade.newDominantPartners[changeIndex].routes",
-      "routePercentage": "Math.round(100 * game.trade.newDominantPartners[changeIndex].share)"
+      "routePercentage": "Math.round(100 * game.trade.newDominantPartners[changeIndex].share)",
+      "totalRoutes": "game.trade.newDominantPartners[changeIndex].totalRoutes",
+      "previousRoutes": "game.trade.newDominantPartners[changeIndex].previousRoutes",
+      "previousTotalRoutes": "game.trade.newDominantPartners[changeIndex].previousTotalRoutes",
+      "lostPartnerId": "game.trade.lostPartners.find(entry => entry.turn === observedTurn && entry.previousTurn === game.trade.newDominantPartners[changeIndex].previousTurn && entry.plundered > 0)?.partner.id ?? null",
+      "currentTotal": "game.get('trade.current.totalRoutes') ?? null",
+      "currentRoutes": "game.get('trade.current.unresolvedRoutes') === 0 ? game.trade.current.partners.find(entry => entry.partner.id === partnerId)?.routes ?? 0 : null",
+      "otherMarket": "currentRoutes !== null && currentTotal > currentRoutes ? game.trade.current.partners.find(entry => entry.partner.id !== partnerId && entry.routes === currentTotal - currentRoutes)?.partner.get('name') ?? null : null",
+      "revised": "currentRoutes !== null && (currentRoutes !== routes || currentTotal !== totalRoutes)"
     },
     "tier": "notable",
+    "adjust": "lostPartnerId !== null ? 8 : 0",
     "repeat": 1,
     "tags": ["economy", "trade"]
   },
@@ -158,7 +167,10 @@
       "previousRoutes": "game.trade.lostPartners[changeIndex].previousRoutes",
       "plundered": "game.trade.lostPartners[changeIndex].plundered",
       "warDeclared": "game.trade.lostPartners[changeIndex].warDeclared",
-      "contextLine": "(plundered > 0 ? (plundered === 1 ? ' One route was plundered.' : ' Several routes were plundered.') : '') + (warDeclared ? ' A declaration of war between the two sides came in the same interval.' : '')"
+      "contextLine": "(plundered > 0 ? (plundered === 1 ? ' One route was plundered.' : ' Several routes were plundered.') : '') + (warDeclared ? ' A declaration of war between the two sides came in the same interval.' : '')",
+      "completed": "game.trade.lostPartners[changeIndex].completed",
+      "previousTotalRoutes": "game.trade.lostPartners[changeIndex].previousTotalRoutes",
+      "totalRoutes": "game.trade.lostPartners[changeIndex].totalRoutes"
     },
     "tier": "plundered > 0 || warDeclared ? 'major' : 'notable'",
     "repeat": 1,

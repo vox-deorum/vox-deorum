@@ -91,6 +91,7 @@
         "voice": "press",
         "stance": "government-critical",
         "genre": "analysis",
+        "when": "nationalHappiness !== null && nationalHappiness < 50",
         "headline": "A Pattern of Neglect",
         "body": [
           "The {{terms.civic.government}} calls the unrest a series of isolated incidents. Yet the {{terms.civic.people}} in {{count}} cities now name {{key}} as their chief grievance. {{terms.civic.leaderAddress}}, how many more cities must report the same problem before you treat it as a national crisis?"
@@ -132,6 +133,78 @@
           "They say {{count}} towns in {{terms.civilization}} now weep over {{key}}. A tax-man says the {{terms.civic.people}} simply lack better things to cry about."
         ],
         "settled": true
+      },
+      {
+        "id": "cities-share-grievance-gazette-analysis",
+        "voice": "gazette",
+        "stance": "local",
+        "genre": "analysis",
+        "when": "unhappyCity !== null && nationalHappiness >= 50",
+        "headline": "{{unhappyCity}} begs to differ",
+        "body": [
+          "The {{terms.civic.government}} puts national happiness at {{nationalHappiness}}. The mayor of {{unhappyCity}} has written to ask for his town's share. The unhappy outnumber the happy there, and {{unhappyCity}} is one of {{count}} cities that name {{complaint}} as their chief grievance."
+        ],
+        "weight": { "base": 2 }
+      },
+      {
+        "id": "cities-share-grievance-press-analysis",
+        "voice": "press",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "when": "unhappyCity !== null && nationalHappiness !== null && nationalHappiness < 50",
+        "headline": "A Hearing for {{unhappyCity}}",
+        "subheadline": "National happiness stands at {{nationalHappiness}}",
+        "body": [
+          "We went through the petitions to the {{terms.civic.government}} and found {{count}} cities with the same complaint at the top of the list: {{complaint}}. If the {{terms.civic.leaderTitle}} intends to hear the petitioners in person, we suggest starting in {{unhappyCity}}. There the unhappy outnumber the happy."
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "cities-share-grievance-chronicle-analysis",
+        "voice": "chronicle",
+        "stance": "neutral",
+        "genre": "analysis",
+        "when": "balanced && nationalHappiness >= 50",
+        "headline": "{{count}} cities agree on their chief complaint",
+        "body": [
+          "The keepers of the rolls record {{complaint}} as the chief grievance of {{count}} cities. With happiness at {{nationalHappiness}} across {{terms.civilization}}, the {{terms.civic.leaderTitle}} called for a separate reckoning in each. In no city on the list did the unhappy outnumber the happy."
+        ],
+        "weight": { "base": 2 }
+      },
+      {
+        "id": "cities-share-grievance-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "local",
+        "genre": "analysis",
+        "when": "balanced && nationalHappiness >= 50 && key === 'specialists'",
+        "headline": "Our cities count the cost of employing specialists",
+        "body": [
+          "In {{count}} cities the biggest complaint is the number of people employed as specialists. In each of those cities at least half the people are still happy. We met a foreman this morning who says you can count him on both sides. \"Proudest day of my life when my boy became a scholar. I could use him here on Mondays.\""
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "cities-share-grievance-gazette-artistic-analysis",
+        "voice": "gazette",
+        "stance": "artistic",
+        "genre": "analysis",
+        "when": "key === 'culture' && balanced && nationalHappiness >= 50",
+        "headline": "A respectable case for a little amusement",
+        "body": [
+          "Boredom heads the list of grievances in {{count}} cities, though in none of them do the unhappy outnumber the happy. Must we wait until the audience is thoroughly miserable before we can afford to put on a play?"
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "cities-share-grievance-gazette-illiteracy-analysis",
+        "voice": "gazette",
+        "stance": "local",
+        "genre": "analysis",
+        "when": "key === 'science' && unhappyCity !== null",
+        "headline": "{{unhappyCity}} petitions for a schoolmaster",
+        "body": [
+          "Of the {{count}} cities that name illiteracy as their chief grievance, {{unhappyCity}} has a strong claim to the first schoolmaster we can spare. The unhappy outnumber the happy there. The petition is short, but it took three sheets of paper to hold the crosses of those who could not sign their names."
+        ]
       }
     ]
   },

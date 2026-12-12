@@ -33,7 +33,7 @@ Independent declarations have separate incidents. A declaration can name visible
 
 The stock [`war-on-three-fronts` rule](../../../../../../vox-agents/newspaper/triggers/war.json) requires the receiver to be at war with at least three known major opponents, all with readable names. Its overview of the active fronts can absorb selected incoming major declarations whose named attackers are still current opponents. The [war templates](../../../../../../vox-agents/newspaper/templates/war.json) distinguish the new attackers from the other active fronts. A separate `incoming-war-wave` merge can combine selected declarations from at least three distinct named majors on the same turn and mention shared allies once. When neither merge applies, individual declarations can still run.
 
-[Combining stories](../editorial.md#combining-stories) keeps the original sources. If a merge leaves too few briefs to fill the front, the editor disables the lowest-priority merge in use and fills the pages again. The replay audit shows the merged candidates.
+Both roundups reserve stories with named hostile city-state allies or defensive pact partners for variants that print the list. [Combining stories](../editorial.md#combining-stories) keeps the original sources. If a merge leaves too few briefs to fill the front, the editor disables the lowest-priority merge in use and fills the pages again. The replay audit shows the merged candidates.
 
 ## When a city changes hands again
 

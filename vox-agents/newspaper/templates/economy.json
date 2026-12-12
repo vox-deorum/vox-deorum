@@ -52,11 +52,48 @@
         "voice": "chronicle",
         "stance": "traditional",
         "genre": "obituary",
+        "when": "sinceDeficitTurns === null || sinceDeficitTurns > long",
         "headline": "The End of the Golden Treasury",
         "body": [
           "On {{turn}}, the long era of surplus for {{terms.civilization}} reached its conclusion. For generations, the coffers of the {{terms.civic.government}} were overflowing, providing for all in times of need. Now, a deficit of {{deficit}} per turn has taken hold, marking the passing of an age of abundance."
         ],
         "settled": true
+      },
+      {
+        "id": "treasury-falls-into-deficit-chronicle-analysis",
+        "voice": "chronicle",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "when": "turnsLeft >= long && (sinceDeficitTurns === null || sinceDeficitTurns > long)",
+        "headline": "A deficit the treasury can afford",
+        "body": [
+          "The treasury must now pay out {{deficit}} gold a turn beyond what it takes in. With {{gold}} gold in reserve, the {{terms.civic.government}} has {{turnsLeft}} to balance the books. Few treasurers can hope to hold office for so long."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "treasury-falls-into-deficit-chronicle-analysis-recurrence",
+        "voice": "chronicle",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "when": "sinceDeficitTurns !== null && sinceDeficitTurns <= long && turnsLeft >= long",
+        "headline": "The treasury is in deficit again",
+        "body": [
+          "We last reported a deficit only {{sinceDeficitTurns}} ago. The accounts were put in order and are out again, this time by {{deficit}} gold a turn. Our reserves will last {{turnsLeft}} at that rate. We should like to see one of the reforms last as long."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "treasury-falls-into-deficit-gazette-analysis",
+        "voice": "gazette",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "when": "turnsLeft !== null && turnsLeft > 0 && turnsLeft <= short",
+        "headline": "{{turnsLeft}} to balance the books",
+        "body": [
+          "Only {{gold}} gold remains in the treasury. At a loss of {{deficit}} gold a turn, the {{terms.civic.government}} has {{turnsLeft}} to settle a matter of some interest to every man in its employ. Who will be paid last?"
+        ],
+        "weight": { "base": 4 }
       }
     ]
   },
@@ -137,6 +174,7 @@
         "voice": "press",
         "stance": "pro-government",
         "genre": "analysis",
+        "when": "deficit < previousDeficit && gold > previousGold",
         "headline": "{{terms.civilization}} gains time to close its deficit",
         "body": [
           "With {{gold}} gold in reserve, {{terms.civilization}} can cover a deficit of {{deficit}} gold a turn for {{turnsLeft}}. The {{terms.civic.government}} was wise to give our new markets time to grow. If the extra revenue covers even half the shortfall, our reserves will last twice as long."
@@ -176,6 +214,31 @@
           "Sir, the current reserve of {{gold}} provides a sanctuary for {{turnsLeft}}, even as we face a deficit of {{deficit}}. I urge the {{terms.civic.government}} to employ these funds upon a monument that will outlast the ages."
         ],
         "settled": true
+      },
+      {
+        "id": "treasury-reserve-recovers-gazette-analysis",
+        "voice": "gazette",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "when": "deficit < previousDeficit && gold <= previousGold && turnsLeft > previousTurns",
+        "headline": "The treasury cuts its losses",
+        "body": [
+          "Our reserves, lately sufficient for {{previousTurns}}, will now see us through {{turnsLeft}}. Readers looking for a new source of gold may spare themselves the trouble. There is no more in the vaults than before. The deficit has fallen from {{previousDeficit}} to {{deficit}} gold a turn."
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "treasury-reserve-recovers-press-analysis",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "when": "deficit >= previousDeficit && gold > previousGold",
+        "headline": "A Full Purse with a Hole in It",
+        "subheadline": "The treasury gains gold as the deficit persists",
+        "body": [
+          "The treasurer opened the vaults to the press this morning. We counted {{gold}} gold, up from {{previousGold}}. At a loss of {{deficit}} gold a turn, that buys us {{turnsLeft}}. We asked why the money was still going out at least as fast as before. The tour was over."
+        ],
+        "weight": { "base": 3 }
       }
     ]
   },

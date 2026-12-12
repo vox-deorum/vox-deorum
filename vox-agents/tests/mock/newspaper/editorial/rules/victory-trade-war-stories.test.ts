@@ -128,6 +128,30 @@ describe('batch 4B newspaper stories', () => {
     });
 
     it.each([
+      [0, 'outgoing', 'Popular', 20, 'domestic-press-analysis'],
+      [1, 'incoming', 'Popular', 20, 'dispatch'],
+      [1, 'incoming', 'Dominant', 20, 'press-analysis'],
+      [1, 'incoming', 'Popular', 19, undefined],
+      [1, 'outgoing', 'Popular', 20, undefined],
+    ] as const)('should identify a holdout only from the matching cultural reading (%i, %s, %s, row %i)',
+      async (leader, direction, level, id, angle) => {
+        const rule = 'victory-watch-last-influence';
+        const baseline = victoryStanding('culture', leader, 18, 0, 2);
+        const current = victoryStanding('culture', leader, 20, 1, 2);
+        const input = evidence({ victoryProgress: { baseline, observations: [current] } });
+        input.culturalInfluence = { observations: [{
+          source: { ...current.source, id },
+          readings: [{ otherPlayerID: 1, direction, level, percentage: level === 'Popular' ? 72 : 215 }],
+        }] };
+        const result = await check([rule], input);
+        const article = result.state.issues[0].items.find(item => item.ruleIds?.includes(rule))!;
+        const draws = result.decision.variantDraws![article.id].map(draw => draw.id);
+        const analyses = draws.filter(name => name.endsWith('-analysis') || name.endsWith('-dispatch'));
+        if (angle) expect(analyses).toContain(rule + '-' + angle);
+        else expect(analyses).toEqual([]);
+      });
+
+    it.each([
       { rule: 'victory-watch-last-capital', track: 'domination', needed: 5, before: 3, milestone: 4, miss: 5 },
       { rule: 'victory-watch-diplomatic-majority', track: 'diplomatic', needed: 40, before: 19, milestone: 21, miss: 20 },
       { rule: 'victory-watch-diplomatic-threshold', track: 'diplomatic', needed: 40, before: 38, milestone: 40, miss: 39 },
@@ -263,6 +287,25 @@ describe('batch 4B newspaper stories', () => {
         [`Home (France) => Port ${i} (${name})`, { TurnsLeft: 8 }])) });
     }
 
+    it('should combine a plundered market with the new majority and the latest route mix', async () => {
+      const dominant = 'trade-partner-becomes-dominant', lost = 'trade-partner-lost';
+      const players = [
+        player(1, 1), player(2, 1), player(3, 1),
+        routes(18, 'Brazil', 'Brazil', 'India', 'India', 'Iroquois'),
+        routes(19, 'Brazil', 'Brazil', 'Brazil', 'Iroquois'),
+        routes(20, 'Brazil', 'Brazil', 'Brazil', 'Iroquois', 'Iroquois'),
+      ];
+      const events = [41, 42].map(id =>
+        event('PlayerPlunderedTradeRoute', id, 19, { OriginOwnerID: 0, DestinationOwnerID: 2 }));
+      const result = await check([dominant, lost], evidence({ players, events }));
+      const items = result.state.issues[0].items.filter(item => item.ruleIds?.includes(lost));
+      expect(items).toHaveLength(1);
+      expect(items[0].ruleIds).toContain(dominant);
+      expect(result.decision.variantDraws![items[0].id]).toContainEqual(
+        expect.objectContaining({ id: dominant + '-merged-press-analysis' }),
+      );
+    });
+
     it('should distinguish a new majority from a tie and report the war and plunder behind a partner loss', async () => {
       const dominant = 'trade-partner-becomes-dominant', lost = 'trade-partner-lost';
       const others = [player(1, 1), player(2, 1)];
@@ -273,6 +316,12 @@ describe('batch 4B newspaper stories', () => {
       const war = event('DeclareWar', 42, 20, { OriginatingPlayerID: 1, TargetTeamID: 100 });
       const result = await check([dominant, lost], evidence({ players: [...others, tied, lead, gone], events: [plunder, war] }));
       expect(fired(result, dominant)).toMatchObject([{ subject: 'player/1' }]);
+      expect(fired(result, dominant)[0].expressions).toEqual(expect.arrayContaining([
+        expect.objectContaining({ field: 'values.previousTotalRoutes', value: 4 }),
+        expect.objectContaining({ field: 'values.totalRoutes', value: 3 }),
+        expect.objectContaining({ field: 'values.currentRoutes', value: 0 }),
+        expect.objectContaining({ field: 'values.revised', value: true }),
+      ]));
       expect(fired(result, lost)).toMatchObject([{ subject: 'player/1', tier: 'major', sources: expect.arrayContaining([plunder.source, war.source]) }]);
       expect(candidate(result, dominant)).toBe(true);
       expect(candidate(result, lost)).toBe(true);

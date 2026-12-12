@@ -241,6 +241,7 @@
         "voice": "feed",
         "stance": "neutral",
         "genre": "report",
+        "when": "previousLead < 0 && theirLead !== null && theirLead > previousLead && theirLead <= 0",
         "headline": "JUST IN: {{team}} masters {{tech}}",
         "body": [
           "Reports indicate {{team}} achieved mastery of {{tech}} on {{observedTurn}}. Our own scholars have held this knowledge for some time. This narrows the technological gap between the two powers."
@@ -252,11 +253,12 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "{{team}} closes the technical gap with {{tech}}",
+        "when": "previousLead !== null && previousLead < theirLead && theirLead !== null && theirLead < 0",
+        "headline": "{{team}} narrows the gap",
         "body": [
-          "On {{observedTurn}}, {{team}} mastered {{tech}}, a discovery {{terms.civilization}} already knows. This eliminates one of our primary technological advantages. As this knowledge spreads, we lose some of our leverage in diplomatic negotiations. We must now look toward the next frontier of science to maintain our superiority."
+          "News that {{team}} has mastered {{tech}} drew a curt reply from the academy. \"We know that already.\" So we do. We also know that since the last count, the scholars of {{team}} have made more discoveries than ours. At this rate they will soon be sending us the same reply."
         ],
-        "settled": true
+        "weight": { "base": 3 }
       },
       {
         "id": "nearby-team-gains-known-technology-anecdote",
@@ -319,6 +321,7 @@
         "voice": "crier",
         "stance": "neutral",
         "genre": "notice",
+        "when": "theirLead === 0 && previousLead < 0",
         "headline": "{{team}} masters {{tech}}",
         "body": [
           "Hear it, scholars and students! {{team}} achieved mastery of {{tech}} on {{observedTurn}}. They have caught up to us! They have caught up!"
@@ -335,6 +338,67 @@
           "A brief update from our science desk. {{team}} mastered {{tech}} on {{observedTurn}}. Our own scholars here in {{terms.civilization}} are already putting that knowledge to use."
         ],
         "settled": true
+      },
+      {
+        "id": "nearby-team-gains-known-technology-gazette-analysis",
+        "voice": "gazette",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "when": "theirLead > 0",
+        "headline": "A little late to laugh at {{team}}",
+        "body": [
+          "News that {{team}} has discovered {{tech}} has caused some amusement among our scholars, who know it already. Perhaps one of them would care to explain how {{team}} nevertheless leads us by {{theirLead|technology|technologies}}."
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "nearby-team-gains-known-technology-chronicle-analysis",
+        "voice": "chronicle",
+        "stance": "neutral",
+        "genre": "analysis",
+        "when": "previousLead < 0 && theirLead === 0",
+        "headline": "{{team}} draws level with {{terms.civilization}}",
+        "body": [
+          "On {{observedTurn}} the scholars of {{team}} mastered {{tech}}, a subject already taught in {{terms.capital}}. The two nations now count an equal number of discoveries. The keeper of the library has asked for a copy of their list, that he may see which books are wanting on our shelves."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "nearby-team-gains-known-technology-broadcast-analysis",
+        "voice": "broadcast",
+        "stance": "national",
+        "genre": "analysis",
+        "when": "theirLead < 0 && previousLead === theirLead",
+        "headline": "{{team}} matches us discovery for discovery",
+        "body": [
+          "A letter from a listener this morning. \"Why all the fuss about {{tech}} in {{team}}? We've known about it for ages.\" Quite right. We're still ahead, too. But our science correspondent has checked the figures. Since our last report, {{team}} has matched us discovery for discovery."
+        ],
+        "weight": { "base": 2 }
+      },
+      {
+        "id": "nearby-team-gains-known-technology-press-national-analysis",
+        "voice": "press",
+        "stance": "national",
+        "genre": "analysis",
+        "when": "theirLead < 0 && previousLead !== null && theirLead < previousLead",
+        "headline": "Our scholars pull further ahead",
+        "subheadline": "{{team}} catches up in {{tech}}",
+        "body": [
+          "Our scholars can afford to be generous in their congratulations to {{team}} on mastering {{tech}}. We got there first. Better still, while {{team}} was catching up in one field, {{terms.civilization}} widened its lead in the total number of discoveries."
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "nearby-team-gains-known-technology-chronicle-rationalist-analysis",
+        "voice": "chronicle",
+        "stance": "rationalist",
+        "genre": "analysis",
+        "when": "theirLead === 0 && previousLead === 0",
+        "headline": "{{team}} and {{terms.civilization}} remain evenly matched",
+        "body": [
+          "The scholars of {{team}} have mastered {{tech}}. When a pupil asked why a discovery so familiar to us should be entered in the annals, his master showed him the tally. At the last reckoning the two nations were even in learning. Despite all our labors we have yet to pull ahead."
+        ],
+        "weight": { "base": 2 }
       }
     ]
   },

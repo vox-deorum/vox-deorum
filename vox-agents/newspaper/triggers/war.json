@@ -1,5 +1,12 @@
 {
   "valueGroups": {
+    "war-balance": {
+      "opponent": "pair.other.name",
+      "opponentId": "pair.other.id",
+      "turns": "pair.get('warTurns') ?? null",
+      "score": "pair.get('warScore') ?? null",
+      "wearinessPercent": "self.relation(pair.other).get('warWeariness') ?? null"
+    },
     "nearby-incident": {
       "initiator": "incident.initiator.knows('name') ? incident.initiator.name : null",
       "initiatorId": "incident.initiator.knows('name') ? incident.initiator.id : null",
@@ -190,7 +197,8 @@
         "pair.history.some(s => s.warScore >= 25)",
         "held(pair, s => Math.abs(s.warScore - pair.warScore) <= 5, short)"
       ],
-      "values": { "opponent": "pair.other.name", "opponentId": "pair.other.id" },
+      "useValues": "war-balance",
+      "values": { "stalledTurns": "short" },
       "tier": "routine",
       "adjust": "pair.other.stake.front",
       "repeat": "medium"
@@ -224,11 +232,7 @@
         "pair.involvesSelf && pair.majors && pair.atWar",
         "crossed(pair.warTurns, pair.before.warTurns, medium)"
       ],
-      "values": {
-        "opponent": "pair.other.name",
-        "opponentId": "pair.other.id",
-        "turns": "pair.warTurns"
-      },
+      "useValues": "war-balance",
       "tier": "notable",
       "adjust": "pair.other.stake.front",
       "tags": ["politics", "military"]
@@ -280,11 +284,8 @@
         "pair.involvesSelf && pair.atWar",
         "pair.warScore <= -25"
       ],
-      "values": {
-        "opponent": "pair.other.name",
-        "opponentId": "pair.other.id",
-        "score": "pair.warScore"
-      },
+      "useValues": "war-balance",
+      "values": { "previousScore": "pair.get('before.warScore') ?? null" },
       "tier": "notable",
       "adjust": "pair.other.stake.front",
       "tags": ["politics", "military"]
@@ -296,11 +297,8 @@
         "pair.involvesSelf && pair.atWar",
         "pair.warScore >= 25"
       ],
-      "values": {
-        "opponent": "pair.other.name",
-        "opponentId": "pair.other.id",
-        "score": "pair.warScore"
-      },
+      "useValues": "war-balance",
+      "values": { "previousScore": "pair.get('before.warScore') ?? null" },
       "tier": "notable",
       "adjust": "pair.other.stake.front",
       "tags": ["politics", "military"]
@@ -314,11 +312,7 @@
         "pair.warTurns >= recent",
         "dropped(self.relation(pair.other).warWeariness, self.before.relation(pair.other).warWeariness, 50)"
       ],
-      "values": {
-        "opponent": "pair.other.name",
-        "opponentId": "pair.other.id",
-        "wearinessPercent": "self.relation(pair.other).warWeariness"
-      },
+      "useValues": "war-balance",
       "tier": "routine",
       "adjust": "pair.other.stake.front",
       "tags": ["politics", "military"]
@@ -330,11 +324,7 @@
         "pair.involvesSelf && pair.atWar",
         "self.relation(pair.other).warWeariness >= 50"
       ],
-      "values": {
-        "opponent": "pair.other.name",
-        "opponentId": "pair.other.id",
-        "wearinessPercent": "self.relation(pair.other).warWeariness"
-      },
+      "useValues": "war-balance",
       "tier": "notable",
       "adjust": "pair.other.stake.front",
       "tags": ["politics", "military"]

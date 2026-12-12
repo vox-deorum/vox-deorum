@@ -30,11 +30,24 @@ export function buildVictoryProgressFact(evidence: NewspaperEvidence): FactField
 
   /** Build one view from a recorded row; no missing track can borrow values from an older row. */
   function observation(row: NewspaperVictoryProgressObservation): FactObject {
+    // Only the same standings row can identify a holdout. A later reading could reverse the result.
+    const influence = evidence.culturalInfluence;
+    const sameRow = row.culture && influence && [influence.baseline, ...influence.observations].find(
+      entry => entry && entry.source.id === row.source.id && entry.source.turn === row.source.turn
+    );
+    const sources = [row.source];
+    const readings = sameRow?.readings.map(reading => ({
+      rival: fact(reference('player', reading.otherPlayerID), sources),
+      direction: fact(reading.direction, sources),
+      influential: fact(reading.level === 'Influential' || reading.level === 'Dominant', sources),
+      percentage: fact(reading.percentage, sources),
+    }));
     return {
       observedTurn: fact(row.source.turn, [row.source]),
       ...(row.domination && { domination: standings(row.domination, row.source) }),
       ...(row.science && { science: standings(row.science, row.source) }),
       ...(row.culture && { culture: standings(row.culture, row.source) }),
+      ...(readings && { influences: fact(readings, sources) }),
       ...(row.diplomatic && { diplomatic: standings(row.diplomatic, row.source) }),
     };
   }

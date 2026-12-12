@@ -42,6 +42,10 @@ For two dated events that tell the same story, check identity and order. Stock [
 
 ## National affairs
 
+In [`cities-share-grievance`](../../../../../../vox-agents/newspaper/triggers/cities-civic.json), a shared complaint can coexist with high national happiness. The group names a city with negative local happiness when it can, and reports every member in balance only if all have readable, nonnegative figures. Repeat rules can exclude cities, so the count describes the group.
+
+The [treasury rules](../../../../../../vox-agents/newspaper/triggers/economy.json) compare the earlier reserve and deficit. A treasury with 120 gold losing 10 per turn has 12 turns left. It could have gained six turns by halving its deficit from 20 or by doubling its reserve from 60. The second case leaves the original rate of loss intact. When a new deficit follows another reported within `long`, the paper can refer to the earlier issue using `sinceDeficitTurns`.
+
 Stock [`technology-leader-changes`](../../../../../../vox-agents/newspaper/triggers/science.json) compares research standings over `short` (10 Standard turns). The current first-place major must have ranked below first at the earlier boundary, and at least two majors must have readable counts now. A civilization can move into a tie for first. In replay, check the previous rank and whether the story reports a tie.
 
 Stock [`civilization-obituary` and `civilization-restored`](../../../../../../vox-agents/newspaper/triggers/politics.json) separate a loss of the last city from a return. A restoration needs a published obituary, evidence that the civilization holds a city again, and the first matching `PlayerLiberated` event in the reporting window after the obituary. Check that the restoration takes the place of an ordinary liberation report. A city count or liberation record supports the change in status; an explanation such as a governor's decision needs its own evidence. See the [culture rules](../../../../../../vox-agents/newspaper/triggers/culture.json) for wonders and cultural milestones.
@@ -49,6 +53,10 @@ Stock [`civilization-obituary` and `civilization-restored`](../../../../../../vo
 Stock Vox Populi does not emit `PlayerSecularizes`. To exercise [`state-religion-dropped`](../../../../../../vox-agents/newspaper/triggers/religion.json) in a replay, use a recording from a Lua mod that calls `SetHasSecularized(true)` for a known major civilization.
 
 ## Foreign affairs and war
+
+When a city-state changes sides twice in one reporting period, [`city-state-ally-reversal`](../../../../../../vox-agents/newspaper/triggers/city-states.json) covers the last two changes involving us in one story. For example, Samarkand leaves Japan for Brazil and returns three turns later. Japan reports winning Samarkand back. Brazil reports how briefly the alliance lasted. Changes to different city-states can still share a roundup.
+
+The [war rules](../../../../../../vox-agents/newspaper/triggers/war.json) share `war-balance` so a long war can read differently depending on the score and our own weariness. A score of −30 still favours the enemy, but a move from −45 to −30 lets the paper report an improvement. Missing readings leave the ordinary reports available.
 
 Stock [`first-contact`](../../../../../../vox-agents/newspaper/triggers/diplomacy.json) needs a `TeamMeet` involving our team and a known other party. No gift is required. In the [city-state rules](../../../../../../vox-agents/newspaper/triggers/city-states.json), `city-state-protection-buyouts-and-gifts` suppresses a welcome gift to our team when the same teams have a meeting on the same turn. Without that meeting, the gift may supply its own report. Compare a meeting alone, a meeting plus gift, and a qualifying gift with no recorded meeting.
 

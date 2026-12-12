@@ -440,7 +440,9 @@
       "civilizationId": "player.id",
       "delegates": "game.victoryProgress.diplomatic.players.find(entry => entry.player.id === player.id).delegates",
       "votesNeeded": "game.victoryProgress.diplomatic.votesNeeded",
-      "observedTurn": "game.victoryProgress.observedTurn"
+      "observedTurn": "game.victoryProgress.observedTurn",
+      "shortfall": "votesNeeded - delegates",
+      "ourDelegates": "game.victoryProgress.diplomatic.players.find(entry => entry.player.self)?.delegates ?? null"
     },
     "tier": "major",
     "repeat": "once",
@@ -460,7 +462,8 @@
       "civilizationId": "player.id",
       "delegates": "game.victoryProgress.diplomatic.players.find(entry => entry.player.id === player.id).delegates",
       "votesNeeded": "game.victoryProgress.diplomatic.votesNeeded",
-      "observedTurn": "game.victoryProgress.observedTurn"
+      "observedTurn": "game.victoryProgress.observedTurn",
+      "margin": "delegates - votesNeeded"
     },
     "tier": "major",
     "repeat": "once",
@@ -480,7 +483,9 @@
       "civilizationId": "player.id",
       "influentialCivs": "game.victoryProgress.culture.players.find(entry => entry.player.id === player.id).influentialCivs",
       "civsNeeded": "game.victoryProgress.culture.civsNeeded",
-      "observedTurn": "game.victoryProgress.observedTurn"
+      "observedTurn": "game.victoryProgress.observedTurn",
+      "influentialHere": "game.get('victoryProgress.influences')?.find(r => r.direction === 'incoming' && r.rival.id === civilizationId)?.influential ?? null",
+      "remaining": "civsNeeded - influentialCivs"
     },
     "tier": "major",
     "repeat": "once",
@@ -500,7 +505,9 @@
       "civilizationId": "player.id",
       "influentialCivs": "game.victoryProgress.culture.players.find(entry => entry.player.id === player.id).influentialCivs",
       "civsNeeded": "game.victoryProgress.culture.civsNeeded",
-      "observedTurn": "game.victoryProgress.observedTurn"
+      "observedTurn": "game.victoryProgress.observedTurn",
+      "influentialHere": "game.get('victoryProgress.influences')?.find(r => r.direction === 'incoming' && r.rival.id === civilizationId)?.influential ?? null",
+      "holdout": "(() => { if (!player.self) return null; const rivals = game.get('victoryProgress.influences')?.filter(r => r.direction === 'outgoing' && !r.influential) ?? []; return rivals.length === 1 ? rivals[0].rival.get('name') ?? null : null; })()"
     },
     "tier": "major",
     "repeat": "once",

@@ -791,6 +791,25 @@ describe('stock foreign desk', () => {
     expect(ruleStory(result, rule, 'event/2').values.ourResearchTurns).toBeNull();
   });
 
+  it.each([true, false])('should cover both changes of the same alliance in one article (returned: %s)', async returned => {
+    const first = returned ? 1 : 0;
+    const last = 1 - first;
+    const result = await publish(evidence([
+      event('SetAlly', 1, 7, 10, first, { MinorPlayerID: 10, OldAllyPlayerID: last, NewAllyPlayerID: first }),
+      event('SetAlly', 2, 8, 11, 2, { MinorPlayerID: 11, OldAllyPlayerID: 1, NewAllyPlayerID: 2 }),
+      event('SetAlly', 3, 10, 10, last, { MinorPlayerID: 10, OldAllyPlayerID: first, NewAllyPlayerID: last }),
+    ], [snapshot(0, 10, [relationship(1), relationship(10), relationship(11)])]), [home, city(20, 10, 10, 'Geneva', 4)]);
+    const id = 'city-state-ally-reversal';
+    expect(fired(result, id)).toEqual(['event/3']);
+    expect(ruleStory(result, id, 'event/3').values).toMatchObject({ returned, turnsApart: 3, other: 'Brazil' });
+    expect(fired(result, 'city-state-ally-gained')).toEqual([]);
+    expect(fired(result, 'city-state-ally-defects')).toEqual([]);
+    const article = expectStory(result, id, ['Geneva']);
+    expect(result.decision.variantDraws?.[article.id]).toContainEqual(
+      expect.objectContaining({ id: id + (returned ? '-gazette-analysis' : '-press-analysis') }),
+    );
+  });
+
   it('should report Geneva changing sides and exclude a city-state that merely lost its ally', async () => {
     const result = await publish(evidence([
       event('SetAlly', 1, 9, 10, 1, { MinorPlayerID: 10, OldAllyPlayerID: 0, NewAllyPlayerID: 1 }),

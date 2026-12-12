@@ -132,6 +132,124 @@
     ]
   },
   {
+    "id": "city-state-ally-reversal-account",
+    "triggers": ["city-state-ally-reversal"],
+    "tags": ["politics", "international"],
+    "names": ["cityState", "other"],
+    "links": [
+      { "placeholder": "cityState", "label": "{{cityState}}", "target": { "type": "civilization", "civilizationId": "{{cityStateId}}" } },
+      { "placeholder": "other", "label": "{{other}}", "target": { "type": "civilization", "civilizationId": "{{otherId}}" } }
+    ],
+    "variants": [
+      {
+        "id": "city-state-ally-reversal-gazette-analysis",
+        "voice": "gazette",
+        "stance": "national",
+        "genre": "analysis",
+        "when": "returned && other !== null && turnsApart > 0",
+        "headline": "{{cityState}} comes home",
+        "body": [
+          "It took our envoys just {{turnsApart}} to win {{cityState}} back from {{other}}. There is some satisfaction in the speed of their work, though considerably less in the thought that {{other}} might do the same."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "city-state-ally-reversal-press-analysis",
+        "voice": "press",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "when": "!returned && other !== null && turnsApart > 0",
+        "headline": "{{turnsApart}} of friendship",
+        "subheadline": "{{cityState}} leaves us for {{other}}",
+        "body": [
+          "Our envoys were still accepting congratulations when word came that {{cityState}} had gone over to {{other}}. They had won us an ally for {{turnsApart}}. How much did the {{terms.civic.government}} pay for the privilege?"
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "city-state-ally-reversal-chronicle-analysis",
+        "voice": "chronicle",
+        "stance": "traditional",
+        "genre": "analysis",
+        "when": "returned && other === null && turnsApart > 0",
+        "headline": "{{cityState}} renews the alliance",
+        "body": [
+          "For {{turnsApart}} we had to reckon without the friendship of {{cityState}}. Now the city is our ally again. The old treaty may be copied word for word. We shall read the passage on eternal friendship with rather more care."
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "city-state-ally-reversal-press-report",
+        "voice": "press",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "returned",
+        "headline": "{{cityState}} rejoins our alliance",
+        "body": [
+          "Readers who heard that {{cityState}} had broken with {{terms.civilization}} heard correctly. So did those who heard the two are allies. {{cityState}} came back to us on {{observedTurn}}."
+        ]
+      },
+      {
+        "id": "city-state-ally-reversal-broadcast-report",
+        "voice": "broadcast",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "!returned && other !== null",
+        "headline": "{{cityState}} changes sides again",
+        "body": [
+          "An update on our new ally, {{cityState}}. Our correspondent went to cover the celebrations and has just called in to say that the city has already left us for {{other}}."
+        ]
+      },
+      {
+        "id": "city-state-ally-reversal-gazette-report",
+        "voice": "gazette",
+        "stance": "local",
+        "genre": "report",
+        "when": "!returned && other === null",
+        "headline": "A short acquaintance with {{cityState}}",
+        "body": [
+          "Our alliance with {{cityState}} has ended almost as soon as it began. The news of its dissolution reached the printers in time to spare us the expense of a special edition welcoming our new ally."
+        ]
+      },
+      {
+        "id": "city-state-ally-reversal-chronicle-report",
+        "voice": "chronicle",
+        "stance": "neutral",
+        "genre": "report",
+        "when": "returned && turnsApart === 0 && other !== null",
+        "headline": "{{cityState}} changes its mind twice in a single turn",
+        "body": [
+          "On {{observedTurn}} we lost the friendship of {{cityState}} and won it back from {{other}}. The scribe who keeps the list of our allies has taken to writing the name of {{cityState}} in the margin."
+        ],
+        "weight": { "base": 3 }
+      },
+      {
+        "id": "city-state-ally-reversal-gazette-critical-analysis",
+        "voice": "gazette",
+        "stance": "government-critical",
+        "genre": "analysis",
+        "when": "!returned && turnsApart === 1 && other !== null",
+        "headline": "{{cityState}} gives us one turn of friendship",
+        "body": [
+          "Yesterday we congratulated our envoys on securing the friendship of {{cityState}}. Today we must extend the same courtesy to the envoys of {{other}}. We trust the {{terms.civic.government}} will forgive us for inquiring whether our gifts can still be recalled."
+        ],
+        "weight": { "base": 4 }
+      },
+      {
+        "id": "city-state-ally-reversal-press-local-analysis",
+        "voice": "press",
+        "stance": "local",
+        "genre": "analysis",
+        "when": "!returned && turnsApart > 0 && other === null",
+        "headline": "{{cityState}} leaves us after {{turnsApart}}",
+        "body": [
+          "The alliance with {{cityState}} lasted {{turnsApart}}, time enough for a banquet in {{terms.capital}} but scarcely enough to do business. \"I sent my son to {{cityState}} to open a branch,\" a merchant told us. \"Do I send his brother to fetch him back?\""
+        ],
+        "weight": { "base": 3 }
+      }
+    ]
+  },
+  {
     "id": "city-state-ally-defects-account",
     "triggers": ["city-state-ally-defects"],
     "tags": ["politics", "international"],
