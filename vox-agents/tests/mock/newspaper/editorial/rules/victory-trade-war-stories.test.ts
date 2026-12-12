@@ -389,6 +389,23 @@ describe('batch 4B newspaper stories', () => {
   });
 
   describe('capital and military events', () => {
+    it('prints the named handover with the capture and skips a liberation known only by ID', async () => {
+      const ids = ['city-liberated', 'we-capture-capital', 'city-capture-involving-us'];
+      const place = { CityName: 'Geneva', CityX: 2, CityY: 0 };
+      const parties = { LiberatingPlayerID: 0, LiberatedPlayerID: 10 };
+      const result = await check(ids, evidence({ events: [
+        event('CityCaptureComplete', 27, 19, { ...place, OldOwnerID: 10, NewOwnerID: 0, IsCapital: true, IsConquest: true }),
+        event('CityCaptureComplete', 28, 19, { ...place, OldOwnerID: 0, NewOwnerID: 10, IsConquest: false }),
+        event('PlayerLiberated', 29, 19, { ...parties, ...place, CityID: 300 }),
+        event('PlayerLiberated', 30, 20, { ...parties, CityID: 301 }),
+      ] }));
+      expect(fired(result, 'city-liberated').map(entry => entry.subject)).toEqual(['event/29']);
+      const reports = result.state.issues[0].items.filter(item => item.ruleIds?.some(rule => ids.includes(rule)));
+      expect(reports).toHaveLength(1);
+      expect(reports[0].ruleIds).toEqual(expect.arrayContaining(ids));
+      expect(reports[0].variantId).toBe('city-state-liberated-after-capture');
+    });
+
     it('should combine a city gain and loss without counting a single capture twice', async () => {
       const rule = 'city-capture-involving-us';
       const place = { CityID: 100, CityX: 2, CityY: 0, IsCapital: false };
@@ -541,6 +558,45 @@ describe('batch 4B newspaper stories', () => {
         return fired(result, id, true)[0].importance!;
       };
       expect(await gift(4)).toBeGreaterThan(await gift(30));
+    });
+
+    it('combines the loss of an ally with its new patron and our withdrawal of protection', async () => {
+      const ids = ['city-state-ally-lost', 'foreign-major-wins-city-state', 'city-state-protection-buyouts-and-gifts'];
+      const result = await check(ids, evidence({ events: [
+        event('SetAlly', 81, 19, { MinorPlayerID: 10, OldAllyPlayerID: 0, NewAllyPlayerID: -1 }),
+        event('SetAlly', 82, 19, { MinorPlayerID: 10, OldAllyPlayerID: -1, NewAllyPlayerID: 1 }),
+        event('PlayerRevoked', 83, 20, { MinorPlayerID: 10, MajorPlayerID: 0 }),
+      ] }));
+      expect(result.state.issues[0].items).toContainEqual(expect.objectContaining({ ruleIds: expect.arrayContaining(ids) }));
+    });
+
+    it('combines Congress decisions from the same sitting without absorbing an earlier vote', async () => {
+      const ids = ['congress-resolution-passed', 'congress-resolution-defeated'];
+      const sponsor = { ProposerPlayerID: 0, ProposerName: 'France' };
+      const result = await check(ids, evidence({ events: [
+        event('ResolutionResult', 81, 19, { ...sponsor, IsEnact: true, Passed: true, ResolutionType: 'World Fair' }),
+        event('ResolutionResult', 82, 20, { ...sponsor, IsEnact: true, Passed: true, ResolutionType: 'Open Door' }),
+        event('ResolutionResult', 83, 20, { ...sponsor, IsEnact: false, Passed: false, ResolutionType: 'Passport System' }),
+      ] }));
+      const reports = result.state.issues[0].items.filter(item => item.ruleIds?.some(rule => ids.includes(rule)));
+      expect(reports).toHaveLength(2);
+      const roundup = reports.find(item => item.templateIds.includes('congress-results-account'));
+      expect(roundup?.sources.filter(source => source.table === 'GameEvents').map(source => source.id).sort()).toEqual([82, 83]);
+    });
+
+    it('separates a withdrawn pledge from a standing one and keeps the other protector', async () => {
+      const id = 'city-state-protection-buyouts-and-gifts';
+      const result = await check([id], evidence({ events: [
+        event('PlayerProtected', 81, 19, { MajorPlayerID: 0, MinorPlayerID: 10 }),
+        event('PlayerProtected', 82, 19, { MajorPlayerID: 1, MinorPlayerID: 10 }),
+        event('PlayerRevoked', 83, 19, { MajorPlayerID: 0, MinorPlayerID: 10 }),
+        event('PlayerRevoked', 84, 19, { MajorPlayerID: 0, MinorPlayerID: 11 }),
+      ] }));
+      expect(fired(result, id, true).map(group => group.key)).toEqual(expect.arrayContaining([
+        'PlayerProtected/1/19', 'PlayerRevoked/0/19/reversed', 'PlayerRevoked/0/19',
+      ]));
+      expect(fired(result, id, true)).toHaveLength(3);
+      expect(candidate(result, 'city-state-protection-reversal')).toBe(true);
     });
 
     it('should batch like actions for each known major and keep an unmet city-state anonymous', async () => {

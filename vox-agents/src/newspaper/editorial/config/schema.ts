@@ -181,6 +181,9 @@ export const editorialConfigSchema = z
       /** Points per story of the same rule printed in earlier issues, decayed by decayPerTurn for each turn since. */
       ruleFatigue: z.number().nonnegative().default(10),
       styleRepeat: z.strictObject({
+        /** Reuse of the same copy, scoped to its template. Zero prefers unused copy whenever available. */
+        variant: z.number().min(0).max(1).optional(),
+        previousVariant: z.number().min(0).max(1).optional(),
         voice: z.number().finite().positive(),
         /** Repeat factors for individual voices that replace the default voice factor. */
         voiceOverrides: z.record(z.string().min(1), z.number().finite().positive()).optional(),

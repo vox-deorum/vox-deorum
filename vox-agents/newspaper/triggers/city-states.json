@@ -316,10 +316,12 @@
     "when": [
       "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player') + '.major') === true && typeof event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player') + '.name') === 'string'",
       "event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.anonymous') === true || (event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.cityState') === true && typeof event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.name') === 'string')",
+      "!['PlayerProtected', 'PlayerRevoked'].includes(event.type) || !event.minorPlayer.knows('id') || event.minorPlayer.events.findLast(e => ['PlayerProtected', 'PlayerRevoked'].includes(e.type) && e.get('player.id') === event.player.id)?.id === event.id",
       "event.type !== 'MinorGift' || (() => {\n  const ourTeam = self.get('teamId');\n  const cityStateTeam = event.get('minorPlayer.teamId');\n  if (typeof ourTeam !== 'number' || typeof cityStateTeam !== 'number' || cityStateTeam === ourTeam || event.get('majorPlayer.teamId') !== ourTeam) return true;\n  return !eventsOf('TeamMeet').some(e => {\n    const teams = [e.get('currentTeamId'), e.get('otherTeamId')];\n    return e.turn === event.turn && teams.includes(ourTeam) && teams.includes(cityStateTeam);\n  });\n})()"
     ],
     "values": {
       "action": "event.type",
+      "reversed": "['PlayerProtected', 'PlayerRevoked'].includes(action) && event.minorPlayer.knows('id') && event.minorPlayer.events.some(e => e.type === (action === 'PlayerProtected' ? 'PlayerRevoked' : 'PlayerProtected') && e.get('player.id') === event.player.id)",
       "civilization": "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player')).name",
       "civilizationId": "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player')).id",
       "cityState": "event.get((event.type === 'PlayerGifted' ? 'receivingPlayer' : 'minorPlayer') + '.name') ?? null",
@@ -328,7 +330,7 @@
       "ours": "event.get((event.type === 'MinorGift' ? 'majorPlayer' : 'player') + '.self') === true"
     },
     "group": {
-      "by": "action + '/' + civilizationId + '/' + actionTurn",
+      "by": "action + '/' + civilizationId + '/' + actionTurn + (reversed ? '/reversed' : '')",
       "min": 1,
       "values": {
         "observedTurn": "matches[0].values.actionTurn",

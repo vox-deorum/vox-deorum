@@ -11,6 +11,8 @@
   "rulePenalty": 15,
   "ruleFatigue": 10,
   "styleRepeat": {
+    "variant": 0,
+    "previousVariant": 0.15,
     "voice": 1.25,
     "voiceOverrides": { "general": 0.8 },
     "stance": 1,

@@ -63,24 +63,28 @@ describe('historical evidence queries', () => {
       }
       await event(db, 204, 9, 'CityCaptureComplete', {
         OldOwnerID: 1, NewOwnerID: 2, CityX: 5, CityY: 8, IsConquest: false,
-        City: { CityID: scenario === 'missing handover ID' ? undefined : 20 },
+        City: { CityID: scenario === 'missing handover ID' ? undefined : 20, City: 'Harbor' },
       });
       await event(db, 205, 9, 'PlayerLiberated', {
-        LiberatingPlayerID: 1, LiberatedPlayerID: 2, CityID: 20,
+        LiberatingPlayerID: 1, LiberatedPlayerID: 2, CityID: 20, City: { Name: 'Wrong City' },
       });
 
       const result = await queryNewspaperEvidence(db, request);
       expect(result.events.some(entry => entry.source.id === 201)).toBe(false);
       const liberation = result.events.find(entry => entry.source.id === 205)!;
+      if (scenario === 'missing handover ID') {
+        expect(liberation.values).not.toHaveProperty('CityName');
+        expect(liberation.relatedSources?.some(row => row.id === 204)).toBeFalsy();
+      } else {
+        expect(liberation.values).toMatchObject({ CityName: 'Harbor', CityX: 5, CityY: 8 });
+        expect(liberation.relatedSources).toContainEqual(expect.objectContaining({ table: 'GameEvents', id: 204 }));
+      }
       if (scenario === 'known') {
         expect(liberation.values.FormerOwnerID).toBe(3);
-        expect(liberation.relatedSources).toEqual(expect.arrayContaining([
-          expect.objectContaining({ table: 'GameEvents', id: 201 }),
-          expect.objectContaining({ table: 'GameEvents', id: 204 }),
-        ]));
+        expect(liberation.relatedSources).toContainEqual(expect.objectContaining({ table: 'GameEvents', id: 201 }));
       } else {
         expect(liberation.values).not.toHaveProperty('FormerOwnerID');
-        expect(liberation.relatedSources?.some(row => row.id === 201 || row.id === 204)).toBeFalsy();
+        expect(liberation.relatedSources?.some(row => row.id === 201)).toBeFalsy();
       }
     }
   );

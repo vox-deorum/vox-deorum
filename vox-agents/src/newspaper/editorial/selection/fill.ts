@@ -247,12 +247,27 @@ async function fillOnce(
   const kept = new Set(sections.map(({ order }) => order + 1));
   const dropped = [...view.slice(1).flatMap((stories, index) => kept.has(index + 1) ? [] : stories), ...trimmed]
     .sort((a, b) => storyScore(b) - storyScore(a));
+  const missed: EditorialCandidate[] = [];
   for (const story of dropped) {
     const home = sections.find(({ page, stories }) =>
       story.tags.some(tag => page.tags.includes(tag)) && pageAccepts(stories, story, false));
-    home?.stories.push(story);
+    if (home) home.stories.push(story);
+    else missed.push(story);
   }
-  for (const { stories } of sections) evenOut(stories, storyScore);
+  // Give each kept section one chance to trade its weakest brief for a stronger displaced story.
+  for (const { stories } of sections) missed.push(...evenOut(stories, storyScore));
+  missed.sort((a, b) => storyScore(b) - storyScore(a));
+  for (const { page, stories } of sections) {
+    if (!missed.length) break;
+    const lead = planPage(stories, false).leadId;
+    const briefs = stories.filter(story => story.id !== lead && !story.urgent);
+    if (!briefs.length) continue;
+    const weakest = briefs.reduce((low, story) => storyScore(story) < storyScore(low) ? story : low);
+    const replacement = missed.findIndex(story => storyScore(story) > storyScore(weakest) &&
+      story.tags.some(tag => page.tags.includes(tag)) &&
+      pageComplete(stories.map(entry => entry === weakest ? story : entry), false));
+    if (replacement >= 0) stories[stories.indexOf(weakest)] = missed.splice(replacement, 1)[0];
+  }
   const filled = [{ page: frontPage, stories: view[0] }, ...sections.map(({ page, stories }) => ({ page, stories }))];
   const printed = new Set(filled.flatMap(({ stories }) => stories.flatMap(story => story.mergedCandidateIds ?? [story.id])));
   return {

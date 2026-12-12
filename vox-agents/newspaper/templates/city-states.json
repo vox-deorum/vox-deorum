@@ -315,6 +315,44 @@
     ]
   },
   {
+    "id": "city-state-alliance-break-account",
+    "triggers": ["city-state-ally-lost"],
+    "tags": ["politics", "city-states", "international"],
+    "names": ["cityState"],
+    "variants": [],
+    "merge": {
+      "priority": 5,
+      "min": 2,
+      "match": "member.event?.id === lead.event.id || (member.cityStateId === lead.cityStateId && (member.triggerValues['foreign-major-wins-city-state'] && member.event.id > lead.event.id || member.triggerValues['city-state-friendship-changes'] && !member.began)) || (member.action === 'PlayerRevoked' && member.ours && !member.reversed && member.count === 1 && member.group.matches[0].event.get('minorPlayer.id') === lead.cityStateId)",
+      "values": {
+        "covered": "merge.members.some(m => m.event?.id === event.id)",
+        "changes": "(() => { const ally = merge.members.findLast(m => m.triggerValues['foreign-major-wins-city-state']); const estranged = merge.members.some(m => m.triggerValues['city-state-friendship-changes']); const revoked = merge.members.some(m => m.action === 'PlayerRevoked'); return [ally && 'The city has taken ' + ally.civilization + ' as its new ally.', estranged && 'We no longer count the city among our friends' + (revoked ? ' and have withdrawn our pledge to defend it.' : '.'), revoked && !estranged && 'We have withdrawn our pledge to defend the city.'].filter(Boolean).join(' '); })()"
+      },
+      "variants": [
+        {
+          "id": "city-state-alliance-break-report",
+          "when": "merge.values.covered && !!merge.values.changes",
+          "headline": "{{cityState}} leaves our alliance",
+          "body": [
+            "Our alliance with {{cityState}} ended on {{observedTurn}}. {{merge.values.changes}} At the embassy, workmen are taking down the plaque that promised eternal friendship."
+          ]
+        },
+        {
+          "id": "city-state-alliance-break-press",
+          "voice": "press",
+          "stance": "government-critical",
+          "genre": "editorial",
+          "when": "merge.values.covered && !!merge.values.changes",
+          "headline": "How long is our list of allies?",
+          "subheadline": "{{cityState}} leaves our alliance",
+          "body": [
+            "We lost {{cityState}} as an ally on {{observedTurn}}. {{merge.values.changes}} The next time the {{terms.civic.government}} boasts of all the friends we have abroad, we should like to hear their names."
+          ]
+        }
+      ]
+    }
+  },
+  {
     "id": "city-state-alliance-roundup-account",
     "triggers": ["city-state-ally-gained", "city-state-ally-lost", "city-state-ally-defects", "city-state-ally-switches-to-friend"],
     "triggerMatch": "any",
@@ -1106,11 +1144,10 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "{{civilization}} Seizes Control of {{cityState}}!",
+        "headline": "{{civilization}} wins over {{cityState}}!",
         "body": [
-          "{{civilization}} has won the loyalty of {{cityState}}! Now, {{terms.civilizationAdjective}} influence extends further into our sphere. Will {{terms.civic.leaderAddress}} let this intrusion go unanswered?"
-        ],
-        "settled": true
+          "{{cityState}} has allied itself with {{civilization}}! Their envoy dines at the high table while ours waits in the hall. {{terms.civic.leaderAddress}}, send someone who can get us a seat!"
+        ]
       },
       {
         "id": "foreign-major-wins-city-state-joke",
@@ -1455,9 +1492,34 @@
     ]
   },
   {
+    "id": "city-state-protection-reversal-account",
+    "triggers": ["city-state-protection-buyouts-and-gifts"],
+    "when": "reversed",
+    "tags": ["politics", "city-states", "international"],
+    "names": ["civilization", "cityStates"],
+    "variants": [
+      {
+        "id": "city-state-protection-reversal-withdrawn",
+        "when": "action === 'PlayerRevoked'",
+        "headline": "{{civilization}} takes back its promise to {{cityStates}}",
+        "body": [
+          "{{civilization}} pledged to defend {{cityStates}}, then withdrew the pledge on {{observedTurn}}. “Shall I read them both?” asked the town crier."
+        ]
+      },
+      {
+        "id": "city-state-protection-reversal-renewed",
+        "when": "action === 'PlayerProtected'",
+        "headline": "{{civilization}} renews its pledge to {{cityStates}}",
+        "body": [
+          "On {{observedTurn}}, {{civilization}} again promised to defend {{cityStates}} after withdrawing its protection. This time the watchmen have asked for the name of the officer they should send for."
+        ]
+      }
+    ]
+  },
+  {
     "id": "city-state-protection-pledged-account",
     "triggers": ["city-state-protection-buyouts-and-gifts"],
-    "when": "action === 'PlayerProtected'",
+    "when": "action === 'PlayerProtected' && !reversed",
     "tags": ["politics", "city-states", "international"],
     "names": ["civilization", "cityStates"],
     "links": [
@@ -1477,11 +1539,10 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} pledges security to {{cityStates}}",
+        "headline": "{{civilization}} pledges to defend {{cityStates}}",
         "body": [
-          "{{civilization}} issued a formal guarantee on {{observedTurn}} to protect {{cityStates}} from external aggression. The pledge commits {{terms.civilizationAdjective}} military assets to the defense of the city-states' borders. Regional observers are waiting to see if this commitment will deter neighboring rivals."
-        ],
-        "settled": true
+          "{{civilization}} promised on {{observedTurn}} to come to the aid of {{cityStates}} in the event of an attack. At the signing, a captain of the guard unfolded a map and asked how many days the march would take."
+        ]
       },
       {
         "id": "city-state-protection-pledged-spoken-joke",
@@ -1525,7 +1586,7 @@
   {
     "id": "city-state-protection-revoked-account",
     "triggers": ["city-state-protection-buyouts-and-gifts"],
-    "when": "action === 'PlayerRevoked'",
+    "when": "action === 'PlayerRevoked' && !reversed",
     "tags": ["politics", "city-states", "international"],
     "names": ["civilization", "cityStates"],
     "links": [
@@ -1545,12 +1606,12 @@
         "voice": "press",
         "stance": "hawkish",
         "genre": "analysis",
-        "headline": "{{cityStates}} Left to Their Own Devices",
+        "headline": "An opening for our envoys",
         "body": [
-          "{{civilization}} has withdrawn its shield from {{cityStates}} as of {{observedTurn}}. These cities now face a world of wolves without a patron to deter assault. Whether this is a calculated trap or a sign of internal decay, the result is a critical opening for those bold enough to seize it."
+          "{{civilization}} withdrew its pledge to defend {{cityStates}} on {{observedTurn}}. The next envoy to offer protection will find a willing audience. Ours should be the first through the door."
         ],
-        "subheadline": "The end of {{civilization}}'s guardianship",
-        "settled": true
+        "subheadline": "{{civilization}} withdraws its protection from {{cityStates}}",
+        "when": "!ours"
       },
       {
         "id": "city-state-protection-revoked-pamphlet-joke",

@@ -280,7 +280,7 @@ Use [`newspaperEventConfigs`](../../../../../../mcp-server/src/newspaper/evidenc
 
 | Event | Derived facts and limits |
 | --- | --- |
-| Founding, capture, liberation and razing | `PlayerCityFounded` and `UnitCityFounded` use the founder's same-turn city for location. A capture can link `oldOwner` and `newOwner`; a liberation joins the handover and conquest to identify the former occupier, and discards the hook's own city label. `CityRazed.player` is the owner destroying the city. See [city joins](#evidence-the-facts-rely-on). |
+| Founding, capture, liberation and razing | `PlayerCityFounded` and `UnitCityFounded` use the founder's same-turn city for location. A capture can link `oldOwner` and `newOwner`. A liberation gets `cityName` and its plot from a single readable handover matching the turn, parties and new city ID. Naming the former occupier also requires the prior conquest. `CityRazed.player` is the owner destroying the city. See [city joins](#evidence-the-facts-rely-on). |
 | `CapitalChanged`, city celebrations | `CapitalChanged` locates the new seat; its stock story skips first capitals assigned at founding. `CityBeginsWLTKD.change` gives turns added; `CityEndsWLTKD.cityName` needs a dated match. |
 | `TeamTechResearched`, `TeamSetEra` | `tech` names the technology; negative `changeAmount` is a loss and a gain can be research, a grant or theft. `newEra` gives the era name. |
 | `PlayerGoldenAge` | `starting` is true for a positive award or extension with a recognized flag, or a start flag without `turnChange`. An end flag with zero change is false; other cases stay hidden. |
@@ -300,6 +300,8 @@ For combat kills and live captures involving the receiver, `uniqueUnit` follows 
 ### Deal classification
 
 A structured `DealMade` can carry `fromPlayer`, `toPlayer`, `deal.from`, `deal.to` and `deal.clauses`. Each clause gives `type`, `giver` (player ID) and recorded `data1` and `data2`; resources and technologies can add a catalog `itemName`.
+
+The foreign treaty rule pairs each side's terms with its own clauses in order. In `{{fromGives}}` and `{{toGives}}`, resource quantities count shipments. For example, “1 Pearls” becomes “1 shipment of Pearls.” A payment of “3 Gold per Turn” keeps its own unit.
 
 The [deal classifier](../../../../../../vox-agents/src/newspaper/editorial/facts/deal.ts) recognizes `deal.kind: 'peace-treaty'` whenever the projected clauses include one. Other headline, tier and angle classifications need the receiver to sign and readable labels for both sides. Foreign stories can still read retained clauses for pacts, research agreements and third-party pledges, or report projected treaty terms. See [foreign deal policy and examples](../visibility.md#foreign-deals).
 

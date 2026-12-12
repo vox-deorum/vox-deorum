@@ -1885,6 +1885,50 @@
     ]
   },
   {
+    "id": "city-state-declarations-account",
+    "triggers": ["city-state-declarations"],
+    "tags": ["politics", "military"],
+    "variants": [],
+    "merge": {
+      "match": "lead.group.matches.some(m => member.triggerValues['war-involving-us'] && m.subject === member.subject.key || member.triggerValues['peace-on-one-front'] && member.settledId === m.values.attackerId)",
+      "min": 2,
+      "values": {
+        "attackers": "(() => { const names = [...new Set(merge.members.filter(m => m.triggerValues['war-involving-us']).map(m => m.initiator))]; return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0] ?? null; })()",
+        "peace": "(() => { const dates = new Map(); for (const m of merge.members) if (m.triggerValues['peace-on-one-front']) dates.set(m.incident.turn, [...(dates.get(m.incident.turn) ?? []), m.settled]); return [...dates].sort(([a], [b]) => a - b).map(([date, names]) => 'We signed peace with ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) : names[0]) + (date === key ? ' that same day.' : ' on turn ' + date + '.')).join(' '); })()",
+        "paired": "merge.members.every(m => !m.triggerValues['peace-on-one-front'] || merge.members.some(w => w.initiatorId === m.settledId && w.triggerValues['war-involving-us']))"
+      },
+      "variants": [
+        {
+          "id": "city-state-declarations-report",
+          "when": "merge.values.paired && !merge.values.peace",
+          "headline": "{{merge.values.attackers}} declare war on us",
+          "body": [
+            "{{merge.values.attackers}} declared war on {{terms.civilization}} on {{observedTurn}}. The {{terms.civic.government}} was still debating its reply to the first messenger when the doorman asked if he might let the others in."
+          ]
+        },
+        {
+          "id": "city-state-declarations-press",
+          "voice": "press",
+          "stance": "neutral",
+          "genre": "report",
+          "when": "merge.values.paired && !merge.values.peace",
+          "headline": "{{merge.values.attackers}} declare war on {{terms.civilization}}",
+          "body": [
+            "The declarations of war from {{merge.values.attackers}} all bear the same date, {{observedTurn}}. Our correspondent put the letters side by side. Even the list of grievances runs in much the same order."
+          ]
+        },
+        {
+          "id": "city-state-declarations-peace",
+          "when": "merge.values.paired && !!merge.values.peace",
+          "headline": "The same post brings war and peace",
+          "body": [
+            "{{merge.values.attackers}} declared war on {{terms.civilization}} on {{observedTurn}}. {{merge.values.peace}} The captain at the gate wants the next dispatch dated to the hour."
+          ]
+        }
+      ]
+    }
+  },
+  {
     "id": "incoming-war-wave-account",
     "triggers": [
       "incoming-war-wave"

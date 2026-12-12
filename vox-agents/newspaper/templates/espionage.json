@@ -358,12 +358,12 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "when": "fromGives !== null && toGives !== null",
-        "headline": "The economic logic of the {{from}}-{{to}} accord",
+        "when": "fromGives !== null && toGives !== null && event.tradedItems.some(item => item.get('itemType') === 'Resources')",
+        "headline": "What price will they quote us?",
+        "subheadline": "{{from}} and {{to}} agree on terms",
         "body": [
-          "{{from}} and {{to}} concluded a precise exchange on {{observedTurn}}, swapping {{fromGives}} for {{toGives}}. This deal optimizes the utility of their respective surpluses. The complication arises if these resources are diverted toward military buildup rather than civilian infrastructure. We must monitor the construction rates in both capitals to determine the treaty's true purpose."
-        ],
-        "settled": true
+          "{{from}} agreed on {{observedTurn}} to give {{fromGives}} for {{toGives}} from {{to}}. A merchant at the exchange has asked for a second copy of this report. “One for my books,” she said, “and one to slide across the table when they tell me that's their best price.”"
+        ]
       },
       {
         "id": "foreign-treaty-obtained-broadcast",

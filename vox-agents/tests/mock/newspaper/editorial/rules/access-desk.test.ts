@@ -214,6 +214,23 @@ describe('stock access desk', () => {
   });
 
   describe('foreign agreements', () => {
+    it('counts shipments only for resource clauses, in each party’s own order', async () => {
+      const trade = event('DealMade', 1, {
+        FromPlayerID: 1, ToPlayerID: 2, FromGives: ['3 Gold per Turn', '1 Pearls'], ToGives: ['2 Iron'],
+        TradedItems: [
+          { FromPlayerID: 1, ItemType: 'GoldPerTurn' },
+          { FromPlayerID: 2, ItemType: 'Resources' },
+          { FromPlayerID: 1, ItemType: 'Resources' },
+        ],
+      }, { ...met, terms: met });
+      const { result } = await publish([trade]);
+      const record = result.decision.triggerAudit.find(entry => entry.rule === 'foreign-treaty-obtained');
+      expect(record?.subjects[0].expressions).toEqual(expect.arrayContaining([
+        expect.objectContaining({ field: 'values.fromGives', value: '3 Gold per Turn, 1 shipment of Pearls' }),
+        expect.objectContaining({ field: 'values.toGives', value: '2 shipments of Iron' }),
+      ]));
+    });
+
     /** Record a deal between Brazil and India with one clause from each side. */
     const deal = (id: number, item: string) => event('DealMade', id, {
       FromPlayerID: 1, ToPlayerID: 2, FromGives: [item], ToGives: [item],

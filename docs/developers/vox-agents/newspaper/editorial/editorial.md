@@ -125,11 +125,15 @@ Rules can read `story.tier`, `story.importance`, `story.urgent`, and `story.tags
 
 The editor draws prose in page order, starting with the lead when there is one. On the front it draws the first story on a different subject second, when available. Each earlier article with the same tag applies a factor from `defaults.styleRepeat`: 0.8 for `general` through `voiceOverrides`, 1.25 for other voices, 1 for stance, and 0.75 for genre.
 
+The editor also remembers the template and variant that supplied each article. Stock `variant: 0` excludes copy already used anywhere in the issue. Stock `previousVariant: 0.15` gives copy from the last published issue 15% of its usual draw weight. If these factors leave no choice, the editor draws from the original eligible pool. Omitting either factor gives it a value of 1.
+
 ### Combining stories
 
 Use `merge.match` to test a selected `member` against the combining candidate, `lead`. The lead can supply a combination even if its ordinary article was never selected. `merge.min` sets the minimum number of other stories; a higher `merge.priority` wins when combinations compete.
 
 `merge.variants` and `merge.values` can use `merge.members` and `merge.count`. A scalar value named `attackers` prints as `{{merge.values.attackers}}`. Use an empty ordinary `variants` list for a merge-only template. Set a stock variant's `when` to the string `"false"` to suppress it, or set `merge: null` to disable a stock combination in an overlay. See [war coverage](triggers/war-and-peace.md#combining-declaration-reports) for an example and [combining during selection](#combining-during-the-loop) for slot and fallback rules.
+
+For example, the Congress roundup combines ordinary votes from one sitting and can absorb the matching call to vote. A lost city-state alliance can run with the new ally, the end of friendship and our withdrawal of protection. The protection rule itself checks the last action by each protector for each city-state, so a pledge withdrawn before publication gets one account of the reversal.
 
 ### Audit and fill stock variant pools
 
@@ -161,7 +165,9 @@ Both count authored ordinary and merge pools separately and omit the empty ordin
 | Front | Exactly 4 | 5 | The first urgent story leads a breaking page. Otherwise a page of 5 needs its highest-importance story to beat the runner-up by at least 15 importance points. |
 | Section | 2 or 4 | 5 | The same 15-point gap on a page of 3 or more stories. |
 
-After repairing the front, the editor removes the weakest briefs until section briefs come in pairs and drops sections below two stories. It keeps the best `defaults.sections` (2) by total story score, in page order. Dropped and trimmed stories move best first to a kept section that takes their tags and has room. A lone deal tagged `trade` and `international` can move from Trade and Livelihood to Beyond Our Borders. After reflow, the editor trims odd brief counts again; two arrivals can complete a pair. An article prints on one page, and the [design](design-selection.md#which-design-runs) determines how it looks.
+After repairing the front, the editor removes the weakest briefs until section briefs come in pairs and drops sections below two stories. It keeps the best `defaults.sections` (2) by total story score, in page order. Dropped and trimmed stories move best first to a kept section that takes their tags and has room. After reflow, the editor trims odd brief counts again; two arrivals can complete a pair.
+
+Each kept section can then replace its weakest nonurgent brief with one higher-scoring displaced story if the page still fits. For example, a lone deal tagged `trade` and `international` can move from Trade and Livelihood to a full Beyond Our Borders page. An article prints on one page, and the [design](design-selection.md#which-design-runs) determines how it looks.
 
 ### Masthead rules
 

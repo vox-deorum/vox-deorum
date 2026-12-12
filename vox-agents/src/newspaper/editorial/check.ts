@@ -306,6 +306,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
       tags: item.tags,
       seriesKeys: item.seriesKeys,
       templateIds: candidate.templateIds,
+      variantId: presentation.variants[item.id],
       triggerIds: candidate.triggerIds,
       ruleIds: candidate.ruleIds,
       ...(candidate.ruleSubjects ? { ruleSubjects: candidate.ruleSubjects } : {}),

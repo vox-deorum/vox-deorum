@@ -392,6 +392,26 @@ describe('masthead terms', () => {
 });
 
 describe('editorial presentation', () => {
+  it('prefers unused copy, discounts the last edition and falls back when the pool is exhausted', async () => {
+    const config = createConfig();
+    Object.assign(config.defaults.styleRepeat, { variant: 0, previousVariant: 0.15 });
+    const weights = await choices(config);
+    const candidates = ['a', 'b', 'c', 'd'].map(id => createCandidate(config, id));
+    candidates[3].templateIds = ['other'];
+    const state = createInitialPublicationState();
+    state.issues.push({ issueId: 'prior', turn: 1, designId: 'early-account', items: [{
+      id: 'prior/1', issueId: 'prior', turn: 1, variantId: 'first', templateIds: ['coverage'],
+      triggerIds: [], seriesKeys: [], tags: [], importance: 1, headline: [], evidenceSummary: '', sources: [], fingerprint: 'prior',
+    }] });
+    const result = (await presentIssue({
+      checkId: 'check/5', issueId: 'issue/5', campaignId: 'campaign', timelineId: 'branch',
+      receiver: { playerId: 0, label: 'Receiver' }, turn: 5, state, config, weights,
+      pages: pagesFor(config, candidates, weights), proseRandom: () => 0.2,
+    }))!;
+    expect(Object.values(result.variants)).toEqual(['second', 'first', 'first', 'first']);
+    expect(Object.values(result.variantDraws)[1]).toEqual([{ id: 'first', drawWeight: 0.15 }]);
+  });
+
   it('should gently discourage repeated genres and allow mixed voices in one issue', async () => {
     const config = createConfig();
     config.styles = { voice: [{ id: 'general' }, { id: 'wire' }], stance: [{ id: 'neutral' }],

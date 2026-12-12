@@ -81,6 +81,20 @@
       "tags": ["politics", "military", "international"]
     },
     {
+      "id": "city-state-declarations",
+      "subject": "incident",
+      "when": [
+        "incident.directDeclaration && incident.get('role') === 'target'",
+        "incident.get('initiator.cityState') && incident.initiator.get('name')",
+        "!incident.hostileCityStateAllies.length && !incident.participants.some(p => p.reason === 'pact' || p.reason === 'vassal')"
+      ],
+      "values": { "attackerId": "incident.initiator.id" },
+      "group": { "by": "incident.turn", "min": 1 },
+      "tier": "crisis",
+      "urgent": "true",
+      "tags": ["politics", "military"]
+    },
+    {
       "id": "incoming-war-wave",
       "subject": "incident",
       "when": "incident.is.incomingMajorDeclaration && incident.initiator.knows('name')",

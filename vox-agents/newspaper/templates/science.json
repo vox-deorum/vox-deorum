@@ -207,6 +207,16 @@
         "settled": true
       },
       {
+        "id": "nearby-team-gains-technology-rumor-student",
+        "voice": "rumor",
+        "stance": "local",
+        "genre": "anecdote",
+        "headline": "A student brings news of {{tech}} from {{team}}",
+        "body": [
+          "A student home from {{team}} says the scholars there have mastered {{tech}}. His father asked him to explain it over supper. “That's in the second year,” said the boy, and asked for another year's fees."
+        ]
+      },
+      {
         "id": "nearby-team-gains-technology-rumor-anecdote",
         "voice": "rumor",
         "stance": "neutral",

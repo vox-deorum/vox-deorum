@@ -558,6 +558,29 @@
     "when": "!returned",
     "tags": ["cities", "politics", "international"],
     "names": ["liberated", "liberator"],
+    "merge": {
+      "priority": 10,
+      "min": 1,
+      "match": "member.event?.turn === lead.event.turn && member.event.id < lead.event.id && lead.event.knows('plot') && member.event.knows('plot') && lead.event.plot.x === member.event.plot.x && lead.event.plot.y === member.event.plot.y && (member.triggerValues['we-capture-capital'] || member.triggerValues['city-capture-involving-us'] && (member.gained && member.conquest || !member.gained && member.conquest === false && member.captorId === lead.liberatedId))",
+      "variants": [
+        {
+          "id": "city-liberated-after-capture",
+          "when": "liberatedPlace !== liberated",
+          "headline": "{{liberator}} hands {{liberatedPlace}} back to {{liberated}}",
+          "body": [
+            "Our troops returned {{liberatedPlace}} to {{liberated}} on {{observedTurn}}. When our commander asked who had the keys to the town hall, a woman stepped out of the crowd. “I do,” she said. “I'm the mayor.”"
+          ]
+        },
+        {
+          "id": "city-state-liberated-after-capture",
+          "when": "liberatedPlace === liberated",
+          "headline": "{{liberated}} governs itself again",
+          "body": [
+            "{{liberator}} restored the independence of {{liberated}} on {{observedTurn}}. Our soldiers had barely raised the {{terms.civilizationAdjective}} flag when the mayor arrived with one of his own. They lent him the ladder."
+          ]
+        }
+      ]
+    },
     "links": [
       { "placeholder": "city", "label": "{{city}}", "target": { "type": "city", "cityId": "{{cityId}}" } },
       { "placeholder": "liberated", "label": "{{liberated}}", "target": { "type": "civilization", "civilizationId": "{{liberatedId}}" } },

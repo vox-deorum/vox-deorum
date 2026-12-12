@@ -181,8 +181,8 @@ export function cityOwner(row: CityRow, context: NewspaperCityProjectionContext)
   return !boundary || hasOwnerEncodedCityKey(row.Key, id) ? { id } : undefined;
 }
 
-/** Find the conquest that gave the liberator the city, using its recorded handover to identify the plot. */
-export function liberationOccupierEvidence(liberation: EventRow, context: NewspaperProjectionContext) {
+/** Identify the transfer by its two parties and the city's new ID, even if the prior occupier is unknown. */
+export function liberationHandover(liberation: EventRow, context: NewspaperProjectionContext) {
   const { CityID, LiberatingPlayerID, LiberatedPlayerID } = liberation.Payload;
   if (typeof CityID !== 'number' || CityID < 0 || !knowsPlayer(LiberatingPlayerID, context) ||
     !knowsPlayer(LiberatedPlayerID, context)) return undefined;
@@ -195,8 +195,12 @@ export function liberationOccupierEvidence(liberation: EventRow, context: Newspa
       OldOwnerID === LiberatingPlayerID && NewOwnerID === LiberatedPlayerID && (IsConquest === false || IsConquest === 0) &&
       (City as { CityID?: unknown } | undefined)?.CityID === CityID;
   });
-  if (matches?.length !== 1) return undefined;
-  const handover = matches[0];
+  return matches?.length === 1 && context.canReadLifecycle?.(matches[0]) ? matches[0] : undefined;
+}
+
+/** Find the conquest that gave the liberator the city, using its recorded handover to identify the plot. */
+export function liberationConquest(handover: EventRow, context: NewspaperProjectionContext) {
+  const { OldOwnerID: LiberatingPlayerID, NewOwnerID: LiberatedPlayerID } = handover.Payload;
   const plot = plotKey(handover.Payload.CityX, handover.Payload.CityY);
   if (plot === undefined) return undefined;
 
@@ -208,7 +212,7 @@ export function liberationOccupierEvidence(liberation: EventRow, context: Newspa
   if (NewOwnerID !== LiberatingPlayerID || (IsConquest !== true && IsConquest !== 1) ||
     OldOwnerID === LiberatingPlayerID || OldOwnerID === LiberatedPlayerID || !context.canReadLifecycle?.(capture) ||
     !knowsPlayer(OldOwnerID, context)) return undefined;
-  return { handover, capture };
+  return capture;
 }
 
 /** Join a city within its recorded owner, date and lifetime. Leave simultaneous or competing observations unresolved. */

@@ -29,7 +29,7 @@ If India is the receiver, a rule can require `incident.kind === 'war'`, `inciden
 
 ## Combining declaration reports
 
-Independent declarations have separate incidents. A declaration can name visible city-states that joined the attacker; a city-state that declares independently gets its own incident.
+Independent declarations have separate incidents. The `city-state-declarations` roundup combines named city-states that independently declared war on us on the same turn. It can include a peace agreement with a listed attacker in the same reporting period, even for a single declaration. A city-state that joined a major attacker can appear in that attacker's report instead.
 
 The stock [`war-on-three-fronts` rule](../../../../../../vox-agents/newspaper/triggers/war.json) requires the receiver to be at war with at least three known major opponents, all with readable names. Its overview of the active fronts can absorb selected incoming major declarations whose named attackers are still current opponents. The [war templates](../../../../../../vox-agents/newspaper/templates/war.json) distinguish the new attackers from the other active fronts. A separate `incoming-war-wave` merge can combine selected declarations from at least three distinct named majors on the same turn and mention shared allies once. When neither merge applies, individual declarations can still run.
 

@@ -71,8 +71,8 @@
       "fromId": "event.fromPlayer.id",
       "to": "event.toPlayer.name",
       "toId": "event.toPlayer.id",
-      "fromGives": "event.fromGives.join(', ') || null",
-      "toGives": "event.toGives.join(', ') || null"
+      "fromGives": "event.fromGives.map((term, i) => event.tradedItems.filter(item => item.get('fromPlayerId') === fromId)[i]?.get('itemType') === 'Resources' ? term.replace(/^(\\d+) /, (_, n) => n === '1' ? '1 shipment of ' : n + ' shipments of ') : term).join(', ') || null",
+      "toGives": "event.toGives.map((term, i) => event.tradedItems.filter(item => item.get('fromPlayerId') === toId)[i]?.get('itemType') === 'Resources' ? term.replace(/^(\\d+) /, (_, n) => n === '1' ? '1 shipment of ' : n + ' shipments of ') : term).join(', ') || null"
     },
     "tier": "notable",
     "adjust": ["Math.max(event.fromPlayer.stake.relation, event.toPlayer.stake.relation)", "event.get('access.terms.score') ?? 0"],

@@ -237,6 +237,11 @@ export async function presentIssue(input: {
   const styles: Record<string, VariantStyle> = {};
   const styleCounts = new Map(variantStyleKinds.map(kind => [kind, new Map<string, number>()] as const));
   const repeat = config.defaults.styleRepeat;
+  /** Variant IDs are unique within the template that supplies the copy. */
+  const copyKey = (template: string, variant: string) => JSON.stringify([template, variant]);
+  const previous = new Set(state.issues.at(-1)?.items.flatMap(item =>
+    item.variantId ? [copyKey(item.templateIds[0], item.variantId)] : []));
+  const used = new Set<string>();
   const voiceOverrides = new Map(Object.entries(repeat.voiceOverrides ?? {}));
   const itemCandidates = new Map<string, EditorialCandidate>();
   const items: IssueItem[] = [];
@@ -256,10 +261,18 @@ export async function presentIssue(input: {
       // An extreme factor must not remove an eligible variant or break the draw.
       return weight > 0 && (adjusted <= 0 || !Number.isFinite(adjusted)) ? weight : adjusted;
     };
-    const options = candidate.variants.map(variant => ({ variant, drawWeight: drawWeight(variant) }))
+    const eligible = candidate.variants.map(variant => ({ variant, drawWeight: drawWeight(variant) }))
       .filter(option => option.drawWeight > 0);
+    // Prefer fresh copy on this page and across sections, but keep the story when the pool runs out.
+    const adjusted = eligible.map(({ variant, drawWeight }) => {
+      const key = copyKey(candidate.templateIds[0], variant.id);
+      const factor = used.has(key) ? repeat.variant : previous.has(key) ? repeat.previousVariant : 1;
+      return { variant, drawWeight: drawWeight * (factor ?? 1) };
+    }).filter(option => option.drawWeight > 0);
+    const options = adjusted.length ? adjusted : eligible;
     const variant = chooseWeighted(options, option => option.drawWeight, input.proseRandom)?.variant;
     if (!variant) throw new Error('A placed article has no eligible prose.');
+    used.add(copyKey(candidate.templateIds[0], variant.id));
     const id = `${input.issueId}/item/${index + 1}`;
     publishedIds.set(placed.id, id);
     variants[id] = variant.id;

@@ -14,7 +14,7 @@ import {
   type NewspaperTacticalZone
 } from '../contracts/evidence.js';
 import {
-  cityAtEvent, cityAtEventPlot, citiesAtTurn, cityOwner, foundedCity, knowsPlayer, liberationOccupierEvidence, plotKey, relatedSources,
+  cityAtEvent, cityAtEventPlot, citiesAtTurn, cityOwner, foundedCity, knowsPlayer, liberationConquest, liberationHandover, plotKey, relatedSources,
   source, visibility,
   type NewspaperCityObservation
 } from './recorded-city.js';
@@ -1034,10 +1034,22 @@ export function projectNewspaperEvent(row: Selectable<GameEvent>, context: Newsp
   }
   if (mainCity && (scripted || row.Type === 'CityConstructed')) values.CityID = mainCity.Key;
   if (row.Type === 'PlayerLiberated') {
-    const ownership = liberationOccupierEvidence(row, context);
-    if (ownership) {
-      values.FormerOwnerID = ownership.capture.Payload.OldOwnerID;
-      related.push(source('GameEvents', ownership.handover), source('GameEvents', ownership.capture));
+    const handover = liberationHandover(row, context);
+    if (handover) {
+      const { City, CityX, CityY } = handover.Payload;
+      const label = City as Record<string, unknown> | undefined;
+      const name = recordedName(label?.City) ?? recordedName(label?.Name);
+      const capture = liberationConquest(handover, context);
+      if (name && plotKey(CityX, CityY) !== undefined) {
+        values.CityName = name;
+        values.CityX = CityX;
+        values.CityY = CityY;
+      }
+      if (capture) {
+        values.FormerOwnerID = capture.Payload.OldOwnerID;
+        related.push(source('GameEvents', capture));
+      }
+      if (capture || values.CityName) related.push(source('GameEvents', handover));
     }
   }
   if (row.Type === 'CityTrained') {

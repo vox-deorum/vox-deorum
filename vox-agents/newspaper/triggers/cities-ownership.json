@@ -68,13 +68,15 @@
     "event": "PlayerLiberated",
     "when": [
       "event.player.self || event.liberatedPlayer.self",
-      "!event.is.restoresCivilization"
+      "!event.is.restoresCivilization",
+      "event.get('cityName') || event.get('city.name')"
     ],
     "values": {
       "liberator": "event.player.name",
       "liberatorId": "event.player.id",
       "liberated": "event.liberatedPlayer.name",
       "liberatedId": "event.liberatedPlayer.id",
+      "liberatedPlace": "event.get('cityName') ?? event.city.name",
       "returned": "event.liberatedPlayer.self"
     },
     "tier": "returned ? 'major' : 'notable'",

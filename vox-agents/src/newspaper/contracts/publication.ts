@@ -19,6 +19,8 @@ export type PublicationPreferences = z.infer<typeof publicationPreferencesSchema
 export const publishedItemRecordSchema = z.object({
   id: z.string(), issueId: z.string(), turn: z.number().int(), tags: z.array(z.string()),
   seriesKeys: z.array(z.string()), templateIds: z.array(z.string()), triggerIds: z.array(z.string()),
+  /** Prose supplied by the first template. Older publications omit this. */
+  variantId: z.string().optional(),
   ruleIds: z.array(z.string()).optional(), subject: z.string().optional(),
   ruleSubjects: z.array(z.object({ ruleId: z.string(), subject: z.string() })).optional(),
   importance: z.number().finite(), headline: inlineTextSchema, evidenceSummary: z.string(),

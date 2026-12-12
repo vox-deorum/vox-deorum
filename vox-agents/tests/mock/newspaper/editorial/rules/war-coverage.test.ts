@@ -180,6 +180,19 @@ describe('newspaper declaration coverage', () => {
       candidate.id.startsWith('vassals-join-war-account/') && candidate.mergedInto)).toBe(true);
   });
 
+  it('groups independent city-state declarations on the same turn without absorbing major powers', async () => {
+    const result = await check([{ player: 1 }, { player: 10 }, { player: 11 }, { player: 12, turn: 9 }]);
+    expect(result.status).toBe('published');
+    if (result.status !== 'published') return;
+    const records = result.state.issues[0].items.filter(item => item.ruleIds?.includes('war-involving-us'));
+    const roundup = records.find(item => item.ruleIds?.includes('city-state-declarations'));
+    expect(records).toHaveLength(3);
+    const text = articleText(result.issue.items.find(item => item.id === roundup?.id)!);
+    expect(text).toContain('Geneva');
+    expect(text).toContain('Sidon');
+    expect(text).not.toMatch(/Brazil|Riga/);
+  });
+
   it('keeps declarations on different turns and independent city-state attacks separate', async () => {
     const result = await check([{ player: 1, turn: 9 }, { player: 2 }, { player: 3 }, { player: 10 }], {}, stock, 1);
     expect(result.status).toBe('published');

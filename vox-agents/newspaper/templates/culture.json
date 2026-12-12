@@ -935,11 +935,12 @@
         "voice": "press",
         "stance": "rationalist",
         "genre": "analysis",
-        "headline": "The Calculated Gain of {{person}}",
+        "when": "unit === 'Great Scientist'",
+        "headline": "Who will take over from {{person}}?",
+        "subheadline": "{{person}} completes a final project for {{civilization}}",
         "body": [
-          "{{person}} expended their full genius for {{civilization}} on {{observedTurn}}. This expenditure accelerates the research timeline by a measurable margin, bypassing years of traditional trial and error in the laboratories. With the next breakthrough within reach of {{terms.civilization}}, much depends on how quickly the {{player.civic.government}} can put the discovery to work in the factories."
-        ],
-        "settled": true
+          "The great scientist {{person}} finished work for {{civilization}} on {{observedTurn}}. To judge how much the country stands to gain, our correspondent went looking for the assistants. They are the ones who know which of the experiments are worth trying again."
+        ]
       },
       {
         "id": "great-person-expended-anecdote",

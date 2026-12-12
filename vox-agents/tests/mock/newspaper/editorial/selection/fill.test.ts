@@ -138,6 +138,18 @@ describe('page filling', () => {
       expect(planPage(withLead.pages[1].stories, false).leadId).toBe('war-2');
     });
 
+    it('rescues a trade deal from a dropped section even when the international page is full', async () => {
+      const front = [1, 2, 3, 4].map(n => story('front-' + n, { importance: 100 }));
+      const deal = story('deal', { importance: 58, tags: ['trade', 'international'] });
+      const abroad = [1, 2, 3, 4].map(n => story('abroad-' + n, { importance: 50 - n, tags: ['international'] }));
+      const result = await fill([...front, deal, ...abroad]);
+      expect(result.pages.map(page => page.page.id)).toEqual(['front', 'abroad']);
+      const printed = result.pages[1].stories;
+      expect(printed).toHaveLength(4);
+      expect(printed).toContain(deal);
+      expect(printed).not.toContain(abroad[3]);
+    });
+
     it('should keep the two sections with the highest story scores', async () => {
       const front = Array.from({ length: 4 }, (_, index) => story(`front-${index}`, {
         importance: 100, subject: `front-subject/${index}`,

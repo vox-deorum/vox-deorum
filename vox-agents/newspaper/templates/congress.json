@@ -84,6 +84,57 @@
     ]
   },
   {
+    "id": "congress-results-account",
+    "triggers": ["congress-resolution-passed", "congress-resolution-defeated"],
+    "triggerMatch": "any",
+    "when": "!event.get('diplomaticVictory') && resolution !== 'Choose Host' && resolution !== 'Sanction'",
+    "tags": ["international", "congress"],
+    "variants": [],
+    "merge": {
+      "min": 2,
+      "match": "member.triggerValues['congress-voting-opens'] ? lead.event.turn === turn && game.congress.get('proposals')?.some(p => p.resolutionType === lead.resolution && p.isEnact === lead.isEnact) : (member.triggerValues['congress-resolution-passed'] || member.triggerValues['congress-resolution-defeated']) && member.event.turn === lead.event.turn && !member.diplomaticVictory && member.resolution !== 'Choose Host' && member.resolution !== 'Sanction'",
+      "values": {
+        "included": "merge.members.some(m => m.event?.id === event.id)",
+        "results": "(() => { const votes = merge.members.filter(m => m.event).sort((a, b) => Number(b.ours) - Number(a.ours) || a.event.id - b.event.id); const clauses = [true, false].map(same => { const group = votes.filter(m => (m.event.passed === votes[0].event.passed) === same); const motions = group.map(m => (m.ours ? 'our' : m.proposer ? m.proposer + \"'s\" : 'the') + (m.isEnact ? ' proposal for ' : ' bid to repeal ') + m.measure); return motions.length && (group[0].event.passed ? 'approved ' : 'rejected ') + (motions.length === 1 ? motions[0] : motions.slice(0, -1).join(', ') + ' and ' + motions.at(-1)); }); return clauses.filter(Boolean).join(' but '); })()",
+        "minutes": "merge.members.filter(m => m.event).map(m => (m.isEnact ? '' : 'Repeal of ') + m.measure + (m.proposer ? ' (' + m.proposer + ')' : '') + (m.event.passed ? ': carried.' : ': defeated.')).join(' ')"
+      },
+      "variants": [
+        {
+          "id": "congress-results-report",
+          "when": "merge.values.included",
+          "headline": "World Congress votes on {{measure}}",
+          "body": [
+            "On {{observedTurn}}, the World Congress {{merge.values.results}}. Delegates leaving the chamber found a queue of couriers stretching down the steps."
+          ]
+        },
+        {
+          "id": "congress-results-gazette",
+          "voice": "gazette",
+          "stance": "neutral",
+          "genre": "ledger",
+          "when": "merge.values.included",
+          "headline": "World Congress records its votes",
+          "body": [
+            "Sitting of {{observedTurn}}. {{merge.values.minutes}}",
+            "The clerk has sent us the tally. The speeches, we are assured, will follow in a considerably larger parcel."
+          ]
+        },
+        {
+          "id": "congress-results-defeat",
+          "voice": "press",
+          "stance": "government-critical",
+          "genre": "editorial",
+          "when": "merge.values.included && merge.members.some(m => m.event && m.ours && !m.event.passed)",
+          "headline": "Who promised us the votes?",
+          "subheadline": "Our delegation loses a vote in the World Congress",
+          "body": [
+            "The World Congress {{merge.values.results}}. Before the vote our delegation spoke warmly of the many friends we had in the chamber. Apparently some of them were just being polite."
+          ]
+        }
+      ]
+    }
+  },
+  {
     "id": "congress-resolution-defeated-account",
     "triggers": ["congress-resolution-defeated"],
     "tags": ["international", "congress"],
