@@ -101,6 +101,31 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
     } finally { await page.close(); }
   });
 
+  it('should export each folio’s drawn vote marks in both states', async context => {
+    if (!browser) { context.skip(unavailable); return; }
+    const { designs } = await stockEditorialConfig();
+    const page = await browser.newPage();
+    try {
+      await page.goto(`${host.url}/newspaper/export.html`);
+      const seen = new Set<string>();
+      for (const id of ['potsherd-dispatches', 'handprint-shelter', 'scribes-roll', 'cut-and-paste-zine']) {
+        await mount(page, designIssue(designs.find(design => design.id === id)!, ordinary, 4), 360);
+        const icons = await page.evaluate(async () => {
+          const bridge = window.voxDeorumNewspaperExport!;
+          const { voteSlots } = await bridge.measurePage();
+          const ids = new Set(voteSlots.flatMap(slot => [slot.neutralAssetId, slot.selectedAssetId]));
+          for (const asset of ids) await bridge.mountVoteIcon(asset);
+          return [...ids];
+        });
+        expect(icons, id).toHaveLength(id === 'cut-and-paste-zine' ? 12 : 4);
+        for (const icon of icons) {
+          expect(seen.has(icon), id).toBe(false);
+          seen.add(icon);
+        }
+      }
+    } finally { await page.close(); }
+  }, 60_000);
+
   it('should show each dispatch slip’s own observation turn', async context => {
     if (!browser) { context.skip(unavailable); return; }
     const design = (await stockEditorialConfig()).designs.find(candidate => candidate.id === 'courier-slips')!;
@@ -122,7 +147,7 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
     const page = await browser.newPage();
     try {
       await page.goto(`${host.url}/newspaper/export.html`);
-      for (const id of ['endless-scroll', 'telegram-form', 'quayside-ledger', 'teletext-screen']) {
+      for (const id of ['endless-scroll', 'telegram-form', 'quayside-ledger', 'teletext-screen', 'potsherd-dispatches']) {
         const issue = designIssue(designs.find(design => design.id === id)!, ordinary, 3);
         const { itemIds } = issue.pages[0];
         const [lead, brief, undated] = itemIds.map(itemId => issue.items.find(item => item.id === itemId)!);
@@ -196,19 +221,23 @@ describe.skipIf(!existsSync(`${readerDirectory}/export.html`))('newspaper design
               above: date.bottom <= heading.top + 1,
               directlyBelow: date.top >= heading.bottom - 1 && date.top - heading.bottom <= 24,
               inFeedIdentity: node.closest('.vd-feed-identity') !== null,
+              inFooter: node.closest('.vd-story-footer') !== null,
               fits: date.left >= paper.left && date.right <= paper.right,
               visible: date.width > 0 && date.height > 0
                 && (check ? check.call(node, { checkOpacity: true, checkVisibilityCSS: true })
                   : getComputedStyle(node).visibility === 'visible'),
             };
           }));
-          const expectedDates = [[lead.id, `Turn ${lead.observedTurn}`], [brief.id, 'Turn 0']];
+          const prefix = id === 'potsherd-dispatches' ? 'Observed on turn' : 'Turn';
+          const expectedDates = [[lead.id, `${prefix} ${lead.observedTurn}`], [brief.id, `${prefix} 0`]];
           // The feed fills a missing observation turn from the issue; the dateline labels its fallback.
           if (id === 'endless-scroll') expectedDates.push([undated.id, `Turn ${issue.cutoff.turn}`]);
           if (id === 'quayside-ledger') expectedDates.push([undated.id, `Issue turn ${issue.cutoff.turn}`]);
           expect(dates.map(date => [date.itemId, date.text]), label).toEqual(expectedDates);
           expect(dates.every(date => date.visible), label).toBe(true);
-          if (id === 'teletext-screen') {
+          if (id === 'potsherd-dispatches') {
+            expect(dates.every(date => date.fits && date.inFooter), label).toBe(true);
+          } else if (id === 'teletext-screen') {
             expect(dates.every(date => date.fits && date.directlyBelow && !date.inFeedIdentity), label).toBe(true);
           } else if (id === 'endless-scroll') {
             expect(dates.every(date => date.fits && date.above && date.inFeedIdentity), label).toBe(true);

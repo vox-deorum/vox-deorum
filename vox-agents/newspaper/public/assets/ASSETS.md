@@ -1,6 +1,6 @@
 # Newspaper reader assets
 
-The registry in `vox-agents/src/newspaper/renderer/assets.ts` holds shared fonts and per-family vote icons. Built-in designs under `vox-agents/newspaper/designs/` declare their own ornaments and illustrations, and the renderer registers each design-local definition as `<design id>.<local id>`. Vite copies this directory into the compiled reader.
+The registry in `vox-agents/src/newspaper/renderer/assets.ts` holds shared fonts, family vote icons and custom folio vote marks. Built-in designs under `vox-agents/newspaper/designs/` declare their own ornaments and illustrations, and the renderer registers each design-local definition as `<design id>.<local id>`. Vite copies this directory into the compiled reader.
 
 Folders group assets by owner:
 
@@ -8,7 +8,7 @@ Folders group assets by owner:
 | --- | --- | --- |
 | `fonts/`, `licenses/` | Shared | Font faces and their OFL license texts for Bodoni Moda, Libre Caslon Text, Inter, UnifrakturMaguntia, Cinzel, and Cardo |
 | `families/<family>/` | Renderer family | Vote icons: `vote-up-neutral.svg`, `vote-up-selected.svg`, `vote-down-neutral.svg`, `vote-down-selected.svg`, registered as `vote-<family>-<direction>-<state>` |
-| `designs/<design id>/` | One design | Ornaments and illustrations used by that design |
+| `designs/<design id>/` | One design | Ornaments, illustrations and custom vote icons for Handprint Shelter, Potsherd Dispatches and Scribe’s Roll |
 
 Cinzel supplies weights 400, 700 and 900. Cardo supplies 400, 700 and 400 italic. Both come from Google Fonts and keep their OFL texts in `licenses/` as `cinzel-OFL.txt` and `cardo-OFL.txt`. The other font families retain their existing license files.
 

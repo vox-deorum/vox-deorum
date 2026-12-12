@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -30 560 260">
+<defs>
+<filter id="dust" x="-8%" y="-10%" width="116%" height="120%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency=".069" numOctaves="4" seed="28" result="air"/>
+<feDisplacementMap in="SourceGraphic" in2="air" xChannelSelector="R" yChannelSelector="G" scale="6.1" result="paint"/>
+<feTurbulence type="fractalNoise" baseFrequency=".46" numOctaves="3" seed="3" result="dust"/>
+<feColorMatrix in="dust" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 4 0 0 0 -1.02" result="grit"/>
+<feComposite in="paint" in2="grit" operator="in" result="mist"/>
+<feDisplacementMap in="mist" in2="dust" xChannelSelector="R" yChannelSelector="G" scale="4"/>
+</filter>
+<radialGradient id="red">
+<stop stop-color="#662025"/><stop offset=".46" stop-color="#873529" stop-opacity=".98"/><stop offset=".65" stop-color="#a04933" stop-opacity=".74"/><stop offset=".84" stop-color="#aa5631" stop-opacity=".3"/><stop offset="1" stop-color="#ad603f" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="umber">
+<stop stop-color="#3c1912"/><stop offset=".53" stop-color="#5d201b" stop-opacity=".98"/><stop offset=".78" stop-color="#6c2522" stop-opacity=".48"/><stop offset="1" stop-color="#541912" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="gold">
+<stop stop-color="#945531"/><stop offset=".58" stop-color="#ab7947" stop-opacity=".96"/><stop offset="1" stop-color="#b07841" stop-opacity="0"/>
+</radialGradient>
+<!-- The exposed wrist tapers into the margins of the spray. -->
+<path id="open" d="M44 181 Q45 152 38 145 C29 136 25 128 22 111 Q21 103 17 93 L2 59 Q-1 48 5 48 C10 47 13 57 16 62 L28 82 Q34 90 32 79 L22 42 Q21 31 18 23 C17 12 26 11 29 20 Q31 27 35 38 L45 69 Q50 79 49 66 L47 33 Q45 19 46 8 C46 0 55 -3 57 6 L61 35 L64 65 Q65 74 68 69 C70 56 74 46 75 33 Q76 25 79 18 C82 11 91 13 90 23 Q89 37 86 49 L82 77 C81 84 81 93 85 97 C90 100 98 93 104 89 C115 81 127 78 129 85 Q130 90 118 98 Q103 111 96 124 Q91 134 83 141 Q77 150 81 181Z"/>
+<path id="reach" d="M34 179 Q37 147 31 139 C23 127 20 111 20 97 L17 83 L3 49 Q2 38 10 42 C14 43 20 61 28 71 Q33 78 31 67 L21 22 Q23 11 31 19 L45 63 Q50 71 48 59 L44 11 C45 1 54 0 55 9 Q58 24 58 31 L62 61 C63 69 66 66 67 61 L76 21 C79 12 88 14 87 23 L81 68 Q78 76 79 89 C80 99 88 90 92 84 Q107 64 116 70 C120 76 111 83 107 89 L93 115 C88 126 80 130 77 139 Q70 149 74 180Z"/>
+<path id="small" d="M35 173 L34 146 C22 134 19 117 15 102 L0 68 Q1 59 8 63 L26 85 Q31 90 29 81 L14 40 Q13 31 20 31 Q24 31 27 40 L43 77 Q48 83 46 71 L37 26 Q36 17 44 16 Q49 16 51 26 L60 72 Q64 82 66 73 L72 34 Q73 25 79 25 Q86 25 85 36 L81 84 Q79 101 86 102 L104 92 Q117 85 121 92 Q124 98 109 109 C98 119 85 143 77 147 L78 174Z"/>
+<mask id="holes" maskUnits="userSpaceOnUse" x="-80" y="-90" width="650" height="400" style="mask-type:luminance">
+<rect x="-80" y="-90" width="650" height="400" fill="white"/>
+<g fill="black">
+<use href="#open" transform="translate(252 91) rotate(10) translate(-62 -80)"/>
+<use href="#reach" transform="translate(138 97) rotate(-25) scale(-.71 .71) translate(-60 -80)" opacity=".88"/>
+<use href="#small" transform="translate(369 59) rotate(34) scale(.62) translate(-60 -80)" opacity=".8"/>
+<use href="#reach" transform="translate(452 98) rotate(-17) scale(-.92 .92) translate(-60 -80)" opacity=".86"/>
+<use href="#open" transform="translate(63 27) rotate(-63) scale(.39) translate(-60 -80)" opacity=".67"/>
+<use href="#small" transform="translate(349 158) rotate(56) scale(-.42 .42) translate(-60 -80)" opacity=".61"/>
+<use href="#small" transform="translate(174 7) rotate(22) scale(.37) translate(-60 -80)" opacity=".48"/>
+</g></mask>
+<mask id="lowerHoles" maskUnits="userSpaceOnUse" x="-90" y="-60" width="560" height="330" style="mask-type:luminance">
+<rect x="-90" y="-60" width="560" height="330" fill="white"/>
+<use href="#reach" transform="translate(71 85) rotate(-19) scale(-.73 .73) translate(-60 -80)"/>
+<use href="#open" transform="translate(170 76) rotate(32) scale(.51) translate(-60 -80)" opacity=".9"/>
+<use href="#small" transform="translate(253 93) rotate(65) scale(-.36 .36) translate(-60 -80)" opacity=".7"/>
+</mask>
+</defs>
+<g filter="url(#dust)">
+<g mask="url(#holes)">
+<ellipse fill="url(#red)" cx="278" cy="70" rx="229" ry="131"/>
+<ellipse fill="url(#gold)" cx="70" cy="20" rx="72" ry="56"/>
+<ellipse fill="url(#umber)" cx="132" cy="93" rx="87" ry="94" transform="rotate(-28 132 93)"/>
+<ellipse fill="url(#red)" cx="249" cy="78" rx="105" ry="144" transform="rotate(14 249 78)"/>
+<ellipse fill="url(#red)" cx="278" cy="85" rx="101" ry="114"/>
+<ellipse fill="url(#gold)" cx="373" cy="49" rx="73" ry="87"/>
+<ellipse fill="url(#red)" cx="444" cy="96" rx="101" ry="128"/>
+<ellipse fill="url(#umber)" cx="351" cy="154" rx="62" ry="55" opacity=".75"/>
+<ellipse fill="url(#red)" cx="163" cy="0" rx="65" ry="61"/>
+</g></g>
+</svg>

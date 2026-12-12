@@ -14,6 +14,9 @@ The table lists every stock design with its tradition and main reference, so you
 
 | Design | Tradition | Main reference |
 | --- | --- | --- |
+| [Handprint Shelter](#handprint-shelter) | Rock painting | Cueva de las Manos |
+| [Potsherd Dispatches](#potsherd-dispatches) | Writing on broken pottery | Ostraka from the Athenian Agora |
+| [Scribe’s Roll](#scribes-roll) | Manuscript roll | Great Isaiah Scroll, columns 12 and 13 |
 | [Cuneiform Tablet](#cuneiform-tablet) | Mesopotamian clay chronicle | British Museum Babylonian Chronicle tablets |
 | [Winged-Sun Papyrus](#winged-sun-papyrus) | Egyptian painted chapel | Met facsimile of Nakht's offering chapel |
 | [Cracked Oracle Shell](#cracked-oracle-shell) | Chinese oracle bone | Smithsonian inscribed turtle plastron |
@@ -60,6 +63,37 @@ The table lists every stock design with its tradition and main reference, so you
 | [Zulu Letterpress Weekly](#zulu-letterpress-weekly) | Zulu newspaper | *Ilanga lase Natal*, 10 April 1903 |
 | [Voyager’s Chart](#voyagers-chart) | Polynesian sea chart | Tupaia's chart |
 | [Central Daily Press](#central-daily-press) | Republican Chinese daily | *Central Daily News*, 1928 |
+
+## Handprint Shelter
+
+An open rock face carries reports between shallow ledges, with hands stencilled in red ochre.
+
+Sources: [Cueva de las Manos](https://commons.wikimedia.org/wiki/File:Cuevamanos1.JPG) for the clustered stencils (Maclemo, CC BY-SA 3.0), [El Castillo](https://commons.wikimedia.org/wiki/File:Panel_de_manos_de_la_cueva_del_Castillo.jpg) for the stone ledges (Gobierno de Cantabria, Gabinete de Prensa, CC BY 3.0 ES), and [Pettakere](https://commons.wikimedia.org/wiki/File:Hands_in_Pettakere_Cave.jpg) for the contrast of pigment and bare rock (Cahyo, CC BY-SA 3.0).
+
+- **Material.** Pits and deep cracks cross the limestone. Irregular shelves separate the rows of stories.
+- **Ornament.** The hand stencils gather beside the nameplate and at the foot, leaving the writing field clear.
+- **Type.** Hand lettering names the gathering place. Heavy Cinzel headlines stand above Vollkorn text.
+- **Evidence.** Ochre bars show percentages. Missing observations have a label and no bar.
+
+## Potsherd Dispatches
+
+The title sits on a broken rim above a collection of pottery fragments, one per report.
+
+Sources: [Agora ostraka](https://commons.wikimedia.org/wiki/File:Ostraka_in_the_Ancient_Agora_Museum_03.jpg) for the arrangement (Dorieo, CC BY-SA 4.0), [letters from Arad](https://commons.wikimedia.org/wiki/File:Letters_Ink_Written_on_Pottery_%2843217168051%29.jpg) for the broken edges (Gary Todd, CC0), [the Met’s ostracon 30.8.242](https://www.metmuseum.org/art/collection/search/557643) for ink on clay (public domain), and [a Themistocles ostrakon](https://commons.wikimedia.org/wiki/File:AGMA_Ostrakon_Th%C3%A9mistocle_1.jpg) for scratches through dark glaze (Marsyas, CC BY-SA 2.5).
+
+- **Material.** Dark gaps show the thickness of the fired clay. Pale lettering picks out the glazed fragment.
+- **Masthead.** A palmette and an olive spray flank the title on the rim.
+- **Type.** Marcellus headings pair with Cardo text. The observation turn sits beside the incised vote marks when the record supplies one.
+
+## Scribe’s Roll
+
+One manuscript unrolls between curled edges, with a narrow strip of bare papyrus between the columns.
+
+Sources: [columns 12 and 13 of the Great Isaiah Scroll](https://commons.wikimedia.org/wiki/File:1_QIsa_example_of_damage_col_12-13.jpg) for the gutter (Jb344tul, CC0), [British Library Papyrus 131, f. 10v](https://commons.wikimedia.org/wiki/File:BL_Papyrus_131-10v_Constitution_of_Athens.jpg) for torn fibres (public domain), and [the Met’s Imhotep papyrus, section 12](https://www.metmuseum.org/art/collection/search/551786) for the band of drawings above the text (public domain).
+
+- **Material.** Overlapping reed strips, exposed backing and a frayed edge run across the sheet. The curls narrow on phones.
+- **Ornament.** A heron and a boat frame the nameplate. Small red pen strokes mark the headlines.
+- **Type.** Uncial Antiqua names the publication, Fondamento introduces each report and IM Fell English carries the account.
 
 ## Cuneiform Tablet
 

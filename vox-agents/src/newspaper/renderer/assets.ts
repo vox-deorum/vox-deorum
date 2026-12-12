@@ -711,29 +711,42 @@ const sharedNewspaperAssets = {
 /** Asset identifiers declared by the shared renderer. */
 type SharedNewspaperAssetId = keyof typeof sharedNewspaperAssets;
 
-/** The zine repeats these hand-drawn pairs in page order. */
-export const zineVoteStyles = ["circle", "arrow", "box"] as const;
-export type ZineVoteStyle = typeof zineVoteStyles[number];
+/** Most folios use the family icons. The zine cycles through three sets in page order. */
+const folioVoteStyles = new Map<string, string[]>([
+  ["cut-and-paste-zine", ["zine-circle", "zine-arrow", "zine-box"]],
+  ["handprint-shelter", ["handprint-shelter"]],
+  ["potsherd-dispatches", ["potsherd-dispatches"]],
+  ["scribes-roll", ["scribes-roll"]],
+]);
+const registeredVoteStyles = [...folioVoteStyles.values()].flat();
 type VoteDirection = "up" | "down";
 
-/** Get both states of a drawn zine vote mark. */
-function zineVoteIconPair(style: ZineVoteStyle, direction: VoteDirection) {
-  const stem = `vote-zine-${style}-${direction}`;
+/** Choose the marks for a story, leaving other publications on their family defaults. */
+export function getStoryVoteStyle(designId: string, index: number): string | undefined {
+  const styles = folioVoteStyles.get(designId);
+  return styles?.[index % styles.length];
+}
+
+/** Get both states of a drawn vote mark. */
+function folioVoteIconPair(style: string, direction: VoteDirection) {
+  const stem = `vote-${style}-${direction}`;
   return { neutral: `${stem}-neutral`, selected: `${stem}-selected` };
 }
 
-/** Register both states of all three zine vote pairs for reader and game capture. */
-function zineVoteIconEntries(): Array<[string, NewspaperAsset]> {
-  return zineVoteStyles.flatMap(style => (["up", "down"] as const).flatMap(direction =>
-    Object.values(zineVoteIconPair(style, direction)).map<[string, NewspaperAsset]>(id => [id, {
+/** Register each folio's marks for both the reader and game capture. */
+function folioVoteIconEntries(): Array<[string, NewspaperAsset]> {
+  return registeredVoteStyles.flatMap(style => (["up", "down"] as const).flatMap(direction =>
+    Object.values(folioVoteIconPair(style, direction)).map<[string, NewspaperAsset]>(id => [id, {
       id,
       kind: "vote-icon",
-      path: `assets/families/zine/${id.replace("vote-zine-", "vote-")}.svg`,
+      path: style.startsWith("zine-")
+        ? `assets/families/zine/${id.replace("vote-zine-", "vote-")}.svg`
+        : `assets/designs/${style}/${id.replace(`vote-${style}-`, "vote-")}.svg`,
       mediaType: "image/svg+xml",
       width: 24,
       height: 24,
       license: "Vox Deorum project asset",
-      attribution: "Authored vote icon for Cut-and-Paste Zine.",
+      attribution: "Authored vote icon for the newspaper.",
     }]),
   ));
 }
@@ -744,7 +757,7 @@ let assetRegistry: ReadonlyMap<string, NewspaperAsset> | undefined;
 function getAssetRegistry(): ReadonlyMap<string, NewspaperAsset> {
   return assetRegistry ??= new Map([
     ...Object.entries(sharedNewspaperAssets),
-    ...zineVoteIconEntries(),
+    ...folioVoteIconEntries(),
     ...normalizeDesignAssets(readBuiltInDesignDocuments()),
   ]);
 }
@@ -798,16 +811,18 @@ export const newspaperVoteIconAssets = {
 
 /** Resolve a story's two vote assets for a direction, falling back to the family pair. */
 export function getNewspaperVoteIconPair(family: RendererFamily, direction: VoteDirection, style?: string) {
-  const zineStyle = family === "folio" ? zineVoteStyles.find(candidate => candidate === style) : undefined;
-  return zineStyle ? zineVoteIconPair(zineStyle, direction) : newspaperVoteIconAssets[family][direction];
+  return family === "folio" && style && registeredVoteStyles.includes(style)
+    ? folioVoteIconPair(style, direction)
+    : newspaperVoteIconAssets[family][direction];
 }
 
 /** List the pairs accepted by the export bridge or a saved renderer-family bundle. */
-export function listNewspaperVoteIconPairs(family: RendererFamily, direction: VoteDirection, includeZine: boolean) {
+export function listNewspaperVoteIconPairs(family: RendererFamily, direction: VoteDirection, designId?: string) {
   const base = newspaperVoteIconAssets[family][direction];
-  return family === "folio" && includeZine
-    ? [base, ...zineVoteStyles.map(style => zineVoteIconPair(style, direction))]
-    : [base];
+  if (family !== "folio") return [base];
+  // Saved bundles identify only the family. Live exports know the publication too.
+  const styles = designId === undefined ? registeredVoteStyles : folioVoteStyles.get(designId) ?? [];
+  return [base, ...styles.map(style => folioVoteIconPair(style, direction))];
 }
 
 /** Return a registered asset, or undefined for an unknown id. */

@@ -179,8 +179,8 @@ async function measurePage(): Promise<PageMeasurement> {
 async function mountVoteIcon(assetId: string): Promise<void> {
   const current = mountedState();
   const design = current.issueDocument.publication.presentation.rendererFamily;
-  const zine = current.issueDocument.publication.designId === "cut-and-paste-zine";
-  const icons = (["up", "down"] as const).flatMap(direction => listNewspaperVoteIconPairs(design, direction, zine));
+  const { designId } = current.issueDocument.publication;
+  const icons = (["up", "down"] as const).flatMap(direction => listNewspaperVoteIconPairs(design, direction, designId));
   const asset = getNewspaperAsset(assetId);
   if (
     !asset ||

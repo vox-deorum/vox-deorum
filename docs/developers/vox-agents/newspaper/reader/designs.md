@@ -111,17 +111,17 @@ Stock designs can add or rearrange reader markup with a `rendering` block. The r
 | `headlineTopicMark: true` | Adds a category icon or label for the highest priority recognized story tag. | Winged-Sun Papyrus, Cracked Oracle Shell, Cuneiform Tablet, Forum Bronze, Painted Procession Panel, Scented Court Letters, Bound Palm Leaves, Painted Screenfold, Knotted Cord Account, Cut-and-Paste Zine |
 | `accountTimeline: true` | Gives each post a recurring category account, avatar, and turn. | Endless Scroll |
 | `reportPages: true` | Adds a numbered edition overview and a page for each report in the browser. Game pages keep the full reports and link from the overview. | E-Paper Edition |
-| `storyTurn` | Places a turn in a date box, margin docket, dateline, or beside the headline or entry. A dateline uses the issue turn when the observation turn is missing and labels it accordingly. | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Teletext Screen |
+| `storyTurn` | Places a turn in a date box, margin docket, dateline, beside the headline or entry, or by the votes (`footer`). A dateline labels the issue turn when the observation turn is missing. The footer omits an unknown turn. | Stargazer’s Almanack, Courier Slips, Quayside Ledger, Teletext Screen, Potsherd Dispatches |
 | `registerEntries` | Splits a story into a heading cell and an account cell. `pageLayouts` limits it to some page layouts, `briefsOnly` to briefs. | None in stock |
 | `briefHeadingCell: true` | Groups a brief's headline and observation turn with its printed address. | Teletext Screen |
 | `evidenceFirst: true` | Puts an analysis lead's evidence before its text. | Pictogram Bulletin |
 | `evidenceMarks: "crates"` | Shows comparable lead percentages as equal units of ten, with partial units, exact values, and a key. | Pictogram Bulletin |
-| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars with exact values. A missing observation has no filled bar. | Scented Court Letters, Imperial Purple Codex, Serpent Runestone, Winter Count Hide, Stamped Bark Cloth, Embroidered Frieze, Pink Market Sheet, Woodcut Tidings, Constructivist Journal |
+| `evidenceMarks: "bars"` | Shows comparable lead percentages as scaled bars with exact values. A missing observation has no filled bar. | Handprint Shelter, Scented Court Letters, Imperial Purple Codex, Serpent Runestone, Winter Count Hide, Stamped Bark Cloth, Embroidered Frieze, Pink Market Sheet, Woodcut Tidings, Constructivist Journal |
 | `evidenceMarks: "dots"` | Plots comparable percentages on a shared scale in table order. An open ring marks a missing observation, and the table carries the actual values and labels. | Caravan Manuscript |
 | `leadCover` | Turns the lead image into cover art: `image-first` above the copy, `side-panel` beside a copy panel. | Glossy Photo Weekly, Brocade Picture News |
 | `mastheadImprint` | `issue` adds the cutoff label as an issue line; `edition` adds the edition number and the cutoff unless the date is printed elsewhere; `returns` puts numbered section tabs and the cutoff in boxes beside the title. The editor records an edition number only for `edition` designs. | Coffeehouse Half-Sheet, Steam-Press Broadsheet, Brocade Picture News, Hawker’s Handbill, E-Paper Edition, Union Press Weekly, Pink Market Sheet, Brazilian Lithographic Weekly |
-| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Painted Procession Panel, Wax Dispatch Tablet, Scented Court Letters, Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Embroidered Frieze, Caravan Manuscript, Courier Slips, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack, Voyager’s Chart, Ottoman Official Gazette, Constructivist Journal, Zulu Letterpress Weekly, Central Daily Press |
-| `mastheadNameplate` | Prints the ornament as the masthead for the named title, with a running title and optional gloss in the date register. Artwork can carry its own lettering and language, and custom titles appear as text. | Zulu Letterpress Weekly, Central Daily Press |
+| `mastheadDate` | Adds the cutoff date to the masthead register (`register`) or the title (`title`). | Handprint Shelter, Potsherd Dispatches, Scribe’s Roll, Painted Procession Panel, Wax Dispatch Tablet, Scented Court Letters, Imperial Purple Codex, Winter Count Hide, Stamped Bark Cloth, Illuminated Town Book, Serpent Runestone, Embroidered Frieze, Caravan Manuscript, Courier Slips, Woodcut Tidings, Quayside Ledger, Coffeehouse Half-Sheet, Stargazer’s Almanack, Voyager’s Chart, Ottoman Official Gazette, Constructivist Journal, Zulu Letterpress Weekly, Central Daily Press |
+| `mastheadNameplate` | Prints the ornament as the masthead for the named title, with a running title and optional gloss in the date register. Artwork can carry its own lettering and language, and custom titles appear as text. | Handprint Shelter, Potsherd Dispatches, Scribe’s Roll, Zulu Letterpress Weekly, Central Daily Press |
 | `titleOrnamentBefore` | Sets the words a masthead ornament appears before. Without those words, the ornament goes below the title. | Quayside Ledger |
 | `sectionCatchword: true` | Prints a control at the foot of the page that opens the next section. | Coffeehouse Half-Sheet |
 | `dispatchFields: true` | Prints an office filing box at the masthead and puts the turn, message number, and word count above each dispatch. | Telegram Form |
@@ -147,6 +147,9 @@ A family supplies shared reader markup. The stock catalogue below maps each desi
 | Stock design | Family |
 | --- | --- |
 | [Forum Bronze](design-decisions.md#forum-bronze) (`forum-bronze`) | `inscription` |
+| [Handprint Shelter](design-decisions.md#handprint-shelter) (`handprint-shelter`) | `folio` |
+| [Potsherd Dispatches](design-decisions.md#potsherd-dispatches) (`potsherd-dispatches`) | `folio` |
+| [Scribe’s Roll](design-decisions.md#scribes-roll) (`scribes-roll`) | `folio` |
 | [Painted Procession Panel](design-decisions.md#painted-procession-panel) (`painted-procession-panel`) | `folio` |
 | [Wax Dispatch Tablet](design-decisions.md#wax-dispatch-tablet) (`wax-dispatch-tablet`) | `folio` |
 | [Cracked Oracle Shell](design-decisions.md#cracked-oracle-shell) (`cracked-oracle-shell`) | `folio` |
@@ -203,6 +206,8 @@ Declare built-in images and ornaments in the design's `assetDefinitions`. The re
 2. Give its definition a unique local ID, kind (`image` or `ornament`), media type, dimensions, license, and attribution. Set `path` to a relative path starting with `assets/`, such as `assets/designs/steam-press-broadsheet/harbour.png`. Omit dot segments and URL syntax.
 3. Reference the registered ID in `presentation.assets.ornamentAssetId` or in an article's `image.assetId`. An article image requires `altText` and can also have a caption.
 4. When packaging the approved design, run `npm run build:newspaper` to bundle the declarations and copy the assets.
+
+For custom folio votes, register the design in `folioVoteStyles` in `renderer/assets.ts`. Place the four 24 px SVGs under `public/assets/designs/<design id>/`, for example `vote-up-neutral.svg` and `vote-up-selected.svg` with a matching down pair. The browser uses these marks directly and the exporter captures both states for the game.
 
 ## Design decisions
 

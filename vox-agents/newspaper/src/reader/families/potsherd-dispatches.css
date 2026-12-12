@@ -1,0 +1,323 @@
+/* Separate fired clay fragments on a matte ground. Drawings are baked from the study. */
+.vd-newspaper[data-publication-design="potsherd-dispatches"] {
+  --vd-page-background: #302b26;
+  --vd-rule: #776554;
+  --vd-vote-background: var(--vd-paper);
+  --sherd-edge: clamp(9px, 1.8cqi, 22px);
+  --sherd-mark: var(--vd-accent);
+  --sherd-ground: url("./textures/potsherd-dispatches/ground.webp");
+
+  & .vd-reader-viewport { background: var(--vd-page-background); }
+  & .vd-publication {
+    overflow: clip;
+    background: radial-gradient(ellipse at 45% 20%, #74645534, transparent 70%),
+      var(--sherd-ground), var(--vd-page-background);
+  }
+  & :is(.vd-header, .vd-page) { background: transparent; }
+  & .vd-header {
+    --sherd-rim: url("./textures/potsherd-dispatches/rim.webp");
+    position: relative;
+    isolation: isolate;
+    padding-block: clamp(28px, 3.5cqi, 42px) clamp(26px, 2.65cqi, 32px);
+    color: #f1deca;
+  }
+  & .vd-header::before {
+    position: absolute;
+    z-index: -1;
+    inset: calc(clamp(10px, 1.2cqi, 14px) - 24px)
+      calc(var(--sherd-edge) + var(--vd-scrollbar-gutter) - 24px)
+      -20px calc(var(--sherd-edge) - 24px);
+    background: var(--sherd-rim) center / 100% 100% no-repeat;
+    content: "";
+  }
+  & .vd-masthead { padding: 0; }
+  & .vd-title {
+    margin: 0 auto;
+    max-width: 68%;
+    color: inherit;
+    font-size: calc(clamp(27px, 5.6cqi, 68px) * var(--vd-text-scale));
+    line-height: 1.08;
+  }
+  & .vd-title .vd-ornament {
+    width: min(calc(47cqi * var(--vd-text-scale)), 545px);
+    margin: 0 auto;
+  }
+  & .vd-issue-register {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0 clamp(12px, 2.25cqi, 29px);
+    font-size: calc(clamp(16px, 1.7cqi, 21px) * var(--vd-text-scale));
+    line-height: 1.1;
+  }
+  & .vd-issue-date {
+    order: -1;
+    margin: 0;
+    color: #dac1aa;
+    font: italic 1em / 1.1 var(--vd-font-body);
+  }
+  & .vd-nameplate-running-title { display: none; }
+  & .vd-tabs {
+    gap: 0 clamp(12px, 2.25cqi, 29px);
+    border: 0;
+  }
+  & .vd-tab {
+    min-height: 37px;
+    padding: 2px 0;
+    color: inherit;
+    font: 400 1em / 1.1 var(--vd-font-display);
+  }
+  & .vd-tab:is(:hover, [aria-selected="true"]) { color: inherit; }
+  &[data-mode="reader"] .vd-tab:is(:hover, [aria-selected="true"])::after {
+    position: absolute;
+    inset: auto -5% 2px;
+    height: 2px;
+    background: #e0b998;
+    clip-path: polygon(0 53%, 19% 2%, 86% 10%, 100% 51%, 64% 78%, 6% 100%);
+    content: "";
+  }
+  & :is(button, a):focus-visible { outline-color: currentColor; }
+
+  & .vd-page { padding-block: 6px clamp(24px, 3cqi, 36px); }
+  & .vd-storylist[data-layout] {
+    gap: clamp(10px, 1.25cqi, 15px) 0;
+    /* Fit the chipped edges outside the text margin without changing the export region. */
+    margin-inline: calc(var(--sherd-edge) - var(--vd-paper-padding));
+  }
+  & .vd-storylist[data-layout] > .vd-story {
+    --sherd-face: url("./textures/potsherd-dispatches/buff.webp");
+    --sherd-face-narrow: url("./textures/potsherd-dispatches/buff-narrow.webp");
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-width: none;
+    margin: 0;
+    padding: clamp(38px, 3.7cqi, 46px) 9% 34px;
+    border: 0;
+    font: 400 calc(clamp(18px, 1.73cqi, 21px) * var(--vd-text-scale)) / 1.29 var(--vd-font-body);
+  }
+  & .vd-storylist[data-layout] > .vd-story--lead {
+    --sherd-face: url("./textures/potsherd-dispatches/lead.webp");
+    --sherd-face-narrow: url("./textures/potsherd-dispatches/lead-narrow.webp");
+    padding: clamp(44px, 4cqi, 53px) 8.2% 38px;
+  }
+  & .vd-story--brief:nth-child(6n + 2 of .vd-story--brief) {
+    --sherd-face: url("./textures/potsherd-dispatches/glaze.webp");
+    --sherd-face-narrow: url("./textures/potsherd-dispatches/glaze-narrow.webp");
+    --sherd-mark: #dec6ac;
+    color: #f5e7d6;
+  }
+  & .vd-story--brief:nth-child(6n + 3 of .vd-story--brief) {
+    --sherd-face: url("./textures/potsherd-dispatches/terra.webp");
+    --sherd-face-narrow: url("./textures/potsherd-dispatches/terra-narrow.webp");
+  }
+  & .vd-story--brief:nth-child(6n + 4 of .vd-story--brief) {
+    --sherd-face: url("./textures/potsherd-dispatches/pale.webp");
+    --sherd-face-narrow: url("./textures/potsherd-dispatches/pale-narrow.webp");
+  }
+  & .vd-story--brief:nth-child(6n + 5 of .vd-story--brief) {
+    --sherd-face: url("./textures/potsherd-dispatches/amber.webp");
+    --sherd-face-narrow: url("./textures/potsherd-dispatches/amber-narrow.webp");
+  }
+  & .vd-story--brief:nth-child(6n of .vd-story--brief) {
+    --sherd-face: url("./textures/potsherd-dispatches/sand.webp");
+    --sherd-face-narrow: url("./textures/potsherd-dispatches/sand-narrow.webp");
+  }
+  /* The slices keep the chips and contact shadow near the ends as reports grow. */
+  & .vd-story::before {
+    position: absolute;
+    z-index: -1;
+    inset: -24px;
+    border: 0 solid transparent;
+    border-image: var(--sherd-face) 120 24% 108 fill /
+      min(40%, 120px) 24% min(40%, 108px);
+    pointer-events: none;
+    content: "";
+  }
+  /* Keep the fine mineral grain at its original scale on unusually tall fragments. */
+  & .vd-story::after {
+    position: absolute;
+    z-index: -1;
+    inset: 24px 5% 27px;
+    background: url("./textures/potsherd-dispatches/clay-grain.webp");
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent),
+      linear-gradient(transparent, #000 50px, #000 calc(100% - 50px), transparent);
+    mask-composite: intersect;
+    mix-blend-mode: soft-light;
+    opacity: .23;
+    pointer-events: none;
+    content: "";
+  }
+  & .vd-storylist[data-layout] .vd-story .vd-headline {
+    max-width: none;
+    margin: 0 0 .37em;
+    font: 400 calc(clamp(26px, 2.95cqi, 36px) * var(--vd-text-scale)) / 1.08 var(--vd-font-display);
+    letter-spacing: -.022em;
+    text-align: left;
+    text-transform: none;
+  }
+  & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+    margin-bottom: .16em;
+    font-size: calc(clamp(38px, 4.15cqi, 50px) * var(--vd-text-scale));
+  }
+  & .vd-storylist[data-layout="breaking"] .vd-story--lead .vd-headline {
+    font-size: calc(clamp(44px, 6cqi, 78px) * var(--vd-text-scale));
+  }
+  & .vd-storylist[data-layout] .vd-story .vd-deck {
+    margin: 0 0 .55em;
+    padding: 0;
+    border: 0;
+    color: var(--sherd-mark);
+    font: italic 1.14em / 1.13 var(--vd-font-body);
+    text-align: left;
+  }
+  & .vd-storylist[data-layout] .vd-story .vd-byline {
+    margin: 0 0 .45em;
+    color: var(--sherd-mark);
+    font-size: .87em;
+    text-align: left;
+    opacity: 1;
+  }
+  & .vd-prose { font: inherit; }
+  & .vd-prose p { margin: 0; }
+  & .vd-prose p + p { margin-top: .48em; }
+  & .vd-number { color: inherit; font-variant-numeric: normal; }
+  & .vd-story-art img { height: auto; max-height: 320px; object-fit: contain; }
+
+  & .vd-story .vd-story-footer {
+    gap: 0 4px;
+    margin-top: .45em;
+    font: inherit;
+  }
+  & .vd-story-links:empty { display: none; }
+  & .vd-story-links { flex-basis: 100%; margin: .13em 0 .45em; }
+  & .vd-text-link {
+    color: var(--sherd-mark);
+    font: italic .89em / 1.25 var(--vd-font-body);
+    text-underline-offset: .15em;
+  }
+  & .vd-text-link::before {
+    display: inline-block;
+    width: .56em;
+    height: .62em;
+    margin-inline-end: .52em;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    content: "";
+  }
+  & .vd-story-turn {
+    order: 1;
+    flex: 1 1 auto;
+    color: var(--sherd-mark);
+    font: italic .87em / 1.2 var(--vd-font-body);
+  }
+  & .vd-votes { position: relative; order: 2; gap: 4px; margin-inline-start: auto; }
+  /* Expose a strip of clay under the incisions so opaque game icons blend into the glaze. */
+  & .vd-votes::before {
+    position: absolute;
+    inset: 1px -4px;
+    background: url("./textures/potsherd-dispatches/clay-grain.webp") center / 160px var(--vd-vote-background);
+    background-blend-mode: soft-light;
+    mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent),
+      linear-gradient(transparent, #000 24%, #000 76%, transparent);
+    mask-composite: intersect;
+    clip-path: polygon(0 38%, 6% 17%, 14% 21%, 26% 6%, 48% 17%, 64% 4%, 82% 11%, 97% 6%, 93% 22%, 100% 59%, 94% 90%, 71% 82%, 56% 96%, 38% 85%, 16% 94%, 11% 81%, 0 85%, 8% 66%);
+    content: "";
+  }
+  & .vd-vote {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  & .vd-vote-icon { width: 24px; height: 24px; }
+  & .vd-vote:hover .vd-vote-icon { transform: scale(1.09); }
+
+  & .vd-analysis-columns {
+    grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+    grid-template-areas: "account evidence" "foot foot";
+    gap: 0 5%;
+  }
+  & .vd-analysis-columns .vd-column-main { display: contents; }
+  & .vd-analysis-columns .vd-prose { grid-area: account; }
+  & .vd-analysis-columns .vd-evidence { grid-area: evidence; }
+  & .vd-analysis-columns .vd-story-footer { grid-area: foot; }
+  & .vd-evidence {
+    padding: 0;
+    border: 0;
+    font-size: .9em;
+  }
+  & .vd-evidence caption { margin: 0 0 .45em; font: inherit; }
+  & .vd-evidence caption strong { margin: 0; font: 700 1.28em / 1.2 var(--vd-font-body); }
+  & .vd-evidence :is(th, td) {
+    padding: .17em 0;
+    border-color: currentColor;
+    font-size: inherit;
+  }
+  & .vd-evidence td,
+  & .vd-evidence .vd-missing td { font: inherit; }
+  & .vd-evidence thead th { font-weight: 700; letter-spacing: 0; text-transform: none; }
+  & .vd-evidence tbody th { font-weight: 700; }
+  & .vd-evidence-note { margin: .45em 0 0; font: italic .93em / 1.3 var(--vd-font-body); }
+  & .vd-end-rule { display: none; }
+}
+
+@container newspaper (width > 760px) {
+  .vd-newspaper[data-publication-design="potsherd-dispatches"] {
+    & .vd-storylist[data-layout] { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    & .vd-storylist[data-layout] > .vd-story--brief { grid-column: span 6; }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n + 1 of .vd-story--brief) {
+      grid-column: span 7;
+      margin-inline-end: 2%;
+      padding-inline: 8% 10%;
+    }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n + 2 of .vd-story--brief) {
+      grid-column: span 5;
+      margin-inline-start: -2.5%;
+      padding: 46px 10% 40px;
+    }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n + 3 of .vd-story--brief) {
+      margin-inline-end: 1%;
+      padding-block-start: 44px;
+      padding-inline-start: 11%;
+    }
+    & .vd-storylist[data-layout] > .vd-story--brief:nth-child(4n of .vd-story--brief) {
+      margin-inline-start: 1%;
+      padding-block-start: 36px;
+    }
+  }
+}
+
+@container newspaper (width <= 760px) {
+  .vd-newspaper[data-publication-design="potsherd-dispatches"] {
+    & .vd-header { --sherd-rim: url("./textures/potsherd-dispatches/rim-narrow.webp"); }
+    & .vd-header::before { inset-block-end: -15px; }
+    & .vd-title .vd-ornament { width: min(calc(61cqi * var(--vd-text-scale)), 310px); }
+    & .vd-issue-register { font-size: calc(clamp(14px, 4.45cqi, 18px) * var(--vd-text-scale)); }
+    & .vd-issue-register, & .vd-tabs { column-gap: clamp(10px, 4.2cqi, 20px); }
+    & .vd-page { padding-block-start: 0; }
+    & .vd-storylist[data-layout] > .vd-story { padding: 39px 9.5% 34px; }
+    & .vd-story::before {
+      border-image-source: var(--sherd-face-narrow);
+      border-image-slice: 98 24% 90 fill;
+      border-image-width: min(40%, 98px) 24% min(40%, 90px);
+    }
+    & .vd-storylist[data-layout] .vd-story .vd-headline {
+      font-size: calc(clamp(26px, 5.5cqi, 33px) * var(--vd-text-scale));
+    }
+    & .vd-storylist[data-layout] .vd-story--lead .vd-headline {
+      font-size: calc(clamp(33px, 7cqi, 44px) * var(--vd-text-scale));
+    }
+    & .vd-analysis-columns {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "account" "evidence" "foot";
+    }
+    & .vd-analysis-columns .vd-evidence { margin-block: 1em; }
+  }
+}

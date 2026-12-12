@@ -1,0 +1,48 @@
+[
+  {
+    "id": "scribes-roll",
+    "version": "1",
+    "label": "Scribe’s Roll",
+    "title": "The Open Record",
+    "when": "self.era?.replace(' Era', '') === 'Classical'",
+    "weight": { "base": 40 },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#e6c99b",
+        "inkColor": "#281a10",
+        "accentColor": "#842e17",
+        "bodyFontAssetId": "font-im-fell-english-400",
+        "headingFontAssetId": "font-fondamento-400",
+        "mastheadFontAssetId": "font-uncial-antiqua-400"
+      },
+      "assets": { "ornamentAssetId": "scribes-roll.nameplate" }
+    },
+    "rendering": {
+      "mastheadDate": "register",
+      "mastheadNameplate": {
+        "title": "The Open Record",
+        "language": "en",
+        "runningTitle": "The Open Record"
+      }
+    },
+    "assetDefinitions": [
+      {
+        "id": "nameplate",
+        "kind": "ornament",
+        "path": "assets/designs/scribes-roll/nameplate.svg",
+        "mediaType": "image/svg+xml",
+        "width": 577,
+        "height": 74,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original arrangement of Uncial Antiqua lettering for Vox Deorum. Uncial Antiqua is licensed under the SIL Open Font License."
+      }
+    ],
+    "layouts": [
+      { "id": "roll", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "dispatch", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "returns", "variant": "analysis", "weight": { "base": 3 } }
+    ]
+  }
+]

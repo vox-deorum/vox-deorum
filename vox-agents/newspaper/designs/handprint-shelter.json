@@ -1,0 +1,58 @@
+[
+  {
+    "id": "handprint-shelter",
+    "version": "1",
+    "label": "Handprint Shelter",
+    "title": "The Gathering Place",
+    "when": "self.era?.replace(' Era', '') === 'Ancient'",
+    "weight": { "base": 40 },
+    "presentation": {
+      "schemaVersion": 1,
+      "rendererFamily": "folio",
+      "tokens": {
+        "paperColor": "#d0c7bb",
+        "inkColor": "#1b1614",
+        "accentColor": "#772716",
+        "bodyFontAssetId": "font-vollkorn-variable",
+        "headingFontAssetId": "font-cinzel-900",
+        "mastheadFontAssetId": "font-cinzel-900"
+      },
+      "assets": { "ornamentAssetId": "handprint-shelter.nameplate" }
+    },
+    "rendering": {
+      "mastheadDate": "register",
+      "mastheadNameplate": {
+        "title": "The Gathering Place",
+        "language": "en",
+        "runningTitle": "The Gathering Place"
+      },
+      "evidenceMarks": "bars"
+    },
+    "assetDefinitions": [
+      {
+        "id": "nameplate",
+        "kind": "ornament",
+        "path": "assets/designs/handprint-shelter/nameplate.svg",
+        "mediaType": "image/svg+xml",
+        "width": 791,
+        "height": 74,
+        "license": "Vox Deorum project asset",
+        "attribution": "Original lettering drawn for the newspaper."
+      }
+    ],
+    "layouts": [
+      { "id": "folio", "variant": "ordinary", "weight": { "base": 10 } },
+      { "id": "dispatch", "variant": "breaking", "weight": { "base": 10 } },
+      { "id": "review", "variant": "analysis", "weight": { "base": 3 } }
+    ],
+    "pageLabels": {
+      "front": "Headlines",
+      "war": "War",
+      "assembly": "Council",
+      "economy": "Economy",
+      "learning": "Learning",
+      "home": "At Home",
+      "abroad": "Abroad"
+    }
+  }
+]

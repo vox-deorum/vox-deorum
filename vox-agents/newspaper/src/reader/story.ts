@@ -6,7 +6,7 @@ import type {
 } from "../../../src/newspaper/contracts/issue.js";
 import type { RendererFamily } from "../../../src/newspaper/contracts/design.js";
 import type { VoteValue } from "../../../src/newspaper/contracts/reader.js";
-import { getNewspaperAsset, getNewspaperVoteIconPair, type ZineVoteStyle } from "../../../src/newspaper/renderer/assets.js";
+import { getNewspaperAsset, getNewspaperVoteIconPair } from "../../../src/newspaper/renderer/assets.js";
 import type { DesignRendering } from "../../../src/newspaper/renderer/design-rendering.js";
 import { bindReaderAction } from "./actions.js";
 import { renderCableFields } from "./telegram-form.js";
@@ -26,7 +26,7 @@ export interface StoryRenderContext {
   issueTurn: number;
   assetBaseUrl: string;
   vote: VoteValue;
-  zineVoteStyle?: ZineVoteStyle;
+  voteStyle?: string;
   messageNumber?: number;
   panelNumber?: number;
   indexNumber?: number;
@@ -164,7 +164,10 @@ export function renderStory(
 
   const prose = createElement("div", "vd-prose");
   appendParagraphs(prose, item.body, item.id, bindReaderAction);
-  const footer = renderStoryFooter(item, vote, designId, assetBaseUrl, context.zineVoteStyle, context.feedAccount !== undefined);
+  const footer = renderStoryFooter(item, vote, designId, assetBaseUrl, context.voteStyle, context.feedAccount !== undefined);
+  if (storyTurn === "footer" && turn !== undefined) {
+    footer.prepend(createElement("span", "vd-story-turn", `Observed on turn ${turn}`));
+  }
   const pictureSheet = rendering.leadCover === "side-panel";
   const cover = lead && rendering.leadCover !== undefined;
   const image = renderStoryImage(item, assetBaseUrl);
@@ -306,7 +309,7 @@ function renderStoryFooter(
   vote: VoteValue,
   designId: RendererFamily,
   assetBaseUrl: string,
-  zineVoteStyle?: ZineVoteStyle,
+  voteStyle?: string,
   hasFeedAccount = false,
 ): HTMLElement {
   const footer = createElement("footer", "vd-story-footer");
@@ -332,7 +335,7 @@ function renderStoryFooter(
     button.type = "button";
     button.dataset.vdVoteItem = item.id;
     button.dataset.vdVoteValue = value;
-    if (zineVoteStyle) button.dataset.vdVoteStyle = zineVoteStyle;
+    if (voteStyle) button.dataset.vdVoteStyle = voteStyle;
     button.setAttribute(
       "aria-label",
       `${value === "up" ? "More" : "Less"} coverage like: ${inlineNodesToText(item.headline)}`,

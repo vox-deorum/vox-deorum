@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 440" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="overlap" gradientUnits="userSpaceOnUse" x1="0" x2="20" y1="0" y2="0">
+      <stop stop-color="#633709" stop-opacity="0"/>
+      <stop offset=".41" stop-color="#603917" stop-opacity=".15"/>
+      <stop offset=".48" stop-color="#44240d" stop-opacity=".49"/>
+      <stop offset=".52" stop-color="#fff0bd" stop-opacity=".6"/>
+      <stop offset=".67" stop-color="#e0b475" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#75410a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ends" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".09" stop-color="white"/>
+      <stop offset=".83" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="fade"><path d="M0 0H20V440H0Z" fill="url(#ends)"/></mask>
+  </defs>
+  <g mask="url(#fade)">
+    <path d="M0 0H20V440H0Z" fill="url(#overlap)" opacity=".6"/>
+    <path d="M9 4q2 35 0 65t2 34q1 13-1 39t1 39q-2 37-2 70t1 45q-1 39 1 72t-1 63" stroke="#6d431f" stroke-width=".65" fill="none" opacity=".55"/>
+  </g>
+</svg>

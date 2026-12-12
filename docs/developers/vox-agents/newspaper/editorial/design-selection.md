@@ -19,6 +19,8 @@ For example, if a design has run for six issues and a second competitive design 
 
 Use `when` to limit a design to the civilizations and eras it suits. Knotted Cord Account fits South American civilizations from Ancient through Renaissance, with extra weight for The Inca. Keep a general option for each era and a fallback for an unknown era.
 
+In Ancient and Classical, every civilization can draw Forum Bronze (42) and can qualify for Potsherd Dispatches (22). Handprint Shelter (40) joins the Ancient pool and Scribe’s Roll (40) takes its place in Classical. For example, Austria can draw all three in Ancient. Egypt’s Winged-Sun Papyrus (80) raises the cutoff to 40, so Egypt draws from that design, Forum Bronze and Handprint Shelter.
+
 ### Audit coverage by civilization and era
 
 From the repository root with workspace dependencies installed, build MCP with `npm run build -w mcp-server`, then run:

@@ -13,7 +13,7 @@ import {
   defaultRenderProfile,
   newspaperDesignDefaults,
 } from "../../../src/newspaper/renderer/layout.js";
-import { getNewspaperAsset, zineVoteStyles } from "../../../src/newspaper/renderer/assets.js";
+import { getNewspaperAsset, getStoryVoteStyle } from "../../../src/newspaper/renderer/assets.js";
 import { getDesignRendering } from "../../../src/newspaper/renderer/design-rendering.js";
 import { applyPublicationPresentation } from "./presentation.js";
 import { renderStory, applyVoteState } from "./story.js";
@@ -383,7 +383,7 @@ export function mountReader(
         issueTurn: issue.cutoff.turn,
         assetBaseUrl,
         vote: getVote(state, item.id),
-        zineVoteStyle: cutAndPasteZine ? zineVoteStyles[index % zineVoteStyles.length] : undefined,
+        voteStyle: getStoryVoteStyle(issue.publication.designId, index),
         messageNumber: rendering.dispatchFields ? index + 1 : undefined,
         panelNumber: sundayFunnies ? index + 1 : undefined,
         indexNumber: asymmetricGrid ? index + 1 : undefined,

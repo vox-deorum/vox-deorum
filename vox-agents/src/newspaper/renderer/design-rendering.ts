@@ -13,9 +13,9 @@ export const designRenderingSchema = z
     accountTimeline: z.literal(true).optional(),
     /** Add a numbered front and present individual reports as pages in the reader. */
     reportPages: z.literal(true).optional(),
-    /** Place the observation turn around the headline or in a dated box. */
+    /** Place the observation turn by the headline, in a dated box, or beside the votes. */
     storyTurn: z
-      .enum(["date-box", "docket", "dateline", "before-headline", "before-entry", "after-headline"])
+      .enum(["date-box", "docket", "dateline", "before-headline", "before-entry", "after-headline", "footer"])
       .optional(),
     /** Give each story separate heading and account cells. */
     registerEntries: z

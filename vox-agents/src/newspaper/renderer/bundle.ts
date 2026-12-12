@@ -236,7 +236,7 @@ function refineRenderBundle(bundle: RenderBundle, ctx: z.RefinementCtx): void {
       if (!rectFits(slot.rect, page.width, page.height)) {
         addIssue(ctx, [...slotPath, "rect"], "A vote slot rectangle must stay inside its page.");
       }
-      const pairs = listNewspaperVoteIconPairs(bundle.designId, slot.value, true);
+      const pairs = listNewspaperVoteIconPairs(bundle.designId, slot.value);
       if (!pairs.some(pair => slot.neutralAssetId === pair.neutral && slot.selectedAssetId === pair.selected)) {
         addIssue(ctx, slotPath, "Vote icons must match the publication design and vote direction.");
       }
