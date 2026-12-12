@@ -117,9 +117,11 @@ Deal events and peace incidents can carry a separate terms level. When present, 
 
 Set voice (how the piece sounds), stance (its point of view), and genre (its form) together or use the defaults: `general`, `neutral`, and `report`. Their definitions and drafting guidance are in `styles/voice.json`, `styles/stance.json`, and `styles/genre.json`. Topic tags decide placement; style tags affect the prose draw.
 
-Each style rule has an `id`, `match`, `when`, and positive `multiplier`. A variant must match an allowed tag for every kind named in `match`. The editor reads `voice-rules.json`, `stance-rules.json`, `genre-rules.json`, then `mixed-rules.json` for rules spanning multiple kinds, with overlays after stock. Overlays can redefine tags; added rules need new IDs.
+Each style rule has an `id`, `match`, `when`, and nonnegative `multiplier`. A variant must match an allowed tag for every kind named in `match`. The editor reads `voice-rules.json`, `stance-rules.json`, `genre-rules.json`, then `mixed-rules.json` for rules spanning multiple kinds, with overlays after stock. Overlays can redefine tags; added rules need new IDs.
 
-The stock `general` rule has `when: "true"` and a multiplier of 0.5. For `feed`, the factor is 1.5 in the Information and Future eras and 0.05 in other known eras. Multiply the factors from each applicable rule. A pool can have one voice and still have rules that match only some variants. The editor skips a rule that matches the whole pool, such as the 0.5 rule in a pool of all `general` variants, because a shared factor leaves the draw odds unchanged.
+The editor multiplies the factors from applicable rules. A zero removes matching variants from the draw when another choice remains. If the rules exclude every variant, the editor keeps the original weights so the selected story can still print. Rules that match the entire pool are skipped.
+
+Stock rules exclude `broadcast` before the Modern era and `feed` before the Information era when the era is known. The factor for `feed` is 1.5 in the Information and Future eras. The `general` rule has `when: "true"` and a multiplier of 0.5.
 
 Rules can read `story.tier`, `story.importance`, `story.urgent`, and `story.tags`. Guard subject-specific reads, for example with `subject.kind === 'city'` before `city.happinessDelta`. A false condition, error, or hidden fact leaves weight unchanged; the audit includes evidence from applied rules. Put facts the copy requires in the variant's own `when`.
 

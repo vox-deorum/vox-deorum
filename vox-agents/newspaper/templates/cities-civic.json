@@ -140,9 +140,9 @@
         "stance": "local",
         "genre": "analysis",
         "when": "unhappyCity !== null && nationalHappiness >= 50",
-        "headline": "{{unhappyCity}} begs to differ",
+        "headline": "The Illusion of National Contentment",
         "body": [
-          "The {{terms.civic.government}} puts national happiness at {{nationalHappiness}}. The mayor of {{unhappyCity}} has written to ask for his town's share. The unhappy outnumber the happy there, and {{unhappyCity}} is one of {{count}} cities that name {{complaint}} as their chief grievance."
+          "The {{terms.civic.government}} observes that national happiness stands at a commendable {{nationalHappiness}}, yet such averages offer little comfort to the residents of {{unhappyCity}}. We find that {{count}} cities are now plagued by {{complaint}}, proving that the center's peace does not extend to every corner of {{terms.civilization}}."
         ],
         "weight": { "base": 2 }
       },
@@ -152,10 +152,10 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "unhappyCity !== null && nationalHappiness !== null && nationalHappiness < 50",
-        "headline": "A Hearing for {{unhappyCity}}",
+        "headline": "The Cost of {{complaint}}",
         "subheadline": "National happiness stands at {{nationalHappiness}}",
         "body": [
-          "We went through the petitions to the {{terms.civic.government}} and found {{count}} cities with the same complaint at the top of the list: {{complaint}}. If the {{terms.civic.leaderTitle}} intends to hear the petitioners in person, we suggest starting in {{unhappyCity}}. There the unhappy outnumber the happy."
+          "{{count}} cities now report {{complaint}} as their chief grievance, creating a dangerous alignment of public anger. If the trend in {{unhappyCity}} persists, we can expect a sharp decline in productivity across the {{terms.civilizationAdjective}} heartland."
         ],
         "weight": { "base": 3 }
       },
@@ -177,9 +177,9 @@
         "stance": "local",
         "genre": "analysis",
         "when": "balanced && nationalHappiness >= 50 && key === 'specialists'",
-        "headline": "Our cities count the cost of employing specialists",
+        "headline": "Degrees of Discontent",
         "body": [
-          "In {{count}} cities the biggest complaint is the number of people employed as specialists. In each of those cities at least half the people are still happy. We met a foreman this morning who says you can count him on both sides. \"Proudest day of my life when my boy became a scholar. I could use him here on Mondays.\""
+          "Good evening. Across {{count}} cities, the top complaint is the rising number of specialists. We spoke with a local baker who says the scholars are wonderful, but they don't help pave the roads."
         ],
         "weight": { "base": 3 }
       },
@@ -189,9 +189,9 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "key === 'culture' && balanced && nationalHappiness >= 50",
-        "headline": "A respectable case for a little amusement",
+        "headline": "The Dreaming Cities",
         "body": [
-          "Boredom heads the list of grievances in {{count}} cities, though in none of them do the unhappy outnumber the happy. Must we wait until the audience is thoroughly miserable before we can afford to put on a play?"
+          "A curious restlessness has settled upon {{count}} of our settlements, where the primary complaint is a profound boredom. While the absence of strife is a blessing, a city without a song is but a collection of stones."
         ],
         "weight": { "base": 3 }
       },
@@ -201,9 +201,9 @@
         "stance": "local",
         "genre": "analysis",
         "when": "key === 'science' && unhappyCity !== null",
-        "headline": "{{unhappyCity}} petitions for a schoolmaster",
+        "headline": "The Silence of the Schoolhouse",
         "body": [
-          "Of the {{count}} cities that name illiteracy as their chief grievance, {{unhappyCity}} has a strong claim to the first schoolmaster we can spare. The unhappy outnumber the happy there. The petition is short, but it took three sheets of paper to hold the crosses of those who could not sign their names."
+          "In {{unhappyCity}}, the lack of basic letters has become a source of profound unrest. It is a bitter irony that the {{terms.civic.people}} are expected to obey laws that many of them cannot actually read."
         ]
       }
     ]

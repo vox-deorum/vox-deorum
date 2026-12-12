@@ -102,9 +102,9 @@
         {
           "id": "congress-results-report",
           "when": "merge.values.included",
-          "headline": "World Congress votes on {{measure}}",
+          "headline": "World Congress announces results",
           "body": [
-            "On {{observedTurn}}, the World Congress {{merge.values.results}}. Delegates leaving the chamber found a queue of couriers stretching down the steps."
+            "On {{observedTurn}}, the World Congress {{merge.values.results}}. The official minutes are being distributed to every capital."
           ]
         },
         {
@@ -113,10 +113,10 @@
           "stance": "neutral",
           "genre": "ledger",
           "when": "merge.values.included",
-          "headline": "World Congress records its votes",
+          "headline": "World Congress Issues Final Tallies",
           "body": [
-            "Sitting of {{observedTurn}}. {{merge.values.minutes}}",
-            "The clerk has sent us the tally. The speeches, we are assured, will follow in a considerably larger parcel."
+            "Session Date: {{observedTurn}}",
+            "Resolution Tally: {{merge.values.minutes}}"
           ]
         },
         {
@@ -125,10 +125,10 @@
           "stance": "government-critical",
           "genre": "editorial",
           "when": "merge.values.included && merge.members.some(m => m.event && m.ours && !m.event.passed)",
-          "headline": "Who promised us the votes?",
-          "subheadline": "Our delegation loses a vote in the World Congress",
+          "headline": "Congress Exposes our Diplomatic Weakness",
+          "subheadline": "{{terms.civic.government}} loses the World Congress vote",
           "body": [
-            "The World Congress {{merge.values.results}}. Before the vote our delegation spoke warmly of the many friends we had in the chamber. Apparently some of them were just being polite."
+            "The World Congress {{merge.values.results}}. We need negotiators who can actually deliver, not just decorate the delegation."
           ]
         }
       ]

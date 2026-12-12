@@ -830,9 +830,10 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "score >= 25",
-        "headline": "What Have We Gained in {{stalledTurns}}?",
+        "headline": "The Attrition Cost of a Stalled Offensive",
+        "subheadline": "Military progress flatlines for {{stalledTurns}}",
         "body": [
-          "We still have the upper hand against {{opponent}}, but our war score has barely moved in {{stalledTurns}}. Before the {{terms.civic.government}} calls for a fresh levy, it might tell us what we can demand of {{opponent}} today that we could not have asked for then."
+          "With the war score stuck at {{score}}, the campaign against {{opponent}} has entered a phase of pure attrition. We hold the upper hand, but the cost of maintaining this pressure is beginning to outweigh the marginal gains."
         ]
       },
       {
@@ -1007,9 +1008,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "score >= 25",
-        "headline": "{{terms.civilization}} holds the advantage after {{turns}}",
+        "headline": "The Struggle against {{opponent}} Reaches {{turns}}",
         "body": [
-          "For {{turns}} we have been at war with {{opponent}}, and the advantage is now ours. When the war began, the counselors of the {{terms.civic.leaderTitle}} swore that no part of {{terms.civilization}} should pass into foreign hands. Those same counselors now take a lively interest in the lands of {{opponent}}."
+          "In {{turn}}, the war with {{opponent}} reached {{turns}}. While the {{terms.civic.government}} records a score of {{score}}, reflecting a clear mastery of the field, the prolonged mobilization of the {{terms.civic.people}} has strained the rural provinces."
         ],
         "weight": { "base": 3 }
       },
@@ -1033,7 +1034,7 @@
         "when": "wearinessPercent >= 50",
         "headline": "{{turns}} of war with {{opponent}}",
         "body": [
-          "We first took you to the front {{turns}} ago, when war broke out with {{opponent}}. Tonight we're at the station in {{terms.capital}}. War weariness has reached {{wearinessPercent}}. Those cheers you hear are for the men coming home on leave. Now listen as the train going the other way pulls out."
+          "Can you hear the shouting behind me? That is the sound of {{terms.civic.people}} who have had enough. After {{turns}} of fighting {{opponent}}, war weariness has climbed to {{wearinessPercent}}."
         ],
         "weight": { "base": 4 }
       },
@@ -1636,9 +1637,9 @@
         "stance": "conciliatory",
         "genre": "analysis",
         "when": "previousScore !== null && previousScore > score",
-        "headline": "Delay favours {{opponent}}",
+        "headline": "On the Necessity of Concord",
         "body": [
-          "Our war score against {{opponent}} has fallen from {{previousScore}} to {{score}}. The {{terms.civic.government}} may think the terms of peace too dear today. We advise it to enquire what they will cost after another such reverse."
+          "We observe with concern that our standing against {{opponent}} has slipped from {{previousScore}} to {{score}}. It is far more noble to admit a mistake in judgment than to persist in a struggle that drains the national spirit."
         ],
         "weight": { "base": 4 }
       },
@@ -1725,9 +1726,9 @@
         "stance": "conciliatory",
         "genre": "analysis",
         "when": "wearinessPercent >= 50",
-        "headline": "The army is winning. The public wants peace.",
+        "headline": "The Price of Persistence",
         "body": [
-          "We have the upper hand against {{opponent}}, with a war score of {{score}}. At home, war weariness has reached {{wearinessPercent}}. The {{terms.civic.government}} may find it easier to persuade {{opponent}} to come to terms than to persuade our own people to fight on."
+          "{{terms.civilization}} holds a decisive war score of {{score}}, yet domestic weariness has climbed to {{wearinessPercent}}. Both our soldiers and those of {{opponent}} have endured enough hardship in these trenches to know the futility of further bloodletting. Every day the conflict continues, we risk alienating the very neighbors we hope to trade with once the guns fall silent."
         ],
         "weight": { "base": 4 }
       },
@@ -1737,9 +1738,9 @@
         "stance": "hawkish",
         "genre": "analysis",
         "when": "previousScore >= 25 && score > previousScore",
-        "headline": "{{opponent}} loses ground at the bargaining table",
+        "headline": "The Crumbling Resolve of {{opponent}}",
         "body": [
-          "Our war score against {{opponent}} has risen from {{previousScore}} to {{score}}. We hear that our envoys intend to insist upon every one of our original demands. A pity. At the rate the army is going, the list is already out of date."
+          "Our strategic position against {{opponent}} has seen a most welcome ascent, with the war score climbing from {{previousScore}} to {{score}}. It is therefore imperative that the {{terms.civic.government}} transforms this advantage into permanent territorial gains before the season turns."
         ],
         "weight": { "base": 3 }
       }
@@ -1779,9 +1780,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "score >= 25",
-        "headline": "{{terms.civilization}} can afford to wait",
+        "headline": "A National Will Renewed",
         "body": [
-          "We have the upper hand against {{opponent}}, and war weariness at home has fallen to {{wearinessPercent}}. Until lately, {{opponent}} had good reason to let our own {{terms.civic.people}} press the {{terms.civic.government}} for peace. Our envoys can now afford to keep the other side waiting."
+          "With war weariness falling to {{wearinessPercent}} and a commanding war score of {{score}}, the nation is once again aligned behind the war effort. We are now perfectly positioned to deliver a decisive blow to {{opponent}}."
         ]
       },
       {
@@ -1901,9 +1902,9 @@
         {
           "id": "city-state-declarations-report",
           "when": "merge.values.paired && !merge.values.peace",
-          "headline": "{{merge.values.attackers}} declare war on us",
+          "headline": "{{merge.values.attackers}} declare war on {{terms.civilization}}",
           "body": [
-            "{{merge.values.attackers}} declared war on {{terms.civilization}} on {{observedTurn}}. The {{terms.civic.government}} was still debating its reply to the first messenger when the doorman asked if he might let the others in."
+            "On {{observedTurn}}, {{merge.values.attackers}} declared war on {{terms.civilization}}. The {{terms.civic.leaderTitle}} has called for an emergency meeting of the high command."
           ]
         },
         {
@@ -1912,17 +1913,17 @@
           "stance": "neutral",
           "genre": "report",
           "when": "merge.values.paired && !merge.values.peace",
-          "headline": "{{merge.values.attackers}} declare war on {{terms.civilization}}",
+          "headline": "Multiple war declarations target {{terms.civilization}}",
           "body": [
-            "The declarations of war from {{merge.values.attackers}} all bear the same date, {{observedTurn}}. Our correspondent put the letters side by side. Even the list of grievances runs in much the same order."
+            "Formal notices of war arrived from {{merge.values.attackers}} on {{observedTurn}}. High command is currently assessing the strength of the city-state militias."
           ]
         },
         {
           "id": "city-state-declarations-peace",
           "when": "merge.values.paired && !!merge.values.peace",
-          "headline": "The same post brings war and peace",
+          "headline": "War and peace for {{terms.civilization}}",
           "body": [
-            "{{merge.values.attackers}} declared war on {{terms.civilization}} on {{observedTurn}}. {{merge.values.peace}} The captain at the gate wants the next dispatch dated to the hour."
+            "On {{observedTurn}}, {{merge.values.attackers}} declared war on {{terms.civilization}}, but the situation at the border has left observers bewildered. {{merge.values.peace}} Diplomats are struggling to keep up with the conflicting orders."
           ]
         }
       ]
@@ -1968,10 +1969,10 @@
           "stance": "conciliatory",
           "genre": "analysis",
           "when": "merge.values.distinctAttackers >= 3 && !!merge.values.allies",
-          "headline": "Who Can Make Peace?",
-          "subheadline": "{{merge.values.distinctAttackers|power|powers}} declare war in a single turn",
+          "headline": "The Collapse of Diplomacy",
+          "subheadline": "{{terms.civilization}} faces {{merge.values.distinctAttackers|power|powers}} in sudden conflict",
           "body": [
-            "On {{observedTurn}}, {{terms.civilization}} received declarations of war from {{merge.values.attackers}}. Treaties have already drawn others into the fighting.{{merge.values.allies}} Our envoys once had their pick of neutral capitals in which to arrange a meeting. The list grows shorter by the hour."
+            "The simultaneous declarations of war by {{merge.values.attackers}} on {{observedTurn}} mark a violent shift in the international order. {{merge.values.allies}} It is a tragedy of missed communications and mutual fear that has led so many to take up the sword."
           ]
         },
         {

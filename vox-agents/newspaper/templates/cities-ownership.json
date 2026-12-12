@@ -566,17 +566,17 @@
         {
           "id": "city-liberated-after-capture",
           "when": "liberatedPlace !== liberated",
-          "headline": "{{liberator}} hands {{liberatedPlace}} back to {{liberated}}",
+          "headline": "{{liberator}} returns {{liberatedPlace}} to {{liberated}}",
           "body": [
-            "Our troops returned {{liberatedPlace}} to {{liberated}} on {{observedTurn}}. When our commander asked who had the keys to the town hall, a woman stepped out of the crowd. “I do,” she said. “I'm the mayor.”"
+            "On {{observedTurn}}, {{liberator}} handed over {{liberatedPlace}} to {{liberated}}. The transfer was completed peacefully at the city gates."
           ]
         },
         {
           "id": "city-state-liberated-after-capture",
           "when": "liberatedPlace === liberated",
-          "headline": "{{liberated}} governs itself again",
+          "headline": "{{liberated}} regains its independence",
           "body": [
-            "{{liberator}} restored the independence of {{liberated}} on {{observedTurn}}. Our soldiers had barely raised the {{terms.civilizationAdjective}} flag when the mayor arrived with one of his own. They lent him the ladder."
+            "{{liberator}} restored the sovereignty of {{liberated}} on {{observedTurn}}. Residents have gathered in the square to celebrate the return of their self-governance."
           ]
         }
       ]

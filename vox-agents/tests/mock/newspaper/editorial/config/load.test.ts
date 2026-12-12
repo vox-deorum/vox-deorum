@@ -154,7 +154,7 @@ describe('editorial catalogue files', () => {
       issues: expect.arrayContaining([expect.objectContaining({ path: [...variantPath, 'stance'] })]),
     });
     await writeTags(match);
-    await writeDocument('styles/mixed-rules.json', [{ ...rule, multiplier: 0 }]);
+    await writeDocument('styles/mixed-rules.json', [{ ...rule, multiplier: -1 }]);
     await expect(loadEditorialConfig(directory)).rejects.toMatchObject({
       issues: expect.arrayContaining([expect.objectContaining({
         path: ['styles', 'mixed-rules.json', 0, 'multiplier'],

@@ -39,7 +39,7 @@ export const styleCatalogueSchema = z.strictObject({
     id: z.string().min(1),
     match: styleMatchSchema,
     when: z.string().regex(/\S/, 'Expected an expression.'),
-    multiplier: z.number().finite().positive(),
+    multiplier: z.number().finite().nonnegative(),
   })),
 });
 export type StyleCatalogue = z.infer<typeof styleCatalogueSchema>;

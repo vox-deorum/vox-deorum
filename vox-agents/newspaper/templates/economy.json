@@ -65,9 +65,9 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "turnsLeft >= long && (sinceDeficitTurns === null || sinceDeficitTurns > long)",
-        "headline": "A deficit the treasury can afford",
+        "headline": "A Calculation of Fiscal Decline",
         "body": [
-          "The treasury must now pay out {{deficit}} gold a turn beyond what it takes in. With {{gold}} gold in reserve, the {{terms.civic.government}} has {{turnsLeft}} to balance the books. Few treasurers can hope to hold office for so long."
+          "The treasury of {{terms.civilization}} recorded a deficit of {{deficit}} gold per turn on {{turn}}. With current reserves of {{gold}} gold, the state possesses a buffer of {{turnsLeft}} before the coffers are empty."
         ],
         "weight": { "base": 4 }
       },
@@ -77,9 +77,9 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "sinceDeficitTurns !== null && sinceDeficitTurns <= long && turnsLeft >= long",
-        "headline": "The treasury is in deficit again",
+        "headline": "The Return of the Fiscal Deficit",
         "body": [
-          "We last reported a deficit only {{sinceDeficitTurns}} ago. The accounts were put in order and are out again, this time by {{deficit}} gold a turn. Our reserves will last {{turnsLeft}} at that rate. We should like to see one of the reforms last as long."
+          "The records of {{turn}} reveal that {{terms.civilization}} is once more losing {{deficit}} gold per turn. Although the remaining gold provides a cushion of {{turnsLeft}}, the same patterns of expenditure that plagued the treasury {{sinceDeficitTurns}} ago have resurfaced."
         ],
         "weight": { "base": 4 }
       },
@@ -89,9 +89,9 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "turnsLeft !== null && turnsLeft > 0 && turnsLeft <= short",
-        "headline": "{{turnsLeft}} to balance the books",
+        "headline": "The Counting of the Final Coins",
         "body": [
-          "Only {{gold}} gold remains in the treasury. At a loss of {{deficit}} gold a turn, the {{terms.civic.government}} has {{turnsLeft}} to settle a matter of some interest to every man in its employ. Who will be paid last?"
+          "With a deficit of {{deficit}} gold per turn, our national coffers now hold a mere {{gold}}, leaving us but {{turnsLeft}} before the treasury is entirely void. {{terms.civic.leaderAddress}}, will you announce a plan for austerity, or shall we simply wait for the day the coin stops falling?"
         ],
         "weight": { "base": 4 }
       }

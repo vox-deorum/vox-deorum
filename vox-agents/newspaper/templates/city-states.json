@@ -172,9 +172,9 @@
         "stance": "traditional",
         "genre": "analysis",
         "when": "returned && other === null && turnsApart > 0",
-        "headline": "{{cityState}} renews the alliance",
+        "headline": "{{cityState}} Returns to the Fold",
         "body": [
-          "For {{turnsApart}} we had to reckon without the friendship of {{cityState}}. Now the city is our ally again. The old treaty may be copied word for word. We shall read the passage on eternal friendship with rather more care."
+          "For {{turnsApart}}, the city of {{cityState}} had walked a separate path, leaving our influence diminished and our diplomatic reach strained. On {{observedTurn}}, {{cityState}} renewed its pledge of loyalty to {{terms.civilization}}."
         ],
         "weight": { "base": 3 }
       },
@@ -184,9 +184,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "returned",
-        "headline": "{{cityState}} rejoins our alliance",
+        "headline": "{{cityState}} resumes alliance with {{terms.civilization}}",
         "body": [
-          "Readers who heard that {{cityState}} had broken with {{terms.civilization}} heard correctly. So did those who heard the two are allies. {{cityState}} came back to us on {{observedTurn}}."
+          "Diplomatic cables confirm that {{cityState}} has resumed its alliance with {{terms.civilization}} on {{observedTurn}}. No formal explanation for the sudden flip was provided."
         ]
       },
       {
@@ -195,9 +195,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "!returned && other !== null",
-        "headline": "{{cityState}} changes sides again",
+        "headline": "{{cityState}} switches alliance to {{other}}",
         "body": [
-          "An update on our new ally, {{cityState}}. Our correspondent went to cover the celebrations and has just called in to say that the city has already left us for {{other}}."
+          "Good evening. {{cityState}}, which had recently joined our alliance, has now switched its allegiance to {{other}}. Our analysts are currently reviewing the diplomatic cables to determine what prompted such a rapid shift in loyalty."
         ]
       },
       {
@@ -206,9 +206,9 @@
         "stance": "local",
         "genre": "report",
         "when": "!returned && other === null",
-        "headline": "A short acquaintance with {{cityState}}",
+        "headline": "The Brief Friendship of {{cityState}}",
         "body": [
-          "Our alliance with {{cityState}} has ended almost as soon as it began. The news of its dissolution reached the printers in time to spare us the expense of a special edition welcoming our new ally."
+          "We are informed that {{cityState}} has withdrawn from our alliance just as the first hopes of renewed trade began to stir among the guilds of this town."
         ]
       },
       {
@@ -217,9 +217,9 @@
         "stance": "neutral",
         "genre": "report",
         "when": "returned && turnsApart === 0 && other !== null",
-        "headline": "{{cityState}} changes its mind twice in a single turn",
+        "headline": "{{cityState}} restores alliance with {{terms.civilization}}",
         "body": [
-          "On {{observedTurn}} we lost the friendship of {{cityState}} and won it back from {{other}}. The scribe who keeps the list of our allies has taken to writing the name of {{cityState}} in the margin."
+          "On {{observedTurn}}, {{cityState}} formally broke its ties with {{terms.civilization}} in favor of {{other}}. Before the day had passed, however, {{cityState}} renounced that pact and returned to the friendship of {{terms.civilization}}."
         ],
         "weight": { "base": 3 }
       },
@@ -229,9 +229,9 @@
         "stance": "government-critical",
         "genre": "analysis",
         "when": "!returned && turnsApart === 1 && other !== null",
-        "headline": "{{cityState}} gives us one turn of friendship",
+        "headline": "The Fleeting Favor of {{cityState}}",
         "body": [
-          "Yesterday we congratulated our envoys on securing the friendship of {{cityState}}. Today we must extend the same courtesy to the envoys of {{other}}. We trust the {{terms.civic.government}} will forgive us for inquiring whether our gifts can still be recalled."
+          "{{cityState}} has severed ties with us to seek the patronage of {{other}}, a transition occurring with a haste that borders on the insulting. This reversal follows our own celebratory reports of alliance by a mere interval of one turn, leaving our foreign office in a state of profound confusion."
         ],
         "weight": { "base": 4 }
       },
@@ -241,9 +241,9 @@
         "stance": "local",
         "genre": "analysis",
         "when": "!returned && turnsApart > 0 && other === null",
-        "headline": "{{cityState}} leaves us after {{turnsApart}}",
+        "headline": "{{cityState}} severs ties after {{turnsApart}}",
         "body": [
-          "The alliance with {{cityState}} lasted {{turnsApart}}, time enough for a banquet in {{terms.capital}} but scarcely enough to do business. \"I sent my son to {{cityState}} to open a branch,\" a merchant told us. \"Do I send his brother to fetch him back?\""
+          "After just {{turnsApart}}, {{cityState}} has withdrawn from our alliance. Local guardsmen, who had grown complacent relying on the ally's intelligence, now find themselves blind to movements across the border."
         ],
         "weight": { "base": 3 }
       }
@@ -332,9 +332,9 @@
         {
           "id": "city-state-alliance-break-report",
           "when": "merge.values.covered && !!merge.values.changes",
-          "headline": "{{cityState}} leaves our alliance",
+          "headline": "Diplomatic break with {{cityState}}",
           "body": [
-            "Our alliance with {{cityState}} ended on {{observedTurn}}. {{merge.values.changes}} At the embassy, workmen are taking down the plaque that promised eternal friendship."
+            "Our formal alliance with {{cityState}} ended on {{observedTurn}}. {{merge.values.changes}} Our ambassadors have already departed the city."
           ]
         },
         {
@@ -1144,9 +1144,9 @@
         "voice": "pamphlet",
         "stance": "hawkish",
         "genre": "report",
-        "headline": "{{civilization}} wins over {{cityState}}!",
+        "headline": "Betrayal at {{cityState}}!",
         "body": [
-          "{{cityState}} has allied itself with {{civilization}}! Their envoy dines at the high table while ours waits in the hall. {{terms.civic.leaderAddress}}, send someone who can get us a seat!"
+          "Citizens! On {{observedTurn}}, {{cityState}} threw its lot in with {{civilization}}. Is the {{terms.civic.government}} blind to this danger? We must build more walls and sharpen every blade!"
         ]
       },
       {
@@ -1501,17 +1501,17 @@
       {
         "id": "city-state-protection-reversal-withdrawn",
         "when": "action === 'PlayerRevoked'",
-        "headline": "{{civilization}} takes back its promise to {{cityStates}}",
+        "headline": "{{civilization}} withdraws protection from {{cityStates}}",
         "body": [
-          "{{civilization}} pledged to defend {{cityStates}}, then withdrew the pledge on {{observedTurn}}. “Shall I read them both?” asked the town crier."
+          "{{civilization}} revoked its pledge to defend {{cityStates}} on {{observedTurn}}. Local guards in {{cityStates}} have reportedly increased their patrols."
         ]
       },
       {
         "id": "city-state-protection-reversal-renewed",
         "when": "action === 'PlayerProtected'",
-        "headline": "{{civilization}} renews its pledge to {{cityStates}}",
+        "headline": "{{civilization}} renews protection of {{cityStates}}",
         "body": [
-          "On {{observedTurn}}, {{civilization}} again promised to defend {{cityStates}} after withdrawing its protection. This time the watchmen have asked for the name of the officer they should send for."
+          "On {{observedTurn}}, {{civilization}} reinstated its pledge to defend {{cityStates}} after a previous period of withdrawal. Official proclamations were read in the squares this morning."
         ]
       }
     ]
@@ -1539,9 +1539,9 @@
         "voice": "press",
         "stance": "neutral",
         "genre": "report",
-        "headline": "{{civilization}} pledges to defend {{cityStates}}",
+        "headline": "{{civilization}} issues security guarantees for {{cityStates}}",
         "body": [
-          "{{civilization}} promised on {{observedTurn}} to come to the aid of {{cityStates}} in the event of an attack. At the signing, a captain of the guard unfolded a map and asked how many days the march would take."
+          "{{civilization}} formally pledged protection to {{cityStates}} on {{observedTurn}}. Military observers note that this commitment alters the local balance of power."
         ]
       },
       {

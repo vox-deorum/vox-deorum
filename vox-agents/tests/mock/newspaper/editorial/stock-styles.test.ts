@@ -142,17 +142,25 @@ describe('stock newspaper styles', () => {
   });
 
   describe('voice by era', () => {
-    it('should discourage feed and keep spoken in the Ancient era', async () => {
+    it('should exclude modern voices without losing other preferences in the Ancient era', async () => {
       const candidate = styleCandidate('ancient',
-        ['general', 'spoken', 'feed'].map(id => variant(id, { voice: id })));
+        ['general', 'spoken', 'broadcast', 'feed'].map(id => variant(id, { voice: id })));
       const { selected } = await applyStock([candidate], 'Ancient Era');
       const weights = selected[0].variantWeights;
-      expect(weights.feed).toBeLessThan(weights.general);
+      expect(weights.broadcast).toBe(0);
+      expect(weights.feed).toBe(0);
       expect(weights.general).toBe(weights.spoken * 0.5);
     });
 
+    it('should keep the original draw when separate rules exclude every voice', async () => {
+      const candidate = styleCandidate('modern-only',
+        ['broadcast', 'feed'].map(id => variant(id, { voice: id })));
+      const { selected } = await applyStock([candidate], 'Ancient Era');
+      expect(selected[0].variantWeights).toEqual({ broadcast: 1, feed: 1 });
+    });
+
     it.each([
-      ['Atomic Era', 0.05],
+      ['Atomic Era', 0],
       ['Information Era', 1.5],
       ['Future Era', 1.5],
     ])('should weigh feed against broadcast in the %s', async (era, feedMultiplier) => {

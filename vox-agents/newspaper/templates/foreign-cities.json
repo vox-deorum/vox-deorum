@@ -452,10 +452,10 @@
         "stance": "hawkish",
         "genre": "analysis",
         "when": "event.city.owner.relation(self).get('war') === true",
-        "headline": "{{city}} still has hands to spare",
-        "subheadline": "{{owner}} completes the {{building}} in {{city}}",
+        "headline": "A Provocation in Stone",
+        "subheadline": "{{owner}} completes {{building}} in {{city}}",
         "body": [
-          "{{owner}} has found enough hands in wartime to finish the {{building}} in {{city}}. Before the {{terms.civic.government}} assures us again that the enemy has called up every able-bodied man, we suggest a word with the foreman."
+          "{{owner}} has completed the {{building}} in {{city}} despite the ongoing conflict. We must reconsider our estimates of their production capacity before their next wave of regiments reaches our borders."
         ]
       },
       {

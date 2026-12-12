@@ -936,10 +936,10 @@
         "stance": "rationalist",
         "genre": "analysis",
         "when": "unit === 'Great Scientist'",
-        "headline": "Who will take over from {{person}}?",
-        "subheadline": "{{person}} completes a final project for {{civilization}}",
+        "headline": "{{person}} Leaves Permanent Academic Legacy",
+        "subheadline": "Great Scientist concludes final labor for {{civilization}}",
         "body": [
-          "The great scientist {{person}} finished work for {{civilization}} on {{observedTurn}}. To judge how much the country stands to gain, our correspondent went looking for the assistants. They are the ones who know which of the experiments are worth trying again."
+          "{{person}} finished their final work on {{observedTurn}}, transferring a lifetime of insight into the public archives of {{civilization}}. If the {{player.civic.people}} can replicate these results, the long-term growth of the nation's knowledge base will accelerate."
         ]
       },
       {

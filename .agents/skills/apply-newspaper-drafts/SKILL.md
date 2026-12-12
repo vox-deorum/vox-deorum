@@ -1,6 +1,6 @@
 ---
 name: apply-newspaper-drafts
-description: Apply saved Vox Deorum Writing Desk proposals from newspaper-desk-drafts.json to unsettled stock newspaper variants. Export the proposals and delegate one OpenCode editor per template file to edit the JSON using verbatim candidate excerpts.
+description: Apply saved Vox Deorum Writing Desk proposals from newspaper-desk-drafts.json to unsettled regular and merged stock newspaper variants using verbatim candidate excerpts.
 ---
 
 # Apply newspaper drafts
@@ -18,7 +18,9 @@ Edit the Vox Deorum newspaper articles in this JSON. Read only these three files
 - Drafts: <draft-markdown>
 - JSON to edit: <template-json>
 
-Follow the writing guide. Match each set of drafts to its template and variant in the JSON. Leave a variant alone if its own entry says `"settled": true`. Use the settled articles as examples of voice and style. A variant without that flag is open for editing.
+Follow the writing guide. Match each draft by template ID and variant ID. Look in both `variants` and `merge.variants`, including templates with no regular variants. Leave a variant alone if its own entry says `"settled": true`. Use the settled articles as examples of voice and style. A variant without that flag is open for editing.
+
+For merged stories, read the merge conditions and values. Check how each placeholder reads in the sentence. For example, `{{merge.values.peace}}` can supply complete sentences with their own punctuation. A vote on our proposal can fail even when the first measure in a roundup passes.
 
 For each open variant, treat the current article as blank. Paste a whole candidate or assemble the article from exact excerpts of the matching candidates. Copy every word, punctuation mark, capital letter, and placeholder exactly. You may choose, omit, or reorder excerpts and join them with spaces or paragraph breaks. Every piece of headline, subheadline, credit, or body must come from the corresponding part of a candidate for this variant. Do not add words, rewrite transitions, or reuse the current text. If exact excerpts cannot make a coherent article that fits the event and its timing, leave the variant unchanged.
 
@@ -27,8 +29,8 @@ In the drafts, `Byline:` means the subheadline and `Credit:` means the author cr
 
 ## Review the edits
 
-Compare the edited JSON with the pre-run copy. Check that only `headline`, `subheadline`, `byline`, and `body` changed on matching regular variants without `settled: true`, and that every changed article uses exact excerpts from its candidates. Ask the worker to repair any deviations. Parse the JSON and validate it with `loadEditorialConfig`. If a worker edited a scratch JSON for a companion pair, transfer the verified fields to their original rows after checking the sources against the pre-run copies.
+Compare the edited JSON with the pre-run copy. Account for every exported draft in `variants` or `merge.variants`. Check that only `headline`, `subheadline`, `byline`, and `body` changed on matching unsettled rows in their original pools. Verify that every changed article uses exact excerpts from its candidates. Ask the worker to repair any deviations. If a worker edited a scratch JSON for a companion pair, transfer the verified fields to their original rows after checking the sources against the pre-run copies. Parse the JSON and validate it with `loadEditorialConfig`.
 
 When the user explicitly requests staging, wait for all editors to finish and stage only their verified template changes. Use that index as the baseline for factual review. Use the Writing Desk's `templateVariables` and `variantWarnings` to investigate broken placeholders or links. Fix only severe factual errors, such as getting the event, actor, or outcome wrong. Prefer exact candidate wording and keep each fix as close to the selected wording as possible. Leave your corrections unstaged. Leave style decisions and uncertain issues for the user.
 
-Report the variant count, files changed, unresolved variants, any failed OpenCode sessions, and any corrections made after staging.
+Report counts for regular and merged variants, files changed, unresolved variants, any failed OpenCode sessions, and any corrections made after staging.

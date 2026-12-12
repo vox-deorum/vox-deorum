@@ -62,9 +62,9 @@ export async function applyStylePreferences(
       id, active.reduce((weight, { rule }) => matchesStyle(rule.match, style) ? weight * rule.multiplier : weight,
         candidate.variantWeights[id]),
     ] as const);
-    // Excessive multipliers must not make an eligible variant disappear or invalidate the draw.
-    if (weights.some(([, weight]) => weight <= 0) ||
-      !Number.isFinite(weights.reduce((total, [, weight]) => total + weight, 0))) continue;
+    // A zero excludes that choice. Keep the original draw if no prose remains for this placed story.
+    const total = weights.reduce((sum, [, weight]) => sum + weight, 0);
+    if (total <= 0 || !Number.isFinite(total)) continue;
     adjusted[selectedIndex] = { ...candidate, variantWeights: Object.fromEntries(weights) };
     sources.set(candidate.id, active.flatMap(entry => entry.sources));
   }

@@ -2449,10 +2449,10 @@
         "voice": "press",
         "stance": "ambitious",
         "genre": "analysis",
-        "headline": "The Hunt for {{shortfall|Vote|Votes}}",
-        "subheadline": "{{terms.civilization}} passes the halfway mark",
+        "headline": "The Threshold of Global Leadership",
+        "subheadline": "{{delegates}} votes bring us within reach of victory",
         "body": [
-          "Our {{delegates}} delegates can supply more than half the {{votesNeeded}} votes required for Global Hegemony. That leaves {{shortfall|vote|votes}} to find abroad. Our envoys would do well to call first on the smaller delegations. For once we need them more than they need us."
+          "As of {{observedTurn}}, we have secured {{delegates}} of the {{votesNeeded}} votes required for a diplomatic victory. We should not wait for the remaining {{shortfall|vote|votes}} to come to us; our embassies must launch a bold campaign of incentives to close the gap."
         ],
         "weight": { "base": 4 }
       }
@@ -2544,9 +2544,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "ourDelegates !== null && ourDelegates >= shortfall",
-        "headline": "{{civilization}} could win with our votes",
+        "headline": "The Balance of World Power in Our Hands",
         "body": [
-          "We are informed that {{civilization}}, with {{delegates}} delegates, is only {{shortfall|vote|votes}} short of the {{votesNeeded}} required for Global Hegemony. Our own delegation commands {{ourDelegates|vote|votes}}. If the {{terms.civic.government}} has any old grievances with {{civilization}}, this would be a most agreeable time to bring them up."
+          "{{civilization}} has gathered {{delegates}} delegates, needing only {{shortfall|vote|votes}} more to reach the {{votesNeeded}} required for diplomatic victory. With {{ourDelegates|vote|votes}} under our own control, the {{terms.civic.leaderTitle}} must consider carefully if the price of our support is too high, or if the cost of opposition is higher still."
         ],
         "weight": { "base": 4 }
       }
@@ -2624,9 +2624,9 @@
         "stance": "national",
         "genre": "analysis",
         "when": "margin > 0",
-        "headline": "{{terms.civilization}} can afford to lose {{margin|vote|votes}}",
+        "headline": "{{terms.civilization}} holds the winning hand",
         "body": [
-          "Good morning from the World Congress. Our correspondent has just finished counting the seats. With {{delegates}} delegates and {{votesNeeded}} votes needed for Global Hegemony, we could leave {{margin|seat|seats}} empty and still win. Judging by the line outside, nobody intends to miss it."
+          "Good evening. The latest tally is in, and {{terms.civilization}} now holds {{delegates}} delegates. This margin of {{margin|vote|votes}} over the {{votesNeeded}} victory threshold provides us with a vital safety net against shifting international alliances."
         ],
         "weight": { "base": 3 }
       }
@@ -2797,10 +2797,10 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "remaining > 1",
-        "headline": "The Hardest Dates on the Tour",
-        "subheadline": "Our artists win over more than half our rivals",
+        "headline": "The World Sings in Our Tongue",
+        "subheadline": "Cultural influence spreads to {{influentialCivs}} of {{civsNeeded}} nations",
         "body": [
-          "Our theater companies play to full houses abroad. With {{influentialCivs}} of our {{civsNeeded}} rivals already under our cultural influence, we can afford to send our best actors to the {{remaining}} countries we still need to win over. Now try persuading the managers to let them go."
+          "As of {{observedTurn}}, {{terms.civilizationAdjective}} style has become the global gold standard, with {{influentialCivs}} of {{civsNeeded}} rivals now under our cultural sway. If the final {{remaining}} rivals succumb, {{terms.civilization}} may find itself the curator of a world museum where the original exhibits have all been exported."
         ],
         "weight": { "base": 3 }
       }
@@ -2879,9 +2879,9 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "influentialHere === false",
-        "headline": "{{civilization}} has yet to win us over",
+        "headline": "A World Enthralled by {{civilization}}",
         "body": [
-          "The artists of {{civilization}} have won over {{influentialCivs}} of their {{civsNeeded}} rivals. We are among the {{remaining}} still to be persuaded. Our poets, who have long been advised to find an honest trade, might now apply to the {{terms.civic.government}} for a share of the defense budget."
+          "{{civilization}}'s songs and sculptures have now won the hearts of {{influentialCivs}} of their {{civsNeeded}} rivals, establishing a cultural hegemony that few can resist. We find ourselves among the {{remaining}} who hold fast to our own traditions."
         ],
         "weight": { "base": 3 }
       }
@@ -2961,9 +2961,10 @@
         "stance": "ambitious",
         "genre": "analysis",
         "when": "holdout !== null",
-        "headline": "Our artists have one audience left to win",
+        "headline": "A World Converted",
+        "subheadline": "{{holdout}} is the last remaining cultural rival",
         "body": [
-          "{{terms.civilization}} now holds cultural sway over {{influentialCivs}} of our {{civsNeeded}} rivals. Only {{holdout}} remains. A poor review in {{holdout}} will be read with more interest here than a standing ovation anywhere else."
+          "With {{influentialCivs}} of {{civsNeeded}} civilizations now under our cultural sway, the global standard is clearly {{terms.civilizationAdjective}}. The stubborn refusal of {{holdout}} to acknowledge our brilliance is the only blemish on an otherwise perfect record."
         ],
         "weight": { "base": 5 }
       }
@@ -3059,9 +3060,9 @@
         "stance": "artistic",
         "genre": "analysis",
         "when": "influentialHere === false",
-        "headline": "{{terms.civilization}} holds out against {{civilization}}",
+        "headline": "The World Turns to {{civilization}}",
         "body": [
-          "Good evening from the theater in {{terms.capital}}. {{civilization}} has won over {{influentialCivs}} of its {{civsNeeded}} rivals, and we alone stand in its way. The curtain's just come down. Our arts correspondent is at the door with one question for the audience. When did you last see a play written here at home?"
+          "Good evening. Reports confirm that {{civilization}} has won the admiration of {{influentialCivs}} of {{civsNeeded}} rivals. Our galleries are still filled with our own canvases, but the fashion in the streets is shifting toward their bold, foreign colors."
         ],
         "weight": { "base": 3 }
       }
