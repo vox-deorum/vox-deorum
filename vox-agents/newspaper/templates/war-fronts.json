@@ -748,7 +748,7 @@
         "headline": "THEY'RE BROKEN!",
         "subheadline": "{{leadCount|unit|units}} of {{opponent}}'s best wiped out",
         "body": [
-          "A soldier returned to camp clutching a shredded banner from one of the {{leadRoster}}. These were the 'invincible' troops of {{opponent}}, but they broke like glass under our boots. The myth of their superiority is dead."
+          "A soldier draped a shredded banner from one of the {{leadRoster}} over his shoulders and marched back into camp. These were the 'invincible' troops of {{opponent}}, but they broke like glass under our boots. The myth of their superiority is dead."
         ],
         "settled": true
       },
@@ -1008,7 +1008,7 @@
         "genre": "analysis",
         "headline": "{{winner}} Occupies {{cityLabel}}",
         "body": [
-          "{{cityLabel}} has fallen to {{winner}} on {{observedTurn}}, stripping {{loser}} of its symbolic heart. Military analysts note that while the army of {{loser}} still exists in the field, the loss of the capital shatters national morale. The question now is whether {{loser}} can establish a new center of gravity before total capitulation."
+          "{{cityLabel}} has fallen to {{winner}} on {{observedTurn}}, stripping {{loser}} of its symbolic heart. Military analysts note that while the army of {{loser}} still exists in the field, the loss of the capital shatters national morale. Unless {{loser}} can rally around a new capital soon, it may have to surrender."
         ],
         "settled": true
       },
@@ -2316,7 +2316,7 @@
         "headline": "A NEW VOICE FOR THE FAITH!",
         "subheadline": "{{unit}} emerges{{productionPlace}}",
         "body": [
-          "A young preacher stepped out of the temple{{productionPlace}} this morning, clutching a holy book and a walking staff. As a new {{unit}}, they are ready to carry our truth to the furthest corners of the map. The mission begins."
+          "A young preacher stepped out of the temple{{productionPlace}} this morning with a holy book under one arm and a walking staff in hand. As a new {{unit}}, they are ready to carry our truth to the furthest corners of the map. The mission begins."
         ],
         "settled": true
       }

@@ -44,6 +44,8 @@ Put the subject and verb close together: “Merchants brought grain from Memphis
 
 - Join two short sentences that carry one thought: “She says the new prayers feel right: the old gods are gone.” A crier keeps the short calls.
 - Make the point directly. Write “The capture gives us a vital strategic pivot” without first building up through “more than just territory”.
+- Ask “Can we keep {{cityState}} on our side?” or say what the answer depends on. Cut the lead-in “The real question is whether…”
+- Choose a gesture that fits the object. An official who has lost his city might hold the royal seal. A girl on her porch winds a parade ribbon around her finger.
 - Let the voice make a strong claim when it fits. When a variant gets a fact wrong, fix the line and keep the voice. Leave out caveats that change neither the news nor what this writer would say.
 
 ## Name the people and places that define the story

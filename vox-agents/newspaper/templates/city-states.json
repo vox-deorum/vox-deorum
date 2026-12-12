@@ -272,7 +272,7 @@
         "when": "distance !== null",
         "headline": "A Strategic Pivot at {{cityState}}",
         "body": [
-          "{{cityState}} is now allied with {{terms.civilization}}. At {{distance}}, the city-state provides a critical forward presence in a region where our influence was previously thin. While the pact secures our flank, the real question is whether {{terms.civic.government}} can maintain this grip. We must now expand our trade reach to ensure this loyalty is permanent."
+          "{{cityState}} is now allied with {{terms.civilization}}. At {{distance}}, the city-state provides a critical forward presence in a region where our influence was previously thin. The pact secures our flank for now. Can the {{terms.civic.government}} make the alliance last? We must expand trade with our new ally to secure its loyalty."
         ],
         "settled": true
       },

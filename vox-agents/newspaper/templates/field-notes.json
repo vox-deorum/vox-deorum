@@ -638,7 +638,7 @@
         "genre": "analysis",
         "headline": "Analysis of the “{{choice}}” decision",
         "body": [
-          "{{civilization}} chose the “{{choice}}” option on {{observedTurn}} to address {{eventLabel}}. While the immediate effects are clear, the long-term impact on {{terms.civilizationAdjective}} social stability remains an open question. This choice sets a precedent for how {{terms.civic.government}} handles similar disruptions in the future."
+          "{{civilization}} chose the “{{choice}}” option on {{observedTurn}} to address {{eventLabel}}. The immediate effects are clear, but it is too early to tell how the decision will affect the stability of {{terms.civilizationAdjective}} society. This choice sets a precedent for how the {{terms.civic.government}} handles similar disruptions in the future."
         ],
         "settled": true
       },

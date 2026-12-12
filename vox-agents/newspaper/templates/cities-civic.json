@@ -396,7 +396,7 @@
         "genre": "anecdote",
         "headline": "THE SILENCE RETURNS TO {{place}}",
         "body": [
-          "The celebrations in {{place}} finished on {{observedTurn}}. A young girl sat on her porch clutching a torn ribbon from the parade. The crowds have vanished, leaving only a few stray sequins in the mud."
+          "The celebrations in {{place}} finished on {{observedTurn}}. A young girl sat on her porch winding a torn ribbon from the parade around her finger. The crowds have vanished, leaving only a few stray sequins in the mud."
         ],
         "settled": true
       },

@@ -99,7 +99,7 @@
         "genre": "analysis",
         "headline": "The Encroachment of {{player}}",
         "body": [
-          "The founding of {{city}} marks a bold shift in {{player}}'s territorial strategy. Located only {{distance}} from {{ours}}, the new settlement creates an immediate geopolitical friction point. If {{player}} continues this pattern of aggressive proximity, the question is no longer whether our borders will clash, but when. "
+          "The founding of {{city}} marks a bold shift in {{player}}'s territorial strategy. Located only {{distance}} from {{ours}}, the new settlement creates an immediate geopolitical friction point. If {{player}} keeps settling this close to us, a clash along the border is inevitable."
         ],
         "subheadline": "Territorial gains push closer to {{ours}}",
         "settled": true

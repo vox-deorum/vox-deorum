@@ -937,7 +937,7 @@
         "genre": "analysis",
         "headline": "The Calculated Gain of {{person}}",
         "body": [
-          "{{person}} expended their full genius for {{civilization}} on {{observedTurn}}. This expenditure accelerates the research timeline by a measurable margin, bypassing years of traditional trial and error in the laboratories. The question is no longer if {{terms.civilization}} can master the next technological breakthrough, but how quickly the {{player.civic.government}} can allocate industrial capacity to implement it."
+          "{{person}} expended their full genius for {{civilization}} on {{observedTurn}}. This expenditure accelerates the research timeline by a measurable margin, bypassing years of traditional trial and error in the laboratories. With the next breakthrough within reach of {{terms.civilization}}, much depends on how quickly the {{player.civic.government}} can put the discovery to work in the factories."
         ],
         "settled": true
       },
