@@ -15,6 +15,8 @@ import { afterEach, describe, it, expect, beforeEach, vi, type Mock } from 'vite
 import request from 'supertest';
 import express from 'express';
 import fs from 'fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 // Never spawn a real strategist loop when POST /api/session/start runs.
 vi.mock('../../../../src/strategist/session/loop.js', () => ({
@@ -72,6 +74,7 @@ import { runStrategistLoop } from '../../../../src/strategist/session/loop.js';
 import { sessionRegistry } from '../../../../src/agents/runtime/session-registry.js';
 import { installMockMcpClient, structuredResult } from '../../../helpers/mock-mcp-client.js';
 import { defaultConfig } from '../../../../src/agents/config/defaults.js';
+import * as envFile from '../../../../src/agents/config/env.js';
 import { providerCredentials } from '../../../../src/types/constants.js';
 
 function makeApp() {
@@ -84,9 +87,12 @@ function makeApp() {
 
 const app = makeApp();
 const originalLlms = structuredClone(config.llms);
+let envDir: string;
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.restoreAllMocks();
+  envDir = await fs.mkdtemp(join(tmpdir(), 'vox-config-route-'));
+  vi.spyOn(envFile, 'getEnvFilePath').mockReturnValue(join(envDir, '.env'));
   installMockMcpClient();
   (getConfigsDir as Mock).mockReturnValue('/fake/configs');
   (refreshConfig as Mock).mockImplementation(() => {});
@@ -104,12 +110,35 @@ beforeEach(() => {
   }
 });
 
-afterEach(() => {
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await fs.rm(envDir, { recursive: true, force: true });
   vi.unstubAllEnvs();
   config.llms = structuredClone(originalLlms);
 });
 
 describe('config routes', () => {
+  it('leaves the working directory .env unread and unchanged in a test', async () => {
+    vi.restoreAllMocks();
+    const cwd = process.cwd();
+    const marker = 'VD_TEST_ENV_ROUTE_MARKER';
+    const file = `${marker}=disposable\n`;
+    vi.stubEnv(marker, undefined);
+    await fs.writeFile(join(envDir, '.env'), file);
+    process.chdir(envDir);
+    try {
+      const readFile = vi.spyOn(fs, 'readFile');
+      const result = await request(app).get('/api/config');
+      expect(result.body.apiKeys).toEqual({});
+      await request(app).post('/api/config').send({ apiKeys: { OPENAI_API_KEY: 'test-key' } }).expect(200);
+      expect(process.env[marker]).toBeUndefined();
+      expect(readFile).not.toHaveBeenCalled();
+      expect(await fs.readFile('.env', 'utf8')).toBe(file);
+    } finally {
+      process.chdir(cwd);
+    }
+  });
+
   describe('GET /api/config', () => {
     it('returns merged config plus parsed .env keys', async () => {
       (loadVoxConfig as Mock).mockReturnValue({ agent: { name: 'vox' } });

@@ -18,7 +18,7 @@
     "build:newspaper": "npm run build -w mcp-server && npm run build:newspaper --workspace vox-agents",
     "type-check:newspaper": "npm run build -w mcp-server && npm run type-check:newspaper --workspace vox-agents --",
     "test:newspaper": "npm run build -w mcp-server && npm run test:mock --workspace vox-agents -- tests/mock/newspaper",
-    "test:newspaper:browser": "npm run build:newspaper && npm run test:newspaper:browser --workspace vox-agents --",
+    "test:newspaper:browser": "cross-env VD_SKIP_ENV_FILE=1 npm run build:newspaper && npm run test:newspaper:browser --workspace vox-agents --",
     "acquire:texconv": "node scripts/utilities/acquire-texconv.mjs",
     "newspaper:preview": "cd vox-agents && tsx src/newspaper/preview-console.ts",
     "newspaper:screenshots": "cd vox-agents && tsx newspaper/src/preview/screenshots.ts",

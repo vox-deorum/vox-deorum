@@ -26,6 +26,8 @@ Each service also has its own scripts, and the common ones are the same everywhe
 
 The interesting differences are in what each suite's default run includes, because some tests need real external resources.
 
+Vitest skips Vite's environment files in every tier. Vox Agents also skips its own `.env` loader and the config routes' `.env` access, including in source CLI children launched by the tests. Tests that need credentials should supply fake values themselves. For a test of file handling, use a disposable fixture file.
+
 ### Bridge service: mock vs. real DLL
 
 The bridge talks to a named pipe, so its tests can run against either a **mock DLL server** that implements the full IPC protocol or the **real** game. The `USE_MOCK` environment variable chooses the mode:
@@ -64,7 +66,7 @@ Each Vox Agents test script sets `TEST_TIER` for the tier it targets, so `npm te
 
 Run the newspaper browser tier from the repository root. Root `npm run test:all` and mock coverage use the default mock tier for Vox Agents.
 
-Because the game and OBS suites are environment-heavy and slow, the convention is firm: **don't touch the OBS tests unless you're changing OBS code, and don't touch the game tests unless you're changing the game-launch or process code.**
+Set any required live service settings in the shell before starting its tier, for example `OBS_WS_PASSWORD` for a password-protected OBS WebSocket server. Because the game and OBS suites are environment-heavy and slow, the convention is firm: **don't touch the OBS tests unless you're changing OBS code, and don't touch the game tests unless you're changing the game-launch or process code.**
 
 Only the resolved `mock` tier uses the Node socket guard and blocks unfaked child process launches. Use the test's MCP, provider, or sidecar fake; for HTTP integration, open a loopback listener in the worker and use its assigned port. Mock Archivist source CLI fixtures preload the guard in their child processes. Each Vitest invocation writes telemetry to its own temporary directory, removed after workers exit.
 

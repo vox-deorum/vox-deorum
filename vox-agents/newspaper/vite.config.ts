@@ -12,6 +12,7 @@ const root = realpathSync.native(new URL('.', import.meta.url));
  */
 export default defineConfig({
   root,
+  envDir: process.env.VD_SKIP_ENV_FILE === '1' ? false : undefined,
   base: "./",
   resolve: {
     alias: [

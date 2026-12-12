@@ -16,7 +16,6 @@ import { hermesToolMiddleware } from '@ai-sdk-tool/parser';
 import { createGoogle } from '@ai-sdk/google';
 import { createVertex } from '@ai-sdk/google-vertex';
 import { createVertexAnthropic } from '@ai-sdk/google-vertex/anthropic';
-import dotenv from 'dotenv';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 import { toolRescueMiddleware } from './tool-rescue/middleware.js';
@@ -36,8 +35,6 @@ import { httpTimeouts } from './timeouts.js';
 
 export type { ModelSize } from '../../types/config.js';
 export { selectModelReference } from './resolution.js';
-
-dotenv.config();
 
 /** Records synthesized IDs already announced during this process. */
 const loggedSynthesizedIds = new Set<string>();

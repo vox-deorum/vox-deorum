@@ -14,6 +14,7 @@ import { errorMessage } from '../../utils/errors.js';
 import type { VoxAgentsConfig, TransportType } from '../../types/index.js';
 import { defaultConfig } from './defaults.js';
 import { mergeConfigWithDefaults } from './diff.js';
+import { getEnvFilePath } from './env.js';
 import { loadVersionInfo } from './version.js';
 import { validateModelTimeouts } from '../models/timeouts.js';
 
@@ -87,7 +88,8 @@ export function loadConfigFromFile<T extends object>(
  * @returns Complete configuration object with all settings merged
  */
 function loadConfig(): VoxAgentsConfig {
-  dotenv.config();
+  const envPath = getEnvFilePath();
+  if (envPath) dotenv.config({ path: envPath });
   validateModelTimeouts();
 
   // Load base config from file (deep-merges with defaults)

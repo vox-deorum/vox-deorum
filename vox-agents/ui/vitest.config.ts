@@ -6,6 +6,7 @@ import vue from '@vitejs/plugin-vue'
 // from vite.config.ts, which loads the development-only vite-plugin-vue-devtools.
 
 export default defineConfig({
+  envDir: false,
   // Cast works around a rolldown-vite (ui) vs rollup (root) plugin-type mismatch;
   // the plugin is runtime-compatible. vite.config.ts sidesteps this via vite's own
   // defineConfig, but the test config needs vitest/config's.

@@ -10,10 +10,7 @@ import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
 import { SQLiteSpanExporter } from "./agents/telemetry/sqlite-exporter.js";
 import { VoxSpanExporter } from "./agents/telemetry/vox-exporter.js";
 import { BatchSpanProcessor, SimpleSpanProcessor } from "@opentelemetry/sdk-trace-base";
-import dotenv from 'dotenv';
 import { config } from "./agents/config/load.js";
-
-dotenv.config();
 
 /**
  * SQLite span exporter for collecting and exporting telemetry data to local databases.

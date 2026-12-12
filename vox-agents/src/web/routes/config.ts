@@ -16,6 +16,7 @@ import { config, loadVoxConfig, refreshConfig } from '../../agents/config/load.j
 import { reloadRootPrompts, validatePromptsSetting } from '../../agents/prompts/prompt-files.js';
 import { defaultConfig } from '../../agents/config/defaults.js';
 import { computeConfigDiff } from '../../agents/config/diff.js';
+import { getEnvFilePath } from '../../agents/config/env.js';
 import { discoverModels, DiscoveryError } from '../../agents/models/discovery.js';
 import { getModelConfig } from '../../agents/models/models.js';
 import { recommendTierModels } from '../../agents/models/rules.js';
@@ -140,14 +141,16 @@ router.get('/', async (req: Request, res: Response<ConfigResponse | ErrorRespons
     const config = loadVoxConfig('config.json');
 
     // Load .env file
-    const envPath = path.join(process.cwd(), '.env');
+    const envPath = getEnvFilePath();
     let apiKeys: Record<string, string> = {};
 
-    try {
-      const envContent = await fs.readFile(envPath, 'utf-8');
-      apiKeys = dotenv.parse(envContent);
-    } catch (error) {
-      logger.debug('.env file not found or could not be read');
+    if (envPath) {
+      try {
+        const envContent = await fs.readFile(envPath, 'utf-8');
+        apiKeys = dotenv.parse(envContent);
+      } catch {
+        logger.debug('.env file not found or could not be read');
+      }
     }
 
     res.json({
@@ -306,9 +309,8 @@ router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, r
     }
 
     // Update .env before config.json so an API-key write failure cannot install a new default model.
-    if (apiKeys) {
-      const envPath = path.join(process.cwd(), '.env');
-
+    const envPath = getEnvFilePath();
+    if (apiKeys && envPath) {
       // Read existing .env and merge. New keys override while existing keys are preserved.
       let existingKeys: Record<string, string> = {};
       try {

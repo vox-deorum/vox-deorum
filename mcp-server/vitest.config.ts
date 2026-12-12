@@ -9,6 +9,7 @@ import { defineConfig } from 'vitest/config'
 const useMock = process.env.USE_MOCK !== 'false'
 
 export default defineConfig({
+  envDir: false,
   test: {
     environment: 'node',
     include: useMock ? ['tests/mock/**/*.test.ts', 'tests/newspaper/**/*.test.ts'] : ['tests/real/**/*.test.ts'],

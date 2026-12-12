@@ -20,6 +20,7 @@ import { createTestTelemetryPath } from './tests/helpers/telemetry-test-dir.js'
 const tier = process.env.TEST_TIER || 'mock'
 
 export default defineConfig({
+  envDir: false,
   test: {
     environment: 'node',
     include: [`tests/${tier}/**/*.test.ts`],
@@ -29,7 +30,7 @@ export default defineConfig({
     // VoxContext databases never pollute the real `telemetry/` directory (the
     // "Past Games" UI). Applied before any source module loads, so config.ts
     // picks it up as `config.telemetryDir`. The dir is wiped by global-setup.ts.
-    env: { TELEMETRY_DIR: createTestTelemetryPath() },
+    env: { TELEMETRY_DIR: createTestTelemetryPath(), VD_SKIP_ENV_FILE: '1' },
     globalSetup: ['./tests/global-setup.ts'],
     coverage: {
       include: ['src/**/*.ts'],
