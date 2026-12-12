@@ -1,183 +1,108 @@
 # mcp-server: Knowledge
 
-The knowledge system is the MCP server's memory of a game. An agent reasoning about a turn needs more than a snapshot of the current state: it needs a record of what has happened. The system keeps a per-game database of every recorded event and the latest state of each player and city, filtered by what each player is allowed to see. Most knowledge-query tools read from it to answer questions such as "what did this civilization do over the last ten turns?". Some, including `get-options` and `get-victory-progress`, also refresh the store from the live game when they run.
-
-This page is for a developer new to the component. It explains the system's shape and the source layout in `mcp-server/src/knowledge/`; the [event processing guide](events.md) traces events into it, and [tools.md](../tools.md) covers the tools that read it.
+To add or debug a fact in the MCP server's memory of a game, trace where it is collected, how it is stored, and which read decides who may see it. Suppose `get-cities` shows a rival's wonders but not its production. The tool calls the city getter, which reads both from the live game and returns them to the tool. The getter also attempts to write versioned rows with an access level for each major-civ slot, and a failed write still leaves the live data returned. The tool then projects only the fields the access level allows. This page covers that path. [events.md](events.md) follows the event stream, and [tools.md](../tools.md) covers the tools that read the store.
 
 ```mermaid
 flowchart TD
     B["Bridge event stream<br/>game events and DLL status"] --> M["KnowledgeManager<br/>owns the active game"]
-    M -->|"game context and events"| S["KnowledgeStore<br/>one SQLite file per game"]
+    M -->|"ordinary events, validated"| S["KnowledgeStore<br/>one SQLite file per game"]
+    S -->|"turn checkpoints"| G["Collectors<br/>Lua reads of game state"]
+    T["Knowledge-query tools"] -->|"live or on-demand reads"| G
+    G -->|"live data"| T
+    G -->|"attempted writes with visibility"| S
+    S -->|"events, snapshots, metadata"| T
     M -->|"GameSwitched and connection notices"| C["MCP clients"]
-    S -->|"turn checkpoints"| G["Getters<br/>Lua reads of game state"]
-    G -->|"writes with visibility"| S
-    S --> T["Knowledge-query tools<br/>reads filtered per player"]
 ```
 
-## The two halves
+The **knowledge** is what the server has recorded about one game: ordinary events the store accepted, snapshots of player and city state that collectors take at checkpoints and on demand, and metadata. An event that fails validation or storage is missing, and a snapshot covers only the players or cities that apply. Rows carry visibility levels, and queries or report projections apply access when the row is read. For example, `readEvents` with no `PlayerID` skips the visibility filter but still applies any `Type`, `Turn`, or ID bounds; passing `Type: 'ResolutionResult'` returns only that event type.
 
-| Part | Job | Question it answers |
-| --- | --- | --- |
-| **Manager** (`knowledge/manager.ts`) | Watches the bridge for events and DLL-status changes, detects when the active game changes, owns the current per-game store, runs the auto-save timer, and pushes notifications to MCP clients. | Which game is in play? |
-| **Store** (`knowledge/store.ts`) | Persistence layer with one SQLite database per game at `data/{gameId}.db`. It validates incoming events, writes them, holds the snapshots of player and city state, and answers queries. | What is in the game? |
+## Manager and store lifecycle
 
-The per-game lifecycle follows these rules:
+The **manager** ([`knowledge/manager.ts`](../../../../mcp-server/src/knowledge/manager.ts)) watches the bridge for game events and DLL-status changes. When the game identity changes, it saves and closes the old store, opens or resumes `data/{gameId}.db` for the new identity, and notifies clients with `GameSwitched`. A DLL status change sends a `DLLConnected` or `DLLDisconnected` notice. The path is relative to the server process's working directory, and each game keeps its own file. On shutdown the manager makes a final save and closes the store.
 
-| Concern | Behavior |
-| --- | --- |
-| Game switch | The manager detects the new game identity, saves and closes the old store, opens a new one, and notifies clients with `GameSwitched`. Each game keeps its own isolated database. |
-| Schema | `knowledge/schema/setup.ts` creates missing tables. Its `ensureTextColumns` helper adds nullable text columns to existing tables while preserving their rows. |
-| Storage | Kysely over SQLite in WAL mode for concurrent reads, a JSON-serialization plugin that stores complex payloads in single columns, and a write queue (PQueue at concurrency 1) that serializes writes. |
-| Saving | The manager flushes pending state to disk every 30 seconds, and a final save runs on shutdown. |
+The **store** ([`knowledge/store.ts`](../../../../mcp-server/src/knowledge/store.ts)) owns that file: Kysely over SQLite in WAL mode, a JSON plugin that stores complex payloads in single columns, and a PQueue at concurrency 1 that serializes writes. Writable setup creates missing tables and runs targeted migrations, including nullable text columns and integer columns with defaults, so an existing game database keeps its rows. A 30-second timer updates the `turn` and `lastSave` metadata and requests a WAL checkpoint; events and snapshots are written through the store as the game plays rather than held for the timer.
 
-`knowledge/history.ts` reads events, current versions, historical versions, and snapshots at or across turns through a caller-supplied Kysely connection. The store still owns its connection and any refresh callbacks; the read helpers can also serve [newspaper replay](../../vox-agents/newspaper/editorial/replay.md#source-storage-and-api) without refreshing against a live game.
+[`knowledge/history.ts`](../../../../mcp-server/src/knowledge/history.ts) reads events, current versions, historical versions, and snapshots at or across turns through a caller-supplied Kysely connection. The store owns its connection and refresh callbacks. The helpers can also read a [newspaper replay](../../vox-agents/newspaper/editorial/replay.md#source-storage-and-api) by opening the source recording read-only, not a copy, so a missing row stays missing instead of triggering a live refresh.
 
-## The four kinds of knowledge
+The source map is `knowledge/manager.ts` for lifecycle, `knowledge/store.ts` for writes and event handling, `knowledge/schema/` for tables and migrations, `knowledge/getters/` for collectors, `knowledge/helpers/` for visibility and projection, `knowledge/history.ts` for reads, and `tools/knowledge/` for the tool surface.
 
-Different kinds of game data need different handling, so the store keeps four tiers, each with its own storage strategy. The tiers are declared in `knowledge/schema/base.ts` and their tables are created in `knowledge/schema/setup.ts`.
+## Tiers and versioning
 
-| Tier | Storage strategy | Example tables |
+Different kinds of data need different storage, so the store keeps four tiers. They are declared in [`knowledge/schema/base.ts`](../../../../mcp-server/src/knowledge/schema/base.ts) and created in [`knowledge/schema/setup.ts`](../../../../mcp-server/src/knowledge/schema/setup.ts).
+
+| Tier | Storage | Example tables |
 | --- | --- | --- |
 | **Metadata** | Plain key-value, no visibility. | `GameMetadata` |
 | **Public** | Keyed, one current row per key, visible to everyone. | `PlayerInformations` |
-| **Timed** | One row per item, recording its turn and a visibility flag per player. | `GameEvents`, `DiplomaticMessages`, `RelationshipChanges` |
-| **Mutable** | Timed plus versioning: a key, a version number, an `IsLatest` flag, and the list of fields that changed. | `PlayerSummaries`, `PlayerOpinions`, `CityInformations` |
+| **Timed** | One row per item with its turn and a visibility level per major civ. | `GameEvents`, `DiplomaticMessages`, `RelationshipChanges` |
+| **Mutable** | Timed plus `Key`, `Version`, `IsLatest`, and the fields that changed. | `PlayerSummaries`, `PlayerOpinions`, `CityInformations` |
 
-The [table reference](#tables) lists more examples; `knowledge/schema/setup.ts` is the authority for the schema. Two tables are covered elsewhere in the developer docs: `DiplomaticMessages` carries the durable agent-to-agent negotiation transcripts described in [diplomacy.md](../../diplomacy.md), and `RelationshipChanges` records the diplomatic modifiers that [influence.md](../influence.md) covers.
+The tiers describe general-purpose storage. `RenderEvents` is a separate presentation log. `PlayerInformations` holds public identities and is upserted by key, so its rows change in place. A `Changes` suffix does not determine the tier: `RelationshipChanges` is Timed with no version chain, while `StrategyChanges`, `PolicyChanges`, `ResearchChanges`, `IdeologyChanges`, `PersonaChanges` and `FlavorChanges` are Mutable. Check `setup.ts` for a table's tier. The [diplomacy guide](../../diplomacy.md) covers `DiplomaticMessages`, and [influence.md](../influence.md) covers the modifiers in `RelationshipChanges`.
 
-The `*Changes` suffix does not determine the tier: `RelationshipChanges` is a Timed table of plain time-stamped rows with no versioning, while `StrategyChanges`, `PolicyChanges`, `ResearchChanges`, `IdeologyChanges`, `PersonaChanges`, and `FlavorChanges` are Mutable. Check `setup.ts` for a table's tier.
-
-### How versioning works
-
-Mutable knowledge is never overwritten. Each new record is compared with the current version:
-
-| Step | Action |
-| --- | --- |
-| 1 | Fetch the key's latest row (`IsLatest = 1`). |
-| 2 | Compare the new data field by field. |
-| 3 | Stop if no field changes. |
-
-When a field changes, the store marks the old row as no longer latest and inserts a new row with an incremented `Version` and a `Changes` list naming the fields that changed.
-
-The result is an audit trail: the latest row holds current state, and earlier rows show how and when it changed. A Timed table keeps every row with no version chain, so each row stands alone at the turn it was written.
+Mutable rows keep their history. Each observation finds the row with `IsLatest = 1` and compares the supplied fields with the new data. The comparison skips metadata fields and any fields the caller names as ignored, and treats `null` and `undefined` alike. A first observation inserts version 1. A later unchanged observation makes no new version. A changed observation marks the old row `IsLatest = 0` and inserts the next version with a `Changes` list naming the changed fields, so the latest row is the current state and earlier rows show how it changed. Timed rows have no version chain; each row stands alone at its turn.
 
 ## Visibility, the fog of war
 
-Knowledge must respect what a civilization can see. An agent that could read every rival's hidden plans would be cheating. Visibility is tracked per player, with one flag for each of up to 22 major civilizations (`Player0` through `Player21`):
+**Visibility** is the recorded access level that says who may see a row. An agent that could read every rival's hidden plans would be cheating. Each applicable table has 22 visibility columns, one per major-civ slot (`Player0` through `Player21`):
 
-| Flag | Level | What the player knows |
-| --- | --- | --- |
-| `0` | **none** | Nothing about the thing. |
-| `1` | **basic** | It exists, with its rough location or basic stats. |
-| `2` | **detailed** | Production, yields, buildings. |
+| Level | Meaning |
+| --- | --- |
+| `0` | None. The player has no access to the row. |
+| `1` | Basic. The thing exists, with rough location or basic stats. |
+| `2` | Detailed. Production, yields, buildings and other close observation. |
 
-The flags are set when the data is stored. Inside the game, Lua computes them for real game events; a tool that injects an event sets them in TypeScript through `composeVisibility`, from its `PlayerID` or `VisibleTo` arguments, so the caller decides who sees the event (see [injecting events](events.md#injecting-events)).
-
-`readEvents` in `knowledge/history.ts` applies these filters when supplied:
+Collectors supply these flags for snapshots, and the store persists them with the row. Real game events get their flags from the game's Lua; synthetic events injected through a tool get them from `VisibleTo` or `PlayerID` through `composeVisibility`, and [events.md](events.md#injecting-events) covers that path. Fields are report-specific rather than fixed payload tiers for every row: a basic city report already includes wonders. Optional read filters and field projections are separate steps. `readEvents` in `knowledge/history.ts` applies the filters when supplied:
 
 | Filter | Rows returned |
 | --- | --- |
-| `PlayerID` | Events with at least basic visibility for the requested player, plus public World Congress results regardless of the visibility flag. |
-| `Turn` | Events recorded on that exact turn. |
+| `Type` | Events of exactly this type. |
+| `Turn` | Events recorded on that turn. |
 | `After` | Events with IDs greater than this ID. |
 | `Before` | Events with IDs at or below this ID. |
+| `FromTurn`, `ToTurn` | Inclusive turn bounds. |
+| `PlayerID` | Events with at least basic visibility for the player, plus `ResolutionResult` outcomes, which are public regardless of the flags. |
 
-`FromTurn` and `ToTurn` set inclusive turn bounds. Results are ordered by event ID.
+Results are ordered by event ID. With no filter, the reader returns every stored row.
 
-In `knowledge/helpers/`, `report-projection.ts` selects visible report fields, `event-redaction.ts` removes hidden resource details, and `event-subjects.ts` identifies the players and teams named by events. Generic field selection lives in `utils/fields.ts`.
+In `knowledge/helpers/`, `report-projection.ts` selects the fields a report may include, `event-redaction.ts` removes resource details the player has not revealed, and `event-subjects.ts` names the players and teams an event is about. Generic field selection lives in `utils/fields.ts`. A read filter chooses rows; a projection chooses fields within those rows.
 
-## Getters: pulling state from the game
+City projections differ by level. `get-cities` at basic access already returns wonders, position, population and status. Detailed access adds production, yields, `BuildingCount`, `ImportantBuildings`, `GreatWorkCount` and `HappinessDelta`. `UnhappinessSources` is stored for newspaper evidence and is not returned by the tool: an empty object records zero for every cause, while SQL `NULL` means the cause list was not recorded.
 
-Events tell the store that something happened. The full state of a player or city is pulled from the live game by the **getters** in `knowledge/getters/`. Most run a Lua script through the bridge, post-process the result (numeric IDs become names, buildings are filtered, and so on), and store it in the appropriate tier with the right visibility.
+National projections apply the field rules and diplomat points. At basic access, `get-players` requires 200 diplomat points for policy names, 500 for military units and 800 for deal lists. The filter currently receives zero points because `get-player-summary.lua` reads `spy.CityOwner`, a field `CvLuaPlayer::lGetEspionageSpies` does not return. Basic access also strips war weariness from each relationship while keeping the score, so `War (Our Score: -38%; Our War Weariness: 71%)` becomes `War (Our Score: -38%)`. The older bare `; War Weariness: 10%` form is stripped too. A player's own and team's detailed views retain the weariness. The city-state quest list follows tooltip order, and each entry keeps the quest text with the reward heading and reward lines that follow it, so a reward stays with its quest.
 
-| Getter | Collects | Stores as |
+## Collectors
+
+Events say that something happened. **Collectors**, also called getters, pull the live state of a player or city. Most run a Lua script through the bridge, post-process names and lists, and store the result in the tier that fits, with visibility flags computed in Lua or supplied by the caller. Some only return data to the tool that called them.
+
+| Collector | Reads live | Stores |
 | --- | --- | --- |
-| `game-identity` | Game ID, turn, and active player. | Nothing; returns to the caller. |
-| `random-seeds` | Pregame random seeds. | Nothing; the getter returns the values to the caller and the store saves them as metadata at startup. |
-| `player-information` | Civilization, leader, team, and human or AI status. | `PlayerInformations` (Public). |
-| `player-summary` | Score, economy, military, and diplomacy. | `PlayerSummaries` (Mutable). |
-| `player-opinions` | `getAllPlayerOpinions(firstPlayer)` reads opinions in both directions with other living major civilizations in one Lua call. For a specific pair, use that civilization's entry in the result. | `PlayerOpinions` (Mutable). |
-| `player-strategy` | AI strategy selections. | `StrategyChanges` (Mutable). |
-| `player-persona` | Personality traits. | `PersonaChanges` (Mutable). |
-| `city-information` | Population, production, buildings, wonders, and happiness. | `CityInformations` (Mutable). |
-| `military-report` | Units by AI type and unit type, and tactical zones with their units. | `TacticalZones` (Timed); units are returned to the caller. |
-| `victory-progress` | Progress toward each victory type. | `VictoryProgress` (Mutable). |
-| `player-options` | Available technologies, policies, and strategies. | `PlayerOptions` (Timed). |
-| `player-flavors` | Flavor preferences. | `FlavorChanges` (Mutable). |
-| `player-relationships` | Latest diplomatic modifiers. | Nothing; reads `RelationshipChanges`. |
-| `diplomatic-messages` | Negotiation transcript. | Nothing; reads `DiplomaticMessages`. |
+| `game-identity` | Game ID, turn and active player. | Nothing; returns to the caller. |
+| `random-seeds` | Pregame random seeds. | `GameMetadata` when the store opens. |
+| `player-information` | Civilization, leader, team, human or AI status. | `PlayerInformations` (Public), upserted by key. |
+| `player-summary` | Score, economy, military, diplomacy, relationships, quests. | `PlayerSummaries` (Mutable). |
+| `city-information` | Population, production, buildings, wonders, happiness. | `CityInformations` (Mutable). |
+| `player-options` | Available technologies, policies, first tenets, strategist state. | `PlayerOptions` (Timed), without the live strategist and window flags. |
 
-The turn-driven getters run at turn checkpoints, because doing this work on every event would hammer the game. The store's event handler refreshes knowledge at two kinds of checkpoint:
+[`knowledge/getters/`](../../../../mcp-server/src/knowledge/getters/) also holds opinions, strategy, persona, flavors, military report, victory progress and relationship reads. `military-report` stores `TacticalZones` and returns units to the caller; `player-relationships` reads existing relationship rows and may refresh public identities, while `diplomatic-messages` only reads existing rows. `knowledge/schema/setup.ts` lists every table.
 
-| Checkpoint | Event sign | Refreshed knowledge |
-| --- | --- | --- |
-| A **major civ finishes its turn** | `PlayerDoneTurn` with a `PlayerID` below 22 (`MaxMajorCivs`). | That player's opinions, strategy, persona, and military report. |
-| The **round ends** | `PlayerDoneTurn` with `PlayerID` 63, the barbarian slot, which always ends last. | Player summaries and city information for every player. |
-
-Running the whole-world snapshot once per round instead of once per civilization keeps the cost bounded. The [event processing guide](events.md) explains how the store tells the two cases apart.
-
-## Tables
-
-| Table               | Type             | Description                  |
-| ------------------- | ---------------- | ---------------------------- |
-| GameMetadata        | KV Store         | Turn, timestamps, config     |
-| GameEvents          | TimedKnowledge   | All game events              |
-| PlayerOptions       | TimedKnowledge   | Available choices per player |
-| TacticalZones       | TimedKnowledge   | AI tactical zone analysis    |
-| PlayerSummaries     | MutableKnowledge | Player state snapshots       |
-| PlayerOpinions      | MutableKnowledge | Diplomatic opinions matrix   |
-| CityInformations    | MutableKnowledge | Detailed city data           |
-| StrategyChanges     | MutableKnowledge | Strategy decisions           |
-| PolicyChanges       | MutableKnowledge | Policy selections            |
-| ResearchChanges     | MutableKnowledge | Research decisions           |
-| IdeologyChanges     | MutableKnowledge | First-tenet picks            |
-| PersonaChanges      | MutableKnowledge | Personality trait changes    |
-| FlavorChanges       | MutableKnowledge | Flavor preference changes    |
-| RelationshipChanges | TimedKnowledge   | Diplomatic modifier changes  |
-| VictoryProgress     | MutableKnowledge | Victory condition progress   |
-| PlayerInformations  | PublicKnowledge  | Immutable player data        |
-
-- **PlayerSummaries**: Score, economy, military and diplomacy. The city-state quest list follows tooltip order, and each entry keeps its quest text together with the reward heading and reward lines that follow it, so a reward stays with the quest it belongs to. For players with basic visibility, the `get-players` filter requires 200 diplomat points for policy names, 500 for military units and 800 for deal lists. The filter currently receives zero points because `get-player-summary.lua` reads `spy.CityOwner`, a field `CvLuaPlayer::lGetEspionageSpies` does not return. At basic visibility it also hides war weariness in each relationship and keeps the war score: `War (Our Score: -38%; Our War Weariness: 71%)` becomes `War (Our Score: -38%)`. The older `; War Weariness: 10%` wording is stripped from stored rows as well. A player's own and team's relationships keep their weariness.
-- `CityInformations.UnhappinessSources` records nonzero city cause readings as JSON. An empty object records zero for every cause; `NULL` means it was not recorded. `get-cities` retains `HappinessDelta`.
+The store's event handler calls collectors at turn checkpoints. On `PlayerDoneTurn` for a major civ, it refreshes that player's opinions, strategy, persona and military report. On `PlayerDoneTurn` for slot 63, the barbarian slot that by convention ends the round, it refreshes player summaries and city information. National summaries cover living majors and city-states; city collection covers cities of living players. [events.md](events.md#special-events-that-do-more-than-get-recorded) has the exact trigger matrix, and [its injection section](events.md#injecting-events) explains where synthetic visibility comes from.
 
 ## Knowledge query tools
 
-| Tool | Description | Key Input |
+The tools reach the store through different paths. The [tool schemas](../../../../mcp-server/src/tools/knowledge/) list every input, and [tools.md](../tools.md) covers how tools are built and grouped. [diplomacy.md](../../diplomacy.md) covers the transcript and deal tools.
+
+| Read path | Tools | Where the data comes from |
 | --- | --- | --- |
-| `get-events` | Recent game events, consolidated by turn with smart grouping | `Turn?`, `Type?`, `After?`, `Before?`, `PlayerID?`, `Original?` |
-| `get-diplomatic-events` | Diplomatic events grouped by turn, including relayed reports. `OtherPlayerID` matches report sources, recipients, and subjects; formatted reports include subject names | `PlayerID`, `OtherPlayerID?`, `FromTurn?`, `ToTurn?`, `Formatted?` |
-| `get-players` | Player summary with scores, era, resources, military, and diplomatic opinions | `PlayerID?` (0-21) |
-| `get-opinions` | Diplomatic opinions to/from a player with all alive major civilizations | `PlayerID` (0-21), `RevealAll?` |
-| `get-cities` | City info from a player's perspective with visibility filtering. A valid `PlayerID` for a slot that was never used returns an empty object | `PlayerID?` (0-21), `Owner?` |
-| `get-game-settings` | Static game settings (speed, map, difficulty, victory types, etc.). A nonnegative `PlayerID` also requests that player's `YouAre` identity | `PlayerID?` |
-| `get-metadata` | Read a metadata value by key from the knowledge store | `Key`: string |
-| [`get-options`](#get-options) | Available strategic options, current selections, and live strategist state | `PlayerID` (0-21), `Mode?`: "Flavor" or "Strategy" |
-| `summarize-units` | Unit overview grouped by civilization and AI type, with military stats | `PlayerID` |
-| `get-military-report` | Military report with units by AI type and tactical zones. Counts nukes and support units (generals, admirals, siege towers) alongside combat units | `PlayerID` (0-21) |
-| `get-victory-progress` | Victory progress for all players, filtered by diplomatic visibility | `PlayerID?` (0-21) |
+| Stored event or metadata | `get-events`, `get-metadata` | `GameEvents` and `GameMetadata`. |
+| Live report | `get-players`, `get-cities`, `summarize-units`, `get-opinions` | The live game. `get-opinions` fetches opinions with saving disabled; `summarize-units` is a live Lua read. |
+| Mixed or specialized | `get-diplomatic-events`, `get-options`, `get-victory-progress`, `get-military-report`, `get-game-settings` | Live inputs or stored rows, and some can write. `get-diplomatic-events` reads stored events and fetches live cities for location names even when `Formatted` is off. |
 
-`get-game-settings` returns general metadata when `PlayerID` is omitted or negative. For a requested player, `YouAre.Name` and `Leader` use the live game's display names, including custom civilization names and multiplayer nicknames, and `YouAre.PlayerID` identifies the player. The civilization's stable `Type` matches optional catalog `Uniques` enrichment and is removed from the returned identity. `PermanentTeammates` comes from cached player information when available. Missing catalog or teammate data preserves the basic identity; an unavailable requested identity returns an explicit tool error.
+`get-events` has no implicit recent-turn cutoff: omitted bounds query every matching stored event. `Original` bypasses consolidation but not the visibility filter or resource redaction. `get-cities.Owner` matches the exact name stored in `Owner`: a civilization's display name for a major, `City-States` for minors, and `Barbarians` for that slot. It is not a leader-name search. A valid `PlayerID` for a slot that was never used returns an empty object.
 
-The optional numeric `GameSpeedMultiplier` is the current game speed's `TrainPercent` divided by 100. Agents use it to scale past-briefing lookback and retain it in recordings for replay. Older metadata without a valid positive multiplier uses the English speed-name lookup, then `1.0`.
+`get-options` defaults `Mode` to `Strategy`. `IsStrategist` and `Waiting` are live only. `Waiting` lists the choices the game is holding, drawn from `Research`, `Policy`, and `Ideology`, and is omitted when none is held. First tenets are collected only while the first-tenet choice window is open, and a first-tenet option appears in `Options.Policies` labelled with its branch, such as `Hero of the People (First Tenet of Ideology Order)`. The `Ideology` block appears when the choice window opens, a first tenet is queued, or an ideology is adopted. Before adoption it reports `Current: None` and `FirstTenet` as the queued tenet or `None`; after adoption `Current` is the adopted ideology. `Rationale` requires a matching queued tenet and a saved rationale. The choice rules live in [forced choices](../../../../mcp-server/docs/influence/forced-choices.md#first-tenet).
 
-Map grid dimensions and wrapping are stored internally for distance calculations. Neither `get-game-settings` nor `get-metadata` exposes them; `MapSize` remains public.
+`get-victory-progress` with a `PlayerID` keeps the requester's own row whenever a public identity maps that civilization, even with no summary. A mapped rival appears only when its own summary records positive access for the requester. For example, Greece can have a victory row without a summary while Rome asks for its own report: Rome's report omits Greece, including as an influence target or contender, and no replacement contender is chosen. Shared totals and status stay, and a report without `PlayerID` is complete.
 
-### get-options
+`get-game-settings` returns general metadata when `PlayerID` is omitted or negative. A nonnegative `PlayerID` also requests that player's `YouAre` identity: `Name` and `Leader` are the live display names, including custom civilization names and multiplayer nicknames. The stable civilization `Type` matches optional catalog `Uniques` and is removed from the returned identity. `PermanentTeammates` comes from cached public player information and refreshes when that cache is empty, so it lists other majors on the team only when the data is available. Missing catalog or teammate data preserves the basic identity; an unavailable requested identity returns an explicit tool error.
 
-`IsStrategist` reports the live strategist mark. `Waiting` lists the choices the game is holding, drawn from `Research`, `Policy`, and `Ideology`. The report omits `Waiting` when no choice is held.
-
-Before the ideology unlock, available first tenets appear in `Options.Policies` with labels such as `Hero of the People (First Tenet of Ideology Order)`. The `Ideology` block appears when the [choice window](../../../../mcp-server/docs/influence/forced-choices.md#first-tenet) opens or a first tenet is queued, and after the player adopts an ideology.
-
-| Field | When shown | Value |
-| --- | --- | --- |
-| `Current` | Whenever `Ideology` is present | The adopted ideology, or `None` before adoption. |
-| `FirstTenet` | Before adoption | The tenet queued in the game, or `None`. |
-| `Rationale` | Before adoption, when the recorded choice matches the game's queued first tenet | The reason given when the matching tenet was queued. |
-
-### get-victory-progress
-
-With `PlayerID`, the report keeps the requested player's own progress when a public player identity names that civilization. It shows a rival's progress only when the civilization maps to a player and that player's own summary records positive visibility for the requester. A civilization with no public identity, or a rival with no summary, is withheld even when its victory row exists. The same rule filters civilization names in cultural `Influences` and the `Contender` field; a contender that cannot be placed is omitted and no replacement is chosen. Shared totals and status, such as `CapitalsNeeded`, `PartsNeeded` and the World Congress status, stay in the report.
-
-For example, Greece can have a victory row without a summary while Rome asks for its own report: Rome's report omits Greece, including as an influence target or contender.
-
-Without `PlayerID`, the report is complete and includes the rows, influences and contender a scoped report withholds.
+`GameSpeedMultiplier` is optional and is the game speed's positive `TrainPercent / 100`. Agents use it to scale briefing lookback and can keep the numeric value in situation recordings. The briefing lookup falls back from the numeric value to a recognized English speed name and then `1.0`. The store saves `gameSpeed` by name; [newspaper replay](../../vox-agents/newspaper/editorial/replay.md#source-storage-and-api) reads that name and uses an override or an assumed Standard multiplier when the name is unrecognized. Map grid dimensions and wrapping are stored internally for distance calculations; `get-game-settings` and `get-metadata` do not expose them, while `MapSize` remains public.
