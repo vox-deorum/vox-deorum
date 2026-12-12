@@ -434,9 +434,9 @@
         "voice": "tabloid",
         "stance": "industrialist",
         "genre": "anecdote",
-        "headline": "{{destinationCity}} GETS OUR GOODS!",
+        "headline": "OUR STEEL REACHES {{destinationCity}}!",
         "body": [
-          "A stevedore in {{destinationCity}} cheered as the first crates from {{originCity}} hit the docks. He’s never seen steel this fine. The market will be buzzing by noon."
+          "A stevedore in {{destinationCity}} took one look inside the first crate from {{originCity}} and sent his boy running. \"Tell your uncle to come see this steel! And mind you don't tell the other smith!\""
         ],
         "settled": true
       }

@@ -150,7 +150,7 @@
         "genre": "anecdote",
         "headline": "GOLD BACK IN THE VAULTS!",
         "body": [
-          "Old Elias at the bakery finally saw a government coin for his flour today. The {{terms.civic.government}} says we have enough for {{turnsLeft}}, but the flour is still too expensive for most."
+          "The {{terms.civic.government}} says there's enough gold for {{turnsLeft}}. Old Elias at the bakery finally got paid for his flour. This morning a woman at his counter asked the price of a loaf, then half a loaf, then a slice."
         ],
         "settled": true
       },

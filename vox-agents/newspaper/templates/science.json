@@ -153,7 +153,7 @@
         "genre": "anecdote",
         "headline": "A caravan driver speaks of {{team}}",
         "body": [
-          "A caravan driver describes the odd tools used in {{team}} to master {{tech}}. A circle of curious farmers gathered around his campfire, listening to the crackle of wood and the tale of a strange new science."
+          "A caravan driver claims {{team}} has mastered {{tech}}. With a stick he sketched their strange tools in the ashes of his campfire. A farmer borrowed the stick to show him where one of them would break."
         ],
         "settled": true
       }

@@ -2214,7 +2214,7 @@
         "genre": "anecdote",
         "headline": "{{terms.civilization}} and {{partner}} open borders",
         "body": [
-          "The gates are open in both directions tonight. Here at the crossing, a young student is already sketching the skyline of {{partner}}'s capital. This is more than just a map change; it is the first step toward a global empire of {{terms.civilizationAdjective}} influence."
+          "The gates are open in both directions tonight. Here at the crossing, a young {{terms.civilizationAdjective}} architecture student is showing me his sketch of {{partner}}'s capital. He's left a gap in the skyline for the tower he plans to build there."
         ],
         "settled": true
       }

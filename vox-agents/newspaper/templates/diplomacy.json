@@ -444,9 +444,9 @@
         "voice": "tabloid",
         "stance": "local",
         "genre": "anecdote",
-        "headline": "WHO ARE {{friend}}?",
+        "headline": "A NEW FRIEND AT THE TABLE",
         "body": [
-          "A few traders from {{friend}} were spotted at the gates this morning. They looked well-fed and curious about our streets. A new era begins with a polite nod and a handshake."
+          "A trader from {{friend}} came to the city gates this morning to hear the declaration of friendship. Afterwards he asked a boy to show him the best place in town to eat. The boy took him home."
         ],
         "settled": true
       },

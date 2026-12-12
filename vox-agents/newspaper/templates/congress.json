@@ -600,7 +600,7 @@
         "genre": "anecdote",
         "headline": "{{measure}} IS DEAD!",
         "body": [
-          "A shopkeeper in {{terms.capital}} tore his old rulebook to shreds the moment word came that the Congress had repealed {{measure}}. He spent years cursing the law, and now the shackles are off. He danced a jig in the street."
+          "When the Congress repealed {{measure}}, a shopkeeper in {{terms.capital}} tore the page out of his rulebook, ripped it to shreds and danced a jig. His apprentice spent the afternoon piecing it back together. There was another law on the back."
         ],
         "settled": true
       },
@@ -1061,7 +1061,7 @@
         "genre": "anecdote",
         "headline": "WHAT IS {{choice}}?",
         "body": [
-          "A dockhand in {{terms.capital}} spent an hour staring at the new government notice. He doesn't care about the Congress, but he wants to know if {{choice}} means the price of bread goes up. The answer remains a mystery."
+          "A dockhand in {{terms.capital}} read the notice proclaiming {{choice}} the world's official ideology. Then he took it down and carried it to his baker. \"Here, read this and tell me what a loaf will cost tomorrow.\""
         ],
         "settled": true
       },
@@ -1187,7 +1187,7 @@
         "genre": "anecdote",
         "headline": "One world, one {{project}}",
         "body": [
-          "I watched three engineers from different continents arguing over a blueprint today, only to end in a shared burst of laughter. The {{project}} is finally underway. It is a rare sight: the world's greatest minds working as one team."
+          "The {{project}} is underway! I just watched three engineers from three continents argue for an hour. One finally drew what he meant on the board. The other two burst out laughing and showed him the very same sketch in their notebooks."
         ],
         "settled": true
       },
