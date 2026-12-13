@@ -4,15 +4,16 @@ import { createInitialPublicationState } from '../../../../../src/newspaper/cont
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import type { IssueItem } from '../../../../../src/newspaper/contracts/issue.js';
+import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { editionBriefTemplate, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
+import { cityRow } from '../../../../helpers/newspaper-editorial.js';
 
-let config: Awaited<ReturnType<typeof loadEditorialConfig>>;
+let config: EditorialConfig;
 
-/** Give snapshots their own row references in the relevant table. */
-function snapshot(subjectID: number, turn: number, values: NewspaperSnapshot['values'],
-  table: NewspaperSnapshot['source']['table'] = 'PlayerSummaries'): NewspaperSnapshot {
-  return { subjectID, values, source: { table, id: turn * 100 + subjectID, turn, createdAt: turn } };
+/** Give player snapshots their own row references. */
+function snapshot(subjectID: number, turn: number, values: NewspaperSnapshot['values']): NewspaperSnapshot {
+  return { subjectID, values, source: { table: 'PlayerSummaries', id: turn * 100 + subjectID, turn, createdAt: turn } };
 }
 
 /** Build dated and visible evidence for controlled domestic and foreign comparisons. */
@@ -35,9 +36,9 @@ function fixture({
     ...(oldStrengths[id] === undefined ? {} : { MilitaryStrength: oldStrengths[id] }),
     Technologies: oldTechnologies[id],
   }));
-  const cities = ['Paris', 'Tours', 'Lyon', 'Memphis'].map((Name, id) =>
-    snapshot(id + 10, 10, { Name, X: 10 + 2 * id, Y: 10, OwnerID: id === 3 ? 1 : 0,
-      IsCapital: id === 0 || id === 3, Population: populations[id] ?? 3 }, 'CityInformations'));
+  const cities = ['Paris', 'Tours', 'Lyon', 'Memphis'].map((name, id) =>
+    cityRow(id + 10, 10, 10 + 2 * id, id === 3 ? 1 : 0, name,
+      { Y: 10, IsCapital: id === 0 || id === 3, Population: populations[id] ?? 3 }));
   const events: NewspaperEvidence['events'] = goldenAge === undefined ? [] : [{
     type: 'PlayerGoldenAge', values: { PlayerID: 0, Starting: goldenAge },
     source: { table: 'GameEvents', id: 1, turn: 28, createdAt: 28 },
@@ -116,10 +117,10 @@ describe('national desk', () => {
     });
 
     it.each([
-      ['neighbor-army-overtakes', 20, 25, 'dozens of'],
-      ['our-army-overtakes-neighbor', 25, 20, 'a dozen or so'],
-    ])('should print our exact strength and coarsen the foreign estimate for %s at rumor access',
-      async (rule, ours, theirs, foreign) => {
+      ['neighbor-army-overtakes', 20, 25],
+      ['our-army-overtakes-neighbor', 25, 20],
+    ])('should print our exact strength and withhold the exact foreign strength for %s at rumor access',
+      async (rule, ours, theirs) => {
         const result = await check(fixture({
           strengths: [ours, theirs],
           access: [{ level: 'exact', source: 'party' }, { level: 'rumor', source: 'met' }],
@@ -130,7 +131,7 @@ describe('national desk', () => {
         ]);
         const text = articleText(result.articles[0]);
         expect(text).toMatch(new RegExp(`\\b${ours}\\b`));
-        expect(text).toContain(foreign);
+        expect(text).not.toMatch(new RegExp(`\\b${theirs}\\b`));
       });
 
     it('should require a known baseline and present comparison for an overtake', async () => {

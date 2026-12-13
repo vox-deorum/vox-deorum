@@ -6,15 +6,25 @@ import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.
 import { parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
-import { context, evidence, event, relationship, snapshot } from '../../replay/support/newspaper-diplomacy.js';
+import { context, evidence, event, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
 import { editionBriefTemplate, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
+import { playerIdentitiesFrom } from '../../../../helpers/newspaper-editorial.js';
 
 interface Attack { player: number; ally?: number; turn?: number }
 interface WarFixture { active?: number[]; ongoing?: number[]; defensiveAlly?: number; pactDefender?: number; vassal?: number; hiddenNames?: number[] }
 
+/** The declaration rules and the roundups that compete for or absorb their stories. */
+const warRules = ['war-involving-us', 'incoming-war-wave', 'war-on-three-fronts', 'city-state-declarations',
+  'vassals-join-war', 'ally-joins-our-war', 'war-with-unknown-power'];
+
 let stock: EditorialConfig;
-beforeAll(async () => { stock = await stockEditorialConfig(); });
+beforeAll(async () => {
+  const full = await stockEditorialConfig();
+  stock = { ...full,
+    triggers: full.triggers.filter(rule => warRules.includes(rule.id)),
+    templates: full.templates.filter(template => template.triggers.some(id => warRules.includes(id))) };
+});
 
 /** Reproduce the visible summaries and native calls for declarations and their joining city-states. */
 function declarations(attacks: Attack[], options: WarFixture): NewspaperEvidence {
@@ -57,12 +67,9 @@ function declarations(attacks: Attack[], options: WarFixture): NewspaperEvidence
 /** Run the stock war catalogue through the same editorial check as replay. */
 function check(attacks: Attack[], options: WarFixture = {}, catalogue = stock, briefs = 4) {
   const { evidence, config } = withEditionBriefs(declarations(attacks, options), catalogue, briefs);
-  const facts = buildNewspaperFacts(evidence, {
-    playerIdentities: Object.fromEntries(Object.entries(context.playerNames!).map(([id, name]) => [id, {
-      name: options.hiddenNames?.includes(Number(id)) ? undefined : name,
-      major: Number(id) < 10, teamId: Number(id) + 100,
-    }])),
-  });
+  const identities = playerIdentitiesFrom(context);
+  for (const id of options.hiddenNames ?? []) identities[id] = { ...identities[id], name: undefined };
+  const facts = buildNewspaperFacts(evidence, { playerIdentities: identities });
   return runEditorialCheck({
     campaignId: 'fixture', timelineId: 'war-coverage', receiver: { playerId: 0, label: 'France' },
     evidence, facts, config, context, speedMultiplier: 1, state: createInitialPublicationState(),
@@ -83,7 +90,7 @@ function declarationValue(result: Awaited<ReturnType<typeof check>>, subject: st
 }
 
 describe('newspaper declaration coverage', () => {
-  it('leads a full breaking front with one story that covers five declarations', async () => {
+  it('should lead a full breaking front with one story that covers five declarations', async () => {
     const result = await check([{ player: 1, ally: 10 }, { player: 2, ally: 11 }, { player: 3 }, { player: 4 }, { player: 5 }]);
     expect(result.status).toBe('published');
     if (result.status !== 'published') return;
@@ -103,7 +110,7 @@ describe('newspaper declaration coverage', () => {
       .toEqual(expect.arrayContaining([1, 2, 3, 4, 5, 6, 7]));
   });
 
-  it('still waits when only three declaration stories are ready', async () => {
+  it('should skip the issue when only three declaration stories are ready', async () => {
     const result = await check([{ player: 1 }, { player: 2 }, { player: 3 }], {}, stock, 0);
     expect(result.status).toBe('skipped');
     expect(result.state.issues).toHaveLength(0);
@@ -144,7 +151,7 @@ describe('newspaper declaration coverage', () => {
     expect(declarationValue(result, subject, 'pactAllies')).toContain('India');
   });
 
-  it('uses the fronts lead for two new wars and an existing enemy', async () => {
+  it('should use the fronts lead for two new wars and an existing enemy', async () => {
     const result = await check([{ player: 1, ally: 10 }, { player: 2, ally: 11 }],
       { active: [1, 2, 4], ongoing: [4] });
     expect(result.status).toBe('published');
@@ -162,25 +169,33 @@ describe('newspaper declaration coverage', () => {
     expect(result.issue.pages[0].layout).toBe('breaking');
   });
 
-  it('uses the attack incident when a vassal account wins a story slot', async () => {
+  it('should fold a vassal account into the attack it joined, keeping the attacker\'s city-state ally', async () => {
+    // Fixture copy replaces the stock vassal account and roundup prose, keeping the stock rules and merge match.
+    // The vassal account weighs enough to win a story slot of its own before the roundup absorbs it.
     const config = await parseEditorialConfig({ ...stock, templates: stock.templates.map(template => {
-      if (template.id === 'vassals-join-war-account') return { ...template, weight: { base: 50 } };
-      // Use the roundup report that prints city-state allies so the copy can verify their attribution.
-      if (template.id === 'incoming-war-wave-account' && template.merge) return { ...template,
-        merge: { ...template.merge, variants: template.merge.variants.filter(variant => variant.id === 'incoming-war-wave-report') },
-      };
+      if (template.triggers.includes('vassals-join-war') && !template.merge) return { ...template, weight: { base: 50 },
+        variants: [{ id: 'fixture-vassal-account', headline: '{{initiator}} brings a vassal to war', body: ['A vassal follows {{initiator}}.'] }] };
+      if (template.triggers.includes('incoming-war-wave') && template.merge) return { ...template,
+        merge: { ...template.merge, variants: [{ id: 'fixture-roundup', headline: 'Declarations from {{merge.values.attackers}}',
+          body: ['The roundup lists the allies.{{merge.values.allies}}'] }] } };
       return template;
     }) });
     const result = await check([{ player: 1, ally: 10 }, { player: 2 }, { player: 3 }], { vassal: 5 }, config);
     expect(result.status).toBe('published');
     if (result.status !== 'published') return;
-    const lead = result.issue.items.find(item => item.id === result.issue.pages[0].itemIds[0])!;
-    expect(articleText(lead)).toContain('Geneva');
-    expect(result.decision.candidateScores.some(candidate =>
-      candidate.id.startsWith('vassals-join-war-account/') && candidate.mergedInto)).toBe(true);
+    const leadId = result.issue.pages[0].itemIds[0];
+    const lead = result.state.issues[0].items.find(item => item.id === leadId)!;
+    expect(lead.ruleIds).toEqual(expect.arrayContaining(['incoming-war-wave', 'vassals-join-war', 'war-involving-us']));
+    // Event 2 is Geneva joining Brazil's attack and event 3 is Zulu joining as Brazil's vassal.
+    expect(lead.sources.filter(row => row.table === 'GameEvents').map(row => row.id))
+      .toEqual(expect.arrayContaining([1, 2, 3]));
+    // The vassal account was its own story until the roundup absorbed it, and the roundup still prints Geneva.
+    expect(result.decision.coverage?.candidates).toContainEqual(expect.objectContaining({
+      rules: expect.arrayContaining(['vassals-join-war']), outcome: 'merged' }));
+    expect(articleText(result.issue.items.find(item => item.id === leadId)!)).toContain('Geneva');
   });
 
-  it('groups independent city-state declarations on the same turn without absorbing major powers', async () => {
+  it('should group independent city-state declarations on the same turn without absorbing major powers', async () => {
     const result = await check([{ player: 1 }, { player: 10 }, { player: 11 }, { player: 12, turn: 9 }]);
     expect(result.status).toBe('published');
     if (result.status !== 'published') return;
@@ -193,11 +208,11 @@ describe('newspaper declaration coverage', () => {
     expect(text).not.toMatch(/Brazil|Riga/);
   });
 
-  it('keeps declarations on different turns and independent city-state attacks separate', async () => {
+  it('should keep declarations on different turns and independent city-state attacks separate', async () => {
     const result = await check([{ player: 1, turn: 9 }, { player: 2 }, { player: 3 }, { player: 10 }], {}, stock, 1);
     expect(result.status).toBe('published');
     if (result.status !== 'published') return;
-    expect(result.issue.items.filter(item => result.decision.selectedVariants[item.id] !== editionBriefTemplate.variants[0].id)).toHaveLength(4);
+    expect(result.state.issues[0].items.filter(item => !item.templateIds.includes(editionBriefTemplate.id))).toHaveLength(4);
     expect(result.decision.candidateScores.some(candidate => candidate.mergedInto)).toBe(false);
   });
 });

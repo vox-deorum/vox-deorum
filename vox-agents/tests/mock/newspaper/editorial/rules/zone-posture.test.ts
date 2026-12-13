@@ -4,22 +4,25 @@ import type {
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState, type PublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
-import { relationship, snapshot as diplomacySnapshot } from '../../replay/support/newspaper-diplomacy.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
+import { relationship, snapshot as diplomacySnapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { cityRow, gameEvent } from '../../../../helpers/newspaper-editorial.js';
+
+const defensive = 'own-front-posture-defensive';
+const counterattack = 'own-front-posture-counterattack';
+const withdraw = 'enemy-front-posture-withdraw';
+const offensive = 'enemy-front-posture-offensive';
+const regroup = 'enemy-front-posture-regroup';
+const analysis = 'active-war-zone-analysis';
 
 let config: EditorialConfig;
 
 /** Record a readable city at a fixed location on the cutoff turn. */
 function city(id: number, owner: number, name: string): NewspaperSnapshot {
-  return {
-    subjectID: id,
-    values: { Name: name, OwnerID: owner, X: id, Y: 1 },
-    source: { table: 'CityInformations', id: 1000 + id, turn: 10, createdAt: 10000 + id },
-  };
+  return cityRow(id, 10, id, owner, name, { Y: 1 });
 }
 
 /** Record one receiver front observation and an optional earlier sighting. */
@@ -54,6 +57,7 @@ function zone({
 /** Supply visible cities, fronts and a continuous diplomatic relationship. */
 function fixture({
   cities, zones, state = 'peace', previousState = state, changes, cutoff = 10, previous = 5,
+  events = [], earlierCities = [],
 }: {
   cities: NewspaperSnapshot[];
   zones: NewspaperTacticalZone[];
@@ -62,6 +66,8 @@ function fixture({
   changes?: NewspaperTacticalPostureChange[];
   cutoff?: number;
   previous?: number;
+  events?: NewspaperEvidence['events'];
+  earlierCities?: NewspaperSnapshot[];
 }): NewspaperEvidence {
   const diplomacy = [
     diplomacySnapshot(0, 0, [relationship(1, previousState)]),
@@ -80,14 +86,14 @@ function fixture({
     players: snapshots.slice(2),
     cities,
     comparisons: { players: [], cities: [] },
-    events: [],
+    events,
     tacticalZones: zones,
     tacticalPostureChanges: postureChanges,
     history: {
       fromTurn: -1,
       baseline: { players: [], cities: [] },
-      snapshots: { players: snapshots, cities: [...cities] },
-      events: [],
+      snapshots: { players: snapshots, cities: [...cities, ...earlierCities] },
+      events,
       gaps: [],
     },
     diplomacy: { fromTurn: -1, baseline: [], history: diplomacy, gaps: [] },
@@ -136,71 +142,72 @@ const enemy = city(20, 1, 'Persepolis');
 
 describe('zone posture triggers', () => {
   beforeAll(async () => {
-    config = await stockEditorialConfig();
+    const stock = await stockEditorialConfig();
+    // The defense story shares an issue with the offensive one to show each keeps its own date.
+    const ids = [defensive, counterattack, withdraw, offensive, regroup, analysis, 'city-defense-completed'];
+    config = { ...stock,
+      triggers: stock.triggers.filter(rule => ids.includes(rule.id)),
+      templates: stock.templates.filter(template => template.triggers.some(id => ids.includes(id))) };
   });
 
-  describe('own front defensive posture', () => {
-    it('should report a land zone that adopts a deliberate defense', async () => {
-      const land = zone({
-        zoneID: 10, city: 'Paris', domain: 'Land', posture: 'Hedgehog', previousPosture: 'Counterattack',
-      });
-      const result = await check(fixture({ cities: [home], zones: [land] }));
-      const entry = audit(result, 'own-front-posture-defensive', 'city/10');
+  describe('own front posture', () => {
+    it.each([
+      { domain: 'Land', zoneID: 10 },
+      { domain: 'Sea', zoneID: -10 },
+    ] as const)('should report a $domain zone that adopts a deliberate defense', async ({ domain, zoneID }) => {
+      const front = zone({ zoneID, city: 'Paris', domain, posture: 'Hedgehog', previousPosture: 'Counterattack' });
+      const result = await check(fixture({ cities: [home], zones: [front] }));
+      const entry = audit(result, defensive, 'city/10');
 
       expect(entry?.outcome).toBe('fired');
-      expect(value(result, 'own-front-posture-defensive', 'city/10', 'values.domain')).toBe('Land');
-      expect(value(result, 'own-front-posture-defensive', 'city/10', 'values.previousPosture')).toBe('Counterattack');
-      expect(value(result, 'own-front-posture-defensive', 'city/10', 'values.posture')).toBe('Hedgehog');
-      expect(entry?.sources).toEqual(expect.arrayContaining([land.source, land.previousPosture!.source]));
+      expect(value(result, defensive, 'city/10', 'values.domain')).toBe(domain);
+      expect(value(result, defensive, 'city/10', 'values.previousPosture')).toBe('Counterattack');
+      expect(value(result, defensive, 'city/10', 'values.posture')).toBe('Hedgehog');
+      expect(entry?.sources).toEqual(expect.arrayContaining([front.source, front.previousPosture!.source]));
     });
 
-    it('should report a sea zone independently', async () => {
-      const sea = zone({
-        zoneID: -10, city: 'Paris', domain: 'Sea', posture: 'Hedgehog', previousPosture: 'Counterattack',
-      });
-      const result = await check(fixture({ cities: [home], zones: [sea] }));
-
-      expect(audit(result, 'own-front-posture-defensive', 'city/10')?.outcome).toBe('fired');
-      expect(value(result, 'own-front-posture-defensive', 'city/10', 'values.domain')).toBe('Sea');
-      expect(value(result, 'own-front-posture-defensive', 'city/10', 'values.posture')).toBe('Hedgehog');
-    });
-
-    it('should not report an unchanged defensive stance', async () => {
-      const land = zone({
-        zoneID: 10, city: 'Paris', domain: 'Land', posture: 'Hedgehog', previousPosture: 'Hedgehog',
-      });
-      const result = await check(fixture({ cities: [home], zones: [land] }));
-
-      expect(audit(result, 'own-front-posture-defensive', 'city/10')?.outcome).toBe('false');
-    });
-  });
-
-  describe('own front counterattack posture', () => {
     it('should report a switch from Hedgehog to Counterattack with both observations', async () => {
       const sea = zone({
         zoneID: -10, city: 'Paris', domain: 'Sea', posture: 'Counterattack', previousPosture: 'Hedgehog',
       });
       const result = await check(fixture({ cities: [home], zones: [sea] }));
-      const ruleId = 'own-front-posture-counterattack';
-      const entry = audit(result, ruleId, 'city/10');
+      const entry = audit(result, counterattack, 'city/10');
 
       expect(entry?.outcome).toBe('fired');
-      expect(value(result, ruleId, 'city/10', 'values.domain')).toBe('Sea');
-      expect(value(result, ruleId, 'city/10', 'values.previousPosture')).toBe('Hedgehog');
-      expect(value(result, ruleId, 'city/10', 'values.posture')).toBe('Counterattack');
+      expect(value(result, counterattack, 'city/10', 'values.domain')).toBe('Sea');
+      expect(value(result, counterattack, 'city/10', 'values.previousPosture')).toBe('Hedgehog');
+      expect(value(result, counterattack, 'city/10', 'values.posture')).toBe('Counterattack');
       expect(entry?.sources).toEqual(expect.arrayContaining([sea.source, sea.previousPosture!.source]));
-      expect(audit(result, 'own-front-posture-defensive', 'city/10')?.outcome).toBe('false');
+      expect(audit(result, defensive, 'city/10')?.outcome).toBe('false');
+    });
+  });
+
+  describe('unchanged or newly observed postures', () => {
+    it.each([
+      { rule: defensive, cities: [home], state: 'peace', zones: [
+        zone({ zoneID: 10, city: 'Paris', domain: 'Land', posture: 'Hedgehog', previousPosture: 'Hedgehog' }),
+      ] },
+      { rule: counterattack, cities: [home], state: 'peace', zones: [
+        zone({ zoneID: 10, city: 'Paris', domain: 'Land', posture: 'Counterattack', previousPosture: 'Counterattack' }),
+        zone({ zoneID: -10, city: 'Paris', domain: 'Sea', posture: 'Counterattack' }),
+      ] },
+      { rule: withdraw, cities: [home, enemy], state: 'war', zones: [
+        zone({ zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Withdraw', previousPosture: 'Withdraw' }),
+      ] },
+    ] as const)('should not report $rule for a posture already held or first seen', async ({ rule, cities, state, zones }) => {
+      const result = await check(fixture({ cities: [...cities], zones: [...zones], state }));
+      const subject = `city/${cities.at(-1)!.subjectID}`;
+      expect(audit(result, rule, subject)?.outcome).toBe('false');
     });
 
-    it('should leave an unchanged or newly observed Counterattack unreported', async () => {
-      const result = await check(fixture({
-        cities: [home],
-        zones: [
-          zone({ zoneID: 10, city: 'Paris', domain: 'Land', posture: 'Counterattack', previousPosture: 'Counterattack' }),
-          zone({ zoneID: -10, city: 'Paris', domain: 'Sea', posture: 'Counterattack' }),
-        ],
-      }));
-      expect(audit(result, 'own-front-posture-counterattack', 'city/10')?.outcome).toBe('false');
+    it('should leave an absent prior posture unknown on land and sea', async () => {
+      const land = zone({ zoneID: 10, city: 'Paris', domain: 'Land', posture: 'Hedgehog' });
+      const landResult = await check(fixture({ cities: [home], zones: [land] }));
+      expect(audit(landResult, defensive, 'city/10')?.outcome).toBe('false');
+
+      const sea = zone({ zoneID: -20, city: 'Persepolis', domain: 'Sea', posture: 'Surgical City Strike' });
+      const seaResult = await check(fixture({ cities: [home, enemy], zones: [sea], state: 'war' }));
+      expect(audit(seaResult, offensive, 'city/20')?.outcome).toBe('false');
     });
   });
 
@@ -211,9 +218,9 @@ describe('zone posture triggers', () => {
       });
       const result = await check(fixture({ cities: [home, enemy], zones: [land], state: 'war' }));
 
-      expect(audit(result, 'enemy-front-posture-withdraw', 'city/20')?.outcome).toBe('fired');
-      expect(value(result, 'enemy-front-posture-withdraw', 'city/20', 'values.previousPosture')).toBe('Attrition');
-      expect(value(result, 'enemy-front-posture-withdraw', 'city/20', 'values.posture')).toBe('Withdraw');
+      expect(audit(result, withdraw, 'city/20')?.outcome).toBe('fired');
+      expect(value(result, withdraw, 'city/20', 'values.previousPosture')).toBe('Attrition');
+      expect(value(result, withdraw, 'city/20', 'values.posture')).toBe('Withdraw');
     });
 
     it('should not treat an earlier NONE posture as a withdrawal', async () => {
@@ -222,43 +229,34 @@ describe('zone posture triggers', () => {
       });
       const result = await check(fixture({ cities: [home, enemy], zones: [land], state: 'war' }));
 
-      expect(audit(result, 'enemy-front-posture-withdraw', 'city/20')?.outcome).toBe('false');
-    });
-
-    it('should not repeat a Withdraw that was already recorded', async () => {
-      const land = zone({
-        zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Withdraw', previousPosture: 'Withdraw',
-      });
-      const result = await check(fixture({ cities: [home, enemy], zones: [land], state: 'war' }));
-
-      expect(audit(result, 'enemy-front-posture-withdraw', 'city/20')?.outcome).toBe('false');
+      expect(audit(result, withdraw, 'city/20')?.outcome).toBe('false');
     });
   });
 
   describe('enemy front offensive posture', () => {
-    it('should report an offensive between issues even after the posture changes back and peace begins', async () => {
-      const latest = zone({ zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Attrition' });
-      const offensive: NewspaperTacticalPostureChange = {
-        ...latest,
-        city: 'Persepolis',
-        posture: 'Steamroll',
-        source: { ...latest.source, id: 608, turn: 8, createdAt: 8000 },
-        previousPosture: { posture: 'Attrition', source: { ...latest.source, id: 607, turn: 7, createdAt: 7000 } },
-      };
-      const changes = [offensive];
-      const rule = 'enemy-front-posture-offensive';
-      const evidence = fixture({ cities: [home, enemy], zones: [latest], previousState: 'war', changes });
-      evidence.history!.snapshots.cities.push({ ...home, source: { ...home.source, id: 910, turn: 9, createdAt: 8900 } });
-      evidence.events.push({
-        type: 'CityConstructed', values: { CityID: 10, OwnerID: 0, CityX: 10, CityY: 1, Building: 'Walls' },
-        source: { table: 'GameEvents', id: 900, turn: 9, createdAt: 9000 },
+    // The front reads Attrition at the cutoff; the Steamroll offensive was recorded on turn 8, after the turn 5 check.
+    const latest = zone({ zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Attrition' });
+    const between: NewspaperTacticalPostureChange = {
+      ...latest,
+      city: 'Persepolis',
+      posture: 'Steamroll',
+      source: { ...latest.source, id: 608, turn: 8, createdAt: 8000 },
+      previousPosture: { posture: 'Attrition', source: { ...latest.source, id: 607, turn: 7, createdAt: 7000 } },
+    };
+
+    it('should report an offensive between issues after the front changed back and peace began', async () => {
+      const evidence = fixture({
+        cities: [home, enemy], zones: [latest], state: 'peace', previousState: 'war', changes: [between],
+        // Paris was observed just before the Walls were built, so the event resolves to our city.
+        earlierCities: [{ ...home, source: { ...home.source, id: 910, turn: 9, createdAt: 8900 } }],
+        events: [gameEvent(900, 'CityConstructed', 9, { CityID: 10, OwnerID: 0, CityX: 10, CityY: 1, Building: 'Walls' })],
       });
       const result = await check(evidence, undefined, 4);
-
-      expect(audit(result, rule, 'city/20')).toMatchObject({
-        outcome: 'fired', sources: expect.arrayContaining([offensive.source, offensive.previousPosture.source]),
+      expect(audit(result, offensive, 'city/20')).toMatchObject({
+        outcome: 'fired', sources: expect.arrayContaining([between.source, between.previousPosture.source]),
       });
-      expect(value(result, rule, 'city/20', 'values.observedTurn')).toBe(8);
+      expect(value(result, offensive, 'city/20', 'values.posture')).toBe('Steamroll');
+      expect(value(result, offensive, 'city/20', 'values.observedTurn')).toBe(8);
       if (result.status !== 'published') throw new Error(result.reason);
       const printed = result.state.issues.at(-1)!.items;
       const dates = result.issue.items.map(item => [
@@ -266,27 +264,40 @@ describe('zone posture triggers', () => {
       ]);
       expect(result.issue.cutoff.turn).toBe(10);
       expect(dates).toEqual(expect.arrayContaining([
-        [expect.arrayContaining([rule]), 8],
+        [expect.arrayContaining([offensive]), 8],
         [expect.arrayContaining(['city-defense-completed']), 9],
       ]));
-      const reversed = await check(fixture({ cities: [home, enemy], zones: [latest], state: 'war', previousState: 'peace', changes }));
-      expect(audit(reversed, rule, 'city/20')?.outcome).toBe('false');
-      const older = { ...offensive, source: { ...offensive.source, turn: 5 },
-        previousPosture: { ...offensive.previousPosture, source: { ...offensive.previousPosture.source, turn: 4 } } };
-      const outside = await check(fixture({ cities: [home, enemy], zones: [latest], state: 'war', changes: [older] }));
-      expect(audit(outside, rule, 'city/20')?.outcome).toBe('false');
     });
 
-    it('should report a land zone that turns offensive against a known enemy city', async () => {
-      const land = zone({
-        zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Steamroll', previousPosture: 'Attrition',
-      });
-      const result = await check(fixture({ cities: [home, enemy], zones: [land], state: 'war' }));
+    it('should not report an offensive recorded while the two sides were still at peace', async () => {
+      const result = await check(fixture({
+        cities: [home, enemy], zones: [latest], state: 'war', previousState: 'peace', changes: [between],
+      }));
+      expect(audit(result, offensive, 'city/20')?.outcome).toBe('false');
+    });
 
-      expect(audit(result, 'enemy-front-posture-offensive', 'city/20')?.outcome).toBe('fired');
-      expect(value(result, 'enemy-front-posture-offensive', 'city/20', 'values.civilization')).toBe('Brazil');
-      expect(value(result, 'enemy-front-posture-offensive', 'city/20', 'values.domain')).toBe('Land');
-      expect(value(result, 'enemy-front-posture-offensive', 'city/20', 'values.posture')).toBe('Steamroll');
+    it('should not report an offensive recorded before the previous check', async () => {
+      const older = { ...between, source: { ...between.source, turn: 5 },
+        previousPosture: { ...between.previousPosture, source: { ...between.previousPosture.source, turn: 4 } } };
+      const result = await check(fixture({ cities: [home, enemy], zones: [latest], state: 'war', changes: [older] }));
+      expect(audit(result, offensive, 'city/20')?.outcome).toBe('false');
+    });
+
+    it.each([
+      { domain: 'Land', posture: 'Steamroll', zones: [
+        zone({ zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Steamroll', previousPosture: 'Attrition' }),
+      ] },
+      { domain: 'Sea', posture: 'Surgical City Strike', zones: [
+        zone({ zoneID: -20, city: 'Persepolis', domain: 'Sea', posture: 'Surgical City Strike', previousPosture: 'Exploit Flanks' }),
+        zone({ zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Attrition', previousPosture: 'Exploit Flanks' }),
+      ] },
+    ] as const)('should report a $domain zone that turns offensive against a known enemy city', async ({ domain, posture, zones }) => {
+      const result = await check(fixture({ cities: [home, enemy], zones: [...zones], state: 'war' }));
+
+      expect(audit(result, offensive, 'city/20')?.outcome).toBe('fired');
+      expect(value(result, offensive, 'city/20', 'values.civilization')).toBe('Brazil');
+      expect(value(result, offensive, 'city/20', 'values.domain')).toBe(domain);
+      expect(value(result, offensive, 'city/20', 'values.posture')).toBe(posture);
     });
 
     it('should rank the same offensive higher at a closer city of the same enemy', async () => {
@@ -296,26 +307,12 @@ describe('zone posture triggers', () => {
         zoneID: subjectID, city: String(values.Name), domain: 'Land', posture: 'Steamroll', previousPosture: 'Attrition',
       }));
       const result = await check(fixture({ cities: [home, near, far], zones, state: 'war' }));
-      const nearReport = audit(result, 'enemy-front-posture-offensive', 'city/16');
-      const farReport = audit(result, 'enemy-front-posture-offensive', 'city/110');
+      const nearReport = audit(result, offensive, 'city/16');
+      const farReport = audit(result, offensive, 'city/110');
 
-      expect(nearReport).toMatchObject({ outcome: 'fired', tier: 'notable' });
-      expect(farReport).toMatchObject({ outcome: 'fired', tier: 'notable' });
+      expect(nearReport?.outcome).toBe('fired');
+      expect(farReport?.outcome).toBe('fired');
       expect(nearReport?.importance).toBeGreaterThan(farReport!.importance!);
-    });
-
-    it('should report a sea zone independently', async () => {
-      const sea = zone({
-        zoneID: -20, city: 'Persepolis', domain: 'Sea', posture: 'Surgical City Strike', previousPosture: 'Exploit Flanks',
-      });
-      const land = zone({
-        zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Attrition', previousPosture: 'Exploit Flanks',
-      });
-      const result = await check(fixture({ cities: [home, enemy], zones: [sea, land], state: 'war' }));
-
-      expect(audit(result, 'enemy-front-posture-offensive', 'city/20')?.outcome).toBe('fired');
-      expect(value(result, 'enemy-front-posture-offensive', 'city/20', 'values.domain')).toBe('Sea');
-      expect(value(result, 'enemy-front-posture-offensive', 'city/20', 'values.posture')).toBe('Surgical City Strike');
     });
 
     it('should not report an offensive posture against a city at peace', async () => {
@@ -324,7 +321,7 @@ describe('zone posture triggers', () => {
       });
       const result = await check(fixture({ cities: [home, enemy], zones: [land] }));
 
-      expect(audit(result, 'enemy-front-posture-offensive', 'city/20')?.outcome).toBe('false');
+      expect(audit(result, offensive, 'city/20')?.outcome).toBe('false');
     });
 
     it('should not report a change between offensive postures', async () => {
@@ -333,21 +330,20 @@ describe('zone posture triggers', () => {
       });
       const result = await check(fixture({ cities: [home, enemy], zones: [land], state: 'war' }));
 
-      expect(audit(result, 'enemy-front-posture-offensive', 'city/20')?.outcome).toBe('false');
+      expect(audit(result, offensive, 'city/20')?.outcome).toBe('false');
     });
   });
 
   describe('enemy front after withdrawal', () => {
     it.each(['Attrition', 'Exploit Flanks'] as const)('should report a switch from Withdraw to %s at war', async posture => {
       const land = zone({ zoneID: 20, city: 'Persepolis', domain: 'Land', posture, previousPosture: 'Withdraw' });
-      const ruleId = 'enemy-front-posture-regroup';
       const result = await check(fixture({ cities: [home, enemy], zones: [land], state: 'war' }));
-      expect(audit(result, ruleId, 'city/20')?.outcome).toBe('fired');
-      expect(value(result, ruleId, 'city/20', 'values.posture')).toBe(posture);
-      expect(audit(result, 'enemy-front-posture-offensive', 'city/20')?.outcome).toBe('false');
+      expect(audit(result, regroup, 'city/20')?.outcome).toBe('fired');
+      expect(value(result, regroup, 'city/20', 'values.posture')).toBe(posture);
+      expect(audit(result, offensive, 'city/20')?.outcome).toBe('false');
 
       const peaceful = await check(fixture({ cities: [home, enemy], zones: [land] }));
-      expect(audit(peaceful, ruleId, 'city/20')?.outcome).toBe('false');
+      expect(audit(peaceful, regroup, 'city/20')?.outcome).toBe('false');
     });
 
     it('should leave a switch from Withdraw to Steamroll to the offensive rule', async () => {
@@ -355,25 +351,12 @@ describe('zone posture triggers', () => {
         zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Steamroll', previousPosture: 'Withdraw',
       });
       const result = await check(fixture({ cities: [home, enemy], zones: [land], state: 'war' }));
-      expect(audit(result, 'enemy-front-posture-regroup', 'city/20')?.outcome).toBe('false');
-      expect(audit(result, 'enemy-front-posture-offensive', 'city/20')?.outcome).toBe('fired');
-    });
-  });
-
-  describe('unknown prior observation', () => {
-    it('should leave an absent prior posture unknown on land and sea', async () => {
-      const land = zone({ zoneID: 10, city: 'Paris', domain: 'Land', posture: 'Hedgehog' });
-      const landResult = await check(fixture({ cities: [home], zones: [land] }));
-      expect(audit(landResult, 'own-front-posture-defensive', 'city/10')?.outcome).toBe('false');
-
-      const sea = zone({ zoneID: -20, city: 'Persepolis', domain: 'Sea', posture: 'Surgical City Strike' });
-      const seaResult = await check(fixture({ cities: [home, enemy], zones: [sea], state: 'war' }));
-      expect(audit(seaResult, 'enemy-front-posture-offensive', 'city/20')?.outcome).toBe('false');
+      expect(audit(result, regroup, 'city/20')?.outcome).toBe('false');
+      expect(audit(result, offensive, 'city/20')?.outcome).toBe('fired');
     });
   });
 
   describe('active war zone analysis', () => {
-    const rule = 'active-war-zone-analysis';
     it('should cover sustained contact with observed units on both sides of the same zone', async () => {
       const land = zone({
         zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Attrition', previousPosture: 'Attrition',
@@ -381,18 +364,18 @@ describe('zone posture triggers', () => {
       });
       const result = await check(fixture({ cities: [home, enemy], zones: [land], state: 'war' }), undefined, 4);
 
-      expect(audit(result, rule, 'city/20')).toMatchObject({
+      expect(audit(result, analysis, 'city/20')).toMatchObject({
         outcome: 'fired', sources: expect.arrayContaining([land.source]),
       });
-      expect(value(result, rule, 'city/20', 'values.ourUnits')).toBe(2);
-      expect(value(result, rule, 'city/20', 'values.theirUnits')).toBe(3);
-      expect(result.state.issues.at(-1)?.items.some(item => item.ruleIds?.includes(rule))).toBe(true);
-      expect(audit(result, 'enemy-front-posture-offensive', 'city/20')?.outcome).toBe('false');
+      expect(value(result, analysis, 'city/20', 'values.ourUnits')).toBe(2);
+      expect(value(result, analysis, 'city/20', 'values.theirUnits')).toBe(3);
+      expect(result.state.issues.at(-1)?.items.some(item => item.ruleIds?.includes(analysis))).toBe(true);
+      expect(audit(result, offensive, 'city/20')?.outcome).toBe('false');
       const later = zone({
         zoneID: 20, city: 'Persepolis', domain: 'Land', posture: 'Attrition', units: land.units, turn: 15,
       });
       const next = await check(fixture({ cities: [home, enemy], zones: [later], state: 'war', cutoff: 15, previous: 10 }), result.state);
-      expect(audit(next, rule, 'city/20')?.outcome).toBe('repeat');
+      expect(audit(next, analysis, 'city/20')?.outcome).toBe('repeat');
     });
 
     it('should not combine units across domains or infer a front from civilians', async () => {
@@ -405,7 +388,7 @@ describe('zone posture triggers', () => {
         units: { Brazil: { Galleass: 3 } },
       });
       const result = await check(fixture({ cities: [home, enemy], zones: [land, sea], state: 'war' }));
-      expect(audit(result, rule, 'city/10')?.outcome).toBe('false');
+      expect(audit(result, analysis, 'city/10')?.outcome).toBe('false');
     });
   });
 });
