@@ -76,6 +76,12 @@ function cleanListedSessionConfig(config: StrategistSessionConfig, filename: str
   return cleaned;
 }
 
+/** Turns a requested config name into a safe file name with a .json extension. */
+function configFileName(name: string): string {
+  const sanitized = name.replace(/[/\\:*?"<>|]/g, '_');
+  return sanitized.endsWith('.json') ? sanitized : `${sanitized}.json`;
+}
+
 /**
  * Create session management routes.
  */
@@ -172,7 +178,6 @@ export function createSessionRoutes(): Router {
       return;
     }
 
-    // Check for existing session
     if (sessionRegistry.hasActiveSession()) {
       sendError(res, 400, 'A session is already active');
       return;
@@ -181,22 +186,17 @@ export function createSessionRoutes(): Router {
     try {
       const config = { ...cleanSessionConfig(requestedConfig as SessionConfigPayload), gameMode };
 
-      // Ensure config has the required type
       if (!config.type) {
         config.type = 'strategist';
       }
 
-      // Validate it's a StrategistSessionConfig
       const strategistConfig = config as StrategistSessionConfig;
 
-      // Validate required fields
       if (!strategistConfig.llmPlayers || typeof strategistConfig.llmPlayers !== 'object') {
         sendError(res, 400, 'Config must include llmPlayers configuration');
         return;
       }
 
-      // Resolve repetition with the same shared policy as the console entry point
-      // (which now also warns when "auto" is set without a cycle enabled).
       const { maxRepetitions, cycleEnabled, isAutoRepetition } = resolveMaxRepetitions(strategistConfig);
 
       // Kick off the loop in the background — sessions appear in
@@ -210,8 +210,7 @@ export function createSessionRoutes(): Router {
         logger.error('Strategist loop failed', { error });
       });
 
-      const response: StartSessionResponse = {};
-      res.json(response);
+      res.json({});
     } catch (error) {
       logger.error('Failed to start session', { error });
       sendError(res, 500, `Failed to start session: ${errorMessage(error)}`);
@@ -237,25 +236,16 @@ export function createSessionRoutes(): Router {
 
     const configToSave = cleanSessionConfig(config as SessionConfigPayload);
 
-    // Sanitize filename - remove path characters and ensure .json extension
-    const sanitizedName = filename.replace(/[/\\:*?"<>|]/g, '_');
-    const finalFilename = sanitizedName.endsWith('.json') ? sanitizedName : `${sanitizedName}.json`;
+    const finalFilename = configFileName(filename);
 
     try {
-      // Ensure configs directory exists
       const configDir = getConfigsDir();
-      try {
-        await fs.access(configDir);
-      } catch {
-        await fs.mkdir(configDir, { recursive: true });
-      }
+      await fs.mkdir(configDir, { recursive: true });
 
-      // Validate the config has minimum required fields
       if (!configToSave.type) {
         configToSave.type = 'strategist';
       }
 
-      // Additional validation for strategist configs
       if (configToSave.type === 'strategist') {
         const strategistConfig = configToSave as StrategistSessionConfig;
         if (!strategistConfig.llmPlayers || typeof strategistConfig.llmPlayers !== 'object') {
@@ -264,10 +254,8 @@ export function createSessionRoutes(): Router {
         }
       }
 
-      // Set the config name based on filename (without .json)
       configToSave.name = finalFilename.replace('.json', '');
 
-      // Write the config file
       const configPath = path.join(configDir, finalFilename);
       await fs.writeFile(configPath, JSON.stringify(configToSave, null, 2), 'utf-8');
 
@@ -292,20 +280,12 @@ export function createSessionRoutes(): Router {
   router.delete('/config/:filename', async (req: Request<{ filename: string }>, res: Response<DeleteSessionConfigResponse | ErrorResponse>) => {
     const { filename } = req.params;
 
-    if (!filename) {
-      sendError(res, 400, 'Filename required');
-      return;
-    }
-
-    // Sanitize filename - remove path characters and ensure .json extension
-    const sanitizedName = filename.replace(/[/\\:*?"<>|]/g, '_');
-    const finalFilename = sanitizedName.endsWith('.json') ? sanitizedName : `${sanitizedName}.json`;
+    const finalFilename = configFileName(filename);
 
     try {
       const configDir = getConfigsDir();
       const configPath = path.join(configDir, finalFilename);
 
-      // Check if file exists
       try {
         await fs.access(configPath);
       } catch {
@@ -313,7 +293,6 @@ export function createSessionRoutes(): Router {
         return;
       }
 
-      // Delete the file
       await fs.unlink(configPath);
 
       logger.info(`Deleted configuration file: ${finalFilename}`);
@@ -344,7 +323,6 @@ export function createSessionRoutes(): Router {
     try {
       logger.info(`Stopping session ${session.id}`);
 
-      // Stop the session (this will unregister it)
       await session.stop();
 
       const response: StopSessionResponse = {
@@ -362,58 +340,40 @@ export function createSessionRoutes(): Router {
    * POST /api/session/pause
    * Pause the currently active session: no new LLM runs start and the game
    * stalls in place. In-flight runs finish; nothing is aborted.
-   */
-  router.post('/pause', (_req: Request, res: Response<PauseSessionResponse | ErrorResponse>) => {
-    const session = sessionRegistry.getActive();
-
-    if (!session) {
-      sendError(res, 404, 'No active session');
-      return;
-    }
-
-    try {
-      logger.info(`Pausing session ${session.id}`);
-      session.pause();
-
-      const response: PauseSessionResponse = {
-        success: true,
-        message: 'Session paused successfully',
-        paused: session.isPaused()
-      };
-      res.json(response);
-    } catch (error) {
-      logger.error('Failed to pause session', { error });
-      sendError(res, 500, `Failed to pause session: ${errorMessage(error)}`);
-    }
-  });
-
-  /**
+   *
    * POST /api/session/resume
    * Resume a paused session; agent loops pick their held turns back up.
    */
-  router.post('/resume', (_req: Request, res: Response<ResumeSessionResponse | ErrorResponse>) => {
-    const session = sessionRegistry.getActive();
+  const pauseActions = [
+    { path: '/pause', method: 'pause', doing: 'Pausing', done: 'paused' },
+    { path: '/resume', method: 'resume', doing: 'Resuming', done: 'resumed' }
+  ] as const;
 
-    if (!session) {
-      sendError(res, 404, 'No active session');
-      return;
-    }
+  for (const action of pauseActions) {
+    router.post(action.path, (_req: Request, res: Response<PauseSessionResponse | ResumeSessionResponse | ErrorResponse>) => {
+      const session = sessionRegistry.getActive();
 
-    try {
-      logger.info(`Resuming session ${session.id}`);
-      session.resume();
+      if (!session) {
+        sendError(res, 404, 'No active session');
+        return;
+      }
 
-      const response: ResumeSessionResponse = {
-        success: true,
-        message: 'Session resumed successfully',
-        paused: session.isPaused()
-      };
-      res.json(response);
-    } catch (error) {
-      logger.error('Failed to resume session', { error });
-      sendError(res, 500, `Failed to resume session: ${errorMessage(error)}`);
-    }
-  });
+      try {
+        logger.info(`${action.doing} session ${session.id}`);
+        session[action.method]();
+
+        const response = {
+          success: true,
+          message: `Session ${action.done} successfully`,
+          paused: session.isPaused()
+        };
+        res.json(response);
+      } catch (error) {
+        logger.error(`Failed to ${action.method} session`, { error });
+        sendError(res, 500, `Failed to ${action.method} session: ${errorMessage(error)}`);
+      }
+    });
+  }
 
   /**
    * GET /api/session/players-summary
@@ -435,30 +395,17 @@ export function createSessionRoutes(): Router {
     }
 
     try {
-      // Get all players from MCP server
       const result = await mcpClient.callTool('get-players', {});
 
-      // Extract the actual data from the MCP result structure
       let playersData = unwrapMcpResponse(result, 'get-players');
       playersData = (playersData.Result ?? playersData) as Record<string, unknown>;
 
-      // Type the data properly as PlayersReport
-      const allPlayers = playersData as PlayersReport;
+      const players = Object.fromEntries(Object.entries(playersData as PlayersReport).filter(([, data]) => typeof data === 'object' && data !== null && data.IsMajor === true)) as PlayersReport;
 
-      // Filter to only major players (IsMajor: true and data is object, not string)
-      const filteredPlayers: PlayersReport = {};
-
-      for (const [playerId, playerData] of Object.entries(allPlayers)) {
-        if (typeof playerData === 'object' && playerData !== null && playerData.IsMajor === true) {
-          filteredPlayers[playerId] = playerData;
-        }
-      }
-
-      // Get AI player assignments from the session if available
       const assignments = session.getPlayerAssignments();
 
       const response: PlayersSummaryResponse = {
-        players: filteredPlayers,
+        players,
         assignments
       };
       res.json(response);
@@ -471,5 +418,4 @@ export function createSessionRoutes(): Router {
   return router;
 }
 
-// Export default for consistency with other route modules
 export default createSessionRoutes();

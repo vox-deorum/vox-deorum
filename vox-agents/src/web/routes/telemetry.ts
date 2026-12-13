@@ -44,6 +44,11 @@ function storeHasCommit(dbPath: string, commit: number): boolean {
   }
 }
 
+/** Converts a stored span row to the API span shape, defaulting null attributes to an empty object. */
+function toApiSpan(span: Omit<Span, 'attributes'> & { attributes: Span['attributes'] | null }): Span {
+  return { ...span, attributes: span.attributes || {} };
+}
+
 // Configure multer for file uploads
 const upload = multer({
   dest: 'temp/',
@@ -67,10 +72,8 @@ router.get('/databases', async (_req: Request, res: Response<TelemetryDatabasesR
     // List the folder the database routes resolve against
     const telemetryDir = sqliteExporter.rootDir;
 
-    // Ensure directories exist
     await fs.mkdir(telemetryDir, { recursive: true });
 
-    // Recursive function to scan directories
     const scanDirectory = async (dir: string, baseDir: string): Promise<void> => {
       const entries = await fs.readdir(dir, { withFileTypes: true });
 
@@ -80,12 +83,10 @@ router.get('/databases', async (_req: Request, res: Response<TelemetryDatabasesR
         if (entry.isDirectory()) {
           // Shared agent folders may hold their own .db files, which are not game telemetry
           if (dir === baseDir && entry.name === 'workspaces') continue;
-          // Recursively scan subdirectories
           await scanDirectory(fullPath, baseDir);
         } else if (entry.isFile() && entry.name.endsWith('.db') && !entry.name.endsWith('.telepathist.db')) {
           const stats = await fs.stat(fullPath);
 
-          // Parse filename and folder path using utility function
           const identifierInfo = parseDatabaseIdentifier(fullPath, baseDir);
 
           databases.push({
@@ -101,7 +102,6 @@ router.get('/databases', async (_req: Request, res: Response<TelemetryDatabasesR
       }
     };
 
-    // Start recursive scan from telemetry directory
     await scanDirectory(telemetryDir, telemetryDir);
 
     res.json({ databases });
@@ -162,7 +162,6 @@ router.post('/upload', upload.single('database'), async (req: Request, res: Resp
     const uploadedDir = path.join(sqliteExporter.rootDir, 'uploaded');
     await fs.mkdir(uploadedDir, { recursive: true });
 
-    // Use original filename if valid, otherwise generate one
     const originalName = req.file.originalname;
     const targetPath = path.join(uploadedDir, originalName);
 
@@ -194,9 +193,7 @@ router.get('/sessions/active', async (_req: Request, res: Response<TelemetrySess
   // Writing Desk traces are stored for browsing but do not belong to a live game.
   const sessionIds = sqliteExporter.getActiveConnections().filter(id => id !== deskTelemetryContextId);
 
-  // Parse session IDs to extract game and player info
   const sessions: TelemetrySession[] = sessionIds.map(sessionId => {
-    // Use utility function to parse identifier
     const identifierInfo = parseContextIdentifier(sessionId);
     return {
       sessionId,
@@ -206,7 +203,6 @@ router.get('/sessions/active', async (_req: Request, res: Response<TelemetrySess
   });
 
   res.json({ sessions });
-  return;
 });
 
 /**
@@ -215,31 +211,23 @@ router.get('/sessions/active', async (_req: Request, res: Response<TelemetrySess
 router.get('/sessions/:id/spans', async (req: Request<{ id: string }>, res: Response<SessionSpansResponse | ErrorResponse>) => {
   const { id: contextId } = req.params;
 
-  // Check if this is an active context
   const activeContexts = sqliteExporter.getActiveConnections();
   if (!activeContexts.includes(contextId)) {
     sendError(res, 404, 'Session not found or not active');
     return;
   }
 
-  // Use the existing connection from getDatabase
   const db = sqliteExporter.getDatabase(contextId);
 
-  // Get latest 100 spans
   const dbSpans = await db.selectFrom('spans')
     .selectAll()
     .orderBy('startTime', 'desc')
     .limit(100)
     .execute();
 
-  // Map database spans to API spans (handle nullable attributes)
-  const spans: Span[] = dbSpans.reverse().map(span => ({
-    ...span,
-    attributes: span.attributes || {}
-  }));
+  const spans: Span[] = dbSpans.reverse().map(toApiSpan);
 
   res.json({ spans });
-  return;
 });
 
 /**
@@ -248,14 +236,12 @@ router.get('/sessions/:id/spans', async (req: Request<{ id: string }>, res: Resp
 router.get('/sessions/:id/stream', (req: Request<{ id: string }>, res: Response) => {
   const { id: contextId } = req.params;
 
-  // Check if this is an active context
   const activeContexts = sqliteExporter.getActiveConnections();
   if (!activeContexts.includes(contextId)) {
     sendError(res, 404, 'Session not found or not active');
     return;
   }
 
-  // Set up SSE
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache',
@@ -263,13 +249,10 @@ router.get('/sessions/:id/stream', (req: Request<{ id: string }>, res: Response)
     'X-Accel-Buffering': 'no'
   });
 
-  // Send initial connection message
   res.write('event: heartbeat\n\n');
 
-  // Set up event listener for new spans
   const spanListener = (dbSpans: any[]) => {
     try {
-      // Map database spans to API spans
       const spans: Span[] = dbSpans.map(span => ({
         id: span.id,
         contextId: span.contextId,
@@ -291,15 +274,12 @@ router.get('/sessions/:id/stream', (req: Request<{ id: string }>, res: Response)
     }
   };
 
-  // Subscribe to span export events for this context
   sqliteExporter.onSpansExported(contextId, spanListener);
 
-  // Set up keep-alive ping every 30 seconds
   const keepAliveId = setInterval(() => {
     res.write(`event:heartbeat\n\n`);
   }, 30000);
 
-  // Clean up on disconnect
   req.on('close', () => {
     clearInterval(keepAliveId);
     sqliteExporter.offSpansExported(contextId, spanListener);
@@ -317,7 +297,6 @@ router.get('/db/:filename(*)/traces', async (req: Request<{ filename: string }>,
     const { filename } = req.params;
     const { limit = '100', offset = '0' } = req.query;
 
-    // Parse the path - it might be just a filename or include folder path
     const db = sqliteExporter.openDatabaseFile(filename);
     if (!db) {
       return sendError(res, 404, 'Database not found');
@@ -352,11 +331,7 @@ router.get('/db/:filename(*)/traces', async (req: Request<{ filename: string }>,
         .offset(parseInt(offset as string))
         .execute();
 
-      // Map database spans to API spans
-      const traces: Span[] = dbTraces.map(span => ({
-        ...span,
-        attributes: span.attributes || {}
-      }));
+      const traces: Span[] = dbTraces.map(toApiSpan);
 
       res.json({ traces });
     } finally {
@@ -379,14 +354,12 @@ router.get('/db/:filename(*)/trace/:traceId/spans', async (req: Request<{ filena
   try {
     const { filename, traceId } = req.params;
 
-    // Parse the path - it might be just a filename or include folder path
     const db = sqliteExporter.openDatabaseFile(filename);
     if (!db) {
       return sendError(res, 404, 'Database not found');
     }
 
     try {
-      // Get all spans in the trace
       const dbSpans = await db.selectFrom('spans')
         .selectAll()
         .where('traceId', '=', traceId)
@@ -397,11 +370,7 @@ router.get('/db/:filename(*)/trace/:traceId/spans', async (req: Request<{ filena
         return sendError(res, 404, 'Trace not found');
       }
 
-      // Map database spans to API spans
-      const spans: Span[] = dbSpans.map(span => ({
-        ...span,
-        attributes: span.attributes || {}
-      }));
+      const spans: Span[] = dbSpans.map(toApiSpan);
 
       res.json({ spans });
     } finally {

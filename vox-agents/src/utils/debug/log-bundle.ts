@@ -27,10 +27,10 @@ const bundleFolders: Record<DebugLogSource, string> = {
  * Largest slice taken from any one file. Bigger files, such as the DLL's connection-pipe.log
  * during a long game, contribute only their newest bytes.
  */
-export const bundleTailBytes = 10 * 1024 * 1024;
+const bundleTailBytes = 10 * 1024 * 1024;
 
 /** Inputs for building a log bundle. */
-export interface LogBundleOptions {
+interface LogBundleOptions {
   dirs: LogSourceDirs;
   /** Civ 5 MODS folder, listed by name in setup.txt. */
   modsDir: string;
@@ -42,7 +42,7 @@ export interface LogBundleOptions {
 }
 
 /** A zip being streamed, with a way to release open files if the download is abandoned. */
-export interface LogBundle {
+interface LogBundle {
   stream: Readable;
   destroy(): void;
 }
