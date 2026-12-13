@@ -1,5 +1,5 @@
 import { Worker } from 'node:worker_threads';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInitialPublicationState } from '../../../../src/newspaper/contracts/publication.js';
 
 import { editorialConfigSchema, type EditorialConfig } from '../../../../src/newspaper/editorial/config/schema.js';
@@ -67,14 +67,13 @@ describe('live newspaper check runner', () => {
     });
   });
 
-  beforeEach(() => { runner = createWorkerCheckRunner(); });
+  afterEach(() => { vi.restoreAllMocks(); });
 
-  afterEach(async () => {
-    vi.restoreAllMocks();
-    await runner?.close();
-  });
-
+  // These checks share one worker; the lifecycle checks below each start their own.
   describe('editorial outcomes', () => {
+    beforeAll(() => { runner = createWorkerCheckRunner(); });
+    afterAll(() => runner.close());
+
     it('should return the same published issue and checkpoint as an in-process check', async () => {
       const input = job();
       const local = await runLiveCheck(input, config);
@@ -103,6 +102,9 @@ describe('live newspaper check runner', () => {
   });
 
   describe('worker lifecycle', () => {
+    beforeEach(() => { runner = createWorkerCheckRunner(); });
+    afterEach(() => runner.close());
+
     it('should reject an interrupted job and run the next job in a fresh worker', async () => {
       const posted = nextWorkerJob();
       const input = job();
@@ -120,8 +122,10 @@ describe('live newspaper check runner', () => {
       const posted = nextWorkerJob();
       const failed = expect(runner.run(job(), config)).rejects.toBeInstanceOf(Error);
       const worker = await posted;
+      let exited = false;
+      worker.once('exit', () => { exited = true; });
       await runner.close();
-      expect(worker.threadId).toBe(-1);
+      expect(exited).toBe(true);
       await failed;
     });
   });

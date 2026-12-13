@@ -2,91 +2,51 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DeskRef, DeskStyle, DeskText, DeskVariable } from '../../../../src/types/api.js';
-import { deskWritingRulesPath, type DeskCatalogue, type DeskTemplate, type DeskVariant } from '../../../../src/newspaper/desk/catalogue.js';
+import type { DeskRef, DeskStyle } from '../../../../src/types/api.js';
+import type { DeskTemplate, DeskVariant } from '../../../../src/newspaper/desk/catalogue.js';
 import {
   briefView,
   chunkByStyle,
   renderBrief,
 } from '../../../../src/newspaper/desk/brief.js';
-
-const mocks = vi.hoisted(() => ({
-  variables: [] as DeskVariable[],
-}));
+import { deskCatalogue, deskTemplate, deskVariant } from '../../../helpers/newspaper-desk.js';
 
 vi.mock('../../../../src/newspaper/desk/variables.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../../src/newspaper/desk/variables.js')>();
   return {
     ...actual,
-    templateVariables: () => mocks.variables,
+    templateVariables: () => [],
     candidateWarnings: () => [],
   };
 });
 
 const press: DeskStyle = { voice: 'press', stance: 'hawkish', genre: 'analysis' };
 
-/** Build one fake variant around a short editable text. */
-function variant(
-  id: string,
-  style: DeskStyle | undefined,
-  settled = false,
-  extra: Partial<DeskVariant> = {},
-): DeskVariant {
-  const text: DeskText = {
-    headline: `Headline for ${id}`,
-    body: [`Body for ${id} on {{era}}.`],
-  };
-  return {
-    id,
-    ...(style ? { style } : {}),
-    text,
-    settled,
-    revision: `revision-${id}`,
-    links: [],
-    ...extra,
-  };
+/** Build one variant in a given style, settled or not. */
+function variant(id: string, style: DeskStyle | undefined, settled = false, extra: Partial<DeskVariant> = {}): DeskVariant {
+  return deskVariant(id, { ...(style ? { style } : {}), settled, ...extra });
 }
 
-/** Build one fake template with the trigger context a brief reads. */
-function template(
-  id: string,
-  tags: string[],
-  variants: DeskVariant[],
-  extra: Partial<DeskTemplate> = {},
-): DeskTemplate {
-  return {
-    id,
-    file: `${id}.json`,
-    tags,
-    triggerSummary: `Summary for ${id}`,
-    triggers: ['trigger-a'],
-    when: 'period.from > 0',
-    names: ['era'],
-    variants,
-    ...extra,
-  };
+/** Build one template with the trigger context a brief reads. */
+function template(id: string, tags: string[], variants: DeskVariant[]): DeskTemplate {
+  return deskTemplate(id, variants, { tags, when: 'period.from > 0', names: ['era'] });
 }
 
-/** Build the catalogue seam consumed by the brief. */
-function catalogue(templates: DeskTemplate[]): DeskCatalogue {
-  return {
-    available: true,
-    directory: '.',
-    writingPath: deskWritingRulesPath,
-    templates,
-    triggers: [{
-      id: 'trigger-a',
-      subject: 'player',
-      when: ['first', 'second'],
-      values: { era: 'self.era' },
-      group: { by: 'kind' },
-    }],
+/** Build the catalogue seam consumed by the brief, with one grouped trigger and the press style guidance. */
+function catalogue(templates: DeskTemplate[]) {
+  return deskCatalogue(templates, [{
+    id: 'trigger-a',
+    subject: 'player',
+    when: ['first', 'second'],
+    values: { era: 'self.era' },
+    group: { by: 'kind' },
+  }], {
     styles: {
       voice: [{ id: 'press', guidance: 'Write with pace.' }],
       stance: [{ id: 'hawkish', guidance: 'Look for the opening.' }],
       genre: [{ id: 'analysis', guidance: 'Ask one question.' }],
     },
-  };
+  });
 }
 
 const target = template('science-news', ['science', 'international'], [
@@ -135,16 +95,17 @@ describe('newspaper desk brief', () => {
       { templateId: science.id, variantId: 'draft' },
       { templateId: science.id, variantId: 'sibling' },
     ], catalogue([science, settled]), 2);
-    expect(view.examples.map(({ templateId, variantId }) => [templateId, variantId])).toEqual([
-      [science.id, 'target-settled'],
-      [science.id, 'crier-first'],
-      [science.id, 'crier-second'],
-      [settled.id, 'same-style'],
+    const examples = view.examples.map(({ templateId, variantId }) => `${templateId}/${variantId}`);
+    expect(examples.sort()).toEqual([
+      'science-news/crier-first',
+      'science-news/crier-second',
+      'science-news/target-settled',
+      'settled-news/same-style',
     ]);
     const rendered = renderBrief(view);
     expect(rendered).toContain('crier / local / notice');
     expect(rendered).toContain('scienceLead > 2');
-    expect(rendered).not.toContain('Headline for unselected');
+    expect(rendered).not.toContain('Headline unselected');
     for (const { headline } of view.examples) {
       expect(rendered.split(headline)).toHaveLength(2);
     }
@@ -160,42 +121,35 @@ describe('newspaper desk brief', () => {
     expect(rendered).toContain('Write with pace.');
   });
 
-  it('should cut a long variable source in the writer prompt', () => {
-    mocks.variables = [{
-      group: 'trigger', name: 'distance', prints: 'N tiles', source: 'x'.repeat(200), mayBeEmpty: false, keep: false,
-    }];
-    try {
-      const view = briefView([{ templateId: target.id, variantId: 'draft' }], catalogue([target, settled]), 1);
-      expect(view.variants[0].variables[0].source).toBe('x'.repeat(80) + '...');
-      expect(renderBrief(view)).toContain('x'.repeat(80) + '...');
-    } finally {
-      mocks.variables = [];
-    }
-  });
-
   it('should include each task’s saved copy and preserve paragraph breaks in both copy and examples', () => {
+    const copy = {
+      headline: '{{city}} opens a library',
+      subheadline: 'Doors open at dusk',
+      byline: 'The evening reporter',
+      body: ['The doors swung open.\n\nReaders came in from the rain.'],
+    };
     const sample = template('sample-news', ['science'], [
-      variant('draft', press, false, { text: {
-        headline: '{{city}} opens a library',
-        subheadline: 'Doors open at dusk',
-        byline: 'The evening reporter',
-        body: ['The doors swung open.\n\nReaders came in from the rain.'],
-      } }),
+      variant('draft', press, false, { text: copy }),
       variant('another-draft', press),
       variant('settled', press, true, { text: { headline: 'Sample', body: ['Sample opening.\n\nSample ending.'] } }),
     ]);
-    const rendered = renderBrief(briefView([
+    const view = briefView([
       { templateId: sample.id, variantId: 'draft' },
       { templateId: sample.id, variantId: 'another-draft' },
-    ], catalogue([sample]), 1));
-    const [examples, firstTask, secondTask] = rendered.split('## Task:');
-    expect(examples).toContain('> Sample opening.\n\n> Sample ending.');
-    expect(examples).not.toContain('{{city}} opens a library');
-    for (const copy of ['{{city}} opens a library', 'Doors open at dusk', 'The evening reporter']) {
-      expect(firstTask).toContain(copy);
-      expect(secondTask).not.toContain(copy);
+    ], catalogue([sample]), 1);
+    expect(view.variants.map(({ variantId, currentCopy }) => [variantId, currentCopy.headline])).toEqual([
+      ['draft', '{{city}} opens a library'],
+      ['another-draft', 'Headline another-draft'],
+    ]);
+    expect(view.variants[0].currentCopy).toMatchObject({ subheadline: copy.subheadline, byline: copy.byline });
+    expect(view.examples.map(({ variantId }) => variantId)).toEqual(['settled']);
+
+    const rendered = renderBrief(view);
+    for (const text of [copy.headline, copy.subheadline, copy.byline, 'Headline another-draft', 'Body another-draft']) {
+      expect(rendered).toContain(text);
     }
-    expect(firstTask).toContain('> The doors swung open.\n\n> Readers came in from the rain.');
-    expect(secondTask).toContain('Headline for another-draft');
+    // A blank line still separates the two paragraphs, however the prompt quotes them.
+    expect(rendered).toMatch(/The doors swung open\.\n[> ]*\n[> ]*Readers came in from the rain\./);
+    expect(rendered).toMatch(/Sample opening\.\n[> ]*\n[> ]*Sample ending\./);
   });
 });

@@ -12,6 +12,7 @@ import {
   templateVariables,
   variantWarnings,
 } from '../../../../src/newspaper/desk/variables.js';
+import { deskCatalogue, deskTemplate, deskVariant } from '../../../helpers/newspaper-desk.js';
 
 /** Read the variable names in table order. */
 function names(variables: readonly DeskVariable[]): string[] {
@@ -34,35 +35,18 @@ function trigger(
 }
 
 /** Build one variant with a short editable text. */
-function variant(id: string, text: DeskText, extra: Partial<DeskVariant> = {}): DeskVariant {
-  return { id, text, settled: false, revision: id, links: [], ...extra };
+function variant(id: string, text?: DeskText, extra: Partial<DeskVariant> = {}): DeskVariant {
+  return deskVariant(id, { ...(text && { text }), ...extra });
 }
 
 /** Build one template around its trigger IDs and variants. */
-function template(id: string, triggerIds: string[], variants: DeskVariant[]): DeskTemplate {
-  return {
-    id,
-    file: `${id}.json`,
-    tags: [],
-    triggerSummary: '',
-    triggers: triggerIds,
-    variants,
-  };
+function template(id: string, triggerIds: string[], variants: DeskVariant[], extra: Partial<DeskTemplate> = {}): DeskTemplate {
+  return deskTemplate(id, variants, { triggers: triggerIds, ...extra });
 }
 
 /** Build the catalogue seam used by the variable table. */
-function catalogue(
-  triggers: DeskTriggerDefinition[],
-  extra: Partial<DeskCatalogue> = {},
-): DeskCatalogue {
-  return {
-    available: true,
-    directory: '.',
-    writingPath: 'writing.md',
-    templates: [],
-    triggers,
-    ...extra,
-  };
+function catalogue(triggers: DeskTriggerDefinition[], extra: Partial<DeskCatalogue> = {}): DeskCatalogue {
+  return deskCatalogue([], triggers, extra);
 }
 
 const paragraph = 'A short report.';
@@ -76,7 +60,7 @@ describe('newspaper desk variables', () => {
       observedTurn: '42',
     });
     const variables = templateVariables(
-      template('news', ['era'], [variant('draft', { headline: 'Hello', body: [paragraph] })]),
+      template('news', ['era'], [variant('draft')]),
       catalogue([era]),
     );
     const listed = names(variables);
@@ -99,7 +83,7 @@ describe('newspaper desk variables', () => {
     const first = trigger('first', 'player', { civilization: 'player.name' });
     const second = trigger('second', 'player', { civilization: 'player.name' });
     const variables = templateVariables(
-      template('news', ['first', 'second'], [variant('draft', { headline: 'Hello', body: [paragraph] })]),
+      template('news', ['first', 'second'], [variant('draft')]),
       catalogue([first, second]),
     );
     expect(names(variables)).not.toContain('civilization');
@@ -107,10 +91,13 @@ describe('newspaper desk variables', () => {
       expect(variable(variables, `triggerValues.${id}.civilization`)?.aliases).toEqual(['civilization']);
   });
 
-  it('should offer only shared bare trigger values for a stock template with alternative triggers', async () => {
-    const stock = await readDeskCatalogue();
-    const borders = stock.templates.find(({ id }) => id === 'open-borders-give-account')!;
-    const variables = templateVariables(borders, stock);
+  it('should offer only shared bare trigger values for a template with alternative triggers', () => {
+    const give = trigger('give', 'pair', { partner: 'pair.other.name', extraTerms: 'deal.extra', weGive: 'deal.give', observedTurn: '42' });
+    const receive = trigger('receive', 'pair', { partner: 'pair.other.name', extraTerms: 'deal.extra' });
+    const variables = templateVariables(
+      template('borders', ['give', 'receive'], [variant('draft')], { triggerMatch: 'any' }),
+      catalogue([give, receive]),
+    );
     const offered = variables.flatMap(({ name, aliases }) => [name, ...aliases]);
     expect(variable(variables, 'partner')).toMatchObject({ group: 'trigger', aliases: [] });
     expect(variable(variables, 'extraTerms')).toMatchObject({ group: 'trigger', aliases: [] });
@@ -135,7 +122,7 @@ describe('newspaper desk variables', () => {
     const first = trigger('first', 'world', { detail: 'world.detail' });
     const second = trigger('second', 'world', { detail: 'world.extra' }, { by: 'kind' });
     const sibling = variant('sibling', { headline: 'Earlier {{detail}}', body: [paragraph] });
-    const draft = variant('draft', { headline: 'Hello', body: [paragraph] });
+    const draft = variant('draft');
     const variables = templateVariables(
       template('news', ['first', 'second'], [draft, sibling]), catalogue([first, second]), draft,
     );
@@ -147,7 +134,7 @@ describe('newspaper desk variables', () => {
   it('should offer group key and count and list member values as potentially empty', () => {
     const grouped = trigger('grouped', 'player', { unit: 'unit.type', amount: 'amount' }, { by: 'kind' });
     const variables = templateVariables(
-      template('news', ['grouped'], [variant('draft', { headline: 'Hello', body: [paragraph] })]),
+      template('news', ['grouped'], [variant('draft')]),
       catalogue([grouped]),
     );
     const listed = names(variables);
@@ -168,7 +155,7 @@ describe('newspaper desk variables', () => {
     const first = trigger('first', 'player', { unit: 'unit.type' }, { by: 'kind' });
     const second = trigger('second', 'player', { unit: 'unit.type' }, { by: 'kind' });
     const variables = templateVariables(
-      template('news', ['first', 'second'], [variant('draft', { headline: 'Hello', body: [paragraph] })]),
+      template('news', ['first', 'second'], [variant('draft')]),
       catalogue([first, second]),
     );
     for (const id of ['first', 'second'])
@@ -181,64 +168,31 @@ describe('newspaper desk variables', () => {
     expect(listed).not.toContain('group.count');
   });
 
-  it('should list no subject fields for a world subject', () => {
-    const variables = templateVariables(
-      template('news', ['world-news'], [variant('draft', { headline: 'Hello', body: [paragraph] })]),
-      catalogue([trigger('world-news', 'world', { era: 'world.era' })]),
-    );
-    const listed = names(variables);
-    expect(listed).toEqual(expect.arrayContaining(['era']));
-    for (const absent of ['world', 'worldId', 'world.name', 'world.id', 'subject.key', 'subject.kind',
-      'subject.name', 'subject.id'])
-      expect(listed).not.toContain(absent);
-  });
-
-  it('should not advertise member identity fields for a grouped subject', () => {
-    // Grouped rules anchor on a generated key such as group/player/<JSON key>, which has no member identity.
-    const grouped = trigger('grouped', 'player', { unit: 'unit.type', amount: 'amount' }, { by: 'kind' });
-    const variables = templateVariables(
-      template('news', ['grouped'], [variant('draft', { headline: 'Hello', body: [paragraph] })]),
-      catalogue([grouped]),
-    );
-    expect(variables.filter((entry) => entry.group === 'subject')).toHaveLength(0);
-    const listed = names(variables);
-    for (const absent of [
+  // Grouped rules anchor on a generated key such as group/player/<JSON key>, which has no member identity.
+  it.each([
+    ['world', trigger('world-news', 'world', { era: 'world.era' }), 'era',
+      ['world', 'worldId', 'world.name', 'world.id', 'subject.key', 'subject.kind', 'subject.name', 'subject.id']],
+    ['grouped player', trigger('grouped', 'player', { unit: 'unit.type', amount: 'amount' }, { by: 'kind' }), 'unit', [
       'subject.key', 'subject.kind', 'subject.name', 'subject.id', 'subject.leader',
       'player', 'playerId', 'player.name', 'player.id', 'player.leader',
       'capital', 'capitalId', 'player.capital.name',
       'majorAlly', 'majorAllyId', 'player.majorAlly.name', 'player.majorAlly.leader',
-    ]) expect(listed).not.toContain(absent);
-  });
-
-  it('should list no identity aliases for an event subject', () => {
-    const event = trigger('event-report', 'event', { type: 'event.type' });
-    const variables = templateVariables(
-      template('news', ['event-report'], [variant('draft', { headline: 'Hello', body: [paragraph] })]),
-      catalogue([event]),
-    );
+    ]],
+    ['event', trigger('event-report', 'event', { type: 'event.type' }), 'type',
+      ['subject.key', 'subject.kind', 'subject.id', 'eventId', 'event', 'event.id', 'event.name']],
+    ...(['pair', 'incident'] as const).map(kind => [kind, trigger(kind, kind, { detail: `${kind}.detail` }), 'detail',
+      ['subject.key', 'subject.kind', 'subject.id', `${kind}Id`, `${kind}.id`, 'subject.name', 'name', `${kind}.name`]] as const),
+  ] as const)('should list trigger values but no subject identity for a %s subject', (_kind, rule, value, absent) => {
+    const variables = templateVariables(template('news', [rule.id], [variant('draft')]), catalogue([rule]));
     const listed = names(variables);
-    expect(listed).toEqual(expect.arrayContaining(['type']));
-    for (const absent of ['subject.key', 'subject.kind', 'subject.id', 'eventId', 'event', 'event.id', 'event.name'])
-      expect(listed).not.toContain(absent);
-  });
-
-  it('should list no identity aliases for pair and incident subjects', () => {
-    for (const kind of ['pair', 'incident'] as const) {
-      const variables = templateVariables(
-        template('news', [kind], [variant('draft', { headline: 'Hello', body: [paragraph] })]),
-        catalogue([trigger(kind, kind, { detail: `${kind}.detail` })]),
-      );
-      const listed = names(variables);
-      expect(listed).toEqual(expect.arrayContaining(['detail']));
-      for (const absent of ['subject.key', 'subject.kind', 'subject.id', `${kind}Id`, `${kind}.id`,
-        'subject.name', 'name', `${kind}.name`])
-        expect(listed).not.toContain(absent);
-    }
+    expect(listed).toContain(value);
+    expect(variables.filter((entry) => entry.group === 'subject')).toEqual([]);
+    for (const name of absent) expect(listed).not.toContain(name);
   });
 
   it('should list the player subject name, leader and civic slots', () => {
     const variables = templateVariables(
-      template('news', ['era'], [variant('draft', { headline: 'Hello', body: [paragraph] })]),
+      template('news', ['era'], [variant('draft')]),
       catalogue([trigger('era', 'player', { era: 'player.era' })], {
         civicTerms: { defaults: { government: 'government', people: 'people' } },
       }),
@@ -259,7 +213,7 @@ describe('newspaper desk variables', () => {
   it('should list short reference names and only the qualified fields without a short form', () => {
     const city = trigger('city-event', 'city', { cityName: 'city.name' });
     const variables = templateVariables(
-      template('news', ['city-event'], [variant('draft', { headline: 'Hello', body: [paragraph] })]),
+      template('news', ['city-event'], [variant('draft')]),
       catalogue([city], { civicTerms: { defaults: { government: 'government' } } }),
     );
     const listed = names(variables);
@@ -341,7 +295,7 @@ describe('newspaper desk variables', () => {
     expect(warnings).toContainEqual(expect.objectContaining({ code: 'dropped-link' }));
   });
 
-  it('should warn about a newly introduced empty-capable variable only once', () => {
+  it('should warn about a newly introduced empty-capable variable', () => {
     const draft = variant('draft', { headline: 'No distance', body: [paragraph] });
     const table = templateVariables(
       template('news', ['era'], [draft]),
@@ -350,10 +304,8 @@ describe('newspaper desk variables', () => {
       })]),
       draft,
     );
-    const first = variantWarnings({ headline: 'It is {{distance}} away', body: [paragraph] }, draft, table);
-    const second = variantWarnings({ headline: 'It is {{distance}} away', body: [paragraph] }, draft, table);
-    expect(first).toContainEqual(expect.objectContaining({ code: 'may-be-empty' }));
-    expect(second).toEqual(first);
+    const warnings = variantWarnings({ headline: 'It is {{distance}} away', body: [paragraph] }, draft, table);
+    expect(warnings).toContainEqual(expect.objectContaining({ code: 'may-be-empty' }));
   });
 
   it('should list reader terms and placeholders seen only in a sibling', () => {

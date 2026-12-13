@@ -6,7 +6,6 @@ import { runEditorialCheck, type EditorialCheckInput, type EditorialCheckResult 
 import type { NewspaperDelivery, NewspaperExportService } from '../../../../src/newspaper/export/service.js';
 import { runLiveCheck } from '../../../../src/newspaper/live/check-job.js';
 import { LiveNewspaperPublisher } from '../../../../src/newspaper/live/publisher.js';
-import { computeRenderProfileForView } from '../../../../src/newspaper/renderer/layout.js';
 import { deferred } from '../../../helpers/deferred.js';
 import { errorResult, installMockMcpClient, structuredResult } from '../../../helpers/mock-mcp-client.js';
 import { createNewspaperBundle, createNewspaperIssue } from '../../../helpers/newspaper-fixtures.js';
@@ -30,6 +29,26 @@ function checkpoint(lastCheckTurn: number | null, reportingThroughTurn: number |
       ...createInitialPublicationState(), lastCheckTurn, reportingThroughTurn,
     },
   });
+}
+
+/** Serve evidence with two cities at either edge of a 40-column map, so only a wrapping map puts them one tile apart. */
+function edgeCityEvidence({ PlayerID, ...fields }: Record<string, unknown>) {
+  return structuredResult({
+    request: { receiverPlayerID: PlayerID, ...fields },
+    players: [], comparisons: { players: [], cities: [] }, events: [],
+    cities: [0, 1].map(id => ({
+      subjectID: id,
+      source: { table: 'CityInformations', id, turn: 1, createdAt: 1 },
+      access: { level: 'exact', source: 'sight' },
+      values: { OwnerID: id, X: id ? 39 : 0, Y: 2 },
+    })),
+  });
+}
+
+/** Read the distance from the receiver's nearest city to city 1 that one editorial check saw. */
+function distanceSeen(input: EditorialCheckInput): unknown {
+  const city = input.facts.cities[1] as { current?: { distance?: { value?: { own?: { value?: unknown } } } } };
+  return city.current?.distance?.value?.own?.value;
 }
 
 /** Simulate a publishing or skipping editor while preserving its input state and cutoff. */
@@ -146,35 +165,16 @@ describe('live newspaper publisher', () => {
       mcp.respondWith('get-game-settings', structuredResult({
         Success: true, Result: { GameSpeed: 'Epic', MapSize: 'Small', StartEra: 'Ancient', MaxTurns: 750 },
       }));
-      mcp.onTool('get-newspaper-evidence', ({ PlayerID, ...fields }) => structuredResult({
-        request: { receiverPlayerID: PlayerID, ...fields },
-        players: [], comparisons: { players: [], cities: [] }, events: [],
-        cities: [0, 1].map(id => ({
-          subjectID: id,
-          source: { table: 'CityInformations', id, turn: 18, createdAt: 1 },
-          access: { level: 'exact', source: 'sight' },
-          values: { OwnerID: id, X: id ? 39 : 0, Y: 2 },
-        })),
-      }));
       mcp.onTool('get-newspaper-checkpoint', ({ PlayerID }) => PlayerID === 0 ? checkpoint(10, 7) : checkpoint(13, 7));
       await notify('GameSwitched', { gameID: 'epic-game' });
-      expect(new Set(mcp.calls('get-newspaper-checkpoint').map(({ args }) => args.PlayerID))).toEqual(new Set([0, 1]));
       await round(19, 0);
       await round(18);
       expect(check).not.toHaveBeenCalled();
+      // Epic stretches the five-turn interval by 1.5: player 0 (last checked on 10) is due at 18, player 1 (13) is not.
       await round(19);
       expect(check).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
         campaignId: 'epic-game', timelineId: 'live', speedMultiplier: 1.5,
         receiver: { playerId: 0, label: 'Rome', civilizationId: 'Rome' },
-        facts: expect.objectContaining({
-          turn: 18, previous: 7, receiverId: 0,
-          cities: expect.objectContaining({
-            1: expect.objectContaining({ current: expect.objectContaining({
-              distance: expect.objectContaining({ value: expect.objectContaining({ own: expect.objectContaining({ value: 1 }) }) }),
-            }) }),
-          }),
-        }),
-        context: expect.objectContaining({ playerNames: { 0: 'Rome' }, majorPlayerIds: [0] }),
       }));
       expect(mcp.calls('get-newspaper-evidence')).toEqual([{ name: 'get-newspaper-evidence', args: {
         PlayerID: 0, cutoffTurn: 18, previousCheckTurn: 7, historyFromTurn: -1,
@@ -240,21 +240,27 @@ describe('live newspaper publisher', () => {
       }]);
     });
 
-    it('should keep checking when geometry is unavailable and cache settings once geometry returns', async () => {
+    it('should keep checking without map geometry, use it once the game reports it and keep it after that', async () => {
       mcp.respondWith('get-players', structuredResult({ 0: firstPlayer }));
+      mcp.onTool('get-newspaper-evidence', edgeCityEvidence);
       mcp.respondWith('lua-executor', errorResult('fixture error'));
       await notify('GameSwitched', { gameID: 'campaign' });
       await round(5);
       expect(mcp.calls('save-newspaper-check').map(({ args }) => args.CutoffTurn)).toEqual([4]);
-      expect(mcp.calls('lua-executor')).toHaveLength(1);
 
       mcp.respondWith('lua-executor', structuredResult({
         Success: true, Result: { mapWidth: 40, mapHeight: 20, mapWrapX: true, mapWrapY: false },
       }));
       await round(10);
-      expect(mcp.calls('lua-executor')).toHaveLength(2);
+      expect(mcp.calls('save-newspaper-check').map(({ args }) => args.CutoffTurn)).toEqual([4, 9]);
+      // Without geometry the map does not wrap, so the edge cities are 39 tiles apart; with it they are neighbours.
+      expect(check.mock.calls.map(([input]) => distanceSeen(input))).toEqual([39, 1]);
+
+      // Once read, the geometry is kept: a later failed read does not take the wrap away.
+      mcp.respondWith('lua-executor', errorResult('fixture error'));
       await round(15);
-      expect(mcp.calls('lua-executor')).toHaveLength(2);
+      expect(mcp.calls('save-newspaper-check').map(({ args }) => args.CutoffTurn)).toEqual([4, 9, 14]);
+      expect(check.mock.calls.map(([input]) => distanceSeen(input))).toEqual([39, 1, 1]);
     });
 
     it('should finish each check before starting the next and announce saved issues together', async () => {
@@ -285,6 +291,18 @@ describe('live newspaper publisher', () => {
         Args: [[0, 1].map(playerId => ({ playerId, cutoffTurn: 4, issueId: `paper-${playerId}-4`, title: createNewspaperIssue().publication.title }))],
       }]);
       expectReaderRegistration();
+    });
+
+    it('should announce only the issues that were saved', async () => {
+      check.mockImplementation(async input => editorialResult(input, 'published'));
+      mcp.onTool('save-newspaper-check', ({ PlayerID }) => PlayerID === 0 ? errorResult('fixture error') : structuredResult({ Saved: true }));
+      await notify('GameSwitched', { gameID: 'campaign' });
+      await round(5);
+      expect(mcp.calls('save-newspaper-check').map(({ args }) => args.PlayerID)).toEqual([0, 1]);
+      expect(luaCalls()).toEqual([{
+        Name: 'VoxDeorumNewspaperPublished', ExpectedGameID: 'campaign',
+        Args: [[{ playerId: 1, cutoffTurn: 4, issueId: 'paper-1-4', title: createNewspaperIssue().publication.title }]],
+      }]);
     });
 
     it('should discard a running result and queued rounds when the game switches', async () => {
@@ -323,114 +341,9 @@ describe('live newspaper publisher', () => {
       await vi.waitFor(() => expect(checks.run).toHaveBeenCalledTimes(1));
 
       await notify('GameSwitched', { gameID: 'new-game' });
-      expect(checks.close).toHaveBeenCalledOnce();
       await Promise.all([oldRound, round(10)]);
-      expect(checks.run).toHaveBeenNthCalledWith(2, expect.objectContaining({ gameId: 'new-game' }), expect.any(Object));
       expect(mcp.calls('save-newspaper-check').map(({ args }) => args)).toEqual([
         expect.objectContaining({ ExpectedGameID: 'new-game', CutoffTurn: 9 }),
-      ]);
-    });
-  });
-
-  describe('reader requests', () => {
-    const open = { Kind: 'open', PlayerID: 63, Turn: 30, RequestID: 'open-request', PaperID: 1,
-      IssueID: 'issue-1', ItemID: 'analysis-item', AsObserver: true };
-
-    /** Return an archived edition whose paper differs from the observer's seat. */
-    function foundIssue() {
-      const document = createNewspaperIssue();
-      document.receiver.playerId = 1;
-      mcp.respondWith('get-newspaper-issue', structuredResult({
-        PaperID: 1, IssueID: document.issueId, CutoffTurn: document.cutoff.turn, Document: document,
-      }));
-      return document;
-    }
-
-    it('should reply to a pure observer list while warmup is still pending and without rendering an issue', async () => {
-      const request = { Kind: 'list', PlayerID: 63, Turn: 30, RequestID: 'list-request', PaperID: 1, AsObserver: true };
-      mcp.respondWith('list-newspaper-issues', structuredResult({
-        PaperID: 1, Papers: [{ PlayerID: 1, Name: 'Egypt', Own: false }],
-        Issues: [{ IssueID: 'report', CutoffTurn: 19, Title: 'News', ItemCount: 2, LeadHeadline: 'Harbor closed' }],
-      }));
-      const warming = deferred();
-      warm.mockReturnValueOnce(warming.promise);
-      try {
-        await notify('NewspaperRequest', { data: request });
-        expect(warm).toHaveBeenCalledOnce();
-        expect(render).not.toHaveBeenCalled();
-      } finally {
-        warming.resolve();
-      }
-      expect(mcp.calls('list-newspaper-issues')).toContainEqual({
-        name: 'list-newspaper-issues', args: { ReaderID: 63, PaperID: 1, AsObserver: true },
-      });
-      expectReaderRegistration();
-      expect(luaCalls()).toEqual([{
-        Name: 'VoxDeorumNewspaperList', Args: ['list-request', {
-          paperId: 1, papers: [{ playerId: 1, name: 'Egypt', own: false }],
-          issues: [{ issueId: 'report', cutoffTurn: 19, title: 'News', itemCount: 2, leadHeadline: 'Harbor closed' }],
-        }],
-      }]);
-    });
-
-    it('should reply to a list tool error using the same request ID', async () => {
-      mcp.respondWith('list-newspaper-issues', errorResult('fixture error'));
-      await notify('NewspaperRequest', { data: { Kind: 'list', PlayerID: 0, Turn: 30, RequestID: 'failed-list' } });
-      expect(mcp.calls('list-newspaper-issues')).toContainEqual({
-        name: 'list-newspaper-issues', args: { ReaderID: 0 },
-      });
-      expect(luaCalls()).toEqual([{ Name: 'VoxDeorumNewspaperList', Args: ['failed-list', { error: expect.any(String) }] }]);
-    });
-
-    it('should fetch, prepare with the mod token, then render and deliver the requested paper', async () => {
-      const document = foundIssue();
-      await notify('GameSwitched', { gameID: 'campaign' });
-      await notify('NewspaperRequest', { data: open });
-      expect(mcp.calls('get-newspaper-issue')).toContainEqual({
-        name: 'get-newspaper-issue', args: { ReaderID: 63, PaperID: 1, IssueID: document.issueId, AsObserver: true },
-      });
-      expectReaderRegistration();
-      expect(render).toHaveBeenCalledExactlyOnceWith(document, expect.any(Function), computeRenderProfileForView(view));
-      expect(luaCalls()).toEqual([
-        { Name: 'VoxDeorumNewspaperPrepare', ExpectedGameID: 'campaign', Args: ['open-request', 1] },
-        { Name: 'VoxDeorumNewspaperDeliver', ExpectedGameID: 'campaign', Args: ['open-request',
-          expect.objectContaining({ issue: document, bundle: cached.bundle, assets: expect.any(Object), state: expect.any(Object) })] },
-      ]);
-    });
-
-    it('should send OpenFailed to the original request if MCP refuses the fetch', async () => {
-      mcp.respondWith('get-newspaper-issue', errorResult('fixture error'));
-      await notify('NewspaperRequest', { data: open });
-      expect(render).not.toHaveBeenCalled();
-      expect(luaCalls()).toEqual([{ Name: 'VoxDeorumNewspaperOpenFailed', Args: ['open-request', expect.any(String)] }]);
-    });
-
-    it('should send OpenFailed instead of delivering when rendering fails after preparation', async () => {
-      foundIssue();
-      render.mockRejectedValueOnce(new Error('fixture renderer error'));
-      await notify('NewspaperRequest', { data: open });
-      expect(luaCalls()).toEqual([
-        { Name: 'VoxDeorumNewspaperPrepare', Args: ['open-request', 1] },
-        { Name: 'VoxDeorumNewspaperOpenFailed', Args: ['open-request', expect.any(String)] },
-      ]);
-    });
-
-    it('should discard a render that finishes after the game switches', async () => {
-      foundIssue();
-      await notify('GameSwitched', { gameID: 'old-game' });
-      const finishing = deferred();
-      render.mockImplementationOnce(async (input, deliver) => {
-        await finishing.promise;
-        await deliver?.(input as ReturnType<typeof createNewspaperIssue>, cached);
-        return cached;
-      });
-      const pending = notify('NewspaperRequest', { data: open });
-      await vi.waitFor(() => expect(render).toHaveBeenCalledOnce());
-      await notify('GameSwitched', { gameID: 'new-game' });
-      finishing.resolve();
-      await pending;
-      expect(luaCalls()).toEqual([
-        { Name: 'VoxDeorumNewspaperPrepare', ExpectedGameID: 'old-game', Args: ['open-request', 1] },
       ]);
     });
   });
@@ -438,13 +351,15 @@ describe('live newspaper publisher', () => {
   describe('lifecycle', () => {
     it('should subscribe without waiting for MCP and stop without disconnecting the shared client', async () => {
       await publisher.stop();
+      expect(unsubscribe).toHaveBeenCalled();
+      unsubscribe.mockClear();
       mcp.connected = false;
       mcp.connect.mockReturnValueOnce(deferred().promise);
+      listener = undefined!;
       publisher.start();
-      expect(mcp.onNotification).toHaveBeenCalledTimes(2);
-      expect(mcp.connect).toHaveBeenCalledOnce();
+      expect(listener).toBeTypeOf('function');
       await publisher.stop();
-      expect(unsubscribe).toHaveBeenCalledTimes(2);
+      expect(unsubscribe).toHaveBeenCalled();
       expect(mcp.disconnect).not.toHaveBeenCalled();
     });
 

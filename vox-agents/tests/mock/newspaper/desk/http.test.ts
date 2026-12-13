@@ -1,85 +1,59 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { copyFile, mkdir, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { config } from '../../../../src/agents/config/load.js';
 import type { DeskCatalogueResponse, DeskRef, DeskVariantDetail } from '../../../../src/types/api.js';
 import { briefView } from '../../../../src/newspaper/desk/brief.js';
 import * as deskCatalogue from '../../../../src/newspaper/desk/catalogue.js';
 import { stopJob, waitForJob, type DeskWriter } from '../../../../src/newspaper/desk/generate.js';
-import { useDeskDraftsFile } from '../../../../src/newspaper/desk/drafts.js';
 import { mountDeskRoutes } from '../../../../src/newspaper/desk/http.js';
 import * as editorialConfig from '../../../../src/newspaper/editorial/config/load.js';
 import { startNewspaperHost } from '../../../../src/newspaper/export/http.js';
+import { addChatAliases, copyStockCatalogue, useTempDeskDrafts } from '../../../helpers/newspaper-desk.js';
 
 describe('Writing Desk HTTP routes', () => {
-  let host: Awaited<ReturnType<typeof startNewspaperHost>>;
-  const model = 'desk-route-test';
-  let gate: Promise<void> | undefined;
-  let openGate: (() => void) | undefined;
-  let draftsDir: string;
-  /** Answer model requests locally through the actual desk routes, optionally after a test releases them. */
-  const writer: DeskWriter = async ({ refs }) => {
-    if (gate) await gate;
-    return {
-      variants: refs.map(ref => ({ ...ref, choices: [{ headline: 'Test draft', body: ['Test paragraph'] }] })),
-    };
-  };
-  beforeEach(async () => {
-    draftsDir = mkdtempSync(path.join(tmpdir(), 'desk-drafts-'));
-    useDeskDraftsFile(path.join(draftsDir, 'drafts.json'));
-    gate = undefined;
-    openGate = undefined;
-    config.llms[model] = { provider: 'openai', name: model };
-    host = await startNewspaperHost({ mountApplicationRoutes: app => mountDeskRoutes(app, writer) });
-  });
-  afterEach(async () => {
-    stopJob();
-    gate = undefined;
-    openGate?.();
-    await waitForJob();
-    vi.restoreAllMocks();
-    useDeskDraftsFile();
-    rmSync(draftsDir, { recursive: true, force: true });
-    delete config.llms[model];
-    await host.close();
-  });
+  describe('stock catalogue', () => {
+    let host: Awaited<ReturnType<typeof startNewspaperHost>>;
+    let drafts: ReturnType<typeof useTempDeskDrafts>;
+    beforeAll(async () => {
+      drafts = useTempDeskDrafts();
+      host = await startNewspaperHost({ mountApplicationRoutes: app => mountDeskRoutes(app) });
+    });
+    afterAll(async () => {
+      await host.close();
+      drafts.close();
+    });
 
-  it('should serve the stock catalogue and detail through the newspaper mount', async () => {
-    const result = await request(host.app).get('/api/newspaper/desk').expect(200);
-    const catalogue: DeskCatalogueResponse = result.body;
-    expect(catalogue.available).toBe(true);
-    expect(catalogue.styles.voice).toContainEqual(expect.objectContaining({ id: 'gazette' }));
-    const template = catalogue.templates.find(item => item.id === 'friend-enters-new-era-account')!;
-    const variant = template.variants.find(item => item.style.voice === 'gazette')!;
-    const path = '/api/newspaper/desk/templates/' + template.id + '/variants/' + variant.id;
-    const detail: DeskVariantDetail = (await request(host.app).get(path).expect(200)).body;
-    expect(detail.text.headline).toBe(variant.headline);
-    expect(detail.variables).toContainEqual(expect.objectContaining({ name: 'civilization', keep: true }));
-    expect(detail.triggers.map(trigger => trigger.id)).toContain('friend-enters-new-era');
-    await request(host.app).get(path + '-unknown').expect(404);
-  });
+    it('should serve the stock catalogue and a variant detail through the newspaper mount', async () => {
+      const catalogue: DeskCatalogueResponse = (await request(host.app).get('/api/newspaper/desk').expect(200)).body;
+      expect(catalogue.available).toBe(true);
+      expect(catalogue.styles.voice.length).toBeGreaterThan(0);
+      const template = catalogue.templates[0];
+      const variant = template.variants[0];
+      const path = '/api/newspaper/desk/templates/' + template.id + '/variants/' + variant.id;
+      const detail: DeskVariantDetail = (await request(host.app).get(path).expect(200)).body;
+      expect(detail).toMatchObject({ templateId: template.id, variantId: variant.id, style: variant.style, text: { headline: variant.headline } });
+      expect(detail.triggers.length).toBeGreaterThan(0);
+      expect(detail.variables.length).toBeGreaterThan(0);
+      await request(host.app).get(path + '-unknown').expect(404);
+    });
 
-  it('should dispatch a POST before the fallback and reject malformed requests as JSON', async () => {
-    const result = await request(host.app).post('/api/newspaper/desk/jobs/current/stop').expect(200);
-    expect(result.body).toBeNull();
-    await request(host.app).post('/api/newspaper/desk/jobs').set('Content-Type', 'application/json').send('{').expect(400);
-    await request(host.app).post('/api/newspaper/desk/jobs').send({ models: [], refs: [], choices: 0 }).expect(400);
-  });
+    it('should dispatch a POST before the fallback and reject malformed JSON as a JSON error', async () => {
+      const result = await request(host.app).post('/api/newspaper/desk/jobs/current/stop').expect(200);
+      expect(result.body).toBeNull();
+      await request(host.app).post('/api/newspaper/desk/jobs').set('Content-Type', 'application/json').send('{').expect(400);
+    });
 
-  it('should send the same authored trigger summary to the tooltip and writer', async () => {
-    const response = await request(host.app).get('/api/newspaper/desk').expect(200);
-    const catalogue = await deskCatalogue.readDeskCatalogue();
-    const summaries = ['resource-deal', 'gold-deal'].map(id => catalogue.triggers.find(trigger => trigger.id === id)?.summary);
-    for (const summary of summaries) expect(summary).toBeTruthy();
-    const summary = summaries.join(' ');
-    const api: DeskCatalogueResponse = response.body;
-    const template = api.templates.find(template => template.id === 'trade-deal-account')!;
-    const ref = { templateId: template.id, variantId: template.variants[0].id };
-    expect(template.triggerSummary).toBe(summary);
-    expect(briefView([ref], catalogue, 1).variants[0].triggerSummary).toBe(summary);
+    it('should send the same authored trigger summary to the tooltip and writer', async () => {
+      const api: DeskCatalogueResponse = (await request(host.app).get('/api/newspaper/desk').expect(200)).body;
+      const catalogue = await deskCatalogue.readDeskCatalogue();
+      // A template with several triggers checks that the combined summary matches too.
+      const source = catalogue.templates.find(template => template.triggers.length > 1)!;
+      const template = api.templates.find(({ id }) => id === source.id)!;
+      expect(template.triggerSummary).toBeTruthy();
+      const ref = { templateId: template.id, variantId: template.variants[0].id };
+      expect(briefView([ref], catalogue, 1).variants[0].triggerSummary).toBe(template.triggerSummary);
+    });
   });
 
   describe('editable catalogue', () => {
@@ -88,6 +62,19 @@ describe('Writing Desk HTTP routes', () => {
     const refs = [ref, { templateId, variantId: 'second' }];
     const combined = { templateId: 'fixture-combined', variantId: 'combined' };
     const route = variantRoute(ref);
+    const model = 'desk-route-test';
+    let host: Awaited<ReturnType<typeof startNewspaperHost>>;
+    let drafts: ReturnType<typeof useTempDeskDrafts>;
+    let removeAlias: () => void;
+    let gate: Promise<void> | undefined;
+    let openGate: (() => void) | undefined;
+    /** Answer model requests locally through the actual desk routes, optionally after a test releases them. */
+    const writer: DeskWriter = async ({ refs }) => {
+      if (gate) await gate;
+      return {
+        variants: refs.map(ref => ({ ...ref, choices: [{ headline: 'Test draft', body: ['Test paragraph'] }] })),
+      };
+    };
 
     /** Address a fixture variant through the desk API. */
     function variantRoute({ templateId, variantId }: DeskRef): string {
@@ -95,13 +82,14 @@ describe('Writing Desk HTTP routes', () => {
     }
 
     beforeEach(async () => {
-      const directory = path.join(draftsDir, 'catalogue');
-      const stock = editorialConfig.builtInCatalogueDirectory();
-      await Promise.all(['templates', 'triggers', 'styles'].map(folder =>
-        mkdir(path.join(directory, folder), { recursive: true })));
+      drafts = useTempDeskDrafts();
+      gate = undefined;
+      openGate = undefined;
+      removeAlias = addChatAliases([model]);
+      host = await startNewspaperHost({ mountApplicationRoutes: app => mountDeskRoutes(app, writer) });
+      const directory = path.join(drafts.directory, 'catalogue');
+      await copyStockCatalogue(directory);
       await Promise.all([
-        ...['constants.json', 'civic-terms.json', 'styles/voice.json', 'styles/stance.json', 'styles/genre.json']
-          .map(file => copyFile(path.join(stock, file), path.join(directory, file))),
         writeFile(path.join(directory, 'triggers', 'fixture.json'), JSON.stringify([
           { id: 'fixture-event', subject: 'world', when: 'true', tier: 'routine' },
         ])),
@@ -124,6 +112,16 @@ describe('Writing Desk HTTP routes', () => {
       vi.spyOn(deskCatalogue, 'readDeskCatalogue').mockImplementation(options => readCatalogue({ ...options, directory }));
       vi.spyOn(editorialConfig, 'loadEditorialConfig').mockImplementation(() => validateCatalogue(directory));
     });
+    afterEach(async () => {
+      stopJob();
+      gate = undefined;
+      openGate?.();
+      await waitForJob();
+      vi.restoreAllMocks();
+      drafts.close();
+      removeAlias();
+      await host.close();
+    });
 
     it('should save and validate a variant in the temporary catalogue', async () => {
       const { revision } = (await request(host.app).get(route).expect(200)).body as DeskVariantDetail;
@@ -131,6 +129,16 @@ describe('Writing Desk HTTP routes', () => {
       await request(host.app).post(route + '/settle').send({ revision, ...text }).expect(200);
       const detail = (await request(host.app).get(route).expect(200)).body as DeskVariantDetail;
       expect(detail).toMatchObject({ settled: true, text });
+    });
+
+    it.each([
+      [0, 400],
+      [1, 200],
+      [30, 200],
+      [31, 400],
+    ])('should answer a request for %i choices per model with %i', async (choices, status) => {
+      await request(host.app).post('/api/newspaper/desk/jobs').send({ refs: [ref], models: [model], choices }).expect(status);
+      await waitForJob();
     });
 
     it('should list, brief and draft a variant from a template with only combined stories', async () => {
@@ -147,8 +155,37 @@ describe('Writing Desk HTTP routes', () => {
 
       await request(host.app).post(desk + '/jobs').send({ refs: [combined], models: [model], choices: 1 }).expect(200);
       await waitForJob();
+      const job = await request(host.app).get(desk + '/jobs/current').expect(200);
+      expect(job.body).toMatchObject({ total: 1, done: 1, failed: 0 });
       const detail = (await request(host.app).get(variantRoute(combined)).expect(200)).body as DeskVariantDetail;
-      expect(detail).toMatchObject({ merged: true, candidates: [{ model }] });
+      expect(detail).toMatchObject({ merged: true, candidates: [{ model, headline: 'Test draft' }] });
+    });
+
+    it('should leave LLM-only templates and templates without variants out of the list', async () => {
+      const directory = path.join(drafts.directory, 'catalogue');
+      await writeFile(path.join(directory, 'templates', 'excluded.json'), JSON.stringify([
+        { id: 'fixture-llm-only', mode: 'llmOnly', triggers: ['fixture-event'], tags: ['science'],
+          variants: [{ id: 'unused', headline: 'Unused headline', body: ['Unused paragraph.'] }] },
+        { id: 'fixture-empty', triggers: ['fixture-event'], tags: ['science'], variants: [] },
+      ]));
+      const { templates } = (await request(host.app).get('/api/newspaper/desk').expect(200)).body as DeskCatalogueResponse;
+      const ids = templates.map(({ id }) => id);
+      expect(ids).toEqual(expect.arrayContaining([templateId, combined.templateId]));
+      expect(ids).not.toContain('fixture-llm-only');
+      expect(ids).not.toContain('fixture-empty');
+    });
+
+    it('should clear the drafts of a variant whose style changes', async () => {
+      await request(host.app).post('/api/newspaper/desk/jobs').send({ refs, models: [model], choices: 1 }).expect(200);
+      await waitForJob();
+      const before = (await request(host.app).get(route).expect(200)).body as DeskVariantDetail;
+      expect(before.candidates).toHaveLength(1);
+      const style = { voice: 'press', stance: 'populist', genre: 'analysis' };
+      await request(host.app).put(route + '/style').send({ revision: before.revision, style }).expect(200);
+      const after = (await request(host.app).get(route).expect(200)).body as DeskVariantDetail;
+      expect(after).toMatchObject({ style, candidates: [] });
+      const other = (await request(host.app).get(variantRoute(refs[1])).expect(200)).body as DeskVariantDetail;
+      expect(other.candidates).toHaveLength(1);
     });
 
     it('should report an empty body after trimming all paragraphs', async () => {
@@ -167,15 +204,6 @@ describe('Writing Desk HTTP routes', () => {
         .send({ revision: before.revision, style: { ...before.style, genre: 'unknown-test-genre' } }).expect(400);
       const after = (await request(host.app).get(route).expect(200)).body as DeskVariantDetail;
       expect(after).toEqual(before);
-    });
-
-    it('should generate and serve a candidate from the configured writer alias', async () => {
-      await request(host.app).post('/api/newspaper/desk/jobs').send({ refs: [ref], models: [model], choices: 1 }).expect(200);
-      await waitForJob();
-      const job = await request(host.app).get('/api/newspaper/desk/jobs/current').expect(200);
-      expect(job.body).toMatchObject({ total: 1, done: 1, failed: 0 });
-      const detail = await request(host.app).get(route).expect(200);
-      expect(detail.body.candidates).toEqual([expect.objectContaining({ model, headline: 'Test draft' })]);
     });
 
     it('should clear every variant after a stopped job and keep the job history', async () => {

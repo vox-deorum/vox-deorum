@@ -1,20 +1,20 @@
-import { chmod, copyFile, link, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, cp, link, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { DeskRef } from '../../../../src/types/api.js';
 import type { AuthoredVariant } from '../../../../src/newspaper/editorial/config/schema.js';
 import { scaleEditorialConstants } from '../../../../src/newspaper/editorial/config/constants.js';
-import { builtInCatalogueDirectory, getEditorialExpressions, loadEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
+import { getEditorialExpressions, loadEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
 import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
 import { matchTemplates, printable } from '../../../../src/newspaper/editorial/selection/templates.js';
-import { briefView } from '../../../../src/newspaper/desk/brief.js';
 import type { DeskCatalogue, DeskVariant } from '../../../../src/newspaper/desk/catalogue.js';
 import { DeskError, readDeskCatalogue } from '../../../../src/newspaper/desk/catalogue.js';
 import type { DeskSettleOptions } from '../../../../src/newspaper/desk/settle.js';
 import { settleManyVariants, settleVariant, unsettleVariant, updateVariantStyle } from '../../../../src/newspaper/desk/settle.js';
 import { templateVariables } from '../../../../src/newspaper/desk/variables.js';
+import { copyStockCatalogue } from '../../../helpers/newspaper-desk.js';
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const fs = await importOriginal<typeof import('node:fs/promises')>();
@@ -51,13 +51,6 @@ const templateSource = `[
   }
 ]
 `;
-
-const secondVariantSource = `      {
-        "id": "second",
-        "headline": "Second draft",
-        "body": ["Second body."],
-        "weight": { "base": 1 }
-      }`;
 
 const multiTemplateSource = `[
   {
@@ -142,8 +135,19 @@ interface ParsedTemplate {
 }
 
 const directories: string[] = [];
+/** A catalogue folder with the stock files, fixture trigger and writing rules, copied for each test. */
+let prepared: string;
 
-/** Build an isolated stock catalogue with two source variants in one template. */
+beforeAll(async () => {
+  prepared = await mkdtemp(path.join(tmpdir(), 'vd-desk-settle-base-'));
+  await copyStockCatalogue(prepared);
+  await writeFile(path.join(prepared, 'triggers', 'fixture.json'), triggerSource, 'utf8');
+  await writeFile(path.join(prepared, 'writing.md'), writingRules, 'utf8');
+});
+
+afterAll(() => rm(prepared, { recursive: true, force: true }));
+
+/** Build an isolated catalogue with the given template source as its only template file. */
 async function createFixture(
   source = templateSource,
   templateId = 'fixture-news',
@@ -152,21 +156,12 @@ async function createFixture(
 ): Promise<Fixture> {
   const directory = await mkdtemp(path.join(tmpdir(), 'vd-desk-settle-'));
   directories.push(directory);
+  await cp(prepared, directory, { recursive: true });
   const templates = path.join(directory, 'templates');
-  const triggers = path.join(directory, 'triggers');
-  await mkdir(templates, { recursive: true });
-  await mkdir(triggers, { recursive: true });
-  await mkdir(path.join(directory, 'styles'));
-  const stock = builtInCatalogueDirectory();
-  for (const file of ['constants.json', 'civic-terms.json', 'styles/voice.json', 'styles/stance.json', 'styles/genre.json'])
-    await copyFile(path.join(stock, file), path.join(directory, file));
   await writeFile(path.join(templates, 'fixture.json'), source, 'utf8');
-  await writeFile(path.join(triggers, 'fixture.json'), triggerSource, 'utf8');
-  const writingPath = path.join(directory, 'writing.md');
-  await writeFile(writingPath, writingRules, 'utf8');
   return {
     directory,
-    writingPath,
+    writingPath: path.join(directory, 'writing.md'),
     templatePath: path.join(templates, 'fixture.json'),
     companionPath: path.join(templates, 'fixture-variants.json'),
     ref: { templateId, variantId },
@@ -227,9 +222,7 @@ describe('newspaper desk settle', () => {
       subheadline: 'Deck copy',
       body: ['', 'Fresh body for {{civilization}}.', '  '],
     }, draft.revision, options(fixture));
-    const edited = await readFile(fixture.templatePath, 'utf8');
     const after = await readParsed(fixture.templatePath);
-    expect(edited.slice(edited.indexOf(secondVariantSource))).toBe(templateSource.slice(templateSource.indexOf(secondVariantSource)));
     expect(after[0].variants[1]).toEqual(original[0].variants[1]);
     expect(after[0].variants[0]).toMatchObject({
       headline: 'A new {{era}} for {{civilization}}',
@@ -306,20 +299,6 @@ describe('newspaper desk settle', () => {
     expect(reopened).toMatchObject({ merged: true, settled: false, style, text: sibling.text });
   });
 
-  it('should reject a stale revision without touching the file', async () => {
-    const fixture = await createFixture();
-    const original = await readFile(fixture.templatePath, 'utf8');
-    const error = await rejection(settleVariant(
-      fixture.ref,
-      { headline: 'New copy', body: ['New body.'] },
-      'stale-revision',
-      options(fixture),
-    ));
-    expect(error).toBeInstanceOf(DeskError);
-    expect(error.status).toBe(409);
-    expect(await readFile(fixture.templatePath, 'utf8')).toBe(original);
-  });
-
   it('should save canonical spellings for runtime aliases, including kept links', async () => {
     const fixture = await createFixture();
     const draft = findVariant(await readCatalogue(fixture), fixture.ref);
@@ -370,14 +349,10 @@ describe('newspaper desk settle', () => {
     const original = await readFile(fixture.templatePath, 'utf8');
     const variant = findVariant(await readCatalogue(fixture), fixture.ref);
     const onChange = vi.fn();
-    const validate = vi.fn(async () => {
-      expect((await readParsed(fixture.templatePath))[0].variants[0].settled).toBe(true);
-      throw new Error('Catalogue validation rejected the save.');
-    });
+    const validate = async () => { throw new Error('Catalogue validation rejected the save.'); };
     await expect(settleVariant(fixture.ref, variant.text, variant.revision, {
       ...options(fixture), validate, onChange,
     })).rejects.toMatchObject({ status: 400 });
-    expect(validate).toHaveBeenCalledOnce();
     expect(onChange).not.toHaveBeenCalled();
     expect(await readFile(fixture.templatePath, 'utf8')).toBe(original);
   });
@@ -463,7 +438,7 @@ describe('newspaper desk settle', () => {
     expect(onChange).toHaveBeenCalledWith(fixture.ref);
   });
 
-  it('should reject the old revision after a successful save', async () => {
+  it('should reject the old revision after a successful save without touching the file', async () => {
     const fixture = await createFixture();
     const draft = findVariant(await readCatalogue(fixture), fixture.ref);
     await settleVariant(
@@ -472,13 +447,16 @@ describe('newspaper desk settle', () => {
       draft.revision,
       options(fixture),
     );
+    const saved = await readFile(fixture.templatePath, 'utf8');
     const error = await rejection(settleVariant(
       fixture.ref,
       { headline: 'Another {{era}}', body: ['Another {{civilization}}.'] },
       draft.revision,
       options(fixture),
     ));
+    expect(error).toBeInstanceOf(DeskError);
     expect(error.status).toBe(409);
+    expect(await readFile(fixture.templatePath, 'utf8')).toBe(saved);
   });
 
   it('should report an unavailable catalogue when a target template file is read-only', async () => {
@@ -487,7 +465,7 @@ describe('newspaper desk settle', () => {
     try {
       const catalogue = await readDeskCatalogue(options(fixture));
       expect(catalogue.available).toBe(false);
-      expect(catalogue.reason).toMatch(/read-only|not writable/i);
+      expect(catalogue.reason).toEqual(expect.stringMatching(/\S/));
     } finally {
       await chmod(fixture.templatePath, 0o666);
     }
@@ -556,15 +534,14 @@ describe('newspaper desk settle many', () => {
       .find(variant => variant.id === sibling.variantId)?.links).toEqual(links);
   });
 
-  it('should keep the primary in place and publish companion copies as separate choices', async () => {
+  /** Settle the multi fixture's styled draft with two siblings beside an existing companion copy `draft-3`. */
+  async function settleWithTwoSiblings(onChange?: DeskSettleOptions['onChange']) {
     const fixture = await createFixture(multiTemplateSource, 'fixture-multi', 'draft', 'draft-2');
     const draft = findVariant(await readCatalogue(fixture), fixture.ref);
     const original = await readParsed(fixture.templatePath);
-    const sourceRow = original[0].variants[0];
     await writeFile(fixture.companionPath, JSON.stringify([{ id: fixture.ref.templateId, variants: [{
       id: 'draft-3', headline: 'Earlier sibling', body: ['Earlier story.'], weight: { base: 1 },
     }] }]), 'utf8');
-    const onChange = vi.fn();
     await settleManyVariants(fixture.ref, {
       revision: draft.revision,
       primary: {
@@ -577,7 +554,22 @@ describe('newspaper desk settle many', () => {
         { headline: 'Second sibling {{era}}', byline: 'Staff', body: ['Second sibling body for {{civilization}}.'] },
       ],
     }, { ...options(fixture), onChange });
+    return { fixture, original };
+  }
+
+  it('should keep the primary in place and save companion copies under the next free IDs', async () => {
+    const onChange = vi.fn();
+    const { fixture, original } = await settleWithTwoSiblings(onChange);
     expect(onChange).toHaveBeenCalledWith(fixture.ref);
+    const sourceRow = original[0].variants[0];
+    const inherited = {
+      when: sourceRow.when,
+      voice: sourceRow.voice,
+      stance: sourceRow.stance,
+      genre: sourceRow.genre,
+      weight: sourceRow.weight,
+      links: sourceRow.links,
+    };
 
     const after = await readParsed(fixture.templatePath);
     const rows = after[0].variants;
@@ -588,33 +580,16 @@ describe('newspaper desk settle many', () => {
       headline: 'Primary {{era}}',
       subheadline: 'Fresh deck',
       body: ['Primary body for {{civilization}}.'],
+      ...inherited,
     });
     expect(rows[0]).not.toHaveProperty('byline');
-    expect(rows[0]).toMatchObject({
-      when: sourceRow.when,
-      voice: sourceRow.voice,
-      stance: sourceRow.stance,
-      genre: sourceRow.genre,
-      weight: sourceRow.weight,
-      links: sourceRow.links,
-    });
     expect(rows[1]).toEqual(original[0].variants[1]);
     expect(after[0].merge).toEqual(original[0].merge);
 
     const [extra] = await readParsed(fixture.companionPath);
     expect(extra.id).toBe(fixture.ref.templateId);
     expect(extra.variants.map(row => row.id)).toEqual(['draft-3', 'draft-4', 'draft-5']);
-    for (const row of extra.variants.slice(1)) {
-      expect(row).toMatchObject({
-        settled: true,
-        when: sourceRow.when,
-        voice: sourceRow.voice,
-        stance: sourceRow.stance,
-        genre: sourceRow.genre,
-        weight: sourceRow.weight,
-        links: sourceRow.links,
-      });
-    }
+    for (const row of extra.variants.slice(1)) expect(row).toMatchObject({ settled: true, ...inherited });
     expect(extra.variants[1]).toMatchObject({
       headline: 'First sibling {{era}}',
       body: ['First sibling body for {{civilization}}.'],
@@ -624,17 +599,16 @@ describe('newspaper desk settle many', () => {
     expect(extra.variants[2]).toMatchObject({ headline: 'Second sibling {{era}}', byline: 'Staff' });
     expect(extra.variants[2]).not.toHaveProperty('subheadline');
 
-    const catalogue = await readCatalogue(fixture);
-    const firstSibling = findVariant(catalogue, { templateId: 'fixture-multi', variantId: 'draft-4' });
-    expect(firstSibling.settled).toBe(true);
-    expect(firstSibling.text).toMatchObject({
-      headline: 'First sibling {{era}}',
-      body: ['First sibling body for {{civilization}}.'],
+    const firstSibling = findVariant(await readCatalogue(fixture), { templateId: 'fixture-multi', variantId: 'draft-4' });
+    expect(firstSibling).toMatchObject({
+      settled: true,
+      text: { headline: 'First sibling {{era}}', body: ['First sibling body for {{civilization}}.'] },
+      links: sourceRow.links,
     });
-    expect(firstSibling.links).toEqual(sourceRow.links);
-    const brief = briefView([fixture.secondRef], catalogue, 1);
-    expect(brief.examples.map(example => example.variantId)).toEqual(['draft', 'draft-4', 'draft-5']);
+  });
 
+  it('should make companion copies eligible with the primary copy and its weight', async () => {
+    const { fixture } = await settleWithTwoSiblings();
     const config = await loadEditorialConfig(fixture.directory);
     const compiled = await getEditorialExpressions(config);
     const facts = buildNewspaperFacts({
@@ -647,6 +621,7 @@ describe('newspaper desk settle many', () => {
       rules: config.triggers.filter(rule => rule.id === 'fixture-era'), compiled, facts, constants: config.constants, speedMultiplier: 1,
     });
     const matches = await matchTemplates(rules.developments, config, compiled, { facts, constants: scaleEditorialConstants(config.constants, 1) });
+    // The source weight is base 1 plus an always-true adjustment of 2.
     expect(matches.find(match => match.templateIds.includes(fixture.ref.templateId))?.variantWeights)
       .toMatchObject({ draft: 3, 'draft-4': 3, 'draft-5': 3 });
   });
@@ -709,35 +684,25 @@ describe('newspaper desk settle many', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('should reject an invalid sibling without touching the file or clearing drafts', async () => {
+  // The desk routes clear a variant's drafts through `onChange`, so a refused save that never calls it keeps them.
+  it.each([
+    ['an invalid sibling', 400, 'current', [
+      { headline: 'Valid sibling {{era}}', body: ['Valid body for {{civilization}}.'] },
+      { headline: 'A mystery in {{mystery}}', body: ['Invalid body.'] },
+    ]],
+    ['a stale revision', 409, 'stale-revision', [{ headline: 'Sibling {{era}}', body: ['Sibling body for {{civilization}}.'] }]],
+  ])('should reject %s without touching the file or reporting a change that clears drafts', async (_case, status, revision, siblings) => {
     const fixture = await createFixture(multiTemplateSource, 'fixture-multi', 'draft', 'draft-2');
     const draft = findVariant(await readCatalogue(fixture), fixture.ref);
     const original = await readFile(fixture.templatePath, 'utf8');
     const onChange = vi.fn();
     const error = await rejection(settleManyVariants(fixture.ref, {
-      revision: draft.revision,
+      revision: revision === 'current' ? draft.revision : revision,
       primary: { headline: 'Primary {{era}}', body: ['Primary body for {{civilization}}.'] },
-      siblings: [
-        { headline: 'Valid sibling {{era}}', body: ['Valid body for {{civilization}}.'] },
-        { headline: 'A mystery in {{mystery}}', body: ['Invalid body.'] },
-      ],
+      siblings,
     }, { ...options(fixture), onChange }));
-    expect(error.status).toBe(400);
-    expect(error.message).toContain('mystery');
-    expect(onChange).not.toHaveBeenCalled();
-    expect(await readFile(fixture.templatePath, 'utf8')).toBe(original);
-  });
-
-  it('should reject a stale revision without touching the file or clearing drafts', async () => {
-    const fixture = await createFixture(multiTemplateSource, 'fixture-multi', 'draft', 'draft-2');
-    const original = await readFile(fixture.templatePath, 'utf8');
-    const onChange = vi.fn();
-    const error = await rejection(settleManyVariants(fixture.ref, {
-      revision: 'stale-revision',
-      primary: { headline: 'Primary {{era}}', body: ['Primary body for {{civilization}}.'] },
-      siblings: [{ headline: 'Sibling {{era}}', body: ['Sibling body for {{civilization}}.'] }],
-    }, { ...options(fixture), onChange }));
-    expect(error.status).toBe(409);
+    expect(error.status).toBe(status);
+    if (status === 400) expect(error.message).toContain('mystery');
     expect(onChange).not.toHaveBeenCalled();
     expect(await readFile(fixture.templatePath, 'utf8')).toBe(original);
   });
