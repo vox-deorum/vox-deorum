@@ -26,7 +26,6 @@ import type {
   ChatMessageRequest,
   ChatStreamSink,
   ChatTurnRejection,
-  EnvoyThread,
   StreamingEventCallback,
 } from '../../types/index.js';
 import { agentName, needsRetryReply, retryMessage } from '../../diplomacy/transcript/transcript.js';
@@ -40,7 +39,6 @@ import {
   ThreadBusyError,
   threadBusyMessage,
   type ChatTurn,
-  type TurnCommit,
 } from '../../diplomacy/turn/chat-turn-commit.js';
 import {
   ConversationClosedThisTurnError,
@@ -102,27 +100,8 @@ function parseRequest(request: unknown): ChatMessageRequest | ChatTurnRejection 
   return { status: 400, error: 'kind must be either "text" or "deal".' };
 }
 
-/** Build the durable turn commit or return a pre-stream validation error. */
-function parseCommit(
-  request: ChatMessageRequest,
-  thread: EnvoyThread,
-): TurnCommit | ChatTurnRejection {
-  if (request.kind === 'deal') {
-    if (!thread.diplomacy) {
-      return { status: 400, error: 'Only diplomacy conversations support deal actions.' };
-    }
-    return {
-      kind: 'deal',
-      chatId: request.chatId,
-      deal: request.deal,
-      expectedProposalID: request.expectedProposalID,
-    };
-  }
-  return request;
-}
-
-/** Test whether a parsed commit result is a pre-stream rejection. */
-function isRejection(value: TurnCommit | ChatTurnRejection): value is ChatTurnRejection {
+/** Test whether a parsed request is a pre-stream rejection. */
+function isRejection(value: ChatMessageRequest | ChatTurnRejection): value is ChatTurnRejection {
   return 'status' in value;
 }
 
@@ -181,9 +160,9 @@ export async function runChatTurn(
   const thread = chatThreadStore.get(chatId);
   if (!thread) return { status: 404, error: 'Chat thread not found' };
 
-  const parsedCommit = parseCommit(request, thread);
-  if (isRejection(parsedCommit)) return parsedCommit;
-  const commit = parsedCommit;
+  if (request.kind === 'deal' && !thread.diplomacy) {
+    return { status: 400, error: 'Only diplomacy conversations support deal actions.' };
+  }
 
   const voxContext = contextRegistry.get<StrategistParameters>(thread.contextId);
   if (!voxContext) {
@@ -201,7 +180,7 @@ export async function runChatTurn(
 
   let turn: ChatTurn;
   try {
-    turn = await beginChatTurn(thread, commit, currentTurn);
+    turn = await beginChatTurn(thread, request, currentTurn);
   } catch (error) {
     return mapBeginTurnError(error);
   }
@@ -254,11 +233,11 @@ export async function runChatTurn(
       rows: turn.callerRow ? [turn.callerRow] : [],
     });
 
-    const voiceName = agentName(thread);
+    const voice = agentName(thread);
+    const agent = voice ? agentRegistry.get(voice) : undefined;
     // The one place the voice capability becomes a rendering decision: a voice that speaks only
     // through `send-message` emits native text chunks that are tool-force junk, so they are swallowed.
-    const speaksOnlyViaSendMessage =
-      Boolean(voiceName && agentRegistry.get(voiceName)?.speaksOnlyViaSendMessage);
+    const speaksOnlyViaSendMessage = Boolean(agent?.speaksOnlyViaSendMessage);
     const streamer = createSendMessageStreamer(
       (text, id) => emitSpoken(sink, text, id),
       { suppressFreeText: speaksOnlyViaSendMessage },
@@ -297,19 +276,17 @@ export async function runChatTurn(
       // this same turn's diplomacy background sees the pair's civ names.
       if (thread.diplomacy) backfillThreadIdentities(thread, voxContext);
 
-      const voice = agentName(thread);
       if (!voice) {
         emitError('Could not resolve the voicing agent for this conversation');
         return;
       }
 
-      const agent = agentRegistry.get(voice);
       if (agent?.programmatic) {
-        if (commit.kind === 'deal') {
+        if (request.kind === 'deal') {
           emitError('Deal actions are not supported by this conversation.');
           return;
         }
-        await agent.handleMessage(params, thread, commit.message, (text: string) => {
+        await agent.handleMessage(params, thread, request.message, (text: string) => {
           emitSpoken(sink, text, 'programmatic');
         });
       } else {
@@ -354,14 +331,6 @@ export async function runChatTurn(
   } finally {
     turn.finish();
     completed = true;
-  }
-
-  // A committed turn owes its client exactly one terminal event. Every path above emits one, but the
-  // guarantee is asserted here rather than assumed: a future branch that returns without reporting
-  // must not leave a client waiting forever on a turn that already released its lock.
-  if (!terminal) {
-    logger.error('Chat turn ended without a terminal event', { chatId });
-    emitError('The conversation ended without a result. Please retry.');
   }
 
   return undefined;

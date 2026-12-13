@@ -28,6 +28,7 @@ import type {
   DealRejectRequest,
   ErrorResponse,
   GetChatResponse,
+  ChatTurnRejection,
   InspectDealRequest,
   InspectDealResponse,
   EnvoyThread,
@@ -64,21 +65,19 @@ import { chatThreadStore } from './store.js';
 
 const logger = createLogger('webui:chat-deal');
 
-/** One mapped HTTP failure: the status class and the body the client receives. */
-interface MappedFailure {
-  status: number;
-  error: string;
-}
-
 /** Resolve a diplomacy thread or send the public lookup or mode error. */
-function resolveDealThread(chatId: string, res: Response): EnvoyThread | undefined {
+function resolveDealThread(
+  chatId: string,
+  res: Response,
+  modeError = 'Only diplomacy conversations support deal actions',
+): EnvoyThread | undefined {
   const thread = chatThreadStore.get(chatId);
   if (!thread) {
     sendError(res, 404, 'Chat thread not found');
     return undefined;
   }
   if (!thread.diplomacy) {
-    sendError(res, 400, 'Only diplomacy conversations support deal actions');
+    sendError(res, 400, modeError);
     return undefined;
   }
   return thread;
@@ -96,7 +95,7 @@ function resolveDealThread(chatId: string, res: Response): EnvoyThread | undefin
  *                 upstream refusal (502); the close control has always reported its own (500), and
  *                 that public class is preserved.
  */
-function mapDealActionError(error: unknown, fallback: string, fallbackStatus = 502): MappedFailure {
+function mapDealActionError(error: unknown, fallback: string, fallbackStatus = 502): ChatTurnRejection {
   if (error instanceof ThreadBusyError) return { status: 409, error: threadBusyMessage };
   if (error instanceof ConversationClosedThisTurnError) return { status: 409, error: error.message };
   if (error instanceof ProposalConflictError) return { status: 409, error: error.message };
@@ -120,15 +119,12 @@ export function createAgentDealStatusRoutes(): Router {
       req: Request<{ chatId: string }, object, { message?: string }>,
       res: Response<GetChatResponse | ErrorResponse>,
     ): Promise<void> => {
-      const thread = chatThreadStore.get(req.params.chatId);
-      if (!thread) {
-        sendError(res, 404, 'Chat thread not found');
-        return;
-      }
-      if (!thread.diplomacy) {
-        sendError(res, 400, 'Only diplomacy conversations can be closed.');
-        return;
-      }
+      const thread = resolveDealThread(
+        req.params.chatId,
+        res,
+        'Only diplomacy conversations can be closed.',
+      );
+      if (!thread) return;
 
       const content = req.body?.message?.trim() || 'The conversation has been closed.';
       try {
@@ -222,10 +218,6 @@ export function createAgentDealStatusRoutes(): Router {
       }
 
       try {
-        // No catch-time re-probe of the proposal. Both backend transactions now report a lost race as
-        // a typed ProposalConflictError, so the mapper separates a conflict (409) from an
-        // infrastructure failure (502) without a second, race-prone read that could report a verdict
-        // already stale by the time it lands.
         await acceptDealAction(thread, req.body.proposalMessageID);
         res.json({ ...thread, ...enrichChat(thread) });
       } catch (error) {
