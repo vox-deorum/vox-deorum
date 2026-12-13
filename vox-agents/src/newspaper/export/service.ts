@@ -1,5 +1,5 @@
 /** Reusable serialized export, cache delivery, and browser shutdown lifecycle. */
-import { launchInstalledBrowser, NewspaperBrowser } from './browser.js';
+import { NewspaperBrowser } from './browser.js';
 import { NewspaperCache, renderCacheKey, type CachedBundle } from './cache.js';
 import { renderIssue } from './render.js';
 import type { DdsFormat } from './dds.js';
@@ -13,7 +13,6 @@ export interface NewspaperExportOptions {
   format: DdsFormat;
   cache: NewspaperCache;
   assetsHash: string;
-  browserExecutable?: string;
 }
 
 export type NewspaperDelivery = (issue: IssueDocument, cached: CachedBundle) => Promise<void>;
@@ -28,7 +27,7 @@ export class NewspaperExportService {
   /** Configure a renderer independently of CLI parsing, fixture paths, or the HTTP host. */
   constructor(private readonly options: NewspaperExportOptions) {
     this.profile = parseRenderProfile(options.profile);
-    this.worker = new NewspaperBrowser(() => launchInstalledBrowser(options.browserExecutable));
+    this.worker = new NewspaperBrowser();
   }
 
   /** Accept one issue and serialize capture, delivery, and retention with earlier requests. */

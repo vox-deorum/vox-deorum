@@ -149,10 +149,7 @@ export function validateDds(buffer: Buffer, expectedWidth?: number, expectedHeig
   if (depth > 1) {
     throw invalidDds(`depth is ${depth}, expected a single 2D slice.`);
   }
-  if ((flags & ddsFlagMipMapCount) !== 0 && mipMapCount !== 1) {
-    throw invalidDds(`mip chain has ${mipMapCount} levels, expected one.`);
-  }
-  if (mipMapCount > 1) {
+  if (mipMapCount > 1 || ((flags & ddsFlagMipMapCount) !== 0 && mipMapCount !== 1)) {
     throw invalidDds(`mip chain has ${mipMapCount} levels, expected one.`);
   }
 

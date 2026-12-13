@@ -22,10 +22,8 @@ function checkAssets({ failedAssets }: ExportPage): void {
 export class NewspaperBrowserUnavailableError extends Error {}
 
 /** Launch Edge, then Chrome, without invoking Playwright's browser installer. */
-export async function launchInstalledBrowser(executablePath?: string): Promise<Browser> {
-  const choices: LaunchOptions[] = executablePath
-    ? [{ executablePath }]
-    : [{ channel: 'msedge' }, { channel: 'chrome' }];
+export async function launchInstalledBrowser(): Promise<Browser> {
+  const choices: LaunchOptions[] = [{ channel: 'msedge' }, { channel: 'chrome' }];
   const failures: string[] = [];
   for (const choice of choices) {
     try {
@@ -48,7 +46,7 @@ export class NewspaperBrowser {
 
   /** Accept an injectable launcher so failure and shutdown behavior can be tested. */
   constructor(
-    private readonly launch: () => Promise<Browser> = () => launchInstalledBrowser(),
+    private readonly launch: () => Promise<Browser> = launchInstalledBrowser,
     private readonly idleMs = 120_000,
   ) {}
 
