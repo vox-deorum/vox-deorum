@@ -12,7 +12,7 @@ npm run newspaper:preview
 
 The command builds the MCP server and opens the source reader at [127.0.0.1:5600](http://127.0.0.1:5600/). It does not build the compiled reader. Press Ctrl+C in the terminal to stop the preview.
 
-1. Switch to **Recorded** and open **Recording**. Choose a full game knowledge database, such as a game archive under `mcp-server/archive/`. A blank path on an unconfigured first load can suggest the latest archive. A per-player telemetry database (`-player-<id>.db`) lacks the game evidence.
+1. Switch to **Recorded** and open **Recording**. In **Recording database**, choose a full game knowledge database, such as a game archive under `mcp-server/archive/`. A blank path on an unconfigured first load can suggest the latest archive. A per-player telemetry database (`-player-<id>.db`) lacks the game evidence.
 2. Enter the receiving **Player ID** (0 to 21) and the inclusive **First turn** and **Last turn**. Click **Generate**.
 3. Use **Edition** to read a saved issue. At the end of a batch, the reader opens the latest edition if you have not changed the edition or reading position and focus is not in the paper or **Edition** picker. Article votes are saved for the run, and the next check can use them. **Design**, **Front page layout**, and **Tint** change only the current view: choose **As published** in the first two and **Design default** in **Tint** to restore the saved appearance.
 
