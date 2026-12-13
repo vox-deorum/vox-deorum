@@ -1,52 +1,58 @@
 # Newspaper reader and renderer
 
-The reader lays out a completed issue for the browser and captures that layout as textures for Civilization V. Open `/newspaper/` on the Vox Deorum server or [start the source preview](replay.md#open-a-recording-in-the-browser-reader) to read a sample. Both viewers use scrollable pages with tabs, links, and votes.
+The reader lays out a completed issue for the browser and captures that layout as textures for Civilization V. Open `/newspaper/` on the Vox Deorum server or [open a recording in the browser reader](replay.md#open-a-recording-in-the-browser-reader) to read a sample. Both viewers share the [designs](designs.md) for pages, tabs, links, and votes. [Live delivery](live-delivery.md) covers requests from the game, and the [in-game reader](in-game.md) covers controls and link targets.
+
+```mermaid
+flowchart LR
+    I["Saved issue"] --> M["Reader markup<br/>tabs, stories, links, votes"]
+    M --> B["Browser reader<br/>scroll, links, local votes"]
+    M --> C["Export<br/>textures and click rectangles"]
+    C --> G["Civ V reader<br/>native controls and fallback"]
+```
 
 ## Show an issue in the game
 
 Use the game's **Newspaper** menu to open [published issues](../editorial/live.md). To test delivery with the packaged sample:
 
 1. Load Civilization V with the current Vox Deorum mod and an active civilization seat. A pure observer needs a seat override to receive the sample.
-2. In a source checkout, run `npm run build:newspaper` from the repository root. A fresh capture uses installed Microsoft Edge or Chrome, in that order.
-3. On the Vox Deorum **Debug** page, choose **Show newspaper**. It exports the packaged Steam-Press Broadsheet sample for the current seat and reports success once the game acknowledges opening it.
+2. In a source checkout, run `npm run build:newspaper` from the repository root. A capture needs installed Microsoft Edge or Chrome, in that order.
+3. On the Vox Deorum **Debug** page, choose **Show newspaper**. It exports the packaged Steam-Press Broadsheet sample for the current seat and reports success once the game accepts the matching delivery for the next UI frame. The dashboard toast reports only that acceptance; look at the game to confirm the issue appears.
 
-Scroll to the masthead to switch sections. Closing an article or resizing returns to the paper. Closing the paper returns to the issue list. Use the `VoxDeorumNewspaperOpen` Lua event in FireTuner to reopen the last debug sample. The game preserves the reader's section, scroll position, and votes and can reopen a delivery without the renderer.
+Closing a debug or FireTuner-reopened sample hides it, while closing a live issue returns to its issue list. Calling the `VoxDeorumNewspaperOpen` Lua event in FireTuner with no argument reopens the last successfully displayed fixture for the same seat, including a live issue, in debug mode without recapture. The reader keeps the section, scroll position, and votes for that issue and resets them for another issue, seat, or load. A changed paper width or zoom invalidates the prepared view, while a height change alone does not need a new export. An open issue can use the native layout when its cached view no longer matches.
 
-The Lua reader in `civ5-mod/UI/Newspaper/` uses `Game.IsNewspaperTextureAvailable` to validate DDS textures and can fall back to native text and controls. A missing section tab falls back to a native masthead and tabs while keeping available article textures. If the seat or window changes during export, choose **Show newspaper** again. For an invalid view, update the mod and reload the game. Delivery and acknowledgement are handled in `src/newspaper/game-delivery.ts`.
+The [Lua reader](../../../../../civ5-mod/UI/Newspaper/VoxDeorumNewspaper.lua) checks each texture path through `Game.IsNewspaperTextureAvailable` before calling `SetTexture()`. A masthead that fails its texture check, or a page without a captured tab, falls back to native text and tabs while keeping usable article textures. A page that lacks strips or vote icons falls back to native text and controls. A missing DLL binding is another fallback case, so check the game log before updating or reloading. Choose **Show newspaper** again when the seat or window changed during export.
 
 ## Supply a completed issue
 
-See `newspaper/fixtures/` for completed issues. Keep each article ID on exactly one page. Use typed inline nodes for links, such as a city, a game screen, or an earlier article. The issue saves the renderer family and any overrides for color, type, and ornament so reopening uses the same appearance. The family fills in omitted values, and `renderer/validation.ts` checks asset roles.
+Completed issues are JSON files such as [the packaged Steam-Press Broadsheet fixture](../../../../../vox-agents/newspaper/fixtures/steam-press-broadsheet-ordinary.json); other fixtures sit beside it. Keep each article ID on exactly one page. Use typed inline nodes for links, such as a city, a game screen, or an earlier article. The issue saves its renderer family and any overrides for color, type, and ornament, so reopening uses the same appearance. The family fills omitted values, and [renderer validation](../../../../../vox-agents/src/newspaper/renderer/validation.ts) checks asset roles.
 
 | Contract | Purpose |
 | --- | --- |
-| `IssueDocument` | Receiver, cutoff, ordered pages, typed articles, and presentation; see `contracts/issue.ts` |
-| `ReaderState` | Section, scroll positions, and votes saved by the host; see `contracts/reader.ts` |
-| `RenderProfile` | Paper and viewport dimensions, display and raster scales, and texture limits; see `contracts/render.ts` |
-| `RenderBundle` | Export manifest with strip sizes, offsets, and action rectangles; see `contracts/render.ts` |
+| `IssueDocument` | Receiver, cutoff, ordered pages, typed articles, and presentation; see [the issue contract](../../../../../vox-agents/src/newspaper/contracts/issue.ts) |
+| `ReaderState` | Section, scroll positions, and votes saved by the host; see [the reader state contract](../../../../../vox-agents/src/newspaper/contracts/reader.ts) |
+| `RenderProfile` | Paper and viewport dimensions, display and raster scales, and texture limits; see [the render contract](../../../../../vox-agents/src/newspaper/contracts/render.ts) |
+| `RenderBundle` | Export manifest with strip sizes, offsets, and action rectangles; see [the render contract](../../../../../vox-agents/src/newspaper/contracts/render.ts) |
 
 ## Layout and export
 
-The paper fits its host up to 1200 CSS pixels, including margins and the scrollbar gutter. The shared width and margin rules live in `renderer/layout.ts`. At narrower widths the stories stack; most [designs](designs.md#rendering-constraints) pair briefs above 760 CSS pixels while keeping each story in one column.
+The paper fits its host up to 1200 CSS pixels, including margins and the scrollbar gutter. The shared width and margin rules live in [the shared layout](../../../../../vox-agents/src/newspaper/renderer/layout.ts). At 760 CSS pixels and below, stories stack; most [designs](designs.md#rendering-constraints) pair briefs above that width while keeping each story in one column.
 
-For the game, `displayScale` converts between CSS and physical pixels. Raster scale controls texture resolution (default 2, with a 4096 by 2048 pixel texture limit). A change to the game window's height alone can reuse the export because capture uses a fixed viewport height and includes the entire section.
+For the game, `computeRenderProfileForView` turns the reader's window and zoom into a profile. The default profile uses raster scale 2 and texture limits of 4096 by 2048. A normal export accepts raster scale 1 or 2 and texture edges up to 4096, with height divisible by four. Capture uses a fixed viewport height and includes the whole section, so a height change alone can reuse the export.
 
-The browser reader and exporter both call `mountReader` in `newspaper/src/reader/`. Once fonts and images are ready, the exporter captures the masthead and tabs separately from the page strips through Chromium's DevTools Protocol. It measures action rectangles from the same layout, so each line of a wrapped link gets its own rectangle and actions can cross strip boundaries. Node writes the game's uncompressed BGRA textures directly from PNG bytes in memory. The optional BC1 format uses the bundled texconv converter. See [designs](designs.md#add-or-change-a-design) to change the shared appearance.
+The browser reader and exporter both call `mountReader` in [the reader mount](../../../../../vox-agents/newspaper/src/reader/mount.ts). The exporter waits for settled fonts and images, then measures the masthead and each page through separate bridge calls. It captures their strips through Chromium's DevTools Protocol and records one click rectangle per rendered link fragment, so a wrapped link keeps separate targets and actions can cross strip boundaries. Node assembles the manifest and writes uncompressed BGRA textures from PNG bytes in memory. The optional BC1 format uses the bundled texconv. See [designs](designs.md#add-or-change-a-design) to change the shared appearance.
 
 ## Service and cache
 
-The loopback endpoint `POST /api/newspaper/export` accepts an issue document and returns its cache key and bundle. **Show newspaper** also delivers the bundle and waits for the game to acknowledge it. The service queues exports and deliveries. Browser warmup and capture share a separate queue, so a disk cache hit can finish during warmup. Shutdown finishes accepted work in both queues.
+The reader and export endpoints are loopback-only. `POST /api/newspaper/export` accepts an issue document and returns a cache entry with its key and bundle. **Show newspaper** also uses [the game delivery client](../../../../../vox-agents/src/newspaper/game-delivery.ts) to prepare the game view, deliver the bundle, and wait for the game to accept it. The service queues exports; a disk cache hit needs no browser and can finish during warmup because warmup runs in the browser's own queue. Shutdown waits for accepted work in both queues.
 
-Warmup keeps any usable export page open. A capture with a different viewport, raster scale, or reader URL opens a new page. The next browser operation also replaces a crashed page. Each screenshot has a 30-second timeout, and a failed render discards the page. The browser and its vote icon cache are released after two idle minutes. While the browser is open, the worker can copy matching vote icon textures into new bundles.
+Warmup keeps a usable export page open. A different viewport, raster scale, or reader URL opens a new page, and the next browser operation replaces a crashed page. Each screenshot times out after 30 seconds, and a failed render discards its page. The browser is released after two idle minutes.
 
-The default disk cache is `vox-agents/data/newspaper-cache/`. Keys depend on the saved issue, reader build and assets, render profile, texture format, and schema and renderer versions. The cache evicts least recently used bundles toward a target of 256 MiB and protects the last acknowledged game delivery across restarts.
+The cache is `data/newspaper-cache/` under Vox Agents' runtime tree. It pins the last delivery the game accepted, which may still be waiting to draw, and evicts least recently used unprotected bundles toward 256 MiB. Keys cover the saved issue, reader build and assets, render profile, texture format, and schema and renderer versions. Only a cache miss needs installed Edge or Chrome, in that order.
 
-`npm run build:newspaper` builds MCP first, then type-checks and rebuilds `dist-newspaper`, including the Steam-Press Broadsheet `sample.json`. The installer ships the reader, runtime catalogue, sample, and converter. Export uses the browser already installed on the system.
+`npm run build:newspaper` builds MCP first, then type-checks and rebuilds `dist-newspaper`, including the packaged Steam-Press Broadsheet sample from the ordinary fixture. The source preview serves mockups and recordings for the browser; game Debug delivery uses that packaged sample. The installer ships the reader, runtime catalogue, sample, and converter. Acquiring texconv is a separate step.
 
 ## Run the tests
 
-Run these commands from the repository root. Each command builds MCP first, so a fresh checkout needs no separate step. Run focused in-process checks with `npm run test:newspaper` or check browser types separately with `npm run type-check:newspaper`.
+Run these commands from the repository root; each builds MCP first. `npm run test:newspaper` runs focused in-process checks, and `npm run type-check:newspaper` checks browser types. `npm run test:newspaper:browser` builds the reader before the suite and needs installed Edge or Chrome; the texconv comparison needs `npm run acquire:texconv`. Cases skip when a dependency is missing. Use `npm run build:all` and `npm run test:all` for broader checks.
 
-For browser layout, replay controls, and export checks, run `npm run test:newspaper:browser`, which builds MCP and the reader before the suite. The suite needs installed Edge or Chrome. The texconv comparison also needs the converter from `npm run acquire:texconv`. Cases skip when a required dependency is missing. For broader checks, run `npm run build:all` and `npm run test:all`.
-
-Use [Plan 1's game checks](../../../../plans/newspaper/reader/01-renderer.md) to verify layout, link alignment, votes, and reading state in Civilization V. Try different resolutions and UI scales, and include issues with varied story lengths. A delivery acknowledgement confirms that the reader opened; inspect appearance and interaction in the game.
+[The Lua reader test](../../../../../scripts/tests/newspaper-reader.lua) covers deterministic native controls with `lua51 scripts/tests/newspaper-reader.lua` from the repository root. In Civilization V, change the window width and UI scale, open an issue with a long wrapped link, use votes, switch tabs, and confirm that reading state and the missing-texture fallback behave as expected.
