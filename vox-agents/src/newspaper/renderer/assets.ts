@@ -24,8 +24,8 @@ export interface NewspaperAsset {
   font?: { family: string; weight: number | `${number} ${number}`; style: "normal" | "italic"; fallback: string };
 }
 
-/** Assets shared by every design, including fonts and vote icons. */
-const sharedNewspaperAssets = {
+/** Fonts shared by every design. */
+const sharedNewspaperFontAssets = {
   "font-city-sung-400": {
     id: "font-city-sung-400",
     kind: "font",
@@ -586,130 +586,42 @@ const sharedNewspaperAssets = {
     licensePath: "assets/licenses/GUST-FONT-LICENSE.txt",
     attribution: "TeX Gyre Heros by the GUST e-foundry.",
   },
-  "vote-inscription-up-neutral": {
-    id: "vote-inscription-up-neutral",
-    kind: "vote-icon",
-    path: "assets/families/inscription/vote-up-neutral.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the inscription renderer family.",
-  },
-  "vote-inscription-up-selected": {
-    id: "vote-inscription-up-selected",
-    kind: "vote-icon",
-    path: "assets/families/inscription/vote-up-selected.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the inscription renderer family.",
-  },
-  "vote-inscription-down-neutral": {
-    id: "vote-inscription-down-neutral",
-    kind: "vote-icon",
-    path: "assets/families/inscription/vote-down-neutral.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the inscription renderer family.",
-  },
-  "vote-inscription-down-selected": {
-    id: "vote-inscription-down-selected",
-    kind: "vote-icon",
-    path: "assets/families/inscription/vote-down-selected.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the inscription renderer family.",
-  },
-  "vote-broadsheet-up-neutral": {
-    id: "vote-broadsheet-up-neutral",
-    kind: "vote-icon",
-    path: "assets/families/broadsheet/vote-up-neutral.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the broadsheet renderer family.",
-  },
-  "vote-broadsheet-up-selected": {
-    id: "vote-broadsheet-up-selected",
-    kind: "vote-icon",
-    path: "assets/families/broadsheet/vote-up-selected.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the broadsheet renderer family.",
-  },
-  "vote-broadsheet-down-neutral": {
-    id: "vote-broadsheet-down-neutral",
-    kind: "vote-icon",
-    path: "assets/families/broadsheet/vote-down-neutral.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the broadsheet renderer family.",
-  },
-  "vote-broadsheet-down-selected": {
-    id: "vote-broadsheet-down-selected",
-    kind: "vote-icon",
-    path: "assets/families/broadsheet/vote-down-selected.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the broadsheet renderer family.",
-  },
-  "vote-feed-up-neutral": {
-    id: "vote-feed-up-neutral",
-    kind: "vote-icon",
-    path: "assets/families/feed/vote-up-neutral.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the feed renderer family.",
-  },
-  "vote-feed-up-selected": {
-    id: "vote-feed-up-selected",
-    kind: "vote-icon",
-    path: "assets/families/feed/vote-up-selected.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the feed renderer family.",
-  },
-  "vote-feed-down-neutral": {
-    id: "vote-feed-down-neutral",
-    kind: "vote-icon",
-    path: "assets/families/feed/vote-down-neutral.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the feed renderer family.",
-  },
-  "vote-feed-down-selected": {
-    id: "vote-feed-down-selected",
-    kind: "vote-icon",
-    path: "assets/families/feed/vote-down-selected.svg",
-    mediaType: "image/svg+xml",
-    width: 24,
-    height: 24,
-    license: "Vox Deorum project asset",
-    attribution: "Authored vote icon for the feed renderer family.",
-  },
 } as const satisfies Record<string, NewspaperAsset>;
 
-/** Asset identifiers declared by the shared renderer. */
-type SharedNewspaperAssetId = keyof typeof sharedNewspaperAssets;
+/** Renderer families that publish their own default vote marks. */
+const defaultVoteFamilies = ["inscription", "broadsheet", "feed"] as const;
+/** A renderer family with default vote marks. */
+type DefaultVoteFamily = (typeof defaultVoteFamilies)[number];
+/** The direction a vote mark points. */
+type VoteDirection = "up" | "down";
+/** The two states a vote mark can show. */
+type VoteState = "neutral" | "selected";
+/** A vote mark id belonging to one of the default renderer families. */
+type FamilyVoteIconId = `vote-${DefaultVoteFamily}-${VoteDirection}-${VoteState}`;
+
+/** Get both states of a drawn vote mark. */
+function voteIconPair<style extends string, direction extends VoteDirection>(style: style, direction: direction) {
+  return {
+    neutral: `vote-${style}-${direction}-neutral`,
+    selected: `vote-${style}-${direction}-selected`,
+  } as const;
+}
+
+/** Register each family's default vote marks for both the reader and game capture. */
+function familyVoteIconEntries(): Array<[string, NewspaperAsset]> {
+  return defaultVoteFamilies.flatMap(family => (["up", "down"] as const).flatMap(direction =>
+    Object.values(voteIconPair(family, direction)).map<[string, NewspaperAsset]>(id => [id, {
+      id,
+      kind: "vote-icon",
+      path: `assets/families/${family}/${id.replace(`vote-${family}-`, "vote-")}.svg`,
+      mediaType: "image/svg+xml",
+      width: 24,
+      height: 24,
+      license: "Vox Deorum project asset",
+      attribution: `Authored vote icon for the ${family} renderer family.`,
+    }]),
+  ));
+}
 
 /** Most folios use the family icons. The zine cycles through three sets in page order. */
 const folioVoteStyles = new Map<string, string[]>([
@@ -719,7 +631,6 @@ const folioVoteStyles = new Map<string, string[]>([
   ["scribes-roll", ["scribes-roll"]],
 ]);
 const registeredVoteStyles = [...folioVoteStyles.values()].flat();
-type VoteDirection = "up" | "down";
 
 /** Choose the marks for a story, leaving other publications on their family defaults. */
 export function getStoryVoteStyle(designId: string, index: number): string | undefined {
@@ -727,16 +638,10 @@ export function getStoryVoteStyle(designId: string, index: number): string | und
   return styles?.[index % styles.length];
 }
 
-/** Get both states of a drawn vote mark. */
-function folioVoteIconPair(style: string, direction: VoteDirection) {
-  const stem = `vote-${style}-${direction}`;
-  return { neutral: `${stem}-neutral`, selected: `${stem}-selected` };
-}
-
 /** Register each folio's marks for both the reader and game capture. */
 function folioVoteIconEntries(): Array<[string, NewspaperAsset]> {
   return registeredVoteStyles.flatMap(style => (["up", "down"] as const).flatMap(direction =>
-    Object.values(folioVoteIconPair(style, direction)).map<[string, NewspaperAsset]>(id => [id, {
+    Object.values(voteIconPair(style, direction)).map<[string, NewspaperAsset]>(id => [id, {
       id,
       kind: "vote-icon",
       path: style.startsWith("zine-")
@@ -756,7 +661,8 @@ let assetRegistry: ReadonlyMap<string, NewspaperAsset> | undefined;
 /** Load authored definitions on first use so a bad design cannot break server startup. */
 function getAssetRegistry(): ReadonlyMap<string, NewspaperAsset> {
   return assetRegistry ??= new Map([
-    ...Object.entries(sharedNewspaperAssets),
+    ...Object.entries(sharedNewspaperFontAssets),
+    ...familyVoteIconEntries(),
     ...folioVoteIconEntries(),
     ...normalizeDesignAssets(readBuiltInDesignDocuments()),
   ]);
@@ -765,54 +671,30 @@ function getAssetRegistry(): ReadonlyMap<string, NewspaperAsset> {
 /** Vote icon asset pairs by renderer family and direction. */
 export const newspaperVoteIconAssets = {
   inscription: {
-    up: {
-      neutral: "vote-inscription-up-neutral",
-      selected: "vote-inscription-up-selected",
-    },
-    down: {
-      neutral: "vote-inscription-down-neutral",
-      selected: "vote-inscription-down-selected",
-    },
+    up: voteIconPair("inscription", "up"),
+    down: voteIconPair("inscription", "down"),
   },
   broadsheet: {
-    up: {
-      neutral: "vote-broadsheet-up-neutral",
-      selected: "vote-broadsheet-up-selected",
-    },
-    down: {
-      neutral: "vote-broadsheet-down-neutral",
-      selected: "vote-broadsheet-down-selected",
-    },
+    up: voteIconPair("broadsheet", "up"),
+    down: voteIconPair("broadsheet", "down"),
   },
   feed: {
-    up: {
-      neutral: "vote-feed-up-neutral",
-      selected: "vote-feed-up-selected",
-    },
-    down: {
-      neutral: "vote-feed-down-neutral",
-      selected: "vote-feed-down-selected",
-    },
+    up: voteIconPair("feed", "up"),
+    down: voteIconPair("feed", "down"),
   },
   folio: {
-    up: {
-      neutral: "vote-broadsheet-up-neutral",
-      selected: "vote-broadsheet-up-selected",
-    },
-    down: {
-      neutral: "vote-broadsheet-down-neutral",
-      selected: "vote-broadsheet-down-selected",
-    },
+    up: voteIconPair("broadsheet", "up"),
+    down: voteIconPair("broadsheet", "down"),
   },
 } as const satisfies Record<
   RendererFamily,
-  Record<"up" | "down", { neutral: SharedNewspaperAssetId; selected: SharedNewspaperAssetId }>
+  Record<VoteDirection, { neutral: FamilyVoteIconId; selected: FamilyVoteIconId }>
 >;
 
 /** Resolve a story's two vote assets for a direction, falling back to the family pair. */
 export function getNewspaperVoteIconPair(family: RendererFamily, direction: VoteDirection, style?: string) {
   return family === "folio" && style && registeredVoteStyles.includes(style)
-    ? folioVoteIconPair(style, direction)
+    ? voteIconPair(style, direction)
     : newspaperVoteIconAssets[family][direction];
 }
 
@@ -822,7 +704,7 @@ export function listNewspaperVoteIconPairs(family: RendererFamily, direction: Vo
   if (family !== "folio") return [base];
   // Saved bundles identify only the family. Live exports know the publication too.
   const styles = designId === undefined ? registeredVoteStyles : folioVoteStyles.get(designId) ?? [];
-  return [base, ...styles.map(style => folioVoteIconPair(style, direction))];
+  return [base, ...styles.map(style => voteIconPair(style, direction))];
 }
 
 /** Return a registered asset, or undefined for an unknown id. */
