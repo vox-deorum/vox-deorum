@@ -11,7 +11,7 @@ import type { DeskRef, DeskStyle, DeskText, DeskVariable } from '../../types/api
 import { renderSystemPrompt } from '../../agents/prompts/prompt-files.js';
 import { defaultVariantStyle } from '../editorial/config/styles.js';
 import { chunkDeskVariants, deskChunkSize, deskRefKey } from './batch.js';
-import { deskTriggers, deskWritingRulesPath, type DeskCatalogue, type DeskTemplate, type DeskVariant } from './catalogue.js';
+import { deskTriggers, type DeskCatalogue, type DeskTemplate, type DeskVariant } from './catalogue.js';
 import { normalizeParagraphs } from './paragraphs.js';
 import { templateVariables } from './variables.js';
 
@@ -72,17 +72,12 @@ export function deskVariantStyle(variant: DeskVariant): DeskStyle {
   return variant.style ?? defaultVariantStyle;
 }
 
-/** Find a template in the catalogue by its case-sensitive ID. */
-export function findDeskTemplate(catalogue: DeskCatalogue, templateId: string): DeskTemplate | undefined {
-  return catalogue.templates.find(template => template.id === templateId);
-}
-
 /** Find a variant inside its template by its case-sensitive ID. */
 export function findDeskVariant(
   catalogue: DeskCatalogue,
   ref: DeskRef,
 ): { template: DeskTemplate; variant: DeskVariant } | undefined {
-  const template = findDeskTemplate(catalogue, ref.templateId);
+  const template = catalogue.templates.find(candidate => candidate.id === ref.templateId);
   const variant = template?.variants.find(candidate => candidate.id === ref.variantId);
   return template && variant ? { template, variant } : undefined;
 }
@@ -164,7 +159,7 @@ export function briefView(
   chunk: readonly DeskRef[],
   catalogue: DeskCatalogue,
   choices: number,
-  writingPath: string = catalogue.writingPath ?? deskWritingRulesPath,
+  writingPath: string = catalogue.writingPath,
 ): DeskBriefView {
   if (!Number.isInteger(choices) || choices < 1) throw new Error('The desk choices must be a positive integer.');
   const writingRules = fs.readFileSync(writingPath, 'utf8').replace(/\r\n?/g, '\n').trim();

@@ -117,7 +117,7 @@ export function unreadEventFields(configs: Readonly<Record<string, NewspaperEven
 }
 
 /** Read exactly the stock trigger and template JSON files, independent of the invoking directory. */
-export async function readStockCoverageText(): Promise<string> {
+async function readStockCoverageText(): Promise<string> {
   const sections = await Promise.all(['triggers/', 'templates/'].map(async section => {
     const directory = new URL(section, catalogue);
     const entries = await readdir(directory, { withFileTypes: true });

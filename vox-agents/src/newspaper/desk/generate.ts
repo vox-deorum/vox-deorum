@@ -42,7 +42,7 @@ import {
   findDeskVariant,
   renderBrief,
 } from './brief.js';
-import { deskChoicesLimit, deskRefKey } from './batch.js';
+import { deskRefKey } from './batch.js';
 import { DeskError, readDeskCatalogue } from './catalogue.js';
 import type { DeskCatalogue, DeskVariant } from './catalogue.js';
 import { normalizeParagraphs } from './paragraphs.js';
@@ -53,7 +53,7 @@ import type { DeskRequestOutcome } from './telemetry.js';
 import { candidateWarnings, templateVariables } from './variables.js';
 
 /** Newest candidates kept for each variant. */
-export const deskCandidateLimit = 30;
+const deskCandidateLimit = 30;
 
 /** One model call prepared by a job. */
 export interface DeskWriteRequest {
@@ -449,12 +449,6 @@ export async function startJob(
   writer: DeskWriter = writeWithModel,
 ): Promise<DeskJob> {
   if (currentJob?.status === 'running') throw new DeskJobRunningError();
-  if (!Array.isArray(request.refs) || request.refs.length === 0)
-    throw new DeskError(400, 'Choose at least one variant before generating.');
-  if (!Array.isArray(request.models) || request.models.length === 0)
-    throw new DeskError(400, 'Choose at least one model before generating.');
-  if (!Number.isInteger(request.choices) || request.choices < 1 || request.choices > deskChoicesLimit)
-    throw new DeskError(400, `Choices must be a whole number from 1 to ${deskChoicesLimit}.`);
   const models = [...new Set(request.models)];
   assertChatModels(models);
   request = { ...request, models };

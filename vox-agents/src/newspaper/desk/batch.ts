@@ -13,7 +13,6 @@ export function deskRefKey(ref: DeskRef): string {
 
 /** Group like styles and split each group into model requests. */
 export function chunkDeskVariants<T extends { style: DeskStyle }>(variants: readonly T[], size = deskChunkSize): T[][] {
-  if (!Number.isInteger(size) || size < 1) throw new Error('The desk chunk size must be a positive integer.');
   const groups = new Map<string, T[]>();
   for (const variant of variants) {
     const { voice, stance, genre } = variant.style;

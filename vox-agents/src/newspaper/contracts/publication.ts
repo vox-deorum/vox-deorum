@@ -35,7 +35,6 @@ export const publishedIssueRecordSchema = z.object({
   issueId: z.string(), turn: z.number().int(), items: z.array(publishedItemRecordSchema),
   designId: z.string().min(1),
 });
-export type PublishedIssueRecord = z.infer<typeof publishedIssueRecordSchema>;
 /** Trace of votes and the corpus used to compute their current effect. */
 export const feedbackRecordSchema = z.object({
   revision: z.string(), windowItemIds: z.array(z.string()), votes: z.record(z.string(), z.number()),
@@ -91,7 +90,6 @@ export const seriesStateSchema = z.object({
   importance: z.number().finite().nonnegative(), evaluatedTurn: z.number().int(),
   lastPublishedTurn: z.number().int(), lastIssueId: z.string(), lastItemId: z.string(),
 });
-export type SeriesState = z.infer<typeof seriesStateSchema>;
 const publicationSchemaVersion = 7;
 
 /** Current receiver memory kept in the latest checkpoint. Editions and their article evidence live in the archive. */

@@ -17,7 +17,7 @@ import { readRootTemplates, resolveTemplateLinks } from '../editorial/config/tem
 import { readTemplateSources } from '../editorial/config/template-sources.js';
 import { resolveTriggerFile } from '../editorial/config/trigger-sources.js';
 
-export type DeskLink = AuthoredVariant['links'][number];
+type DeskLink = AuthoredVariant['links'][number];
 export type DeskTriggerDefinition = Pick<EditorialTriggerRule, 'id' | 'summary' | 'subject' | 'when' | 'values' | 'group'>;
 
 /** One authored variant with the revision of the original file entry. */
