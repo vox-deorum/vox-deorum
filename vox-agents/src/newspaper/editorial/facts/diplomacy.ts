@@ -7,6 +7,7 @@ import { uniqueSources } from '../shared/sources.js';
 import type { FactObservation, FactSubject, NewspaperFactModel, DatedFact } from './index.js';
 import { accessFact } from './access.js';
 import { fact, reference, type FactField, type FactObject } from './model.js';
+import { asOf } from './timeline.js';
 
 /** Project fields at a known date, preserving the observation and transition behind them. */
 function pairFields(
@@ -51,15 +52,7 @@ function pairFields(
 
 /** Read the latest visible player observation, respecting a gap at that date. */
 function playerObservation(model: NewspaperFactModel, id: number, turn: number): FactObservation | undefined {
-  const history = model.players[id]?.history;
-  if (!history) return undefined;
-  let lo = 0, hi = history.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1;
-    if (history[mid].turn <= turn) lo = mid + 1;
-    else hi = mid;
-  }
-  return history[lo - 1];
+  return asOf(model.players[id]?.history ?? [], turn);
 }
 
 /** Source the major flag from the player version the rule can read. */

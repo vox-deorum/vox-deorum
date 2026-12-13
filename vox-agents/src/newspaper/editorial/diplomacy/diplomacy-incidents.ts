@@ -480,6 +480,3 @@ export function reconstructDiplomaticIncidents(
   }
   return incidents;
 }
-
-/** Expose obligation lookup for later alliance and voluntary-vassal developments. */
-export { obligation };

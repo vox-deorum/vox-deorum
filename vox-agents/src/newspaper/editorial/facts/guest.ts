@@ -1,12 +1,14 @@
 /** Trusted JavaScript for exposing editor facts inside a single check. */
 import { anonymousName } from './access.js';
 import { hexDistance, nearestPlotPair, plot } from './distance.js';
+import { asOf } from './timeline.js';
 
-// Share the geometry code with the host. The nearest-pair helper calls hexDistance below.
+// Share the geometry and timeline code with the host. The helpers below call each other.
 export const factGuestSource = `
 const hexDistance = (${hexDistance.toString()});
 const plot = (${plot.toString()});
 const nearestPlotPair = (${nearestPlotPair.toString()});
+const asOf = (${asOf.toString()});
 const anonymousName = ${JSON.stringify(anonymousName)};
 
 // Keep data, source rows and wrapping in this closure. Rules receive only public views.
@@ -103,14 +105,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
   // Find the latest observation or gap at the requested date.
   function observation(subject, turn) {
     if (!subject || turn < 0 || turn > model.turn) return undefined;
-    const entries = subject.history;
-    let lo = 0, hi = entries.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >>> 1;
-      if (entries[mid].turn <= turn) lo = mid + 1;
-      else hi = mid;
-    }
-    return entries[lo - 1];
+    return asOf(subject.history, turn);
   }
 
   // Find the known subject's series without exposing timeline data or object prototypes.

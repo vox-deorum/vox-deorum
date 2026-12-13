@@ -50,12 +50,6 @@ export interface DiplomacyFacts {
   team: (player: number) => number | undefined;
   member: (team: number, turn?: number) => number | undefined;
   major: (player: number) => boolean | undefined;
-  name: (player: number) => string;
-  observation: (
-    player: number,
-    turn: number,
-    fresh?: boolean
-  ) => NewspaperDiplomacySnapshot | undefined;
   relationship: (
     a: number,
     b: number,
@@ -261,12 +255,6 @@ export function diplomacyFacts(
   function major(player: number): boolean | undefined {
     return majors.get(player);
   }
-  /** Label only identities supported by visible evidence. */
-  function name(player: number): string {
-    return visible.has(player)
-      ? (context.playerNames?.[String(player)] ?? `Civilization ${player}`)
-      : 'another civilization';
-  }
   /** Cite the row that actually supplies the selected relationship or observation. */
   function source(
     player: number,
@@ -293,8 +281,6 @@ export function diplomacyFacts(
     team,
     member,
     major,
-    name,
-    observation,
     relationship,
     ally,
     source,

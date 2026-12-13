@@ -110,7 +110,7 @@ function latest(rows: ReadonlyMap<number, NewspaperSnapshot | undefined> | undef
 }
 
 /** Resolve a subject's latest observation or gap at a recorded turn. */
-function asOf(entries: readonly Observation[], turn: number): Observation | undefined {
+export function asOf<T extends { turn: number }>(entries: readonly T[], turn: number): T | undefined {
   let start = 0;
   let end = entries.length;
   while (start < end) {
