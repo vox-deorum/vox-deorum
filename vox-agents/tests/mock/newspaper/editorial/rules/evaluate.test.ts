@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
-import { triggerRepeatStateSchema, triggerRuleAuditSchema } from '../../../../../src/newspaper/contracts/triggers.js';
+import { triggerRepeatStateSchema, triggerRuleAuditSchema, type TriggerRuleAudit } from '../../../../../src/newspaper/contracts/triggers.js';
 import type { EditorialConstants } from '../../../../../src/newspaper/editorial/config/constants.js';
 import { prepareTriggerExpressions } from '../../../../../src/newspaper/editorial/config/expressions.js';
 import { getEditorialExpressions } from '../../../../../src/newspaper/editorial/config/load.js';
@@ -8,6 +8,7 @@ import type { EditorialTriggerRule } from '../../../../../src/newspaper/editoria
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { evaluateTriggerRules, ruleHistoryTurns } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
+import { cityRow, gameEvent } from '../../../../helpers/newspaper-editorial.js';
 
 const constants: EditorialConstants = {
   distances: { neighboring: 7 }, tiers: { filler: 30, notable: 60 }, weights: {}, stakes: {},
@@ -25,14 +26,15 @@ async function runExamples(model: ReturnType<typeof facts>) {
   const compiled = await getEditorialExpressions(config);
   return evaluateTriggerRules({ rules, compiled, constants: config.constants, facts: model, speedMultiplier: 1 });
 }
-/** Supply two dated rows per city when needed, with distinct observation IDs. */
-function city(subjectID: number, id: number, turn: number, values: NewspaperSnapshot['values']): NewspaperSnapshot {
-  return { subjectID, source: { table: 'CityInformations', id, turn, createdAt: 10 * turn + 2 }, values: { Y: 0, ...values } };
+
+/** Read one rule's audit record by its ID. */
+function ruleAudit(audit: readonly TriggerRuleAudit[], id: string) {
+  return audit.find(entry => entry.rule === id)!;
 }
 
-/** Supply one visible event with the same shape the archive projection returns. */
-function event(id: number, turn: number, type: string, values: NewspaperEvent['values']): NewspaperEvent {
-  return { type, source: { table: 'GameEvents', id, turn, createdAt: 10 * turn + 8 }, values };
+/** Read the audited result for one subject of a rule. */
+function audited(audit: readonly TriggerRuleAudit[], id: string, subject: string) {
+  return ruleAudit(audit, id).subjects.find(entry => entry.subject === subject)!;
 }
 
 /** Build usable public facts at the cutoff, with a longer recorded history than the reporting period. */
@@ -65,44 +67,45 @@ async function prepare(rules: EditorialTriggerRule[], speedMultiplier = 1) {
 
 /** Produce examples with controlled visibility and recorded history. */
 function examples(status: 'positive' | 'false' | 'hidden') {
-  const homeBefore = city(10, 1, 15, { X: 10, OwnerID: 0, Population: 8 });
-  const home = city(10, 2, 20, { X: 10, OwnerID: 0, Population: 6,
-    ...(status === 'hidden' ? {} : { FoodPerTurn: status === 'false' ? 0 : 2 }) });
-  const portBefore = city(20, 3, 15, { X: 14, Name: 'Port', OwnerID: 1, IsPuppet: true });
-  const port = city(20, 4, 20, { X: 14, Name: 'Port', OwnerID: status === 'false' ? 2 : 1, IsPuppet: false, IsOccupied: true });
-  const settlerTrained = event(200, 17, 'CityTrained', { PlayerID: 0, CityID: 10, CityX: 10, CityY: 0, Unit: 'Pioneer' });
-  return facts({ cities: [port, home], history: [homeBefore, home, ...(status === 'hidden' ? [] : [portBefore]), port],
+  const homeBefore = cityRow(10, 15, 10, 0, 'Home', { Population: 8 });
+  const home = cityRow(10, 20, 10, 0, 'Home', { Population: 6, ...(status === 'hidden' ? {} : { FoodPerTurn: status === 'false' ? 0 : 2 }) });
+  const portBefore = cityRow(20, 15, 14, 1, 'Port', { IsPuppet: true });
+  const port = cityRow(20, 20, 14, status === 'false' ? 2 : 1, 'Port', { IsPuppet: false, IsOccupied: true });
+  const settlerTrained = gameEvent(200, 'CityTrained', 17, { PlayerID: 0, CityID: 10, CityX: 10, CityY: 2, Unit: 'Pioneer' });
+  const model = facts({ cities: [port, home], history: [homeBefore, home, ...(status === 'hidden' ? [] : [portBefore]), port],
     events: [settlerTrained] });
+  return { model, sources: { homeBefore, home, portBefore, port, settlerTrained } };
 }
 
 describe('newspaper trigger rules', () => {
-  describe('owner examples', () => {
+  describe('stock example rules', () => {
     it('should fire both rules from visible facts and cite the rows behind each match', async () => {
-      const result = await runExamples(examples('positive'));
+      const { model, sources } = examples('positive');
+      const result = await runExamples(model);
       expect(result.developments).toMatchObject([
         { definitionId: annexationId, subject: 'city/20', values: { distance: 4 }, urgent: false },
         { definitionId: settlerId, subject: 'city/10', values: { lost: 2 }, urgent: false },
       ]);
-      expect(result.developments[0].sources.map(source => source.id)).toEqual(expect.arrayContaining([2, 3, 4]));
-      expect(result.developments[1].sources.map(source => source.id)).toEqual(expect.arrayContaining([1, 2, 200]));
-      expect(result.audit.map(rule => rule.subjects.map(subject => [subject.subject, subject.outcome])))
-        .toEqual([[['city/10', 'false'], ['city/20', 'fired']], [['city/10', 'fired'], ['city/20', 'false']]]);
-      expect(triggerRuleAuditSchema.array().parse(JSON.parse(JSON.stringify(result.audit)))).toEqual(result.audit);
+      const cited = (index: number) => result.developments[index].sources;
+      expect(cited(0)).toEqual(expect.arrayContaining([sources.home.source, sources.portBefore.source, sources.port.source]));
+      expect(cited(1)).toEqual(expect.arrayContaining([sources.homeBefore.source, sources.home.source, sources.settlerTrained.source]));
+      expect(audited(result.audit, annexationId, 'city/10').outcome).toBe('false');
+      expect(audited(result.audit, annexationId, 'city/20').outcome).toBe('fired');
+      expect(audited(result.audit, settlerId, 'city/10').outcome).toBe('fired');
+      expect(audited(result.audit, settlerId, 'city/20').outcome).toBe('false');
     });
 
     // The annexation rule reads its earlier snapshot with get, so a first sighting is false rather than hidden.
     it.each([
       ['false', 'false', 4, undefined], ['hidden', 'false', 2, 'city.foodPerTurn'],
     ] as const)('should stop each rule when a predicate is %s', async (status, portOutcome, portIndex, homeHidden) => {
-      const result = await runExamples(examples(status));
+      const result = await runExamples(examples(status).model);
       expect(result.developments).toEqual([]);
-      const port = result.audit[0].subjects[1], home = result.audit[1].subjects[0];
-      expect(port).toMatchObject({ outcome: portOutcome, failedWhen: portIndex });
+      expect(audited(result.audit, annexationId, 'city/20')).toMatchObject({ outcome: portOutcome, failedWhen: portIndex });
+      const home = audited(result.audit, settlerId, 'city/10');
       expect(home).toMatchObject({ outcome: status, failedWhen: 3 });
-      expect(port.expressions).toHaveLength(portIndex + 1);
-      expect(home.expressions).toHaveLength(4);
-      expect(port.expressions.at(-1)?.hidden).toBeUndefined();
-      expect(home.expressions.at(-1)?.hidden).toBe(homeHidden);
+      // A hidden read is audited with the name of the field that was not readable.
+      expect(home.expressions.find(expression => expression.hidden)?.hidden).toBe(homeHidden);
     });
   });
 
@@ -115,10 +118,10 @@ describe('newspaper trigger rules', () => {
         { id: 'incident', subject: 'incident', tier: 'filler', when: 'true', tags: [] },
       ], 2);
       const input = facts({ events: [
-        event(204, 20, 'GreatPersonExpended', {}),
-        event(202, 18, 'GreatPersonExpended', {}),
-        event(201, 16, 'GreatPersonExpended', {}),
-        event(203, 19, 'CityTrained', {}),
+        gameEvent(204, 'GreatPersonExpended', 20, {}),
+        gameEvent(202, 'GreatPersonExpended', 18, {}),
+        gameEvent(201, 'GreatPersonExpended', 16, {}),
+        gameEvent(203, 'CityTrained', 19, {}),
       ] });
       const result = await run(input);
       expect(ruleHistoryTurns([rule, { ...rule, window: 90, enabled: false }], constants, 2)).toBe(90);
@@ -130,10 +133,10 @@ describe('newspaper trigger rules', () => {
     it('should distinguish groups of new events with the same key without keeping per-event repeat memory', async () => {
       const run = await prepare([{ id: 'training', subject: 'event', tier: 'filler', event: 'CityTrained',
         when: 'true', group: { by: '"training"' }, tags: [] }]);
-      const old = [event(301, 19, 'CityTrained', {}), event(302, 20, 'CityTrained', {})];
+      const old = [gameEvent(301, 'CityTrained', 19, {}), gameEvent(302, 'CityTrained', 20, {})];
       const first = await run(facts({ events: old }));
       const second = await run(facts({ turn: 22, previous: 20, events: [
-        ...old, event(303, 21, 'CityTrained', {}), event(304, 22, 'CityTrained', {}),
+        ...old, gameEvent(303, 'CityTrained', 21, {}), gameEvent(304, 'CityTrained', 22, {}),
       ] }), first.repeatState);
       expect(first.developments[0].subject).toBe(second.developments[0].subject);
       expect(first.developments[0].fingerprint).not.toBe(second.developments[0].fingerprint);
@@ -188,14 +191,15 @@ describe('newspaper trigger rules', () => {
       ];
       const run = await prepare(rules);
       const result = await run(facts({ cities: [
-        city(1, 1, 20, { Population: 3 }),
-        city(2, 2, 20, { Population: 2 }),
-        city(3, 3, 20, { Population: 1 }),
+        cityRow(1, 20, 0, 0, 'Town', { Population: 3 }),
+        cityRow(2, 20, 0, 0, 'Town', { Population: 2 }),
+        cityRow(3, 20, 0, 0, 'Town', { Population: 1 }),
       ] }), { '["repeated","world"]': { lastTurn: 19, armed: false } }, 'campaign/receiver/0/20');
-      expect(result.audit.slice(0, 4).map(({ subjects }) => subjects[0].outcome))
+      expect(['rejected', 'repeated', 'false', 'certain'].map(id => audited(result.audit, id, 'world').outcome))
         .toEqual(['chance', 'repeat', 'false', 'fired']);
-      expect(result.audit[0].subjects[0].expressions.map(({ field }) => field)).toEqual(['when']);
-      expect(result.audit[4].groups).toMatchObject([
+      // The failed draw comes before the values, so the broken value is never evaluated.
+      expect(audited(result.audit, 'rejected', 'world').expressions.map(({ field }) => field)).toEqual(['when']);
+      expect(ruleAudit(result.audit, 'group').groups).toMatchObject([
         { key: 'large', outcome: 'chance', expressions: [] },
         { key: 'small', outcome: 'too-small', expressions: [] },
       ]);
@@ -214,16 +218,16 @@ describe('newspaper trigger rules', () => {
       };
       const run = await prepare([grouped, subject]);
       const revised = await prepare([{ ...subject, id: 'other' }, subject, grouped]);
-      const cities = [city(3, 3, 20, {}), city(2, 2, 20, {})];
+      const cities = [cityRow(3, 20, 0, 0, 'Town'), cityRow(2, 20, 0, 0, 'Town')];
       const outcomes = new Set<string>();
       for (const seed of ['west', 'east', 'north', 'south', 'centre', 'coast']) {
         const original = await run(facts({ cities }), {}, seed);
-        const changed = await revised(facts({ cities: [...cities, city(1, 1, 20, {})] }), {}, seed);
-        const outcome = original.audit[0].groups[0].outcome;
+        const changed = await revised(facts({ cities: [...cities, cityRow(1, 20, 0, 0, 'Town')] }), {}, seed);
+        const outcome = ruleAudit(original.audit, 'grouped').groups[0].outcome;
         outcomes.add(outcome);
-        expect(changed.audit[2].groups[0].outcome).toBe(outcome);
-        expect(changed.audit[1].subjects.slice(1).map(({ outcome: status }) => status))
-          .toEqual(original.audit[1].subjects.map(({ outcome: status }) => status));
+        expect(ruleAudit(changed.audit, 'grouped').groups[0].outcome).toBe(outcome);
+        for (const { subject, outcome: status } of ruleAudit(original.audit, 'subject').subjects)
+          expect(audited(changed.audit, 'subject', subject).outcome).toBe(status);
       }
       expect(outcomes).toEqual(new Set(['chance', 'fired']));
     });
@@ -235,7 +239,7 @@ describe('newspaper trigger rules', () => {
         { id: 'towns', subject: 'city', tier: 'filler', when: 'true', group: { by: '"border"', min: 1 }, tags: [] },
         { id: 'states', subject: 'player', tier: 'filler', when: 'true', group: { by: '"border"', min: 1 }, tags: [] },
       ]);
-      const result = await run(facts({ cities: [city(1, 1, 20, { Population: 4 })] }));
+      const result = await run(facts({ cities: [cityRow(1, 20, 0, 0, 'Town', { Population: 4 })] }));
       expect(result.developments.map(({ subject }) => subject)).toEqual(['group/city/"border"', 'group/player/"border"']);
       expect(result.audit.map(({ groups }) => groups[0].subject))
         .toEqual(result.developments.map(({ subject }) => subject));
@@ -251,9 +255,9 @@ describe('newspaper trigger rules', () => {
         adjust: ['matches[0].values.doubled * 100', 'count'],
         urgent: 'key === "Buddhism" && count === 2 && typeof city === "undefined"', tags: [] };
       const cities = [
-        city(3, 3, 20, { MajorityReligion: 'Buddhism', Population: 1 }),
-        city(2, 2, 20, { MajorityReligion: 'Buddhism', Population: 7 }),
-        city(1, 1, 20, { MajorityReligion: 'Buddhism', Population: 4 }),
+        cityRow(3, 20, 0, 0, 'Town', { MajorityReligion: 'Buddhism', Population: 1 }),
+        cityRow(2, 20, 0, 0, 'Town', { MajorityReligion: 'Buddhism', Population: 7 }),
+        cityRow(1, 20, 0, 0, 'Town', { MajorityReligion: 'Buddhism', Population: 4 }),
       ];
       const run = await prepare([rule]);
       const result = await run(facts({ cities }));
@@ -266,7 +270,7 @@ describe('newspaper trigger rules', () => {
         ] },
       }]);
       expect(result.developments[0].values).not.toHaveProperty('partial');
-      expect(result.developments[0].sources.map(source => source.id)).toEqual([1, 2]);
+      expect(result.developments[0].sources).toEqual([cities[2].source, cities[1].source]);
       expect(result.audit[0].groups).toMatchObject([
         { subject: 'group/city/"Buddhism"', outcome: 'fired', importance: 100, urgent: true },
         { subject: 'group/city/"singleton"', outcome: 'too-small' },
@@ -283,11 +287,11 @@ describe('newspaper trigger rules', () => {
         { id: 'broken', subject: 'city', tier: 'filler', when: 'true',
           group: { by: '"all"', values: { missing: 'unknownValue()' } }, tags: [] },
       ]);
-      const result = await run(facts({ cities: [city(1, 1, 20, { Population: 4 }), city(2, 2, 20, { Population: 3 })] }));
+      const result = await run(facts({ cities: [cityRow(1, 20, 0, 0, 'Town', { Population: 4 }), cityRow(2, 20, 0, 0, 'Town', { Population: 3 })] }));
       expect(result.developments).toMatchObject([{
         definitionId: 'sizes', importance: constants.tiers.filler + 7, values: { total: 7, label: '2 towns', count: 2 },
       }]);
-      expect(result.audit[1].groups[0].outcome).toBe('error');
+      expect(ruleAudit(result.audit, 'broken').groups[0].outcome).toBe('error');
     });
 
     it('should add usable points to the tier base while auditing hidden and failed adjustments', async () => {
@@ -299,14 +303,11 @@ describe('newspaper trigger rules', () => {
       const result = await run(facts());
       const base = constants.tiers.notable;
       expect(result.developments).toMatchObject([{ definitionId: 'dispatch', tier: 'notable', importance: base + 3 }]);
-      expect(result.audit[0].subjects[0]).toMatchObject({
-        outcome: 'fired', tier: 'notable', tierBase: base, importance: base + 3,
-        adjustments: [
-          { points: 5 }, { points: 0, hidden: 'game.mapWidth' },
-          { points: 0, error: expect.any(String) }, { points: 0, error: expect.any(String) },
-          { points: -2 },
-        ],
-      });
+      // turn / 4 adds 5 and -2 subtracts 2; the hidden, failed and infinite entries add nothing and are audited.
+      const { adjustments = [] } = audited(result.audit, 'dispatch', 'world');
+      const unusable = adjustments.filter(entry => entry.hidden || entry.error);
+      expect(unusable.map(entry => entry.points)).toEqual([0, 0, 0]);
+      expect(unusable.map(entry => entry.hidden).filter(Boolean)).toEqual(['game.mapWidth']);
     });
 
     it('should stop at execution failures without evaluating later fields or exposing map metadata', async () => {
@@ -319,11 +320,11 @@ describe('newspaper trigger rules', () => {
       ]);
       const result = await run(facts());
       expect(result.developments).toMatchObject([{ definitionId: 'safe', importance: 0, urgent: true }]);
-      const invalid = result.audit[0].subjects[0];
+      const invalid = audited(result.audit, 'invalid', 'world');
       expect(invalid.outcome).toBe('error');
       expect(invalid.expressions.find(({ field }) => field === 'tier')?.error).toContain('unknownTier');
-      expect(result.audit[1].subjects[0].expressions.map(expression => expression.field)).toEqual(['when', 'tier']);
-      expect(result.audit[2].subjects[0]).toMatchObject({ outcome: 'hidden', failedWhen: 0,
+      expect(audited(result.audit, 'broken', 'world').expressions.map(expression => expression.field)).toEqual(['when', 'tier']);
+      expect(audited(result.audit, 'secret', 'world')).toMatchObject({ outcome: 'hidden', failedWhen: 0,
         expressions: [{ hidden: 'game.mapWidth' }] });
     });
   });

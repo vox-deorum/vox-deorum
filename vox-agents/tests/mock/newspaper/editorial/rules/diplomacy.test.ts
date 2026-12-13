@@ -1,34 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
-import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
-import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
 import { parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
-import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
-import { context, evidence, event, relationship, snapshot, scores } from '../../replay/support/newspaper-diplomacy.js';
-import { editionBriefTemplate, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
+import { editionBriefTemplate } from '../../../../helpers/newspaper-briefs.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
+import { context, evidence, event, relationship, snapshot, scores } from '../../../../helpers/newspaper-diplomacy.js';
+import { expectStory, playerIdentitiesFrom, runStockCheck } from '../../../../helpers/newspaper-editorial.js';
 
 /** Supply visible identities at each date, as in a replay's projected baseline. */
-function withDatedVisibility(input: NewspaperEvidence, olderEvents: NewspaperEvidence['events']): NewspaperEvidence {
+function withDatedVisibility(input: NewspaperEvidence, olderEvents: NewspaperEvidence['events'] = []): NewspaperEvidence {
   const visible = input.players.map(row => ({ ...row, source: { ...row.source, turn: 0, createdAt: 0 } }));
   return { ...input, history: { fromTurn: -1, baseline: { cities: [], players: [] },
     snapshots: { cities: [], players: visible }, events: [...olderEvents, ...input.events], gaps: [] } };
 }
 
-/** Evaluate the catalogue through the same check used by replay. */
-function check(config: EditorialConfig, input: NewspaperEvidence, olderEvents: NewspaperEvidence['events'] = [], briefs = 0) {
-  const prepared = withEditionBriefs(withDatedVisibility(input, olderEvents), config, briefs);
-  const { evidence } = prepared;
-  const facts = buildNewspaperFacts(evidence, {
-    playerIdentities: Object.fromEntries(Object.entries(context.playerNames!).map(([id, name]) => [
-      id, { name, major: Number(id) < 10, teamId: Number(id) + 100 },
-    ])),
-  });
-  return runEditorialCheck({
-    campaignId: 'fixture', timelineId: 'diplomacy', receiver: { playerId: 0, label: 'France' },
-    ...prepared, facts, context, speedMultiplier: 1,
-    state: createInitialPublicationState(),
+/** Evaluate a catalogue through the same check used by replay. */
+function check(config: EditorialConfig, input: NewspaperEvidence, olderEvents: NewspaperEvidence['events'] = [], briefs = 4) {
+  return runStockCheck(withDatedVisibility(input, olderEvents), config, {
+    playerIdentities: playerIdentitiesFrom(context), context, briefs,
   });
 }
 
@@ -68,16 +57,18 @@ describe('newspaper diplomacy trigger rules', () => {
       snapshot(2, 10, [relationship(0, 'war', { warScore: 0 })]), snapshot(3, 10, [relationship(1, 'war', { warScore: 0 })]),
     ];
     const input = evidence(current, observations, 10, 9);
-    const result = await check(config, input, [event('DeclareWar', 99, 7, 5, 4, { IsAggressor: true })], 3);
-    const [vassals, openings] = result.decision.triggerAudit;
-    expect(vassals.subjects.map(result => result.outcome)).toEqual(['fired', 'false']);
+    const older = [event('DeclareWar', 99, 7, 5, 4, { IsAggressor: true })];
+    const { result, audit } = await check(config, input, older, 3);
+    const vassals = audit('vassals-join-war');
+    const openings = audit(summary.id);
+    expect(vassals.subjects.map(subject => subject.outcome)).toEqual(['fired', 'false']);
     expect(vassals.subjects[0].expressions).toContainEqual(expect.objectContaining({
       field: 'values.vassals', value: expect.stringContaining('Iroquois'),
     }));
     expect(vassals.subjects[0].sources.filter(row => row.table === 'GameEvents').map(row => row.id))
       .toEqual(expect.arrayContaining([1, 2, 3, 4]));
     expect(openings).toMatchObject({ windowFromTurn: -1, subjectCount: 2 });
-    expect(openings.subjects.every(result => result.outcome === 'fired')).toBe(true);
+    expect(openings.subjects.every(subject => subject.outcome === 'fired')).toBe(true);
     const selected = result.decision.candidateScores.filter(score => score.selected && !score.id.startsWith(`${editionBriefTemplate.id}/`)).map(score => score.id);
     expect(selected).toHaveLength(2);
     expect(selected).toEqual(expect.arrayContaining([
@@ -89,18 +80,31 @@ describe('newspaper diplomacy trigger rules', () => {
         expect.stringContaining('["vassals-join-war","incident/war/10/1"]'),
         expect.stringContaining('["war-opening","incident/war/10/5"]'),
       ]));
+
+    // With every stock war rule competing, the declaration and its vassal response still print as one account.
+    const stock = await check(base, input, older);
+    expect(stock.fired('vassals-join-war')).toEqual(['incident/war/10/1']);
+    expect(stock.result.state.issues[0].items.filter(item => item.seriesKeys.some(key => key.includes('incident/war/10/1'))))
+      .toHaveLength(1);
+    expect(stock.result.decision.diplomacyInference).toEqual(expect.arrayContaining([
+      expect.objectContaining({ incidentId: 'war/10/1', participants: expect.arrayContaining([0, 1, 3]) }),
+      expect.objectContaining({ incidentId: 'war/10/5', participants: [5, 10] }),
+    ]));
   });
 
-  it.each(['gap', 'hidden'] as const)('should stop the stalled-war rule when the history has a %s', async kind => {
-    const config = await stockEditorialConfig();
-    const input = scores(Array.from({ length: 38 }, (_, index): [number, number] => [
-      index + 13, index === 0 ? 27 : 20,
+  // A 38-turn war score history that jumps from 27 to 20 on its second turn and then holds.
+  it.each([
+    ['held', 'fired'],
+    ['resumed', 'false'],
+    ['gap', 'false'],
+    ['hidden', 'hidden'],
+  ] as const)('should judge a stalled war advantage when the history is %s', async (kind, outcome) => {
+    const input = scores(Array.from({ length: 38 }, (_, offset): [number, number] => [
+      13 + offset, offset === 0 ? 27 : kind === 'resumed' && offset === 36 ? 30 : 20,
     ]).filter(([turn]) => kind !== 'gap' || turn !== 45), 49);
     if (kind === 'hidden') delete input.diplomacy!.history.at(-1)!.relationships[0].warScore;
-    const result = await check(config, input);
-    expect(result.decision.triggerAudit.find(rule => rule.rule === 'war-advantage-stalls')?.subjects).toMatchObject([{
-      subject: 'pair/0/1',
-      outcome: kind === 'gap' ? 'false' : 'hidden',
-    }]);
+    const published = await check(await stockEditorialConfig(), input);
+    expect(published.audit('war-advantage-stalls').subjects).toMatchObject([{ subject: 'pair/0/1', outcome }]);
+    if (outcome === 'fired') expectStory(published, 'war-advantage-stalls', ['Brazil']);
   });
 });

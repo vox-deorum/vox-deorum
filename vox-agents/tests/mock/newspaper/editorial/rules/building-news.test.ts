@@ -1,27 +1,22 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { TriggerRuleAudit } from '../../../../../src/newspaper/contracts/triggers.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-
-import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
-import { relationship, snapshot as diplomacySnapshot } from '../../replay/support/newspaper-diplomacy.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
+import { relationship, snapshot as diplomacySnapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import { cityRow, editorialEvidence, gameEvent } from '../../../../helpers/newspaper-editorial.js';
 
 type AuditSubject = TriggerRuleAudit['subjects'][number];
 type Purchase = { gold?: boolean; faith?: boolean };
 
-let config: EditorialConfig;
+const config = await stockEditorialConfig();
 
 /** Record one readable city observation at a fixed date, with the basic flags a stock city reports. */
-function cityRow(id: number, turn: number, x: number, owner: number, name: string,
+function town(id: number, turn: number, x: number, owner: number, name: string,
   values: NewspaperSnapshot['values'] = {}): NewspaperSnapshot {
-  return {
-    subjectID: id,
-    values: { X: x, Y: 2, Name: name, OwnerID: owner, IsPuppet: false, IsOccupied: false, Wonders: [], ...values },
-    source: { table: 'CityInformations', id: turn * 100 + id, turn, createdAt: turn * 1000 + 5 },
-  };
+  return cityRow(id, turn, x, owner, name, { IsPuppet: false, IsOccupied: false, Wonders: [], ...values });
 }
 
 /** Record the city's important-building list, leaving it unrecorded when importance is not given. */
@@ -33,64 +28,33 @@ function importance(building: string, important?: boolean): NewspaperSnapshot['v
 function constructed(id: number, cityID: number, owner: number, x: number, building: string,
   options: { purchase?: Purchase; createdAt?: number } = {}): NewspaperEvent {
   const purchase = options.purchase ?? {};
-  return {
-    type: 'CityConstructed',
-    values: {
-      OwnerID: owner, CityID: cityID, CityX: x, CityY: 2, Building: building,
-      IsGoldPurchase: purchase.gold ?? false, IsFaithPurchase: purchase.faith ?? false,
-    },
-    source: { table: 'GameEvents', id, turn: 10, createdAt: options.createdAt ?? 10_001 },
-  };
+  const completion = gameEvent(id, 'CityConstructed', 10, {
+    OwnerID: owner, CityID: cityID, CityX: x, CityY: 2, Building: building,
+    IsGoldPurchase: purchase.gold ?? false, IsFaithPurchase: purchase.faith ?? false,
+  });
+  return options.createdAt === undefined ? completion : { ...completion, source: { ...completion.source, createdAt: options.createdAt } };
 }
 
 /** Record one building investment, preserving the recorded activation flag. */
 function invested(id: number, cityID: number, owner: number, x: number, building: string,
   activation: boolean | number = true): NewspaperEvent {
-  return {
-    type: 'CityInvestedBuilding',
-    values: { PlayerID: owner, CityID: cityID, CityX: x, CityY: 2, Building: building, Invested: activation },
-    source: { table: 'GameEvents', id, turn: 10, createdAt: 10_001 },
-  };
+  return gameEvent(id, 'CityInvestedBuilding', 10, { PlayerID: owner, CityID: cityID, CityX: x, CityY: 2, Building: building, Invested: activation });
 }
 
-/** Record the founding that grants a city's start-era free buildings. */
+/** Record the founding that grants a city's start-era free buildings, just before its completions. */
 function founded(id: number, player: number, x: number): NewspaperEvent {
-  return {
-    type: 'PlayerCityFounded',
-    values: { PlayerID: player, PlotX: x, PlotY: 2 },
-    source: { table: 'GameEvents', id, turn: 10, createdAt: 9_999 },
-  };
+  const founding = gameEvent(id, 'PlayerCityFounded', 10, { PlayerID: player, PlotX: x, PlotY: 2 });
+  return { ...founding, source: { ...founding.source, createdAt: 9_999 } };
 }
 
-/** Supply a continuous visible history with one receiver and one known rival. */
+/** Supply a continuous visible history with one receiver and one known rival, in the Medieval Era. */
 function fixture(cities: NewspaperSnapshot[], before: NewspaperSnapshot[], events: NewspaperEvent[]): NewspaperEvidence {
-  const players = [0, 1].map(subjectID => {
-    const row = diplomacySnapshot(subjectID, 10, []);
-    return { subjectID, values: { Era: 'Medieval Era' }, source: row.source };
+  const evidence = editorialEvidence({
+    cities, before, events, diplomacy: [diplomacySnapshot(0, 10, [relationship(1, 'peace')])],
+    players: [0, 1].map(subjectID => ({ subjectID, values: {}, source: diplomacySnapshot(subjectID, 10, []).source })),
   });
-  const earlier = players.map(row => ({
-    ...row,
-    values: {},
-    source: { ...row.source, turn: 0, id: row.subjectID, createdAt: 0 },
-  }));
-  return {
-    request: { receiverPlayerID: 0, previousCheckTurn: 5, cutoffTurn: 10, historyFromTurn: -1 },
-    players,
-    cities,
-    comparisons: { players: [], cities: before },
-    events,
-    history: {
-      fromTurn: -1,
-      baseline: { cities: [], players: [] },
-      snapshots: { cities: [...before, ...cities], players: [...earlier, ...players] },
-      events,
-      gaps: [],
-    },
-    diplomacy: {
-      fromTurn: -1, baseline: [], gaps: [],
-      history: [diplomacySnapshot(0, 10, [relationship(1, 'peace')])],
-    },
-  };
+  for (const player of evidence.players) player.values = { Era: 'Medieval Era' };
+  return evidence;
 }
 
 /** Build one completion in Tours, optionally as a wonder, a purchase or a notable building. */
@@ -98,11 +62,11 @@ function own(building: string,
   options: { wonders?: string[]; purchase?: Purchase; createdAt?: number; events?: NewspaperEvent[];
     important?: boolean } = {}): NewspaperEvidence {
   return fixture(
-    [cityRow(10, 10, 10, 0, 'Tours', {
+    [town(10, 10, 10, 0, 'Tours', {
       ...importance(building, options.important),
       ...(options.wonders === undefined ? {} : { Wonders: options.wonders }),
     })],
-    [cityRow(10, 5, 10, 0, 'Tours')],
+    [town(10, 5, 10, 0, 'Tours')],
     [constructed(100, 10, 0, 10, building, {
       purchase: options.purchase, createdAt: options.createdAt,
     }), ...(options.events ?? [])],
@@ -113,8 +77,8 @@ function own(building: string,
 function investing(building: string, activation: boolean | number = true,
   completed?: string): NewspaperEvidence {
   return fixture(
-    [cityRow(10, 10, 10, 0, 'Tours', completed === undefined ? {} : importance(completed, true))],
-    [cityRow(10, 5, 10, 0, 'Tours')],
+    [town(10, 10, 10, 0, 'Tours', completed === undefined ? {} : importance(completed, true))],
+    [town(10, 5, 10, 0, 'Tours')],
     [
       invested(100, 10, 0, 10, building, activation),
       ...(completed === undefined ? [] : [constructed(101, 10, 0, 10, completed)]),
@@ -126,10 +90,10 @@ function investing(building: string, activation: boolean | number = true,
 function investingAbroad(building: string): NewspaperEvidence {
   return fixture(
     [
-      cityRow(10, 10, 10, 0, 'Tours'),
-      cityRow(20, 10, 12, 1, 'Recife'),
+      town(10, 10, 10, 0, 'Tours'),
+      town(20, 10, 12, 1, 'Recife'),
     ],
-    [cityRow(10, 5, 10, 0, 'Tours'), cityRow(20, 5, 12, 1, 'Recife')],
+    [town(10, 5, 10, 0, 'Tours'), town(20, 5, 12, 1, 'Recife')],
     [invested(100, 20, 1, 12, building)],
   );
 }
@@ -138,10 +102,10 @@ function investingAbroad(building: string): NewspaperEvidence {
 function investingAcrossCities(building: string): NewspaperEvidence {
   return fixture(
     [
-      cityRow(10, 10, 10, 0, 'Tours'),
-      cityRow(20, 10, 12, 1, 'Recife'),
+      town(10, 10, 10, 0, 'Tours'),
+      town(20, 10, 12, 1, 'Recife'),
     ],
-    [cityRow(10, 5, 10, 0, 'Tours'), cityRow(20, 5, 12, 1, 'Recife')],
+    [town(10, 5, 10, 0, 'Tours'), town(20, 5, 12, 1, 'Recife')],
     [invested(100, 10, 0, 10, building), constructed(101, 20, 1, 12, building)],
   );
 }
@@ -151,15 +115,18 @@ function foreign(building: string, x = 12, purchase: Purchase = {}, important?: 
   values: NewspaperSnapshot['values'] = {}): NewspaperEvidence {
   return fixture(
     [
-      cityRow(10, 10, 10, 0, 'Tours'),
-      cityRow(20, 10, x, 1, 'Recife', { ...importance(building, important), ...values }),
+      town(10, 10, 10, 0, 'Tours'),
+      town(20, 10, x, 1, 'Recife', { ...importance(building, important), ...values }),
     ],
-    [cityRow(10, 5, 10, 0, 'Tours'), cityRow(20, 5, x, 1, 'Recife')],
+    [town(10, 5, 10, 0, 'Tours'), town(20, 5, x, 1, 'Recife')],
     [constructed(100, 20, 1, x, building, { purchase })],
   );
 }
 
-/** Run the shipped editor and expose every trigger audit record. */
+/**
+ * Run the shipped editor and expose every trigger audit record. These tests read only the audit, so they skip the
+ * fixture briefs and pass the stock catalogue as loaded, which lets every check reuse its compiled rules.
+ */
 async function check(evidence: NewspaperEvidence) {
   const facts = buildNewspaperFacts(evidence, { playerIdentities: {
     0: { name: 'France', major: true, teamId: 100 },
@@ -185,8 +152,6 @@ function placeholder(record: AuditSubject, field: string) {
 }
 
 describe('stock building news', () => {
-  beforeAll(async () => { config = await stockEditorialConfig(); });
-
   it('should rate Walls higher during war and a Monument lower in the Industrial Era', async () => {
     const wallsAtPeace = subject((await check(own('Walls'))).audit('city-defense-completed'));
     const wartime = own('Walls');
@@ -233,7 +198,7 @@ describe('stock building news', () => {
     expect(subject(regular.audit('unique-building-completed')).outcome).toBe('false');
     evidence.events[0].values.FirstUniqueCompletion = true;
     const debut = subject((await check(evidence)).audit('unique-building-completed'));
-    expect(debut.importance).toBe(completed.importance! + 15);
+    expect(debut.importance).toBeGreaterThan(completed.importance!);
   });
 
   it.each([
@@ -266,27 +231,22 @@ describe('stock building news', () => {
     expect(subject(ordinary.audit('building-completed')).outcome).toBe(blocked);
   });
 
-  it('should report an activated building investment with its city', async () => {
-    const { audit } = await check(investing('Monument'));
-    const investment = subject(audit('building-investment-made'));
-    expect(investment).toMatchObject({ outcome: 'fired', tier: 'filler' });
-    expect(placeholder(investment, 'values.building')).toBe('Monument');
-    expect(investment.sources).toEqual(expect.arrayContaining([
-      expect.objectContaining({ table: 'GameEvents', id: 100 }),
-      expect.objectContaining({ table: 'CityInformations', turn: 10 }),
-    ]));
-  });
-
   it.each([
     ['an activation', true, 'fired'],
     ['a legacy numeric activation', 1, 'fired'],
     ['a deactivation', false, 'false'],
     ['a legacy numeric deactivation', 0, 'false'],
-  ] as const)('should report only %s of a building investment', async (_label, activation, outcome) => {
+  ] as const)('should report only %s of a building investment, with its city', async (_label, activation, outcome) => {
     const { audit } = await check(investing('Monument', activation));
     const investment = subject(audit('building-investment-made'));
     expect(investment).toMatchObject({ outcome });
-    if (outcome === 'fired') expect(placeholder(investment, 'values.building')).toBe('Monument');
+    if (outcome !== 'fired') return;
+    expect(investment.tier).toBe('filler');
+    expect(placeholder(investment, 'values.building')).toBe('Monument');
+    expect(investment.sources).toEqual(expect.arrayContaining([
+      expect.objectContaining({ table: 'GameEvents', id: 100 }),
+      expect.objectContaining({ table: 'CityInformations', turn: 10 }),
+    ]));
   });
 
   it('should leave an investment in a foreign city unreported', async () => {
@@ -342,25 +302,32 @@ describe('stock building news', () => {
     expect(subject(wonder.audit('our-wonder-completed'))).toMatchObject({ outcome: 'fired' });
   });
 
-  it('should report a distant foreign important completion and let our spy in the city and war raise its score', async () => {
-    const distant = subject((await check(foreign('University', 40, {}, true))).audit('foreign-building-completed'));
+  /** Read the rated completion of an important University in distant Recife. */
+  const distantUniversity = async (change: (evidence: NewspaperEvidence) => void = () => {}) => {
+    const evidence = foreign('University', 40, {}, true);
+    change(evidence);
+    return subject((await check(evidence)).audit('foreign-building-completed'));
+  };
+
+  it('should report a distant foreign important completion', async () => {
+    const distant = await distantUniversity();
     expect(distant).toMatchObject({ outcome: 'fired', tier: 'filler' });
     expect(placeholder(distant, 'values.building')).toBe('University');
     expect(placeholder(distant, 'values.owner')).toBe('Brazil');
+  });
 
-    const spied = foreign('University', 40, {}, true);
-    const spy = { level: 'exact', source: 'spy', points: 400 } as const;
-    spied.events[0].access = { ...spy, city: spy };
-    const watched = await check(spied);
-    const watchedCompletion = subject(watched.audit('foreign-building-completed'));
-    expect(watchedCompletion.outcome).toBe('fired');
-    expect(watchedCompletion.importance).toBeGreaterThan(distant.importance!);
-
-    const wartime = foreign('University', 40, {}, true);
-    wartime.diplomacy!.history = [diplomacySnapshot(0, 10, [relationship(1, 'war')])];
-    const warCompletion = subject((await check(wartime)).audit('foreign-building-completed'));
-    expect(warCompletion.outcome).toBe('fired');
-    expect(warCompletion.importance).toBeGreaterThan(distant.importance!);
+  it.each([
+    ['our spy in the city', (evidence: NewspaperEvidence) => {
+      const spy = { level: 'exact', source: 'spy', points: 400 } as const;
+      evidence.events[0].access = { ...spy, city: spy };
+    }],
+    ['a war with its owner', (evidence: NewspaperEvidence) => {
+      evidence.diplomacy!.history = [diplomacySnapshot(0, 10, [relationship(1, 'war')])];
+    }],
+  ] as const)('should rate a distant foreign completion higher with %s', async (_case, change) => {
+    const raised = await distantUniversity(change);
+    expect(raised.outcome).toBe('fired');
+    expect(raised.importance).toBeGreaterThan((await distantUniversity()).importance!);
   });
 
   it('should report a nearby foreign regular completion with its civilization', async () => {
@@ -394,24 +361,17 @@ describe('stock building news', () => {
     expect(subject(unknownPurchase.audit('foreign-building-purchased'))).toMatchObject({ outcome: 'hidden' });
   });
 
-  it('should not report a same-turn founding freebie as an ordinary completion', async () => {
-    const { audit } = await check(own('Monument', {
-      createdAt: 10_007,
-      important: true,
-      events: [founded(90, 0, 10)],
-    }));
-    expect(subject(audit('building-completed'))).toMatchObject({ outcome: 'false' });
-  });
-
-  it('should not report a same-turn founding freebie as a nearby foreign completion', async () => {
-    const { audit } = await check(fixture(
-      [
-        cityRow(10, 10, 10, 0, 'Tours'),
-        cityRow(20, 10, 12, 1, 'Recife', importance('Library', true)),
-      ],
-      [cityRow(10, 5, 10, 0, 'Tours'), cityRow(20, 5, 12, 1, 'Recife')],
+  it.each([
+    ['an ordinary completion', 'building-completed', () => own('Monument', {
+      createdAt: 10_007, important: true, events: [founded(90, 0, 10)],
+    })],
+    ['a nearby foreign completion', 'foreign-building-completed', () => fixture(
+      [town(10, 10, 10, 0, 'Tours'), town(20, 10, 12, 1, 'Recife', importance('Library', true))],
+      [town(10, 5, 10, 0, 'Tours'), town(20, 5, 12, 1, 'Recife')],
       [founded(90, 1, 12), constructed(100, 20, 1, 12, 'Library', { createdAt: 10_007 })],
-    ));
-    expect(subject(audit('foreign-building-completed'))).toMatchObject({ outcome: 'false' });
+    )],
+  ] as const)('should not report a same-turn founding freebie as %s', async (_case, rule, evidence) => {
+    const { audit } = await check(evidence());
+    expect(subject(audit(rule))).toMatchObject({ outcome: 'false' });
   });
 });

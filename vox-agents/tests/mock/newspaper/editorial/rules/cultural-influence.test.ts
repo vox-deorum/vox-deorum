@@ -1,17 +1,13 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type {
   NewspaperCulturalInfluenceObservation, NewspaperEvidence, NewspaperSnapshot,
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { TriggerRuleAudit } from '../../../../../src/newspaper/contracts/triggers.js';
-import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
-import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-
-import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildCulturalInfluenceChanges } from '../../../../../src/newspaper/editorial/facts/cultural-influence.js';
-import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import type { FactField, FactObject } from '../../../../../src/newspaper/editorial/facts/model.js';
-import { context } from '../../replay/support/newspaper-diplomacy.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
+import { context } from '../../../../helpers/newspaper-diplomacy.js';
+import { playerIdentitiesFrom, runStockCheck } from '../../../../helpers/newspaper-editorial.js';
 
 type Observation = NewspaperCulturalInfluenceObservation;
 type Reading = Observation['readings'][number];
@@ -27,11 +23,10 @@ const ruleIds = [
   'cultural-influence-trend-turns-outgoing',
 ];
 
-const playerIdentities = Object.fromEntries(Object.entries(context.playerNames!).map(([id, name]) => [
-  id, { name, major: Number(id) < 10, teamId: Number(id) + 100 },
-]));
-
-let config: EditorialConfig;
+const playerIdentities = playerIdentitiesFrom(context);
+const stock = await stockEditorialConfig();
+// Only the six culture rules compete, with no copy, so each check reads just their audit.
+const config = { ...stock, triggers: stock.triggers.filter(candidate => ruleIds.includes(candidate.id)), templates: [] };
 
 /** Record a dated player snapshot whose identity can match a diplomacy observation. */
 function playerRow(id: number, turn: number): NewspaperSnapshot {
@@ -81,13 +76,7 @@ function changes(field: FactField | undefined): readonly FactObject[] {
 
 /** Run the stock cultural influence rules and return the trigger audit. */
 async function check(evidence: NewspaperEvidence): Promise<TriggerRuleAudit[]> {
-  const facts = buildNewspaperFacts(evidence, { playerIdentities },
-    { ideologies: config.constants.types.ideologies });
-  const result = await runEditorialCheck({
-    campaignId: 'fixture', timelineId: 'cultural-influence', receiver: { playerId: 0, label: 'France' },
-    evidence, facts, config, speedMultiplier: 1, state: createInitialPublicationState(), context,
-  });
-  return result.decision.triggerAudit;
+  return (await runStockCheck(evidence, config, { playerIdentities, context, briefs: 0 })).result.decision.triggerAudit;
 }
 
 /** Select one rule's audit record. */
@@ -110,15 +99,6 @@ function subjectValue(record: TriggerRuleAudit['subjects'][number], name: string
 }
 
 describe('cultural influence facts', () => {
-  beforeAll(async () => {
-    const stock = await stockEditorialConfig();
-    config = {
-      ...stock,
-      triggers: stock.triggers.filter(candidate => ruleIds.includes(candidate.id)),
-      templates: [],
-    };
-  });
-
   describe('change list', () => {
     it('should require an earlier baseline observation', () => {
       const later = observation(10, 101, [reading(1, 'outgoing', 'Influential', 100, 'Rising', 8)]);
@@ -183,28 +163,6 @@ describe('cultural influence facts', () => {
       });
     });
 
-    it('should treat a missing direction as a break instead of comparing across it', () => {
-      const evidence = evidenceWith({
-        baseline: observation(5, 100, [reading(1, 'outgoing', 'Popular', 75, 'Rising', 5)]),
-        observations: [
-          observation(7, 101, [reading(1, 'incoming', 'Popular', 50, 'Static', 0)]),
-          observation(9, 102, [reading(1, 'outgoing', 'Influential', 100, 'Rising', 6)]),
-        ],
-      });
-      expect(buildCulturalInfluenceChanges(evidence, 1)).toBeUndefined();
-    });
-
-    it('should not treat a fall from Dominant as reaching Influential', () => {
-      const evidence = evidenceWith({
-        baseline: observation(5, 100, [reading(1, 'outgoing', 'Dominant', 200, 'Static', 10)]),
-        observations: [observation(10, 101, [reading(1, 'outgoing', 'Influential', 150, 'Static', 8)])],
-      });
-      const [change] = changes(buildCulturalInfluenceChanges(evidence, 1));
-      expect(change).toMatchObject({
-        levelChanged: { value: true },
-        reachedInfluential: { value: false },
-      });
-    });
   });
 
   describe('stock culture rules', () => {
@@ -281,7 +239,7 @@ describe('cultural influence facts', () => {
       expect(firedSubjects(rule(audit, `cultural-influence-trend-turns-${other}`))).toHaveLength(1);
     });
 
-    it('should require a fall below Influential even when the previous level was Dominant', async () => {
+    it('should treat a fall from Dominant to Influential as neither a loss nor a new milestone', async () => {
       const audit = await check(evidenceWith({
         baseline: observation(5, 100, [
           reading(1, 'incoming', 'Dominant', 210),
@@ -293,6 +251,7 @@ describe('cultural influence facts', () => {
         ])],
       }));
       expect(firedSubjects(rule(audit, 'cultural-influence-loses-influential-incoming'))).toEqual([]);
+      expect(firedSubjects(rule(audit, 'cultural-influence-becomes-influential-incoming'))).toEqual([]);
       expect(firedSubjects(rule(audit, 'cultural-influence-loses-influential-outgoing'))).toHaveLength(1);
     });
 
@@ -350,6 +309,7 @@ describe('cultural influence facts', () => {
         .toHaveLength(1);
     });
 
+    // A reading missing from one observation breaks the comparison instead of bridging across it.
     it('should keep silent when a gap hides the previous reading', async () => {
       const audit = await check(evidenceWith({
         baseline: observation(5, 100, [reading(1, 'outgoing', 'Popular', 75, 'Rising', 5)]),

@@ -1,117 +1,91 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-
 import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
 import { ruleSubjectKey } from '../../../../../src/newspaper/editorial/rules/subjects.js';
-import { relationship, snapshot as diplomacySnapshot } from '../../replay/support/newspaper-diplomacy.js';
-import { editionBriefTemplate, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
+import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
+import { context, relationship, snapshot } from '../../../../helpers/newspaper-diplomacy.js';
+import {
+  cityRow, editorialEvidence, gameEvent, playerIdentitiesFrom, runStockCheck,
+} from '../../../../helpers/newspaper-editorial.js';
+import { eligibleConditions } from './copy-conditions.js';
 
-let config: EditorialConfig;
+const config = await stockEditorialConfig();
+const playerIdentities = playerIdentitiesFrom(context);
 
-/** Record a readable city at a fixed location on one date. */
-function city(id: number, turn: number, x: number, owner: number, name: string, values: NewspaperSnapshot['values'] = {}): NewspaperSnapshot {
-  return { subjectID: id, values: { X: x, Y: 2, Name: name, OwnerID: owner, ...values },
-    source: { table: 'CityInformations', id: turn * 100 + id, turn, createdAt: turn * 1000 + 5 } };
-}
-
-/** Record a witnessed native event at the reporting turn. */
-function event(id: number, type: string, values: NewspaperEvent['values'], turn = 7): NewspaperEvent {
-  return { type, values, source: { table: 'GameEvents', id, turn, createdAt: turn * 1000 + 1 } };
-}
-
-/** Supply a continuous visible history and one known rival. */
+/** Supply the receiver's view of Brazil, and optionally that Brazil is fighting India. */
 function fixture(cities: NewspaperSnapshot[], before: NewspaperSnapshot[] = [], events: NewspaperEvent[] = [],
-  diplomaticState: 'peace' | 'war' = 'peace', friendly = false, foreignWar = false): NewspaperEvidence {
-  const relation = relationship(1, diplomaticState, friendly ? { friendship: true } : {});
-  const diplomacy = [diplomacySnapshot(0, 10, [relation])];
-  if (foreignWar) diplomacy.push(diplomacySnapshot(1, 10, [relationship(2, 'war')]));
-  const players = [0, 1, 2].map(subjectID => {
-    const row = diplomacySnapshot(subjectID, 10, []);
-    return { subjectID, values: {}, source: row.source };
-  });
-  const pastPlayers = players.map(row => ({ ...row, source: { ...row.source, turn: 0, id: row.subjectID, createdAt: 0 } }));
-  return {
-    request: { receiverPlayerID: 0, previousCheckTurn: 5, cutoffTurn: 10, historyFromTurn: -1 },
-    players, cities, comparisons: { players: [], cities: before }, events,
-    history: { fromTurn: -1, baseline: { cities: [], players: [] },
-      snapshots: { cities: [...before, ...cities], players: [...pastPlayers, ...players] }, events, gaps: [] },
-    diplomacy: { fromTurn: -1, baseline: [], history: diplomacy, gaps: [] },
-  };
+  diplomaticState: 'peace' | 'war' = 'peace', friendly = false): NewspaperEvidence {
+  const diplomacy = [snapshot(0, 10, [relationship(1, diplomaticState, friendly ? { friendship: true } : {})])];
+  return editorialEvidence({ cities, before, events, diplomacy });
 }
 
-/** Run the complete stock editor and expose the audit alongside published articles. */
-async function check(input: NewspaperEvidence, catalogue = config, state = createInitialPublicationState(),
-  speedMultiplier = 1, briefs = 4) {
-  const { evidence, config } = withEditionBriefs(input, catalogue, briefs);
-  const facts = buildNewspaperFacts(evidence, { playerIdentities: {
-    0: { name: 'France', major: true, teamId: 100 }, 1: { name: 'Brazil', major: true, teamId: 101 },
-    2: { name: 'Carthage', major: true, teamId: 102 },
-  } });
-  const result = await runEditorialCheck({
-    campaignId: 'fixture', timelineId: 'city-desk', receiver: { playerId: 0, label: 'France' },
-    evidence, facts, config, speedMultiplier, state,
-  });
-  const audit = (id: string) => result.decision.triggerAudit.find(rule => rule.rule === id)!;
-  const archived = (result.status === 'published' ? result.state.issues.at(-1)!.items : [])
-    .filter(item => !item.templateIds.includes(editionBriefTemplate.id));
-  const items = result.issue?.items.filter(item => archived.some(record => record.id === item.id)) ?? [];
-  const variants = items.map(item => result.decision.selectedVariants[item.id]);
-  expect(result.decision.choiceErrors ?? []).toEqual([]);
-  /** Find printed articles whose archived evidence includes this rule. */
-  function stories(rule: string) {
-    return items.filter(item => archived.some(record => record.id === item.id && record.ruleIds?.includes(rule)));
-  }
-  return { archived, audit, items, variants, stories, state: result.state };
+/** Run the complete stock editor on fresh publication state. */
+async function check(input: NewspaperEvidence, catalogue: EditorialConfig = config) {
+  const published = await runStockCheck(input, catalogue, { playerIdentities });
+  expect(published.choiceErrors).toEqual([]);
+  return published;
+}
+
+/** Read every node a printed story shows in its headline and body. */
+function copy(story: { headline: unknown[]; body: unknown[][] }) {
+  return [...story.headline, ...story.body.flat()] as { text?: string; target?: { type: string; cityId?: string } }[];
 }
 
 const grievance = 'cities-share-grievance';
 
-/** Replay the stock grievance story on the next check with three updated city reports. */
-function grievanceRound(turn: number, causes: (Record<string, number> | undefined)[],
-  state = createInitialPublicationState(), speed = 1, briefs = 4) {
-  const evidence = fixture(causes.map((cause, index) => city(index + 10, turn, index * 4, 0, `City ${index}`,
+/**
+ * Replay the stock grievance story on the next check with three updated city reports. These checks carry
+ * publication state from one check to the next, so they keep their own wrapper instead of the fresh-state helper.
+ */
+async function grievanceRound(turn: number, causes: (Record<string, number> | undefined)[],
+  state = createInitialPublicationState(), speedMultiplier = 1, briefs = 4) {
+  const input = fixture(causes.map((cause, index) => cityRow(index + 10, turn, index * 4, 0, `City ${index}`,
     cause === undefined ? {} : { UnhappinessSources: cause })));
-  evidence.request = { ...evidence.request, cutoffTurn: turn, previousCheckTurn: state.reportingThroughTurn ?? 5 };
-  return check(evidence, {
+  input.request = { ...input.request, cutoffTurn: turn, previousCheckTurn: state.reportingThroughTurn ?? 5 };
+  const prepared = withEditionBriefs(input, {
     ...config,
     triggers: config.triggers.filter(rule => rule.id === grievance),
     templates: config.templates.filter(template => template.triggers.includes(grievance)),
-  }, state, speed, briefs);
+  }, briefs);
+  const result = await runEditorialCheck({
+    campaignId: 'fixture', timelineId: 'city-desk', receiver: { playerId: 0, label: 'France' },
+    ...prepared, facts: buildNewspaperFacts(prepared.evidence, { playerIdentities }), speedMultiplier, state,
+  });
+  const audit = result.decision.triggerAudit.find(rule => rule.rule === grievance)!;
+  const printed = result.status === 'published'
+    ? result.state.issues.at(-1)!.items.filter(item => item.ruleIds?.includes(grievance)) : [];
+  return { audit, printed, state: result.state };
 }
 
-const home = city(10, 10, 0, 0, 'Tours');
-const settlers = event(100, 'CityTrained', {
+const home = cityRow(10, 10, 0, 0, 'Tours');
+const settlers = gameEvent(100, 'CityTrained', 7, {
   PlayerID: 0, CityID: 10, CityX: 0, CityY: 2, Unit: 'Pioneer', WithGold: false, WithFaith: false,
 });
 
 describe('stock city desk', () => {
-  beforeAll(async () => {
-    config = await stockEditorialConfig();
-  });
-
   it('should let a changed grievance print after the wait without spending an unprinted match', async () => {
     const culture = { Culture: 3 };
     const distress = { Distress: 3 };
     const first = await grievanceRound(10, [culture, culture, culture]);
-    expect(first.stories(grievance)).toHaveLength(1);
+    expect(first.printed).toHaveLength(1);
     const early = await grievanceRound(15, [distress, distress, distress], first.state);
-    expect(early.audit(grievance).subjects.map(subject => subject.outcome)).toEqual(['repeat', 'repeat', 'repeat']);
+    expect(early.audit.subjects.map(subject => subject.outcome)).toEqual(['repeat', 'repeat', 'repeat']);
 
     const mixed = await grievanceRound(20, [distress, distress, culture], early.state);
-    expect(mixed.audit(grievance).groups).toMatchObject([{ key: 'distress', outcome: 'too-small' }]);
-    expect(mixed.audit(grievance).subjects).toContainEqual(expect.objectContaining({ subject: 'city/12', outcome: 'repeat' }));
-    expect(mixed.stories(grievance)).toEqual([]);
+    expect(mixed.audit.groups).toMatchObject([{ key: 'distress', outcome: 'too-small' }]);
+    expect(mixed.audit.subjects).toContainEqual(expect.objectContaining({ subject: 'city/12', outcome: 'repeat' }));
+    expect(mixed.printed).toEqual([]);
 
     const missed = await grievanceRound(25, [distress, distress, distress], mixed.state, 1, 0);
-    expect(missed.audit(grievance).groups).toMatchObject([{ key: 'distress', outcome: 'fired' }]);
-    expect(missed.stories(grievance)).toEqual([]);
+    expect(missed.audit.groups).toMatchObject([{ key: 'distress', outcome: 'fired' }]);
+    expect(missed.printed).toEqual([]);
     expect(missed.state.triggerRepeats).toEqual(mixed.state.triggerRepeats);
     const later = await grievanceRound(30, [distress, distress, distress], missed.state);
-    expect(later.stories(grievance)).toHaveLength(1);
+    expect(later.printed).toHaveLength(1);
     expect(later.state.triggerRepeats[ruleSubjectKey(grievance, 'city/12')]).toEqual({
       lastTurn: 30, armed: false, groupKey: 'distress',
     });
@@ -129,20 +103,20 @@ describe('stock city desk', () => {
     expect(clear.state.triggerRepeats[ruleSubjectKey(grievance, 'city/10')].armed).toBe(true);
     expect(clear.state.triggerRepeats[ruleSubjectKey(grievance, 'city/12')].armed).toBe(false);
     const early = await grievanceRound(20, [culture, culture, culture], clear.state, 1.5);
-    expect(early.audit(grievance).groups).toEqual([]);
+    expect(early.audit.groups).toEqual([]);
 
     const distress = { Distress: 3 };
     const late = await grievanceRound(25, [distress, distress, distress], early.state, 1.5);
-    expect(late.audit(grievance).groups).toMatchObject([{ key: 'distress', outcome: 'too-small' }]);
-    expect(late.audit(grievance).subjects).toContainEqual(expect.objectContaining({ subject: 'city/12', outcome: 'repeat' }));
+    expect(late.audit.groups).toMatchObject([{ key: 'distress', outcome: 'too-small' }]);
+    expect(late.audit.subjects).toContainEqual(expect.objectContaining({ subject: 'city/12', outcome: 'repeat' }));
     const lastClear = await grievanceRound(30, [distress, distress, {}], late.state, 1.5);
     const later = await grievanceRound(35, [distress, distress, distress], lastClear.state, 1.5);
-    expect(later.stories(grievance)).toHaveLength(1);
+    expect(later.printed).toHaveLength(1);
   });
 
   it('should cover a neighboring annexation only when the owner remains the same', async () => {
-    const annexed = city(20, 10, 4, 1, 'Recife', { IsPuppet: false, IsOccupied: true });
-    const puppet = city(20, 5, 4, 1, 'Recife', { IsPuppet: true });
+    const annexed = cityRow(20, 10, 4, 1, 'Recife', { IsPuppet: false, IsOccupied: true });
+    const puppet = cityRow(20, 5, 4, 1, 'Recife', { IsPuppet: true });
     const result = await check(fixture([home, annexed], [puppet]));
     expect(result.stories('neighbor-puppet-annexed')).toHaveLength(1);
     expect(result.audit('neighbor-puppet-annexed').subjects).toContainEqual(expect.objectContaining({
@@ -153,39 +127,45 @@ describe('stock city desk', () => {
   });
 
   it.each([
-    [-3, 'settler-departure-strained'], [2, 'settler-departure-hopeful'],
-    [0, 'settler-departure-report'], [undefined, 'settler-departure-report'],
-  ])('should route local happiness %s to one settler account with a city link', async (happiness, variant) => {
-    const before = city(10, 5, 0, 0, 'Tours', { Population: 8 });
+    ['falling', -3, /happinessDelta'\) < 0/],
+    ['rising', 2, /happinessDelta'\) > 0/],
+    ['steady', 0, /^!city\.get\('happinessDelta'\)$/],
+    ['unknown', undefined, /^!city\.get\('happinessDelta'\)$/],
+  ] as const)('should route %s local happiness to the matching settler copy with a city link', async (_mood, happiness, mood) => {
+    const before = cityRow(10, 5, 0, 0, 'Tours', { Population: 8 });
     const now = { ...home, values: { ...home.values, Population: 6, FoodPerTurn: 2,
       ...(happiness === undefined ? {} : { HappinessDelta: happiness }) } };
-    const account = config.templates.find(template => template.id === 'settler-departure-account')!;
-    const happinessVariants = new Set(['settler-departure-strained', 'settler-departure-hopeful', 'settler-departure-report']);
-    const catalogue = { ...config, templates: [{ ...account, variants: account.variants.filter(entry => happinessVariants.has(entry.id)) }] };
-    const result = await check(fixture([now], [before], [settlers]), catalogue);
-    expect(result.variants).toEqual([variant]);
-    expect(result.items[0].headline).toContainEqual(expect.objectContaining({
+    const published = await check(fixture([now], [before], [settlers]));
+    const stories = published.stories('settler-departure');
+    expect(stories).toHaveLength(1);
+    expect(copy(stories[0])).toContainEqual(expect.objectContaining({
       type: 'link', target: { type: 'city', cityId: '10' },
     }));
+    // Of the copy written for a change in happiness, only the one for this change is eligible.
+    const moods = eligibleConditions(published.result, config, stories[0].id).filter(when => when.includes('happinessDelta'));
+    expect(moods).toHaveLength(1);
+    expect(moods[0]).toMatch(mood);
   });
 
   it('should leave a smaller city out of the settler story when there is no witnessed training', async () => {
-    const before = city(10, 5, 0, 0, 'Tours', { Population: 8 });
+    const before = cityRow(10, 5, 0, 0, 'Tours', { Population: 8 });
     const now = { ...home, values: { ...home.values, Population: 6, FoodPerTurn: 2 } };
-    expect((await check(fixture([now], [before]))).variants).toEqual([]);
+    const result = await check(fixture([now], [before]));
+    expect(result.fired('settler-departure')).toEqual([]);
+    expect(result.stories('settlers-built')).toEqual([]);
   });
 
   it('should cover the exact settler training in a shrinking city and leave other production for the fallback', async () => {
-    const before = city(10, 5, 0, 0, 'Tours', { Population: 8 });
+    const before = cityRow(10, 5, 0, 0, 'Tours', { Population: 8 });
     const shrunk = { ...home, values: { ...home.values, Population: 6, FoodPerTurn: 2 } };
-    const otherBefore = city(11, 5, 4, 0, 'Lyon', { Population: 5 });
-    const other = city(11, 10, 4, 0, 'Lyon', { Population: 5, FoodPerTurn: 2 });
-    const colonist = event(110, 'CityTrained', {
+    const otherBefore = cityRow(11, 5, 4, 0, 'Lyon', { Population: 5 });
+    const other = cityRow(11, 10, 4, 0, 'Lyon', { Population: 5, FoodPerTurn: 2 });
+    const colonist = gameEvent(110, 'CityTrained', 7, {
       PlayerID: 0, CityID: 11, CityX: 4, CityY: 2, Unit: 'Colonist', WithGold: false, WithFaith: false,
     });
     /** Read the event sources behind a printed story for a rule. */
-    const eventIds = (result: Awaited<ReturnType<typeof check>>, rule: string) => result.stories(rule)
-      .flatMap(story => result.archived.find(item => item.id === story.id)?.sources ?? [])
+    const eventIds = (published: Awaited<ReturnType<typeof check>>, rule: string) => published.stories(rule)
+      .flatMap(story => published.result.state.issues[0].items.find(item => item.id === story.id)?.sources ?? [])
       .filter(source => source.table === 'GameEvents').map(source => source.id);
 
     const covered = await check(fixture([shrunk, other], [before, otherBefore], [settlers, colonist]));
@@ -195,36 +175,15 @@ describe('stock city desk', () => {
     expect(eventIds(covered, 'settlers-built')).toEqual([colonist.source.id]);
 
     const steady = { ...home, values: { ...home.values, Population: 8, FoodPerTurn: 2 } };
-    const unchanged = event(111, 'CityTrained', { ...settlers.values });
+    const unchanged = gameEvent(111, 'CityTrained', 7, { ...settlers.values });
     const fallback = await check(fixture([steady], [before], [unchanged]));
     expect(fallback.stories('settler-departure')).toEqual([]);
     expect(eventIds(fallback, 'settlers-built')).toEqual([111]);
 
-    const unseen = event(112, 'CityTrained', { ...settlers.values, CityID: 11, CityX: 20 });
+    const unseen = gameEvent(112, 'CityTrained', 7, { ...settlers.values, CityID: 11, CityX: 20 });
     const missing = await check(fixture([steady], [before], [unseen]));
     expect(missing.stories('settler-departure')).toEqual([]);
     expect(eventIds(missing, 'settlers-built')).toEqual([112]);
-  });
-
-  it('should report a named rival settlement urgently from the player founding hook', async () => {
-    const town = city(20, 10, 2, 1, 'Recife');
-    const founded = event(101, 'PlayerCityFounded', { PlayerID: 1, PlotX: 2, PlotY: 2 });
-    const unitFounded = event(102, 'UnitCityFounded', founded.values);
-    const result = await check(fixture([home, town], [], [founded, unitFounded]));
-    const stories = result.stories('forward-settle');
-    expect(stories).toHaveLength(1);
-    const [article] = stories;
-    const copy = [...article.headline, ...article.body.flat()];
-    const text = copy.map(node => 'text' in node ? node.text : '').join(' ');
-    expect(text).toContain('Brazil');
-    expect(text).toContain('Tours');
-    expect(copy).toContainEqual(expect.objectContaining({ target: { type: 'city', cityId: '20' } }));
-    expect(result.audit('forward-settle').subjects.filter(subject => subject.outcome === 'fired'))
-      .toMatchObject([{ subject: 'event/101', urgent: true }]);
-    const unnamed = await check(fixture([home], [], [founded]));
-    expect(unnamed.stories('forward-settle')).toEqual([]);
-    expect(unnamed.audit('forward-settle').subjects).toMatchObject([{ subject: 'event/101', outcome: 'false' }]);
-    expect((await check(fixture([home, town], [], [founded], 'peace', true))).stories('forward-settle')).toEqual([]);
   });
 
   it('should print the food shortage only for a damaged city in wartime', async () => {
@@ -238,13 +197,12 @@ describe('stock city desk', () => {
   });
 
   it('should run one conversion report only when three nearby cities change to the same faith', async () => {
-    const before = [20, 21, 22].map((id, index) => city(id, 5, index + 3, 1, `Port ${id}`, { MajorityReligion: 'Taoism' }));
-    const now = before.map((row, index) => city(row.subjectID, 10, index + 3, 1, String(row.values.Name), { MajorityReligion: 'Buddhism' }));
+    const before = [20, 21, 22].map((id, index) => cityRow(id, 5, index + 3, 1, `Port ${id}`, { MajorityReligion: 'Taoism' }));
+    const now = before.map((row, index) => cityRow(row.subjectID, 10, index + 3, 1, String(row.values.Name), { MajorityReligion: 'Buddhism' }));
     const result = await check(fixture([home, ...now], before));
     const stories = result.stories('neighbors-convert');
     expect(stories).toHaveLength(1);
-    const copy = [...stories[0].headline, ...stories[0].body.flat()].map(node => 'text' in node ? node.text : '').join('');
-    expect(copy).toContain('Buddhism');
+    expect(copy(stories[0]).map(node => node.text ?? '').join('')).toContain('Buddhism');
     expect(result.audit('neighbors-convert').groups).toMatchObject([{
       key: 'Buddhism', outcome: 'fired', matches: [{ subject: 'city/20' }, { subject: 'city/21' }, { subject: 'city/22' }],
     }]);
@@ -256,169 +214,57 @@ describe('stock city desk', () => {
 
   it('should keep one capture story per city when a plot changes hands repeatedly', async () => {
     const rule = 'city-capture-involving-us';
-    const first = city(30, 10, 6, 0, 'Lyon');
-    const second = city(31, 10, 8, 0, 'Lyon');
-    const gained = event(201, 'CityCaptureComplete', {
-      OldOwnerID: 1, NewOwnerID: 0, CityX: 6, CityY: 2, IsConquest: true,
-    }, 6);
-    const lost = event(202, 'CityCaptureComplete', {
-      OldOwnerID: 0, NewOwnerID: 1, CityX: 6, CityY: 2, IsConquest: true,
-    }, 7);
-    const regained = event(203, 'CityCaptureComplete', {
-      OldOwnerID: 1, NewOwnerID: 0, CityX: 6, CityY: 2, IsConquest: true,
-    }, 8);
-    const elsewhere = event(204, 'CityCaptureComplete', {
-      OldOwnerID: 1, NewOwnerID: 0, CityX: 8, CityY: 2, IsConquest: true,
+    const capture = (id: number, turn: number, x: number, from: number, to: number) => gameEvent(id, 'CityCaptureComplete', turn, {
+      OldOwnerID: from, NewOwnerID: to, CityX: x, CityY: 2, IsConquest: true,
     });
-    const result = await check(fixture([first, second], [], [gained, lost, regained, elsewhere]));
-    const stories = result.archived.filter(item => item.ruleIds?.includes(rule));
+    const result = await check(fixture([cityRow(30, 10, 6, 0, 'Lyon'), cityRow(31, 10, 8, 0, 'Lyon')], [], [
+      capture(201, 6, 6, 1, 0), capture(202, 7, 6, 0, 1), capture(203, 8, 6, 1, 0), capture(204, 7, 8, 1, 0),
+    ]));
+    const stories = result.stories(rule);
     expect(stories).toHaveLength(2);
-    /** Read every node an archived story printed, from its headline and its printed body. */
-    const copy = (story: typeof stories[number]) => [
-      ...story.headline, ...(result.items.find(item => item.id === story.id)?.body.flat() ?? []),
-    ];
     const cityIds = stories.map(story => [...new Set(copy(story).flatMap(node =>
-      'target' in node && node.target.type === 'city' ? [node.target.cityId] : []))]);
+      node.target?.type === 'city' ? [node.target.cityId] : []))]);
     expect(cityIds.flat().sort()).toEqual(['30', '31']);
-    const repeated = stories.find(item => item.sources.some(source => source.table === 'GameEvents' && source.id === 201))!;
+    const records = result.result.state.issues[0].items;
+    const repeated = stories.find(story => records.find(item => item.id === story.id)!.sources
+      .some(source => source.table === 'GameEvents' && source.id === 201))!;
     expect(copy(repeated)).toContainEqual(expect.objectContaining({
       type: 'link', target: expect.objectContaining({ type: 'city', cityId: '30' }),
     }));
-    const eventIds = repeated.sources.filter(source => source.table === 'GameEvents').map(source => source.id);
+    const eventIds = records.find(item => item.id === repeated.id)!.sources
+      .filter(source => source.table === 'GameEvents').map(source => source.id);
     expect(eventIds).toEqual(expect.arrayContaining([201, 202, 203]));
     expect(eventIds).not.toContain(204);
   });
 
-  it('should separate a distant foreign founding from a forward settlement', async () => {
-    const distant = city(20, 10, 10, 1, 'Recife');
-    const distantUnit = event(303, 'UnitCityFounded', { PlayerID: 1, PlotX: 10, PlotY: 2 });
+  it('should separate a distant foreign founding from a forward settlement and report the named settlement urgently', async () => {
+    const distant = cityRow(20, 10, 10, 1, 'Recife');
+    const distantUnit = gameEvent(303, 'UnitCityFounded', 7, { PlayerID: 1, PlotX: 10, PlotY: 2 });
     const result = await check(fixture([home, distant], [], [distantUnit]));
     const stories = result.stories('foreign-city-founded');
     expect(stories).toHaveLength(1);
-    const copy = [...stories[0].headline, ...stories[0].body.flat()];
-    expect(copy).toContainEqual(expect.objectContaining({ target: { type: 'city', cityId: '20' } }));
-    expect(result.archived.find(item => item.id === stories[0].id)?.sources).toContainEqual(distantUnit.source);
-    expect(result.audit('forward-settle').subjects.filter(subject => subject.outcome === 'fired')).toEqual([]);
+    expect(copy(stories[0])).toContainEqual(expect.objectContaining({ target: { type: 'city', cityId: '20' } }));
+    expect(result.result.state.issues[0].items.find(item => item.id === stories[0].id)?.sources).toContainEqual(distantUnit.source);
+    expect(result.fired('forward-settle')).toEqual([]);
 
-    const nearby = city(20, 10, 2, 1, 'Recife');
-    const playerFounded = event(301, 'PlayerCityFounded', { PlayerID: 1, PlotX: 2, PlotY: 2 });
-    const nearbyUnit = event(302, 'UnitCityFounded', { PlayerID: 1, PlotX: 2, PlotY: 2 });
+    // Both hooks report the nearby settlement; the player hook's account is the one that counts.
+    const nearby = cityRow(20, 10, 2, 1, 'Recife');
+    const playerFounded = gameEvent(301, 'PlayerCityFounded', 7, { PlayerID: 1, PlotX: 2, PlotY: 2 });
+    const nearbyUnit = gameEvent(302, 'UnitCityFounded', 7, { PlayerID: 1, PlotX: 2, PlotY: 2 });
     const both = await check(fixture([home, nearby], [], [playerFounded, nearbyUnit]));
-    const playerFired = both.audit('forward-settle').subjects.filter(subject => subject.outcome === 'fired');
-    expect(playerFired).toHaveLength(1);
-    expect(playerFired).toMatchObject([{ subject: 'event/301' }]);
-    expect(both.audit('foreign-city-founded').subjects.filter(subject => subject.outcome === 'fired')).toEqual([]);
+    expect(both.audit('forward-settle').subjects.filter(subject => subject.outcome === 'fired'))
+      .toMatchObject([{ subject: 'event/301', urgent: true }]);
+    expect(both.fired('foreign-city-founded')).toEqual([]);
+    const printed = both.stories('forward-settle');
+    expect(printed).toHaveLength(1);
+    const [forward] = printed;
+    const text = copy(forward).map(node => node.text ?? '').join(' ');
+    for (const name of ['Brazil', 'Tours', 'Recife']) expect(text).toContain(name);
+    expect(copy(forward)).toContainEqual(expect.objectContaining({ target: { type: 'city', cityId: '20' } }));
 
-    const unitOnly = await check(fixture([home, nearby], [], [nearbyUnit]));
-    expect(unitOnly.audit('forward-settle').subjects.filter(subject => subject.outcome === 'fired'))
-      .toMatchObject([{ subject: 'event/302' }]);
-  });
-
-  it('should drop a witnessed building investment after a later purchase', async () => {
-    const before = city(20, 5, 8, 1, 'Recife');
-    const now = city(20, 10, 8, 1, 'Recife');
-    const invested = event(303, 'CityInvestedBuilding', {
-      PlayerID: 1, CityID: 20, CityX: 8, CityY: 2, Building: 'Walls', Invested: true,
-    });
-    const result = await check(fixture([home, now], [before], [invested]));
-    expect(result.audit('foreign-building-investment-made').subjects
-      .filter(subject => subject.outcome === 'fired')).toHaveLength(1);
-
-    const constructed = event(304, 'CityConstructed', {
-      OwnerID: 1, CityID: 20, CityX: 8, CityY: 2, Building: 'Walls', IsGoldPurchase: true,
-    }, 8);
-    const completed = await check(fixture([home, now], [before], [invested, constructed]));
-    expect(completed.audit('foreign-building-investment-made').subjects
-      .filter(subject => subject.outcome === 'fired')).toEqual([]);
-    expect(completed.stories('foreign-city-defense-completed')).toHaveLength(1);
-  });
-
-  it('should mark a visible rival growth milestone as notable only with a same-owner baseline', async () => {
-    const before = city(20, 5, 8, 1, 'Recife', { Population: 14 });
-    const now = city(20, 10, 8, 1, 'Recife', { Population: 25 });
-    const result = await check(fixture([home, now], [before]));
-    const fired = result.audit('foreign-city-growth-milestone').subjects
-      .filter(subject => subject.outcome === 'fired');
-    expect(fired).toHaveLength(1);
-    expect(fired).toMatchObject([{ subject: 'city/20', tier: 'notable' }]);
-
-    const firstSighting = await check(fixture([home, now]));
-    expect(firstSighting.audit('foreign-city-growth-milestone').subjects
-      .filter(subject => subject.outcome === 'fired')).toEqual([]);
-
-    const otherOwner = city(20, 5, 8, 0, 'Recife', { Population: 14 });
-    const changedOwner = await check(fixture([home, now], [otherOwner]));
-    expect(changedOwner.audit('foreign-city-growth-milestone').subjects
-      .filter(subject => subject.outcome === 'fired')).toEqual([]);
-  });
-
-  it('should separate a rival settler report from a witnessed hardship', async () => {
-    const before = city(20, 5, 8, 1, 'Recife', { Population: 8 });
-    const dropped = city(20, 10, 8, 1, 'Recife', { Population: 6 });
-    const trained = event(305, 'CityTrained', { PlayerID: 1, CityID: 20, CityX: 8, CityY: 2, Unit: 'Pioneer' });
-    const basic = await check(fixture([home, dropped], [before], [trained]));
-    expect(basic.audit('foreign-city-raises-settlers').subjects
-      .filter(subject => subject.outcome === 'fired')).toEqual([]);
-    expect(basic.audit('foreign-city-hardship').subjects
-      .filter(subject => subject.outcome === 'fired')).toEqual([]);
-
-    const fed = { ...dropped, values: { ...dropped.values, FoodPerTurn: 2 } };
-    const settler = await check(fixture([home, fed], [before], [trained]));
-    expect(settler.audit('foreign-city-raises-settlers').subjects
-      .filter(subject => subject.outcome === 'fired')).toHaveLength(1);
-
-    const starving = city(21, 10, 30, 1, 'Olinda', {
-      UnhappinessSources: { Famine: 3 }, FoodPerTurn: -2, FoodStored: 1,
-    });
-    const hardship = await check(fixture([home, starving]));
-    const fired = hardship.audit('foreign-city-hardship').subjects
-      .filter(subject => subject.outcome === 'fired');
-    expect(fired).toHaveLength(1);
-    expect(fired).toMatchObject([{
-      subject: 'city/21', sources: expect.arrayContaining([starving.source]),
-      expressions: expect.arrayContaining([expect.objectContaining({ field: 'values.cause', value: 'famine' })]),
-    }]);
-  });
-
-  it('should give a foreign transfer one account and leave room for resistance when no transfer qualifies', async () => {
-    const occupied = city(20, 10, 6, 1, 'Recife', { IsOccupied: true, ResistanceTurns: 3 });
-    const transfer = { CityX: 6, CityY: 2, OldOwnerID: 2, NewOwnerID: 1 };
-    const flip = event(401, 'CityFlipped', { ...transfer, CityID: 20 });
-    const capture = event(402, 'CityCaptureComplete', { ...transfer, IsCapital: false, IsConquest: true });
-    const nonConquest = { ...capture, values: { ...capture.values, IsConquest: false } };
-    const resistance = 'foreign-occupied-city-resists';
-    const change = 'foreign-city-flips';
-    const conquered = await check(fixture([home, occupied], [], [flip, capture]));
-    expect(conquered.stories('nearby-city-captured')).toHaveLength(1);
-    // A capture whose capital flag was recorded as null is not reported as a noncapital capture.
-    const unknownCapital = { ...capture, values: { ...capture.values, IsCapital: null } };
-    expect((await check(fixture([home, occupied], [], [flip, unknownCapital]))).stories('nearby-city-captured')).toEqual([]);
-    expect(conquered.stories(change)).toEqual([]);
-    expect(conquered.stories(resistance)).toEqual([]);
-    const flipped = await check(fixture([home, occupied], [], [flip, nonConquest]));
-    expect(flipped.stories(change)).toHaveLength(1);
-    expect(flipped.stories(resistance)).toEqual([]);
-    const alone = await check(fixture([home, occupied], [], [nonConquest]));
-    expect(alone.stories(resistance)).toHaveLength(1);
-  });
-
-  it('should use basic city observations for heavy damage in a third-party war', async () => {
-    const before = city(20, 5, 8, 1, 'Recife', { HitPoints: 120, MaxHitPoints: 200 });
-    const damaged = city(20, 10, 8, 1, 'Recife', { HitPoints: 90, MaxHitPoints: 200 });
-    const rule = 'foreign-city-takes-heavy-damage';
-    const foreign = await check(fixture([home, damaged], [before], [], 'peace', false, true));
-    expect(foreign.stories(rule)).toHaveLength(1);
-    const razed = { ...damaged, values: { ...damaged.values, RazingTurns: 1 } };
-    expect((await check(fixture([home, razed], [before], [], 'peace', false, true))).stories(rule)).toEqual([]);
-    const enemy = await check(fixture([home, damaged], [before], [], 'war', false, true));
-    expect(enemy.stories(rule)).toEqual([]);
-    expect(enemy.stories('enemy-city-takes-heavy-damage')).toHaveLength(1);
-  });
-
-  it('should skip a foreign liberation when only the local city ID is known', async () => {
-    const visible = city(20, 10, 30, 2, 'Utica');
-    const liberated = event(403, 'PlayerLiberated', { LiberatingPlayerID: 1, LiberatedPlayerID: 2, CityID: 20 });
-    const result = await check(fixture([home, visible], [], [liberated]));
-    expect(result.stories('foreign-city-liberated')).toEqual([]);
+    expect((await check(fixture([home, nearby], [], [nearbyUnit]))).fired('forward-settle')).toEqual(['event/302']);
+    const unnamed = await check(fixture([home], [], [playerFounded]));
+    expect(unnamed.audit('forward-settle').subjects).toMatchObject([{ subject: 'event/301', outcome: 'false' }]);
+    expect((await check(fixture([home, nearby], [], [playerFounded], 'peace', true))).stories('forward-settle')).toEqual([]);
   });
 });
