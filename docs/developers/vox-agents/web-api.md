@@ -34,7 +34,7 @@ Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`)
 
 ### Agent chat
 
-`src/web/routes/agent.ts` only mounts the chat routers, so start in `src/web/chat/` when working on chat:
+`src/web/server.ts` mounts the three chat routers from `src/web/chat/`, so start in `src/web/chat/` when working on chat:
 
 | File | Role |
 | --- | --- |

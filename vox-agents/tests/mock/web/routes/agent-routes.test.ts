@@ -30,7 +30,9 @@ vi.mock('../../../../src/telepathist/telepathist-parameters.js', async () => {
   return { ...actual, createTelepathistParameters: telepathistMocks.createParameters };
 });
 
-import { createAgentRoutes } from '../../../../src/web/routes/agent.js';
+import { createAgentDiscoveryRoutes } from '../../../../src/web/chat/discovery.js';
+import { createAgentMessageRoutes } from '../../../../src/web/chat/message.js';
+import { createAgentDealStatusRoutes } from '../../../../src/web/chat/deal.js';
 import { appendDealProposal } from '../../../../src/diplomacy/deal/deal.js';
 import { withThreadLock } from '../../../../src/diplomacy/turn/chat-turn-commit.js';
 import { appendTranscriptMessageRow } from '../../../../src/diplomacy/transcript/transcript.js';
@@ -50,7 +52,7 @@ import { parseContextIdentifier } from '../../../../src/agents/telemetry/identif
 function makeApp() {
   const app = express();
   app.use(express.json());
-  app.use('/api', createAgentRoutes());
+  app.use('/api', createAgentDiscoveryRoutes(), createAgentMessageRoutes(), createAgentDealStatusRoutes());
   return app;
 }
 

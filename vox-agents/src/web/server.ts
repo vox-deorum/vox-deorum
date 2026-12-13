@@ -9,13 +9,17 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import * as fsPromises from 'fs/promises';
+import type { AddressInfo } from 'node:net';
 import { createLogger } from '../utils/logger.js';
+import { errorMessage } from '../utils/errors.js';
 import { sseManager } from './sse-manager.js';
 import { sendError } from './http-utils.js';
 import config from '../agents/config/load.js';
 import telemetryRoutes from './routes/telemetry.js';
 import configRoutes from './routes/config.js';
-import { createAgentRoutes } from './routes/agent.js';
+import { createAgentDiscoveryRoutes } from './chat/discovery.js';
+import { createAgentMessageRoutes } from './chat/message.js';
+import { createAgentDealStatusRoutes } from './chat/deal.js';
 import sessionRoutes from './routes/session.js';
 import { createDebugRoutes } from './routes/debug.js';
 import { processManager } from '../agents/runtime/process-manager.js';
@@ -25,7 +29,6 @@ import { reloadRootPrompts } from '../agents/prompts/prompt-files.js';
 import { NewspaperApplication } from '../newspaper/application.js';
 import { LiveNewspaperPublisher } from '../newspaper/live/publisher.js';
 import { mountNewspaperRoutes } from '../newspaper/export/http.js';
-import { createNewspaperDebugRoutes } from './routes/newspaper.js';
 import { ReplaySession } from '../newspaper/replay/session.js';
 import { mountReplayRoutes } from '../newspaper/replay/http.js';
 import { mountDeskRoutes } from '../newspaper/desk/http.js';
@@ -37,13 +40,13 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Initialize Express app
-const app = express();
+export const app = express();
 const PORT = config.webui.port;
-const shutdownUnavailablePlaceholder = 'unavailable';
 
 // Create loggers using the unified logger utility
 // These will automatically stream to SSE when available
 const webLogger = createLogger('WebUI', 'webui');    // Web UI logger with source: 'webui'
+const newspaperLogger = createLogger('Newspaper', 'webui');
 let activeServer: ReturnType<typeof app.listen> | null = null;
 let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 let activePort: number | null = null;
@@ -56,15 +59,6 @@ let replay = new ReplaySession();
 export function getWebServerUrl(): string {
   if (activePort === null) throw new Error('The web server is not listening for newspaper exports.');
   return `http://127.0.0.1:${activePort}`;
-}
-
-/** Returns a loopback hostname suitable for the local shutdown URL. */
-function getShutdownHost(host: string): string {
-  if (host === '0.0.0.0' || host === '::' || host === '::1' || host === 'localhost') {
-    return '127.0.0.1';
-  }
-
-  return host;
 }
 
 /** Writes the shutdown discovery value expected by the service launcher. */
@@ -91,11 +85,7 @@ async function closeWebServer(): Promise<void> {
     heartbeatInterval = null;
   }
 
-  if (!activeServer) {
-    return;
-  }
-
-  const server = activeServer;
+  const server = activeServer!;
   const stoppedPublisher = liveNewspaper?.stop();
   liveNewspaper = undefined;
   stopDeskJob();
@@ -175,21 +165,24 @@ app.use(express.static(staticPath, {
 
 // API routes should come before the catch-all route
 
-// Mount telemetry routes
 app.use('/api/telemetry', telemetryRoutes);
 
-// Mount config routes
 app.use('/api/config', configRoutes);
 
-// Mount agent routes
-app.use('/api', createAgentRoutes());
+app.use('/api', createAgentDiscoveryRoutes(), createAgentMessageRoutes(), createAgentDealStatusRoutes());
 
-// Mount session routes
 app.use('/api/session', sessionRoutes);
 
 // Mount debug page routes (log files, Civ 5 logging switch, log bundle)
 app.use('/api/debug', createDebugRoutes());
-app.use('/api/debug', createNewspaperDebugRoutes(() => newspaper.showSample()));
+app.post('/api/debug/newspaper/show', async (_req: Request, res: Response) => {
+  try {
+    res.json(await newspaper.showSample());
+  } catch (error) {
+    newspaperLogger.error('Failed to show the newspaper', { error });
+    sendError(res, 503, errorMessage(error));
+  }
+});
 
 // Health check endpoint - minimal API foundation
 app.get('/api/health', (_req: Request, res: Response<HealthStatus>) => {
@@ -239,9 +232,7 @@ app.get('*', (_req: Request, res: Response<ErrorResponse>) => {
 function tryListen(port: number): Promise<number | null> {
   return new Promise((resolve, reject) => {
     const server = app.listen(port, '127.0.0.1', () => {
-      const address = server.address();
-      const actualHost = typeof address === 'object' && address ? address.address : '127.0.0.1';
-      const actualPort = typeof address === 'object' && address ? address.port : port;
+      const actualPort = (server.address() as AddressInfo).port;
 
       activeServer = server;
       activePort = actualPort;
@@ -251,12 +242,12 @@ function tryListen(port: number): Promise<number | null> {
 
       webLogger.info(`🌐 Web UI available at: http://localhost:${actualPort}`);
       webLogger.info('Press Ctrl+C to stop the server');
-      webLogger.info(`Shutdown endpoint: POST http://${getShutdownHost(actualHost)}:${actualPort}/shutdown`);
+      webLogger.info(`Shutdown endpoint: POST http://127.0.0.1:${actualPort}/shutdown`);
 
       // Start SSE heartbeat to keep connections alive
       heartbeatInterval = sseManager.startHeartbeat();
 
-      const shutdownUrl = `http://${getShutdownHost(actualHost)}:${actualPort}/shutdown`;
+      const shutdownUrl = `http://127.0.0.1:${actualPort}/shutdown`;
       void writeShutdownDiscoveryFile(shutdownUrl)
         .then((shutdownFile) => {
           if (shutdownFile) webLogger.info(`Wrote shutdown URL to ${shutdownFile}`);
@@ -305,7 +296,7 @@ export async function startWebServer({ publishNewspapers = false }: { publishNew
   }
 
   try {
-    const shutdownFile = await writeShutdownDiscoveryFile(shutdownUnavailablePlaceholder);
+    const shutdownFile = await writeShutdownDiscoveryFile('unavailable');
     if (shutdownFile) webLogger.warn(`Wrote shutdown URL placeholder to ${shutdownFile}`);
   } catch (writeError) {
     webLogger.warn(`Failed to write shutdown URL placeholder: ${String(writeError)}`);
@@ -313,6 +304,3 @@ export async function startWebServer({ publishNewspapers = false }: { publishNew
 
   return null;
 }
-
-// Export for integration with vox-agents process
-export { app };
