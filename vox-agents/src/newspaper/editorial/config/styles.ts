@@ -15,7 +15,7 @@ const styleTagListSchema = z.union([
   z.array(z.string().min(1)).min(1),
 ]);
 
-export const styleMatchSchema = z.strictObject({
+const styleMatchSchema = z.strictObject({
   voice: styleTagListSchema.optional(),
   stance: styleTagListSchema.optional(),
   genre: styleTagListSchema.optional(),

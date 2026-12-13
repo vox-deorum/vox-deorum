@@ -8,7 +8,7 @@ import { uniqueSources } from '../shared/sources.js';
 /** Substitute term placeholders and reject blank or unresolved authored text. */
 export function resolvePrintableTermText(
   text: string,
-  terms: EditorialTerms = new Map()
+  terms: EditorialTerms
 ): string | undefined {
   const resolved = substitute(text, termPlaceholders(terms), '');
   return resolved.trim().length > 0 && !resolved.match(placeholderPattern) ? resolved : undefined;
@@ -17,7 +17,7 @@ export function resolvePrintableTermText(
 /** Collect the evidence rows cited by term placeholders in printed authored text. */
 export function termTextSources(
   text: string,
-  terms: EditorialTerms = new Map()
+  terms: EditorialTerms
 ): NewspaperSourceReference[] {
   return [...text.matchAll(placeholderPattern)].flatMap(match => {
     const key = match[1];

@@ -14,14 +14,14 @@ import type { EditorialConfig, EditorialDesign, AuthoredVariant } from '../confi
 import type { EditorialTerms } from '../config/expressions.js';
 import { resolveVariantStyle } from '../config/styles.js';
 import type { NewspaperFactModel } from '../facts/index.js';
-import { pressRunDesignDraw, pressRunLayoutDraw, stableDraw } from '../shared/determinism.js';
+import { stableDraw } from '../shared/determinism.js';
 import { chooseWeighted } from '../shared/weights.js';
 import { uniqueSources } from '../shared/sources.js';
 import { anonymousName } from '../facts/access.js';
 import {
   placeholderPattern, placeholderName, printStyle, substitute, resolveLinkTarget, type EditorialCandidate, type PrintStyle
 } from '../selection/templates.js';
-import { fittingFrontLayouts, prepareFrontLayouts, type FrontLayouts, type PresentationWeights } from './eligibility.js';
+import { fittingFrontLayouts, prepareFrontLayouts, type PresentationWeights } from './eligibility.js';
 import type { FilledPage } from '../selection/fill.js';
 import { pageComplete, planPage } from './page-plan.js';
 import { resolveMasthead, resolvePrintableTermText, termTextSources } from './masthead.js';
@@ -91,7 +91,7 @@ export function choosePressRunDesign(
   random: () => number,
 ): { design: EditorialDesign | undefined; audit: DesignSelection } {
   const eligible = [...eligibleDesigns];
-  // Use a fixed code point order so catalogue ordering and the process locale cannot change the draw.
+  // Use a fixed UTF-16 code unit order so catalogue ordering and the process locale cannot change the draw.
   eligible.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const strongest = Math.max(0, ...eligible.map((design) => weights.get(design)!));
   const competitive = eligible.filter((design) => weights.get(design)! >= strongest / 2);
@@ -195,7 +195,6 @@ export async function presentIssue(input: {
   config: EditorialConfig;
   weights: PresentationWeights;
   proseRandom: () => number;
-  fittingFronts?: FrontLayouts;
   prepareProse?: (candidates: EditorialCandidate[]) => Promise<EditorialCandidate[]>;
   recordDesignSelection?: (audit: DesignSelection) => void;
   terms?: EditorialTerms;
@@ -206,14 +205,17 @@ export async function presentIssue(input: {
   const [front, ...sections] = input.pages;
   if (!front?.page.front || !pageComplete(front.stories, true)) return undefined;
   const plan = planPage(front.stories, true);
-  const fitting = input.fittingFronts ?? fittingFrontLayouts(
+  const fitting = fittingFrontLayouts(
     prepareFrontLayouts(config, weights, terms), plan.breaking,
   );
-  const { design, audit } = choosePressRunDesign([...fitting.keys()], weights, state, () => pressRunDesignDraw(input.checkId));
+  const { design, audit } = choosePressRunDesign(
+    [...fitting.keys()], weights, state, () => stableDraw(input.checkId, 'press-run-design', ''),
+  );
   input.recordDesignSelection?.(audit);
   if (!design) return undefined;
   /** Draw each page independently so an omitted tab cannot affect later layouts. */
-  const pageDraw = (page: FilledPage['page']) => pressRunLayoutDraw(input.checkId, design.id, page.id);
+  const pageDraw = (page: FilledPage['page']) =>
+    stableDraw(input.checkId, 'press-run-layout', JSON.stringify([design.id, page.id]));
   /** Use the precomputed positive weights for this design's layout choices. */
   const layoutWeight = (layout: EditorialDesign['layouts'][number]) => weights.get(layout) ?? 0;
   const frontLayout = chooseWeighted(fitting.get(design)!, layoutWeight, () => pageDraw(front.page))!;

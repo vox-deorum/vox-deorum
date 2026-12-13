@@ -16,7 +16,7 @@ export interface MastheadRuleSelection {
   sources: NewspaperSourceReference[];
 }
 
-export interface MastheadRuleInput {
+interface MastheadRuleInput {
   campaignId: string;
   receiverPlayerId: number;
   design: EditorialDesign;

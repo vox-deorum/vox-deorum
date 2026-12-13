@@ -18,20 +18,20 @@ const civicDefaultsSchema = civicTermsSchema.superRefine((defaults, ctx) => {
 });
 
 /** A policy branch competes with peers of the same tier when it is present. */
-export const civicBranchProfileSchema = z.strictObject({
+const civicBranchProfileSchema = z.strictObject({
   tier: z.number().int().positive(),
   terms: civicTermsSchema,
   eras: civicErasSchema,
 });
 
 /** An ideology applies before branches when its derived or present name matches. */
-export const civicIdeologyProfileSchema = z.strictObject({
+const civicIdeologyProfileSchema = z.strictObject({
   terms: civicTermsSchema,
   eras: civicErasSchema,
 });
 
 /** Civilization overrides refine general words and the winning policy profile. */
-export const civicCivilizationSchema = z.strictObject({
+const civicCivilizationSchema = z.strictObject({
   terms: civicTermsSchema.optional(),
   branches: z.record(z.string().trim().min(1), civicTermsSchema).optional(),
   ideologies: z.record(z.string().trim().min(1), civicTermsSchema).optional(),

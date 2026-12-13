@@ -1,14 +1,14 @@
 /** Pure page policy shared by page filling, presentation, and validation. */
 
 /** A story considered for one newspaper page. */
-export interface PageEntry {
+interface PageEntry {
   id: string;
   urgent: boolean;
   importance: number;
 }
 
 /** The lead and style for one page. */
-export interface PagePlan {
+interface PagePlan {
   leadId: string | undefined;
   breaking: boolean;
 }
@@ -18,11 +18,11 @@ export const frontBriefCount = 4;
 /** Fewest briefs a section may print. Sections print briefs in pairs. */
 export const sectionMinBriefs = 2;
 /** Most briefs a section may print besides an optional lead. */
-export const sectionMaxBriefs = 4;
+const sectionMaxBriefs = 4;
 /** Most stories any page holds: its full briefs plus a lead. */
 export const pageMaxStories = 5;
 /** Raw-importance gap that makes a nonurgent story a discretionary lead. */
-export const leadImportanceMargin = 15;
+const leadImportanceMargin = 15;
 
 /** Find the highest-importance story when it clearly beats the runner-up. */
 function discretionaryLead(entries: readonly PageEntry[]): PageEntry | undefined {

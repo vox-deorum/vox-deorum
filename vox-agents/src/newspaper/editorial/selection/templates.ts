@@ -22,7 +22,7 @@ type TemplateValues = Record<string, RuleScalar>;
 type Period = RuleDevelopment['period'];
 type BatchFacts = Pick<ExpressionBatch, 'constants' | 'facts'>;
 /** A placeholder's printed unit. */
-export type PlaceholderUnit = { kind: 'turn' } | { kind: 'population' }
+type PlaceholderUnit = { kind: 'turn' } | { kind: 'population' }
   | { kind: 'unit'; singular: string; plural?: string };
 
 /** Built-in unit patterns keyed by placeholder name; `*` matches any text. */

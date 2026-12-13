@@ -15,7 +15,7 @@ import type { EditorialConfig } from './config/schema.js';
 import type { SelectionOutcome } from './selection/fill.js';
 import type { EditorialCandidate } from './selection/templates.js';
 
-export interface CheckCoverageInput {
+interface CheckCoverageInput {
   turn: number;
   status: 'published' | 'skipped';
   reason?: string;

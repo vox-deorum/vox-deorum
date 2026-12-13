@@ -65,7 +65,7 @@ export async function runLiveCheck(job: LiveCheckJob, config: EditorialConfig): 
     receiver: { playerId, label: receiver.Civilization, civilizationId: receiver.Civilization },
     evidence, facts, speedMultiplier, state, config,
     context: {
-      receiverTeamId: receiver.TeamID ?? playerId, receiverOwnerName: receiver.Civilization,
+      receiverTeamId: receiver.TeamID ?? playerId,
       playerNames: Object.fromEntries(visible.map(([id, player]) => [id, player.Civilization])),
       playerTeamIds: Object.fromEntries(visible.map(([id, player]) => [id, player.TeamID ?? id])),
       majorPlayerIds: visible.filter(([, player]) => player.IsMajor).map(([id]) => id),

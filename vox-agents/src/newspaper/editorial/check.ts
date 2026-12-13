@@ -32,7 +32,7 @@ import { recordChoiceError, type ChoiceExpressionErrors } from './shared/eligibi
 import { configurationHash, createProseDraw } from './shared/determinism.js';
 import { summarizeSources, uniqueSources } from './shared/sources.js';
 import { developmentObservationTurns, presentIssue } from './presentation/issue.js';
-import { evaluatePresentation, fittingFrontLayouts, prepareFrontLayouts } from './presentation/eligibility.js';
+import { evaluatePresentation } from './presentation/eligibility.js';
 import { frontBriefCount, planPage } from './presentation/page-plan.js';
 import { selectMastheadRule } from './presentation/masthead-rules.js';
 import { validateEditorialIssue } from './presentation/validation.js';
@@ -47,7 +47,6 @@ export interface EditorialCheckInput {
   speedMultiplier: number;
   state: PublicationState;
   config: EditorialConfig;
-  configurationId?: string;
   context?: EditorialContext;
 }
 export type EditorialCheckResult =
@@ -201,7 +200,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
   const decision: EditorialDecisionRecord = {
     checkId,
     cutoffTurn: turn,
-    configurationId: input.configurationId ?? hash,
+    configurationId: hash,
     configurationSnapshot: snapshot,
     seed: identitySeed,
     editor: 'heuristic',
@@ -260,7 +259,6 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
   const plan = planPage(front, true);
   if (!selection.frontComplete)
     return skip(`Only ${front.length} ready articles fit the front page, which needs ${frontBriefCount} briefs${plan.leadId ? ' and a lead' : ''}.`);
-  const fittingFronts = fittingFrontLayouts(prepareFrontLayouts(config, weights, terms), plan.breaking);
   let styleSources = new Map<string, NewspaperSourceReference[]>();
   const presentation = await presentIssue({
     checkId,
@@ -275,7 +273,6 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
     config,
     weights,
     proseRandom: createProseDraw(identitySeed, config),
-    fittingFronts,
     prepareProse: async (candidates) => {
       const { selected, sources } = await applyStylePreferences(candidates, compiled, batch, choiceErrors);
       styleSources = sources;

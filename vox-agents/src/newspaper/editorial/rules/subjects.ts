@@ -4,7 +4,7 @@ import type { NewspaperFactModel } from '../facts/index.js';
 import { reference } from '../facts/model.js';
 import type { ExpressionBindings } from '../shared/expressions.js';
 
-export interface RuleSubject {
+interface RuleSubject {
   key: string;
   bindings: ExpressionBindings;
   observedTurn?: number;

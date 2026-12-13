@@ -52,7 +52,7 @@ export function publishedFingerprints(state: PublicationState): Set<string> {
 }
 
 /** Points a story loses for its rules' printed stories in earlier issues, fading each turn. */
-export function ruleFatigue(
+function ruleFatigue(
   ruleIds: readonly string[], state: PublicationState, turn: number, defaults: EditorialConfig['defaults'],
 ): number {
   if (!defaults.ruleFatigue) return 0;
@@ -83,19 +83,19 @@ function comparePageIds(a: string, b: string): number {
 export async function fillPages(input: FillInput): Promise<PageFill> {
   const priority = new Map(input.config.templates.map(template => [template.id, template.merge?.priority ?? 0]));
   const disabled = new Set<string>();
-  let result = await fillOnce(input, input.merge, disabled);
+  let result = await fillOnce(input, disabled);
   while (!result.fill.frontComplete && result.mergeTemplates.length) {
     const weakest = [...result.mergeTemplates].sort((a, b) =>
       priority.get(a)! - priority.get(b)! || b.localeCompare(a))[0];
     disabled.add(weakest);
-    result = await fillOnce(input, input.merge, disabled);
+    result = await fillOnce(input, disabled);
   }
   return result.fill;
 }
 
 /** Run the placement loop once, then repair the front and trim the sections. */
 async function fillOnce(
-  input: FillInput, merge: StoryMerger | undefined, disabled: ReadonlySet<string>,
+  input: FillInput, disabled: ReadonlySet<string>,
 ): Promise<{ fill: PageFill; mergeTemplates: string[] }> {
   const { candidates, state, config, feedback, turn } = input;
   const { defaults } = config;
@@ -220,9 +220,9 @@ async function fillOnce(
     }
     placed.push({ story: candidate, page: target });
     claim(candidate);
-    if (merge) {
+    if (input.merge) {
       // An urgent merged report must sit on the front, where it can lead.
-      merged = await merge(placed.map(({ story }) => story), story => !disabled.has(story.templateIds[0]) &&
+      merged = await input.merge(placed.map(({ story }) => story), story => !disabled.has(story.templateIds[0]) &&
         (!story.urgent || placed.some(({ story: member, page }) => page === 0 && story.mergedCandidateIds!.includes(member.id))));
     }
   }

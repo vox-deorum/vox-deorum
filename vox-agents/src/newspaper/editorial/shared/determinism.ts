@@ -4,7 +4,7 @@ import seedrandom from 'seedrandom';
 import type { EditorialConfig } from '../config/schema.js';
 
 /** Serialize configuration independent of object insertion order. */
-export function stableSerialize(value: unknown): string {
+function stableSerialize(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableSerialize).join(',')}]`;
   if (value && typeof value === 'object')
     return `{${Object.entries(value)
@@ -26,16 +26,6 @@ export function configurationHash(value: unknown): string {
 export function stableDraw(identitySeed: string, ruleId: string, subject: string): number {
   const digest = createHash('sha256').update(JSON.stringify([identitySeed, ruleId, subject])).digest();
   return digest.readUInt32BE(0) / 0x100000000;
-}
-
-/** Draw a design using only the identity of the current check. */
-export function pressRunDesignDraw(checkId: string): number {
-  return stableDraw(checkId, 'press-run-design', '');
-}
-
-/** Give each page an independent draw for the selected design. */
-export function pressRunLayoutDraw(checkId: string, designId: string, pageId: string): number {
-  return stableDraw(checkId, 'press-run-layout', JSON.stringify([designId, pageId]));
 }
 
 /** Bind the prose seed only to the configuration sections that affect authored text. */
