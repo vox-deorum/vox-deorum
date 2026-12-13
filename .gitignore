@@ -24,3 +24,4 @@ scripts/.dll-cache
 .claude/skills/
 scripts/utilities/refresh-git-bash.ps1
 scripts/utilities/Install-GitBashRefreshTask.ps1
+*.log
