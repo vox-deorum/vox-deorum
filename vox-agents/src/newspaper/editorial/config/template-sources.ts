@@ -98,6 +98,14 @@ async function readJsonFile(directory: string, filename: string): Promise<unknow
   }
 }
 
+/** Validate one template file's top-level list, naming the file when it is malformed. */
+function parseTemplateFile(value: unknown, filename: string): unknown[] {
+  const parsed = z.array(z.unknown()).safeParse(value);
+  if (!parsed.success)
+    throw new z.ZodError(parsed.error.issues.map(issue => ({ ...issue, path: [filename, ...issue.path] })));
+  return parsed.data;
+}
+
 /** Read base template files with their sibling companions in filename order. */
 export async function readTemplateSources(
   templatesDirectory: string,
@@ -118,14 +126,14 @@ export async function readTemplateSources(
   const sources: TemplateSource[] = [];
   for (const file of baseFiles) {
     await options.beforeRead?.(file);
-    const base = z.array(z.unknown()).parse(await readJsonFile(templatesDirectory, file));
+    const base = parseTemplateFile(await readJsonFile(templatesDirectory, file), file);
     const companion = variantCompanionFilename(file);
     if (!companions.has(companion)) {
       sources.push({ file, base, templates: [...base] });
       continue;
     }
     await options.beforeRead?.(companion);
-    const extra = z.array(z.unknown()).parse(await readJsonFile(templatesDirectory, companion));
+    const extra = parseTemplateFile(await readJsonFile(templatesDirectory, companion), companion);
     sources.push({ file, base, templates: mergeTemplateVariants(base, extra, companion), companion });
   }
   return sources;

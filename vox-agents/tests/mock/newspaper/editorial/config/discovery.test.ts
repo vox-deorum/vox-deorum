@@ -1,7 +1,9 @@
 /** Catalogue discovery: stock groups, overlay file order, and documents the loader refuses. */
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import { editorialConfigVersion, type EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
+import { readTemplateSources } from '../../../../../src/newspaper/editorial/config/template-sources.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
 import { useCatalogueOverlay } from './overlay.js';
 
@@ -180,11 +182,14 @@ describe('editorial catalogue discovery', () => {
     if (id) await expect(result).rejects.toThrow(base.mastheadRules![0].id);
   });
 
-  it('should reject a section document that is not a list', async () => {
+  it('should name a section document that is not a list', async () => {
     await overlay.write('templates/trade.json', { id: 'an-array-is-required' });
-    await expect(overlay.load()).rejects.toMatchObject({
-      issues: [expect.objectContaining({ code: 'invalid_type', expected: 'array' })],
-    });
+    await expect(overlay.load()).rejects.toThrow('templates/trade.json');
+  });
+
+  it('should name a template source file that is not a list', async () => {
+    await overlay.write('templates/trade.json', { id: 'an-array-is-required' });
+    await expect(readTemplateSources(path.join(overlay.directory(), 'templates'))).rejects.toThrow('trade.json');
   });
 
   it('should reject a section document that is not valid JSON', async () => {

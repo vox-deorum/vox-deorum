@@ -49,9 +49,17 @@ async function readCatalogueSection(
       .filter((file) => file.isFile() && file.name.endsWith('.json'))
       .map((file) => file.name)
       .sort()
-      .map(async (filename) => {
+      .map(async (filename): Promise<unknown[]> => {
         const value = await readCatalogueFile(sectionDirectory, filename.slice(0, -5));
-        return name === 'triggers' ? resolveTriggerFile(value, filename) : z.array(z.unknown()).parse(value);
+        if (name === 'triggers') return resolveTriggerFile(value, filename);
+        const parsed = z.array(z.unknown()).safeParse(value);
+        // Name the authored file so a section that is not a list points at its source.
+        if (!parsed.success)
+          throw new z.ZodError(parsed.error.issues.map(issue => ({
+            ...issue,
+            path: [`${name}/${filename}`, ...issue.path],
+          })));
+        return parsed.data;
       })
   );
   return sections.flat();
