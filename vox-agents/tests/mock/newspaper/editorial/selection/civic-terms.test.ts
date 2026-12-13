@@ -1,3 +1,4 @@
+/** Check how civic vocabulary resolves for players and prints in published stories. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
@@ -9,13 +10,9 @@ import { fact, reference } from '../../../../../src/newspaper/editorial/facts/mo
 import { storyIdentity, storySubject } from '../../../../../src/newspaper/editorial/facts/story.js';
 import { withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
+import { playerRow as player } from '../../../../helpers/newspaper-presentation.js';
 
 let stock: EditorialConfig;
-
-/** Give player observations distinct evidence rows at each date. */
-function player(subjectID: number, turn: number, values: Record<string, unknown>): NewspaperSnapshot {
-  return { subjectID, values, source: { table: 'PlayerSummaries', id: turn * 100 + subjectID, turn, createdAt: turn } };
-}
 
 /** Build a reporting window with the newest player observations at its cutoff. */
 function evidence(players: NewspaperSnapshot[], earlier: NewspaperSnapshot[] = []): NewspaperEvidence {
@@ -28,12 +25,13 @@ function evidence(players: NewspaperSnapshot[], earlier: NewspaperSnapshot[] = [
 }
 
 const identities = { 0: { name: 'France', major: true }, 1: { name: 'Rome', major: true } };
+/** Controlled vocabulary, so the tests check which entry prints rather than the stock wording. */
 const sampleVocabulary = {
-  defaults: { government: 'government', people: 'people', leaderTitle: 'leader', leaderAddress: 'Honored Leader' },
+  defaults: { government: 'government', people: 'townsfolk', leaderTitle: 'leader', leaderAddress: 'Honored Leader' },
   branches: {
     Authority: { tier: 1, terms: { government: 'war council' } },
     Progress: { tier: 1, terms: { government: 'assembly' } },
-    Fealty: { tier: 2, terms: { government: 'court', people: 'subjects' } },
+    Fealty: { tier: 2, terms: { government: 'court', people: 'liegemen' } },
     Statecraft: { tier: 2, terms: { government: 'council' }, eras: ['Medieval Era'] },
   },
   ideologies: { Order: { terms: { government: 'workers’ congress', people: 'comrades' } } },
@@ -66,16 +64,16 @@ describe('newspaper civic vocabulary', () => {
     ['unknown count makes the tier alphabetical', { Statecraft: null, Fealty: ['A'] }, 'Medieval Era', 'court'],
     ['era filters an otherwise eligible profile', { Statecraft: 2, Progress: ['A'] }, 'Ancient Era', 'assembly'],
   ] as const)('should resolve %s', (_, branches, era, government) => {
-    const model = buildNewspaperFacts(evidence([player(0, 10, { PolicyBranches: branches, Era: era })]),
+    const model = buildNewspaperFacts(evidence([player(0, { PolicyBranches: branches, Era: era })]),
       { playerIdentities: identities }, { ideologies: ['Order'] });
     const identity = storyIdentity(storySubject('player/0', model), model, sampleVocabulary);
     expect(identity['player.civic.government']?.value).toBe(government);
   });
 
   it('should resolve a direct player reference at its observation and leave an unresolved reference unavailable', () => {
-    const old = player(1, 8, { PolicyBranches: { Progress: 3 } });
-    const current = player(1, 10, { PolicyBranches: { Order: 2 } });
-    const model = buildNewspaperFacts(evidence([current, player(2, 10, {})], [old]),
+    const old = player(1, { PolicyBranches: { Progress: 3 } }, 8);
+    const current = player(1, { PolicyBranches: { Order: 2 } });
+    const model = buildNewspaperFacts(evidence([current, player(2, {})], [old]),
       { playerIdentities: identities }, { ideologies: ['Order'] });
     const row = { table: 'GameEvents' as const, id: 81, turn: 8, createdAt: 8 };
     const fields = {
@@ -116,8 +114,8 @@ describe('newspaper civic vocabulary', () => {
         } },
       ],
     });
-    const home = player(0, 10, { PolicyBranches: { Fealty: ['A'] } });
-    const foreign = player(1, 10, { PolicyBranches: { Progress: 2 } });
+    const home = player(0, { PolicyBranches: { Fealty: ['A'] } });
+    const foreign = player(1, { PolicyBranches: { Progress: 2 } });
     const city: NewspaperSnapshot = { subjectID: 11, values: { OwnerID: 1, Name: 'Port' },
       source: { table: 'CityInformations', id: 11, turn: 10, createdAt: 10 } };
     const result = await check(config, { ...evidence([home, foreign]), cities: [city] });
@@ -141,16 +139,17 @@ describe('newspaper civic vocabulary', () => {
     expect(plainRecord.sources).not.toContainEqual(home.source);
   });
 
-  it('should print Fealty vocabulary with a home row and default vocabulary without one', async () => {
+  it('should print branch vocabulary with a home row and default vocabulary without one', async () => {
     const id = 'public-notice';
     const config = await parseEditorialConfig({
       ...stock,
+      civicTerms: sampleVocabulary,
       triggers: [{ id, subject: 'world', tier: 'filler', when: 'true' }],
       templates: [{ id, triggers: [id], tags: [], variants: [{
         id, headline: 'Public notice', body: ['Gather round, {{terms.civic.people}}.'],
       }] }],
     });
-    const home = player(0, 10, { PolicyBranches: { Fealty: ['A'] } });
+    const home = player(0, { PolicyBranches: { Fealty: ['A'] } });
     const fealty = await check(config, evidence([home]));
     const neutral = await check(config, evidence([]));
     expect(fealty.status).toBe('published');
@@ -158,8 +157,8 @@ describe('newspaper civic vocabulary', () => {
     if (fealty.status !== 'published' || neutral.status !== 'published') return;
     const fealtyStory = fealty.issue.items.find(item => fealty.decision.selectedVariants[item.id] === id)!;
     const neutralStory = neutral.issue.items.find(item => neutral.decision.selectedVariants[item.id] === id)!;
-    expect(fealtyStory.body.flat()).toContainEqual({ type: 'text', text: 'subjects' });
-    expect(neutralStory.body.flat()).toContainEqual({ type: 'text', text: 'people' });
+    expect(fealtyStory.body.flat()).toContainEqual({ type: 'text', text: 'liegemen' });
+    expect(neutralStory.body.flat()).toContainEqual({ type: 'text', text: 'townsfolk' });
     expect(fealty.state.issues[0].items.find(item => item.id === fealtyStory.id)?.sources).toContainEqual(home.source);
   });
 });

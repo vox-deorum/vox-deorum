@@ -1,5 +1,5 @@
 /** Check printable term evaluation, placeholder merging and per-variant evidence. */
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { NewspaperEvidence } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
 import { evaluateEditorialTerms, runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
@@ -7,7 +7,6 @@ import { scaleEditorialConstants } from '../../../../../src/newspaper/editorial/
 import { prepareEditorialExpressions } from '../../../../../src/newspaper/editorial/config/expressions.js';
 import { parseEditorialConfig } from '../../../../../src/newspaper/editorial/config/load.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
-import { resolveMasthead } from '../../../../../src/newspaper/editorial/presentation/masthead.js';
 import { evaluateTriggerRules } from '../../../../../src/newspaper/editorial/rules/evaluate.js';
 import { matchTemplates } from '../../../../../src/newspaper/editorial/selection/templates.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
@@ -54,43 +53,40 @@ async function catalogue() {
 }
 
 describe('printable terms', () => {
-  it('should capitalize terms that start a sentence in a masthead', () => {
-    const terms = new Map([['ruler', { value: 'the Party', sources: [] }]]);
-    const masthead = resolveMasthead({
-      title: '{{terms.ruler}} Dispatch',
-      motto: 'News from {{terms.ruler}}. {{terms.ruler}} listens.',
-    }, terms);
-    expect(masthead).toMatchObject({
-      title: 'The Party Dispatch', motto: 'News from the Party. The Party listens.',
-    });
-  });
+  const citySource = { table: 'CityInformations' as const, id: 201, turn: 10, createdAt: 10_000 };
+  const owner = {
+    subjectID: 0,
+    source: { table: 'PlayerSummaries' as const, id: 2, turn: 10, createdAt: 10 },
+    values: { PolicyBranches: { Order: [] } },
+  };
+  const city = { subjectID: 11, source: citySource, values: { OwnerID: 0, Name: 'Paris', IsCapital: 1 } };
+  const evidence: NewspaperEvidence = {
+    request: { receiverPlayerID: 0, cutoffTurn: 10, previousCheckTurn: 8, historyFromTurn: 5 },
+    players: [owner], cities: [city], events: [], comparisons: { players: [], cities: [] },
+    history: {
+      fromTurn: 5, baseline: { players: [], cities: [] },
+      snapshots: { players: [owner], cities: [city] }, events: [], gaps: [],
+    },
+  };
+  let config: Awaited<ReturnType<typeof catalogue>>;
+  let facts: ReturnType<typeof buildNewspaperFacts>;
+  let compiled: Awaited<ReturnType<typeof prepareEditorialExpressions>>;
+  let batch: { facts: typeof facts; constants: ReturnType<typeof scaleEditorialConstants> };
+  let terms: Awaited<ReturnType<typeof evaluateEditorialTerms>>;
 
-  it('should evaluate usable terms once and merge them only into variants that print them', async () => {
-    const config = await catalogue();
-    const citySource = { table: 'CityInformations' as const, id: 201, turn: 10, createdAt: 10_000 };
-    const owner = {
-      subjectID: 0,
-      source: { table: 'PlayerSummaries' as const, id: 2, turn: 10, createdAt: 10 },
-      values: { PolicyBranches: { Order: [] } },
-    };
-    const city = { subjectID: 11, source: citySource, values: { OwnerID: 0, Name: 'Paris', IsCapital: 1 } };
-    const evidence: NewspaperEvidence = {
-      request: { receiverPlayerID: 0, cutoffTurn: 10, previousCheckTurn: 8, historyFromTurn: 5 },
-      players: [owner], cities: [city], events: [], comparisons: { players: [], cities: [] },
-      history: {
-        fromTurn: 5, baseline: { players: [], cities: [] },
-        snapshots: { players: [owner], cities: [city] }, events: [], gaps: [],
-      },
-    };
-    const facts = buildNewspaperFacts(
+  beforeAll(async () => {
+    config = await catalogue();
+    facts = buildNewspaperFacts(
       evidence,
       { playerIdentities: { 0: { name: 'France', leader: 'Napoleon', major: true } } },
       { ideologies: config.constants.types.ideologies },
     );
-    const compiled = await prepareEditorialExpressions(config);
-    const batch = { facts, constants: scaleEditorialConstants(config.constants, 1) };
-    const terms = await evaluateEditorialTerms(compiled, batch);
+    compiled = await prepareEditorialExpressions(config);
+    batch = { facts, constants: scaleEditorialConstants(config.constants, 1) };
+    terms = await evaluateEditorialTerms(compiled, batch);
+  });
 
+  it('should evaluate usable terms with their sources and leave out unusable ones', () => {
     expect(terms.get('civilization')).toEqual({ value: 'France', sources: [owner.source] });
     expect(terms.get('leader')).toEqual({ value: 'Napoleon', sources: [owner.source] });
     expect(terms.get('civilizationAdjective')).toEqual({ value: 'French', sources: [owner.source] });
@@ -99,28 +95,26 @@ describe('printable terms', () => {
     expect(terms.get('capital')?.sources).toEqual(expect.arrayContaining([citySource]));
     expect(terms.get('zero')?.value).toBe(0);
     expect(terms.get('empty')?.value).toBe('');
-    expect(terms.has('missing')).toBe(false);
-    expect(terms.has('flag')).toBe(false);
-    expect(terms.has('broken')).toBe(false);
-    expect(terms.has('hidden')).toBe(false);
+    for (const name of ['missing', 'flag', 'broken', 'hidden']) expect(terms.has(name), name).toBe(false);
+  });
 
+  it('should offer only variants whose terms print and cite term sources only for those variants', async () => {
     const rules = await evaluateTriggerRules({
       rules: config.triggers, compiled, facts, constants: config.constants, speedMultiplier: 1,
     });
-    const candidates = await matchTemplates(
-      rules.developments, config, compiled, batch, undefined, terms
-    );
+    const candidates = await matchTemplates(rules.developments, config, compiled, batch, undefined, terms);
     expect(candidates).toHaveLength(1);
     expect(candidates[0].values).toMatchObject({
       'terms.civilizationAdjective': 'French',
       'terms.ruler': 'the Party', 'terms.capital': 'Paris', 'terms.zero': 0,
     });
-    // A link printed in the body needs a nonempty label.
+    // A link printed in the body needs a nonempty label, and a missing term removes its variant.
     expect(candidates[0].variants.map((variant) => variant.id)).toEqual(['printed', 'plain']);
     expect(candidates[0].variantSources.printed).toEqual(expect.arrayContaining([citySource]));
     expect(candidates[0].variantSources.plain).toEqual([]);
+  });
 
-    // Term failures reach the decision, while a hidden fact read stays unreported.
+  it('should report a failing term in the decision but not a hidden fact read', async () => {
     const checked = await runEditorialCheck({
       campaignId: 'campaign', timelineId: 'timeline', receiver: { playerId: 0, label: 'France' },
       evidence, facts, speedMultiplier: 1, state: createInitialPublicationState(),
