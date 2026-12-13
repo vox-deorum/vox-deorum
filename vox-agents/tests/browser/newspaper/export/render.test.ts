@@ -69,11 +69,14 @@ async function expectExportGeometry(page: Page, hostUrl: string, issue: IssueDoc
   expect(reader.overflow).toBe(false);
   expect(reader.actions.length).toBeGreaterThan(0);
   await page.goto(`${hostUrl}/newspaper/export.html`);
-  const measured = await page.evaluate(async ({ issue, profile }) => {
+  const { mounted, ready, measured } = await page.evaluate(async ({ issue, profile }) => {
     const bridge = window.voxDeorumNewspaperExport!;
-    await bridge.mount(issue, profile);
-    return bridge.measurePage();
+    const mounted = await bridge.mount(issue, profile);
+    return { mounted: mounted === undefined, ready: document.documentElement.dataset.newspaperExport, measured: await bridge.measurePage() };
   }, { issue, profile: { ...defaultRenderProfile, paperWidth: reader.width } });
+  // Mounting only signals readiness; it returns no issue metadata.
+  expect(mounted).toBe(true);
+  expect(ready).toBe('ready');
   expect(measured.capture.size.width).toBe(reader.width);
   expect(measured.actions.map(action => action.rects)).toEqual(reader.actions);
   expect(measured.voteSlots.length).toBeGreaterThan(0);

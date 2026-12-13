@@ -8,13 +8,8 @@
  */
 import { computeRenderLayout } from "../../src/newspaper/renderer/layout.js";
 import { getNewspaperAsset, listNewspaperVoteIconPairs } from "../../src/newspaper/renderer/assets.js";
-import {
-  newspaperRendererVersion,
-  type RenderLayoutMetrics,
-  type RenderProfile,
-} from "../../src/newspaper/contracts/render.js";
+import type { RenderLayoutMetrics, RenderProfile } from "../../src/newspaper/contracts/render.js";
 import type {
-  ExportMountResult,
   HeaderMeasurement,
   NewspaperExportBridge,
   PageMeasurement,
@@ -68,7 +63,7 @@ function mountedState(): {
 }
 
 /** Mount an issue for export and wait for fonts, images, and layout. */
-async function mount(issueInput: unknown, profileInput: unknown): Promise<ExportMountResult> {
+async function mount(issueInput: unknown, profileInput: unknown): Promise<void> {
   const nextIssue = parseIssueDocument(issueInput);
   const nextProfile = parseRenderProfile(profileInput);
   validateRenderProfileForDesign(nextProfile, nextIssue.publication.presentation.rendererFamily);
@@ -94,17 +89,6 @@ async function mount(issueInput: unknown, profileInput: unknown): Promise<Export
   layout = computeRenderLayout(nextIssue.publication.presentation.rendererFamily, nextProfile);
   handle = nextHandle;
   document.documentElement.dataset.newspaperExport = "ready";
-
-  return {
-    rendererVersion: newspaperRendererVersion,
-    issueId: nextIssue.issueId,
-    campaignId: nextIssue.campaignId,
-    timelineId: nextIssue.timelineId,
-    designId: nextIssue.publication.presentation.rendererFamily,
-    designVersion: nextIssue.publication.designVersion,
-    pageIds: nextIssue.pages.map((page) => page.id),
-    layout,
-  };
 }
 
 /** Keep adjacent region edges on the same raster boundary before planning strips. */

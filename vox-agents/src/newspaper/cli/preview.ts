@@ -18,15 +18,12 @@ export async function createNewspaperPreview(options: { port?: number } = {}) {
   app.use(replayPath, requireLoopbackRequest);
   mountReplayRoutes(app, () => session);
   app.use(replayPath, (_req, res) => { sendError(res, 404, 'Replay route not found.'); });
-  /** Load the same reader shell at the old preview URL, retaining its fixture query. */
-  app.use((req, _res, next) => {
-    if (req.path === '/preview.html') req.url = req.url.replace('/preview.html', '/index.html');
-    next();
-  });
 
   const server = createServer(app);
   const vite = await createViteServer({
     configFile,
+    // Serve only the reader and export pages; unknown paths such as the old /preview.html return 404.
+    appType: 'mpa',
     server: {
       middlewareMode: { server },
       hmr: { server },

@@ -1,5 +1,4 @@
 /** Browser export bridge, measurement, and capture types. */
-import type { RendererFamily } from "../contracts/design.js";
 import type {
   ActionGeometry,
   Point,
@@ -45,21 +44,9 @@ export interface PageMeasurement {
   voteSlots: VoteSlotGeometry[];
 }
 
-/** Values returned when the export bridge finishes mounting an issue. */
-export interface ExportMountResult {
-  rendererVersion: string;
-  issueId: string;
-  campaignId: string;
-  timelineId: string;
-  designId: RendererFamily;
-  designVersion: string;
-  pageIds: string[];
-  layout: RenderLayoutMetrics;
-}
-
 /** Fixed browser entry point used by the Node export worker. */
 export interface NewspaperExportBridge {
-  mount(issue: unknown, profile: unknown): Promise<ExportMountResult>;
+  mount(issue: unknown, profile: unknown): Promise<void>;
   measureHeader(): Promise<HeaderMeasurement>;
   measurePage(): Promise<PageMeasurement>;
   selectPage(pageId: string): Promise<void>;

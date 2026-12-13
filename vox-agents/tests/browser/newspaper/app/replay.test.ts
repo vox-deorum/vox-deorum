@@ -310,7 +310,7 @@ describe.skipIf(!existsSync(path.join(readerDirectory, 'index.html')))('replay b
     const preview = await createNewspaperPreview({ port: 0 });
     const page = await browser.newPage();
     try {
-      await page.goto(`${preview.url}/preview.html?fixture=endless-scroll-ordinary`);
+      await page.goto(`${preview.url}/?fixture=endless-scroll-ordinary`);
       await page.getByText('Trade grows. So does our dependence.', { exact: true }).waitFor();
       await openRecorded(page);
       await recordingOptions(page, 'Advanced');
