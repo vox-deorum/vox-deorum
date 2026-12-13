@@ -20,11 +20,6 @@ import type {
 import { currentTurnOf } from '../../diplomacy/turn/live-turn.js';
 import { audienceID, identityOf } from '../../diplomacy/transcript/transcript.js';
 
-// The live-turn resolver now lives beside the shared conversation guard that consumes it
-// (`diplomacy/turn/live-turn.ts`), so the chat turn runner and the deal actions cannot drift from
-// the Web enrichment view of "what turn is it?". Re-exported here for the Web's existing importers.
-export { currentTurnOf };
-
 /** Resolve the active strategist session's per-seat agent assignments, if available. */
 export function getActiveAssignments(): Record<number, PlayerAssignment> | undefined {
   return sessionRegistry.getActive()?.getPlayerAssignments();

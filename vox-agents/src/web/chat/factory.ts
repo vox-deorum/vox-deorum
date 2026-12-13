@@ -16,7 +16,6 @@ import {
   type TelepathistParameters,
 } from '../../telepathist/telepathist-parameters.js';
 import type {
-  ChatThreadFactory,
   ChatThreadFactoryDependencies,
   CreateChatRequest,
   EnvoyThread,
@@ -97,7 +96,7 @@ export function orderParticipants(
 /** Build chat-open operations around explicit lookup, persistence, and context seams. */
 export function createChatThreadFactory(
   dependencies: ChatThreadFactoryDependencies<VoxContext<StrategistParameters>>,
-): ChatThreadFactory {
+) {
   /** Open or reopen the deterministic diplomacy thread for a player pair. */
   async function openDiplomacyChat(request: CreateChatRequest): Promise<EnvoyThread> {
     const {
@@ -163,6 +162,7 @@ export function createChatThreadFactory(
       ?? (existing && identityOf(existing, initiatorID));
     const targetCiv = displayIdentity(targetIdentity);
     const initiatorCiv = displayIdentity(initiatorIdentity);
+    const title = `${initiatorCiv ?? `Player ${initiatorID}`} ↔ ${targetCiv ?? `Player ${targetPlayerID}`}`;
     const ordered = orderParticipants(
       { id: targetPlayerID, role: voice, identity: targetIdentity },
       { id: initiatorID, role: audienceRole, identity: initiatorIdentity },
@@ -181,7 +181,7 @@ export function createChatThreadFactory(
 
       existing.agent = targetPlayerID;
       existing.contextId = targetContextId;
-      existing.title = `${initiatorCiv ?? `Player ${initiatorID}`} ↔ ${targetCiv ?? `Player ${targetPlayerID}`}`;
+      existing.title = title;
       Object.assign(existing, ordered);
       await dependencies.compactThread(existing);
       existing.metadata!.updatedAt = new Date();
@@ -191,7 +191,7 @@ export function createChatThreadFactory(
     const thread: EnvoyThread = {
       id,
       agent: targetPlayerID,
-      title: `${initiatorCiv ?? `Player ${initiatorID}`} ↔ ${targetCiv ?? `Player ${targetPlayerID}`}`,
+      title,
       gameID,
       ...ordered,
       diplomacy: true,
@@ -357,7 +357,7 @@ async function createProductionTelepathistContext(
 }
 
 /** Production factory wired to the application registries and chat store. */
-export const chatThreadFactory = createChatThreadFactory({
+export const { openDiplomacyChat, openOrdinaryChat } = createChatThreadFactory({
   getContext: (contextId) => contextRegistry.get<StrategistParameters>(contextId),
   getAgent: (agentName) => agentRegistry.get(agentName),
   getAssignments: getActiveAssignments,
@@ -369,9 +369,3 @@ export const chatThreadFactory = createChatThreadFactory({
   createDiplomacyThreadId: diplomacyThreadId,
   createTelepathistContext: createProductionTelepathistContext,
 });
-
-/** Open or reopen a production diplomacy chat thread. */
-export const openDiplomacyChat = chatThreadFactory.openDiplomacyChat;
-
-/** Open a production ordinary chat thread. */
-export const openOrdinaryChat = chatThreadFactory.openOrdinaryChat;

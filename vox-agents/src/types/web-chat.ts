@@ -4,29 +4,16 @@
  * Shared dependency and transport contracts for the Web chat boundary.
  */
 
-import type { CreateChatRequest, PlayerAssignment } from './api.js';
+import type { PlayerAssignment } from './api.js';
 import type { EnvoyThread, ParticipantIdentity } from './chat.js';
 import type { ModelSize } from './config.js';
 import type { TranscriptPushMessage } from '../diplomacy/transcript/transcript-utils.js';
 import type { DealTranscriptMessage } from '../../../mcp-server/dist/diplomacy/deals/deal-schema.js';
 
-/** Refresh a diplomacy thread from its durable transcript. */
-export type SyncDiplomacyThread = (thread: EnvoyThread) => Promise<void>;
-
-/** Shut down a context owned by a database-backed thread. */
-export type ShutdownThreadContext = (contextId: string) => Promise<void>;
-
 /** Dependencies that keep cache ownership separate from transcript and context ownership. */
 export interface ChatThreadStoreDependencies {
-  syncDiplomacyThread: SyncDiplomacyThread;
-  shutdownContext: ShutdownThreadContext;
-}
-
-/** The subset of an agent needed while validating a chat open request. */
-export interface ChatAgentDescriptor {
-  diplomacyOnly?: boolean;
-  speaksOnlyViaSendMessage?: boolean;
-  modelSize?: ModelSize;
+  syncDiplomacyThread: (thread: EnvoyThread) => Promise<void>;
+  shutdownContext: (contextId: string) => Promise<void>;
 }
 
 /** A context created for a database-backed ordinary chat. */
@@ -47,7 +34,7 @@ export interface OrderedParticipant {
 /** Dependencies used by the Express-independent thread factory. */
 export interface ChatThreadFactoryDependencies<TContext = unknown> {
   getContext: (contextId: string) => TContext | undefined;
-  getAgent: (agentName: string) => ChatAgentDescriptor | undefined;
+  getAgent: (agentName: string) => { diplomacyOnly?: boolean; speaksOnlyViaSendMessage?: boolean; modelSize?: ModelSize } | undefined;
   getAssignments: () => Record<number, PlayerAssignment> | undefined;
   getThread: (threadId: string) => EnvoyThread | undefined;
   setThread: (thread: EnvoyThread) => void;
@@ -60,12 +47,6 @@ export interface ChatThreadFactoryDependencies<TContext = unknown> {
     databasePath: string,
     threadId: string,
   ) => Promise<TelepathistChatContext>;
-}
-
-/** The open operations produced by a configured chat thread factory. */
-export interface ChatThreadFactory {
-  openDiplomacyChat: (request: CreateChatRequest) => Promise<EnvoyThread>;
-  openOrdinaryChat: (request: CreateChatRequest) => Promise<EnvoyThread>;
 }
 
 /**
