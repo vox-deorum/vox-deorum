@@ -1,18 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import type {
-  NewspaperEvent, NewspaperEvidence, NewspaperSnapshot,
+  NewspaperEvent, NewspaperEvidence, NewspaperHistory, NewspaperSnapshot,
 } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
-import { reference, type FactMetadata } from '../../../../../src/newspaper/editorial/facts/model.js';
+import { reference, type FactMetadata, type FactObject, type FactWindow } from '../../../../../src/newspaper/editorial/facts/model.js';
+import { compileEditorialExpressions } from '../../../../../src/newspaper/editorial/shared/expressions.js';
 
 /** Record a visible player observation at a contact date. */
 function player(id: number, turn = 0): NewspaperSnapshot {
   return { subjectID: id, source: { table: 'PlayerSummaries', id: id + 1, turn, createdAt: 10 * turn }, values: {} };
 }
 
-/** Record a permitted event after the reporting period, in its own insertion order. */
-function event(id: number, turn: number, type: string, values: NewspaperEvent['values']): NewspaperEvent {
-  return { source: { table: 'GameEvents', id, turn, createdAt: 10 * turn + 8 }, type, values };
+/** Record a permitted event after the observations at that turn, except when an earlier time is supplied. */
+function event(id: number, turn: number, type: string, values: NewspaperEvent['values'], order = 8): NewspaperEvent {
+  return { source: { table: 'GameEvents', id, turn, createdAt: 10 * turn + order }, type, values };
+}
+
+/** Record the final visible city observation of one turn, with optional unresolved owner. */
+function city(id: number, turn: number, x: number, owner?: number, values: NewspaperSnapshot['values'] = {}, key = id): NewspaperSnapshot {
+  return {
+    subjectID: key, source: { table: 'CityInformations', id, turn, createdAt: 10 * turn + 5 },
+    values: { X: x, Y: 2, ...(owner === undefined ? {} : { OwnerID: owner }), ...values },
+  };
 }
 
 /** Build one cutoff fact model with reporting period (5, 10] and history from turn zero. */
@@ -36,6 +45,24 @@ function facts(
     },
   };
   return buildNewspaperFacts(evidence, { playerIdentities: identities });
+}
+
+/** Build facts with cities and gaps, cutoff 10, reporting period (5, 10], and history back to turn zero. */
+function locatedFacts(cities: NewspaperSnapshot[], snapshots: NewspaperSnapshot[], events: NewspaperEvent[] = [],
+  gaps: NewspaperHistory['gaps'] = [], players = [player(0), player(1), player(2)],
+  playerIdentities?: FactMetadata['playerIdentities']) {
+  const evidence: NewspaperEvidence = {
+    request: { receiverPlayerID: 0, previousCheckTurn: 5, cutoffTurn: 10, historyFromTurn: -1 },
+    cities, players: players.filter(row => !gaps.some(gap => gap.table === 'PlayerSummaries' && gap.subjectID === row.subjectID &&
+      gap.turn >= row.source.turn)), events: events.filter(row => row.source.turn > 5), comparisons: { cities: [], players: [] },
+    history: { fromTurn: -1, baseline: { cities: [], players: [] }, snapshots: { cities: snapshots, players }, gaps, events },
+  };
+  return buildNewspaperFacts(evidence, { recordingStartTurn: 0, playerIdentities });
+}
+
+/** Read the entries left for evaluation-time window selection. */
+function entries(fact: FactObject[string]) {
+  return (fact.value as FactWindow).entries.map(entry => entry.field.value as FactObject);
 }
 
 describe('newspaper event facts', () => {
@@ -139,25 +166,6 @@ describe('newspaper event facts', () => {
       expect(dated).not.toHaveProperty('destinationCity');
     });
 
-    it('should name a known public ballot choice without a proposer and leave other decision IDs unnamed', () => {
-      /** Build a passed vote with an explicit numeric decision. */
-      const election = (id: number, ResolutionType: string, Decision: number) => event(id, 8, 'ResolutionResult', {
-        ResolutionType, Decision, ProposerPlayerID: -1, IsEnact: true, Passed: true,
-      });
-      const victory = election(100, 'International Concord', 1);
-      victory.values.DiplomaticVictory = true;
-      const rows = facts([
-        victory, election(101, 'Choose Host', 2), election(102, 'World Religion', 1),
-        election(103, 'Choose Host', 1), election(104, 'Global Hegemony', 1),
-      ], [player(0), player(1), player(2, 9)], { 1: { name: 'Portugal' }, 2: { name: 'France' } }).events.map(row => row.fields);
-      expect(rows[0].decisionName?.value).toBe('Portugal');
-      expect(rows[0]).not.toHaveProperty('proposerPlayer');
-      expect(rows[1]).not.toHaveProperty('decisionName');
-      expect(rows[2]).not.toHaveProperty('decisionName');
-      expect(rows[3].decisionName?.value).toBe('Portugal');
-      expect(rows[4]).not.toHaveProperty('decisionName');
-    });
-
     it('should expose technology, policy, branch, and religion names under camel-case keys', () => {
       const tech = event(100, 8, 'TeamTechResearched', { TeamID: 4, Tech: 'Writing', ChangeAmount: 1 });
       const policy = event(101, 8, 'PlayerAdoptPolicy', { PlayerID: 0, Policy: 'Liberty' });
@@ -240,18 +248,11 @@ describe('newspaper event facts', () => {
       expect(fields.player).toMatchObject({ value: reference('player', 1) });
     });
 
-    it('should leave an ordinary unit creation without a person or kind', () => {
-      const creation = event(100, 8, 'UnitCreated', { PlayerID: 1, Unit: 'Warrior' });
-      const fields = facts([creation], [player(0), player(1)], {
-        0: { teamId: 4 }, 1: { teamId: 5 },
-      }).events[0].fields;
-
-      expect(fields).not.toHaveProperty('person');
-      expect(fields).not.toHaveProperty('kind');
-    });
-
-    it('should drop a blank recorded name instead of reporting a named event', () => {
-      const creation = event(100, 8, 'UnitCreated', { PlayerID: 1, Person: '   ' });
+    it.each([
+      ['an ordinary unit creation', { PlayerID: 1, Unit: 'Warrior' }],
+      ['a blank recorded name', { PlayerID: 1, Person: '   ' }],
+    ])('should report %s without a person or kind', (_case, values) => {
+      const creation = event(100, 8, 'UnitCreated', values);
       const fields = facts([creation], [player(0), player(1)], {
         0: { teamId: 4 }, 1: { teamId: 5 },
       }).events[0].fields;
@@ -282,6 +283,107 @@ describe('newspaper event facts', () => {
         value: reference('player', 2), sources: [death.source, player(2).source],
       });
       expect(fields.killedPlayer).toMatchObject({ value: reference('player', 1) });
+    });
+  });
+
+  describe('anonymous roles and located events', () => {
+    it('should keep known and nobody IDs and give an unmet subject a role that never resolves to a name', async () => {
+      const ally = event(100, 6, 'SetAlly', { MinorPlayerID: 22, OldAllyPlayerID: 0, NewAllyPlayerID: { anonymous: true } });
+      const unallied = event(101, 6, 'SetAlly', { MinorPlayerID: 22, OldAllyPlayerID: 0, NewAllyPlayerID: -1 });
+      const age = event(103, 9, 'PlayerGoldenAge', { PlayerID: 0, Starting: 0, TurnChange: 0 });
+      const model = locatedFacts([], [], [ally, unallied, age], [], [player(0), player(22, 5)], { 0: { name: 'France' }, 22: { name: 'Geneva' } });
+      const rows = model.events;
+      expect(rows[0].fields).toMatchObject({
+        type: { value: 'SetAlly' }, minorPlayer: { value: { kind: 'player', id: 22 } },
+        oldAllyPlayerId: { value: 0 }, oldAllyPlayer: { value: { kind: 'player', id: 0 } },
+        newAllyPlayer: { value: { anonymous: { value: true } } },
+      });
+      expect(rows[1].fields.newAllyPlayerId.value).toBe(-1);
+      expect(rows[1].fields).not.toHaveProperty('newAllyPlayer');
+      expect(rows[2].fields).toMatchObject({ starting: { value: false }, turnChange: { value: 0 }, player: { value: { id: 0 } } });
+
+      const runner = await compileEditorialExpressions([
+        { rule: 'anonymous', field: 'values.ally', source: 'event.newAllyPlayer.name' },
+        { rule: 'anonymous', field: 'values.anonymous', source: "event.newAllyPlayer.get('anonymous')" },
+        { rule: 'anonymous', field: 'values.named', source: 'nameOf(event.newAllyPlayer) === nameOf(event.oldAllyPlayer)' },
+        { rule: 'anonymous', field: 'values.known', source: 'nameOf(event.oldAllyPlayer)' },
+      ]);
+      const [[[hidden, anonymous, named, known]]] = await runner.evaluate({
+        facts: model, groups: [{ expressions: [0, 1, 2, 3], subjects: [{ event: reference('event', 100) }] }],
+      });
+      expect(hidden).toMatchObject({ error: { hidden: 'event.newAllyPlayer.name' } });
+      expect(anonymous).toMatchObject({ value: true });
+      expect(named).toMatchObject({ value: false });
+      expect(known).toMatchObject({ value: 'France' });
+      expect(JSON.stringify(rows[0])).not.toContain('Geneva');
+    });
+
+    it('should leave an anonymous team out of the matching players without losing the receiver’s team or ordinary events', () => {
+      const unknownTarget = event(100, 6, 'DeclareWar', { OriginatingPlayerID: 0, TargetTeamID: { anonymous: true }, IsAggressor: true });
+      const toReceiver = event(101, 6, 'DeclareWar', { OriginatingPlayerID: { anonymous: true }, TargetTeamID: 4, IsAggressor: true });
+      const knownTeam = event(103, 8, 'MakePeace', { OriginatingPlayerID: 0, TargetTeamID: 8 });
+      const ordinary = event(104, 8, 'CombatResult', { AttackingPlayerID: 63, DefendingPlayerID: 0, InterceptingPlayerID: -1 });
+      const players = [player(0), player(2), player(3, 7)];
+      const model = locatedFacts([], [], [unknownTarget, toReceiver, knownTeam, ordinary], [], players, {
+        0: { teamId: 4 }, 2: { teamId: 8 }, 3: { teamId: 8 },
+      });
+      const rows = model.events;
+      expect(rows[0].fields).toMatchObject({
+        isAggressor: { value: true }, originatingPlayerId: { value: 0 }, targetTeam: { value: { anonymous: { value: true } } },
+      });
+      expect(rows[1].fields).toMatchObject({ targetTeamId: { value: 4 }, player: { value: { anonymous: { value: true } } } });
+      expect(rows[1].fields).not.toHaveProperty('originatingPlayer.value.kind');
+      expect(rows[2].fields.targetTeamId.value).toBe(8);
+      expect(rows[3].fields).toMatchObject({ attackingPlayerId: { value: 63 }, interceptingPlayerId: { value: -1 } });
+      const included = (id: number) => (model.players[id].current!.events.value as FactWindow).entries.map(row => row.field.value);
+      expect(included(0)).toEqual([reference('event', 100), reference('event', 101), reference('event', 103), reference('event', 104)]);
+      expect(included(2)).toEqual([reference('event', 103)]);
+      expect(included(3)).toEqual([reference('event', 103)]);
+    });
+
+    it('should expose event positions and cutoff distances separately from city or unit joins', () => {
+      const home = city(10, 3, 0, 0, { IsCapital: 1 });
+      const foreign = city(20, 8, 3, 1);
+      const founded = event(100, 8, 'PlayerCityFounded', { PlayerID: 1, PlotX: 3, PlotY: 2 }, 3);
+      const great = event(101, 9, 'GreatPersonExpended', { PlayerID: 1, Unit: 'Great Scientist', CityX: 2, CityY: 2 });
+      const missing = event(102, 9, 'CityTrained', { PlayerID: 1, CityID: 20, UnitID: 2 });
+      const rows = locatedFacts([home, foreign], [home, foreign], [founded, great, missing]).events;
+      expect(rows[0].fields).toMatchObject({
+        player: { value: { kind: 'player', id: 1 } }, city: { value: { kind: 'city', id: 20 } },
+        plot: { value: { x: { value: 3 }, y: { value: 2 } } }, distance: { value: { own: { value: 3, sources: [founded.source, home.source] } } },
+      });
+      expect(rows[1].fields).toMatchObject({ unit: { value: 'Great Scientist' },
+        distance: { value: { own: { value: 2 } } } });
+      expect(rows[1].fields).not.toHaveProperty('city');
+      for (const unavailable of ['city', 'unit', 'plot', 'distance']) expect(rows[2].fields).not.toHaveProperty(unavailable);
+    });
+
+    it('should link trade endpoints independently and suppress a stale or ambiguous city at the same coordinates', () => {
+      const home = city(10, 3, 0, 0);
+      const port = city(20, 3, 3, 1);
+      const later = city(21, 9, 3, 1);
+      const route = event(100, 7, 'PlayerTradeRouteCompleted', { OriginPlayerID: 0, DestinationPlayerID: 1,
+        OriginCityID: 10, DestinationCityID: 20, OriginCityX: 0, OriginCityY: 2, DestinationCityX: 3, DestinationCityY: 2 });
+      route.relatedSources = [home.source, port.source];
+      const razing = event(101, 8, 'CityRazed', { PlayerID: 1, CityX: 3, CityY: 2 });
+      const replacement = event(102, 9, 'UnitCityFounded', { PlayerID: 1, PlotX: 3, PlotY: 2 }, 3);
+      const available = locatedFacts([home, port], [home, port], [route]).events[0].fields;
+      expect(available).toMatchObject({ originCity: { value: { id: 10 } }, destinationCity: { value: { id: 20 } } });
+      expect(available).not.toHaveProperty('city');
+      expect(locatedFacts([home, port, later], [home, port, later], [route]).events[0].fields).not.toHaveProperty('destinationCity');
+      expect(locatedFacts([home, later], [home, port, later], [route, razing, replacement]).events[0].fields).not.toHaveProperty('destinationCity');
+    });
+
+    it('should reject a joined event when the same city ID was reused at another plot in between', () => {
+      const old = city(20, 2, 3, 1);
+      const moved = city(21, 6, 5, 1, {}, 20);
+      const again = city(22, 8, 3, 1, {}, 20);
+      const joined = event(100, 4, 'CityTrained', { PlayerID: 1, CityID: 20, CityX: 3, CityY: 2, Unit: 'Warrior' });
+      joined.relatedSources = [old.source];
+      const model = locatedFacts([again], [old, moved, again], [joined]);
+      expect(model.events[0].fields).not.toHaveProperty('city');
+      expect(entries(model.cities[20].current!.trained)).toEqual([]);
+      expect(model.cities[20].current).not.toHaveProperty('founded');
     });
   });
 });

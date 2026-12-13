@@ -282,6 +282,28 @@ describe('newspaper congress facts', () => {
       expect(anonymousFacts).not.toHaveProperty('decisionName');
     });
 
+    it('should name a numeric ballot choice only for a player known at the vote and leave other decision IDs unnamed', () => {
+      /** Build a passed vote with an explicit numeric decision and no proposer. */
+      const ballot = (id: number, ResolutionType: string, Decision: number) => resolution(id, {
+        ResolutionType, Decision, ProposerPlayerID: -1, IsEnact: true, Passed: true,
+      });
+      const victory = ballot(910, 'International Concord', 1);
+      victory.values.DiplomaticVictory = true;
+      const rows = buildNewspaperFacts(eventEvidence([
+        victory, ballot(911, 'Choose Host', 2), ballot(912, 'World Religion', 1),
+        ballot(913, 'Choose Host', 1), ballot(914, 'Global Hegemony', 1),
+      ], [player(0), player(1), player(2, 20)]), {
+        playerIdentities: { 1: { name: 'Portugal' }, 2: { name: 'France' } },
+      }).events.map(row => row.fields);
+
+      expect(rows[0].decisionName?.value).toBe('Portugal');
+      expect(rows[0]).not.toHaveProperty('proposerPlayer');
+      expect(rows[1]).not.toHaveProperty('decisionName');
+      expect(rows[2]).not.toHaveProperty('decisionName');
+      expect(rows[3].decisionName?.value).toBe('Portugal');
+      expect(rows[4]).not.toHaveProperty('decisionName');
+    });
+
     it('should reject a projected major civilization as a city-state choice when its identity is known', () => {
       const outcome = resolution(905, { IsEnact: true, Passed: true, ResolutionType: 'Open Door', Decision: 'Portugal' });
       const fields = buildNewspaperFacts(eventEvidence([outcome], []), {
