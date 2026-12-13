@@ -1173,7 +1173,6 @@ describe('agent routes', () => {
         player2Role: 'Mayan ruler',
         player2Identity: { name: 'Maya', leader: 'Pacal' },
         title: 'Pacal of Maya ↔ Caesar of Rome',
-        voicedID: 1,
         voicedCiv: 'Caesar of Rome',
         audienceCiv: 'Pacal of Maya',
         pastMessageID: 41,

@@ -35,7 +35,6 @@ export function createAgentMessageRoutes(): Router {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
             'Connection': 'keep-alive',
-            'Access-Control-Allow-Origin': '*',
           });
           connected = true;
           sendEvent('connected', data);

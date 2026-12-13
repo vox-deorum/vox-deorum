@@ -145,7 +145,6 @@ describe('chat enrichment', () => {
 
     expect(enrichChat(thread)).toEqual({
       currentTurn: 9,
-      voicedID: 3,
       voicedCiv: 'Bismarck of Germany',
       audienceCiv: 'Caesar of Rome',
     });

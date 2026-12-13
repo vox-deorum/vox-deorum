@@ -23,7 +23,6 @@ import { recommendTierModels } from '../../agents/models/rules.js';
 import { codexProxyManager, ensureCodexProxy } from '../../agents/models/providers/codex-proxy.js';
 import { validateModelTimeouts } from '../../agents/models/timeouts.js';
 import { isEvaluationOnlyProvider, providerCredentials } from '../../types/constants.js';
-import { isAllowedDashboardRequest } from '../origin.js';
 import { sendError } from '../http-utils.js';
 import type {
   CodexLoginResponse,
@@ -131,11 +130,7 @@ function formatEnvFile(env: Record<string, string>): string {
  * GET /api/config
  * Get current configuration from config.json and .env
  */
-router.get('/', async (req: Request, res: Response<ConfigResponse | ErrorResponse>) => {
-  if (!isAllowedDashboardRequest(req.hostname, req.get('origin'))) {
-    sendError(res, 403, 'This browser origin is not allowed to read configuration.');
-    return;
-  }
+router.get('/', async (_req: Request, res: Response<ConfigResponse | ErrorResponse>) => {
   try {
     // Load config.json (deep-merges diff with defaults)
     const config = loadVoxConfig('config.json');
@@ -184,10 +179,6 @@ router.post('/models', async (
   req: Request<object, object, DiscoverModelsRequest>,
   res: Response<DiscoverModelsResponse | DiscoveryErrorResponse>,
 ) => {
-  if (!isAllowedDashboardRequest(req.hostname, req.get('origin'))) {
-    sendError(res, 403, 'This browser origin is not allowed to discover models.', { kind: 'unsupported' });
-    return;
-  }
   if (!isDiscoveryRequest(req.body)) {
     sendError(res, 400, 'A provider and string credentials are required for model discovery.', { kind: 'unsupported' });
     return;
@@ -214,12 +205,7 @@ router.post('/models', async (
  * GET /api/config/models
  * Discover models from every configured provider without exposing credentials.
  */
-router.get('/models', async (req: Request, res: Response<ConfiguredModelsResponse | ErrorResponse>) => {
-  if (!isAllowedDashboardRequest(req.hostname, req.get('origin'))) {
-    sendError(res, 403, 'This browser origin is not allowed to discover models.');
-    return;
-  }
-
+router.get('/models', async (_req: Request, res: Response<ConfiguredModelsResponse | ErrorResponse>) => {
   const providers = configuredProviders();
   const results = await Promise.all(providers.map(async (provider) => {
     try {
@@ -246,11 +232,7 @@ router.get('/models', async (req: Request, res: Response<ConfiguredModelsRespons
 });
 
 /** Starts Codex authentication without holding the dashboard request open. */
-router.post('/codex/login', (req: Request, res: Response<CodexLoginResponse | ErrorResponse>) => {
-  if (!isAllowedDashboardRequest(req.hostname, req.get('origin'))) {
-    sendError(res, 403, 'This browser origin is not allowed to start Codex sign-in.');
-    return;
-  }
+router.post('/codex/login', (_req: Request, res: Response<CodexLoginResponse | ErrorResponse>) => {
   codexLoginError = null;
   void ensureCodexProxy().catch((error) => {
     codexLoginError = errorMessage(error, 'Unexpected error');
@@ -260,11 +242,7 @@ router.post('/codex/login', (req: Request, res: Response<CodexLoginResponse | Er
 });
 
 /** Returns Codex lifecycle state plus a non-secret login prompt or startup error. */
-router.get('/codex/status', (req: Request, res: Response<CodexStatusResponse | ErrorResponse>) => {
-  if (!isAllowedDashboardRequest(req.hostname, req.get('origin'))) {
-    sendError(res, 403, 'This browser origin is not allowed to read Codex sign-in status.');
-    return;
-  }
+router.get('/codex/status', (_req: Request, res: Response<CodexStatusResponse | ErrorResponse>) => {
   res.json({
     state: codexProxyManager.state,
     login: codexProxyManager.loginPrompt ?? null,
@@ -277,10 +255,6 @@ router.get('/codex/status', (req: Request, res: Response<CodexStatusResponse | E
  * Update configuration in config.json and .env
  */
 router.post('/', async (req: Request<object, object, Partial<ConfigResponse>>, res: Response<{ success: boolean } | ErrorResponse>) => {
-  if (!isAllowedDashboardRequest(req.hostname, req.get('origin'))) {
-    sendError(res, 403, 'This browser origin is not allowed to update configuration.');
-    return;
-  }
   try {
     const { config, apiKeys } = req.body;
     const configDiff = config === undefined

@@ -84,7 +84,6 @@ export function enrichChat(thread: EnvoyThread): ChatResponseEnrichment {
   const context = contextRegistry.get<StrategistParameters>(thread.contextId);
   return {
     currentTurn: currentTurnOf(context),
-    voicedID: thread.agent,
     voicedCiv: displayIdentity(identityOf(thread, thread.agent)),
     audienceCiv: displayIdentity(identityOf(thread, audienceID(thread))),
   };

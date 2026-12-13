@@ -68,6 +68,7 @@ vi.mock('../../../../src/agents/mcp/mcp-client.js', async () => {
 });
 
 import configRoutes from '../../../../src/web/routes/config.js';
+import { requireLoopbackRequest } from '../../../../src/web/loopback.js';
 import sessionRoutes from '../../../../src/web/routes/session.js';
 import { config, loadVoxConfig, refreshConfig, getConfigsDir } from '../../../../src/agents/config/load.js';
 import { runStrategistLoop } from '../../../../src/strategist/session/loop.js';
@@ -79,6 +80,7 @@ import { providerCredentials } from '../../../../src/types/constants.js';
 
 function makeApp() {
   const app = express();
+  app.use('/api', requireLoopbackRequest);
   app.use(express.json());
   app.use('/api/config', configRoutes);
   app.use('/api/session', sessionRoutes);
@@ -118,6 +120,45 @@ afterEach(async () => {
 });
 
 describe('config routes', () => {
+  describe('loopback guard', () => {
+    const sensitiveRoutes = [
+      ['get', '/api/config'],
+      ['post', '/api/config/models'],
+      ['get', '/api/config/models'],
+      ['post', '/api/config/codex/login'],
+      ['get', '/api/config/codex/status'],
+      ['post', '/api/config'],
+    ] as const;
+    const blockedRequests = [
+      ['a foreign origin', '127.0.0.1:3000', 'https://attacker.test'],
+      ['a malformed origin', '127.0.0.1:3000', 'not an origin'],
+      ['a DNS-rebinding host without Origin', 'dashboard.test:3000', undefined],
+      ['a DNS-rebinding host with its own origin', 'dashboard.test:3000', 'http://dashboard.test:3000'],
+    ] as const;
+
+    it.each(sensitiveRoutes.flatMap(([method, path]) => blockedRequests.map(([label, host, origin]) => [method, path, label, host, origin] as const)))(
+      'rejects %s %s from %s before the route runs',
+      async (method, path, _label, host, origin) => {
+        const readFile = vi.spyOn(fs, 'readFile').mockResolvedValue('OPENAI_API_KEY=sk-test' as never);
+        const writeFile = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined as never);
+        routeMocks.proxy.loginPrompt = { verificationUrl: 'https://auth.openai.com/device', userCode: 'SECRET-CODE' };
+
+        let call = request(app)[method](path).set('Host', host);
+        if (origin !== undefined) call = call.set('Origin', origin);
+        const res = await call.send({ provider: 'openai', apiKeys: { OPENAI_API_KEY: 'new-key' } });
+
+        expect(res.status).toBe(403);
+        expect(res.body).toEqual({ error: 'This request is not allowed to access the local service.' });
+        expect(readFile).not.toHaveBeenCalled();
+        expect(writeFile).not.toHaveBeenCalled();
+        expect(routeMocks.discoverModels).not.toHaveBeenCalled();
+        expect(routeMocks.ensureCodexProxy).not.toHaveBeenCalled();
+        expect(res.text).not.toContain('sk-test');
+        expect(res.text).not.toContain('SECRET-CODE');
+      },
+    );
+  });
+
   it('leaves the working directory .env unread and unchanged in a test', async () => {
     vi.restoreAllMocks();
     const cwd = process.cwd();
@@ -159,33 +200,6 @@ describe('config routes', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.apiKeys).toEqual({});
-    });
-
-    it('rejects a foreign origin before reading API keys', async () => {
-      const readFile = vi.spyOn(fs, 'readFile').mockResolvedValue('OPENAI_API_KEY=sk-test' as never);
-
-      const res = await request(app)
-        .get('/api/config')
-        .set('Host', '127.0.0.1:3000')
-        .set('Origin', 'https://attacker.test');
-
-      expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: 'This browser origin is not allowed to read configuration.' });
-      expect(readFile).not.toHaveBeenCalled();
-      expect(res.text).not.toContain('sk-test');
-    });
-
-    it('rejects a DNS-rebinding host when the browser omits Origin', async () => {
-      const readFile = vi.spyOn(fs, 'readFile').mockResolvedValue('OPENAI_API_KEY=sk-test' as never);
-
-      const res = await request(app)
-        .get('/api/config')
-        .set('Host', 'dashboard.test:3000');
-
-      expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: 'This browser origin is not allowed to read configuration.' });
-      expect(readFile).not.toHaveBeenCalled();
-      expect(res.text).not.toContain('sk-test');
     });
 
     it('allows a loopback browser origin on a different dashboard port', async () => {
@@ -263,20 +277,6 @@ describe('config routes', () => {
       expect(unmatched.body).not.toHaveProperty('recommendedTiers');
     });
 
-    it('rejects a DNS-rebinding browser request before discovering models', async () => {
-      routeMocks.discoverModels.mockResolvedValue([]);
-
-      const res = await request(app)
-        .post('/api/config/models')
-        .set('Host', 'dashboard.test:3000')
-        .set('Origin', 'http://dashboard.test:3000')
-        .send({ provider: 'openai' });
-
-      expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: 'This browser origin is not allowed to discover models.', kind: 'unsupported' });
-      expect(routeMocks.discoverModels).not.toHaveBeenCalled();
-    });
-
     it('allows a loopback Vite origin when the API uses a loopback host', async () => {
       routeMocks.discoverModels.mockResolvedValue([]);
 
@@ -288,18 +288,6 @@ describe('config routes', () => {
 
       expect(res.status).toBe(200);
       expect(routeMocks.discoverModels).toHaveBeenCalledOnce();
-    });
-
-    it.each(['https://attacker.test', 'not an origin'])('rejects a disallowed browser origin', async (origin) => {
-      const res = await request(app)
-        .post('/api/config/models')
-        .set('Host', 'dashboard.test:3000')
-        .set('Origin', origin)
-        .send({ provider: 'openai' });
-
-      expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: 'This browser origin is not allowed to discover models.', kind: 'unsupported' });
-      expect(routeMocks.discoverModels).not.toHaveBeenCalled();
     });
 
     it('returns classified discovery failures', async () => {
@@ -454,17 +442,6 @@ describe('config routes', () => {
       expect(routeMocks.ensureCodexProxy).toHaveBeenCalledOnce();
     });
 
-    it('rejects a foreign origin before starting Codex sign-in', async () => {
-      const res = await request(app)
-        .post('/api/config/codex/login')
-        .set('Host', 'dashboard.test:3000')
-        .set('Origin', 'https://attacker.test');
-
-      expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: 'This browser origin is not allowed to start Codex sign-in.' });
-      expect(routeMocks.ensureCodexProxy).not.toHaveBeenCalled();
-    });
-
     it('allows a loopback browser origin to start Codex sign-in', async () => {
       const res = await request(app)
         .post('/api/config/codex/login')
@@ -489,33 +466,6 @@ describe('config routes', () => {
         login: { verificationUrl: 'https://auth.openai.com/device', userCode: 'ABCD-1234' },
         error: 'Login unavailable',
       });
-    });
-
-    it('rejects a foreign origin before returning the Codex sign-in prompt', async () => {
-      routeMocks.proxy.loginPrompt = { verificationUrl: 'https://auth.openai.com/device', userCode: 'SECRET-CODE' };
-
-      const res = await request(app)
-        .get('/api/config/codex/status')
-        .set('Host', 'dashboard.test:3000')
-        .set('Origin', 'https://attacker.test');
-
-      expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: 'This browser origin is not allowed to read Codex sign-in status.' });
-      expect(res.body).not.toHaveProperty('login');
-      expect(res.text).not.toContain('SECRET-CODE');
-    });
-
-    it('rejects a DNS-rebinding host before returning Codex sign-in status', async () => {
-      routeMocks.proxy.loginPrompt = { verificationUrl: 'https://auth.openai.com/device', userCode: 'SECRET-CODE' };
-
-      const res = await request(app)
-        .get('/api/config/codex/status')
-        .set('Host', 'dashboard.test:3000');
-
-      expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: 'This browser origin is not allowed to read Codex sign-in status.' });
-      expect(res.body).not.toHaveProperty('login');
-      expect(res.text).not.toContain('SECRET-CODE');
     });
 
     it('allows a loopback browser origin to read Codex sign-in status', async () => {
@@ -563,21 +513,6 @@ describe('config routes', () => {
       const written = String(envWrite![1]);
       expect(written).toContain('EXISTING=old');
       expect(written).toContain('NEW_KEY=value');
-    });
-
-    it('rejects a foreign origin before writing or refreshing configuration', async () => {
-      const writeFile = vi.spyOn(fs, 'writeFile').mockResolvedValue(undefined as never);
-
-      const res = await request(app)
-        .post('/api/config')
-        .set('Host', '127.0.0.1:3000')
-        .set('Origin', 'https://attacker.test')
-        .send({ apiKeys: { OPENAI_API_KEY: 'new-key' }, config: { agent: { name: 'changed' }, llms: {} } });
-
-      expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: 'This browser origin is not allowed to update configuration.' });
-      expect(writeFile).not.toHaveBeenCalled();
-      expect(refreshConfig).not.toHaveBeenCalled();
     });
 
     it('allows a loopback browser origin on a different dashboard port', async () => {

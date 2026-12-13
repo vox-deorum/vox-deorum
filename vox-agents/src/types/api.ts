@@ -335,8 +335,6 @@ export interface CreateChatRequest {
 export interface ChatResponseEnrichment {
   /** Current game turn from the live context, for stale-turn / close-lock detection. */
   currentTurn?: number;
-  /** PlayerID of the agent-voiced seat (= thread.agent), echoed for convenience. */
-  voicedID?: number;
   /** Display name of the voiced civ, e.g. "Bismarck of Germany". */
   voicedCiv?: string;
   /** Display name of the audience civ (the other endpoint), if any. */

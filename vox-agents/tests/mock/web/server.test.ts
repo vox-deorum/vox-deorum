@@ -18,7 +18,14 @@ vi.mock('../../../src/agents/mcp/mcp-client.js', async () => {
   return helper.mockMcpClientModule();
 });
 
+// Keep the real chat turn runner, but let a test stand in for one successful stream.
+vi.mock('../../../src/web/chat/turn.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../src/web/chat/turn.js')>();
+  return { ...actual, runChatTurn: vi.fn(actual.runChatTurn) };
+});
+
 import { app, getWebServerUrl, shutdownWebServer, startWebServer } from '../../../src/web/server.js';
+import { runChatTurn } from '../../../src/web/chat/turn.js';
 import config from '../../../src/agents/config/load.js';
 import { installMockMcpClient } from '../../helpers/mock-mcp-client.js';
 import { NewspaperApplication } from '../../../src/newspaper/application.js';
@@ -120,6 +127,62 @@ describe('web server', () => {
     expect(rejected.body.error).toContain('Reader rejected the active seat');
     await request(app).post('/api/debug/newspaper/show').set('Host', 'attacker.test').expect(403);
     expect(show).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['a loopback page on another port', 'http://localhost:5173', 'http://localhost:5173'],
+    ['a client that sends no Origin', undefined, undefined],
+  ])('applies the loopback CORS policy to a chat stream from %s', async (_label, origin, allowed) => {
+    vi.mocked(runChatTurn).mockImplementationOnce(async (_body, sink) => {
+      sink.connected({ rows: [] } as never);
+      sink.done({ rows: [] } as never);
+      return undefined;
+    });
+
+    let call = request(app).post('/api/agents/message');
+    if (origin !== undefined) call = call.set('Origin', origin);
+    const response = await call.send({ kind: 'text', chatId: 'chat-1', message: 'hello' });
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toBe('text/event-stream');
+    expect(response.headers['access-control-allow-origin']).toBe(allowed);
+  });
+
+  it('rejects a form-encoded chat message before reading its fields', async () => {
+    const response = await request(app)
+      .post('/api/agents/message')
+      .type('form')
+      .send({ kind: 'text', chatId: 'no-such-chat', message: 'hello' });
+
+    // A parsed form would reach the thread lookup and get 404; the unparsed body has no chat ID.
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatch(/chat id/i);
+    expect(runChatTurn).toHaveBeenLastCalledWith({}, expect.anything());
+  });
+
+  it('serves dashboard JavaScript and CSS with their standard types and UTF-8 charset', async () => {
+    const distUi = path.resolve(import.meta.dirname, '../../../dist-ui');
+    const createdDir = !fs.existsSync(distUi);
+    const name = `vd-server-test-${process.pid}`;
+    fs.mkdirSync(distUi, { recursive: true });
+    fs.writeFileSync(path.join(distUi, `${name}.js`), 'export {};\n');
+    fs.writeFileSync(path.join(distUi, `${name}.css`), 'body {}\n');
+    try {
+      const script = await request(app).get(`/${name}.js`);
+      const style = await request(app).get(`/${name}.css`);
+
+      expect(script.status).toBe(200);
+      expect(script.headers['content-type']).toBe('application/javascript; charset=UTF-8');
+      expect(style.status).toBe(200);
+      expect(style.headers['content-type']).toBe('text/css; charset=UTF-8');
+    } finally {
+      if (createdDir) {
+        fs.rmSync(distUi, { recursive: true, force: true });
+      } else {
+        fs.rmSync(path.join(distUi, `${name}.js`), { force: true });
+        fs.rmSync(path.join(distUi, `${name}.css`), { force: true });
+      }
+    }
   });
 
   it('uses the SPA fallback when the UI has not been built', async () => {

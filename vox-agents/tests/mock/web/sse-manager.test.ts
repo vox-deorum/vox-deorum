@@ -8,7 +8,8 @@
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Response } from 'express';
-import { SSEManager } from '../../../src/web/sse-manager.js';
+import { SSEManager, sseLogContext, sseManager } from '../../../src/web/sse-manager.js';
+import { logger as rootLogger } from '../../../src/utils/logger.js';
 
 /** Minimal stand-in for the slice of Express `Response` the SSE manager touches. */
 interface FakeResponse extends Response {
@@ -123,18 +124,36 @@ describe('SSEManager', () => {
     });
 
     it('tolerates a write failure on one client without affecting others', () => {
-      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const ok = makeRes();
       const broken = makeRes();
-      manager.addClient(ok);
+      // The broken client comes first, so the healthy one is only reached if the loop continues.
       manager.addClient(broken);
+      manager.addClient(ok);
       broken.failNextWrite();
 
       expect(() => manager.broadcast('log', { line: 'hi' })).not.toThrow();
 
       const frame = 'event: log\ndata: {"line":"hi"}\n\n';
       expect(ok.writes).toContain(frame);
-      expect(warn).toHaveBeenCalled();
+    });
+
+    it('logs a failed write once without streaming the warning back to the failing client', async () => {
+      const write = vi.spyOn(rootLogger, 'write');
+      const broken = makeRes();
+      sseManager.addClient(broken);
+      // Every write fails, so a warning that re-entered broadcast would write to this client again.
+      (broken.write as ReturnType<typeof vi.fn>).mockImplementation(() => { throw new Error('client gone'); });
+      try {
+        sseManager.broadcast('log', { line: 'hi' });
+        // Let winston deliver the warning to its transports before checking for a re-entry.
+        await new Promise((resolve) => setImmediate(resolve));
+
+        expect(broken.write).toHaveBeenCalledTimes(2); // the initial heartbeat and this broadcast
+        expect(write).toHaveBeenCalledOnce();
+        expect(write.mock.calls[0][0]).toMatchObject({ level: 'warn', context: sseLogContext });
+      } finally {
+        broken.triggerClose();
+      }
     });
   });
 

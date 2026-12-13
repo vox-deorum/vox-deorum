@@ -3,6 +3,14 @@
  */
 
 import type { Response } from 'express';
+import type { Logger } from 'winston';
+import { createLogger } from '../utils/logger.js';
+
+/** Log context the logger's streaming transport leaves off the SSE stream. */
+export const sseLogContext = 'SSE';
+
+// Created on first use: the logger module imports this one, so it may not be ready at load time.
+let logger: Logger | undefined;
 
 export class SSEManager {
   private clients: Set<Response> = new Set();
@@ -39,8 +47,9 @@ export class SSEManager {
       try {
         client.write(message);
       } catch (error) {
-        // Client disconnected, will be removed on next close event
-        console.warn('Failed to send to client:', error);
+        // Client disconnected, will be removed on its close event. The streaming transport skips
+        // this context, so the warning cannot re-enter this broadcast.
+        (logger ??= createLogger(sseLogContext, 'webui')).warn('Failed to send to client', error);
       }
     }
   }

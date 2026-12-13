@@ -10,7 +10,7 @@ import winston from 'winston';
 import Transport from 'winston-transport';
 import path from 'path';
 import fs from 'fs';
-import { sseManager } from '../web/sse-manager.js';
+import { sseLogContext, sseManager } from '../web/sse-manager.js';
 
 /** Folder holding this service's rotated log files. Created on startup if missing. */
 export const logsDir = path.join(process.cwd(), 'logs');
@@ -267,7 +267,8 @@ class StreamingTransport extends Transport {
    * @param callback - Callback to signal completion
    */
   log(msg: any, callback: () => void): void {
-    sseManager.broadcast("log", msg);
+    // The SSE manager's own warnings stay off the stream, so a failing client cannot loop them back.
+    if (msg.context !== sseLogContext) sseManager.broadcast("log", msg);
     if (callback) callback();
   }
 }
