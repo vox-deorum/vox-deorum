@@ -5,7 +5,7 @@ import type { EditorialConfig } from '../../src/newspaper/editorial/config/schem
 let stock: Promise<EditorialConfig> | undefined;
 
 /** Freeze a value and everything it holds, so a test cannot change what later tests read. */
-function deepFreeze<T>(value: T): T {
+export function deepFreeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.freeze(value);
     for (const child of Object.values(value)) deepFreeze(child);

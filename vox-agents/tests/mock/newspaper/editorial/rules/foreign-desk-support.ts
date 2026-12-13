@@ -1,17 +1,13 @@
-/** Shared setup for the stock foreign desk tests, which run many full checks against one parsed catalogue. */
+/** Shared setup for the stock foreign desk tests, which run many full checks against one catalogue. */
 import { expect } from 'vitest';
-import type { NewspaperEvent, NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
-import { createInitialPublicationState } from '../../../../../src/newspaper/contracts/publication.js';
-import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
-import { buildNewspaperFacts } from '../../../../../src/newspaper/editorial/facts/index.js';
-import { editionBriefRule, withEditionBriefs } from '../../../../helpers/newspaper-briefs.js';
+import type { NewspaperEvidence, NewspaperSnapshot } from '../../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
+import type { EditorialConfig } from '../../../../../src/newspaper/editorial/config/schema.js';
 import { stockEditorialConfig } from '../../../../helpers/newspaper-config.js';
-import { context, event, evidence } from '../../../../helpers/newspaper-diplomacy.js';
-import { cityRow, playerIdentitiesFrom } from '../../../../helpers/newspaper-editorial.js';
+import { context, event } from '../../../../helpers/newspaper-diplomacy.js';
+import { cityRow, playerIdentitiesFrom, runStockCheck } from '../../../../helpers/newspaper-editorial.js';
 
-// Parse the stock catalogue with the fixture brief rule once. The editor caches compiled expressions per catalogue
-// object, so reusing this one makes each check about three times faster than parsing it again.
-export const { config } = withEditionBriefs(evidence(), await stockEditorialConfig());
+/** The stock catalogue these tests copy or pass to publish. publish adds the fixture briefs itself. */
+export const config = await stockEditorialConfig();
 const playerIdentities = playerIdentitiesFrom(context);
 
 /** Supply a public city observation on the Y 0 row, with its recorded wonders. */
@@ -21,23 +17,13 @@ export function city(id: number, turn: number, owner: number, name: string, x: n
 
 export const home = city(10, 8, 0, 'Paris', 0);
 
-/** Add the four low-priority fixture briefs that withEditionBriefs adds, without parsing the catalogue again. */
-function withBriefs(input: NewspaperEvidence): NewspaperEvidence {
-  const turn = input.request.cutoffTurn;
-  const briefs: NewspaperEvent[] = [0, 1, 2, 3].map(index => {
-    const id = 90_000 + 10 * turn + index;
-    return { type: editionBriefRule.event, values: { PlayerID: input.request.receiverPlayerID, Branch: `Fixture brief ${id}` },
-      source: { table: 'GameEvents', id, turn, createdAt: id } };
-  });
-  return { ...input, events: [...input.events, ...briefs] };
-}
-
-/** Run an ordinary publication check with the briefed stock catalogue, or a copy of it, and dated contact evidence. */
+/** Run an ordinary publication check with the stock catalogue, or a copy of it, and dated contact evidence. */
 export async function publish(input: NewspaperEvidence, cities: NewspaperSnapshot[] = [], earlierCities: NewspaperSnapshot[] = [],
-  earlierPlayers: NewspaperSnapshot[] = [], teamOverrides: Record<number, number> = {}, catalogue = config) {
+  earlierPlayers: NewspaperSnapshot[] = [], teamOverrides: Record<number, number> = {},
+  catalogue: EditorialConfig = config) {
   const current = new Map(input.diplomacy?.history.filter(row => row.source.turn === input.request.cutoffTurn)
     .map(row => [row.subjectID, row.source]));
-  const projected = withBriefs({
+  const projected: NewspaperEvidence = {
     ...input, cities, players: input.players.map(row => ({ ...row, source: current.get(row.subjectID) ?? row.source })),
     history: {
       fromTurn: -1, baseline: { players: [], cities: [] },
@@ -52,25 +38,13 @@ export async function publish(input: NewspaperEvidence, cities: NewspaperSnapsho
       },
       events: input.events, gaps: [],
     },
-  });
+  };
   const playerTeamIds = { ...context.playerTeamIds, ...teamOverrides };
   const identities = Object.fromEntries(Object.entries(playerIdentities).map(([id, identity]) =>
     [id, { ...identity, teamId: playerTeamIds[id] }]));
-  const result = await runEditorialCheck({
-    campaignId: 'fixture', timelineId: 'foreign-desk', receiver: { playerId: 0, label: 'France' },
-    evidence: projected, facts: buildNewspaperFacts(projected, { playerIdentities: identities }, { accessScores: catalogue.constants.access }),
-    config: catalogue, context: { ...context, playerTeamIds }, speedMultiplier: 1, state: createInitialPublicationState(),
+  return runStockCheck(projected, catalogue, {
+    playerIdentities: identities, accessScores: catalogue.constants.access, context: { ...context, playerTeamIds },
   });
-  const audit = (rule: string) => result.decision.triggerAudit.find(entry => entry.rule === rule)!;
-  const fired = (rule: string) => audit(rule).subjects
-    .filter(subject => subject.outcome === 'fired').map(subject => subject.subject);
-  /** Find printed articles whose archived record includes this rule. */
-  function stories(rule: string) {
-    const ids = result.state.issues[0]?.items.filter(item => item.ruleIds?.includes(rule)).map(item => item.id);
-    return result.status === 'published' ? result.issue.items.filter(item => ids?.includes(item.id)) : [];
-  }
-  // Match the shape of runStockCheck so the shared expectStory reads it.
-  return { result, choiceErrors: result.decision.choiceErrors ?? [], audit, fired, stories };
 }
 
 export type Published = Awaited<ReturnType<typeof publish>>;
