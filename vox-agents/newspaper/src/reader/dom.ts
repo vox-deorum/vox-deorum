@@ -6,6 +6,7 @@
  * scripts, styles, or arbitrary URLs.
  */
 import { getNewspaperAsset } from "../../../src/newspaper/renderer/assets.js";
+import { inlineText } from "../../../src/newspaper/contracts/issue-text.js";
 import type { InlineNode } from "../../../src/newspaper/contracts/issue.js";
 import type { ReaderAction } from "../../../src/newspaper/contracts/reader.js";
 
@@ -31,19 +32,9 @@ export function resolveAssetUrl(assetBaseUrl: string, assetId: string): string |
   return new URL(asset.path, assetBaseUrl).href;
 }
 
-/** Convert inline nodes to plain text for labels and host inspectors. */
-export function inlineNodesToText(nodes: InlineNode[]): string {
-  return nodes
-    .map((node) => {
-      if (node.type === "break") return " ";
-      return node.text;
-    })
-    .join("");
-}
-
 /** Convert paragraphs to plain text with a blank line between paragraphs. */
 export function paragraphsToText(paragraphs: InlineNode[][]): string {
-  return paragraphs.map((paragraph) => inlineNodesToText(paragraph)).join("\n\n");
+  return paragraphs.map((paragraph) => inlineText(paragraph)).join("\n\n");
 }
 
 /**
@@ -57,7 +48,7 @@ const numberPattern = /(?<![\p{L}\p{N}_])[+\-\u2212]?\d(?:[\d,.]*\d)?%?(?![\p{L}
 export function appendText(container: HTMLElement, text: string): void {
   let cursor = 0;
   for (const match of text.matchAll(numberPattern)) {
-    const start = match.index ?? 0;
+    const start = match.index;
     if (start > cursor) container.append(document.createTextNode(text.slice(cursor, start)));
     container.append(createElement("span", "vd-number", match[0]));
     cursor = start + match[0].length;

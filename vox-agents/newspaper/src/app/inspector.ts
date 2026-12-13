@@ -6,7 +6,7 @@ import type { CandidateCoverage, CheckCoverage } from '../../../src/newspaper/co
 import type { PublishedItemRecord } from '../../../src/newspaper/contracts/publication.js';
 import type { ReplayState } from '../../../src/newspaper/contracts/replay.js';
 import { errorMessage } from '../../../src/utils/errors.js';
-import { inlineNodesToText } from '../reader/dom.js';
+import { inlineText } from '../../../src/newspaper/contracts/issue-text.js';
 import { getCheckCoverage, getReplayCoverage, ReplayApiError } from './api.js';
 import { formatScore, outcomeLabels } from './coverage-model.js';
 import { mountCoverage } from './coverage-view.js';
@@ -201,7 +201,7 @@ export function createDiagnostics(panel: HTMLDetailsElement) {
     const known = check && 'coverage' in check ? check.coverage : undefined;
     for (const record of records) {
       const item = byId.get(record.id);
-      printed.append(articleLine(record, item ? inlineNodesToText(item.headline) : inlineNodesToText(record.headline), printedScore(record, known)));
+      printed.append(articleLine(record, item ? inlineText(item.headline) : inlineText(record.headline), printedScore(record, known)));
     }
     const heading = document.createElement('h3');
     heading.textContent = `Not printed this check (turn ${selected.index.cutoffTurn})`;

@@ -4,6 +4,7 @@ import type {
   IssueItem,
   IssuePage,
 } from "../../../src/newspaper/contracts/issue.js";
+import { inlineText } from "../../../src/newspaper/contracts/issue-text.js";
 import type { RendererFamily } from "../../../src/newspaper/contracts/design.js";
 import type { VoteValue } from "../../../src/newspaper/contracts/reader.js";
 import { getNewspaperAsset, getNewspaperVoteIconPair } from "../../../src/newspaper/renderer/assets.js";
@@ -14,7 +15,6 @@ import {
   appendInlineNodes,
   appendParagraphs,
   createElement,
-  inlineNodesToText,
   resolveAssetUrl,
 } from "./dom.js";
 
@@ -260,7 +260,7 @@ function renderAvatar(item: IssueItem): HTMLElement {
   const avatar = createElement("div", `vd-avatar vd-avatar--${item.avatar?.tone ?? "slate"}`);
   avatar.setAttribute("aria-hidden", "true");
   avatar.textContent =
-    item.avatar?.initials ?? inlineNodesToText(item.headline).trim().slice(0, 1).toUpperCase();
+    item.avatar?.initials ?? inlineText(item.headline).trim().slice(0, 1).toUpperCase();
   return avatar;
 }
 
@@ -328,7 +328,7 @@ function renderStoryFooter(
 
   const votes = createElement("div", "vd-votes");
   votes.setAttribute("role", "group");
-  votes.setAttribute("aria-label", `Coverage preference: ${inlineNodesToText(item.headline)}`);
+  votes.setAttribute("aria-label", `Coverage preference: ${inlineText(item.headline)}`);
 
   for (const value of ["up", "down"] as const) {
     const button = createElement("button", "vd-vote");
@@ -338,7 +338,7 @@ function renderStoryFooter(
     if (voteStyle) button.dataset.vdVoteStyle = voteStyle;
     button.setAttribute(
       "aria-label",
-      `${value === "up" ? "More" : "Less"} coverage like: ${inlineNodesToText(item.headline)}`,
+      `${value === "up" ? "More" : "Less"} coverage like: ${inlineText(item.headline)}`,
     );
     button.title = value === "up" ? "More like this" : "Less like this";
     const icon = createElement("img", "vd-vote-icon");

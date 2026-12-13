@@ -23,15 +23,16 @@ import {
   validateRenderProfileForDesign,
 } from "../../../src/newspaper/renderer/validation.js";
 import { parseReaderState } from "../../../src/newspaper/contracts/reader.js";
+import { inlineText } from "../../../src/newspaper/contracts/issue-text.js";
 import {
+  createReaderState,
   getVote,
-  normalizeReaderState,
   setActivePage,
   setPageScroll,
   toggleVote,
 } from "../../../src/newspaper/renderer/state.js";
 import { bindReaderAction, getReaderAction } from "./actions.js";
-import { createElement, inlineNodesToText, resolveAssetUrl } from "./dom.js";
+import { createElement, resolveAssetUrl } from "./dom.js";
 import { waitForMedia } from "./measure.js";
 import { mountCottonCords } from "./cotton-cords.js";
 import { mountSerpentRunestone } from "./serpent-runestone.js";
@@ -118,7 +119,7 @@ export function mountReader(
   const pageElements = new Map<string, HTMLElement>();
   const tabElements = new Map<string, HTMLButtonElement>();
 
-  let state = normalizeReaderState(issue, parseReaderState(stateInput));
+  let state = createReaderState(issue, parseReaderState(stateInput));
   let disposed = false;
 
   const viewport = mode === "reader" ? createElement("div", "vd-reader-viewport") : null;
@@ -135,7 +136,7 @@ export function mountReader(
       // Reprint the outside headlines above the folded sheet. The complete stories remain below.
       for (const itemId of new Set([frontPage.itemIds[0], frontPage.itemIds.at(-1)])) {
         const item = itemId && itemById.get(itemId);
-        if (item) banner.append(createElement("p", "vd-banner-headline", inlineNodesToText(item.headline)));
+        if (item) banner.append(createElement("p", "vd-banner-headline", inlineText(item.headline)));
       }
     }
     header.append(banner);
@@ -677,7 +678,7 @@ export function mountReader(
       return true;
     },
     replaceVotes(votes): void {
-      const next = normalizeReaderState(issue, { ...state, votes });
+      const next = createReaderState(issue, { ...state, votes });
       for (const itemId of itemById.keys()) {
         const value = getVote(next, itemId);
         if (value !== getVote(state, itemId)) applyVoteState(root, itemId, value, designId, assetBaseUrl);

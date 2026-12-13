@@ -13,11 +13,6 @@ export function isVoteValue(value: unknown): value is VoteValue {
   return typeof value === "string" && (newspaperVoteValues as readonly string[]).includes(value);
 }
 
-/** Return the first page id, which the issue schema and editor keep as the front page. */
-function firstPageId(issue: IssueDocument): string {
-  return issue.pages[0].id;
-}
-
 /** Build a reader state for an issue, keeping only known pages and items. */
 export function createReaderState(
   issue: IssueDocument,
@@ -28,7 +23,7 @@ export function createReaderState(
   const activePageId =
     initial?.activePageId && pageIds.has(initial.activePageId)
       ? initial.activePageId
-      : firstPageId(issue);
+      : issue.pages[0].id;
 
   const scrollByPage: Record<string, number> = Object.create(null);
   for (const [pageId, offset] of Object.entries(initial?.scrollByPage ?? {})) {
@@ -43,11 +38,6 @@ export function createReaderState(
   }
 
   return { activePageId, scrollByPage, votes };
-}
-
-/** Rebuild a state so stale page and item ids from another issue cannot leak in. */
-export function normalizeReaderState(issue: IssueDocument, state: ReaderState): ReaderState {
-  return createReaderState(issue, state);
 }
 
 /** Select a page, preserving the previous selection when it is the same page. */

@@ -1,7 +1,8 @@
 /** Assemble a numbered edition from the existing issue sections and story elements. */
 import type { IssueDocument, IssueItem, IssuePage } from "../../../src/newspaper/contracts/issue.js";
+import { inlineText } from "../../../src/newspaper/contracts/issue-text.js";
 import { bindReaderAction } from "./actions.js";
-import { createElement, inlineNodesToText } from "./dom.js";
+import { createElement } from "./dom.js";
 import { renderEvidence } from "./story.js";
 
 interface ReportPage {
@@ -17,7 +18,7 @@ function reportLink(report: ReportPage, open: (number: number) => void, exportIs
   link.href = `#${report.story.id}`;
   const number = createElement("span", "vd-epaper-square", String(report.number));
   number.setAttribute("aria-label", `Page ${report.number}`);
-  link.append(number, createElement("span", undefined, inlineNodesToText(report.item.headline)));
+  link.append(number, createElement("span", undefined, inlineText(report.item.headline)));
   if (exportIssueId) {
     bindReaderAction(link, {
       type: "follow-link",
@@ -63,11 +64,11 @@ function renderOverview(
         ? report.item.evidenceTable : undefined;
       if (evidence) {
         const reading = createElement("div", "vd-epaper-preview-data");
-        if (summary) reading.append(createElement("p", undefined, inlineNodesToText(summary)));
+        if (summary) reading.append(createElement("p", undefined, inlineText(summary)));
         reading.append(renderEvidence(evidence));
         card.append(reading);
       } else if (summary) {
-        card.append(createElement("p", undefined, inlineNodesToText(summary)));
+        card.append(createElement("p", undefined, inlineText(summary)));
       }
       grid.append(card);
     }

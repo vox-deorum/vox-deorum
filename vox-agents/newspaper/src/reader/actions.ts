@@ -10,15 +10,10 @@ import type { ReaderAction } from "../../../src/newspaper/contracts/reader.js";
 const actionByElement = new WeakMap<Element, ReaderAction>();
 let actionCounter = 0;
 
-/** Return a stable id for one interactive element in the current mount. */
-export function nextActionId(): string {
-  actionCounter += 1;
-  return `vd-action-${actionCounter}`;
-}
-
 /** Bind a typed action to an element and expose the id for measurement. */
 export function bindReaderAction(element: HTMLElement, action: ReaderAction): void {
-  element.dataset.vdActionId = nextActionId();
+  actionCounter += 1;
+  element.dataset.vdActionId = `vd-action-${actionCounter}`;
   actionByElement.set(element, action);
 }
 
