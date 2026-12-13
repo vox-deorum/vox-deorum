@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { NewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/contracts/evidence.js';
 import type { CheckCoverage, TemplateFunnel } from '../../../../src/newspaper/contracts/coverage.js';
-import { createInitialPublicationState } from '../../../../src/newspaper/contracts/publication.js';
+import { createInitialPublicationState, type PublicationState, type PublishedItemRecord } from '../../../../src/newspaper/contracts/publication.js';
 import { scaleEditorialConstants } from '../../../../src/newspaper/editorial/config/constants.js';
 import { getEditorialExpressions, parseEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
+import type { EditorialConfig } from '../../../../src/newspaper/editorial/config/schema.js';
 import { summarizeCheckCoverage, summarizeRunCoverage } from '../../../../src/newspaper/editorial/coverage.js';
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
 import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
@@ -40,10 +41,15 @@ const templates = [
   template('silent', ['never']),
 ];
 
-/** Run triggers, matching, and selection for four visible cities with populations 1 to 4. */
-async function check() {
+type Extra = { triggers?: unknown[]; templates?: unknown[]; defaults?: Partial<EditorialConfig['defaults']> };
+
+/** Run triggers and template matching for four visible cities with populations 1 to 4. */
+async function prepare(extra: Extra = {}) {
   const base = await stockEditorialConfig();
-  const config = await parseEditorialConfig({ ...base, triggers, templates });
+  const config = await parseEditorialConfig({
+    ...base, defaults: { ...base.defaults, ...extra.defaults },
+    triggers: [...triggers, ...extra.triggers ?? []], templates: [...templates, ...extra.templates ?? []],
+  });
   const cities: NewspaperEvidence['cities'] = Array.from({ length: 4 }, (_, id) => ({
     subjectID: id,
     source: { table: 'CityInformations', id, turn: 10, createdAt: 10 },
@@ -60,7 +66,12 @@ async function check() {
   const funnel = new Map<string, TemplateFunnel>();
   const candidates = await matchTemplates(rules.developments, config, compiled,
     { facts, constants: scaleEditorialConstants(config.constants, 1) }, undefined, undefined, funnel);
-  const state = createInitialPublicationState();
+  return { config, rules, funnel, candidates };
+}
+
+/** Fill the pages for prepared candidates and return a coverage summarizer for the check. */
+async function select({ config, rules, funnel, candidates }: Awaited<ReturnType<typeof prepare>>,
+  state: PublicationState = createInitialPublicationState()) {
   const fill = await fillPages({
     candidates, state, config, feedback: computeFeedback(state, config), turn: 10,
     sections: config.pages.filter(page => !page.front),
@@ -77,9 +88,20 @@ async function check() {
   return { config, summarize, candidates, selected };
 }
 
+/** Record an article printed in an earlier issue. */
+function printedItem(id: string, fingerprint: string, ruleIds: string[] = []): PublishedItemRecord {
+  return { id, issueId: 'earlier', turn: 9, tags: ['cities'], seriesKeys: [], templateIds: [], triggerIds: [], ruleIds,
+    importance: 50, headline: [{ type: 'text', text: 'Earlier headline' }], evidenceSummary: 'Audit detail', sources: [], fingerprint };
+}
+
 describe('newspaper template coverage', () => {
-  it('should place each template at the furthest stage it failed to pass', async () => {
-    const { config, summarize } = await check();
+  let base: Awaited<ReturnType<typeof select>>;
+  beforeAll(async () => {
+    base = await select(await prepare());
+  });
+
+  it('should place each template at the furthest stage it failed to pass', () => {
+    const { config, summarize } = base;
     const coverage = summarize('published');
     expect(newspaperCoverageProblems(coverage.candidates)).toEqual([]);
     const run = summarizeRunCoverage([coverage], config, new Map([['lead', 'cities-test']]));
@@ -97,8 +119,8 @@ describe('newspaper template coverage', () => {
     expect(run).toMatchObject({ checks: 1, published: 1, turns: { from: 10, to: 10 }, uncoveredIssues: 0 });
   });
 
-  it('should compare a passed-over template with the weakest printed story', async () => {
-    const { config, summarize } = await check();
+  it('should compare a passed-over template with the weakest printed story', () => {
+    const { config, summarize } = base;
     const coverage = summarize('published');
     const weak = summarizeRunCoverage([coverage], config).templates.find(entry => entry.id === 'weak')!;
     expect(weak.outcomes).toEqual({ outranked: 1 });
@@ -106,25 +128,24 @@ describe('newspaper template coverage', () => {
     expect(weak.bestScore!).toBeLessThan(weak.floor!);
   });
 
-  it('should report the score and floor of the one check where a template came closest', async () => {
-    const { config } = await check();
+  it('should report the score and floor of the one check where a template came closest', () => {
     /** One published check where the weak template lost with the given score. */
     const lost = (turn: number, score: number, printedFloor: number): CheckCoverage => ({
       turn, status: 'published', printedFloor, rules: {}, templates: {},
       candidates: [{ id: `weak/${turn}`, template: 'weak', subject: 'city/0', rules: ['first'], importance: 10, score, outcome: 'outranked' }],
     });
-    const weak = summarizeRunCoverage([lost(20, 70, 90), lost(25, 10, 40)], config).templates.find(entry => entry.id === 'weak')!;
+    const weak = summarizeRunCoverage([lost(20, 70, 90), lost(25, 10, 40)], base.config).templates.find(entry => entry.id === 'weak')!;
     expect(weak).toMatchObject({ scoreTurn: 20, bestScore: 70, floor: 90 });
   });
 
-  it('should tell stories without a slot apart from those in a skipped check', async () => {
-    const { summarize, selected } = await check();
+  it('should tell stories without a slot apart from those in a skipped check', () => {
+    const { summarize, selected } = base;
     const coverage = summarize('published', { printed: new Set(selected.slice(1).map(candidate => candidate.id)) });
     expect(coverage.candidates.find(candidate => candidate.id === selected[0].id)!.outcome).toBe('unplaced');
   });
 
-  it('should credit a roundup to its merge template and its absorbed stories as merged', async () => {
-    const { config, summarize, candidates, selected } = await check();
+  it('should credit a roundup to its merge template and its absorbed stories as merged', () => {
+    const { config, summarize, candidates, selected } = base;
     const anchor = candidates.find(candidate => candidate.templateIds[0] === 'weak')!;
     const member = selected[1];
     const roundup = { ...anchor, id: 'roundup', mergedCandidateIds: [member.id] };
@@ -137,40 +158,71 @@ describe('newspaper template coverage', () => {
     expect(summarizeRunCoverage([coverage], config).templates.find(entry => entry.id === 'weak')!.stage).toBe('printed');
   });
 
-  it('should list the stops of a rule in guard order with how many subjects reached each', async () => {
-    const { config, summarize } = await check();
+  it('should list the stops of a rule in guard order with how many subjects reached each', () => {
+    const { config, summarize } = base;
     const staged = summarizeRunCoverage([summarize('published')], config).rules.find(rule => rule.id === 'staged')!;
     expect(staged.stops.map(({ guard, reached, count }) => ({ guard, reached, count }))).toEqual([
       { guard: 0, reached: 4, count: 1 }, { guard: 1, reached: 3, count: 2 }, { guard: 2, reached: 1, count: 1 },
     ]);
-  });
-
-  it('should count every outcome of one guard against the subjects that reached it', async () => {
-    const { config } = await check();
-    /** One check where the second guard of the staged rule stopped three subjects in two ways. */
+    // Every outcome of one guard counts against the subjects that reached that guard.
     const coverage: CheckCoverage = {
       turn: 10, status: 'skipped', printedFloor: null, templates: {}, candidates: [],
       rules: { staged: { subjects: 10, fired: 0, stops: { 'false:0': 5, 'false:1': 2, 'hidden:1': 1, 'false:2': 2 } } },
     };
-    const staged = summarizeRunCoverage([coverage], config).rules.find(rule => rule.id === 'staged')!;
-    expect(staged.stops.map(({ key, reached }) => [key, reached])).toEqual([['false:0', 10], ['false:1', 5], ['hidden:1', 5], ['false:2', 2]]);
+    const mixed = summarizeRunCoverage([coverage], config).rules.find(rule => rule.id === 'staged')!;
+    expect(mixed.stops.map(({ key, reached }) => [key, reached])).toEqual([['false:0', 10], ['false:1', 5], ['hidden:1', 5], ['false:2', 2]]);
   });
 
-  it('should name the guard that stopped a rule and how many subjects it stopped', async () => {
-    const { config, summarize } = await check();
+  it('should name the guard that stopped a rule and how many subjects it stopped', () => {
+    const { config, summarize } = base;
     const rules = new Map(summarizeRunCoverage([summarize('published')], config).rules.map(rule => [rule.id, rule]));
     expect(rules.get('never')).toMatchObject({ subject: 'city', checks: 1, subjects: 4, fired: 0, firedChecks: 0 });
     expect(rules.get('never')!.stops).toEqual([{ key: 'false:1', kind: 'false', guard: 1, source: 'city.population > 100', reached: 4, count: 4 }]);
     expect(rules.get('large')).toMatchObject({ subjects: 4, fired: 2, stops: [{ kind: 'false', guard: 1, count: 2 }] });
   });
 
-  it('should mark selected stories as unpublished when the check skips', async () => {
-    const { config, summarize, selected } = await check();
+  it('should mark selected stories as unpublished when the check skips', () => {
+    const { config, summarize, selected } = base;
     const coverage = summarize('skipped');
     expect(coverage.printedFloor).toBeNull();
     expect(coverage.candidates.filter(candidate => candidate.outcome === 'unpublished')).toHaveLength(selected.length);
     const run = summarizeRunCoverage([coverage], config);
     expect(run.published).toBe(0);
     expect(run.templates.find(entry => entry.id === 'lead')!.stage).toBe('passed-over');
+  });
+
+  describe('selection outcomes', () => {
+    let coverage: CheckCoverage;
+    beforeAll(async () => {
+      // An echo of the lead story covers the same development; a faint story on its own rule
+      // scores nothing once the rule's earlier article fades in, with no novelty or variety bonus;
+      // a roundup with only merged prose has nothing to print on its own.
+      const prepared = await prepare({
+        defaults: { noveltyBonus: 0, varietyBonus: 0 },
+        triggers: [{ id: 'faint', subject: 'city', tier: 'filler', when: 'city.id === 1', adjust: '-100' }],
+        templates: [template('echo', ['large']), template('faint', ['faint']), {
+          ...template('roundup', ['first'], 1, []),
+          merge: { match: 'true', min: 99, variants: [{ ...variant, id: 'combined' }] },
+        }],
+      });
+      // The earlier issue printed every development of the many template.
+      const state = createInitialPublicationState();
+      state.issues = [{ issueId: 'earlier', turn: 9, designId: 'endless-scroll', items: [
+        ...prepared.candidates.filter(candidate => candidate.templateIds[0] === 'many')
+          .map(candidate => printedItem(candidate.id, candidate.fingerprint)),
+        printedItem('faint-before', 'faint-before', ['faint']),
+      ] }];
+      coverage = (await select(prepared, state)).summarize('published');
+    });
+
+    it.each([
+      ['conflict', 'echo'],
+      ['printed-before', 'many'],
+      ['not-positive', 'faint'],
+      ['no-variants', 'roundup'],
+    ])('should record %s for the %s template', (outcome, id) => {
+      const outcomes = coverage.candidates.filter(candidate => candidate.template === id).map(candidate => candidate.outcome);
+      expect(outcomes).toContain(outcome);
+    });
   });
 });

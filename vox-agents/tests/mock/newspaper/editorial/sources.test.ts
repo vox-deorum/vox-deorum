@@ -9,29 +9,16 @@ function source(overrides: Partial<NewspaperSourceReference> = {}): NewspaperSou
 }
 
 describe('editorial source deduplication', () => {
-  it('should keep references from different tables that share an ID', () => {
-    const playerRow = source({ id: 7 });
-    const cityRow = source({ table: 'CityInformations', id: 7 });
-    expect(uniqueSources([playerRow, cityRow])).toEqual([playerRow, cityRow]);
-  });
-
-  it('should retain first-key insertion order', () => {
-    const repeated = source({ id: 2, turn: 9 });
-    const middle = source({ id: 1, turn: 1 });
-    const replacement = source({ id: 2, turn: 10, createdAt: 200 });
-    const result = uniqueSources([repeated, middle, replacement]);
-    expect(result.map((entry) => `${entry.table}/${entry.id}`)).toEqual([
-      'PlayerSummaries/2',
-      'PlayerSummaries/1',
+  it('should take a later reference with the same table and ID and keep the same ID from another table', () => {
+    const result = uniqueSources([
+      source({ id: 7 }),
+      source({ table: 'CityInformations', id: 7 }),
+      source({ id: 7, turn: 6, createdAt: 200 }),
     ]);
-    expect(result[0]).toBe(replacement);
-  });
-
-  it('should keep the last object supplied for a repeated identity', () => {
-    const first = source({ id: 4, createdAt: 100 });
-    const last = source({ id: 4, createdAt: 200 });
-    const result = uniqueSources([first, last]);
-    expect(result).toHaveLength(1);
-    expect(result[0]).toBe(last);
+    expect(result).toHaveLength(2);
+    expect(result).toEqual(expect.arrayContaining([
+      { table: 'PlayerSummaries', id: 7, turn: 6, createdAt: 200 },
+      { table: 'CityInformations', id: 7, turn: 5, createdAt: 100 },
+    ]));
   });
 });

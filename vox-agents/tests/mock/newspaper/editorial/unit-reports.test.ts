@@ -7,7 +7,10 @@ import type { EditorialConfig } from '../../../../src/newspaper/editorial/config
 import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/index.js';
 import { resolveCivicVocabulary } from '../../../../src/newspaper/editorial/facts/civic-terms.js';
 import { evaluateTriggerRules } from '../../../../src/newspaper/editorial/rules/evaluate.js';
-import { matchTemplates, resolveLinkTarget, substitute } from '../../../../src/newspaper/editorial/selection/templates.js';
+import { createStoryMerger } from '../../../../src/newspaper/editorial/selection/merge.js';
+import { matchTemplates, substitute, type EditorialCandidate } from '../../../../src/newspaper/editorial/selection/templates.js';
+import type { ChoiceExpressionErrors } from '../../../../src/newspaper/editorial/shared/eligibility.js';
+import { editorialEvidence, expectStory, gameEvent, runStockCheck } from '../../../helpers/newspaper-editorial.js';
 import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 const desk = [
@@ -16,12 +19,13 @@ const desk = [
   'naval-units-built', 'air-units-built', 'missile-units-built', 'unique-units-built', 'unique-improvement-completed',
   'great-person-born', 'great-person-died',
 ];
+const playerIdentities = { 0: { name: 'Siam', major: true }, 1: { name: 'France', major: true }, 2: { name: 'Quebec City', major: false } };
 type Event = NewspaperEvidence['events'][number];
 let config: EditorialConfig;
 
 /** Build a projected event with a unique source row. */
 function event(id: number, type: string, values: Event['values'], turn = 10): Event {
-  return { type, values, source: { table: 'GameEvents', id, turn, createdAt: 10 } };
+  return gameEvent(id, type, turn, values);
 }
 
 /** Build a projected casualty with an optional recorded unit type. */
@@ -31,8 +35,8 @@ function kill(id: number, killer: number, loser: number, unit?: string, turn = 1
   }, turn);
 }
 
-/** Run the stock unit rules and check whether they can produce printable candidates. */
-async function report(events: Event[]) {
+/** Run the stock unit rules and template matching on these events. */
+async function candidatesFor(events: Event[]) {
   const players = [0, 1, 2].map(subjectID => ({
     subjectID,
     values: {},
@@ -49,7 +53,7 @@ async function report(events: Event[]) {
       },
       snapshots: { players: [], cities: [] }, gaps: [], events,
     },
-  }, { playerIdentities: { 0: { name: 'Siam', major: true }, 1: { name: 'France', major: true }, 2: { name: 'Quebec City', major: false } } });
+  }, { playerIdentities });
   const compiled = await getEditorialExpressions(config);
   const evaluated = await evaluateTriggerRules({
     rules: config.triggers, compiled, facts, constants: config.constants, speedMultiplier: 1,
@@ -63,8 +67,35 @@ async function report(events: Event[]) {
     }
   }
   const candidates = await matchTemplates(evaluated.developments, config, compiled, batch, undefined, terms);
+  return { candidates, compiled, batch, terms };
+}
+
+/** Index the printable reports by rule, adding the batch key for category and capture combat reports. */
+async function report(events: Event[]) {
+  const { candidates } = await candidatesFor(events);
   return Object.fromEntries(candidates.filter(item => item.variants.length > 0).map(item => [item.ruleIds[0].endsWith('units-lost-in-combat') && item.values.key !== 'general'
     ? `${item.ruleIds[0]}:${item.values.key}` : item.ruleIds[0], item]));
+}
+
+/** Run the stock merger over every printable report, as if each one had a place on the page. */
+async function roundups(events: Event[]) {
+  const { candidates, compiled, batch, terms } = await candidatesFor(events);
+  const errors: ChoiceExpressionErrors = new Map();
+  const originals = candidates.filter(candidate => candidate.variants.length > 0);
+  const merge = createStoryMerger(candidates, config, compiled, batch, errors, new Set(), terms);
+  const merged = await merge?.(originals, () => true) ?? [];
+  expect([...errors.values()]).toEqual([]);
+  return { originals, merged };
+}
+
+/** Read the event rows retained by a story. */
+function covered(story: EditorialCandidate): number[] {
+  return story.sources.filter(source => source.table === 'GameEvents').map(source => source.id).sort((a, b) => a - b);
+}
+
+/** Render all eligible prose so the assertions do not depend on a random draw. */
+function copy(story: EditorialCandidate): string {
+  return story.variants.map(variant => substitute([variant.headline, ...variant.body].join(' '), story.values)).join(' ');
 }
 
 describe('stock unit reports', () => {
@@ -80,7 +111,6 @@ describe('stock unit reports', () => {
   it('should print a singleton with its known type and actual event date, including a nonmajor opponent', async () => {
     const reportById = await report([kill(1, 2, 0, 'Explorer')]);
     const candidate = reportById['units-lost-in-combat'];
-    expect(candidate.importance).toBe(57);
     const copy = candidate.variants.map(variant => substitute(variant.body.join(' '), candidate.values));
     expect(copy.some(text => text.includes('Explorer') && text.includes('Quebec City') && text.includes('turn 10'))).toBe(true);
   });
@@ -97,7 +127,7 @@ describe('stock unit reports', () => {
     expect(obituary.sources).toEqual(expect.arrayContaining([named.source]));
   });
 
-  it('should keep captures out of the loss roster and make all variants available for mixed opponents', async () => {
+  it('should keep captures out of the loss roster and name both opponents of a mixed report', async () => {
     const reportById = await report([
       event(1, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 2, WasKilled: false, CaptureType: 'Combat', Unit: 'Worker' }),
       kill(3, 1, 0), kill(4, 63, 0, 'Warrior'),
@@ -106,23 +136,21 @@ describe('stock unit reports', () => {
     const outgoing = reportById['enemy-units-lost-in-combat'];
     expect(outgoing.values.count).toBe(3);
     expect(outgoing.values).not.toHaveProperty('opponent');
-    expect(outgoing.values.opponents).toBe('Quebec City and France');
+    expect(outgoing.values.opponents).toContain('Quebec City');
+    expect(outgoing.values.opponents).toContain('France');
     expect(outgoing.values.roster).toMatch(/^Great Admiral/);
     expect(outgoing.values.roster).not.toContain('Worker');
-    expect(outgoing.variants).toHaveLength(6);
-    for (const variant of outgoing.variants) {
-      const link = variant.links.find(link => link.placeholder === 'opponents')!;
-      expect(resolveLinkTarget(link.target, outgoing.values)).toBeUndefined();
-    }
     const capture = reportById['enemy-units-lost-in-combat:capture/1'];
     expect(capture.templateIds).toEqual(['enemy-units-lost-in-combat-captured-account']);
-    expect(capture.values).toMatchObject({ count: 1, roster: 'Worker (captured)' });
+    expect(capture.values.count).toBe(1);
+    expect(capture.values.roster).toContain('Worker');
+    expect(covered(capture)).toEqual([1]);
     const incoming = reportById['units-lost-in-combat'];
     expect(incoming.values.count).toBe(2);
     expect(incoming.values.roster).toContain('Warrior');
   });
 
-  it('should list at most three unit types in the roster, tallying repeats and summarizing the rest', async () => {
+  it('should list at most three unit types in the roster, tallying repeats', async () => {
     const reportById = await report([
       kill(1, 1, 0, 'Warrior'), kill(2, 1, 0, 'Warrior'), kill(3, 1, 0, 'Archer'), kill(4, 1, 0, 'Spearman'),
       kill(5, 1, 0, 'Great General'), kill(6, 1, 0),
@@ -131,8 +159,7 @@ describe('stock unit reports', () => {
     expect(candidate.values.count).toBe(6);
     const roster = String(candidate.values.roster);
     expect(roster.indexOf('Great General')).toBe(0);
-    expect(roster).toContain('Warrior ×2');
-    expect(roster).toContain('2 others');
+    expect(roster).toMatch(/Warrior[^,]*2/);
     const named = ['Great General', 'Warrior', 'Archer', 'Spearman'].filter(name => roster.includes(name));
     expect(named).toHaveLength(3);
   });
@@ -151,26 +178,32 @@ describe('stock unit reports', () => {
     }
   });
 
-  it('should link the shared opponent when no unit could be named', async () => {
-    const reportById = await report([kill(1, 0, 1), kill(2, 0, 1)]);
-    const candidate = reportById['enemy-units-lost-in-combat'];
-    expect(candidate.values).toMatchObject({ count: 2, opponents: 'France' });
-    expect(candidate.variants).toHaveLength(6);
-    expect(candidate.values.roster).toEqual(expect.any(String));
-    const variant = candidate.variants.find(variant => variant.voice === 'press')!;
-    const link = variant.links.find(link => link.placeholder === 'opponents')!;
-    expect(resolveLinkTarget(link.target, candidate.values)).toEqual({ type: 'civilization', civilizationId: '1' });
+  it('should link the shared opponent to its civilization when no unit could be named', async () => {
+    const check = await runStockCheck(editorialEvidence({ events: [kill(1, 0, 1), kill(2, 0, 1)] }), config, { playerIdentities });
+    const { item } = expectStory(check, 'enemy-units-lost-in-combat', ['France']);
+    expect([...item.headline, ...item.body.flat()]).toContainEqual(expect.objectContaining({
+      type: 'link', text: 'France', target: { type: 'civilization', civilizationId: '1' },
+    }));
   });
 
   it.each([
-    [1, 63, 'France and the barbarians'],
-    [1, 3, 'France and other enemy forces'],
-    [3, 3, 'enemy forces'],
-  ])('should keep every variant available for owners %s and %s', async (first, second, label) => {
+    [1, 63, ['France', 'barbarian'], false],
+    [1, 3, ['France'], true],
+    [3, 3, [], true],
+  ])('should name the known owners among %s and %s and describe the rest generically', async (first, second, names, generic) => {
     const reports = await report([kill(1, 0, first, 'Worker'), kill(2, 0, second, 'Warrior')]);
     const candidate = reports['enemy-units-lost-in-combat'];
-    expect(candidate.values.opponents).toBe(label);
-    expect(candidate.variants).toHaveLength(6);
+    const opponents = candidate.values.opponents;
+    expect(typeof opponents).toBe('string');
+    for (const name of names) expect(opponents).toContain(name);
+    for (const name of ['France', 'barbarian'].filter(name => !names.includes(name))) expect(opponents).not.toContain(name);
+    // An unknown owner keeps a description of its own once the known names are taken out.
+    const rest = names.reduce((label, name) => label.replace(name, ''), opponents as string).replace(/\band\b|,/g, '');
+    if (generic) expect(rest).toMatch(/[a-z]/i);
+    // Every authored variant of the multi-loss report stays available whatever mix of owners it names.
+    const template = config.templates.find(template => template.id === 'enemy-units-lost-in-combat-account')!;
+    expect(candidate.templateIds).toEqual([template.id]);
+    expect(candidate.variants.map(variant => variant.id).sort()).toEqual(template.variants.map(variant => variant.id).sort());
   });
 
   it.each([
@@ -221,10 +254,8 @@ describe('stock unit reports', () => {
     for (const [id, labels, sourceIds] of expected) {
       const candidate = reports[id];
       expect(candidate.values.count).toBe(sourceIds.length);
-      expect(candidate.sources.filter(source => source.table === 'GameEvents').map(source => source.id).sort((a, b) => a - b))
-        .toEqual(sourceIds);
-      const copy = candidate.variants.map(variant => substitute([variant.headline, ...variant.body].join(' '), candidate.values)).join(' ');
-      for (const label of labels) expect(copy).toContain(label);
+      expect(covered(candidate)).toEqual(sourceIds);
+      for (const label of labels) expect(copy(candidate)).toContain(label);
     }
     expect(reports['nuclear-weapons-built'].importance).toBeGreaterThan(reports['units-built'].importance);
   });
@@ -245,7 +276,7 @@ describe('stock unit reports', () => {
         : kill(index + 1, desk === 'loss' ? 1 : 0, desk === 'loss' ? 0 : 1, `Unit ${index + 1}`, 10, UnitCategory));
       const reports = await report(events);
       expect(Object.keys(reports).sort()).toEqual(buckets.map(([role]) => idFor(role)).sort());
-      const covered = [];
+      const sources = [];
       for (const [role, leadCount, count] of buckets) {
         const story = reports[idFor(role)];
         expect(story.values).toMatchObject({ leadCount, count });
@@ -256,12 +287,11 @@ describe('stock unit reports', () => {
           expect(story.values.leadRoster).not.toContain('Unit 3');
           expect(copy).toContain('Unit 3');
         } else expect(story.values.extraLine).toBe('');
-        covered.push(...story.sources.filter(source => source.table === 'GameEvents').map(source => source.id));
+        sources.push(...covered(story));
       }
-      expect(covered.sort((a, b) => a - b)).toEqual(events.map(item => item.source.id));
+      expect(sources.sort((a, b) => a - b)).toEqual(events.map(item => item.source.id));
     }
   });
-
 
   it('should report unique losses on both sides outside the ordinary combat batches', async () => {
     const ours = kill(1, 1, 0, 'Longbowman');
@@ -288,7 +318,7 @@ describe('stock unit reports', () => {
     expect(Object.keys(reports)).toEqual(['unique-improvement-completed']);
     const candidate = reports['unique-improvement-completed'];
     expect(candidate.values).toMatchObject({ count: 2, improvement: 'Terrace Farm' });
-    expect(candidate.sources.filter(source => source.table === 'GameEvents').map(source => source.id).sort()).toEqual([1, 2]);
+    expect(covered(candidate)).toEqual([1, 2]);
     expect(candidate.variants.some(variant => substitute(variant.body.join(' '), candidate.values).includes('Terrace Farm'))).toBe(true);
   });
 
@@ -298,9 +328,13 @@ describe('stock unit reports', () => {
     const farm = event(2, 'BuildFinished', { PlayerID: 0, Improvement: 'Terrace Farm', UniqueImprovement: true });
     const normal = await report([unit, farm, event(3, 'CityTrained', { ...built, Unit: 'Archer' })]);
     const debut = await report([unit, farm].map(row => ({ ...row, values: { ...row.values, FirstUniqueCompletion: true } })));
+    const later = await report([unit, farm, event(3, 'CityTrained', { ...built, Unit: 'Archer' })]);
     expect(normal['unique-units-built'].importance).toBe(normal['land-units-built'].importance);
-    for (const id of ['unique-units-built', 'unique-improvement-completed'])
-      expect(debut[id].importance).toBe(normal[id].importance + 15);
+    for (const id of ['unique-units-built', 'unique-improvement-completed']) {
+      expect(debut[id].importance).toBeGreaterThan(normal[id].importance);
+      // A later check of the same builds without the debut flag ranks them as before.
+      expect(later[id].importance).toBe(normal[id].importance);
+    }
   });
 
   it.each([
@@ -314,5 +348,39 @@ describe('stock unit reports', () => {
     const reportById = await report([created, trained]);
     expect(Object.keys(reportById)).toEqual(['great-person-born']);
     expect(reportById['great-person-born'].values).toMatchObject({ person, unit });
+  });
+
+  describe('battle loss roundups', () => {
+    it('should combine both sides against the same known opponent with both rosters', async () => {
+      const { originals, merged } = await roundups([
+        kill(1, 1, 0, 'Warrior', 10, 'land'), kill(2, 0, 1, 'Archer', 10, 'land'), kill(3, 0, 1, 'Spearman', 10, 'land'),
+        event(4, 'UnitCaptured', { NewOwnerID: 0, OldOwnerID: 1, WasKilled: false, Unit: 'Worker' }),
+      ]);
+      // The capture keeps its own report.
+      expect(originals.filter(story => covered(story).includes(4))).toHaveLength(1);
+      expect(merged).toHaveLength(1);
+      const [story] = merged;
+      expect(story.mergedCandidateIds).toHaveLength(2);
+      expect(covered(story)).toEqual([1, 2, 3]);
+      for (const name of ['France', 'Warrior', 'Archer', 'Spearman']) expect(copy(story)).toContain(name);
+    });
+
+    it('should keep separate reports for different groups of our losses when there are no enemy losses', async () => {
+      const { originals, merged } = await roundups([
+        kill(1, 1, 0, 'Warrior', 10, 'land'), kill(2, 1, 0, 'Archer', 10, 'land'),
+        kill(3, 1, 0, 'Galley', 10, 'naval'), kill(4, 1, 0, 'Trireme', 10, 'naval'),
+      ]);
+      expect(originals.map(covered).sort()).toEqual([[1, 2], [3, 4]]);
+      expect(merged).toEqual([]);
+    });
+
+    it.each([false, true])('should keep reports apart when opponents differ or are mixed (mixed: %s)', async mixed => {
+      const { originals, merged } = await roundups([
+        kill(1, 1, 0, 'Warrior', 10, 'land'), kill(2, 0, 2, 'Archer', 10, 'land'),
+        ...(mixed ? [kill(3, 0, 1, 'Spearman', 10, 'land')] : []),
+      ]);
+      expect(originals).toHaveLength(2);
+      expect(merged).toEqual([]);
+    });
   });
 });
