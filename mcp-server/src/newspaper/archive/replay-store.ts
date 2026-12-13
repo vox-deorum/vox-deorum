@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import {
-  createArchiveTables, NewspaperStore, NewspaperStoreConflictError, readJson,
+  createArchiveTables, NewspaperStore, NewspaperStoreConflictError,
   type JsonObject, type NewspaperCheck,
 } from './store.js';
 
@@ -86,7 +86,7 @@ export class ReplayNewspaperStore extends NewspaperStore {
     const rows = this.db.prepare(`SELECT Coverage FROM NewspaperCoverage WHERE RunID = ? AND Receiver = ?
       ${cutoffTurn === undefined ? '' : 'AND CutoffTurn = ?'} ORDER BY CutoffTurn`)
       .all(runId, receiver, ...(cutoffTurn === undefined ? [] : [cutoffTurn])) as { Coverage: string }[];
-    return rows.map(row => readJson(row.Coverage));
+    return rows.map(row => JSON.parse(row.Coverage));
   }
 
   /** Close the output file after the replay session has drained. */

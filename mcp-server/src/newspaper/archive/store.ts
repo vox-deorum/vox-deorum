@@ -54,11 +54,6 @@ export function createArchiveTables(db: Database.Database, storesEvidence: boole
   }
 }
 
-/** Read an opaque object without depending on its publication schema. */
-export function readJson(value: string): JsonObject {
-  return JSON.parse(value);
-}
-
 /** Read checkpoints and issues shared by the live and replay archives. Each backend owns its own write rules. */
 export abstract class NewspaperStore {
   /** Keep the connection and whether its issue table has an evidence column. */
@@ -69,7 +64,7 @@ export abstract class NewspaperStore {
     const row = this.db.prepare(`SELECT Checkpoint AS checkpoint, CutoffTurn AS cutoffTurn,
       Revision AS revision, SourceIdentity AS sourceIdentity FROM NewspaperCheckpoints WHERE RunID = ? AND Receiver = ?`)
       .get(runId, receiver) as (Omit<SavedCheckpoint, 'checkpoint'> & { checkpoint: string }) | undefined;
-    return row && { ...row, checkpoint: readJson(row.checkpoint) };
+    return row && { ...row, checkpoint: JSON.parse(row.checkpoint) };
   }
 
   /** List issue metadata in cutoff order, optionally hiding cutoffs at or after the current turn. */
@@ -87,7 +82,7 @@ export abstract class NewspaperStore {
       FROM NewspaperIssues WHERE RunID = ? AND Receiver = ? AND IssueID = ?
       ${beforeTurn === undefined ? '' : 'AND CutoffTurn < ?'}`)
       .get(runId, receiver, issueId, ...(beforeTurn === undefined ? [] : [beforeTurn])) as (IssueIndex & { document: string; evidence: string | null }) | undefined;
-    return row && { ...row, document: readJson(row.document), evidence: row.evidence === null ? null : readJson(row.evidence) };
+    return row && { ...row, document: JSON.parse(row.document), evidence: row.evidence === null ? null : JSON.parse(row.evidence) };
   }
 
   /** Insert a new edition inside the caller's transaction, refusing a duplicate cutoff or issue ID. */
