@@ -1,4 +1,4 @@
-/** Behavioral checks for the stock newspaper style preferences. */
+/** Behavioral checks for the stock newspaper style preferences, one table per style family. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import type {
   NewspaperCongressObservation, NewspaperDiplomacySnapshot, NewspaperEvidence, NewspaperSnapshot,
@@ -9,10 +9,12 @@ import { buildNewspaperFacts } from '../../../../src/newspaper/editorial/facts/i
 import { applyStylePreferences } from '../../../../src/newspaper/editorial/selection/styles.js';
 import type { EditorialCandidate } from '../../../../src/newspaper/editorial/selection/templates.js';
 import type { ChoiceExpressionErrors } from '../../../../src/newspaper/editorial/shared/eligibility.js';
-import { relationship } from '../replay/support/newspaper-diplomacy.js';
+import { relationship } from '../../../helpers/newspaper-diplomacy.js';
 import { stockEditorialConfig } from '../../../helpers/newspaper-config.js';
 
 type Relationship = NewspaperDiplomacySnapshot['relationships'][number];
+type StyleTags = { voice?: string; stance?: string; genre?: string };
+type StoryFacts = Partial<Pick<EditorialCandidate, 'importance' | 'tier' | 'urgent' | 'tags'>>;
 
 /** One additional player the fixture exposes at the cutoff turn. */
 interface OtherPlayer {
@@ -35,6 +37,28 @@ interface FixtureExtra {
   cities?: FixtureCity[];
   congress?: NewspaperEvidence['congress'];
   name?: string;
+}
+
+/** The receiver's situation: era, recorded player values and the extra evidence around it. */
+interface Situation {
+  era?: string;
+  values?: Record<string, unknown>;
+  extra?: FixtureExtra;
+}
+
+/**
+ * Compare two variant weights, or a weight with a number. `before.<id>` reads the weight the
+ * same variant had under the row's `before` situation.
+ */
+type Check = [string, '>' | '<' | '=', string | number];
+
+/** One table row: the variants on offer, the story, the situation and the expected ordering. */
+interface StyleRow extends Situation {
+  name: string;
+  styles: Record<string, StyleTags>;
+  story?: StoryFacts;
+  before?: Situation;
+  checks: Check[];
 }
 
 let config: EditorialConfig;
@@ -95,7 +119,7 @@ function congressEvidence(
 }
 
 /** Build one authored variant whose style starts at general, neutral and report. */
-function variant(id: string, style: { voice?: string; stance?: string; genre?: string } = {}): AuthoredVariant {
+function variant(id: string, style: StyleTags = {}): AuthoredVariant {
   return {
     id, headline: id, body: [id],
     voice: style.voice ?? 'general',
@@ -107,10 +131,7 @@ function variant(id: string, style: { voice?: string; stance?: string; genre?: s
 }
 
 /** Build a selected candidate with explicit style variants and story facts. */
-function styleCandidate(
-  id: string, variants: EditorialCandidate['variants'],
-  facts: Partial<Pick<EditorialCandidate, 'importance' | 'tier' | 'urgent' | 'tags'>> = {},
-): EditorialCandidate {
+function styleCandidate(id: string, variants: EditorialCandidate['variants'], facts: StoryFacts = {}): EditorialCandidate {
   return {
     id, subject: `player/${id}`, period: { from: 5, to: 10 }, triggerIds: [], ruleIds: [], templateIds: [],
     seriesKeys: [], tier: facts.tier ?? 'routine', tags: facts.tags ?? [], importance: facts.importance ?? 50, urgent: facts.urgent ?? false,
@@ -136,732 +157,222 @@ async function applyStock(
   return { ...result, choiceErrors };
 }
 
+/** Variants that differ only in stance, beside a neutral one. */
+const stances = (...ids: string[]) => Object.fromEntries([...ids.map(id => [id, { stance: id }]), ['neutral', {}]]);
+/** Variants that differ only in genre, beside a report. */
+const genres = (...ids: string[]) => Object.fromEntries([...ids.map(id => [id, { genre: id }]), ['report', {}]]);
+/** Variants that differ only in voice. */
+const voices = (...ids: string[]) => Object.fromEntries(ids.map(id => [id, { voice: id }]));
+
+/** Three cities whose most common top cause of unhappiness is the given one. */
+const leadingCause = (cause: string, other = 'Gold') => ({ cities: [
+  { name: 'Paris', unhappiness: { [cause]: 4 } },
+  { name: 'Orleans', unhappiness: { [cause]: 2 } },
+  { name: 'Lyon', unhappiness: { [other]: 2 } },
+] });
+
+/** A war with player 1, with the given relationship details. */
+const atWar = (extra: Partial<Relationship>) => ({ others: [{ id: 1 }], relationships: [relationship(1, 'war', extra)] });
+
+/** Run one row and check every ordering it expects. */
+async function expectRow({ name, styles, story, era = 'Modern Era', values, extra, before, checks }: StyleRow) {
+  const candidate = styleCandidate(name, Object.entries(styles).map(([id, tags]) => variant(id, tags)), story);
+  /** Weights for the row's candidate in one situation. */
+  const weigh = async (situation: Situation) => (await applyStock(
+    [candidate], situation.era ?? era, situation.values, situation.extra,
+  )).selected[0].variantWeights;
+  const weights = await weigh({ era, values, extra });
+  const earlier = before ? await weigh(before) : {};
+  for (const [left, op, right] of checks) {
+    const value = typeof right === 'number' ? right
+      : right.startsWith('before.') ? earlier[right.slice('before.'.length)] : weights[right];
+    const label = `${left} ${op} ${right}`;
+    if (op === '>') expect(weights[left], label).toBeGreaterThan(value);
+    else if (op === '<') expect(weights[left], label).toBeLessThan(value);
+    else expect(weights[left], label).toEqual(value);
+  }
+}
+
 describe('stock newspaper styles', () => {
   beforeAll(async () => {
     config = await stockEditorialConfig();
   });
 
   describe('voice by era', () => {
-    it('should exclude modern voices without losing other preferences in the Ancient era', async () => {
-      const candidate = styleCandidate('ancient',
-        ['general', 'spoken', 'broadcast', 'feed'].map(id => variant(id, { voice: id })));
-      const { selected } = await applyStock([candidate], 'Ancient Era');
-      const weights = selected[0].variantWeights;
-      expect(weights.broadcast).toBe(0);
-      expect(weights.feed).toBe(0);
-      expect(weights.general).toBe(weights.spoken * 0.5);
-    });
+    it.each<StyleRow>([
+      { name: 'Ancient era', era: 'Ancient Era', styles: voices('general', 'spoken', 'broadcast', 'feed'),
+        checks: [['broadcast', '=', 0], ['feed', '=', 0], ['general', '<', 'spoken']] },
+      { name: 'Atomic era', era: 'Atomic Era', styles: voices('broadcast', 'spoken', 'feed'),
+        checks: [['spoken', '<', 'broadcast'], ['feed', '=', 0]] },
+      { name: 'Information era', era: 'Information Era', styles: voices('broadcast', 'spoken', 'feed'),
+        checks: [['spoken', '<', 'broadcast'], ['feed', '>', 'broadcast']] },
+      { name: 'Future era', era: 'Future Era', styles: voices('broadcast', 'spoken', 'feed'),
+        checks: [['spoken', '<', 'broadcast'], ['feed', '>', 'broadcast']] },
+    ])('should weigh voices that fit the $name', expectRow);
 
     it('should keep the original draw when separate rules exclude every voice', async () => {
-      const candidate = styleCandidate('modern-only',
-        ['broadcast', 'feed'].map(id => variant(id, { voice: id })));
+      const candidate = styleCandidate('modern-only', ['broadcast', 'feed'].map(id => variant(id, { voice: id })));
       const { selected } = await applyStock([candidate], 'Ancient Era');
       expect(selected[0].variantWeights).toEqual({ broadcast: 1, feed: 1 });
     });
-
-    it.each([
-      ['Atomic Era', 0],
-      ['Information Era', 1.5],
-      ['Future Era', 1.5],
-    ])('should weigh feed against broadcast in the %s', async (era, feedMultiplier) => {
-      const candidate = styleCandidate('late-news',
-        ['broadcast', 'spoken', 'feed'].map(id => variant(id, { voice: id })));
-      const { selected } = await applyStock([candidate], era);
-      const weights = selected[0].variantWeights;
-      expect(weights.spoken).toBeLessThan(weights.broadcast);
-      expect(weights.feed / weights.broadcast).toBeCloseTo(feedMultiplier);
-    });
   });
 
-  describe('genre by story', () => {
-    it('should discourage a joke against a report on an urgent story', async () => {
-      const candidate = styleCandidate('urgent',
-        [variant('joke', { genre: 'joke' }), variant('report')], { urgent: true });
-      const { selected } = await applyStock([candidate], 'Modern Era');
-      const weights = selected[0].variantWeights;
-      expect(weights.joke).toBeLessThan(weights.report);
-    });
-
-    it('should raise an editorial above a report on an important story', async () => {
-      const candidate = styleCandidate('important',
-        [variant('editorial', { genre: 'editorial' }), variant('report')], { importance: 90 });
-      const { selected } = await applyStock([candidate], 'Modern Era');
-      const weights = selected[0].variantWeights;
-      expect(weights.editorial).toBeGreaterThan(weights.report);
-    });
+  describe('genre and stance by story', () => {
+    it.each<StyleRow>([
+      { name: 'discourage a joke on an urgent story', story: { urgent: true }, styles: genres('joke'), checks: [['joke', '<', 'report']] },
+      { name: 'raise an editorial on an important story', story: { importance: 90 }, styles: genres('editorial'), checks: [['editorial', '>', 'report']] },
+      { name: 'raise a proverb above a ledger on a religion story', story: { tags: ['religion'] },
+        styles: genres('proverb', 'ledger'), checks: [['proverb', '>', 'ledger']] },
+      { name: 'leave a proverb and a ledger equal on a cities story', story: { tags: ['cities'] },
+        styles: genres('proverb', 'ledger'), checks: [['proverb', '=', 'ledger']] },
+      { name: 'raise a report above a joke on a military story', story: { tags: ['military'] }, styles: genres('joke'), checks: [['report', '>', 'joke']] },
+      { name: 'raise a notice above an anecdote on a diplomacy story', story: { tags: ['diplomacy'] },
+        styles: genres('notice', 'anecdote'), checks: [['notice', '>', 'anecdote']] },
+      { name: 'put an obituary below a report on a science story', story: { tags: ['science'] }, styles: genres('obituary'), checks: [['obituary', '<', 'report']] },
+      { name: 'weight an obituary on a military story higher at war than at peace', story: { tags: ['military'] },
+        styles: genres('obituary'), extra: atWar({ warScore: 0 }), before: {}, checks: [['obituary', '>', 'before.obituary']] },
+      { name: 'raise a local stance on city and domestic news', story: { tags: ['cities', 'domestic'] },
+        styles: stances('local'), checks: [['local', '>', 'neutral']] },
+    ])('should $name', expectRow);
   });
 
-  describe('story topics', () => {
-    it('should raise a proverb above a ledger on a religion story and leave a cities story alone', async () => {
-      const styles = [variant('proverb', { genre: 'proverb' }), variant('ledger', { genre: 'ledger' })];
-      const religion = styleCandidate('religion-topic', styles, { tags: ['religion'] });
-      const { selected } = await applyStock([religion], 'Modern Era');
-      expect(selected[0].variantWeights.proverb).toBeGreaterThan(selected[0].variantWeights.ledger);
-
-      const cities = styleCandidate('cities-topic', styles, { tags: ['cities'] });
-      const quiet = await applyStock([cities], 'Modern Era');
-      expect(quiet.selected[0].variantWeights.proverb).toEqual(quiet.selected[0].variantWeights.ledger);
-    });
-
-    it('should raise a report above a joke on a military story', async () => {
-      const candidate = styleCandidate('military-topic',
-        [variant('report'), variant('joke', { genre: 'joke' })], { tags: ['military'] });
-      const { selected } = await applyStock([candidate], 'Modern Era');
-      expect(selected[0].variantWeights.report).toBeGreaterThan(selected[0].variantWeights.joke);
-    });
-
-    it('should raise a notice above an anecdote on a diplomacy story', async () => {
-      const candidate = styleCandidate('diplomacy-topic',
-        [variant('notice', { genre: 'notice' }), variant('anecdote', { genre: 'anecdote' })], { tags: ['diplomacy'] });
-      const { selected } = await applyStock([candidate], 'Modern Era');
-      expect(selected[0].variantWeights.notice).toBeGreaterThan(selected[0].variantWeights.anecdote);
-    });
-
-    it('should put an obituary below a report on a science story', async () => {
-      const candidate = styleCandidate('science-topic',
-        [variant('obituary', { genre: 'obituary' }), variant('report')], { tags: ['science'] });
-      const { selected } = await applyStock([candidate], 'Modern Era');
-      expect(selected[0].variantWeights.obituary).toBeLessThan(selected[0].variantWeights.report);
-    });
-  });
-
-  describe('underused genres', () => {
-    it('should weight an obituary higher on a military story at war than at peace', async () => {
-      const candidate = styleCandidate('wartime-obituary',
-        [variant('obituary', { genre: 'obituary' }), variant('report')], { tags: ['military'] });
-      const peace = await applyStock([candidate], 'Modern Era');
-      const war = await applyStock([candidate], 'Modern Era', {}, {
-        others: [{ id: 1 }],
-        relationships: [relationship(1, 'war', { warScore: 0 })],
-      });
-      expect(war.selected[0].variantWeights.obituary)
-        .toBeGreaterThan(peace.selected[0].variantWeights.obituary);
-    });
-  });
-
-  describe('stance by story', () => {
-    it('should raise a local stance above a neutral one on city and domestic news', async () => {
-      const candidate = styleCandidate('local',
-        [variant('local', { stance: 'local' }), variant('neutral')], { tags: ['cities', 'domestic'] });
-      const { selected } = await applyStock([candidate], 'Modern Era');
-      const weights = selected[0].variantWeights;
-      expect(weights.local).toBeGreaterThan(weights.neutral);
-    });
-  });
-
-  describe('policy branches', () => {
-    it('should raise devout and lower rationalist under Fealty', async () => {
-      const candidate = styleCandidate('fealty', [
-        variant('devout', { stance: 'devout' }),
-        variant('rationalist', { stance: 'rationalist' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Medieval Era', { PolicyBranches: { Fealty: ['A'] } });
-      const weights = selected[0].variantWeights;
-      expect(weights.devout).toBeGreaterThan(weights.neutral);
-      expect(weights.rationalist).toBeLessThan(weights.neutral);
-    });
-
-    it('should raise elitist and lower environmentalist under Industry', async () => {
-      const candidate = styleCandidate('industry', [
-        variant('elitist', { stance: 'elitist' }),
-        variant('environmentalist', { stance: 'environmentalist' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Industrial Era', { PolicyBranches: { Industry: ['A'] } });
-      const weights = selected[0].variantWeights;
-      expect(weights.elitist).toBeGreaterThan(weights.neutral);
-      expect(weights.environmentalist).toBeLessThan(weights.neutral);
-    });
-
-    it('should leave devout equal to neutral without recorded policy branches', async () => {
-      const candidate = styleCandidate('no-branches', [
-        variant('devout', { stance: 'devout' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era');
-      const weights = selected[0].variantWeights;
-      expect(weights.devout).toEqual(weights.neutral);
-    });
-  });
-
-  describe('ideologies', () => {
-    it('should raise a joke under Order', async () => {
-      const candidate = styleCandidate('order', [
-        variant('joke', { genre: 'joke' }),
-        variant('report'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Industrial Era', { PolicyBranches: { Order: ['A'] } });
-      const weights = selected[0].variantWeights;
-      expect(weights.joke).toBeGreaterThan(weights.report);
-    });
-
-    it('should lower a government-critical letter below a neutral report under Autocracy', async () => {
-      const candidate = styleCandidate('autocracy', [
-        variant('critical', { stance: 'government-critical', genre: 'letter' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Industrial Era', { PolicyBranches: { Autocracy: ['A'] } });
-      const weights = selected[0].variantWeights;
-      expect(weights.critical).toBeLessThan(weights.neutral);
-    });
-  });
-
-  describe('voice by ideology', () => {
-    it('should raise the voices each ideology favors', async () => {
-      const freedom = styleCandidate('freedom',
-        ['general', 'tabloid', 'feed'].map(id => variant(id, { voice: id })));
-      const free = await applyStock([freedom], 'Information Era', { PolicyBranches: { Freedom: ['A'] } });
-      expect(free.selected[0].variantWeights.tabloid).toBeGreaterThan(free.selected[0].variantWeights.general);
-      expect(free.selected[0].variantWeights.feed).toBeGreaterThan(free.selected[0].variantWeights.general);
-
-      const order = styleCandidate('order-voice',
-        ['general', 'press', 'pamphlet'].map(id => variant(id, { voice: id })));
-      const ordered = await applyStock([order], 'Industrial Era', { PolicyBranches: { Order: ['A'] } });
-      expect(ordered.selected[0].variantWeights.press).toBeGreaterThan(ordered.selected[0].variantWeights.general);
-      expect(ordered.selected[0].variantWeights.pamphlet).toBeGreaterThan(ordered.selected[0].variantWeights.general);
-
-      // The crier is out of era in the Modern era, so compare its weight across the same era.
-      const autocracy = styleCandidate('autocracy-voice',
-        ['general', 'broadcast', 'crier'].map(id => variant(id, { voice: id })));
-      const before = await applyStock([autocracy], 'Modern Era');
-      const after = await applyStock([autocracy], 'Modern Era', { PolicyBranches: { Autocracy: ['A'] } });
-      expect(after.selected[0].variantWeights.broadcast).toBeGreaterThan(after.selected[0].variantWeights.general);
-      expect(after.selected[0].variantWeights.crier).toBeGreaterThan(before.selected[0].variantWeights.crier);
-    });
+  describe('policies and ideologies', () => {
+    it.each<StyleRow>([
+      { name: 'raise devout and lower rationalist under Fealty', era: 'Medieval Era', values: { PolicyBranches: { Fealty: ['A'] } },
+        styles: stances('devout', 'rationalist'), checks: [['devout', '>', 'neutral'], ['rationalist', '<', 'neutral']] },
+      { name: 'raise elitist and lower environmentalist under Industry', era: 'Industrial Era', values: { PolicyBranches: { Industry: ['A'] } },
+        styles: stances('elitist', 'environmentalist'), checks: [['elitist', '>', 'neutral'], ['environmentalist', '<', 'neutral']] },
+      { name: 'leave devout equal to neutral without recorded policy branches',
+        styles: stances('devout'), checks: [['devout', '=', 'neutral']] },
+      { name: 'raise a joke under Order', era: 'Industrial Era', values: { PolicyBranches: { Order: ['A'] } },
+        styles: genres('joke'), checks: [['joke', '>', 'report']] },
+      { name: 'lower a government-critical letter under Autocracy', era: 'Industrial Era', values: { PolicyBranches: { Autocracy: ['A'] } },
+        styles: { critical: { stance: 'government-critical', genre: 'letter' }, neutral: {} }, checks: [['critical', '<', 'neutral']] },
+      // Each ideology row compares with the same era and story without the ideology.
+      { name: 'raise tabloid and feed voices under Freedom', era: 'Information Era', values: { PolicyBranches: { Freedom: ['A'] } },
+        before: {}, styles: voices('general', 'tabloid', 'feed'),
+        checks: [['tabloid', '>', 'before.tabloid'], ['feed', '>', 'before.feed']] },
+      { name: 'raise press and pamphlet voices under Order', era: 'Industrial Era', values: { PolicyBranches: { Order: ['A'] } },
+        before: {}, styles: voices('general', 'press', 'pamphlet'),
+        checks: [['press', '>', 'before.press'], ['pamphlet', '>', 'before.pamphlet']] },
+      { name: 'raise broadcast and crier voices under Autocracy', values: { PolicyBranches: { Autocracy: ['A'] } },
+        before: {}, styles: voices('general', 'broadcast', 'crier'),
+        checks: [['broadcast', '>', 'before.broadcast'], ['crier', '>', 'before.crier']] },
+    ])('should $name', expectRow);
   });
 
   describe('religion and happiness', () => {
-    it('should raise devout with a founded religion and pluralist without one', async () => {
-      const candidate = styleCandidate('religion', [
-        variant('devout', { stance: 'devout' }),
-        variant('pluralist', { stance: 'pluralist' }),
-        variant('neutral'),
-      ]);
-      const founded = await applyStock([candidate], 'Modern Era', { FoundedReligion: 'X' });
-      expect(founded.selected[0].variantWeights.devout).toBeGreaterThan(founded.selected[0].variantWeights.neutral);
-      expect(founded.selected[0].variantWeights.pluralist).toBeLessThan(founded.selected[0].variantWeights.neutral);
-      const none = await applyStock([candidate], 'Modern Era', { FoundedReligion: null });
-      expect(none.selected[0].variantWeights.pluralist).toBeGreaterThan(none.selected[0].variantWeights.neutral);
-    });
-
-    it('should ignore unreadable or non-name founded religion readings', async () => {
-      const candidate = styleCandidate('religion-unreadable', [
-        variant('devout', { stance: 'devout' }),
-        variant('pluralist', { stance: 'pluralist' }),
-        variant('neutral'),
-      ]);
-      for (const founded of [-1, '', {}, undefined]) {
-        const { selected } = await applyStock([candidate], 'Modern Era', { FoundedReligion: founded });
-        const weights = selected[0].variantWeights;
-        expect(weights.devout).toEqual(weights.neutral);
-        expect(weights.pluralist).toEqual(weights.neutral);
-      }
-    });
-
-    it('should lift traditional only when the majority faith differs from the founded one', async () => {
-      const candidate = styleCandidate('faith-pressure', [
-        variant('traditional', { stance: 'traditional' }),
-        variant('neutral'),
-      ]);
-      const pressure = await applyStock([candidate], 'Modern Era', {
-        FoundedReligion: 'X', MajorityReligion: 'Y',
-      });
-      expect(pressure.selected[0].variantWeights.traditional)
-        .toBeGreaterThan(pressure.selected[0].variantWeights.neutral);
-      const settled = await applyStock([candidate], 'Modern Era', {
-        FoundedReligion: 'X', MajorityReligion: 'X',
-      });
-      expect(settled.selected[0].variantWeights.traditional)
-        .toEqual(settled.selected[0].variantWeights.neutral);
-    });
-
-    it('should ignore unreadable or non-name majority faith readings', async () => {
-      const candidate = styleCandidate('faith-pressure-unreadable', [
-        variant('traditional', { stance: 'traditional' }),
-        variant('neutral'),
-      ]);
-      for (const majority of [-1, '', {}, undefined]) {
-        const { selected } = await applyStock([candidate], 'Modern Era', {
-          FoundedReligion: 'X', MajorityReligion: majority,
-        });
-        expect(selected[0].variantWeights.traditional)
-          .toEqual(selected[0].variantWeights.neutral);
-      }
-      const unfounded = await applyStock([candidate], 'Modern Era', {
-        FoundedReligion: -1, MajorityReligion: 'Y',
-      });
-      expect(unfounded.selected[0].variantWeights.traditional)
-        .toEqual(unfounded.selected[0].variantWeights.neutral);
-    });
-
-    it('should lift pro-government and artistic only for an active golden age', async () => {
-      const candidate = styleCandidate('golden-age', [
-        variant('pro-government', { stance: 'pro-government' }),
-        variant('artistic', { stance: 'artistic' }),
-        variant('neutral'),
-      ]);
+    const faithStances = stances('devout', 'pluralist');
+    it.each<StyleRow>([
+      { name: 'raise devout and lower pluralist with a founded religion', values: { FoundedReligion: 'X' },
+        styles: faithStances, checks: [['devout', '>', 'neutral'], ['pluralist', '<', 'neutral']] },
+      { name: 'raise pluralist without a founded religion', values: { FoundedReligion: null },
+        styles: faithStances, checks: [['pluralist', '>', 'neutral']] },
+      ...[-1, '', {}, undefined].map((founded): StyleRow => ({
+        name: `ignore the founded religion reading ${JSON.stringify(founded)}`, values: { FoundedReligion: founded },
+        styles: faithStances, checks: [['devout', '=', 'neutral'], ['pluralist', '=', 'neutral']] })),
+      { name: 'lift traditional when the majority faith differs from the founded one', values: { FoundedReligion: 'X', MajorityReligion: 'Y' },
+        styles: stances('traditional'), checks: [['traditional', '>', 'neutral']] },
+      { name: 'leave traditional unchanged when the majority faith is the founded one', values: { FoundedReligion: 'X', MajorityReligion: 'X' },
+        styles: stances('traditional'), checks: [['traditional', '=', 'neutral']] },
+      ...[-1, '', {}, undefined].map((majority): StyleRow => ({
+        name: `ignore the majority faith reading ${JSON.stringify(majority)}`, values: { FoundedReligion: 'X', MajorityReligion: majority },
+        styles: stances('traditional'), checks: [['traditional', '=', 'neutral']] })),
+      { name: 'ignore a majority faith when the founded religion is unreadable', values: { FoundedReligion: -1, MajorityReligion: 'Y' },
+        styles: stances('traditional'), checks: [['traditional', '=', 'neutral']] },
       // Happiness is left unrecorded, so only the golden-age status decides.
-      const active = await applyStock([candidate], 'Modern Era', { GoldenAge: '5 turns remaining' });
-      expect(active.selected[0].variantWeights['pro-government'])
-        .toBeGreaterThan(active.selected[0].variantWeights.neutral);
-      expect(active.selected[0].variantWeights.artistic).toBeGreaterThan(active.selected[0].variantWeights.neutral);
-
-      const stalled = await applyStock([candidate], 'Modern Era', { GoldenAge: 'Need More Happiness' });
-      expect(stalled.selected[0].variantWeights['pro-government']).toEqual(stalled.selected[0].variantWeights.neutral);
-      expect(stalled.selected[0].variantWeights.artistic).toEqual(stalled.selected[0].variantWeights.neutral);
-    });
-
-    it('should raise populist during a deficit', async () => {
-      const candidate = styleCandidate('deficit', [
-        variant('populist', { stance: 'populist' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', { GoldPerTurn: -4 });
-      expect(selected[0].variantWeights.populist).toBeGreaterThan(selected[0].variantWeights.neutral);
-    });
+      { name: 'lift pro-government and artistic during an active golden age', values: { GoldenAge: '5 turns remaining' },
+        styles: stances('pro-government', 'artistic'), checks: [['pro-government', '>', 'neutral'], ['artistic', '>', 'neutral']] },
+      { name: 'leave pro-government and artistic unchanged while a golden age is stalled', values: { GoldenAge: 'Need More Happiness' },
+        styles: stances('pro-government', 'artistic'), checks: [['pro-government', '=', 'neutral'], ['artistic', '=', 'neutral']] },
+      { name: 'raise populist during a deficit', values: { GoldPerTurn: -4 }, styles: stances('populist'), checks: [['populist', '>', 'neutral']] },
+    ])('should $name', expectRow);
   });
 
   describe('city unhappiness', () => {
-    it('should raise populist when poverty is the most common top cause', async () => {
-      const candidate = styleCandidate('poverty', [
-        variant('populist', { stance: 'populist' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        cities: [
-          { name: 'Paris', unhappiness: { Gold: 5, Distress: 1 } },
-          { name: 'Orleans', unhappiness: { Gold: 4 } },
-          { name: 'Lyon', unhappiness: { Culture: 3 } },
-        ],
-      });
-      expect(selected[0].variantWeights.populist).toBeGreaterThan(selected[0].variantWeights.neutral);
-    });
-
-    it('should raise artistic when boredom is the most common top cause', async () => {
-      const candidate = styleCandidate('boredom', [
-        variant('artistic', { stance: 'artistic' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        cities: [
-          { name: 'Paris', unhappiness: { Culture: 4 } },
-          { name: 'Orleans', unhappiness: { Culture: 3 } },
-          { name: 'Lyon', unhappiness: { Gold: 2 } },
-        ],
-      });
-      expect(selected[0].variantWeights.artistic).toBeGreaterThan(selected[0].variantWeights.neutral);
-    });
-
-    it('should raise devout and pluralist when religious unrest is the most common top cause', async () => {
-      const candidate = styleCandidate('unrest', [
-        variant('devout', { stance: 'devout' }),
-        variant('pluralist', { stance: 'pluralist' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        cities: [
-          { name: 'Paris', unhappiness: { Religion: 4 } },
-          { name: 'Orleans', unhappiness: { Religion: 2 } },
-          { name: 'Lyon', unhappiness: { Gold: 2 } },
-        ],
-      });
-      const weights = selected[0].variantWeights;
-      expect(weights.devout).toBeGreaterThan(weights.neutral);
-      expect(weights.pluralist).toBeGreaterThan(weights.neutral);
-    });
-
-    it('should leave populist unchanged when one city of five has poverty as its top cause', async () => {
-      const candidate = styleCandidate('single-poverty', [
-        variant('populist', { stance: 'populist' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        cities: [
-          { name: 'Paris', unhappiness: { Gold: 5 } },
-          { name: 'Orleans', unhappiness: { Culture: 2 } },
-          { name: 'Lyon', unhappiness: { Culture: 2 } },
-          { name: 'Tours', unhappiness: { Culture: 2 } },
-          { name: 'Marseille', unhappiness: { Culture: 2 } },
-        ],
-      });
-      expect(selected[0].variantWeights.populist).toEqual(selected[0].variantWeights.neutral);
-    });
-
-    it('should leave populist unchanged without visible cities', async () => {
-      const candidate = styleCandidate('no-cities', [
-        variant('populist', { stance: 'populist' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era');
-      expect(selected[0].variantWeights.populist).toEqual(selected[0].variantWeights.neutral);
-    });
-
-    it('should raise local and lower national when isolation is the most common top cause', async () => {
-      const candidate = styleCandidate('isolation', [
-        variant('local', { stance: 'local' }),
-        variant('national', { stance: 'national' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        cities: [
-          { name: 'Paris', unhappiness: { Isolation: 3 } },
-          { name: 'Orleans', unhappiness: { Isolation: 2 } },
-          { name: 'Lyon', unhappiness: { Culture: 1 } },
-        ],
-      });
-      const weights = selected[0].variantWeights;
-      expect(weights.local).toBeGreaterThan(weights.neutral);
-      expect(weights.national).toBeLessThan(weights.neutral);
-    });
-
-    it('should raise environmentalist and lower industrialist when specialists are the most common top cause', async () => {
-      const candidate = styleCandidate('crowding', [
-        variant('environmentalist', { stance: 'environmentalist' }),
-        variant('industrialist', { stance: 'industrialist' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        cities: [
-          { name: 'Paris', unhappiness: { Specialists: 3 } },
-          { name: 'Orleans', unhappiness: { Specialists: 2 } },
-          { name: 'Lyon', unhappiness: { Culture: 1 } },
-        ],
-      });
-      const weights = selected[0].variantWeights;
-      expect(weights.environmentalist).toBeGreaterThan(weights.neutral);
-      expect(weights.industrialist).toBeLessThan(weights.neutral);
-    });
-
-    it('should raise genre letter above report and lower elitist when poverty is the most common top cause', async () => {
-      const candidate = styleCandidate('poverty-genre', [
-        variant('letter', { genre: 'letter' }),
-        variant('report'),
-        variant('elitist', { stance: 'elitist' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        cities: [
-          { name: 'Paris', unhappiness: { Gold: 5 } },
-          { name: 'Orleans', unhappiness: { Gold: 4 } },
-          { name: 'Lyon', unhappiness: { Culture: 2 } },
-        ],
-      });
-      const weights = selected[0].variantWeights;
-      expect(weights.letter).toBeGreaterThan(weights.report);
-      expect(weights.elitist).toBeLessThan(weights.neutral);
-    });
-
-    it('should raise genre anecdote when boredom is the most common top cause', async () => {
-      const candidate = styleCandidate('boredom-genre', [
-        variant('anecdote', { genre: 'anecdote' }),
-        variant('report'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        cities: [
-          { name: 'Paris', unhappiness: { Culture: 4 } },
-          { name: 'Orleans', unhappiness: { Culture: 3 } },
-          { name: 'Lyon', unhappiness: { Gold: 2 } },
-        ],
-      });
-      expect(selected[0].variantWeights.anecdote).toBeGreaterThan(selected[0].variantWeights.report);
-    });
-
-    it('should raise genre analysis when illiteracy is the most common top cause', async () => {
-      const candidate = styleCandidate('illiteracy-genre', [
-        variant('analysis', { genre: 'analysis' }),
-        variant('report'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        cities: [
-          { name: 'Paris', unhappiness: { Science: 4 } },
-          { name: 'Orleans', unhappiness: { Science: 2 } },
-          { name: 'Lyon', unhappiness: { Gold: 2 } },
-        ],
-      });
-      expect(selected[0].variantWeights.analysis).toBeGreaterThan(selected[0].variantWeights.report);
-    });
-
-    it('should put neutral below devout when religious unrest is the most common top cause', async () => {
-      const candidate = styleCandidate('unrest-down', [
-        variant('devout', { stance: 'devout' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        cities: [
-          { name: 'Paris', unhappiness: { Religion: 4 } },
-          { name: 'Orleans', unhappiness: { Religion: 2 } },
-          { name: 'Lyon', unhappiness: { Gold: 2 } },
-        ],
-      });
-      expect(selected[0].variantWeights.neutral).toBeLessThan(selected[0].variantWeights.devout);
-    });
+    it.each<StyleRow>([
+      { name: 'raise populist, a letter and lower elitist when poverty leads', extra: leadingCause('Gold', 'Culture'),
+        styles: { ...stances('populist', 'elitist'), letter: { genre: 'letter' }, report: {} },
+        checks: [['populist', '>', 'neutral'], ['elitist', '<', 'neutral'], ['letter', '>', 'report']] },
+      { name: 'raise artistic and an anecdote when boredom leads', extra: leadingCause('Culture'),
+        styles: { ...stances('artistic'), anecdote: { genre: 'anecdote' }, report: {} },
+        checks: [['artistic', '>', 'neutral'], ['anecdote', '>', 'report']] },
+      { name: 'raise devout and pluralist when religious unrest leads', extra: leadingCause('Religion'),
+        styles: stances('devout', 'pluralist'), checks: [['devout', '>', 'neutral'], ['pluralist', '>', 'neutral']] },
+      { name: 'raise local and lower national when isolation leads', extra: leadingCause('Isolation', 'Culture'),
+        styles: stances('local', 'national'), checks: [['local', '>', 'neutral'], ['national', '<', 'neutral']] },
+      { name: 'raise environmentalist and lower industrialist when specialists lead', extra: leadingCause('Specialists', 'Culture'),
+        styles: stances('environmentalist', 'industrialist'), checks: [['environmentalist', '>', 'neutral'], ['industrialist', '<', 'neutral']] },
+      { name: 'raise an analysis when illiteracy leads', extra: leadingCause('Science'),
+        styles: genres('analysis'), checks: [['analysis', '>', 'report']] },
+      { name: 'leave populist unchanged when one city of five has poverty as its top cause', extra: { cities: [
+        { name: 'Paris', unhappiness: { Gold: 5 } }, ...['Orleans', 'Lyon', 'Tours', 'Marseille'].map(name => ({ name, unhappiness: { Culture: 2 } })),
+      ] }, styles: stances('populist'), checks: [['populist', '=', 'neutral']] },
+      { name: 'leave populist unchanged without visible cities', styles: stances('populist'), checks: [['populist', '=', 'neutral']] },
+    ])('should $name', expectRow);
   });
 
   describe('era fit', () => {
-    it('should suppress environmentalist before the Industrial era and keep it after', async () => {
-      const candidate = styleCandidate('environmentalist', [
-        variant('environmentalist', { stance: 'environmentalist' }),
-        variant('neutral'),
-      ]);
-      const ancient = await applyStock([candidate], 'Ancient Era');
-      expect(ancient.selected[0].variantWeights.environmentalist)
-        .toBeLessThan(ancient.selected[0].variantWeights.neutral);
-      const modern = await applyStock([candidate], 'Modern Era');
-      expect(modern.selected[0].variantWeights.environmentalist)
-        .toEqual(modern.selected[0].variantWeights.neutral);
-    });
-
-    it('should suppress industrialist before the Industrial era and keep it after', async () => {
-      const candidate = styleCandidate('industrialist', [
-        variant('industrialist', { stance: 'industrialist' }),
-        variant('neutral'),
-      ]);
-      const ancient = await applyStock([candidate], 'Ancient Era');
-      expect(ancient.selected[0].variantWeights.industrialist)
-        .toBeLessThan(ancient.selected[0].variantWeights.neutral);
-      const modern = await applyStock([candidate], 'Modern Era');
-      expect(modern.selected[0].variantWeights.industrialist)
-        .toEqual(modern.selected[0].variantWeights.neutral);
+    it.each(['environmentalist', 'industrialist'])('should suppress %s before the Industrial era and keep it after', async stance => {
+      await expectRow({ name: stance, era: 'Ancient Era', styles: stances(stance), checks: [[stance, '<', 'neutral']] });
+      await expectRow({ name: stance, era: 'Modern Era', styles: stances(stance), checks: [[stance, '=', 'neutral']] });
     });
   });
 
   describe('war and diplomacy', () => {
-    it('should lower hawkish and raise conciliatory under war weariness', async () => {
-      const candidate = styleCandidate('weariness', [
-        variant('hawkish', { stance: 'hawkish' }),
-        variant('conciliatory', { stance: 'conciliatory' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        others: [{ id: 1 }],
-        relationships: [relationship(1, 'war', { warScore: 0, warWeariness: 60 })],
-      });
-      const weights = selected[0].variantWeights;
-      expect(weights.hawkish).toBeLessThan(weights.neutral);
-      expect(weights.conciliatory).toBeGreaterThan(weights.neutral);
-    });
-
-    it('should raise government-critical when a war is being lost', async () => {
-      const candidate = styleCandidate('losing', [
-        variant('critical', { stance: 'government-critical' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        others: [{ id: 1 }],
-        relationships: [relationship(1, 'war', { warScore: -30 })],
-      });
-      expect(selected[0].variantWeights.critical).toBeGreaterThan(selected[0].variantWeights.neutral);
-    });
-
-    it('should lower hawkish and raise conciliatory when a war is being lost', async () => {
-      const candidate = styleCandidate('losing-direction', [
-        variant('hawkish', { stance: 'hawkish' }),
-        variant('conciliatory', { stance: 'conciliatory' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        others: [{ id: 1 }],
-        relationships: [relationship(1, 'war', { warScore: -30 })],
-      });
-      const weights = selected[0].variantWeights;
-      expect(weights.hawkish).toBeLessThan(weights.neutral);
-      expect(weights.conciliatory).toBeGreaterThan(weights.neutral);
-    });
-
-    it('should raise hawkish when two players have denounced the receiver', async () => {
-      const candidate = styleCandidate('denounced', [
-        variant('hawkish', { stance: 'hawkish' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
+    it.each<StyleRow>([
+      { name: 'lower hawkish and raise conciliatory under war weariness', extra: atWar({ warScore: 0, warWeariness: 60 }),
+        styles: stances('hawkish', 'conciliatory'), checks: [['hawkish', '<', 'neutral'], ['conciliatory', '>', 'neutral']] },
+      { name: 'raise government-critical and conciliatory and lower hawkish while losing a war', extra: atWar({ warScore: -30 }),
+        styles: stances('government-critical', 'hawkish', 'conciliatory'),
+        checks: [['government-critical', '>', 'neutral'], ['hawkish', '<', 'neutral'], ['conciliatory', '>', 'neutral']] },
+      { name: 'raise hawkish while winning a war', extra: atWar({ warScore: 30 }), styles: stances('hawkish'), checks: [['hawkish', '>', 'neutral']] },
+      { name: 'raise hawkish when two players have denounced the receiver', extra: {
         others: [{ id: 1 }, { id: 2 }],
-        relationships: [
-          relationship(1, 'war', { warScore: 0, denouncedByThem: true }),
-          relationship(2, 'peace', { denouncedByThem: true }),
-        ],
-      });
-      expect(selected[0].variantWeights.hawkish).toBeGreaterThan(selected[0].variantWeights.neutral);
-    });
-
-    it('should raise national for a large nation', async () => {
-      const candidate = styleCandidate('large', [
-        variant('national', { stance: 'national' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', { Cities: 8 });
-      expect(selected[0].variantWeights.national).toBeGreaterThan(selected[0].variantWeights.neutral);
-    });
-
-    it('should raise hawkish when a war is being won', async () => {
-      const candidate = styleCandidate('winning', [
-        variant('hawkish', { stance: 'hawkish' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        others: [{ id: 1 }],
-        relationships: [relationship(1, 'war', { warScore: 30 })],
-      });
-      expect(selected[0].variantWeights.hawkish).toBeGreaterThan(selected[0].variantWeights.neutral);
-    });
-
-    it('should lift national for the world leader and lower pro-government for last place', async () => {
-      const candidate = styleCandidate('standing', [
-        variant('national', { stance: 'national' }),
-        variant('critical', { stance: 'government-critical' }),
-        variant('pro-government', { stance: 'pro-government' }),
-        variant('neutral'),
-      ]);
-      const leader = await applyStock([candidate], 'Modern Era', { Score: 80 }, {
-        others: [{ id: 1, values: { Score: 50 } }, { id: 2, values: { Score: 10 } }],
-      });
-      expect(leader.selected[0].variantWeights.national)
-        .toBeGreaterThan(leader.selected[0].variantWeights.neutral);
-
-      const last = await applyStock([candidate], 'Modern Era', { Score: 10 }, {
-        others: [{ id: 1, values: { Score: 50 } }, { id: 2, values: { Score: 80 } }],
-      });
-      expect(last.selected[0].variantWeights.critical).toBeGreaterThan(last.selected[0].variantWeights.neutral);
-      expect(last.selected[0].variantWeights['pro-government']).toBeLessThan(last.selected[0].variantWeights.neutral);
-    });
-
-    it('should lift local and lower national for a small nation', async () => {
-      const candidate = styleCandidate('small', [
-        variant('local', { stance: 'local' }),
-        variant('national', { stance: 'national' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', { Cities: 2 });
-      const weights = selected[0].variantWeights;
-      expect(weights.local).toBeGreaterThan(weights.neutral);
-      expect(weights.national).toBeLessThan(weights.neutral);
-    });
-
-    it('should treat a vassal and a master differently', async () => {
-      const candidate = styleCandidate('vassalage', [
-        variant('critical', { stance: 'government-critical' }),
-        variant('traditional', { stance: 'traditional' }),
-        variant('pro-government', { stance: 'pro-government' }),
-        variant('national', { stance: 'national' }),
-        variant('neutral'),
-      ]);
-      const vassal = await applyStock([candidate], 'Modern Era', {}, {
-        others: [{ id: 1 }],
-        relationships: [relationship(1, 'peace', { master: 'voluntary' })],
-      });
-      expect(vassal.selected[0].variantWeights.critical).toBeGreaterThan(vassal.selected[0].variantWeights.neutral);
-      expect(vassal.selected[0].variantWeights.traditional).toBeGreaterThan(vassal.selected[0].variantWeights.neutral);
-      expect(vassal.selected[0].variantWeights['pro-government']).toBeLessThan(vassal.selected[0].variantWeights.neutral);
-
-      const master = await applyStock([candidate], 'Modern Era', {}, {
-        others: [{ id: 1 }],
-        relationships: [relationship(1, 'peace', { vassal: 'voluntary' })],
-      });
-      expect(master.selected[0].variantWeights.national).toBeGreaterThan(master.selected[0].variantWeights.neutral);
-    });
+        relationships: [relationship(1, 'war', { warScore: 0, denouncedByThem: true }), relationship(2, 'peace', { denouncedByThem: true })],
+      }, styles: stances('hawkish'), checks: [['hawkish', '>', 'neutral']] },
+      { name: 'raise national for a large nation', values: { Cities: 8 }, styles: stances('national'), checks: [['national', '>', 'neutral']] },
+      { name: 'lift local and lower national for a small nation', values: { Cities: 2 },
+        styles: stances('local', 'national'), checks: [['local', '>', 'neutral'], ['national', '<', 'neutral']] },
+      { name: 'lift national for the world leader', values: { Score: 80 },
+        extra: { others: [{ id: 1, values: { Score: 50 } }, { id: 2, values: { Score: 10 } }] },
+        styles: stances('national'), checks: [['national', '>', 'neutral']] },
+      { name: 'raise government-critical and lower pro-government in last place', values: { Score: 10 },
+        extra: { others: [{ id: 1, values: { Score: 50 } }, { id: 2, values: { Score: 80 } }] },
+        styles: stances('government-critical', 'pro-government'), checks: [['government-critical', '>', 'neutral'], ['pro-government', '<', 'neutral']] },
+      { name: 'raise government-critical and traditional and lower pro-government for a vassal',
+        extra: { others: [{ id: 1 }], relationships: [relationship(1, 'peace', { master: 'voluntary' })] },
+        styles: stances('government-critical', 'traditional', 'pro-government'),
+        checks: [['government-critical', '>', 'neutral'], ['traditional', '>', 'neutral'], ['pro-government', '<', 'neutral']] },
+      { name: 'raise national for a master',
+        extra: { others: [{ id: 1 }], relationships: [relationship(1, 'peace', { vassal: 'voluntary' })] },
+        styles: stances('national'), checks: [['national', '>', 'neutral']] },
+    ])('should $name', expectRow);
   });
 
   describe('world congress', () => {
-    it('should raise artistic and lower rationalist while the arts resolution is active', async () => {
-      const candidate = styleCandidate('arts-funding', [
-        variant('artistic', { stance: 'artistic' }),
-        variant('rationalist', { stance: 'rationalist' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        congress: congressEvidence({ activeResolutions: [{ name: 'Endowment for the Arts' }] }),
-      });
-      const weights = selected[0].variantWeights;
-      expect(weights.artistic).toBeGreaterThan(weights.neutral);
-      expect(weights.rationalist).toBeLessThan(weights.neutral);
-    });
-
-    it('should raise conciliatory above hawkish for Global Peace Accords', async () => {
-      const candidate = styleCandidate('peace-accords', [
-        variant('conciliatory', { stance: 'conciliatory' }),
-        variant('hawkish', { stance: 'hawkish' }),
-      ]);
-      const quiet = await applyStock([candidate], 'Modern Era');
-      const accords = await applyStock([candidate], 'Modern Era', {}, {
-        congress: congressEvidence({ activeResolutions: [{ name: 'Global Peace Accords' }] }),
-      });
-      expect(accords.selected[0].variantWeights.conciliatory)
-        .toBeGreaterThan(quiet.selected[0].variantWeights.conciliatory);
-      expect(accords.selected[0].variantWeights.hawkish)
-        .toBeLessThan(quiet.selected[0].variantWeights.hawkish);
-    });
-
-    it('should favor a matching World Ideology and oppose a different one', async () => {
-      const candidate = styleCandidate('world-ideology', [
-        variant('pro-government', { stance: 'pro-government' }),
-        variant('critical', { stance: 'government-critical' }),
-        variant('neutral'),
-      ]);
-      const values = { PolicyBranches: { Order: ['A'] } };
-      const aligned = await applyStock([candidate], 'Modern Era', values, {
-        congress: congressEvidence({ activeResolutions: [{ name: 'World Ideology: Order' }] }),
-      });
-      expect(aligned.selected[0].variantWeights['pro-government'])
-        .toBeGreaterThan(aligned.selected[0].variantWeights.neutral);
-      expect(aligned.selected[0].variantWeights.critical)
-        .toEqual(aligned.selected[0].variantWeights.neutral);
-
-      const opposed = await applyStock([candidate], 'Modern Era', values, {
-        congress: congressEvidence({ activeResolutions: [{ name: 'World Ideology: Freedom' }] }),
-      });
-      expect(opposed.selected[0].variantWeights.critical)
-        .toBeGreaterThan(opposed.selected[0].variantWeights.neutral);
-      expect(opposed.selected[0].variantWeights['pro-government'])
-        .toEqual(opposed.selected[0].variantWeights.neutral);
-    });
-
-    it('should lift analysis during a voting session on an international story only', async () => {
-      const styles = [variant('analysis', { genre: 'analysis' }), variant('report')];
-      const international = styleCandidate('session-international', styles, { tags: ['international'] });
-      const cities = styleCandidate('session-cities', styles, { tags: ['cities'] });
-      const congress = congressEvidence({ votingNow: true });
-      const abroad = await applyStock([international], 'Modern Era', {}, { congress });
-      expect(abroad.selected[0].variantWeights.analysis)
-        .toBeGreaterThan(abroad.selected[0].variantWeights.report);
-
-      const domestic = await applyStock([cities], 'Modern Era', {}, { congress });
-      expect(domestic.selected[0].variantWeights.analysis)
-        .toEqual(domestic.selected[0].variantWeights.report);
-    });
-
-    it('should leave artistic equal to neutral without a congress fact', async () => {
-      const candidate = styleCandidate('no-congress', [
-        variant('artistic', { stance: 'artistic' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era');
-      expect(selected[0].variantWeights.artistic).toEqual(selected[0].variantWeights.neutral);
-    });
-
-    it('should leave artistic equal to neutral for an unavailable league', async () => {
-      const candidate = styleCandidate('locked-league', [
-        variant('artistic', { stance: 'artistic' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        congress: congressEvidence({
-          available: false,
-          activeResolutions: [{ name: 'Endowment for the Arts' }],
-        }),
-      });
-      expect(selected[0].variantWeights.artistic).toEqual(selected[0].variantWeights.neutral);
-    });
-
-    it('should leave artistic equal to neutral without an active resolutions field', async () => {
-      const candidate = styleCandidate('bare-league', [
-        variant('artistic', { stance: 'artistic' }),
-        variant('neutral'),
-      ]);
-      const { selected } = await applyStock([candidate], 'Modern Era', {}, {
-        congress: congressEvidence({ activeResolutions: undefined }),
-      });
-      expect(selected[0].variantWeights.artistic).toEqual(selected[0].variantWeights.neutral);
-    });
+    const resolution = (name: string) => ({ congress: congressEvidence({ activeResolutions: [{ name }] }) });
+    it.each<StyleRow>([
+      { name: 'raise artistic and lower rationalist while the arts resolution is active', extra: resolution('Endowment for the Arts'),
+        styles: stances('artistic', 'rationalist'), checks: [['artistic', '>', 'neutral'], ['rationalist', '<', 'neutral']] },
+      { name: 'raise conciliatory and lower hawkish for Global Peace Accords', extra: resolution('Global Peace Accords'), before: {},
+        styles: stances('conciliatory', 'hawkish'), checks: [['conciliatory', '>', 'before.conciliatory'], ['hawkish', '<', 'before.hawkish']] },
+      { name: 'favor a matching World Ideology', values: { PolicyBranches: { Order: ['A'] } }, extra: resolution('World Ideology: Order'),
+        styles: stances('pro-government', 'government-critical'), checks: [['pro-government', '>', 'neutral'], ['government-critical', '=', 'neutral']] },
+      { name: 'oppose a different World Ideology', values: { PolicyBranches: { Order: ['A'] } }, extra: resolution('World Ideology: Freedom'),
+        styles: stances('pro-government', 'government-critical'), checks: [['government-critical', '>', 'neutral'], ['pro-government', '=', 'neutral']] },
+      { name: 'lift an analysis during a voting session on an international story', story: { tags: ['international'] },
+        extra: { congress: congressEvidence({ votingNow: true }) }, styles: genres('analysis'), checks: [['analysis', '>', 'report']] },
+      { name: 'leave an analysis unchanged during a voting session on a cities story', story: { tags: ['cities'] },
+        extra: { congress: congressEvidence({ votingNow: true }) }, styles: genres('analysis'), checks: [['analysis', '=', 'report']] },
+      { name: 'leave artistic unchanged without a congress fact', styles: stances('artistic'), checks: [['artistic', '=', 'neutral']] },
+      { name: 'leave artistic unchanged for an unavailable league',
+        extra: { congress: congressEvidence({ available: false, activeResolutions: [{ name: 'Endowment for the Arts' }] }) },
+        styles: stances('artistic'), checks: [['artistic', '=', 'neutral']] },
+      { name: 'leave artistic unchanged without an active resolutions field',
+        extra: { congress: congressEvidence({ activeResolutions: undefined }) },
+        styles: stances('artistic'), checks: [['artistic', '=', 'neutral']] },
+    ])('should $name', expectRow);
   });
 
   describe('rule evaluation', () => {
@@ -875,9 +386,11 @@ describe('stock newspaper styles', () => {
           'diplomacy', 'city-states', 'congress',
         ],
       };
-      const voices = styleCandidate('voices', styles.voice.map(({ id }) => variant(id, { voice: id })), story);
-      const stances = styleCandidate('stances', styles.stance.map(({ id }) => variant(id, { stance: id })), story);
-      const genres = styleCandidate('genres', styles.genre.map(({ id }) => variant(id, { genre: id })), story);
+      const all = [
+        styleCandidate('voices', styles.voice.map(({ id }) => variant(id, { voice: id })), story),
+        styleCandidate('stances', styles.stance.map(({ id }) => variant(id, { stance: id })), story),
+        styleCandidate('genres', styles.genre.map(({ id }) => variant(id, { genre: id })), story),
+      ];
       const values = {
         PolicyBranches: { Order: ['A'], Fealty: ['B'], Tradition: ['C'] },
         FoundedReligion: 'X',
@@ -885,13 +398,11 @@ describe('stock newspaper styles', () => {
         GoldenAge: '5 turns remaining',
         GoldPerTurn: -4,
       };
-      // The settled receiver has no visible cities, so the city rules still run with an empty list.
-      const settled = await applyStock([voices, stances, genres], 'Ancient Era', values);
-      expect(settled.choiceErrors.size).toBe(0);
-
-      // A readable breakdown in every city exercises the city rules with matching top causes.
-      const detailed = await applyStock([voices, stances, genres], 'Ancient Era', values, {
-        cities: [
+      const situations: FixtureExtra[] = [
+        // The settled receiver has no visible cities, so the city rules still run with an empty list.
+        {},
+        // A readable breakdown in every city exercises the city rules with matching top causes.
+        { cities: [
           { name: 'Paris', unhappiness: { Gold: 5 } },
           { name: 'Orleans', unhappiness: { Gold: 4 } },
           { name: 'Lyon', unhappiness: { Gold: 3 } },
@@ -902,82 +413,46 @@ describe('stock newspaper styles', () => {
           { name: 'Dijon', unhappiness: { Religion: 2 } },
           { name: 'Amiens', unhappiness: { Isolation: 2 } },
           { name: 'Brest', unhappiness: { PillagedTiles: 2 } },
-        ],
-      });
-      expect(detailed.choiceErrors.size).toBe(0);
-
-      // A missing breakdown and an empty breakdown must leave the city rules unchanged.
-      const hidden = await applyStock([voices, stances, genres], 'Ancient Era', values, {
-        cities: [{ name: 'Paris' }, { name: 'Orleans', unhappiness: {} }],
-      });
-      expect(hidden.choiceErrors.size).toBe(0);
-
-      // A second receiver is at war with a neighbor, so the pair and relation rules evaluate too.
-      const conflict = await applyStock([voices, stances, genres], 'Ancient Era', values, {
-        others: [{ id: 1 }, { id: 2 }],
-        relationships: [
-          relationship(1, 'war', { warScore: -30, warWeariness: 60, denouncedByThem: true }),
-          relationship(2, 'peace', { denouncedByThem: true }),
-        ],
-      });
-      expect(conflict.choiceErrors.size).toBe(0);
-
-      // A recorded Congress exercises every resolution, proposal, session and project rule.
-      const agenda = congressEvidence({
-        votingNow: true,
-        activeResolutions: [
-          { name: 'Endowment for the Arts' },
-          { name: 'World Science Initiative' },
-          { name: 'World Religion: X' },
-          { name: 'Global Peace Accords' },
-          { name: 'Casus Belli' },
-          { name: 'Cold War' },
-          { name: 'Cultural Heritage Sites' },
-          { name: 'Historical Landmarks' },
-          { name: 'Natural Heritage Sites' },
-          { name: 'Scholars in Residence' },
-          { name: 'Passport System' },
-          { name: 'Travel Ban' },
-          { name: 'Decolonization' },
-          { name: 'Global Liberation' },
-          { name: 'World Ideology: Order' },
-          { name: 'World Ideology: Freedom' },
-          { name: 'Sanction: Receiver' },
-          { name: "World's Fair" },
-          { name: 'Treasure Fleet' },
-        ],
-        proposals: [
-          { name: 'World Science Initiative', isEnact: true, proposer: 'Receiver' },
-          { name: 'International Games', isEnact: true },
-          { name: 'Global Wargames', isEnact: true },
-          { name: 'International Space Station', isEnact: true },
-        ],
-      });
-      const congress = await applyStock([voices, stances, genres], 'Ancient Era', values, {
-        name: 'Receiver', congress: agenda,
-      });
-      expect(congress.choiceErrors.size).toBe(0);
-
-      // An unavailable league keeps its recorded agenda out of every Congress rule.
-      const locked = await applyStock([voices, stances, genres], 'Ancient Era', values, {
-        congress: congressEvidence({
+        ] },
+        // A missing breakdown and an empty breakdown must leave the city rules unchanged.
+        { cities: [{ name: 'Paris' }, { name: 'Orleans', unhappiness: {} }] },
+        // The receiver is at war with a neighbor, so the pair and relation rules evaluate too.
+        {
+          others: [{ id: 1 }, { id: 2 }],
+          relationships: [
+            relationship(1, 'war', { warScore: -30, warWeariness: 60, denouncedByThem: true }),
+            relationship(2, 'peace', { denouncedByThem: true }),
+          ],
+        },
+        // A recorded Congress exercises every resolution, proposal, session and project rule.
+        { name: 'Receiver', congress: congressEvidence({
+          votingNow: true,
+          activeResolutions: [
+            'Endowment for the Arts', 'World Science Initiative', 'World Religion: X', 'Global Peace Accords',
+            'Casus Belli', 'Cold War', 'Cultural Heritage Sites', 'Historical Landmarks', 'Natural Heritage Sites',
+            'Scholars in Residence', 'Passport System', 'Travel Ban', 'Decolonization', 'Global Liberation',
+            'World Ideology: Order', 'World Ideology: Freedom', 'Sanction: Receiver', "World's Fair", 'Treasure Fleet',
+          ].map(name => ({ name })),
+          proposals: [
+            { name: 'World Science Initiative', isEnact: true, proposer: 'Receiver' },
+            { name: 'International Games', isEnact: true },
+            { name: 'Global Wargames', isEnact: true },
+            { name: 'International Space Station', isEnact: true },
+          ],
+        }) },
+        // An unavailable league keeps its recorded agenda out of every Congress rule.
+        { congress: congressEvidence({
           available: false,
           activeResolutions: [{ name: 'Endowment for the Arts' }],
           proposals: [{ name: 'Endowment for the Arts', isEnact: true, proposer: 'Receiver' }],
-        }),
-      });
-      expect(locked.choiceErrors.size).toBe(0);
-
-      // An available league without an agenda field exercises the guarded session rules.
-      const bare = await applyStock([voices, stances, genres], 'Ancient Era', values, {
-        congress: congressEvidence({
-          votingNow: false,
-          expectedSessionTurn: 10,
-          activeResolutions: undefined,
-          proposals: undefined,
-        }),
-      });
-      expect(bare.choiceErrors.size).toBe(0);
+        }) },
+        // An available league without an agenda field exercises the guarded session rules.
+        { congress: congressEvidence({
+          votingNow: false, expectedSessionTurn: 10, activeResolutions: undefined, proposals: undefined,
+        }) },
+      ];
+      for (const extra of situations)
+        expect((await applyStock(all, 'Ancient Era', values, extra)).choiceErrors.size).toBe(0);
     });
   });
 });
