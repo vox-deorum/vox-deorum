@@ -4,7 +4,7 @@ import type { KnowledgeStore } from '../../src/knowledge/store.js';
 import { config } from '../../src/utils/config.js';
 import { startStdioServer } from '../../src/stdio.js';
 import { exitWhenClientCloses, isolateExternalManagers } from '../fixtures/server-process.js';
-import { openEvidenceRecording } from './fixtures.js';
+import { openEvidenceRecording } from '../fixtures/newspaper-seeds.js';
 
 // Only the external managers are stubbed. Registration and stdio use the production paths.
 config.transport.type = 'stdio';

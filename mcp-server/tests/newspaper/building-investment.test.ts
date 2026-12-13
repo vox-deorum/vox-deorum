@@ -23,23 +23,15 @@ function row(Payload: Record<string, unknown>, Player0 = 1) {
 }
 
 describe('building investment projection', () => {
-  it('should preserve a readable building class, activation and dated city link', () => {
+  it.each([true, 1, false])('should preserve a readable building class, activation %s and dated city link', Invested => {
     const projected = projectNewspaperEvent(row({
-      PlayerID: 1, CityID: 8, BuildingClass: 'Monument', Invested: true,
+      PlayerID: 1, CityID: 8, BuildingClass: 'Monument', Invested,
     }), context());
     expect(projected).toMatchObject({
       type: 'CityInvestedBuilding',
-      values: { PlayerID: 1, CityID: 8, Building: 'Monument', Invested: true, CityX: 2, CityY: 3 },
+      values: { PlayerID: 1, CityID: 8, Building: 'Monument', Invested, CityX: 2, CityY: 3 },
     });
     expect(projected?.values).not.toHaveProperty('BuildingClass');
-  });
-
-  it('should keep a legacy numeric activation and a recorded deactivation', () => {
-    const ctx = context();
-    expect(projectNewspaperEvent(row({ PlayerID: 1, CityID: 8, BuildingClass: 'Monument', Invested: 1 }), ctx)
-      ?.values).toMatchObject({ Invested: 1 });
-    expect(projectNewspaperEvent(row({ PlayerID: 1, CityID: 8, BuildingClass: 'Monument', Invested: false }), ctx)
-      ?.values).toMatchObject({ Invested: false });
   });
 
   it('should require a nonempty recorded building class and a met owner', () => {

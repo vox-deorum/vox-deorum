@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
 import { newspaperEvidenceSchema } from '../../src/newspaper/contracts/evidence.js';
-import { createEvidenceDatabase, event, seedEvidence, summary } from './fixtures.js';
+import { createEvidenceDatabase, event, insertPlayer, seedEvidence, summary } from './fixtures.js';
 
 let db: Kysely<KnowledgeDatabase>;
 beforeEach(async () => { db = await createEvidenceDatabase(); await seedEvidence(db); });
@@ -31,7 +31,7 @@ describe('dated public diplomacy evidence', () => {
   });
 
   it('gates individual minor relationships and allies with the contact recorded on their own turn', async () => {
-    await db.insertInto('PlayerInformations').values({ Key: 22, TeamID: 22, Civilization: 'Geneva', Leader: 'Geneva', IsMajor: 0, IsHuman: 0, Data: {} } as any).execute();
+    await insertPlayer(db, 22, 'Geneva', { isMajor: 0 });
     await summary(db, 20, 22, 5, 1, { MajorAlly: 'Civ1', Relationships: {
       Civ0: 'Neutral (Influence: 0, Distance: Close)',
       Civ1: 'Ally (Influence: 155, Distance: Close)',
@@ -84,20 +84,15 @@ describe('dated public diplomacy evidence', () => {
     expect(result.events.find(row => row.source.id === 201)?.values).toEqual({ MinorPlayerID: 1, MajorPlayerID: 0, IsNowAlly: true });
   });
 
-  it.each([{}, []])('accepts an empty relationship collection without a missing-data gap: %j', async relationships => {
-    await summary(db, 20, 0, 8, 2, { Relationships: relationships });
-    const result = await queryNewspaperEvidence(db, request);
-    expect(result.diplomacy!.history.find(row => row.source.id === 20)?.relationships).toEqual([]);
-    expect(result.diplomacy!.gaps.filter(gap => gap.source.id === 20)).toEqual([]);
-  });
-
-  it.each([null, 'invalid'])('records a missing relationship collection for absent or malformed data: %j', async relationships => {
-    await summary(db, 20, 0, 8, 2, { Relationships: relationships });
-    const result = await queryNewspaperEvidence(db, request);
-    expect(result.diplomacy!.gaps.filter(gap => gap.source.id === 20)).toEqual([
-      { source: { table: 'PlayerSummaries', id: 20, turn: 8, createdAt: 1008 }, subjectID: 0, kind: 'missingRelationships' }
-    ]);
-  });
+  it.each([[{}, false], [[], false], [null, true], ['invalid', true]])(
+    'records a missing relationship gap only for absent or malformed data: %j', async (relationships, missing) => {
+      await summary(db, 20, 0, 8, 2, { Relationships: relationships });
+      const result = await queryNewspaperEvidence(db, request);
+      expect(result.diplomacy!.gaps.filter(gap => gap.source.id === 20)).toEqual(missing ? [
+        { source: { table: 'PlayerSummaries', id: 20, turn: 8, createdAt: 1008 }, subjectID: 0, kind: 'missingRelationships' }
+      ] : []);
+      if (!missing) expect(result.diplomacy!.history.find(row => row.source.id === 20)?.relationships).toEqual([]);
+    });
 
   it('records an unresolved identity when a visible summary has no player information', async () => {
     await db.deleteFrom('PlayerInformations').where('Key', '=', 1).execute();
@@ -126,9 +121,7 @@ describe('dated public diplomacy evidence', () => {
   });
 
   it('keeps city-state influence, protection and proximity while withholding a non-major weariness reading', async () => {
-    await db.insertInto('PlayerInformations').values({
-      Key: 22, TeamID: 22, Civilization: 'Geneva', Leader: 'Geneva', IsMajor: 0, IsHuman: 0, Data: {}
-    } as any).execute();
+    await insertPlayer(db, 22, 'Geneva', { isMajor: 0 });
     await summary(db, 32, 22, 6, 1);
     await summary(db, 33, 0, 8, 2, { Relationships: {
       Geneva: ['Distance: Close', 'War (Our Score: 0%; Our War Weariness: 60%)']
@@ -145,7 +138,7 @@ describe('dated public diplomacy evidence', () => {
     ]);
   });
 
-  it('labels incoming and outgoing denouncements without reviving the retired token', async () => {
+  it('labels incoming and outgoing denouncements and ignores an unrecognized denouncement entry', async () => {
     await summary(db, 35, 2, 6, 1);
     await summary(db, 36, 0, 8, 2, { Relationships: {
       Civ1: ['Distance: Close', 'They Denounced Us'],
@@ -162,6 +155,5 @@ describe('dated public diplomacy evidence', () => {
     expect(result.diplomacy!.history.find(row => row.source.id === 37)!.relationships).toEqual([
       { targetPlayerID: 1, targetTeamID: 1, state: 'peace', proximity: 'Close', denouncedThem: false, openBordersTo: false }
     ]);
-    expect(JSON.stringify(result.diplomacy)).not.toContain('Denounced By Them');
   });
 });

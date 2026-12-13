@@ -14,7 +14,7 @@ function spy(role: string, location: string, state: string, network: number) {
 }
 
 /** Insert a dated city observation with the columns the newspaper reads. */
-async function city(id: number, key: number, turn: number, owner: string, name: string, level: number,
+async function observeCity(id: number, key: number, turn: number, owner: string, name: string, level: number,
   values: Record<string, unknown> = {}) {
   await db.insertInto('CityInformations').values({
     ID: id, Key: key, Turn: turn, Version: 1, IsLatest: 1, CreatedAt: 3000 + id, Payload: {}, Changes: [],
@@ -29,9 +29,9 @@ async function city(id: number, key: number, turn: number, owner: string, name: 
 
 describe('passive espionage presence', () => {
   it('derives presence for known hosts and separates a clear miss from unrecorded or ambiguous evidence', async () => {
-    await city(20, 40, 10, 'Civ0', 'Home', 2, { IsCapital: 1 });
-    await city(22, 44, 10, 'Civ2', 'Outpost', 1, { IsCapital: 1 });
-    await city(23, 45, 10, 'Civ1', 'Border', 1);
+    await observeCity(20, 40, 10, 'Civ0', 'Home', 2, { IsCapital: 1 });
+    await observeCity(22, 44, 10, 'Civ2', 'Outpost', 1, { IsCapital: 1 });
+    await observeCity(23, 45, 10, 'Civ1', 'Border', 1);
     await summary(db, 20, 0, 11, 2, {
       DiplomatPoints: {},
       Spies: {
@@ -58,27 +58,23 @@ describe('passive espionage presence', () => {
     expect(result.players.find(row => row.subjectID === 2)?.values).not.toHaveProperty('TheirDiplomatHere');
     expect(result.cities.find(row => row.subjectID === 45)?.values).not.toHaveProperty('OurSpyPresent');
     expect(result.cities.find(row => row.subjectID === 45)?.values).not.toHaveProperty('OurSpyPoints');
-  });
 
-  it('leaves presence unknown when the relevant roster was not recorded', async () => {
-    await city(20, 40, 10, 'Civ0', 'Home', 2, { IsCapital: 1 });
-    await summary(db, 20, 0, 11, 2, { DiplomatPoints: {} });
-    await summary(db, 21, 1, 11, 1, { PolicyBranches: { Tradition: ['A', 'B'] } });
-
-    const result = await queryNewspaperEvidence(db, { receiverPlayerID: 0, previousCheckTurn: 10, cutoffTurn: 11 });
-
-    expect(result.cities.find(row => row.subjectID === 42)?.values).not.toHaveProperty('OurSpyPresent');
-    expect(result.cities.find(row => row.subjectID === 42)?.values).not.toHaveProperty('OurSpyPoints');
-    expect(result.players.find(row => row.subjectID === 1)?.values).not.toHaveProperty('OurDiplomatThere');
-    expect(result.players.find(row => row.subjectID === 1)?.values).not.toHaveProperty('OurDiplomatPoints');
-    expect(result.players.find(row => row.subjectID === 1)?.values).not.toHaveProperty('TheirDiplomatHere');
-    expect(result.players.find(row => row.subjectID === 1)?.values).toMatchObject({ PolicyBranches: { Tradition: ['A', 'B'] } });
+    // Without recorded rosters, presence is unknown rather than absent.
+    await db.updateTable('PlayerSummaries').set({ Spies: null }).where('ID', 'in', [20, 21]).execute();
+    const unrecorded = await queryNewspaperEvidence(db, { receiverPlayerID: 0, previousCheckTurn: 10, cutoffTurn: 11 });
+    for (const field of ['OurSpyPresent', 'OurSpyPoints']) {
+      expect(unrecorded.cities.find(row => row.subjectID === 42)?.values).not.toHaveProperty(field);
+    }
+    for (const field of ['OurDiplomatThere', 'OurDiplomatPoints', 'TheirDiplomatHere']) {
+      expect(unrecorded.players.find(row => row.subjectID === 1)?.values).not.toHaveProperty(field);
+    }
+    expect(unrecorded.players.find(row => row.subjectID === 1)?.values).toMatchObject({ PolicyBranches: { Tradition: ['A', 'B'] } });
   });
 });
 
 describe('espionage city detail', () => {
   it('exposes foreign city detail without a spy and reports OurSpyPresent and OurSpyPoints from the roster', async () => {
-    await city(22, 42, 11, 'Civ1', 'Port', 1, { IsCapital: 1, ProductionPerTurn: 6, FoodPerTurn: 4 });
+    await observeCity(22, 42, 11, 'Civ1', 'Port', 1, { IsCapital: 1, ProductionPerTurn: 6, FoodPerTurn: 4 });
     await summary(db, 20, 0, 11, 2, { DiplomatPoints: {}, Spies: {} });
     const request = { receiverPlayerID: 0, previousCheckTurn: 10, cutoffTurn: 11 };
 
@@ -96,9 +92,9 @@ describe('espionage city detail', () => {
   });
 
   it('exposes foreign city detail while a duplicate city name leaves spy presence unknown', async () => {
-    await city(22, 40, 10, 'Civ0', 'Home', 2, { FoodPerTurn: 4 });
-    await city(23, 41, 10, 'Civ3', 'Ally', 2, { FoodPerTurn: 5 });
-    await city(24, 44, 10, 'Civ1', 'Port', 0);
+    await observeCity(22, 40, 10, 'Civ0', 'Home', 2, { FoodPerTurn: 4 });
+    await observeCity(23, 41, 10, 'Civ3', 'Ally', 2, { FoodPerTurn: 5 });
+    await observeCity(24, 44, 10, 'Civ1', 'Port', 0);
     await summary(db, 20, 0, 10, 2, {
       Spies: { Agent: spy('Spy', 'Port (Civ1)', 'Gathering Intelligence', 600) }
     });
@@ -115,7 +111,7 @@ describe('espionage city detail', () => {
 
 describe('diplomat posts', () => {
   it('reports an inbound vassal diplomat and exposes policy names to a visible player', async () => {
-    await city(20, 40, 10, 'Civ0', 'Home', 2, { IsCapital: 1 });
+    await observeCity(20, 40, 10, 'Civ0', 'Home', 2, { IsCapital: 1 });
     await summary(db, 20, 0, 11, 2, { DiplomatPoints: {}, Spies: {} });
     await summary(db, 21, 1, 11, 1, {
       PolicyBranches: { Tradition: ['A', 'B'] },
@@ -133,7 +129,7 @@ describe('diplomat posts', () => {
   });
 
   it('admits a policy adoption without a diplomat and grades it only from a roster on an earlier turn', async () => {
-    await city(22, 42, 8, 'Civ1', 'Port', 1, { IsCapital: 1 });
+    await observeCity(22, 42, 8, 'Civ1', 'Port', 1, { IsCapital: 1 });
     await event(db, 200, 9, 'PlayerAdoptPolicy', { PlayerID: 1, PolicyID: 'Aristocracy' }, 0);
     await summary(db, 20, 0, 9, 2, {
       DiplomatPoints: {},

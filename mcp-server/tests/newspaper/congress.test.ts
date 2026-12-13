@@ -3,9 +3,10 @@ import type { Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import { newspaperEvidenceSchema } from '../../src/newspaper/contracts/evidence.js';
 import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
-import { createEvidenceDatabase, event, seedEvidence } from './fixtures.js';
+import { createEvidenceDatabase, createLegacyVictoryTable, event, insertVictoryProgress, saveGameCatalog, seedEvidence, summary } from './fixtures.js';
 
 const request = { receiverPlayerID: 0, previousCheckTurn: 5, cutoffTurn: 10 };
+const resultsRequest = { receiverPlayerID: 0, previousCheckTurn: 9, cutoffTurn: 10 };
 let db: Kysely<KnowledgeDatabase>;
 beforeEach(async () => { db = await createEvidenceDatabase(); await seedEvidence(db); });
 afterEach(async () => { await db.destroy(); });
@@ -15,16 +16,9 @@ function diplomatic(status: string, votesNeeded = 10) {
   return { VotesNeeded: votesNeeded, Status: status, Proposals: {}, ActiveResolutions: {} };
 }
 
-/** Insert one recorded victory-progress row for the global Congress snapshot. */
-async function progress(
-  database: Kysely<KnowledgeDatabase>, id: number, turn: number, value: unknown, createdAt = 4000 + turn
-): Promise<void> {
-  await database.insertInto('VictoryProgress').values({
-    ID: id, Key: 0, Turn: turn, Version: id, IsLatest: 0, CreatedAt: createdAt,
-    Payload: {}, Changes: [],
-    DominationVictory: 'Not available', ScienceVictory: 'Not available', CulturalVictory: 'Not available',
-    DiplomaticVictory: typeof value === 'string' ? value : JSON.stringify(value)
-  } as any).execute();
+/** Insert one recorded Congress reading in the diplomatic victory column. */
+async function progress(database: Kysely<KnowledgeDatabase>, id: number, turn: number, value: unknown, createdAt?: number) {
+  await insertVictoryProgress(database, id, turn, { diplomatic: value }, { createdAt });
 }
 
 describe('public Congress evidence', () => {
@@ -102,28 +96,17 @@ describe('public Congress evidence', () => {
     expect(newspaperEvidenceSchema.parse(result)).toEqual(result);
   });
 
-  it('should omit Congress evidence when the archive has no usable table or rows', async () => {
-    const empty = await queryNewspaperEvidence(db, request);
-    expect(empty).not.toHaveProperty('congress');
-    expect(newspaperEvidenceSchema.parse(empty)).toEqual(empty);
-
-    await db.schema.dropTable('VictoryProgress').execute();
-    const missingTable = await queryNewspaperEvidence(db, request);
-    expect(missingTable).not.toHaveProperty('congress');
-    expect(missingTable.players.length).toBeGreaterThan(0);
-  });
-
-  it('should omit Congress evidence when an older archive table lacks the diplomatic column', async () => {
-    await db.schema.dropTable('VictoryProgress').execute();
-    await db.schema.createTable('VictoryProgress')
-      .addColumn('ID', 'integer', column => column.primaryKey().autoIncrement())
-      .addColumn('Key', 'integer', column => column.notNull())
-      .addColumn('Turn', 'integer', column => column.notNull())
-      .addColumn('CreatedAt', 'integer', column => column.notNull())
-      .execute();
-
+  it.each([
+    ['has no rows', async () => {}],
+    ['has no victory table', async () => { await db.schema.dropTable('VictoryProgress').execute(); }],
+    ['has a victory table without the victory columns', async () => { await createLegacyVictoryTable(db); }],
+  ])('should omit Congress and cultural influence evidence when the archive %s', async (_label, prepare) => {
+    await prepare();
     const result = await queryNewspaperEvidence(db, request);
     expect(result).not.toHaveProperty('congress');
+    expect(result).not.toHaveProperty('culturalInfluence');
+    expect(result.players.length).toBeGreaterThan(0);
+    expect(newspaperEvidenceSchema.parse(result)).toEqual(result);
   });
 
   it('should fall back to an earlier baseline and retain timing from an incomplete agenda', async () => {
@@ -183,5 +166,86 @@ describe('public Congress evidence', () => {
       votingNow: true, proposals: [{ name: 'Open Door: Prague', isEnact: true, proposer: 'Civ1' }]
     }]);
     expect(newspaperEvidenceSchema.parse(result)).toEqual(result);
+  });
+});
+
+describe('public World Congress outcomes', () => {
+  it.each([0, 1, 2])('should reach major civilization %i without recorded event access', async playerID => {
+    await event(db, 300, 10, 'ResolutionResult', {
+      ResolutionType: 'World Religion', ProposerPlayerID: 1, Decision: 0, IsEnact: 1, Passed: 0
+    }, 0);
+    const evidence = await queryNewspaperEvidence(db, { ...resultsRequest, receiverPlayerID: playerID });
+    expect(evidence.events.find(row => row.source.id === 300)).toMatchObject({
+      type: 'ResolutionResult', access: { level: 'exact', source: 'public' }, values: { IsEnact: true, Passed: false }
+    });
+  });
+
+  it('should preserve the recorded result fields and normalize legacy numeric flags', async () => {
+    await event(db, 301, 10, 'ResolutionResult', {
+      ResolutionType: 7, ProposerPlayerID: 1, Decision: 0, IsEnact: 0, Passed: 1,
+      ProposerPlayer: { Name: 'Leader1', Civilization: 'Civ1' }, Tallies: { For: 10, Against: 2 }
+    }, 0);
+
+    const projected = (await queryNewspaperEvidence(db, resultsRequest)).events.find(row => row.source.id === 301)!;
+    expect(projected.source).toMatchObject({ table: 'GameEvents', id: 301, turn: 10, createdAt: 2010 });
+    expect(projected.values).toEqual({
+      IsEnact: false, Passed: true, ResolutionType: 7, ProposerPlayerID: 1, ProposerName: 'Civ1'
+    });
+    expect(projected.values).not.toHaveProperty('Tallies');
+  });
+
+  it('should name met players, anonymize unmet ones, and leave out the choice of an unknown decision type', async () => {
+    await saveGameCatalog(db, { resolutionChoices: { 7: 'player', 8: 'other' } });
+    const ballot = { ProposerPlayerID: 1, IsEnact: 1, Passed: 1 };
+    await event(db, 310, 10, 'ResolutionResult', { ...ballot, ResolutionType: 7, Decision: 1 }, 0);
+    await event(db, 311, 10, 'ResolutionResult', { ...ballot, ResolutionType: 7, Decision: 3 }, 0);
+    await event(db, 312, 10, 'ResolutionResult', { ...ballot, ResolutionType: 8, Decision: 3 }, 0);
+    await event(db, 313, 10, 'ResolutionResult', { ...ballot, ResolutionType: 9, Decision: 1 }, 0);
+    await event(db, 314, 10, 'ResolutionResult', {
+      ResolutionType: 'Embargo', ProposerPlayerID: 3, Decision: 0, IsEnact: 1, Passed: 1,
+      ProposerPlayer: { Name: 'Leader3', Civilization: 'Civ3' }
+    }, 0);
+    await summary(db, 40, 3, 11, 1);
+    const { events } = await queryNewspaperEvidence(db, { ...resultsRequest, cutoffTurn: 11 });
+    const projected = (id: number) => events.find(row => row.source.id === id)!;
+    expect(projected(310).values.Decision).toBe('Civ1');
+    expect(projected(311).values.Decision).toEqual({ anonymous: true });
+    expect(projected(312).values.Decision).toBe(3);
+    expect(projected(313).values).toMatchObject({ ResolutionType: 9, Passed: true });
+    expect(projected(313).values).not.toHaveProperty('Decision');
+    // Contact on turn 11 does not name the proposer of a turn-10 ballot.
+    expect(projected(314).values.ProposerPlayerID).toEqual({ anonymous: true });
+    expect(JSON.stringify(projected(314))).not.toContain('Civ3');
+  });
+
+  // The recorder writes the Victories row's localized description; the unlocalized type stays readable for older games.
+  it.each(['Diplomatic', 'Diplomatic Victory', 'VICTORY_DIPLOMATIC'])('should mark a passed World Leader ballot after a recorded %s win', async victoryType => {
+    const ballot = { ResolutionType: 'World Leader', IsEnact: true, Passed: true, ProposerPlayerID: -1, Decision: 1 };
+    await event(db, 303, 10, 'ResolutionResult', { ...ballot, Passed: false }, 0);
+    await event(db, 304, 10, 'ResolutionResult', { ...ballot, ProposerPlayerID: 0 }, 0);
+    await event(db, 305, 10, 'ResolutionResult', ballot, 0);
+    await event(db, 306, 10, 'PlayerVictory', {
+      PlayerID: 1, VictoryType: victoryType, Player: { Civilization: 'Civ1' }
+    }, 0);
+    await event(db, 307, 10, 'ResolutionResult', ballot, 0);
+
+    const result = (await queryNewspaperEvidence(db, resultsRequest)).events;
+    expect(result.filter(row => row.values.DiplomaticVictory).map(row => row.source.id)).toEqual([305]);
+    expect(result.find(row => row.source.id === 305)).toMatchObject({
+      values: { ResolutionType: 'World Leader', VictoryWinnerName: 'Civ1' },
+      relatedSources: [{ table: 'GameEvents', id: 306, turn: 10 }]
+    });
+    expect(result.some(row => row.source.id === 306)).toBe(false);
+  });
+
+  it.each(['Time', 3])('should still report a passed ballot, unmarked, when victory type %s is not diplomatic', async victoryType => {
+    await event(db, 308, 10, 'ResolutionResult', {
+      ResolutionType: 'Choose Host', IsEnact: true, Passed: true, ProposerPlayerID: -1, Decision: 1
+    }, 0);
+    await event(db, 309, 10, 'PlayerVictory', { PlayerID: 1, VictoryType: victoryType }, 0);
+
+    const ballot = (await queryNewspaperEvidence(db, resultsRequest)).events.find(row => row.source.id === 308);
+    expect(ballot?.values).toMatchObject({ ResolutionType: 'Choose Host', Passed: true });
+    expect(ballot?.values).not.toHaveProperty('DiplomaticVictory');
   });
 });

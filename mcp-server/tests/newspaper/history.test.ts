@@ -3,7 +3,7 @@ import type { Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
 import { newspaperEvidenceSchema } from '../../src/newspaper/contracts/evidence.js';
 import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
-import { createEvidenceDatabase, event, seedEvidence, summary } from './fixtures.js';
+import { cityObservation, createEvidenceDatabase, event, seedEvidence, summary } from './fixtures.js';
 
 const request = { receiverPlayerID: 0, previousCheckTurn: 8, cutoffTurn: 10, historyFromTurn: 5 };
 let db: Kysely<KnowledgeDatabase>;
@@ -12,11 +12,8 @@ beforeEach(async () => { db = await createEvidenceDatabase(); await seedEvidence
 afterEach(async () => { await db.destroy(); });
 
 /** Record a city change using the fixture's original city data and separate access levels. */
-async function cityAt(id: number, turn: number, values: Record<string, unknown> = {}): Promise<void> {
-  const city = await db.selectFrom('CityInformations').selectAll().where('ID', '=', 21).executeTakeFirstOrThrow();
-  await db.insertInto('CityInformations').values({ ...city, ID: id, Turn: turn, CreatedAt: 3010 + turn, ...values } as any)
-    .execute();
-}
+const cityAt = (id: number, turn: number, values: Record<string, unknown> = {}) =>
+  cityObservation(db, { ID: id, Turn: turn, CreatedAt: 3010 + turn, ...values });
 
 describe('trigger evidence windows', () => {
   it('should return independent reporting events, chronological history and one dated baseline per subject', async () => {

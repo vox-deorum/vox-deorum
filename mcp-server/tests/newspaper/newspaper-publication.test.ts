@@ -5,7 +5,7 @@ import { MaxMajorCivs } from '../../src/knowledge/schema/base.js';
 import { KnowledgeStore } from '../../src/knowledge/store.js';
 import { gameDatabase, knowledgeManager } from '../../src/server.js';
 import { getTools } from '../../src/tools/index.js';
-import { city, event, summary } from './fixtures.js';
+import { city, event, summary } from '../fixtures/newspaper-seeds.js';
 import { seedPlayer, setupStore } from '../mock/helpers.js';
 import { connectNotificationClient, connectToolClient, type ToolClient } from '../mock/tool-client.js';
 
@@ -145,6 +145,18 @@ describe('live newspaper publication', () => {
     await client.call({ ...player, ExpectedGameID: 'test', CutoffTurn: 29, Checkpoint: { quiet: true } }, 'save-newspaper-check');
     expect(await client.call(player, 'get-newspaper-checkpoint')).toEqual({ Checkpoint: { quiet: true }, LastCheckTurn: 29 });
     expect((await client.call({ ReaderID: 2 })).Issues).toHaveLength(1);
+
+    // Player and paper IDs outside the major slots 0 to 21 fail input validation on that field, before any archive read.
+    expect(await client.call({ ReaderID: 2, PaperID: 2, IssueID: first.Issue.IssueID }, 'get-newspaper-issue'))
+      .toEqual({ PaperID: 2, IssueID: 'issue-24', CutoffTurn: 24, Document: first.Issue.Document });
+    for (const [input, tool, field] of [
+      [{ PlayerID: 22 }, 'get-newspaper-checkpoint', 'PlayerID'],
+      [{ ...first, PlayerID: 22, CutoffTurn: 30, Issue: issueAt(30) }, 'save-newspaper-check', 'PlayerID'],
+      [{ ReaderID: 2, PaperID: 22 }, 'list-newspaper-issues', 'PaperID'],
+      [{ ReaderID: 2, PaperID: 22, IssueID: first.Issue.IssueID }, 'get-newspaper-issue', 'PaperID'],
+    ] as const) {
+      await expect(client.call(input, tool), tool).rejects.toThrow(new RegExp(`Input validation error: .* at ${field}$`));
+    }
   });
 
   it('requires the game ID and checks it when the queued write runs, leaving the archive untouched after a switch', async () => {

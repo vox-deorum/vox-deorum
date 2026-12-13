@@ -1,40 +1,61 @@
-import { describe, expect, it, vi } from 'vitest';
-import { readFile } from 'node:fs/promises';
+import { describe, expect, it } from 'vitest';
+import { readdir, readFile } from 'node:fs/promises';
 import ts from 'typescript';
 
-// These imports must never be reached by the offline query graph.
-vi.mock('../../src/server.js', () => { throw new Error('Offline code loaded server startup'); });
-vi.mock('../../src/knowledge/store.js', () => { throw new Error('Offline code loaded the live store'); });
-vi.mock('../../src/knowledge/getters/player-summary.js', () => { throw new Error('Offline code loaded a live getter'); });
+const newspaperSource = new URL('../../src/newspaper/', import.meta.url);
+
+/** Collect the runtime imports of a module graph, so type-only schema dependencies remain allowed. */
+async function runtimeGraph(starts: URL[]): Promise<{ modules: Set<string>; packages: Set<string> }> {
+  const modules = new Set<string>();
+  const packages = new Set<string>();
+  /** Follow emitted relative imports and record package imports. */
+  async function inspect(url: URL): Promise<void> {
+    if (modules.has(url.href)) return;
+    modules.add(url.href);
+    const source = await readFile(url, 'utf8');
+    const emitted = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
+    for (const { fileName } of ts.preProcessFile(emitted).importedFiles) {
+      if (fileName.startsWith('.')) await inspect(new URL(fileName.replace(/\.js$/, '.ts'), url));
+      else packages.add(fileName);
+    }
+  }
+  for (const start of starts) await inspect(start);
+  return { modules, packages };
+}
+
+/** List the TypeScript modules in one newspaper folder. */
+async function folderModules(folder: string): Promise<URL[]> {
+  const directory = new URL(`${folder}/`, newspaperSource);
+  return (await readdir(directory)).filter(name => name.endsWith('.ts')).map(name => new URL(name, directory));
+}
 
 describe('offline import boundary', () => {
-  it('should keep the source runtime module graph free of live services, getters and tools', async () => {
-    const visited = new Set<string>();
-    /** Follow emitted runtime imports so type-only schema dependencies remain allowed. */
-    async function inspect(url: URL): Promise<void> {
-      if (visited.has(url.href)) return;
-      visited.add(url.href);
-      expect(url.pathname).not.toMatch(/\/src\/(?:server\.ts|knowledge\/(?:store\.ts|getters\/)|tools\/|bridge\/)/);
-      const source = await readFile(url, 'utf8');
-      const emitted = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText;
-      for (const imported of ts.preProcessFile(emitted).importedFiles) {
-        if (imported.fileName.startsWith('.')) await inspect(new URL(imported.fileName.replace(/\.js$/, '.ts'), url));
+  it('should keep contracts, evidence and visibility free of live services, getters, tools and Vox Agents', async () => {
+    const starts = (await Promise.all(['contracts', 'evidence', 'visibility'].map(folderModules))).flat();
+    expect(starts.length).toBeGreaterThan(10);
+    const { modules, packages } = await runtimeGraph(starts);
+    for (const module of modules) {
+      expect(new URL(module).pathname)
+        .not.toMatch(/\/src\/(?:server\.ts|knowledge\/(?:store\.ts|getters\/)|newspaper\/archive\/live-store\.ts|tools\/|bridge\/)/);
+      expect(new URL(module).pathname).toMatch(/\/mcp-server\/src\//);
+    }
+    for (const name of packages) expect(name).not.toMatch(/vox-agents/);
+    // Contracts are read without a database, so they load no database runtime either.
+    const contracts = await runtimeGraph(await folderModules('contracts'));
+    for (const name of contracts.packages) expect(name).not.toMatch(/^(?:kysely|better-sqlite3)$/);
+  });
+
+  it('should keep every MCP source module, including its type imports, free of Vox Agents', async () => {
+    const source = new URL('../../src/', import.meta.url);
+    const files = (await readdir(source, { recursive: true })).filter(name => name.endsWith('.ts'));
+    expect(files.length).toBeGreaterThan(100);
+    for (const file of files) {
+      const url = new URL(file.replaceAll('\\', '/'), source);
+      // Read the source itself rather than the emitted module, so `import type` specifiers are checked too.
+      for (const { fileName } of ts.preProcessFile(await readFile(url, 'utf8')).importedFiles) {
+        expect(fileName, file).not.toMatch(/vox-agents/);
+        if (fileName.startsWith('.')) expect(new URL(fileName, url).pathname, file).toMatch(/\/mcp-server\//);
       }
     }
-    await inspect(new URL('../../src/newspaper/evidence/queries.ts', import.meta.url));
-  });
-
-  it('should load the query, history and projection without live services', async () => {
-    expect((await import('../../src/newspaper/evidence/queries.js')).queryNewspaperEvidence).toBeTypeOf('function');
-    expect((await import('../../src/knowledge/history.js')).readEvents).toBeTypeOf('function');
-    expect((await import('../../src/newspaper/evidence/projection.js')).projectNewspaperEvent).toBeTypeOf('function');
-  });
-
-  it('should load evidence contracts without database runtime dependencies', async () => {
-    vi.resetModules();
-    vi.doMock('kysely', () => { throw new Error('Contracts loaded a database dependency'); });
-    const { newspaperEvidenceRequestSchema } = await import('../../src/newspaper/contracts/evidence.js');
-    expect(newspaperEvidenceRequestSchema.safeParse({ receiverPlayerID: 0, previousCheckTurn: -1, cutoffTurn: 0 }).success).toBe(true);
-    vi.doUnmock('kysely');
   });
 });

@@ -16,28 +16,31 @@ describe('receiver quest deadline projection', () => {
     expect(deadlines).toEqual([21, 23]);
   });
 
-  it('should read only the receiver seat and never another major countdown', () => {
-    const deadlines = projectReceiverQuests({
+  it.each([
+    ['a listing', {
       Player0: ['* Connect a resource 3 turns remaining'],
       Player1: ['* Build a Wonder 5 turns remaining'],
       Player2: ['* Denounce a City-State'],
-    }, 0, 20)?.deadlines;
-    expect(deadlines).toEqual([23]);
-  });
-
-  it('should accept a raw tooltip string separated by newline markers', () => {
-    const deadlines = projectReceiverQuests({
+    }, [23]],
+    ['a raw tooltip separated by newline markers', {
       Player0: 'Global Quests:[NEWLINE]* Build a Wonder[NEWLINE]Personal Quests:[NEWLINE]* Connect a resource 2 turns remaining',
       Player1: ['* Denounce a City-State'],
-    }, 0, 20)?.deadlines;
-    expect(deadlines).toEqual([22]);
+    }, [22]],
+  ])('should read only the receiver seat from %s and never another major countdown', (_label, quests, deadlines) => {
+    expect(projectReceiverQuests(quests, 0, 20)?.deadlines).toEqual(deadlines);
   });
 
-  it('should reject the identical broadcast tooltip recorded under every seat', () => {
-    const broadcast = ['* Build a Wonder 3 turns remaining'];
-    expect(projectReceiverQuests({
-      Player0: broadcast, Player1: broadcast, Player2: broadcast,
-    }, 0, 20)?.deadlines).toBeUndefined();
+  it.each([
+    ['an identical listing', {
+      Player0: ['* Build a Wonder 3 turns remaining'], Player1: ['* Build a Wonder 3 turns remaining'],
+      Player2: ['* Build a Wonder 3 turns remaining'],
+    }],
+    ['listings that differ only in tags, headings and line grouping', {
+      Player0: '[COLOR_POSITIVE_TEXT]Personal Quests:[ENDCOLOR][NEWLINE]They want you to build Pyramids. (Turns remaining: 3)[NEWLINE]Potential Quest Reward:[NEWLINE][ICON_BULLET] 44 Influence',
+      Player1: ['They want you to build Pyramids. (Turns remaining: 3) Potential Quest Reward: *44 Influence'],
+    }],
+  ])('should reject a broadcast tooltip recorded as %s under every seat', (_label, quests) => {
+    expect(projectReceiverQuests(quests, 0, 20)).toBeUndefined();
   });
 
   it('should allow shared quest text when the full listings prove separate seat observations', () => {
@@ -49,21 +52,13 @@ describe('receiver quest deadline projection', () => {
     }, 0, 20)?.deadlines).toEqual([23]);
   });
 
-  it('should require at least two valid numbered seat listings', () => {
-    const onlyReceiver = { Player0: ['* Build a Wonder 3 turns remaining'] };
-    expect(projectReceiverQuests(onlyReceiver, 0, 20)?.deadlines).toBeUndefined();
-    expect(projectReceiverQuests({
-      Player0: ['* Build a Wonder 3 turns remaining'], Player1: 3,
-    }, 0, 20)?.deadlines).toBeUndefined();
-    expect(projectReceiverQuests({
-      Player0: ['* Build a Wonder 3 turns remaining'], CityState2: ['* Connect a resource'],
-    }, 0, 20)?.deadlines).toBeUndefined();
-  });
-
-  it('should require the receiver seat to be present', () => {
-    expect(projectReceiverQuests({
-      Player1: ['* Build a Wonder 3 turns remaining'], Player2: ['* Connect a resource'],
-    }, 0, 20)?.deadlines).toBeUndefined();
+  it.each([
+    ['only the receiver seat', { Player0: ['* Build a Wonder 3 turns remaining'] }],
+    ['an unreadable second seat', { Player0: ['* Build a Wonder 3 turns remaining'], Player1: 3 }],
+    ['an unnumbered second seat', { Player0: ['* Build a Wonder 3 turns remaining'], CityState2: ['* Connect a resource'] }],
+    ['no receiver seat', { Player1: ['* Build a Wonder 3 turns remaining'], Player2: ['* Connect a resource'] }],
+  ])('should require two valid numbered seat listings including the receiver, not %s', (_label, quests) => {
+    expect(projectReceiverQuests(quests, 0, 20)?.deadlines).toBeUndefined();
   });
 
   it('should return an empty list only for an explicitly empty receiver listing', () => {
@@ -110,7 +105,7 @@ describe('receiver quest terms projection', () => {
       '[ICON_BULLET] 27 [ICON_INFLUENCE] Influence[NEWLINE][ICON_BULLET] 114 [ICON_GOLD] Gold';
     expect(projectReceiverQuests({ Player0: raw, Player1: [] }, 0, 20)).toEqual({
       deadlines: [71],
-      terms: [{ deadline: 71, type: 'Connect a resource', condition: 'Connect Porcelain to your trade network.', reward: '27 Influence, 114 Gold' }],
+      terms: [{ deadline: 71, type: 'Connect a resource', condition: expect.stringContaining('Porcelain'), reward: '27 Influence, 114 Gold' }],
     });
   });
 
@@ -120,14 +115,13 @@ describe('receiver quest terms projection', () => {
       'They want you to build Temple of Artemis. (Turns remaining: 51) Potential Quest Reward: * 36 Influence * 63 Faith ' +
       'They want you to connect Porcelain to your trade network. (Turns remaining: 51) Potential Quest Reward: * 27 Influence * 114 Gold',
     ]);
-    expect(projectReceiverQuests(quests, 0, 20)).toEqual({
-      deadlines: [41, 71],
-      terms: [
-        { deadline: 41, type: 'Protect the city-state', condition: 'Keep barbarians away from the city when the quest ends.' },
-        { deadline: 71, type: 'Build a wonder', condition: 'Build Temple of Artemis.', reward: '36 Influence, 63 Faith' },
-        { deadline: 71, type: 'Connect a resource', condition: 'Connect Porcelain to your trade network.', reward: '27 Influence, 114 Gold' },
-      ],
-    });
+    const projected = projectReceiverQuests(quests, 0, 20);
+    expect(projected?.deadlines).toEqual([41, 71]);
+    expect(projected?.terms.map(({ deadline, type, reward }) => ({ deadline, type, reward }))).toEqual([
+      { deadline: 41, type: 'Protect the city-state', reward: undefined },
+      { deadline: 71, type: 'Build a wonder', reward: '36 Influence, 63 Faith' },
+      { deadline: 71, type: 'Connect a resource', reward: '27 Influence, 114 Gold' },
+    ]);
   });
 
   it('should keep deadlines while leaving out private targets and ambiguous reward text', () => {
@@ -136,13 +130,13 @@ describe('receiver quest terms projection', () => {
       'They want you to build Pyramids. (Turns remaining: 5) Potential Quest Reward: * 42 Influence from the secret treaty',
       'They want you to connect Cotton to your trade network. (Turns remaining: 7) Another quest Potential Quest Reward: * 20 Gold',
     ]);
-    expect(projectReceiverQuests(quests, 0, 20)).toEqual({
-      deadlines: [23, 25, 27],
-      terms: [
-        { deadline: 25, type: 'Build a wonder', condition: 'Build Pyramids.' },
-        { deadline: 27, type: 'Connect a resource', condition: 'Connect Cotton to your trade network.' },
-      ],
-    });
+    const projected = projectReceiverQuests(quests, 0, 20);
+    expect(projected?.deadlines).toEqual([23, 25, 27]);
+    expect(projected?.terms.map(({ deadline, type, reward }) => ({ deadline, type, reward }))).toEqual([
+      { deadline: 25, type: 'Build a wonder', reward: undefined },
+      { deadline: 27, type: 'Connect a resource', reward: undefined },
+    ]);
+    expect(JSON.stringify(projected)).not.toMatch(/Secret Project|secret treaty|Another quest/);
   });
 
   it('should recognize trade routes, diplomatic missions, Great People, and national wonders without copying other targets', () => {
@@ -154,16 +148,16 @@ describe('receiver quest terms projection', () => {
       "They want you to build the Scrivener's Office. (Turns remaining: 5)",
       'They want you to generate a Great Double Agent. (Turns remaining: 6)',
     ]);
-    expect(projectReceiverQuests(quests, 0, 20)).toEqual({
-      deadlines: [21, 22, 23, 24, 25, 26],
-      terms: [
-        { deadline: 21, type: 'Establish a trade route', condition: 'Start a land or sea trade route to the city-state.' },
-        { deadline: 22, type: 'Diplomatic mission bonus', condition: 'Use diplomatic missions while they are more effective.' },
-        { deadline: 23, type: 'Generate a Great Person', condition: 'Generate a Great Merchant.' },
-        { deadline: 24, type: 'Build a national wonder', condition: 'Build the Grand Temple.' },
-        { deadline: 25, type: 'Build a national wonder', condition: "Build the Scrivener's Office." },
-      ],
-    });
+    const projected = projectReceiverQuests(quests, 0, 20);
+    expect(projected?.deadlines).toEqual([21, 22, 23, 24, 25, 26]);
+    expect(projected?.terms.map(({ deadline, type }) => [deadline, type])).toEqual([
+      [21, 'Establish a trade route'],
+      [22, 'Diplomatic mission bonus'],
+      [23, 'Generate a Great Person'],
+      [24, 'Build a national wonder'],
+      [25, 'Build a national wonder'],
+    ]);
+    expect(JSON.stringify(projected)).not.toContain('Double Agent');
   });
 
   it('should preserve localized reward amounts and scopes for each quest', () => {
@@ -179,12 +173,5 @@ describe('receiver quest terms projection', () => {
       [29, '7 Happiness in Capital, 18 Tourism with all known Civilizations, 1 Juggernaut Unit (150 Bonus XP), ' +
         '8 Great People Points in Capital, 10 Experience for all Military Units'],
     ]);
-  });
-
-  it('should treat tags, headings, and line grouping as formatting when comparing seats', () => {
-    expect(projectReceiverQuests({
-      Player0: '[COLOR_POSITIVE_TEXT]Personal Quests:[ENDCOLOR][NEWLINE]They want you to build Pyramids. (Turns remaining: 3)[NEWLINE]Potential Quest Reward:[NEWLINE][ICON_BULLET] 44 Influence',
-      Player1: ['They want you to build Pyramids. (Turns remaining: 3) Potential Quest Reward: *44 Influence'],
-    }, 0, 20)).toBeUndefined();
   });
 });

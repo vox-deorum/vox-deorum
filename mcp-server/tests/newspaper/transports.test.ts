@@ -10,7 +10,7 @@ import { config } from '../../src/utils/config.js';
 import { knowledgeManager } from '../../src/server.js';
 import type { KnowledgeStore } from '../../src/knowledge/store.js';
 import { isolateExternalManagers, readPublishedUrl } from '../fixtures/server-process.js';
-import { createEvidenceDatabase, event, openEvidenceRecording, seedEvidence, summary } from './fixtures.js';
+import { createEvidenceDatabase, event, openEvidenceRecording, seedEvidence, summary } from '../fixtures/newspaper-seeds.js';
 import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
 
 describe('newspaper MCP transports', () => {

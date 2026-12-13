@@ -1,87 +1,150 @@
-import Database from 'better-sqlite3';
-import { Kysely, ParseJSONResultsPlugin, SqliteDialect } from 'kysely';
+import { expect } from 'vitest';
+import type { Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../src/knowledge/schema/base.js';
-import { setupKnowledgeDatabase } from '../../src/knowledge/schema/setup.js';
-import { JsonSerializePlugin } from '../../src/database/helpers/json-serialize-plugin.js';
+import type { NewspaperProjectionContext } from '../../src/newspaper/evidence/projection.js';
+import { queryNewspaperEvidence } from '../../src/newspaper/evidence/queries.js';
+import { newspaperGameCatalogKey, newspaperGameCatalogVersion } from '../../src/newspaper/evidence/game-catalog.js';
+import { event, summary } from '../fixtures/newspaper-seeds.js';
 
-/** Open a tiny recording with production schema and JSON codecs, owned by the test. */
-export async function createEvidenceDatabase(filename = ':memory:') {
-  const db = new Kysely<KnowledgeDatabase>({
-    dialect: new SqliteDialect({ database: new Database(filename) }),
-    plugins: [new JsonSerializePlugin(), new ParseJSONResultsPlugin()]
+// Recordings and inserts shared with the tool and transport tests.
+export {
+  createEvidenceDatabase, openEvidenceRecording, summaryRow, summary, event, city, seedEvidence
+} from '../fixtures/newspaper-seeds.js';
+
+/** Insert one public player identity. */
+export async function insertPlayer(db: Kysely<KnowledgeDatabase>, key: number, civilization = `Civ${key}`,
+  { isMajor = 1, teamID = key }: { isMajor?: number; teamID?: number } = {}) {
+  await db.insertInto('PlayerInformations').values({
+    Key: key, TeamID: teamID, Civilization: civilization, Leader: `Leader${key}`, IsMajor: isMajor, IsHuman: 0, Data: {}
+  } as any).execute();
+}
+
+/** Save the per-game catalog the way the live server prepares it for replay, with empty lists by default. */
+export async function saveGameCatalog(db: Kysely<KnowledgeDatabase>, catalog: Record<string, unknown> = {}) {
+  const value = {
+    version: newspaperGameCatalogVersion, language: 'en_US', gameLanguage: 'en_US',
+    units: {}, buildings: {}, improvements: {}, ...catalog
+  };
+  await db.insertInto('GameMetadata').values({ Key: newspaperGameCatalogKey, Value: JSON.stringify(value) }).execute();
+}
+
+type VictoryTracks = Partial<Record<'domination' | 'science' | 'culture' | 'diplomatic', unknown>>;
+
+/** Insert one recorded victory-progress row; each track is a JSON reading or a recorded status string. */
+export async function insertVictoryProgress(db: Kysely<KnowledgeDatabase>, id: number, turn: number, tracks: VictoryTracks,
+  { key = 0, createdAt = 4000 + turn }: { key?: number; createdAt?: number } = {}) {
+  /** Store a reading the way the recorder does: status text as is, anything else as JSON. */
+  const column = (value: unknown) => value === undefined ? 'Not available' : typeof value === 'string' ? value : JSON.stringify(value);
+  await db.insertInto('VictoryProgress').values({
+    ID: id, Key: key, Turn: turn, Version: id, IsLatest: 0, CreatedAt: createdAt, Payload: {}, Changes: [],
+    DominationVictory: column(tracks.domination), ScienceVictory: column(tracks.science),
+    CulturalVictory: column(tracks.culture), DiplomaticVictory: column(tracks.diplomatic)
+  } as any).execute();
+}
+
+/** Replace VictoryProgress with a table from an older recording that has none of the victory columns. */
+export async function createLegacyVictoryTable(db: Kysely<KnowledgeDatabase>) {
+  await db.schema.dropTable('VictoryProgress').execute();
+  await db.schema.createTable('VictoryProgress')
+    .addColumn('ID', 'integer', column => column.primaryKey().autoIncrement())
+    .addColumn('Key', 'integer', column => column.notNull())
+    .addColumn('Turn', 'integer', column => column.notNull())
+    .addColumn('CreatedAt', 'integer', column => column.notNull())
+    .execute();
+}
+
+/**
+ * Receiver 0 has met players 1 and 2, but not 3 or 4. Optional diplomats sit at the capitals of players 1 and 2
+ * on the roster from before the event turn.
+ */
+export function projectionContext(firstPartyPoints?: number, secondPartyPoints = firstPartyPoints): NewspaperProjectionContext {
+  const earlierRoster = { ID: 1, Key: 0, Turn: 9, CreatedAt: 1009, Spies: Object.fromEntries([1, 2].map(id => [
+    `Agent${id}`, { Role: 'Diplomat', State: 'Schmoozing', Location: `Capital${id} (Civ${id})`,
+      Network: id === 1 ? firstPartyPoints : secondPartyPoints, NetworkPerTurn: 0 }
+  ])) };
+  return {
+    receiverPlayerID: 0,
+    summaries: [
+      { Key: 0, Player0: 2, Resources: { Iron: '1 / 1' } },
+      { Key: 1, Player0: 1 }, { Key: 2, Player0: 1 }, { Key: 3, Player0: 0 }, { Key: 4, Player0: 0 }
+    ] as any,
+    players: [0, 1, 2, 3, 4].map(Key => ({ Key, TeamID: Key, IsMajor: 1, Civilization: `Civ${Key}`, Leader: `Leader${Key}` })) as any,
+    cityHistory: [1, 2].map(id => ({ Key: id, ID: id, Turn: 9, CreatedAt: 1009, Name: `Capital${id}`,
+      Owner: `Civ${id}`, X: id, Y: 0, IsCapital: 1, Player0: 1 })),
+    espionage: { turn: 10, ...(firstPartyPoints === undefined ? {} : { earlierRoster }), rosters: new Map() }
+  };
+}
+
+/** Build a recorded event on turn 10 with explicit receiver access. */
+export function eventRow(Type: string, Payload: Record<string, unknown>, Player0 = 1) {
+  return { ID: 90, Turn: 10, CreatedAt: 3010, Player0, Type, Payload } as any;
+}
+
+/** Build a deal whose private terms have both readable and structured representations. */
+export function deal(from = 1, to = 2) {
+  return eventRow('DealMade', {
+    FromPlayerID: from, ToPlayerID: to,
+    FromPlayer: { Name: `Leader${from}`, Civilization: `Civ${from}` }, ToPlayer: { Name: `Leader${to}`, Civilization: `Civ${to}` },
+    StartTurn: 10,
+    FromGives: ['40 Gold'], ToGives: ['Open Borders'], TurnsRemaining: 30, PeaceTreatyType: 0,
+    TradedItems: [
+      { FromPlayerID: from, ItemType: 'Gold', Data1: 40, Data2: 0, Data3: 0, Duration: 0 },
+      { FromPlayerID: to, ItemType: 'OpenBorders', Data1: 0, Data2: 0, Data3: 0, Duration: 30 }
+    ],
+    Memo: 'private unrelated text', Unknown: { Player: { ID: 3, Civilization: 'Civ3' } }
   });
-  await setupKnowledgeDatabase(db);
-  return db;
 }
 
-/** Open an existing recording read-only with the offline JSON decoder and no setup calls. */
-export function openEvidenceRecording(filename: string) {
-  return new Kysely<KnowledgeDatabase>({
-    dialect: new SqliteDialect({ database: new Database(filename, { readonly: true, fileMustExist: true }) }),
-    plugins: [new ParseJSONResultsPlugin()]
-  });
+/** Assert that a projected event carries nothing that names unmet player 3 or 4. */
+export function expectNoUnmetIdentity(event: unknown): void {
+  const text = JSON.stringify(event);
+  for (const name of ['Civ3', 'Leader3', 'Lyon', 'Civ4', 'Leader4']) expect(text).not.toContain(name);
 }
 
-/** Insert a national version with explicit insertion order, turn, and receiver access. */
-export async function summary(db: Kysely<KnowledgeDatabase>, id: number, key: number, turn: number, level: number, values: Record<string, unknown> = {}) {
-  await db.insertInto('PlayerSummaries').values({
-    ID: id, Key: key, Turn: turn, Version: id, IsLatest: 0,
-    CreatedAt: 1000 + turn, Player0: level, Payload: {}, Changes: [],
-    Cities: 1, Population: 1, Gold: 0, GoldPerTurn: 0, Technologies: 0, ...values
-  } as any).execute();
+/** Insert a dated city observation; every field not overridden copies the seeded observation of city 42. */
+export async function cityObservation(db: Kysely<KnowledgeDatabase>, overrides: Record<string, unknown>) {
+  const seeded = await db.selectFrom('CityInformations').selectAll().where('ID', '=', 21).executeTakeFirstOrThrow();
+  await db.insertInto('CityInformations').values({ ...seeded, ...overrides } as any).execute();
 }
 
-/** Insert an event with a stable source timestamp and explicit row access. */
-export async function event(db: Kysely<KnowledgeDatabase>, id: number, turn: number, type: string, payload: Record<string, unknown>, level = 1) {
-  await db.insertInto('GameEvents').values({ ID: id, Turn: turn, Type: type, Payload: payload, Player0: level, CreatedAt: 2000 + turn } as any).execute();
+/** Build an evidence request for receiver 0 over turn 11, with overrides. */
+export function newspaperRequest(overrides: Record<string, unknown> = {}) {
+  return { receiverPlayerID: 0, previousCheckTurn: 10, cutoffTurn: 11, ...overrides };
 }
 
-/** Insert a dated observation of the seeded city 42, with explicit insertion order, turn and access. */
-export async function city(db: Kysely<KnowledgeDatabase>, id: number, turn: number, values: Record<string, unknown> = {}) {
-  await db.insertInto('CityInformations').values({
-    ID: id, Key: 42, Turn: turn, Version: id, IsLatest: 0, CreatedAt: 3000 + turn, Payload: {}, Changes: [],
-    Player0: 1, Owner: 'Civ1', Name: 'Port', X: 0, Y: 4, Population: 1, MajorityReligion: null,
-    DefenseStrength: 10, HitPoints: 100, MaxHitPoints: 100, IsPuppet: 0, IsCapital: 0, IsOccupied: 0, IsCoastal: 0,
-    FoodStored: 0, FoodPerTurn: 0, ProductionStored: 0, ProductionPerTurn: 0, GoldPerTurn: 0,
-    SciencePerTurn: 0, CulturePerTurn: 0, FaithPerTurn: 0, TourismPerTurn: 0, HappinessDelta: 0,
-    RazingTurns: 0, ResistanceTurns: 0, BuildingCount: 0, Wonders: [], ImportantBuildings: [],
-    GreatWorkCount: 0, ProductionTurnsLeft: 0, ...values
-  } as any).execute();
+/** Record one spy operation by player 0 against player 1 at Port, with overrides and explicit access. */
+export async function espionageOperation(db: Kysely<KnowledgeDatabase>, id: number, turn: number,
+  values: Record<string, unknown> = {}, level = 1) {
+  await event(db, id, turn, 'EspionageResult', {
+    SourcePlayerID: 0, TargetPlayerID: 1, SpyResult: 'Undetected', TechID: 0, AmountStolen: 0,
+    CityX: 2, CityY: 3, City: { Owner: 'Civ1', City: 'Port', CityID: 42 }, ...values
+  }, level);
 }
 
-/** Seed own domestic and trade facts, public culture, basic cities, and dated public conditions. */
-export async function seedEvidence(db: Kysely<KnowledgeDatabase>) {
-  for (const key of [0, 1, 2, 3]) {
-    await db.insertInto('PlayerInformations').values({
-      Key: key, TeamID: key, Civilization: `Civ${key}`, Leader: `Leader${key}`, IsMajor: 1, IsHuman: 0, Data: {}
-    } as any).execute();
-  }
-  await summary(db, 1, 0, 5, 2, { Gold: 1, CulturePerTurn: 2, Resources: { Iron: '0 / 2' } });
-  await summary(db, 2, 1, 5, 1, { CulturePerTurn: 4, TourismPerTurn: 0, Gold: 999, PolicyBranches: { Tradition: ['A', 'B'] } });
-  await summary(db, 3, 2, 5, 0, { CulturePerTurn: 999 });
-  await summary(db, 4, 0, 10, 2, { Gold: 10, CulturePerTurn: 5, Era: 'Classical', FoundedReligion: null,
-    Resources: { Iron: '0 / 2' }, DiplomatPoints: { Player1: 200 },
-    OutgoingTradeRoutes: { 'Home => Port (Civ1)': { FromGold: 0, ToFood: -1 } } });
-  await summary(db, 5, 0, 10, 2, { Gold: 20, CulturePerTurn: 5, Era: 'Classical', FoundedReligion: null,
-    Resources: { Iron: '0 / 2' }, DiplomatPoints: { Player1: 200 },
-    OutgoingTradeRoutes: { 'Home => Port (Civ1)': { FromGold: 0, ToFood: -1 } } });
-  await summary(db, 6, 1, 10, 1, { CulturePerTurn: 9, TourismPerTurn: 0, Gold: 999,
-    PolicyBranches: { Tradition: ['A', 'B'] }, MajorityReligion: null });
-  await summary(db, 7, 0, 20, 2, { Gold: 10000, Era: 'Future', Resources: { Uranium: '1 / 1' }, IsLatest: 1 });
-  await db.insertInto('CityInformations').values({
-    ID: 21, Key: 42, Turn: 10, Version: 1, IsLatest: 1, CreatedAt: 3010, Payload: {}, Changes: [],
-    Player0: 1, Owner: 'Civ1', Name: 'Port', X: 0, Y: 4, Population: 0, MajorityReligion: null,
-    DefenseStrength: 10, HitPoints: 0, MaxHitPoints: 100, IsPuppet: 0, IsCapital: 1, IsOccupied: 0, IsCoastal: 0,
-    FoodStored: 0, FoodPerTurn: 999, ProductionStored: 0, ProductionPerTurn: 0, GoldPerTurn: 0,
-    SciencePerTurn: 0, CulturePerTurn: 0, FaithPerTurn: 0, TourismPerTurn: 0, HappinessDelta: 0,
-    RazingTurns: 0, ResistanceTurns: 0, BuildingCount: 0, Wonders: ['Beacon'], ImportantBuildings: [],
-    GreatWorkCount: 0, ProductionTurnsLeft: 0
-  } as any).execute();
-  await event(db, 101, 5, 'TeamSetEra', { TeamID: 0, NewEra: 1 });
-  await event(db, 102, 6, 'DeclareWar', { OriginatingPlayerID: 1, TargetTeamID: 0, IsAggressor: false });
-  await event(db, 103, 10, 'TeamSetHasTech', { TeamID: 0, TechID: 0, HasTech: false });
-  await event(db, 104, 11, 'PlayerAdoptPolicy', { PlayerID: 0, PolicyID: 7 });
-  // An event about a civilization the receiver never met stays out of its paper.
-  await event(db, 105, 9, 'PlayerAdoptPolicy', { PlayerID: 3, PolicyID: 8 }, 0);
-  await event(db, 106, 10, 'ReligionFounded', { PlayerID: 0, ReligionID: 2, HolyCityID: 42 });
+/** Record one player turn marker. */
+export async function playerTurn(db: Kysely<KnowledgeDatabase>, id: number, turn: number, playerID: number, level = 1) {
+  await event(db, id, turn, 'PlayerDoTurn', { PlayerID: playerID }, level);
+}
+
+/** Seed majors 0 to 2 and city-states 22 and 23; receiver 0 meets 2 and 23 only on turn 9, after the events. */
+export async function seedLateContacts(db: Kysely<KnowledgeDatabase>) {
+  for (const key of [0, 1, 2, 22, 23]) await insertPlayer(db, key, `Civ${key}`, { isMajor: key < 22 ? 1 : 0 });
+  await summary(db, 1, 0, 5, 2);
+  await summary(db, 2, 1, 5, 1);
+  await summary(db, 3, 22, 5, 1);
+  await summary(db, 4, 2, 9, 1);
+  await summary(db, 5, 23, 9, 1);
+}
+
+/** Catalog names for recorded events: a religion, world and national wonders, and scripted events with world choices. */
+export const recordedEventCatalog = {
+  religions: { 2: 'Taoism' }, wonders: ['Petra'], nationalWonders: ['Heroic Epic'], cityEvents: { 2: 'Flood' },
+  cityEventChoices: { 2: 'Rebuild', 3: 'Evacuate' }, playerEvents: { 2: 'Reform' },
+  playerEventChoices: { 2: 'Reorganize', 3: 'Festival' }, worldCityEventChoices: [3], worldPlayerEventChoices: [3]
+};
+
+/** Read receiver 0's events after turn 5 through turn 10, indexed by the original event ID. */
+export async function projectedEventsByID(db: Kysely<KnowledgeDatabase>) {
+  const evidence = await queryNewspaperEvidence(db, { receiverPlayerID: 0, previousCheckTurn: 5, cutoffTurn: 10 });
+  return new Map(evidence.events.map(row => [row.source.id, row]));
 }
