@@ -60,6 +60,12 @@ Commands are normally routed on the main game thread at **pump points**, the saf
 
 One exception: the engine stops ticking `CvGame::update` while the **leaderhead scene** (the diplomacy screen where a leader speaks) is up, so the turn-loop pumps cannot run during a conversation. The UI drain takes over under a separate routing policy. `IsGameCoreOnlyMessageType` decides which messages must wait for a game-core pump. It claims no type today, so the UI drain admits every type; a handler that mutates game state still belongs on a game-core pump. [connection.md](connection.md#the-ui-thread-drain) covers both drains and the rule to follow when you add a message type.
 
+## Save compatibility
+
+VD reads version 0 as stock VP and writes version 1. On a version 0 load, the AI starts with no queued policy, first tenet or research, neutral custom flavors and zero scenario and tactical modifiers. Version 1 stores all 11 fields in the order used by [VP PR #13850](https://github.com/VoxPopuliTeam/Vox-Populi/pull/13850). Keep a copy of the original save if you plan to return to a VP build that only reads version 0.
+
+Both DLLs need matching game data and the same major civilization limit. The current VP and VD loaders require the limit in the save header, which stock VP 5.5.1 omitted. Early VD development builds also used version 0 for a different layout. Neither format is supported.
+
 ## Where to start reading
 
 1. **The channel:** `CvConnectionService.h` and `CvConnectionService.cpp`. Read them in this order: `Setup`, `NamedPipeServerThread`, `DrainIncomingMessages`, `RouteMessage`. Search for `CvConnectionService::GetInstance()` to find every pump and send site. [connection.md](connection.md) is the guided tour.
