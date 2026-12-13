@@ -14,6 +14,19 @@ That makes the pre-submit routine below a matter of discipline rather than autom
 
 ## Running the tests
 
+To run one mock test from the repo root, use the workspace script. It sets the test environment and runs Vitest from the workspace, so the file path starts at that workspace.
+
+```sh
+npm run test:mock -w vox-agents -- tests/mock/newspaper/editorial/rules/diplomacy.test.ts
+npm run test:mock -w mcp-server -- tests/newspaper/projection-events.test.ts
+```
+
+In Sloth, use the cleared `vox-agents-mock-file`, `mcp-mock-file` or `bridge-mock-file` pattern. Supply the absolute path in your copy so Sloth can check it from the repo root and Vitest can find it from the workspace. For example, replace `F:/copy` with your repo root:
+
+```sh
+sloth run vox-agents-mock-file --slot "file=F:/copy/vox-agents/tests/mock/newspaper/editorial/rules/diplomacy.test.ts"
+```
+
 From the repo root, `npm run test:all` runs every workspace's suite and then the UI suite (`npm run test -ws && npm --prefix vox-agents/ui run test`). The UI sits outside the npm workspaces, which is why it needs that second command.
 
 Each service also has its own scripts, and the common ones are the same everywhere:
