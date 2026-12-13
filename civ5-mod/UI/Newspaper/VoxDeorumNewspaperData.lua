@@ -176,23 +176,13 @@ function VoxDeorumNewspaperData.ValidateFixture(fixture)
 			return nil, "Invalid newspaper reader state."
 		end
 	end
-	return VoxDeorumNewspaperData.IndexIssue(issue, bundle)
-end
-
--- Index issue content and rendered pages by their publication identifiers.
-function VoxDeorumNewspaperData.IndexIssue(issue, bundle)
+	-- Index only once every delivery field above is known valid.
 	local result = { itemsById = {}, pages = {}, pageById = {}, renderPages = {} }
-	for _, page in ipairs(bundle.pages or {}) do
-		if type(page) == "table" and type(page.pageId) == "string" then result.renderPages[page.pageId] = page end
-	end
-	for _, item in ipairs(issue.items or {}) do
-		if type(item) == "table" and type(item.id) == "string" then result.itemsById[item.id] = item end
-	end
-	for _, page in ipairs(issue.pages or {}) do
-		if type(page) == "table" and type(page.id) == "string" then
-			result.pages[#result.pages + 1] = page
-			result.pageById[page.id] = page
-		end
+	for _, page in ipairs(bundle.pages) do result.renderPages[page.pageId] = page end
+	for _, item in ipairs(issue.items) do result.itemsById[item.id] = item end
+	for _, page in ipairs(issue.pages) do
+		result.pages[#result.pages + 1] = page
+		result.pageById[page.id] = page
 	end
 	return result
 end
