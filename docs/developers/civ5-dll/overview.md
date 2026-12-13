@@ -64,7 +64,11 @@ One exception: the engine stops ticking `CvGame::update` while the **leaderhead 
 
 VD reads version 0 as stock VP and writes version 1. On a version 0 load, the AI starts with no queued policy, first tenet or research, neutral custom flavors and zero scenario and tactical modifiers. Version 1 stores all 11 fields in the order used by [VP PR #13850](https://github.com/VoxPopuliTeam/Vox-Populi/pull/13850). Keep a copy of the original save if you plan to return to a VP build that only reads version 0.
 
-Both DLLs need matching game data and the same major civilization limit. The current VP and VD loaders require the limit in the save header, which stock VP 5.5.1 omitted. Early VD development builds also used version 0 for a different layout. Neither format is supported.
+Both DLLs need matching game data and the same major civilization limit. VP added the limit to the save header after 5.5.1 while still writing version 0. VD checks the tag whenever present.
+
+For untagged version 0 saves from the stock VP 5.5 and 5.5.1 releases, VD uses the first minor civilization slot to recover the limit, as proposed in [VP PR #13851](https://github.com/VoxPopuliTeam/Vox-Populi/pull/13851). The slots must form one block of majors followed by one block of minors, including closed slots. VD rejects unknown layouts and different limits, such as a 43-civilization save on the standard 22-civilization DLL.
+
+Version 1 requires the tag. Early VD development saves used a different version 0 layout and remain unsupported.
 
 ## Where to start reading
 
