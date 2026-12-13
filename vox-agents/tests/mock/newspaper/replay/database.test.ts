@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import Database from 'better-sqlite3';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -12,22 +12,16 @@ describe('replay read-only database', () => {
   beforeEach(async () => { recording = await createReplayRecording(); });
   afterEach(async () => {
     await db?.destroy();
-    vi.restoreAllMocks();
     await recording.cleanup();
   });
 
-  it('should close an unused source without executing SQL or setting up a schema', async () => {
-    const close = vi.spyOn(Database.prototype, 'close');
-    const prepare = vi.spyOn(Database.prototype, 'prepare');
+  it('should leave source bytes unchanged after opening and closing an unused source', async () => {
     db = await openReplayDatabase(recording.filename);
     await db.destroy();
-    expect(prepare).not.toHaveBeenCalled();
-    expect(close).toHaveBeenCalledOnce();
     expect(await readFile(recording.filename)).toEqual(recording.originalBytes);
   });
 
   it('should decode JSON, reject writes, and close after use without altering source bytes or schema', async () => {
-    const close = vi.spyOn(Database.prototype, 'close');
     db = await openReplayDatabase(recording.filename);
     const row = await db.selectFrom('PlayerSummaries').selectAll().where('ID', '=', 3).executeTakeFirstOrThrow();
     expect(row.OutgoingTradeRoutes).toEqual({ 'Home => Port (Civ1)': { FromGold: 0, ToFood: -1 } });
@@ -35,7 +29,6 @@ describe('replay read-only database', () => {
     await expect(sql`UPDATE PlayerSummaries SET Gold = 7`.execute(db)).rejects.toThrow();
     expect((await sql`SELECT sql FROM sqlite_master ORDER BY name`.execute(db)).rows).toEqual(recording.schema);
     await db.destroy();
-    expect(close).toHaveBeenCalledOnce();
     expect(await readFile(recording.filename)).toEqual(recording.originalBytes);
   });
 

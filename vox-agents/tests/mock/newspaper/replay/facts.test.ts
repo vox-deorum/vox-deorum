@@ -45,7 +45,7 @@ describe('facts from a replay recording', () => {
     } finally { await recording.cleanup(); }
   });
 
-  it('should report a new diplomat at cutoff and read policy names without one', async () => {
+  it('should mark a diplomat present at cutoff, read earlier policy names without one, and count history in the window', async () => {
     const recording = await createReplayRecording();
     try {
       const sqlite = new Database(recording.filename);
@@ -78,7 +78,8 @@ describe('facts from a replay recording', () => {
     } finally { await recording.cleanup(); }
   });
 
-  it('should read only met identities, use private wrap settings for distances, and keep event windows separate', async () => {
+  /** Evaluate expressions over a recording with an unmet major and private map geometry. */
+  async function evaluateWithGeometry(expressions: string[], windowFromTurn?: number) {
     const recording = await createReplayRecording();
     try {
       const sqlite = new Database(recording.filename);
@@ -94,22 +95,29 @@ describe('facts from a replay recording', () => {
       try {
         const { facts } = await readReplayFacts(db, {receiverPlayerID: 0, previousCheckTurn: 9, cutoffTurn: 10},
           {longTurns: 5, historyTurns: 8});
-        const expressions = [
-          'players.map(p => p.name).join(",")', 'self.leader', 'game.speedMultiplier', 'game.maxTurns',
-          'distance({x: 0, y: 4}, {x: 9, y: 4})', 'game.mapWidth', 'events.map(e => e.type).join(",")',
-        ];
         const runner = await compileEditorialExpressions(expressions.map(source => ({rule: 'recording', field: 'when', source})));
-        const [[current], [longer]] = await runner.evaluate({facts, groups: [
-          {subjects: [{}], expressions: expressions.map((_, i) => i)},
-          {subjects: [{}], expressions: [6], windowFromTurn: 2},
+        const [[results]] = await runner.evaluate({facts, groups: [
+          {subjects: [{}], expressions: expressions.map((_, i) => i), windowFromTurn},
         ]});
-        expect(current.slice(0, 5)).toMatchObject([
-          {value: 'Civ0,Civ1'}, {value: 'Leader0'}, {value: 1.5}, {value: 0}, {value: 1},
-        ]);
-        expect(current[5]).toHaveProperty('error');
-        expect(current[6]).toMatchObject({value: 'TeamSetHasTech'});
-        expect(longer[0]).toMatchObject({value: 'DeclareWar,TeamSetHasTech'});
+        return results;
       } finally { await db.destroy(); }
     } finally { await recording.cleanup(); }
+  }
+
+  it('should read only met identities and public game settings, and use private wrap settings only for distances', async () => {
+    const results = await evaluateWithGeometry([
+      'players.map(p => p.name).join(",")', 'self.leader', 'game.speedMultiplier', 'game.maxTurns',
+      'distance({x: 0, y: 4}, {x: 9, y: 4})', 'game.mapWidth',
+    ]);
+    expect(results.slice(0, 5)).toMatchObject([
+      {value: 'Civ0,Civ1'}, {value: 'Leader0'}, {value: 1.5}, {value: 0}, {value: 1},
+    ]);
+    expect(results[5]).toHaveProperty('error');
+  });
+
+  it('should limit events to the reporting period and widen them only for a longer window', async () => {
+    const source = 'events.map(e => e.type).join(",")';
+    expect((await evaluateWithGeometry([source]))[0]).toMatchObject({value: 'TeamSetHasTech'});
+    expect((await evaluateWithGeometry([source], 2))[0]).toMatchObject({value: 'DeclareWar,TeamSetHasTech'});
   });
 });

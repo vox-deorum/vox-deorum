@@ -1,19 +1,42 @@
 import Database from 'better-sqlite3';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Kysely, SqliteDialect } from 'kysely';
+import { afterAll } from 'vitest';
 import type { KnowledgeDatabase } from '../../../mcp-server/dist/knowledge/schema/base.js';
 import { setupKnowledgeDatabase } from '../../../mcp-server/dist/knowledge/schema/setup.js';
 import { editionBriefRule, editionBriefTemplate } from './newspaper-briefs.js';
+
+let schemaTemplate: Promise<string> | undefined;
+let schemaTemplateDirectory: string | undefined;
+
+// Each test file loads this module afresh, so the file's last hook removes its template.
+afterAll(async () => {
+  if (schemaTemplateDirectory) await rm(schemaTemplateDirectory, { recursive: true, force: true });
+  schemaTemplate = schemaTemplateDirectory = undefined;
+});
+
+/** Build the empty knowledge schema once per test file; each recording copies this file. */
+function knowledgeSchemaTemplate(): Promise<string> {
+  schemaTemplate ??= (async () => {
+    const directory = schemaTemplateDirectory = await mkdtemp(path.join(tmpdir(), 'vd-replay-template-'));
+    const filename = path.join(directory, 'schema.db');
+    const db = new Kysely<KnowledgeDatabase>({ dialect: new SqliteDialect({ database: new Database(filename) }) });
+    await setupKnowledgeDatabase(db);
+    await db.destroy();
+    return filename;
+  })();
+  return schemaTemplate;
+}
 
 /** Small SQLite recording with JSON fields and stable row identities for replay boundary tests. */
 export async function createReplayRecording(speed: string | null = 'Epic', briefTurns: readonly number[] = []) {
   const directory = await mkdtemp(path.join(tmpdir(), 'vd-replay-'));
   const filename = path.join(directory, 'recording.db');
+  await copyFile(await knowledgeSchemaTemplate(), filename);
   const sqlite = new Database(filename);
   const db = new Kysely<KnowledgeDatabase>({ dialect: new SqliteDialect({ database: sqlite }) });
-  await setupKnowledgeDatabase(db);
   sqlite.exec(`
     INSERT INTO PlayerInformations (Key, TeamID, IsMajor, Civilization, Leader, IsHuman)
       VALUES (0, 0, 1, 'Civ0', 'Leader0', 0), (1, 1, 1, 'Civ1', 'Leader1', 0);
@@ -68,22 +91,32 @@ export function replaySettings(databasePath: string) {
   return { databasePath, receiverPlayerID: 0, fromTurn: 10, toTurn: 18, publicationInterval: 5, comparisonTurns: 5 };
 }
 
-/** Author a test article for the permitted turn-six event in the recording. */
-export async function writeReplayPublicationCatalogue(databasePath: string) {
-  const directory = path.join(path.dirname(databasePath), 'publication-catalogue');
+/** The same window without the publication output store, for evidence-only lifecycle checks. */
+export function evidenceOnlySettings(databasePath: string) {
+  return { ...replaySettings(databasePath), publicationEnabled: false };
+}
+
+/** Write catalogue overlay files, keyed by name without `.json`, into a directory and return it. */
+export async function writeReplayCatalogue(directory: string, files: Record<string, unknown>) {
   await mkdir(directory, { recursive: true });
-  await Promise.all([
+  await Promise.all(Object.entries(files).map(([name, value]) =>
+    writeFile(path.join(directory, `${name}.json`), JSON.stringify(value))));
+  return directory;
+}
+
+/** Author a test article for the permitted turn-six event in the recording. */
+export function writeReplayPublicationCatalogue(databasePath: string) {
+  return writeReplayCatalogue(path.join(path.dirname(databasePath), 'publication-catalogue'), {
     // The edition briefs share one rule across issues, so both repetition penalties would push them off the page.
-    writeFile(path.join(directory, 'defaults.json'), JSON.stringify({ rulePenalty: 0, ruleFatigue: 0 })),
-    writeFile(path.join(directory, 'triggers.json'), JSON.stringify([{
+    defaults: { rulePenalty: 0, ruleFatigue: 0 },
+    triggers: [{
       id: 'fixture-war-report', subject: 'event', tier: 'crisis', event: 'DeclareWar', when: 'event.type === "DeclareWar"',
       values: { eventTurn: 'event.turn' }, tags: ['military'],
       adjust: '10',
-    }, editionBriefRule])),
-    writeFile(path.join(directory, 'templates.json'), JSON.stringify([{
+    }, editionBriefRule],
+    templates: [{
       id: 'fixture-war-article', triggers: ['fixture-war-report'], tags: ['military'], weight: { base: 1 },
       variants: [{ id: 'notice', headline: 'War declared', body: ['The declaration came on turn {{eventTurn}}.'], weight: { base: 1 } }],
-    }, editionBriefTemplate])),
-  ]);
-  return directory;
+    }, editionBriefTemplate],
+  });
 }

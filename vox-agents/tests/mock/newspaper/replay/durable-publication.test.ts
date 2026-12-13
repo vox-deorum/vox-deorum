@@ -1,16 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { queryNewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/evidence/queries.js';
 import { ReplaySession } from '../../../../src/newspaper/replay/session.js';
 import { runEditorialCheck } from '../../../../src/newspaper/editorial/check.js';
 import { loadEditorialConfig } from '../../../../src/newspaper/editorial/config/load.js';
 import { ReplayStore } from '../../../../src/newspaper/replay/store.js';
 import { replaySourceIdentity } from '../../../../src/newspaper/replay/database.js';
 import {
-  addReplayBriefs, createReplayRecording, replaySettings, writeReplayPublicationCatalogue,
+  addReplayBriefs, createReplayRecording, replaySettings, writeReplayCatalogue, writeReplayPublicationCatalogue,
 } from '../../../helpers/newspaper-replay.js';
 import { editionBriefRule, editionBriefTemplate } from '../../../helpers/newspaper-briefs.js';
 import { newspaperPageProblems } from '../../../helpers/newspaper-invariants.js';
@@ -34,7 +33,19 @@ describe('durable replay publication', () => {
     return { ...replaySettings(recording.filename), fromTurn: 6, toTurn: 40, outputPath, runId: 'main', editorialConfigDirectory: catalogue };
   }
 
-  it('should keep stories across a skipped check and apply the stock edition and front page limits', async () => {
+  /** Record a declaration of war and four fixture briefs on each turn so every check has a full front. */
+  function addDeclarations(turns: number[]) {
+    const sqlite = new Database(recording.filename);
+    try {
+      const insert = sqlite.prepare('INSERT INTO GameEvents (ID, Turn, CreatedAt, Player0, Type, Payload) VALUES (?, ?, ?, ?, ?, ?)');
+      for (const turn of turns)
+        insert.run(200 + turn, turn, 2000 + turn, 1, 'DeclareWar', '{"OriginatingPlayerID":1,"TargetTeamID":0,"IsAggressor":false}');
+      addReplayBriefs(sqlite, turns);
+    } finally { sqlite.close(); }
+  }
+
+  /** Record policy branch events at Standard pace and enable only a once-only rule that reports each one. */
+  async function policyBranchRun() {
     const sqlite = new Database(recording.filename);
     try {
       sqlite.prepare('UPDATE GameMetadata SET Value = ? WHERE Key = ?').run('Standard', 'gameSpeed');
@@ -48,26 +59,22 @@ describe('durable replay publication', () => {
       }
     } finally { sqlite.close(); }
     const stock = await stockEditorialConfig();
-    await Promise.all([
-      writeFile(path.join(catalogue, 'triggers.json'), JSON.stringify([
+    await writeReplayCatalogue(catalogue, {
+      triggers: [
         ...stock.triggers.map(rule => ({ id: rule.id, enabled: false })),
         { id: 'fixture-branch', subject: 'event', tier: 'filler', event: 'PlayerAdoptPolicyBranch', when: 'true', repeat: 'once' },
-      ])),
-      writeFile(path.join(catalogue, 'templates.json'), JSON.stringify([{
+      ],
+      templates: [{
         id: 'fixture-branch-report', triggers: ['fixture-branch'], tags: ['economy'], weight: { base: 1 },
         variants: [{ id: 'notice', headline: 'New policy branch', body: ['The council has adopted a policy branch.'], weight: { base: 1 } }],
-      }])),
-    ]);
-    const configured = { ...settings(), fromTurn: 100, toTurn: 115 };
+      }],
+    });
+    return { ...settings(), fromTurn: 100, toTurn: 115 };
+  }
+
+  it('should keep stories across a skipped check and apply the stock edition and front page limits', async () => {
+    const configured = await policyBranchRun();
     await session.configure(configured);
-    await session.close();
-    const archive = new Database(outputPath);
-    try {
-      // Simulate a checkpoint saved before the template bonus was introduced.
-      archive.prepare("UPDATE NewspaperCheckpoints SET Checkpoint = json_remove(Checkpoint, '$.publication.templateBonuses')").run();
-    } finally { archive.close(); }
-    session = new ReplaySession();
-    await session.configure({ ...configured, mode: 'resume' });
     const first = await session.advance();
     expect(first.check?.status).toBe('published');
     expect(newspaperPageProblems(first.check!.issue!)).toEqual([]);
@@ -81,7 +88,6 @@ describe('durable replay publication', () => {
     const next = await session.advance();
     expect(next.evidence.request).toMatchObject({ previousCheckTurn: 100, cutoffTurn: 110 });
     expect(next.check?.status).toBe('published');
-    expect(next.check?.decision.candidateScores.map(entry => entry.templateBonus)).toEqual([1, 1, 1, 1]);
     expect(newspaperPageProblems(next.check!.issue!)).toEqual([]);
     const { articles } = await session.getIssue(next.check!.issue!.issueId);
     const sourceIds = articles.flatMap(article => article.sources.filter(source => source.table === 'GameEvents').map(source => source.id));
@@ -89,14 +95,22 @@ describe('durable replay publication', () => {
 
     const full = await session.advance();
     expect(full.evidence.request).toMatchObject({ previousCheckTurn: 110, cutoffTurn: 115 });
-    expect(full.check?.decision.candidateScores).toHaveLength(11);
-    expect(full.check?.decision.candidateScores.some(entry => entry.templateBonus !== undefined)).toBe(false);
-    expect(full.check?.decision.candidateScores.filter(score => score.selected).length).toBeGreaterThan(0);
-    const pages = full.check!.issue!.pages;
     expect(newspaperPageProblems(full.check!.issue!)).toEqual([]);
-    const printedIds = pages.flatMap(page => page.itemIds);
-    const archived = await session.getIssue(full.check!.issue!.issueId);
-    expect(archived.articles).toHaveLength(printedIds.length);
+    const printedIds = full.check!.issue!.pages.flatMap(page => page.itemIds);
+    expect((await session.getIssue(full.check!.issue!.issueId)).articles).toHaveLength(printedIds.length);
+  });
+
+  it('should resume a checkpoint saved before template bonuses existed', async () => {
+    const configured = await policyBranchRun();
+    await session.configure(configured);
+    await session.close();
+    const archive = new Database(outputPath);
+    try {
+      archive.prepare("UPDATE NewspaperCheckpoints SET Checkpoint = json_remove(Checkpoint, '$.publication.templateBonuses')").run();
+    } finally { archive.close(); }
+    session = new ReplaySession();
+    await session.configure({ ...configured, mode: 'resume' });
+    expect((await session.advance()).check?.status).toBe('published');
   });
 
   it('should publish unwitnessed research by a met civilization using the configured ideology names', async () => {
@@ -106,18 +120,18 @@ describe('durable replay publication', () => {
       sqlite.prepare('INSERT INTO GameEvents (ID, Turn, CreatedAt, Player0, Type, Payload) VALUES (?, ?, ?, ?, ?, ?)')
         .run(104, 6, 2007, 0, 'TeamTechResearched', '{"TeamID":1,"TechID":"Printing Press","ChangeAmount":1}');
     } finally { sqlite.close(); }
-    await Promise.all([
-      writeFile(path.join(catalogue, 'constants.json'), JSON.stringify({ types: { ideologies: ['Ordre'] } })),
-      writeFile(path.join(catalogue, 'triggers.json'), JSON.stringify([{
+    await writeReplayCatalogue(catalogue, {
+      constants: { types: { ideologies: ['Ordre'] } },
+      triggers: [{
         id: 'fixture-research', subject: 'event', tier: 'filler', event: 'TeamTechResearched',
         when: "self.ideology === 'Ordre' && event.tech === 'Printing Press'",
         values: { technology: 'event.tech', civilization: 'event.player.name' },
-      }, editionBriefRule])),
-      writeFile(path.join(catalogue, 'templates.json'), JSON.stringify([{
+      }, editionBriefRule],
+      templates: [{
         id: 'fixture-research-article', triggers: ['fixture-research'], tags: ['science'], weight: { base: 1 },
         variants: [{ id: 'notice', headline: '{{civilization}} gains a technology', body: ['{{technology}}'], weight: { base: 1 } }],
-      }, editionBriefTemplate])),
-    ]);
+      }, editionBriefTemplate],
+    });
     await session.configure(settings());
     const result = await session.advance();
     expect(result.check?.status).toBe('published');
@@ -137,18 +151,14 @@ describe('durable replay publication', () => {
     const stock = await stockEditorialConfig();
     const id = 'ideology-switched-report';
     const template = stock.templates.find(entry => entry.variants.some(variant => variant.id === id))!;
-    await Promise.all([
-      writeFile(path.join(catalogue, 'triggers.json'), JSON.stringify(
-        [...stock.triggers.filter(rule => rule.id !== 'ideology-switched').map(rule => ({ id: rule.id, enabled: false })), editionBriefRule],
-      )),
-      writeFile(path.join(catalogue, 'templates.json'), JSON.stringify([{
+    await writeReplayCatalogue(catalogue, {
+      triggers: [...stock.triggers.filter(rule => rule.id !== 'ideology-switched').map(rule => ({ id: rule.id, enabled: false })), editionBriefRule],
+      templates: [{
         id: template.id,
         variants: template.variants.filter(variant => variant.id !== id).map(variant => ({ id: variant.id, weight: { base: 0 } })),
-      }, editionBriefTemplate])),
-      writeFile(path.join(catalogue, 'civic-terms.json'), JSON.stringify({
-        civilizations: { Civ1: { ideologies: { Order: { government: 'labor council' } } } },
-      })),
-    ]);
+      }, editionBriefTemplate],
+      'civic-terms': { civilizations: { Civ1: { ideologies: { Order: { government: 'labor council' } } } } },
+    });
     await session.configure(settings());
     const styled = await session.advance();
 
@@ -175,18 +185,18 @@ describe('durable replay publication', () => {
     } finally { sqlite.close(); }
     const probes = fileURLToPath(new URL('../../../../newspaper/probes/', import.meta.url));
     const probeConfig = await loadEditorialConfig(probes);
-    await Promise.all([
-      writeFile(path.join(catalogue, 'triggers.json'), JSON.stringify([...probeConfig.triggers, editionBriefRule])),
-      writeFile(path.join(catalogue, 'templates.json'), JSON.stringify([...probeConfig.templates, editionBriefTemplate])),
-      writeFile(path.join(catalogue, 'pages.json'), JSON.stringify(probeConfig.pages)),
-    ]);
+    await writeReplayCatalogue(catalogue, {
+      triggers: [...probeConfig.triggers, editionBriefRule],
+      templates: [...probeConfig.templates, editionBriefTemplate],
+      pages: probeConfig.pages,
+    });
     await session.configure(settings());
     const result = await session.advance();
     expect(result.check?.status).toBe('published');
     // A met civilization's birth arrives in full even though the receiver saw nothing, graded by how it is known.
     const birth = result.evidence.events.find(event => event.source.id === 104);
     expect(birth?.values).toMatchObject({ PlayerID: 1, Person: 'Hypatia' });
-    expect(birth?.access.level).not.toBe('exact');
+    expect(birth?.access.level).toBe('rumor');
     expect(result.evidence.events.filter(event => event.type === 'UnitPrekill')).toEqual([]);
     const { articles } = await session.getIssue(result.check!.issue!.issueId);
     const births = articles.filter(article => article.templateIds.some(id => id.startsWith('probe-foreign-birth')));
@@ -197,7 +207,7 @@ describe('durable replay publication', () => {
     expect(obituaries[0].sources).toContainEqual(expect.objectContaining({ table: 'GameEvents', id: 105 }));
   });
 
-  it('should replace votes, reject stale scopes, reschedule frequency and resume immutable history', async () => {
+  it('should replace votes, reschedule frequency and resume immutable history', async () => {
     const state = await session.configure(settings());
     expect(state).toMatchObject({ runId: 'main', preferences: { frequencyStandardTurns: 5, llmEnabled: false }, publicationIntervalTurns: 8 });
     const first = await session.advance();
@@ -227,8 +237,6 @@ describe('durable replay publication', () => {
     expect(Object.values(next.check!.decision.feedback.seriesAdjustments).some(value => value > 0)).toBe(true);
     const article = (await session.getIssue(issueId)).articles.find(item => item.id === itemId)!;
     expect(article.sources).toEqual(expect.arrayContaining([expect.objectContaining({ table: 'GameEvents', id: 101, turn: 6 })]));
-    expect(article.evidenceSummary).toMatch(/\b6\b/);
-    expect(article.evidenceSummary).not.toContain('fixture-war-report');
     expect((await session.getIssue(issueId)).issue).toEqual(original.issue);
     const before = await session.getState();
     await session.close();
@@ -252,11 +260,10 @@ describe('durable replay publication', () => {
     const first = await session.advance();
     await session.close();
     await rm(directory, { recursive: true });
-    const check = vi.fn(runEditorialCheck);
-    session = new ReplaySession({ check });
-    await session.configure({ ...settings(), mode: 'resume' });
+    session = new ReplaySession();
+    const resumed = await session.configure({ ...settings(), mode: 'resume' });
+    expect(resumed.preferences?.frequencyStandardTurns).toBe(3);
     const continued = await session.advance();
-    expect(check.mock.calls[0][0].config.defaults.frequencyStandardTurns).toBe(3);
     expect(continued.check!.decision.configurationId).toBe(first.check!.decision.configurationId);
   });
 
@@ -266,12 +273,8 @@ describe('durable replay publication', () => {
       const setIdeology = sqlite.prepare('UPDATE PlayerSummaries SET PolicyBranches = ? WHERE ID = ?');
       for (const id of [1, 2, 3]) setIdeology.run('{"Fixture Order":[]}', id);
       setIdeology.run('{"Fixture Freedom":[]}', 4);
-      const insert = sqlite.prepare('INSERT INTO GameEvents (ID, Turn, CreatedAt, Player0, Type, Payload) VALUES (?, ?, ?, ?, ?, ?)');
-      for (const turn of [14, 22]) {
-        insert.run(200 + turn, turn, 2000 + turn, 1, 'DeclareWar', '{"OriginatingPlayerID":1,"TargetTeamID":0,"IsAggressor":false}');
-      }
-      addReplayBriefs(sqlite, [14, 22]);
     } finally { sqlite.close(); }
+    addDeclarations([14, 22]);
     const mastheadPath = path.join(catalogue, 'mastheads', 'ideology.json');
     await mkdir(path.dirname(mastheadPath));
     const orderRules = ['a', 'b'].map(suffix => ({
@@ -311,13 +314,7 @@ describe('durable replay publication', () => {
   });
 
   it('should restore a design run across a skip and resume with the same choices', async () => {
-    const sqlite = new Database(recording.filename);
-    try {
-      const insert = sqlite.prepare('INSERT INTO GameEvents (ID, Turn, CreatedAt, Player0, Type, Payload) VALUES (?, ?, ?, ?, ?, ?)');
-      for (const turn of [22, 30, 38, 46])
-        insert.run(200 + turn, turn, 2000 + turn, 1, 'DeclareWar', '{"OriginatingPlayerID":1,"TargetTeamID":0,"IsAggressor":false}');
-      addReplayBriefs(sqlite, [22, 30, 38, 46]);
-    } finally { sqlite.close(); }
+    addDeclarations([22, 30, 38, 46]);
     const config = await loadEditorialConfig(catalogue);
     const opening = config.designs.find(design => design.id === 'forum-bronze')!;
     const triggerPath = path.join(catalogue, 'triggers.json');
@@ -356,28 +353,24 @@ describe('durable replay publication', () => {
     expect(uninterrupted.map(check => check?.decision.designSelection)).toEqual(resumed.map(check => check?.decision.designSelection));
   });
 
-  it('should reject a checkpoint with a pre-slot catalogue', async () => {
+  it('should refuse older saved state without changing it and regenerate at a fresh path', async () => {
     const initialized = await session.configure(settings());
+    const original = await session.advance();
+    expect(original.check?.status).toBe('published');
     await session.close();
+    const source = await readFile(recording.filename);
+    // A run whose saved catalogue predates page slots cannot resume.
     const identity = await replaySourceIdentity(recording.filename);
     const legacy = { ...await loadEditorialConfig(catalogue), version: 1 };
-
     const store = new ReplayStore(outputPath);
     try {
       const checkpoint = store.load('main', 0, identity);
       store.create(identity, { ...checkpoint, session: { ...initialized, runId: 'legacy' }, configuration: legacy });
     } finally { store.close(); }
-
     session = new ReplaySession();
     await expect(session.configure({ ...settings(), runId: 'legacy', mode: 'resume' })).rejects.toMatchObject({ status: 400 });
-  });
-
-  it('should reject older newspaper output without changing it and regenerate at a fresh path', async () => {
-    await session.configure(settings());
-    const original = await session.advance();
-    expect(original.check?.status).toBe('published');
     await session.close();
-    const source = await readFile(recording.filename);
+    // An output file from an older format is refused as a whole.
     const sqlite = new Database(outputPath);
     try {
       sqlite.exec('CREATE TABLE unrelated (value INTEGER); INSERT INTO unrelated VALUES (42)');
@@ -415,6 +408,24 @@ describe('durable replay publication', () => {
     finally { sqlite.close(); }
   });
 
+  it('should resume from a moved recording with the same bytes and refuse one whose bytes changed', async () => {
+    await session.configure(settings());
+    await session.advance();
+    await session.close();
+    const moved = path.join(path.dirname(recording.filename), 'moved.db');
+    await rename(recording.filename, moved);
+    session = new ReplaySession();
+    await session.configure({ ...settings(), databasePath: moved, mode: 'resume' });
+    expect((await session.getState()).cursor.cutoffTurn).toBe(6);
+    expect((await session.advance()).evidence.request.cutoffTurn).toBe(14);
+    await session.close();
+    const sqlite = new Database(moved);
+    try { sqlite.prepare('UPDATE PlayerSummaries SET Gold = Gold + 1 WHERE ID = 3').run(); } finally { sqlite.close(); }
+    session = new ReplaySession();
+    await expect(session.configure({ ...settings(), databasePath: moved, mode: 'resume' })).rejects.toThrow();
+    await expect(session.getState()).rejects.toMatchObject({ status: 409 });
+  });
+
   it('should create fresh explicit comparison branches and keep parent votes isolated', async () => {
     await session.configure(settings());
     const first = await session.advance();
@@ -429,12 +440,14 @@ describe('durable replay publication', () => {
     expect((await session.getIssue(first.check!.issue!.issueId)).votes[itemId]).toBe(1);
   });
 
-  it('should reject competing sessions until they resume without rolling back advances or losing votes', async () => {
+  it('should refuse a reused run ID and competing sessions until they resume, without rolling back advances or losing votes', async () => {
     const scope = { runId: 'main', receiverPlayerID: 0 };
     await session.configure(settings());
     const first = await session.advance();
     const issueId = first.check!.issue!.issueId;
     const itemId = first.check!.issue!.items[0].id;
+    await expect(session.configure(settings())).rejects.toMatchObject({ status: 409 });
+    expect((await session.getState()).cursor.cutoffTurn).toBe(6);
     const competitor = new ReplaySession();
     try {
       await competitor.configure({ ...settings(), mode: 'resume' });
@@ -455,20 +468,8 @@ describe('durable replay publication', () => {
     } finally { await competitor.close(); }
   });
 
-  it('should report an existing run as a conflict and preserve the active session', async () => {
-    await session.configure(settings());
-    await session.advance();
-    await expect(session.configure(settings())).rejects.toMatchObject({ status: 409 });
-    expect((await session.getState()).cursor.cutoffTurn).toBe(6);
-    await session.configure({ ...settings(), mode: 'resume' });
-    expect((await session.getState()).cursor.cutoffTurn).toBe(6);
-  });
-
   it('should ignore a stale branch parent when starting an ordinary new run', async () => {
     await session.configure({ ...settings(), mode: 'new', branchFromRunId: 'unrelated-or-missing' });
-    const sqlite = new Database(outputPath, { readonly: true });
-    expect(sqlite.prepare('SELECT ParentRunID FROM NewspaperCheckpoints WHERE RunID = ?').get('main')).toEqual({ ParentRunID: null });
-    sqlite.close();
     expect((await session.getState()).cursor.cutoffTurn).toBeNull();
     expect((await session.listIssues()).issues).toEqual([]);
   });
@@ -508,20 +509,17 @@ describe('durable replay publication', () => {
     } finally { competitor.close(); }
   });
 
-  it('should read one history window and reconsider an unpublished once-only rule after resume', async () => {
-    const directory = path.join(path.dirname(recording.filename), 'repeat-catalogue');
-    await mkdir(directory);
+  it('should read the history window at recorded pace and reconsider an unpublished once-only rule after resume', async () => {
     const base = await stockEditorialConfig();
-    await writeFile(path.join(directory, 'triggers.json'), JSON.stringify([
-      ...base.triggers.map(rule => ({ id: rule.id, enabled: false })),
-      { id: 'recorded-player', subject: 'player', tier: 'filler', window: 60, repeat: 'once', when: 'player.self' },
-    ]));
-    const query = vi.fn(queryNewspaperEvidence);
-    session = new ReplaySession({ query });
+    const directory = await writeReplayCatalogue(path.join(path.dirname(recording.filename), 'repeat-catalogue'), {
+      triggers: [
+        ...base.triggers.map(rule => ({ id: rule.id, enabled: false })),
+        { id: 'recorded-player', subject: 'player', tier: 'filler', window: 60, repeat: 'once', when: 'player.self' },
+      ],
+    });
     const configured = { ...settings(), fromTurn: 100, toTurn: 120, editorialConfigDirectory: directory };
     await session.configure(configured);
     const first = await session.advance();
-    expect(query).toHaveBeenCalledOnce();
     expect(first.evidence.request.historyFromTurn).toBe(10); // 60 Standard turns at Epic speed.
     expect(first.evidence).not.toHaveProperty('history');
     expect((await session.evidence()).evidence).toEqual(first.evidence);

@@ -17,7 +17,7 @@ describe('newspaper event field coverage', () => {
     expect(rows[0].unreadFields).toContain('IsGoldPurchase');
     expect(rows[0].unreadFields).not.toContain('Building');
     expect(rows[0].unreadFields).not.toContain('IsFaithPurchase');
-    expect(rows[1].unreadFields).toEqual(['PlotX', 'Unit', 'UnitID']);
+    expect([...rows[1].unreadFields].sort()).toEqual(['PlotX', 'Unit', 'UnitID']);
     expect(rows[1].unreadFacts).toContain('unitId');
     expect(rows[1].unreadFacts).not.toContain('plot');
   });

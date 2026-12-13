@@ -15,6 +15,9 @@ describe('newspaper command options', () => {
 
   it('should accept a zero-length replay and explicit recorded comparison window', () => {
     expect(parseNewspaperOptions([...required.slice(0, -1), '0', '--comparison', '0'])).toMatchObject({ from: 0, to: 0, comparison: 0 });
+  });
+
+  it('should return no options for --help', () => {
     expect(parseNewspaperOptions(['--help'])).toBeUndefined();
   });
 
@@ -22,9 +25,8 @@ describe('newspaper command options', () => {
     [], [...required, '--unknown', 'value'], [...required, '--every'], [...required, '--every', '0'],
     [...required, '--from', '31'], [...required, '--comparison', '-1'], [...required, '--every', '1.5'],
     [...required, '--every', '9007199254740992'], [...required, '--render-turns', '31'],
-    [...required, '--render-turns', '10,'], [...required, '--player', '22'],
-    [...required.slice(0, 4), '--player', '22', '--to', '30'],
-  ].map(args => ({ args })))('should reject invalid flags without opening resources: %j', ({ args }) => {
+    [...required, '--render-turns', '10,'], [...required.slice(0, 4), '--player', '22', '--to', '30'],
+  ].map(args => ({ args })))('should reject missing, unknown or out-of-range flags: %j', ({ args }) => {
     expect(() => parseNewspaperOptions(args)).toThrow();
   });
 });

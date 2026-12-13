@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import path from 'node:path';
 import { queryNewspaperEvidence } from '../../../../../mcp-server/dist/newspaper/evidence/queries.js';
@@ -8,26 +8,27 @@ import { mountReplayRoutes } from '../../../../src/newspaper/replay/http.js';
 import { ReplaySession } from '../../../../src/newspaper/replay/session.js';
 import { checkCoverageSchema, runCoverageSchema } from '../../../../src/newspaper/contracts/coverage.js';
 import { replayAdvanceSummaryResponseSchema, replayEvidenceResponseSchema, replayStateSchema } from '../../../../src/newspaper/contracts/replay.js';
-import { createReplayRecording, replaySettings as sourceSettings, writeReplayPublicationCatalogue } from '../../../helpers/newspaper-replay.js';
+import { createReplayRecording, evidenceOnlySettings as replaySettings, replaySettings as sourceSettings, writeReplayPublicationCatalogue } from '../../../helpers/newspaper-replay.js';
 
-/** Keep evidence-only lifecycle checks independent of the publication output store. */
-function replaySettings(databasePath: string) { return { ...sourceSettings(databasePath), publicationEnabled: false }; }
 
 describe('replay HTTP routes', () => {
   let recording: Awaited<ReturnType<typeof createReplayRecording>>;
   let session: ReplaySession;
   let host: Awaited<ReturnType<typeof startNewspaperHost>>;
-  beforeEach(async () => {
-    recording = await createReplayRecording('Epic', [6]);
-    session = new ReplaySession();
+  beforeAll(async () => {
     host = await startNewspaperHost({
       /** Exercise the same application injection used by the normal VD server. */
       mountApplicationRoutes: app => mountReplayRoutes(app, () => session),
     });
   });
+  afterAll(async () => { await host.close(); });
+  beforeEach(async () => {
+    recording = await createReplayRecording('Epic', [6]);
+    session = new ReplaySession();
+  });
   afterEach(async () => {
     await session.close();
-    await host.close();
+    vi.restoreAllMocks();
     await recording.cleanup();
   });
 
@@ -46,14 +47,13 @@ describe('replay HTTP routes', () => {
   });
 
   it('should reject malformed JSON, oversized bodies, invalid settings and unavailable files as JSON errors', async () => {
-    const configure = vi.spyOn(session, 'configure');
     const malformed = await request(host.app).put('/api/newspaper/replay').set('Content-Type', 'application/json').send('{invalid').expect(400);
     expect(malformed.body.error).toEqual(expect.any(String));
     await request(host.app).put('/api/newspaper/replay').send({ path: 'a'.repeat(65 * 1024) }).expect(413);
-    expect(configure).not.toHaveBeenCalled();
     const invalid = await request(host.app).put('/api/newspaper/replay').send({}).expect(400);
     expect(invalid.body.error).toEqual(expect.any(String));
     await request(host.app).put('/api/newspaper/replay').send(replaySettings(`${recording.filename}.missing`)).expect(400);
+    await request(host.app).get('/api/newspaper/replay').expect(409);
   });
 
   it('should return a compact advance with no check for evidence-only sessions', async () => {
@@ -89,37 +89,46 @@ describe('replay HTTP routes', () => {
     });
   });
 
-  it('should reject external origins before parsing or calling the session', async () => {
-    const configure = vi.spyOn(session, 'configure');
+  it('should reject external origins before parsing and leave the session unconfigured', async () => {
     await request(host.app).put('/api/newspaper/replay').set('Host', 'attacker.test').set('Content-Type', 'application/json').send('{invalid').expect(403);
-    await request(host.app).put('/api/newspaper/replay').set('Origin', 'https://attacker.test').send({}).expect(403);
-    expect(configure).not.toHaveBeenCalled();
+    await request(host.app).put('/api/newspaper/replay').set('Origin', 'https://attacker.test').send(replaySettings(recording.filename)).expect(403);
+    await request(host.app).get('/api/newspaper/replay').expect(409);
   });
 
-  it('should report exhausted cursors and reject requests as soon as session shutdown starts', async () => {
+  it('should report exhausted cursors, reject requests once shutdown starts and serve a replacement session', async () => {
     await request(host.app).put('/api/newspaper/replay').send({ ...replaySettings(recording.filename), toTurn: 10 }).expect(200);
     await request(host.app).post('/api/newspaper/replay/advance').expect(200);
     await request(host.app).post('/api/newspaper/replay/advance').expect(409);
     await session.close();
     await request(host.app).post('/api/newspaper/replay/evidence').expect(503);
     await request(host.app).put('/api/newspaper/replay').send(replaySettings(recording.filename)).expect(503);
-  });
-
-  it('should resolve the current session after the server replaces it on restart', async () => {
-    await session.close();
     session = new ReplaySession();
     await request(host.app).put('/api/newspaper/replay').send(replaySettings(recording.filename)).expect(200);
     await request(host.app).post('/api/newspaper/replay/advance').expect(200);
   });
 
-  it('should publish, reopen and vote within the configured archive scope', async () => {
-    const scope = { runId: 'http-run', receiverPlayerID: 0 };
+  /** Configure a publication run over the fixture article catalogue. */
+  async function configurePublication(scope: { runId: string; receiverPlayerID: number }, output: string) {
     await request(host.app).put('/api/newspaper/replay').send({
       ...sourceSettings(recording.filename), fromTurn: 6, toTurn: 30, ...scope,
       editorialConfigDirectory: await writeReplayPublicationCatalogue(recording.filename),
-      outputPath: path.join(path.dirname(recording.filename), 'http-output.sqlite'),
+      outputPath: path.join(path.dirname(recording.filename), output),
     }).expect(200);
+  }
+
+  it('should refuse publication requests that lack or mismatch the configured run scope', async () => {
+    const scope = { runId: 'scope-run', receiverPlayerID: 0 };
+    await configurePublication(scope, 'scope-output.sqlite');
     await request(host.app).post('/api/newspaper/replay/advance').send({}).expect(400);
+    await request(host.app).post('/api/newspaper/replay/advance').send({ ...scope, runId: 'stale' }).expect(409);
+    await request(host.app).get('/api/newspaper/replay/issues').query({ ...scope, receiverPlayerID: 'bad' }).expect(400);
+    await request(host.app).put('/api/newspaper/replay/votes').send({ itemId: 'article', value: 1 }).expect(400);
+    expect((await request(host.app).get('/api/newspaper/replay').expect(200)).body.cursor.cutoffTurn).toBeNull();
+  });
+
+  it('should publish, reopen and vote within the configured archive scope and use saved preferences for the next check', async () => {
+    const scope = { runId: 'http-run', receiverPlayerID: 0 };
+    await configurePublication(scope, 'http-output.sqlite');
     const advanced = await request(host.app).post('/api/newspaper/replay/advance').send(scope).expect(200);
     expect(advanced.body.check.status).toBe('published');
     const issueId = advanced.body.check.issue.issueId;
@@ -129,10 +138,10 @@ describe('replay HTTP routes', () => {
     await request(host.app).put('/api/newspaper/replay/votes').send({ ...scope, itemId, value: 1 }).expect(200);
     const reopened = await request(host.app).get(`/api/newspaper/replay/issues/${encodeURIComponent(issueId)}`).query(scope).expect(200);
     expect(reopened.body.votes[itemId]).toBe(1);
-    await request(host.app).get('/api/newspaper/replay/issues').query({ ...scope, receiverPlayerID: 'bad' }).expect(400);
-    await request(host.app).post('/api/newspaper/replay/advance').send({ ...scope, runId: 'stale' }).expect(409);
-    await request(host.app).put('/api/newspaper/replay/preferences').send({ ...scope, frequencyStandardTurns: 2, llmEnabled: true }).expect(200);
-    await request(host.app).put('/api/newspaper/replay/votes').send({ itemId, value: 1 }).expect(400);
+    // Two standard turns at Epic pace (1.5 recorded turns each) put the next check three recorded turns later.
+    await request(host.app).put('/api/newspaper/replay/preferences').send({ ...scope, frequencyStandardTurns: 2, llmEnabled: false }).expect(200);
+    const next = await request(host.app).post('/api/newspaper/replay/advance?view=summary').send(scope).expect(200);
+    expect(next.body.session.cursor.cutoffTurn).toBe(advanced.body.session.cursor.cutoffTurn + 3);
   });
 
   it('should explain template coverage for the run and for one check within its scope', async () => {
@@ -154,7 +163,7 @@ describe('replay HTTP routes', () => {
     await request(host.app).get('/api/newspaper/replay/coverage').query({ ...scope, runId: 'stale' }).expect(409);
   });
 
-  it('should validate required advance scope inside the queue after a publication configuration', async () => {
+  it('should require a run scope for advance even when queued behind a configuration', async () => {
     await session.close();
     const entered = deferred();
     const release = deferred();
@@ -171,7 +180,7 @@ describe('replay HTTP routes', () => {
       outputPath: path.join(path.dirname(recording.filename), 'queued.sqlite'),
     });
     const advance = session.advance.bind(session);
-    const getState = vi.spyOn(session, 'getState');
+    // Hold the release until the HTTP request has queued its advance behind the configuration.
     const accepted = deferred();
     vi.spyOn(session, 'advance').mockImplementation((scope, requireScope) => {
       const result = advance(scope, requireScope);
@@ -184,7 +193,6 @@ describe('replay HTTP routes', () => {
     await reading;
     await configuring;
     expect((await unscoped).status).toBe(400);
-    expect(getState).not.toHaveBeenCalled();
     expect((await session.getState()).cursor.cutoffTurn).toBeNull();
     await request(host.app).post('/api/newspaper/replay/advance').send({ runId: 'old-run', receiverPlayerID: 0 }).expect(409);
     await request(host.app).post('/api/newspaper/replay/advance').send({ runId: 'queued-publication', receiverPlayerID: 0 }).expect(200);

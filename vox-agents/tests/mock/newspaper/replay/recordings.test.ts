@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { latestRecording } from '../../../../src/newspaper/replay/recordings.js';
 
 describe('archived recording suggestion', () => {
-  it('should choose the newest archived knowledge database across experiments', async () => {
+  it('should choose the archived knowledge database with the newest filename timestamp across experiments', async () => {
     const archive = await mkdtemp(join(tmpdir(), 'vd-newspaper-archive-'));
     try {
       const experiment = join(archive, 'self-play');
