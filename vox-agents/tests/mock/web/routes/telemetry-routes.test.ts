@@ -117,6 +117,34 @@ describe('telemetry routes', () => {
       expect(res.body).toHaveProperty('error');
     });
 
+    it('returns 500 when the spans query fails for an active session', async () => {
+      const failingQuery: any = {
+        selectAll: () => failingQuery,
+        orderBy: () => failingQuery,
+        limit: () => failingQuery,
+        execute: () => Promise.reject(new Error('database is locked')),
+      };
+      vi.spyOn(sqliteExporter, 'getActiveConnections').mockReturnValue(['broken-fixture']);
+      vi.spyOn(sqliteExporter, 'getDatabase').mockReturnValue({ selectFrom: () => failingQuery } as never);
+
+      const res = await request(app).get('/api/telemetry/sessions/broken-fixture/spans');
+
+      expect(res.status).toBe(500);
+      expect(res.body).toHaveProperty('error');
+    });
+
+    it('returns 500 when opening the session database fails', async () => {
+      vi.spyOn(sqliteExporter, 'getActiveConnections').mockReturnValue(['broken-fixture']);
+      vi.spyOn(sqliteExporter, 'getDatabase').mockImplementation(() => {
+        throw new Error('Failed to open database');
+      });
+
+      const res = await request(app).get('/api/telemetry/sessions/broken-fixture/spans');
+
+      expect(res.status).toBe(500);
+      expect(res.body).toHaveProperty('error');
+    });
+
     it('should return spans for an active telemetry context', async () => {
       const { db } = createTelemetryDb([{
         contextId: 'active-fixture', turn: 4, traceId: 'trace-fixture', spanId: 'span-fixture',

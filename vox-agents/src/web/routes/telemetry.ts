@@ -211,23 +211,28 @@ router.get('/sessions/active', async (_req: Request, res: Response<TelemetrySess
 router.get('/sessions/:id/spans', async (req: Request<{ id: string }>, res: Response<SessionSpansResponse | ErrorResponse>) => {
   const { id: contextId } = req.params;
 
-  const activeContexts = sqliteExporter.getActiveConnections();
-  if (!activeContexts.includes(contextId)) {
-    sendError(res, 404, 'Session not found or not active');
-    return;
+  try {
+    const activeContexts = sqliteExporter.getActiveConnections();
+    if (!activeContexts.includes(contextId)) {
+      sendError(res, 404, 'Session not found or not active');
+      return;
+    }
+
+    const db = sqliteExporter.getDatabase(contextId);
+
+    const dbSpans = await db.selectFrom('spans')
+      .selectAll()
+      .orderBy('startTime', 'desc')
+      .limit(100)
+      .execute();
+
+    const spans: Span[] = dbSpans.reverse().map(toApiSpan);
+
+    res.json({ spans });
+  } catch (error) {
+    logger.error('Error getting session spans', error);
+    sendError(res, 500, 'Failed to get session spans');
   }
-
-  const db = sqliteExporter.getDatabase(contextId);
-
-  const dbSpans = await db.selectFrom('spans')
-    .selectAll()
-    .orderBy('startTime', 'desc')
-    .limit(100)
-    .execute();
-
-  const spans: Span[] = dbSpans.reverse().map(toApiSpan);
-
-  res.json({ spans });
 });
 
 /**
