@@ -69,6 +69,40 @@ describe('get-players', () => {
     }
   });
 
+  it('spends only the viewing player\'s diplomat points on that player\'s rivals', async () => {
+    const unlocked = {
+      Key: 1, Player0: 1, Player2: 1, MilitaryUnits: 3,
+      PolicyBranches: { Tradition: ['Aristocracy', 'Oligarchy'] },
+      DiplomaticDeals: { Rome: [{ WeGive: ['Gold'], TheyGive: ['Iron'] }] },
+    };
+    const locked = {
+      Key: 2, Player0: 1, Player1: 1, MilitaryUnits: 4,
+      PolicyBranches: { Tradition: ['Aristocracy'] },
+      DiplomaticDeals: { Egypt: [{ WeGive: ['Gold'], TheyGive: ['Iron'] }] },
+    };
+    vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
+      {
+        Key: 0, Player0: 2, Player1: 1, Player2: 1, MilitaryUnits: 9,
+        PolicyBranches: { Tradition: ['Aristocracy'] }, DiplomatPoints: { Player1: 800 },
+      },
+      unlocked,
+      locked,
+    ] as any);
+
+    const rome = await client.call({ PlayerID: 0 });
+    expect(rome['1'].MilitaryUnits).toBe(3);
+    expect(rome['1'].DiplomaticDeals).toEqual(unlocked.DiplomaticDeals);
+    expect(rome['1'].PolicyBranches).toEqual(unlocked.PolicyBranches);
+    expect(rome['2']).not.toHaveProperty('MilitaryUnits');
+    expect(rome['2']).not.toHaveProperty('DiplomaticDeals');
+    expect(rome['2'].PolicyBranches).toEqual({ Tradition: 1 });
+
+    const greece = await client.call({ PlayerID: 2 });
+    expect(greece['1']).not.toHaveProperty('MilitaryUnits');
+    expect(greece['1']).not.toHaveProperty('DiplomaticDeals');
+    expect(greece['1'].PolicyBranches).toEqual({ Tradition: 2 });
+  });
+
   it('redacts both war weariness spellings from foreign relationships and keeps visible weariness', async () => {
     await seedPlayer(store, 3, { civilization: 'Songhai', leader: 'Askia', teamID: 0 });
     vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([

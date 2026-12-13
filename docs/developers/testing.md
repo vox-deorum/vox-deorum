@@ -85,6 +85,7 @@ The standalone Lua tests run outside Vitest. After the [Lua 5.1 interpreter](dis
 ```bash
 lua51 scripts/tests/newspaper-reader.lua
 lua51 scripts/tests/mcp-player-opinions.lua
+lua51 scripts/tests/mcp-player-summary.lua
 ```
 
 ## Before you submit

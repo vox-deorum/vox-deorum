@@ -482,20 +482,20 @@ Game.RegisterFunction("${Name}", function(${Arguments})
       end
       summary.Relationships = relationships
 
-      -- Get diplomat network points with other major civilizations
+      -- Get diplomat network points with other major civilizations. The DLL returns the
+      -- spy's city coordinates but no owner, so resolve the host from the plot.
       local diplomatPoints = nil
       local espionageSpies = player:GetEspionageSpies()
 
       if espionageSpies then
-        for otherPlayerID = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
-          if otherPlayerID ~= playerID then
-            -- Find diplomat for this target player
-            for _, spy in ipairs(espionageSpies) do
-              if spy.IsDiplomat and spy.CityOwner == otherPlayerID then
-                if not diplomatPoints then diplomatPoints = {} end
-                diplomatPoints["Player" .. otherPlayerID] = spy.NetworkPointsStored or 0
-                break
-              end
+        for _, spy in ipairs(espionageSpies) do
+          if spy.IsDiplomat and spy.CityX and spy.CityY and spy.CityX >= 0 and spy.CityY >= 0 then
+            local plot = Map.GetPlot(spy.CityX, spy.CityY)
+            local city = plot and plot:GetPlotCity()
+            local hostID = city and city:GetOwner()
+            if hostID and hostID >= 0 and hostID < GameDefines.MAX_MAJOR_CIVS and hostID ~= playerID then
+              if not diplomatPoints then diplomatPoints = {} end
+              diplomatPoints["Player" .. hostID] = spy.NetworkPointsStored or 0
             end
           end
         end
