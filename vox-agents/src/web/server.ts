@@ -240,14 +240,14 @@ function tryListen(port: number): Promise<number | null> {
         await shutdownWebServer();
       });
 
+      const shutdownUrl = `http://127.0.0.1:${actualPort}/shutdown`;
       webLogger.info(`🌐 Web UI available at: http://localhost:${actualPort}`);
       webLogger.info('Press Ctrl+C to stop the server');
-      webLogger.info(`Shutdown endpoint: POST http://127.0.0.1:${actualPort}/shutdown`);
+      webLogger.info(`Shutdown endpoint: POST ${shutdownUrl}`);
 
       // Start SSE heartbeat to keep connections alive
       heartbeatInterval = sseManager.startHeartbeat();
 
-      const shutdownUrl = `http://127.0.0.1:${actualPort}/shutdown`;
       void writeShutdownDiscoveryFile(shutdownUrl)
         .then((shutdownFile) => {
           if (shutdownFile) webLogger.info(`Wrote shutdown URL to ${shutdownFile}`);

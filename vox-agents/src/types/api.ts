@@ -7,7 +7,7 @@
 
 import type { Span, TelemetryMetadata, TelemetrySession } from './telemetry.js';
 import type { EnvoyThread, ParticipantIdentity } from './chat.js';
-import type { ModelSize } from './config.js';
+import type { LLMConfig, Model, ModelSize, SessionConfig, StrategistSessionConfig, VoxAgentsConfig } from './config.js';
 import type { PlayersReport } from '../../../mcp-server/dist/tools/knowledge/get-players.js';
 // Pinned deal contract shared by the clients and MCP server.
 import type { DealPayload, DealTranscriptMessage } from '../../../mcp-server/dist/diplomacy/deals/deal-schema.js';
@@ -47,8 +47,6 @@ export type {
  * Represents the health status of the Vox Agents service
  */
 export interface HealthStatus {
-  /** Service health status (e.g., "healthy", "unhealthy") */
-  status?: string;
   /** ISO timestamp of when the health check was performed */
   timestamp: string;
   /** Name of the service being checked */
@@ -100,7 +98,7 @@ export interface LogEntry {
  */
 export interface ConfigResponse {
   /** Main configuration from config.json */
-  config: import('./config.js').VoxAgentsConfig;
+  config: VoxAgentsConfig;
   /** API keys from .env file */
   apiKeys: Record<string, string>;
 }
@@ -114,7 +112,7 @@ export interface DiscoveredModel {
   /** Provider-native model name. */
   name: string;
   /** Configuration options inferred from established model rules. */
-  recommendedOptions?: import('./config.js').LLMConfig['options'];
+  recommendedOptions?: LLMConfig['options'];
 }
 
 /** Categorizes a model-discovery failure for the configuration UI. */
@@ -165,10 +163,6 @@ export interface CodexStatusResponse {
   login: { verificationUrl: string; userCode: string } | null;
   error: string | null;
 }
-
-// ============================================================================
-// Session API Response Types
-// ============================================================================
 
 // ============================================================================
 // Telemetry API Response Types
@@ -460,8 +454,6 @@ export interface DealMessagesResponse {
 // Session Management API Response Types
 // ============================================================================
 
-import type { Model, SessionConfig, StrategistSessionConfig } from './config.js';
-
 /** Session state enumeration */
 export type SessionState = 'starting' | 'running' | 'stopping' | 'stopped' | 'recovering' | 'error';
 
@@ -548,19 +540,8 @@ export interface StartSessionRequest {
   gameMode?: 'start' | 'load' | 'wait';
 }
 
-/**
- * POST /api/session/start response
- */
-export interface StartSessionResponse {
-  /**
-   * The new session ID, if a session has been created synchronously. With the
-   * shared strategist loop, the first session is built asynchronously after
-   * the cycle's seating cell is claimed, so this may be omitted.
-   */
-  sessionId?: string;
-  /** Session status snapshot, if available. Poll `/api/session/status` for the live state. */
-  status?: SessionStatus;
-}
+/** POST /api/session/start response; empty, so poll `/api/session/status` for the live state. */
+export type StartSessionResponse = Record<string, never>;
 
 /**
  * POST /api/session/save request body
