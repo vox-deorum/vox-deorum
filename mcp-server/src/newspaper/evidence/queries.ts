@@ -1,6 +1,6 @@
 import { sql, type Kysely, type Selectable } from 'kysely';
 import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
-import type { CityInformation, GameEvent, PlayerSummary, TacticalZones } from '../../knowledge/schema/timed.js';
+import type { CityInformation, GameEvent, PlayerSummary } from '../../knowledge/schema/timed.js';
 import { readSnapshotRange, readSnapshotsAtCutoff } from '../../knowledge/history.js';
 import { createLogger } from '../../utils/logger.js';
 import type { RecordedRoster } from '../visibility/espionage.js';
@@ -12,7 +12,7 @@ import {
 import {
   newspaperEventConfigs, projectNewspaperCity, projectNewspaperDiplomacy,
   projectNewspaperEvent, projectNewspaperPlayer, projectTacticalZones,
-  type NewspaperCityProjectionContext, type NewspaperProjectionContext
+  type NewspaperCityProjectionContext, type NewspaperProjectionContext, type TacticalRow
 } from './projection.js';
 import { projectEspionageEvidence } from './espionage-operations.js';
 import { readReceiverTechnologies } from './technologies.js';
@@ -28,7 +28,6 @@ import { combatPair } from './combat-pair.js';
 
 type ReceiverField = keyof KnowledgeDatabase['PlayerSummaries'] & `Player${number}`;
 type CityRow = Selectable<CityInformation>;
-type TacticalRow = Pick<Selectable<TacticalZones>, 'ID' | 'Turn' | 'CreatedAt' | 'ZoneID' | 'City' | 'Domain' | 'Posture' | 'Units'>;
 
 const logger = createLogger('NewspaperEvidence');
 
@@ -480,7 +479,7 @@ async function attachPreviousPostures(
         before.X !== after.X || before.Y !== after.Y || before.Owner !== after.Owner) continue;
     zone.previousPosture = {
       posture: prior.Posture,
-      source: { table: 'TacticalZones', id: prior.ID, turn: prior.Turn, createdAt: prior.CreatedAt }
+      source: source('TacticalZones', prior)
     };
   }
 }
@@ -501,10 +500,10 @@ async function readTacticalPostureChanges(
         cityById.get(Math.abs(row.ZoneID))?.Name !== row.City) continue;
     changes.push({
       zoneID: row.ZoneID, domain: row.Domain, city: row.City, posture: row.Posture,
-      source: { table: 'TacticalZones', id: row.ID, turn: row.Turn, createdAt: row.CreatedAt },
+      source: source('TacticalZones', row),
       previousPosture: {
         posture: prior.Posture,
-        source: { table: 'TacticalZones', id: prior.ID, turn: prior.Turn, createdAt: prior.CreatedAt }
+        source: source('TacticalZones', prior)
       }
     });
   }

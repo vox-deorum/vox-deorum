@@ -26,7 +26,7 @@ function readPresence(
 ): Presence | undefined {
   const spies = roster?.Spies;
   if (!roster || !spies || typeof spies !== 'object' || (Array.isArray(spies) && spies.length)) return undefined;
-  const sources = [source('PlayerSummaries', roster)];
+  const sources: NewspaperSourceReference[] = [source('PlayerSummaries', roster)];
   if (city && unique) sources.push(source('CityInformations', city));
   const suffix = ` (${host})`;
   const roles = kind === 'spy' ? spyRoles : diplomatRoles;

@@ -290,7 +290,6 @@ export const newspaperEvidenceSchema = z.object({
 export type NewspaperEvidenceRequest = z.infer<typeof newspaperEvidenceRequestSchema>;
 export type NewspaperSourceReference = z.infer<typeof newspaperSourceReferenceSchema>;
 export type NewspaperAccessLevel = (typeof newspaperAccessLevels)[number];
-export type NewspaperAccessSource = (typeof newspaperAccessSources)[number];
 export type NewspaperAccess = z.infer<typeof newspaperAccessSchema>;
 export type NewspaperEventAccess = z.infer<typeof newspaperEventAccessSchema>;
 export type NewspaperSnapshot = z.infer<typeof newspaperSnapshotSchema>;

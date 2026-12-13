@@ -1,6 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
 import type { NewspaperTechnology } from '../contracts/evidence.js';
+import { source } from './recorded-city.js';
 
 /** Keep a recorded technology name, rejecting unresolved IDs and the game's empty sentinel. */
 export function namedTechnology(value: unknown): string | undefined {
@@ -25,7 +26,7 @@ export async function readReceiverTechnologies(
     const change = row.Payload.ChangeAmount;
     if (!name || latest.has(name) || typeof change !== 'number' || !Number.isFinite(change) || change === 0) continue;
     latest.set(name, {
-      source: { table: 'GameEvents', id: row.ID, turn: row.Turn, createdAt: row.CreatedAt },
+      source: source('GameEvents', row),
       name, gained: change > 0
     });
   }

@@ -6,6 +6,8 @@ import type {
   NewspaperCongressEvidence, NewspaperCongressObservation, NewspaperCongressProposal, NewspaperCongressResolution,
   NewspaperEvent
 } from '../contracts/evidence.js';
+import { isRecord, source } from './recorded-city.js';
+import { finalRowPerTurn, victoryProgressColumns } from './victory-progress.js';
 
 /** Recorded row fields needed to project one public Congress observation. */
 interface CongressRow {
@@ -51,14 +53,8 @@ export function withCongressVictory(ballot: NewspaperEvent, victory: Selectable<
   return {
     ...ballot,
     values: { ...ballot.values, DiplomaticVictory: true, ...(name ? { VictoryWinnerName: name } : {}) },
-    relatedSources: [...ballot.relatedSources ?? [],
-      { table: 'GameEvents', id: victory.ID, turn: victory.Turn, createdAt: victory.CreatedAt }]
+    relatedSources: [...ballot.relatedSources ?? [], source('GameEvents', victory)]
   };
-}
-
-/** Keep plain objects separate from arrays and other JSON values. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** Read the league label and session timing from the recorded status string. */
@@ -116,11 +112,11 @@ function projectEntries<T>(
 
 /** Project one public Congress observation, skipping a row without a readable status. */
 function projectCongressObservation(row: CongressRow): NewspaperCongressObservation | undefined {
-  const source = { table: 'VictoryProgress' as const, id: row.ID, turn: row.Turn, createdAt: row.CreatedAt };
+  const reference = source('VictoryProgress', row);
   const recorded = row.DiplomaticVictory;
   if (typeof recorded === 'string') {
     if (!lockedStatuses.has(recorded.trim())) return undefined;
-    return { source, available: false, votingNow: false, proposals: [], activeResolutions: [] };
+    return { source: reference, available: false, votingNow: false, proposals: [], activeResolutions: [] };
   }
   if (!isRecord(recorded) || typeof recorded.Status !== 'string') return undefined;
   const session = parseSession(recorded.Status);
@@ -129,7 +125,7 @@ function projectCongressObservation(row: CongressRow): NewspaperCongressObservat
   const proposals = projectEntries(recorded.Proposals, projectProposal);
   const activeResolutions = projectEntries(recorded.ActiveResolutions, (name, value) => projectResolution(name, value, row.Turn));
   return {
-    source,
+    source: reference,
     available: true,
     ...(session.league ? { league: session.league } : {}),
     votingNow: session.votingNow,
@@ -177,9 +173,9 @@ export function withoutUnmetCongressNames(
 export async function readCongressEvidence(
   db: Kysely<KnowledgeDatabase>, previousCheckTurn: number, cutoffTurn: number, eventFromTurn: number
 ): Promise<NewspaperCongressEvidence | undefined> {
-  const columns = await sql<{ name: string }>`select name from pragma_table_info('VictoryProgress')`.execute(db);
+  const available = await victoryProgressColumns(db);
   const required = ['ID', 'Key', 'Turn', 'CreatedAt', 'DiplomaticVictory'];
-  if (!required.every(name => columns.rows.some(column => column.name === name))) return undefined;
+  if (!required.every(name => available.has(name))) return undefined;
 
   const baselineRows = db.selectFrom('VictoryProgress')
     .select(['ID', 'Turn', 'CreatedAt', 'DiplomaticVictory'])
@@ -192,14 +188,13 @@ export async function readCongressEvidence(
     if (baseline) break;
   }
 
-  const finalRowPerTurn = sql<number>`(select max(ID) from VictoryProgress
-    where "Key" = 0 and Turn > ${previousCheckTurn} and Turn <= ${cutoffTurn} group by Turn)`;
+  const finalRows = finalRowPerTurn(previousCheckTurn, cutoffTurn);
   const progress = db.selectFrom('VictoryProgress')
     .select(['ID', 'Turn', 'CreatedAt', 'DiplomaticVictory']).orderBy('Turn').orderBy('ID');
   // A post-vote refresh can replace the agenda shown in the final snapshot of the turn.
   // Votes may also be recorded on the turn after the league was observed voting.
   const [rows, beforeVotes] = await Promise.all([
-    progress.where('ID', 'in', finalRowPerTurn).execute(),
+    progress.where('ID', 'in', finalRows).execute(),
     progress.where('Key', '=', 0).where('Turn', '>=', eventFromTurn - 1).where('Turn', '<=', cutoffTurn)
       .where(eb => eb.exists(eb.selectFrom('GameEvents as result').select('result.ID')
         .where('result.Type', '=', resolutionResultEventType)

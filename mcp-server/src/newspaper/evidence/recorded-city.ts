@@ -11,8 +11,15 @@ type CityRow = NewspaperCityObservation;
 type EventRow = Selectable<GameEvent>;
 type DatedRow = Pick<CityRow, 'Turn' | 'CreatedAt'>;
 
+/** Keep plain objects separate from arrays and other JSON values. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 /** Capture original row identity and dates before metadata is discarded. */
-export function source(table: NewspaperSourceReference['table'], row: DatedRow & { ID: number }): NewspaperSourceReference {
+export function source<T extends NewspaperSourceReference['table']>(
+  table: T, row: DatedRow & { ID: number }
+): NewspaperSourceReference & { table: T } {
   return { table, id: row.ID, turn: row.Turn, createdAt: row.CreatedAt };
 }
 

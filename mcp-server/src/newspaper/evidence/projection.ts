@@ -25,7 +25,6 @@ import {
 import { projectReceiverQuests } from './quest-deadlines.js';
 import type { NewspaperGameCatalog } from './game-catalog.js';
 import { combatPair } from './combat-pair.js';
-export type { NewspaperCityObservation } from './recorded-city.js';
 
 type PlayerContact = Pick<Selectable<PlayerSummary>, 'Key'> &
   Partial<Pick<Selectable<PlayerSummary>, keyof PlayerSummary & `Player${number}`>>;
@@ -217,7 +216,7 @@ export function projectNewspaperCity(
     ...(related.length ? { relatedSources: related } : {}) };
 }
 
-type TacticalRow = Pick<Selectable<TacticalZones>, 'ID' | 'Turn' | 'CreatedAt' | 'ZoneID' | 'City' | 'Domain' | 'Posture' | 'Units'>;
+export type TacticalRow = Pick<Selectable<TacticalZones>, 'ID' | 'Turn' | 'CreatedAt' | 'ZoneID' | 'City' | 'Domain' | 'Posture' | 'Units'>;
 
 /** Keep the recorded zone labels only when the receiver already knows them at the cutoff. */
 export function projectTacticalZones(
@@ -232,7 +231,7 @@ export function projectTacticalZones(
       labels.add(player.IsMajor === 1 ? player.Civilization : `City-State ${player.Leader}`);
   }
   return rows.map(row => ({
-    source: { table: 'TacticalZones', id: row.ID, turn: row.Turn, createdAt: row.CreatedAt },
+    source: source('TacticalZones', row),
     zoneID: row.ZoneID,
     // Sea zones use the negative of their city's ID. A nearby visible unit does not reveal the city.
     ...(row.City && cities.some(city => city.subjectID === Math.abs(row.ZoneID) && city.values.Name === row.City)

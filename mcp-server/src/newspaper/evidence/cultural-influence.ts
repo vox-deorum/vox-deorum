@@ -1,7 +1,9 @@
-import { sql, type Kysely, type Selectable } from 'kysely';
+import type { Kysely, Selectable } from 'kysely';
 import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
 import type { PlayerInformation } from '../../knowledge/schema/public.js';
 import type { NewspaperCulturalInfluenceObservation } from '../contracts/evidence.js';
+import { isRecord, source } from './recorded-city.js';
+import { finalRowPerTurn, victoryProgressColumns } from './victory-progress.js';
 
 /** Recorded row fields needed to project one public cultural influence observation. */
 export interface CulturalInfluenceRow {
@@ -20,11 +22,6 @@ const levels = new Set<Level>(['Exotic', 'Familiar', 'Popular', 'Influential', '
 const simpleTrend = /^(Falling|Static|Rising Slowly) \(tourism\/culture ratio (-?\d+)%\)$/;
 const risingWithEta = /^Rising \((\d+) turns to Influential, tourism\/culture ratio (-?\d+)%\)$/;
 const risingOnly = /^Rising \(tourism\/culture ratio (-?\d+)%\)$/;
-
-/** Keep plain objects separate from arrays and other JSON values. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** Read the level, percentage and optional trend from one recorded influence string. */
 function parseReading(value: unknown): ParsedReading | undefined {
@@ -71,20 +68,19 @@ function parseReading(value: unknown): ParsedReading | undefined {
 export async function readCulturalInfluenceRows(
   db: Kysely<KnowledgeDatabase>, previousCheckTurn: number, cutoffTurn: number
 ): Promise<CulturalInfluenceRow[] | undefined> {
-  const columns = await sql<{ name: string }>`select name from pragma_table_info('VictoryProgress')`.execute(db);
+  const available = await victoryProgressColumns(db);
   const required = ['ID', 'Key', 'Turn', 'CreatedAt', 'CulturalVictory'];
-  if (!required.every(name => columns.rows.some(column => column.name === name))) return undefined;
+  if (!required.every(name => available.has(name))) return undefined;
 
   const baseline = await db.selectFrom('VictoryProgress')
     .select(['ID', 'Turn', 'CreatedAt', 'CulturalVictory'])
     .where('Key', '=', 0).where('Turn', '<=', previousCheckTurn)
     .orderBy('Turn', 'desc').orderBy('ID', 'desc').limit(1).executeTakeFirst();
 
-  const finalRowPerTurn = sql<number>`(select max(ID) from VictoryProgress
-    where "Key" = 0 and Turn > ${previousCheckTurn} and Turn <= ${cutoffTurn} group by Turn)`;
+  const finalRows = finalRowPerTurn(previousCheckTurn, cutoffTurn);
   const rows = await db.selectFrom('VictoryProgress')
     .select(['ID', 'Turn', 'CreatedAt', 'CulturalVictory'])
-    .where('ID', 'in', finalRowPerTurn).orderBy('Turn').orderBy('ID').execute();
+    .where('ID', 'in', finalRows).orderBy('Turn').orderBy('ID').execute();
 
   // A status or malformed row stays in place so later comparisons cannot bridge over it.
   if (!baseline && !rows.length) return undefined;
@@ -98,10 +94,10 @@ export function projectCulturalInfluence(
   players: readonly Selectable<PlayerInformation>[],
   isKnown: (playerID: number) => boolean
 ): NewspaperCulturalInfluenceObservation {
-  const source = { table: 'VictoryProgress' as const, id: row.ID, turn: row.Turn, createdAt: row.CreatedAt };
+  const reference = source('VictoryProgress', row);
   const readings: Reading[] = [];
   const recorded = row.CulturalVictory;
-  if (!isRecord(recorded)) return { source, readings };
+  if (!isRecord(recorded)) return { source: reference, readings };
 
   // Resolve every major label before applying contact, so a duplicate name cannot select a known player.
   const labels = new Map<string, number[]>();
@@ -114,7 +110,7 @@ export function projectCulturalInfluence(
 
   const receiver = players.find(player => player.Key === receiverId && player.IsMajor === 1);
   if (!receiver || typeof receiver.Civilization !== 'string' || labels.get(receiver.Civilization)?.length !== 1)
-    return { source, readings };
+    return { source: reference, readings };
 
   const receiverBlock = recorded[receiver.Civilization];
   const outgoing = isRecord(receiverBlock) && isRecord(receiverBlock.Influences) ? receiverBlock.Influences : undefined;
@@ -135,5 +131,5 @@ export function projectCulturalInfluence(
 
   readings.sort((a, b) => a.otherPlayerID - b.otherPlayerID ||
     (a.direction === 'outgoing' ? 0 : 1) - (b.direction === 'outgoing' ? 0 : 1));
-  return { source, readings };
+  return { source: reference, readings };
 }

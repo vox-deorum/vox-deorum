@@ -176,10 +176,3 @@ export function projectReceiverQuests(
   }
   return deadlines.size ? { deadlines: [...deadlines].sort((a, b) => a - b), terms } : undefined;
 }
-
-/** Project just the deadlines for callers that do not need recognized quest terms. */
-export function projectReceiverQuestDeadlines(
-  quests: unknown, receiverId: number, observedTurn: number
-): number[] | undefined {
-  return projectReceiverQuests(quests, receiverId, observedTurn)?.deadlines;
-}

@@ -1,7 +1,7 @@
 import type { Selectable } from 'kysely';
 import type { GameEvent } from '../../knowledge/schema/timed.js';
 import type { NewspaperAccess, NewspaperEvent, NewspaperSourceReference } from '../contracts/evidence.js';
-import { source } from './recorded-city.js';
+import { isRecord, source } from './recorded-city.js';
 import { namedTechnology } from './technologies.js';
 
 type EventRow = Selectable<GameEvent>;
@@ -167,7 +167,7 @@ function cityLost(
     if (loss.Type === 'CityCaptureComplete' || loss.Type === 'CityRazed') return samePlot(loss.Payload, operation.Payload);
     if (loss.Type !== 'CityFlipped' || loss.Payload.OldOwnerID !== targetID) return false;
     // The revolt hook records the city before the new owner acquires it.
-    const cityID = playerID(record(operation.Payload.City)?.CityID);
+    const cityID = playerID(isRecord(operation.Payload.City) ? operation.Payload.City.CityID : undefined);
     return cityID !== undefined && loss.Payload.CityID === cityID;
   });
 }
@@ -211,9 +211,9 @@ function electionLoss(diminish: number | undefined): number | undefined {
 /** Read a city-state name only from recorded city metadata naming a city-state owner. */
 function cityStateLabel(payload: Payload): string | undefined {
   for (const field of ['City', 'Capital']) {
-    const city = record(payload[field]);
+    const city = payload[field];
     const prefix = 'City-State ';
-    if (!city || !nestedLabel(city, 'City') || typeof city.Owner !== 'string' || !city.Owner.startsWith(prefix)) continue;
+    if (!isRecord(city) || !nestedLabel(city, 'City') || typeof city.Owner !== 'string' || !city.Owner.startsWith(prefix)) continue;
     const label = city.Owner.slice(prefix.length).trim();
     if (label) return label;
   }
@@ -222,7 +222,7 @@ function cityStateLabel(payload: Payload): string | undefined {
 
 /** Read a nonempty nested city label. */
 function nestedLabel(value: unknown, field: string): string | undefined {
-  const label = record(value)?.[field];
+  const label = isRecord(value) ? value[field] : undefined;
   return typeof label === 'string' && label.trim() ? label.trim() : undefined;
 }
 
@@ -234,12 +234,6 @@ function finiteNumber(value: unknown): number | undefined {
 /** Read a nonnegative integer player ID. */
 function playerID(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
-}
-
-/** Read a record object without accepting arrays. */
-function record(value: unknown): Record<string, unknown> | undefined {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown> : undefined;
 }
 
 /** Read a valid map plot, including zero and excluding sentinel positions. */

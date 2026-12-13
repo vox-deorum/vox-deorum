@@ -2,6 +2,7 @@ import { sql, type Kysely, type Selectable } from 'kysely';
 import type { KnowledgeDatabase } from '../../knowledge/schema/base.js';
 import type { PlayerInformation } from '../../knowledge/schema/public.js';
 import type { NewspaperVictoryProgressObservation } from '../contracts/evidence.js';
+import { isRecord, source } from './recorded-city.js';
 
 interface ProgressRow {
   ID: number;
@@ -13,31 +14,36 @@ interface ProgressRow {
   DiplomaticVictory?: unknown;
 }
 
+/** Return the recorded VictoryProgress column names, or an empty set when the table is absent. */
+export async function victoryProgressColumns(db: Kysely<KnowledgeDatabase>): Promise<Set<string>> {
+  const columns = await sql<{ name: string }>`select name from pragma_table_info('VictoryProgress')`.execute(db);
+  return new Set(columns.rows.map(row => row.name));
+}
+
+/** Select the final global insertion on each observed turn inside the evidence window. */
+export function finalRowPerTurn(previousCheckTurn: number, cutoffTurn: number) {
+  return sql<number>`(select max(ID) from VictoryProgress
+    where "Key" = 0 and Turn > ${previousCheckTurn} and Turn <= ${cutoffTurn} group by Turn)`;
+}
+
 /** Read the last global row before the window and the final insertion on each observed turn. */
 export async function readVictoryProgressRows(
   db: Kysely<KnowledgeDatabase>, previousCheckTurn: number, cutoffTurn: number
 ): Promise<ProgressRow[]> {
   // Older read-only recordings can lack the table or some of its current track columns.
-  const columns = await sql<{ name: string }>`select name from pragma_table_info('VictoryProgress')`.execute(db);
-  const available = new Set(columns.rows.map(row => row.name));
+  const available = await victoryProgressColumns(db);
   if (!['ID', 'Key', 'Turn', 'CreatedAt'].every(name => available.has(name))) return [];
   const tracks = (['DominationVictory', 'ScienceVictory', 'CulturalVictory', 'DiplomaticVictory'] as const)
     .filter(name => available.has(name));
   if (!tracks.length) return [];
   const rows = db.selectFrom('VictoryProgress').select(['ID', 'Turn', 'CreatedAt', ...tracks])
     .where('Key', '=', 0);
-  const finalRowPerTurn = sql<number>`(select max(ID) from VictoryProgress
-    where "Key" = 0 and Turn > ${previousCheckTurn} and Turn <= ${cutoffTurn} group by Turn)`;
+  const finalRows = finalRowPerTurn(previousCheckTurn, cutoffTurn);
   const [baseline, window] = await Promise.all([
     rows.where('Turn', '<=', previousCheckTurn).orderBy('Turn', 'desc').orderBy('ID', 'desc').executeTakeFirst(),
-    rows.where('ID', 'in', finalRowPerTurn).orderBy('Turn').execute(),
+    rows.where('ID', 'in', finalRows).orderBy('Turn').execute(),
   ]);
   return baseline ? [baseline, ...window] : window;
-}
-
-/** Treat status text and malformed values as missing structured progress. */
-function record(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
 
 /** Read a recorded count or integer percentage. */
@@ -50,7 +56,7 @@ export function projectVictoryProgress(
   row: ProgressRow, players: readonly Selectable<PlayerInformation>[], isKnown: (playerID: number) => boolean
 ): NewspaperVictoryProgressObservation {
   const result: NewspaperVictoryProgressObservation = {
-    source: { table: 'VictoryProgress', id: row.ID, turn: row.Turn, createdAt: row.CreatedAt }
+    source: source('VictoryProgress', row)
   };
   const labels = new Map<string, number | undefined>();
   for (const player of players) {
@@ -63,7 +69,7 @@ export function projectVictoryProgress(
     return id !== undefined && isKnown(id) ? id : undefined;
   }
 
-  const domination = record(row.DominationVictory);
+  const domination = isRecord(row.DominationVictory) ? row.DominationVictory : undefined;
   const capitalsNeeded = count(domination?.CapitalsNeeded);
   if (domination && capitalsNeeded !== undefined) {
     const contenderPlayerID = knownID(domination.Contender);
@@ -72,7 +78,7 @@ export function projectVictoryProgress(
       ...(contenderPlayerID !== undefined && { contenderPlayerID }),
       players: Object.entries(domination).flatMap(([label, value]) => {
         const playerID = knownID(label);
-        const entry = record(value);
+        const entry = isRecord(value) ? value : undefined;
         const capitalsPercentage = count(entry?.CapitalsPercentage);
         const capitals = entry?.CapitalsControlled;
         // The recording has city labels without IDs. Publish only their count.
@@ -83,7 +89,7 @@ export function projectVictoryProgress(
     };
   }
 
-  const science = record(row.ScienceVictory);
+  const science = isRecord(row.ScienceVictory) ? row.ScienceVictory : undefined;
   if (row.ScienceVictory === 'Unlocked in the Information era') {
     // The recorder writes this status while no team has finished Apollo.
     result.science = {
@@ -100,7 +106,7 @@ export function projectVictoryProgress(
       ...(partsNeeded !== undefined && { partsNeeded }),
       players: Object.entries(science).flatMap(([label, value]) => {
         const playerID = knownID(label);
-        const entry = record(value);
+        const entry = isRecord(value) ? value : undefined;
         const apollo = count(entry?.ApolloComplete);
         const partsCompleted = count(entry?.PartsCompleted);
         const partsPercentage = count(entry?.PartsPercentage);
@@ -111,27 +117,27 @@ export function projectVictoryProgress(
     };
   }
 
-  const culture = record(row.CulturalVictory);
+  const culture = isRecord(row.CulturalVictory) ? row.CulturalVictory : undefined;
   const civsNeeded = count(culture?.CivsNeeded);
   if (culture && civsNeeded !== undefined) {
     result.culture = {
       civsNeeded,
       players: Object.entries(culture).flatMap(([label, value]) => {
         const playerID = knownID(label);
-        const influentialCivs = count(record(value)?.InfluentialCivs);
+        const influentialCivs = count(isRecord(value) ? value.InfluentialCivs : undefined);
         return playerID !== undefined && influentialCivs !== undefined ? [{ playerID, influentialCivs }] : [];
       }).sort((a, b) => a.playerID - b.playerID)
     };
   }
 
-  const diplomatic = record(row.DiplomaticVictory);
+  const diplomatic = isRecord(row.DiplomaticVictory) ? row.DiplomaticVictory : undefined;
   const votesNeeded = count(diplomatic?.VotesNeeded);
   if (diplomatic && votesNeeded !== undefined) {
     result.diplomatic = {
       votesNeeded,
       players: Object.entries(diplomatic).flatMap(([label, value]) => {
         const playerID = knownID(label);
-        const delegates = count(record(value)?.Delegates);
+        const delegates = count(isRecord(value) ? value.Delegates : undefined);
         return playerID !== undefined && delegates !== undefined ? [{ playerID, delegates }] : [];
       }).sort((a, b) => a.playerID - b.playerID)
     };

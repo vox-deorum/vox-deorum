@@ -10,7 +10,7 @@ const logger = createLogger('NewspaperGameCatalog');
 const unitCategorySchema = z.enum(['settler', 'nuclear', 'trade', 'religious', 'worker', 'missile', 'land', 'naval', 'air', 'other']);
 
 /** How the newspaper groups a unit it reports. */
-export type UnitCategory = z.infer<typeof unitCategorySchema>;
+type UnitCategory = z.infer<typeof unitCategorySchema>;
 
 /** Validate a catalog section, keeping the entries this server understands. */
 function catalogEntries<T>(entrySchema: z.ZodType<T>) {
