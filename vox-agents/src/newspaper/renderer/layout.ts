@@ -8,18 +8,6 @@ export interface NewspaperDesignLayoutDefaults {
   scrollbarGutter: number;
 }
 
-/** Default browser reading viewport used by the fixture host. */
-export const defaultReaderViewport = { width: 1440, height: 900 } as const;
-
-/** Default raster scale used before a RenderProfile is supplied. */
-export const defaultRasterScale = 1;
-
-/** Default text scale used before a RenderProfile is supplied. */
-export const defaultTextScale = 1;
-
-/** Default maximum texture edge used by the first export proof. */
-export const defaultMaxTextureEdge = 2048;
-
 /** Design-specific layout defaults used by the browser reader and exporter. */
 export const newspaperDesignDefaults = {
   inscription: {
