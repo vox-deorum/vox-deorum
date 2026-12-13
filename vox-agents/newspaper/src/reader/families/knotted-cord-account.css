@@ -161,11 +161,6 @@
     background: url("./textures/knotted-cord-account/fibre-end.svg") center / contain no-repeat;
     transform: rotate(144deg);
   }
-  & .vd-evidence-bar {
-    height: 4px;
-    border-radius: 3px;
-    background: var(--cord-twist), var(--cord-ochre);
-  }
   & .vd-end-rule { margin-top: 14px; }
 }
 

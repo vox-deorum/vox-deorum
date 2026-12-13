@@ -135,7 +135,6 @@
     border-block-start: 2px solid var(--rule-paint);
     padding: 8px 6px 0;
   }
-  & .vd-evidence-bar { background-color: var(--red-paint); }
   & .vd-story-footer { margin-top: 5px; }
   & .vd-motto { margin: 0 10px 9px; }
   & .vd-end-rule { display: none; }
