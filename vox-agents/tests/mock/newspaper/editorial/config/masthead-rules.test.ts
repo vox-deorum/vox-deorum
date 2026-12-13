@@ -49,7 +49,7 @@ describe('masthead rule catalogue', () => {
     await expect(parseEditorialConfig(saved)).resolves.toBeDefined();
   });
 
-  it('should merge rules from several local files by ID after the flat overlay', async () => {
+  it('should merge rules from several local files by ID and ignore a flat masthead-rules.json', async () => {
     const base = await stockEditorialConfig();
     const existing = base.mastheadRules![0];
     const added = {
@@ -58,8 +58,11 @@ describe('masthead rule catalogue', () => {
     };
     const localWeight = { ...existing.weight, base: 20 };
     await Promise.all([
-      writeDocument('masthead-rules.json', [{ id: existing.id, title: 'Old title', weight: { base: 20 } }]),
-      writeDocument('mastheads/ideology.json', [{ id: existing.id, title: 'Local masthead title' }]),
+      writeDocument('masthead-rules.json', [
+        { id: existing.id, title: 'Flat title', when: 'false' },
+        { id: 'flat-gazette', title: 'Flat Gazette', when: 'true', weight: { base: 1 } },
+      ]),
+      writeDocument('mastheads/ideology.json', [{ id: existing.id, title: 'Local masthead title', weight: { base: 20 } }]),
       writeDocument('mastheads/newsroom.json', [added]),
     ]);
     const loaded = await loadEditorialConfig(directory);
@@ -69,14 +72,7 @@ describe('masthead rule catalogue', () => {
       weight: localWeight,
     });
     expect(loaded.mastheadRules?.find(rule => rule.id === added.id)).toMatchObject(added);
-  });
-
-  it('should report a malformed flat overlay even when a local folder exists', async () => {
-    await Promise.all([
-      writeDocument('masthead-rules.json', {}),
-      writeDocument('mastheads/ideology.json', []),
-    ]);
-    await expect(loadEditorialConfig(directory)).rejects.toThrow(/Expected an array.*masthead-rules\.json/);
+    expect(loaded.mastheadRules?.some(rule => rule.id === 'flat-gazette')).toBe(false);
   });
 
   it('should reject duplicate IDs, unknown references and blank authored copy', async () => {

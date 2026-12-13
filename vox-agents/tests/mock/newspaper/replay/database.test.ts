@@ -54,7 +54,7 @@ describe('replay read-only database', () => {
     sqlite.close();
     db = await openReplayDatabase(recording.filename);
     expect(await readReplayIdentities(db, 0)).toEqual({
-      receiverTeamId: 0, receiverOwnerName: 'Civ0', civilization: 'Civ0',
+      receiverTeamId: 0, receiverOwnerName: 'Civ0',
       playerNames: { 0: 'Civ0', 1: 'Civ1', 2: 'Minor', 23: 'Major' },
       playerTeamIds: { 0: 0, 1: 1, 2: 2, 23: 23 },
       majorPlayerIds: [0, 1, 23],

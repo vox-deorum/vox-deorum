@@ -229,21 +229,24 @@ describe('editorial catalogue files', () => {
     expect(loaded.styles).toEqual(base.styles);
   });
 
+  it('should ignore a flat styles.json overlay while grouped style files still load', async () => {
+    const base = await loadEditorialConfig();
+    const flatRule = { id: 'flat-letters', match: { genre: 'flat-mail' }, when: 'true', multiplier: 2 };
+    const rule = { id: 'letters', match: { genre: 'reader-mail' }, when: 'true', multiplier: 2 };
+    await writeDocument('styles.json', { genre: [{ id: 'flat-mail' }], rules: [flatRule] });
+    await writeDocument('styles/genre.json', [{ id: 'reader-mail' }]);
+    await writeDocument('styles/genre-rules.json', [rule]);
+    const loaded = await loadEditorialConfig(directory);
+    expect(loaded.styles?.genre).toEqual([...base.styles!.genre, { id: 'reader-mail' }]);
+    expect(loaded.styles?.rules).toEqual([...base.styles!.rules, rule]);
+  });
+
   it('should supply repeat factors when a catalogue omits styleRepeat', async () => {
     const base = await loadEditorialConfig();
     const defaults: Record<string, unknown> = { ...base.defaults };
     delete defaults.styleRepeat;
     const loaded = await parseEditorialConfig({ ...base, defaults });
     expect(loaded.defaults.styleRepeat).toEqual({ voice: 1, stance: 1, genre: 0.8 });
-  });
-
-  it('should apply split style overrides after legacy flat overrides', async () => {
-    const rule = { id: 'letters', match: { genre: 'reader-mail' }, when: 'true', multiplier: 2 };
-    await writeDocument('styles.json', { genre: [{ id: rule.match.genre }], rules: [rule] });
-    await writeDocument('styles/genre-rules.json', [{ id: rule.id, multiplier: 3 }]);
-    const loaded = await loadEditorialConfig(directory);
-    expect(loaded.styles?.genre.map(genre => genre.id)).toContain(rule.match.genre);
-    expect(loaded.styles?.rules).toContainEqual({ ...rule, multiplier: 3 });
   });
 
   it('should merge trigger overrides by identity and replace primitive arrays', async () => {

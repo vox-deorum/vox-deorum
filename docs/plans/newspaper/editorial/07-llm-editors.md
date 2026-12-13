@@ -8,7 +8,7 @@ Add an optional LLM editorial mode that shares the heuristic editor's evidence, 
 
 ## Current state
 
-`editorial/check.ts` prepares a check and selects authored stories even when the saved `llmEnabled` preference is set. `editorial/presentation/validation.ts` checks completed issues, and `contracts/publication.ts` currently records only heuristic decisions. `replay/session.ts` and `replay/store.ts` own replay orchestration and commits. Vox Agents already has provider and prompt conventions in `agents/{models,runtime,prompts}/`; verify that the chosen evaluation path works from standalone replay before building on it.
+`editorial/check.ts` prepares a check and selects authored stories even when the saved `llmEnabled` preference is set. Completed issues are checked against the issue schema when replay or live play saves them, and against the renderer's asset rules when the reader or export opens them; `contracts/publication.ts` currently records only heuristic decisions. `replay/session.ts` and `replay/store.ts` own replay orchestration and commits. Vox Agents already has provider and prompt conventions in `agents/{models,runtime,prompts}/`; verify that the chosen evaluation path works from standalone replay before building on it.
 
 ## Ordered work
 

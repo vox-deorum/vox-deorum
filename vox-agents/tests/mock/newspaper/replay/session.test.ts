@@ -113,8 +113,9 @@ describe('replay session', () => {
     const result = await session.advance();
     expect(result.evidence.players.map(player => player.subjectID).sort()).toEqual([0, 1, 2]);
     expect(check).toHaveBeenCalledOnce();
+    expect(check.mock.calls[0][0].receiver).toMatchObject({ playerId: 0, label: 'Civ0', civilizationId: 'Civ0' });
     expect(check.mock.calls[0][0].context).toMatchObject({
-      receiverTeamId: 0, receiverOwnerName: 'Civ0', civilization: 'Civ0',
+      receiverTeamId: 0, receiverOwnerName: 'Civ0',
       playerNames: { 0: 'Civ0', 1: 'Civ1', 2: 'Minor' },
       playerTeamIds: { 0: 0, 1: 1, 2: 2 },
       majorPlayerIds: [0, 1], standardTurnsPerGameTurn,

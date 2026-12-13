@@ -293,7 +293,7 @@ export class ReplaySession {
         } : undefined;
         const result = await (this.dependencies.check ?? runEditorialCheck)({
           campaignId: this.campaignId!, timelineId: state.runId!,
-          receiver: { playerId: state.settings.receiverPlayerID, label: this.context?.receiverOwnerName ?? `Player ${state.settings.receiverPlayerID}`, civilizationId: this.context?.civilization },
+          receiver: { playerId: state.settings.receiverPlayerID, label: this.context?.receiverOwnerName ?? `Player ${state.settings.receiverPlayerID}`, civilizationId: this.context?.receiverOwnerName },
           evidence, facts, speedMultiplier, state: publicationStateSchema.parse(this.publication), config: this.config, context,
         });
         const check = replayCheckSchema.parse(result);

@@ -86,45 +86,29 @@ type StyleRuleKind = typeof styleRuleKinds[number];
 interface StyleRuleSource {
   rule: unknown;
   path: (string | number)[];
-  kind?: StyleRuleKind;
+  kind: StyleRuleKind;
 }
 
 /** Read rule entries with their file and local index for load diagnostics. */
-function styleRuleEntries(value: unknown, file: string[], kind?: StyleRuleKind): StyleRuleSource[] {
+function styleRuleEntries(value: unknown, file: string[], kind: StyleRuleKind): StyleRuleSource[] {
   const result = z.array(z.unknown()).safeParse(value);
   if (!result.success)
     throw new z.ZodError(result.error.issues.map(issue => ({ ...issue, path: [...file, ...issue.path] })));
   return result.data.map((rule, index) => ({ rule, path: [...file, index], kind }));
 }
 
-/** Read style tags and ordered rule files, applying split entries after the flat overlay. */
+/** Read style tags and rule files from a catalogue's grouped `styles` folder. */
 async function readStyleCatalogue(directory: string, optional = false) {
   const folder = path.join(directory, 'styles');
-  const legacy = optional ? await readCatalogueFile(directory, 'styles', true) : undefined;
-  if (legacy !== undefined && !isRecord(legacy)) return { tags: legacy, rules: [] };
-  const { rules: flatDocument, ...flatTags } = legacy ?? {};
   const tags = await Promise.all(variantStyleKinds.map(async name =>
     [name, await readCatalogueFile(folder, name, optional)] as const
   ));
-  const splitRules = (await Promise.all(styleRuleKinds.map(async kind => {
+  const rules = (await Promise.all(styleRuleKinds.map(async kind => {
     const name = `${kind}-rules`;
     const value = await readCatalogueFile(folder, name, optional);
     return value === undefined ? [] : styleRuleEntries(value, ['styles', `${name}.json`], kind);
   }))).flat();
-  const flatRules = flatDocument === undefined ? [] : styleRuleEntries(flatDocument, ['styles.json', 'rules']);
-  const replaced = new Set<StyleRuleSource>();
-  for (const entry of splitRules) {
-    const rule = entry.rule;
-    if (!isRecord(rule) || typeof rule.id !== 'string') continue;
-    const flat = flatRules.find(({ rule: base }) => isRecord(base) && base.id === rule.id);
-    if (!flat) continue;
-    entry.rule = overlay(flat.rule, rule);
-    replaced.add(flat);
-  }
-  return {
-    tags: overlay(flatTags, Object.fromEntries(tags.filter(([, value]) => value !== undefined))),
-    rules: [...flatRules.filter(entry => !replaced.has(entry)), ...splitRules],
-  };
+  return { tags: Object.fromEntries(tags.filter(([, value]) => value !== undefined)), rules };
 }
 
 /** Validate rule placement and section coverage, reporting catalogue issues at the authored index. */
@@ -142,7 +126,6 @@ function parseLoadedCatalogue(input: unknown, sources: StyleRuleSource[]): Edito
   const issues: z.ZodIssue[] = [];
   parsed.data.styles?.rules.forEach(({ match }, index) => {
     const { kind, path } = sources[index];
-    if (!kind) return;
     const kinds = variantStyleKinds.filter(key => match[key] !== undefined);
     if (kind === 'mixed' ? kinds.length >= 2 : kinds.length === 1 && kinds[0] === kind) return;
     issues.push({
@@ -188,11 +171,9 @@ function withoutDesignFields(design: unknown, fields: readonly string[]): unknow
 }
 
 /** Validate the entries and IDs in one masthead layer before merging. */
-function checkMastheadRuleIds(rules: unknown, source: string): void {
-  if (rules === undefined) return;
-  if (!Array.isArray(rules)) throw new Error(`Expected an array of masthead rules in ${source}.`);
+function checkMastheadRuleIds(rules: unknown[] | undefined, source: string): void {
   const ids = new Set<string>();
-  for (const [index, rule] of rules.entries()) {
+  for (const [index, rule] of (rules ?? []).entries()) {
     if (!isRecord(rule) || typeof rule.id !== 'string' || !rule.id)
       throw new Error(`Expected a masthead rule id in ${source}, entry ${index + 1}.`);
     if (ids.has(rule.id))
@@ -201,18 +182,14 @@ function checkMastheadRuleIds(rules: unknown, source: string): void {
   }
 }
 
-/** Load grouped mastheads, allowing a local folder to build on an older flat overlay. */
+/** Load grouped stock mastheads with an optional local `mastheads` folder over them. */
 async function loadMastheadRules(builtIn: string, directory?: string): Promise<unknown> {
   const stock = await readCatalogueSection(builtIn, 'mastheads');
   checkMastheadRuleIds(stock, path.join(builtIn, 'mastheads'));
   if (!directory) return stock;
-  const [flat, grouped] = await Promise.all([
-    readCatalogueFile(directory, 'masthead-rules', true),
-    readCatalogueSection(directory, 'mastheads', true),
-  ]);
-  checkMastheadRuleIds(flat, path.join(directory, 'masthead-rules.json'));
+  const grouped = await readCatalogueSection(directory, 'mastheads', true);
   checkMastheadRuleIds(grouped, path.join(directory, 'mastheads'));
-  return overlay(stock, overlay(flat, grouped));
+  return overlay(stock, grouped);
 }
 
 /** Load grouped built-ins and optional flat or grouped overrides, then validate together. */
@@ -245,9 +222,8 @@ export async function loadEditorialConfig(directory?: string): Promise<Editorial
   result.mastheadRules = await loadMastheadRules(builtIn, directory);
   const stock = await readStyleCatalogue(builtIn);
   const custom = directory ? await readStyleCatalogue(directory, true) : undefined;
-  const tags = overlay(stock.tags, custom?.tags);
   const rules = [...stock.rules, ...(custom?.rules ?? [])];
-  result.styles = isRecord(tags) ? { ...tags, rules: rules.map(({ rule }) => rule) } : tags;
+  result.styles = { ...(overlay(stock.tags, custom?.tags) as object), rules: rules.map(({ rule }) => rule) };
   const config = parseLoadedCatalogue(result, rules);
   await getEditorialExpressions(config);
   return config;

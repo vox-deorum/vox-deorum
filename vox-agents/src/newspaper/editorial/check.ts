@@ -35,7 +35,6 @@ import { developmentObservationTurns, presentIssue } from './presentation/issue.
 import { evaluatePresentation } from './presentation/eligibility.js';
 import { frontBriefCount, planPage } from './presentation/page-plan.js';
 import { selectMastheadRule } from './presentation/masthead-rules.js';
-import { validateEditorialIssue } from './presentation/validation.js';
 import { inferWarAndPeace } from './diplomacy/war-peace.js';
 
 export interface EditorialCheckInput {
@@ -293,7 +292,7 @@ export async function runEditorialCheck(input: EditorialCheckInput): Promise<Edi
   });
   if (!presentation)
     return skip(`No eligible ${plan.breaking ? 'breaking' : 'regular'} front layout for ${front.length} ready articles.`);
-  const issue = validateEditorialIssue(presentation, config, weights);
+  const { issue } = presentation;
   const records: PublishedItemRecord[] = issue.items.map((item) => {
     const candidate = presentation.itemCandidates.get(item.id)!;
     return {

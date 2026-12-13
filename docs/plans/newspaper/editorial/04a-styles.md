@@ -8,7 +8,7 @@ Let stories carry a voice, a stance and a genre without hand-written rules on ev
 
 ## Catalogue
 
-`newspaper/styles.json` holds registered tag IDs for the three axes, optional owner guidance for each tag, and reusable positive rules. A rule names the tags it matches and the facts it reads. It may match one tag or several, so one condition can lift a family of voices without repeating the rule.
+The `newspaper/styles/` folder holds registered tag IDs for the three axes with optional owner guidance for each tag (`voice.json`, `stance.json`, `genre.json`), and reusable positive rules grouped by kind (`voice-rules.json`, `stance-rules.json`, `genre-rules.json`, `mixed-rules.json`). A rule names the tags it matches and the facts it reads. It may match one tag or several, so one condition can lift a family of voices without repeating the rule.
 
 A variant either carries all three fields (`voice`, `stance`, `genre`) or none. Untagged variants are legacy and resolve to general, neutral and report only at use.
 
@@ -22,7 +22,7 @@ Repeated genres are damped within an issue. The nth earlier use of a genre multi
 
 ## Audit and compatibility
 
-The decision audit records each article's variant ID and displayed voice, stance and genre. A saved catalogue without `styles.json` replays with its original draws, because untagged variants use the legacy resolution and no rule can act without a style file.
+The decision audit records each article's variant ID and displayed voice, stance and genre. A saved catalogue without style files replays with its original draws, because untagged variants use the legacy resolution and no rule can act without a style file.
 
 ## Tests
 

@@ -25,7 +25,6 @@ export async function readReplayIdentities(db: Awaited<ReturnType<typeof openRep
   return {
     receiverTeamId: receiver?.TeamID ?? undefined,
     receiverOwnerName: receiver?.Civilization ?? undefined,
-    civilization: receiver?.Civilization ?? undefined,
     playerNames: Object.fromEntries(players.filter(player => player.Civilization).map(player => [String(player.Key), player.Civilization!])),
     playerTeamIds: Object.fromEntries(players.filter(player => player.TeamID !== null).map(player => [String(player.Key), player.TeamID!])),
     majorPlayerIds: players.filter(player => player.IsMajor === 1).map(player => player.Key),

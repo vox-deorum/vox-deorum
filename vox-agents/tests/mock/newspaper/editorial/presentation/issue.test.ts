@@ -15,7 +15,6 @@ import { choosePressRunDesign, presentIssue } from '../../../../../src/newspaper
 import type { FilledPage } from '../../../../../src/newspaper/editorial/selection/fill.js';
 import { runEditorialCheck } from '../../../../../src/newspaper/editorial/check.js';
 import type { EditorialCandidate } from '../../../../../src/newspaper/editorial/selection/templates.js';
-import { validateEditorialIssue } from '../../../../../src/newspaper/editorial/presentation/validation.js';
 
 /** Build a complete small catalogue whose choices can be varied independently. */
 function createConfig(): EditorialConfig {
@@ -544,8 +543,6 @@ describe('editorial presentation', () => {
     expect([...hidden.itemCandidates.values()].map(candidate => candidate.id)).toEqual(['home', 'trade', 'culture', 'science']);
     expect(Object.keys(hidden.variants)).toHaveLength(4);
     expect(Object.keys(hidden.styles)).toEqual(hidden.issue.items.map(item => item.id));
-    expect(() => validateEditorialIssue(hidden, visible, hidden.weights)).not.toThrow();
-    expect(() => validateEditorialIssue(shown, visible, hidden.weights)).toThrow(/ineligible page/i);
   });
 
   it('should prepare prose in page order and skip unused articles', async () => {
@@ -599,7 +596,6 @@ describe('editorial presentation', () => {
     expect(front.layout).toBe('breaking');
     expect(front.hasLead).toBe(true);
     expect(new Set(front.itemIds.map(id => result.itemCandidates.get(id)?.subject)).size).toBe(5);
-    expect(() => validateEditorialIssue(result, config, result.weights)).not.toThrow();
   });
 
   it('should reject conditional or nonpositive layouts even when their base selection weight dominates', async () => {

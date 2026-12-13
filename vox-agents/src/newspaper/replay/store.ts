@@ -32,14 +32,6 @@ export function resolveReplayOutput(sourcePath: string, outputPath?: string): st
   return output;
 }
 
-/** Parse coverage and normalize the older label for a story that found no slot. */
-function readCoverage(saved: unknown): CheckCoverage {
-  const coverage = checkCoverageSchema.parse(saved);
-  if (coverage.status === 'published')
-    for (const candidate of coverage.candidates) if (candidate.outcome === 'unpublished') candidate.outcome = 'unplaced';
-  return coverage;
-}
-
 /** Validate replay data around the shared newspaper store. */
 export class ReplayStore {
   private readonly store: ReplayNewspaperStore;
@@ -128,13 +120,13 @@ export class ReplayStore {
 
   /** Read every saved check's coverage, in cutoff order. */
   coverage(runId: string, receiver: number): CheckCoverage[] {
-    return this.store.coverage(runId, receiver).map(readCoverage);
+    return this.store.coverage(runId, receiver).map(saved => checkCoverageSchema.parse(saved));
   }
 
   /** Read one check's coverage, or undefined when that check saved none. */
   checkCoverage(runId: string, receiver: number, turn: number): CheckCoverage | undefined {
     const [saved] = this.store.coverage(runId, receiver, turn);
-    return saved && readCoverage(saved);
+    return saved && checkCoverageSchema.parse(saved);
   }
 
   /** Close the output connection after the session has drained its queue. */
