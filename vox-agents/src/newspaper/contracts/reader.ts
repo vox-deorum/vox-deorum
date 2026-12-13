@@ -5,9 +5,6 @@ import { linkTargetSchema, type IssueDocument } from "./issue.js";
 /** Vote values kept in reader state. */
 export const newspaperVoteValues = ["up", "down", "none"] as const;
 
-/** Reader action kinds. */
-export const newspaperActionTypes = ["select-page", "vote", "follow-link"] as const;
-
 /** Schema for a reversible coverage preference. */
 export const voteValueSchema = z.enum(newspaperVoteValues);
 /** A reversible coverage preference. */
@@ -22,8 +19,6 @@ export const selectPageActionSchema = z.object({
   /** Previously selected page, or null before any selection. */
   previousPageId: z.string().min(1).nullable(),
 });
-/** A page selection emitted by the reader. */
-export type SelectPageAction = z.infer<typeof selectPageActionSchema>;
 
 /** Schema for one vote action. */
 export const voteActionSchema = z.object({
@@ -36,8 +31,6 @@ export const voteActionSchema = z.object({
   /** Coverage preference before the action. */
   previousValue: voteValueSchema,
 });
-/** A coverage preference emitted by the reader. */
-export type VoteAction = z.infer<typeof voteActionSchema>;
 
 /** Schema for one link action. */
 export const followLinkActionSchema = z.object({
@@ -48,8 +41,6 @@ export const followLinkActionSchema = z.object({
   /** Destination requested by the reader. */
   target: linkTargetSchema,
 });
-/** A link navigation emitted by the reader. */
-export type FollowLinkAction = z.infer<typeof followLinkActionSchema>;
 
 /** Schema for every reader action. */
 export const readerActionSchema = z.discriminatedUnion("type", [
@@ -75,11 +66,6 @@ export const readerStateSchema = z.object({
 /** Reading state owned by the reader and persisted by its host. */
 export type ReaderState = z.infer<typeof readerStateSchema>;
 
-/** Parse a reader action or throw a validation error. */
-export function parseReaderAction(input: unknown): ReaderAction {
-  return readerActionSchema.parse(input);
-}
-
 /** Parse persisted reader state or throw a validation error. */
 export function parseReaderState(input: unknown): ReaderState {
   return readerStateSchema.parse(input);
@@ -87,7 +73,7 @@ export function parseReaderState(input: unknown): ReaderState {
 
 /** Validate a reader action against the issue that produced it. */
 export function validateReaderAction(issue: IssueDocument, input: unknown): ReaderAction {
-  const action = parseReaderAction(input);
+  const action = readerActionSchema.parse(input);
   if (action.type === "select-page") {
     if (!issue.pages.some((page) => page.id === action.pageId)) {
       throw new Error(`Unknown page "${action.pageId}".`);

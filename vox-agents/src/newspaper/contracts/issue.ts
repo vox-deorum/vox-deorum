@@ -8,15 +8,6 @@ export const newspaperIssueSchemaVersion = 4;
 /** Layout variants available for a page. */
 export const newspaperLayoutVariants = ["ordinary", "breaking", "analysis"] as const;
 
-/** Game screens that a typed link may request. */
-export const newspaperScreens = ["city", "trade", "culture", "diplomacy", "military", "map"] as const;
-
-/** Trade flows that a relationship link may select. */
-export const newspaperTradeDirections = ["import", "export", "both"] as const;
-
-/** Color tones available for a modern feed avatar. */
-export const newspaperAvatarTones = ["slate", "rose", "sage"] as const;
-
 /** Human labels for supported game screens. */
 export const newspaperScreenLabels: Record<NewspaperScreen, string> = {
   /** Label for the city destination. */
@@ -39,19 +30,15 @@ export const newspaperLayoutVariantSchema = z.enum(newspaperLayoutVariants);
 export type NewspaperLayoutVariant = z.infer<typeof newspaperLayoutVariantSchema>;
 
 /** Schema for a game screen destination. */
-export const newspaperScreenSchema = z.enum(newspaperScreens);
+export const newspaperScreenSchema = z.enum(["city", "trade", "culture", "diplomacy", "military", "map"]);
 /** A game screen destination. */
-export type NewspaperScreen = z.infer<typeof newspaperScreenSchema>;
+type NewspaperScreen = z.infer<typeof newspaperScreenSchema>;
 
 /** Schema for a trade flow selection. */
-export const newspaperTradeDirectionSchema = z.enum(newspaperTradeDirections);
-/** A trade flow selection. */
-export type NewspaperTradeDirection = z.infer<typeof newspaperTradeDirectionSchema>;
+export const newspaperTradeDirectionSchema = z.enum(["import", "export", "both"]);
 
 /** Schema for a modern feed avatar tone. */
-export const newspaperAvatarToneSchema = z.enum(newspaperAvatarTones);
-/** A modern feed avatar tone. */
-export type NewspaperAvatarTone = z.infer<typeof newspaperAvatarToneSchema>;
+export const newspaperAvatarToneSchema = z.enum(["slate", "rose", "sage"]);
 
 /** Schema for a link to an article in a published issue. */
 export const articleLinkTargetSchema = z.object({
@@ -62,8 +49,6 @@ export const articleLinkTargetSchema = z.object({
   /** Item containing the destination article. */
   itemId: z.string().min(1),
 });
-/** A link to an article in a published issue. */
-export type ArticleLinkTarget = z.infer<typeof articleLinkTargetSchema>;
 
 /** Schema for a typed destination for a prose link or an earlier report. */
 export const linkTargetSchema = z.discriminatedUnion("type", [
@@ -162,8 +147,6 @@ export type InlineText = z.infer<typeof inlineTextSchema>;
 
 /** Schema for one or more paragraphs of inline text. */
 export const paragraphsSchema = z.array(inlineTextSchema).min(1);
-/** One or more paragraphs of inline text. */
-export type Paragraphs = z.infer<typeof paragraphsSchema>;
 
 /** Schema for one row in an analysis evidence table. */
 export const evidenceRowSchema = z.object({
@@ -174,8 +157,6 @@ export const evidenceRowSchema = z.object({
   /** Whether the row contains unavailable observations. */
   hasMissingValues: z.boolean().optional(),
 });
-/** One row in an analysis evidence table. */
-export type EvidenceRow = z.infer<typeof evidenceRowSchema>;
 
 /** Schema for a compact evidence table shown by the analysis layout. */
 export const evidenceTableSchema = z
@@ -216,8 +197,6 @@ export const earlierReportLinkSchema = z.object({
   /** Summary of the earlier report for the host to display. */
   summary: paragraphsSchema,
 });
-/** A link back to an earlier report with its summary. */
-export type EarlierReportLink = z.infer<typeof earlierReportLinkSchema>;
 
 /** Schema for a short label and color tone for the modern feed avatar. */
 export const feedAvatarSchema = z.object({
@@ -226,8 +205,6 @@ export const feedAvatarSchema = z.object({
   /** Color tone used for the avatar. */
   tone: newspaperAvatarToneSchema,
 });
-/** A short label and color tone for the modern feed avatar. */
-export type FeedAvatar = z.infer<typeof feedAvatarSchema>;
 
 /** Schema for an item illustration and its accompanying text. */
 export const itemImageSchema = z.object({
@@ -306,8 +283,6 @@ export const issueCutoffSchema = z.object({
   /** Display label for the cutoff. */
   label: z.string().min(1),
 });
-/** Reporting cutoff for the issue. */
-export type IssueCutoff = z.infer<typeof issueCutoffSchema>;
 
 /** Schema for publication identity and selected design. */
 export const issuePublicationSchema = z.object({

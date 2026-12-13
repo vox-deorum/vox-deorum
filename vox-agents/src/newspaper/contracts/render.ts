@@ -66,12 +66,6 @@ export type VoteSlotGeometry = z.infer<typeof voteSlotGeometrySchema>;
 /** One image strip in a saved render bundle. */
 export type RenderStrip = z.infer<typeof renderStripSchema>;
 
-/** Header portion of a saved render bundle. */
-export type RenderHeaderBundle = z.infer<typeof headerBundleSchema>;
-
-/** Page portion of a saved render bundle. */
-export type RenderPageBundle = z.infer<typeof pageBundleSchema>;
-
 /** Serializable render bundle returned by the export worker. */
 export type RenderBundle = z.infer<typeof renderBundleSchema>;
 

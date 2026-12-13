@@ -19,5 +19,3 @@ export const presentationSchema = z.object({
   }).optional(),
   assets: z.object({ ornamentAssetId: z.string().min(1).optional() }).optional(),
 });
-/** Immutable visual settings stored with an issue. */
-export type PublicationPresentation = z.infer<typeof presentationSchema>;
