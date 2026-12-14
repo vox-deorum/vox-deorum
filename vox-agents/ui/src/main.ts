@@ -19,27 +19,13 @@ import './styles/chat-launch.css'
 import './styles/config.css'
 import './styles/strategist-turn.css'
 
-/** Configure and mount the application. */
-function initializeApp() {
-  const app = createApp(App)
-
-  // Configure PrimeVue with Civ5-inspired theme
-  app.use(PrimeVue, {
-    theme: Civ5Theme
-  })
-
-  // Add confirmation service for dialogs
-  app.use(ConfirmationService)
-
-  // Add toast service for notifications
-  app.use(ToastService)
-
-  // Add tooltip directive
-  app.directive('tooltip', Tooltip)
-
-  app.use(router)
-
-  app.mount('#app')
-}
-
-initializeApp()
+// Configure and mount the application, with the Civ5-inspired PrimeVue theme.
+const app = createApp(App)
+app.use(PrimeVue, {
+  theme: Civ5Theme
+})
+app.use(ConfirmationService)
+app.use(ToastService)
+app.directive('tooltip', Tooltip)
+app.use(router)
+app.mount('#app')

@@ -154,16 +154,6 @@ function parseEvent<T>(
  * API client for managing communication with the Vox Agents backend server.
  * Handles both REST API calls and Server-Sent Events (SSE) streaming connections.
  * Both use same-origin paths so Vite can proxy them during development.
- *
- * Features:
- * - Health status monitoring
- * - Real-time log streaming
- * - Telemetry data access and streaming
- * - Session management and event streaming
- * - Agent interaction and chat messaging
- * - Configuration management
- * - Automatic SSE connection cleanup
- * - Strong TypeScript typing for all methods
  */
 class ApiClient {
   /** Map of active SSE connections indexed by unique keys */
@@ -666,14 +656,11 @@ class ApiClient {
     const key = `agent-chat-${request.chatId}`;
     this.closeSseConnection(key);
 
-    const url = '/api/agents/message';
-
     // Create SSE connection with POST request
-    const eventSource = new SSE(url, {
+    const eventSource = new SSE('/api/agents/message', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      payload: JSON.stringify(request),
-      withCredentials: false
+      payload: JSON.stringify(request)
     });
 
     // Listen for 'message' events (streaming chunks)
@@ -709,8 +696,7 @@ class ApiClient {
     });
 
     // Surface a stream failure exactly once, with a `SendCommitState` telling the caller whether a retry
-    // is safe. sse.js dispatches a single 'error' event to BOTH `onerror` and every
-    // `addEventListener('error')` listener, so the `failed` guard collapses the two bubbles into one. A
+    // is safe. The `failed` guard collapses an invalid 'done' payload and a later 'error' event into one. A
     // non-2xx response to the POST (the route's pre-stream JSON rejections: 400/404/409/502/503) carries
     // `event.responseCode` and means the send never took effect → 'uncommitted'; any other terminal
     // failure (a server-sent error event or a bare drop, no responseCode) arrives only after the stream
@@ -726,7 +712,6 @@ class ApiClient {
       onError(message, commit);
     };
     eventSource.addEventListener('error', fail);
-    eventSource.onerror = fail;
 
     // Start the connection
     eventSource.stream();

@@ -18,8 +18,6 @@ export type DealReduction = DealReductionOf<DealTranscriptMessage>;
 /** UI-specialized per-proposal outcome for the typed deal transcript. */
 export type ProposalOutcome = ProposalOutcomeOf<DealTranscriptMessage>;
 
-// UI-specific type extensions can be added here if needed in the future
-
 /** Shared label and value shape for select controls. */
 export type SelectOption<T = string> = { label: string; value: T; description?: string };
 

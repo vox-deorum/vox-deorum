@@ -80,7 +80,7 @@ defineEmits<{
   (e: 'deal-counter', id: number): void;
 }>();
 
-/** Keep only `deal-proposal` and `deal-counter` rows; accept, reject and enacted rows render in their proposal's card. */
+/** Among deal rows, keep only `deal-proposal` and `deal-counter`; accept, reject and enacted rows render in their proposal's card. */
 const visibleMessages = computed(() =>
   props.messages.filter(
     (item) =>

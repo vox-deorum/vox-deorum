@@ -27,7 +27,7 @@ export function createPoller(tick: () => void, intervalMs: number) {
     return () => {
       if (released) return;
       released = true;
-      consumers = Math.max(0, consumers - 1);
+      consumers--;
       if (consumers === 0) stop();
     };
   }

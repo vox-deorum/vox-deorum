@@ -12,29 +12,21 @@ import { healthStatus, startHealthPolling } from './stores/health'
 
 const router = useRouter()
 
-// Drawer visibility state
 const drawerVisible = ref(true)
-
-// Dark mode state
 const isDarkMode = ref(false)
 let stopHealthPolling: (() => void) | null = null
 
-// Toggle dark mode
+/** Toggle dark mode and remember the choice. */
 const toggleDarkMode = () => {
   isDarkMode.value = !isDarkMode.value
-  if (isDarkMode.value) {
-    document.documentElement.classList.add('dark-mode')
-  } else {
-    document.documentElement.classList.remove('dark-mode')
-  }
+  document.documentElement.classList.toggle('dark-mode', isDarkMode.value)
   localStorage.setItem('darkMode', isDarkMode.value.toString())
 }
 
-// Load dark mode preference on mount
+// Start health polling and restore the saved dark mode preference on mount.
 onMounted(() => {
   stopHealthPolling = startHealthPolling()
-  const savedDarkMode = localStorage.getItem('darkMode')
-  if (savedDarkMode === 'true') {
+  if (localStorage.getItem('darkMode') === 'true') {
     isDarkMode.value = true
     document.documentElement.classList.add('dark-mode')
   }

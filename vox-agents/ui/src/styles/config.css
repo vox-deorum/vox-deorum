@@ -229,7 +229,8 @@
 .setup-wizard-step,
 .setup-wizard-heading,
 .setup-wizard-choices,
-.setup-wizard-credentials {
+.setup-wizard-credentials,
+.setup-wizard-login {
   display: flex;
   flex-direction: column;
 }
@@ -239,7 +240,8 @@
 }
 
 .setup-wizard-choices,
-.setup-wizard-credentials {
+.setup-wizard-credentials,
+.setup-wizard-login {
   gap: 0.75rem;
 }
 
@@ -363,9 +365,6 @@
 }
 
 .setup-wizard-login {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
   align-items: center;
   padding: 1.25rem;
   border: 1px solid var(--p-content-border-color);
