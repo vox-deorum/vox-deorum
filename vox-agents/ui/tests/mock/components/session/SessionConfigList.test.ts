@@ -136,6 +136,21 @@ describe('SessionConfigList', () => {
     expect(wrapper.get('.table-config-file pre').text()).not.toContain('updatedAt');
   });
 
+  it('shows Rotating seats for any seating seed, including 0, and hides it when rotation is off', async () => {
+    const cases: [SessionConfigEntry['randomizeSeating'], boolean][] = [
+      [undefined, false],
+      [false, false],
+      [true, true],
+      [0, true],
+      [42, true],
+    ];
+    for (const [randomizeSeating, shown] of cases) {
+      const wrapper = mountList([{ ...makeConfig(), randomizeSeating }]);
+      await wrapper.get('button[data-icon="pi pi-chevron-right"]').trigger('click');
+      expect(wrapper.text().includes('Rotating seats'), String(randomizeSeating)).toBe(shown);
+    }
+  });
+
   it('emits the selected configuration when starting a row', async () => {
     const config = makeConfig();
     const { filename: _filename, updatedAt: _updatedAt, ...plainConfig } = config;

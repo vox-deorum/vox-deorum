@@ -128,7 +128,8 @@ function modeLabel(summary: ReturnType<typeof describeConfig>, config: SessionCo
 function configFlags(config: SessionConfigEntry): string[] {
   const flags: string[] = [];
   if (config.randomSeeds) flags.push('Fixed seeds');
-  if (config.randomizeSeating) flags.push('Rotating seats');
+  // Seed 0 still rotates seats; only absent or false turns rotation off.
+  if (config.randomizeSeating !== undefined && config.randomizeSeating !== false) flags.push('Rotating seats');
   if (config.repetition) flags.push(`Repeats ${config.repetition}`);
   return flags;
 }
