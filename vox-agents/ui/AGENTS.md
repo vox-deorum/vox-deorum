@@ -8,6 +8,7 @@ Run from `vox-agents/ui/`: `npm run dev`, `npm run build`, and `npm test` (also 
 
 - Put tests in `tests/mock/` and mirror the app. The suite uses jsdom with API calls mocked. Check changed screens with real game data as well.
 - Always run `npm run type-check` before finishing a UI change. There is no UI lint script. Do not substitute bare `vue-tsc --noEmit`; use the project build check so it includes tests.
+- In Sloth, use `sloth run ui-typecheck` and `sloth run ui-test-file --slot "file=<absolute path to a UI test file or folder in this copy>"`. Both npm scripts build missing MCP outputs automatically. Use the test script so Vitest loads the UI aliases.
 
 ## Rules
 

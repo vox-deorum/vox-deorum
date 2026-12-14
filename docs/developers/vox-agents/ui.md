@@ -78,4 +78,5 @@ Start the backend with `npm run dev` in `vox-agents/`. In a separate terminal, r
 
 - To run a second pair, set `WEBUI_PORT` (for example, `5557`) in both terminals and start the second UI with `npm run dev -- --port 5174`.
 - `npm run build` in `vox-agents/ui/` runs the type check alongside the Vite build and writes to `vox-agents/dist-ui/`. The build in `vox-agents/` includes the UI.
-- To check that a UI change type-checks, run `npm run type-check` in `ui/`. It runs `vue-tsc --build`, which also checks `tests/`. A bare `vue-tsc --noEmit` can pass while the build fails, because it skips the test files.
+- In `ui/`, both `npm test` and `npm run type-check` build MCP if the required deal metadata or declarations are missing. After changing MCP sources, rebuild MCP explicitly to refresh existing output.
+- Run `npm run type-check` to check the UI and its tests with `vue-tsc --build`. A bare `vue-tsc --noEmit` skips the test files.

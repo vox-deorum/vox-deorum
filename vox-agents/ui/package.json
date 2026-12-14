@@ -10,10 +10,12 @@
     "dev": "vite",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
+    "pretest": "node ensure-mcp-build.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "build-only": "vite build",
+    "pretype-check": "node ensure-mcp-build.mjs",
     "type-check": "vue-tsc --build",
     "purgecss": "node ./purgecss.run.mjs"
   },
