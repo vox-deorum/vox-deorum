@@ -205,15 +205,14 @@ const parsedSpans = computed(() => {
 // Spans of the selected strategist turn's trace
 const turnSpans = computed(() => parsedSpans.value.filter(s => s.traceId === selectedTurn.value?.traceId));
 
-// Build span tree using utility
+// Build the span tree
 const spanTree = computed(() => buildSpanTree(parsedSpans.value));
 
-// Flatten the tree for display using utility
+// Flatten the tree for display
 const flattenedSpans = computed(() => flattenSpanTree(spanTree.value, expandedSpans.value));
 
-// Watch for new spans to handle autoscroll when streaming
+// Auto-expand every span as new ones stream in
 watch(() => props.spans, (newSpans, oldSpans) => {
-  // Auto-expand all when streaming
   if (props.isStreaming && newSpans.length > (oldSpans?.length ?? 0)) {
     toggleAllSpans(true);
   }

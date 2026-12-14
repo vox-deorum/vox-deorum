@@ -10,6 +10,7 @@ import Button from 'primevue/button';
 import AgentSelectDialog from '@/components/chat/launch/AgentSelectDialog.vue';
 import TelemetrySpanPage from '@/components/telemetry/TelemetrySpanPage.vue';
 import { useTelemetrySpanPage } from '@/composables/useTelemetrySpanPage';
+import { routeFilename } from '@/presentation/telemetry-utils';
 import { api } from '@/api/client';
 
 const route = useRoute();
@@ -19,11 +20,7 @@ const router = useRouter();
 const showAgentDialog = ref(false);
 
 // Extract parameters from route
-const filename = computed(() => {
-  return Array.isArray(route.params.filename)
-    ? route.params.filename.join('/')
-    : route.params.filename!;
-});
+const filename = computed(() => routeFilename(route.params.filename!));
 
 const traceId = computed(() => route.params.traceId as string);
 
@@ -44,13 +41,6 @@ function goBack() {
 }
 
 /**
- * Load spans for the trace
- */
-async function loadTraceSpans() {
-  await load();
-}
-
-/**
  * Open agent dialog
  */
 function openAgentDialog() {
@@ -58,7 +48,7 @@ function openAgentDialog() {
 }
 
 onMounted(() => {
-  void loadTraceSpans();
+  void load();
 });
 </script>
 

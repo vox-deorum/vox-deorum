@@ -26,7 +26,8 @@ import {
   formatTokenCount,
   getStatusSeverity,
   getStatusText,
-  parseSpanAttributes
+  parseSpanAttributes,
+  routeFilename
 } from '@/presentation/telemetry-utils';
 
 const route = useRoute();
@@ -56,12 +57,7 @@ const loadingTurnId = ref<string | null>(null);
 let turnRequestGeneration = 0;
 
 // Extract filename from route params
-const filename = computed(() => {
-  // The filename param can include folder path (e.g., "uploaded/game123.db")
-  return Array.isArray(route.params.filename)
-    ? route.params.filename.join('/')
-    : route.params.filename!;
-});
+const filename = computed(() => routeFilename(route.params.filename!));
 
 /**
  * Frontend search filtering

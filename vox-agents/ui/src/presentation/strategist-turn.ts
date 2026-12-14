@@ -7,7 +7,7 @@ import type { LabeledAnswer, Span, StrategistDecision } from '@/utils/types';
 import { labelEvaluation, type RecordedAnswer, type RecordedQuestion } from '@vox/agents/models/evaluation/evaluation-record';
 
 /** How one decision compares with the game before the turn. */
-export type DecisionState = 'applied' | 'failed' | 'reaffirmed' | 'same';
+type DecisionState = 'applied' | 'failed' | 'reaffirmed' | 'same';
 
 /** One decided value: a choice, a flavor, a persona trait, or one side of a relationship. */
 export interface DecisionItem {
@@ -22,7 +22,7 @@ export interface DecisionItem {
 }
 
 /** Public and private stance toward one other civilization. */
-export interface RelationshipItem {
+interface RelationshipItem {
   target?: number;
   name: string;
   public: DecisionItem;
@@ -31,7 +31,7 @@ export interface RelationshipItem {
 }
 
 /** One step of an LLM strategist's tool loop. */
-export interface StrategistStep {
+interface StrategistStep {
   number: number;
   durationMs: number;
   reasoning: string;

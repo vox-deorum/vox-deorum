@@ -25,7 +25,7 @@ import { answerTooltip, stateClass, type DecisionItem } from '@/presentation/str
 
 const props = defineProps<{ item: DecisionItem; rationale?: string }>();
 
-// Choice options worth showing inline, highest first
+// Choice options worth showing inline, those with at least 1% probability
 const probabilities = computed(() => props.item.answer?.type === 'choice'
   ? props.item.answer.probabilities.filter(p => p.probability >= 0.01)
   : []);

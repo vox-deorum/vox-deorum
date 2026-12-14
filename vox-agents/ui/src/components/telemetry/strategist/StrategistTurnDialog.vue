@@ -116,20 +116,12 @@ import {
 import { spanDetailEntries } from '@/presentation/telemetry-utils';
 
 const props = defineProps<{
-  visible: boolean;
   root: Span;
   /** All spans of the root's trace, with parsed attributes. */
   spans: Span[];
 }>();
 
-const emit = defineEmits<{
-  (e: 'update:visible', value: boolean): void;
-}>();
-
-const dialogVisible = computed({
-  get: () => props.visible,
-  set: (value: boolean) => emit('update:visible', value),
-});
+const dialogVisible = defineModel<boolean>('visible', { required: true });
 
 const filters = [
   { label: 'Changed', value: 'changed' },

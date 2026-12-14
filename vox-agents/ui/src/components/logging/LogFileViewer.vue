@@ -124,16 +124,17 @@ const parsedEntries = computed<LogEntry[] | undefined>(() => {
 
 const isStructured = computed(() => parsedEntries.value !== undefined && parsedEntries.value.length > 0);
 
+/** Search text both the structured table and the plain-text list match against. */
+const searchText = computed(() => query.value.trim().toLowerCase());
+
 const structuredEntries = computed(() => {
-  const search = query.value.trim().toLowerCase();
   return filterLogs(parsedEntries.value ?? [], selectedLevel.value, [])
-    .filter(entry => logMatchesQuery(entry, search));
+    .filter(entry => logMatchesQuery(entry, searchText.value));
 });
 
 const textLines = computed(() => {
-  const search = query.value.trim().toLowerCase();
   const lines = (file.value?.content ?? '').split(/\r?\n/).filter(line => line.length > 0);
-  return search ? lines.filter(line => line.toLowerCase().includes(search)) : lines;
+  return searchText.value ? lines.filter(line => line.toLowerCase().includes(searchText.value)) : lines;
 });
 
 const emptyText = computed(() => {

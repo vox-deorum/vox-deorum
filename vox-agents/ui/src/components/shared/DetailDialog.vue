@@ -46,7 +46,7 @@
 <script setup lang="ts">
 /**
  * DetailDialog - Reusable dialog for displaying structured key-value data.
- * Used by both the chat tool call detail view and the telemetry span detail view.
+ * Used by the chat tool call view and the telemetry span and strategist turn views.
  * The header and default slots let other views reuse the same frame.
  */
 

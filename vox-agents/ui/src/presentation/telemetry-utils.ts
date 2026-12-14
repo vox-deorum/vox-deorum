@@ -23,6 +23,13 @@ export function parseSpanAttributes(span: Span): Span {
 }
 
 /**
+ * Join a route's filename parameter, which may hold folder segments, into one database path.
+ */
+export function routeFilename(param: string | string[]): string {
+  return Array.isArray(param) ? param.join('/') : param;
+}
+
+/**
  * Format duration in milliseconds for display
  */
 export function formatDuration(ms: number): string {
@@ -138,8 +145,6 @@ export interface SpanNode extends Span {
 }
 
 export function buildSpanTree(spans: Span[]): SpanNode[] {
-  if (spans.length === 0) return [];
-
   // Create a map for quick lookup
   const spanMap = new Map<string, SpanNode>();
   const roots: SpanNode[] = [];

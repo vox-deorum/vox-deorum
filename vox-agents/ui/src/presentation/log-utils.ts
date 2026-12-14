@@ -79,7 +79,7 @@ export function formatTimestamp(timestamp: string): string {
 }
 
 /** Log level hierarchy for filtering */
-export const levelHierarchy: Record<LogEntry['level'], number> = {
+const levelHierarchy: Record<LogEntry['level'], number> = {
   debug: 0,
   info: 1,
   warn: 2,

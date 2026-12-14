@@ -5,10 +5,6 @@ import { errorMessage } from '@/utils/errors';
 type SpanLoader = () => Promise<Span[]>;
 type RootSpanSelector = (spans: Span[]) => Span | null;
 
-interface TelemetrySpanPageOptions {
-  preserveExistingOnLoad?: boolean;
-}
-
 /**
  * Own shared span-page loading, errors, and root selection while leaving the
  * source-specific API and streaming behavior with each view.
@@ -17,7 +13,7 @@ export function useTelemetrySpanPage(
   loadSpans: SpanLoader,
   selectRootSpan: RootSpanSelector,
   fallbackError: string,
-  options: TelemetrySpanPageOptions = {}
+  options: { preserveExistingOnLoad?: boolean } = {}
 ) {
   const loading = ref(false);
   const error = ref<string | null>(null);

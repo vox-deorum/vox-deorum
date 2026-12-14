@@ -11,30 +11,20 @@ import type { LogEntry } from '@/utils/types';
 // Reactive state
 export const logs = shallowRef<LogEntry[]>([]);
 export const isConnected = ref(false);
-const lastHeartbeat = ref<Date | null>(null);
 
 // Configuration
 const MAX_LOGS = 1000;
 
 // Internal state
 let cleanupSse: (() => void) | null = null;
-  
+
 /**
  * Add a new log entry to the store
  */
 function addLog(log: LogEntry) {
-  const currentLogs = logs.value;
-
-  // Create new array with the new log
-  let newLogs = [...currentLogs, log];
-
-  // Trim to max size if needed
-  if (newLogs.length > MAX_LOGS) {
-    newLogs = newLogs.slice(-MAX_LOGS);
-  }
-
-  // Update using shallowRef for better performance
-  logs.value = newLogs;
+  logs.value = logs.value.length < MAX_LOGS
+    ? [...logs.value, log]
+    : [...logs.value.slice(1 - MAX_LOGS), log];
 }
 
 /**
@@ -48,12 +38,6 @@ export function clearLogs() {
  * Connect to the log stream
  */
 function connect() {
-  // Clean up existing connection if any
-  if (cleanupSse) {
-    cleanupSse();
-    cleanupSse = null;
-  }
-
   // Establish new SSE connection
   cleanupSse = api.streamLogs(
     (log) => {
@@ -66,7 +50,6 @@ function connect() {
     },
     () => {
       // Heartbeat callback
-      lastHeartbeat.value = new Date();
       isConnected.value = true;
     }
   );
@@ -91,6 +74,4 @@ function disconnect() {
 connect();
 
 // Cleanup on page unload
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeunload', disconnect);
-}
+window.addEventListener('beforeunload', disconnect);
