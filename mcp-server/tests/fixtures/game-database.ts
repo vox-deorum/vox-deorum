@@ -80,6 +80,14 @@ export async function configureGameDatabase(manager: DatabaseManager, language =
       ('BRANCH_HONOR', 'Honor', 'Improve armies', 'ERA_ANCIENT', 'POLICY_HONOR');
     CREATE TABLE Policy_PrereqPolicies (PolicyType TEXT, PrereqPolicy TEXT);
     INSERT INTO Policy_PrereqPolicies VALUES ('POLICY_OLIGARCHY', 'POLICY_TRADITION');
+    CREATE TABLE Projects (Type TEXT, Description TEXT, Help TEXT, Strategy TEXT, Cost INTEGER, TechPrereq TEXT,
+      CivilizationType TEXT, VictoryPrereq TEXT, IsRepeatable INTEGER, MaxGlobalInstances INTEGER,
+      MaxTeamInstances INTEGER, MaxPlayerInstances INTEGER, PolicyType TEXT, CultureBranchesRequired INTEGER);
+    INSERT INTO Projects VALUES ('PROJECT_APOLLO_PROGRAM', 'Apollo Program', 'Unlocks spaceship parts', 'Race to space',
+      1500, 'TECH_WRITING', NULL, 'VICTORY_SPACE_RACE', 0, -1, 1, -1, NULL, NULL),
+      ('PROJECT_UTOPIA_PROJECT', 'Citizen Earth Protocol', 'Win a cultural victory', 'Complete your culture',
+      6000, NULL, NULL, 'VICTORY_CULTURAL', 0, -1, 1, -1, 'POLICY_CULTURAL_REVOLUTION', NULL),
+      ('PROJECT_SS_BOOSTER', 'SS Booster', NULL, NULL, -1, 'TECH_WRITING', NULL, 'VICTORY_SPACE_RACE', 0, -1, 3, -1, NULL, 0);
   `);
   const translations = new Database(':memory:');
   translations.exec(`
