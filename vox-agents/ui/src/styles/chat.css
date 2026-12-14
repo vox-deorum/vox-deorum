@@ -73,7 +73,7 @@
 
 .message-content th {
   margin-bottom: 0.25rem;
-  border-bottom: 1px solid var(--p-surface-700);
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .message-content td,
@@ -84,8 +84,7 @@
 }
 
 .message-content tr:nth-child(even) {
-  background: var(--p-surface-800);
-
+  background: var(--p-content-hover-background);
 }
 
 .message-content hr {

@@ -56,6 +56,11 @@
   grid-column: 1 / -1;
 }
 
+/* The panel already uses the hover color, so light-mode table stripes go one shade darker. */
+:root:not(.dark-mode) .turn-meta .message-content tr:nth-child(even) {
+  background: var(--p-content-border-color);
+}
+
 /* Rationale text (markdown) under a section header or a row */
 .decision-why {
   padding: 0.375rem 0.5rem;
