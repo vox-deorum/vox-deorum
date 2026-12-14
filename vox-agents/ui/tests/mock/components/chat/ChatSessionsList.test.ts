@@ -87,15 +87,4 @@ describe('ChatSessionsList', () => {
     expect(wrapper.find('.col-fixed-150').exists()).toBe(true)
     expect(wrapper.findAll('.p-btn')).toHaveLength(2)
   })
-
-  it('shows the empty state and its action slot when there are no sessions', () => {
-    const wrapper = mount(ChatSessionsList, {
-      props: { sessions: [], emptyMessage: 'Nothing here' } as never,
-      global: { stubs },
-      slots: { 'empty-action': '<button class="new-chat">New</button>' },
-    })
-    expect(wrapper.find('.table-empty').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Nothing here')
-    expect(wrapper.find('.new-chat').exists()).toBe(true)
-  })
 })

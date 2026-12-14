@@ -11,7 +11,7 @@ import Toolbar from 'primevue/toolbar';
 import type { MenuItem } from 'primevue/menuitem';
 import SeatSummaryTable from './SeatSummaryTable.vue';
 import type { AgentInfo, SessionConfigEntry, StrategistSessionConfig, VoxAgentsConfig } from '@/utils/types';
-import { describeConfig } from '@/utils/session-summary';
+import { describeConfig, plainConfig } from '@/utils/session-summary';
 
 const props = defineProps<{
   configs: readonly SessionConfigEntry[];
@@ -132,12 +132,6 @@ function configFlags(config: SessionConfigEntry): string[] {
   if (config.randomizeSeating !== undefined && config.randomizeSeating !== false) flags.push('Rotating seats');
   if (config.repetition) flags.push(`Repeats ${config.repetition}`);
   return flags;
-}
-
-/** Remove list-only transport metadata before passing a config to session actions. */
-function plainConfig(config: SessionConfigEntry): StrategistSessionConfig {
-  const { filename: _filename, updatedAt: _updatedAt, ...sessionConfig } = config;
-  return sessionConfig;
 }
 
 onUnmounted(() => {

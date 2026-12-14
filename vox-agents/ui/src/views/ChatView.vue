@@ -119,7 +119,6 @@ onUnmounted(() => {
     <ChatSessionsList
       v-if="hasChatSessions"
       :sessions="chatSessions"
-      emptyMessage="No active chat sessions."
       @session-selected="handleChatSessionSelected"
       @session-resume="handleChatResume"
       @session-delete="handleChatDelete"

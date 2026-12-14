@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isSynthesizableModelId, validateMappings } from '@/utils/config-utils';
+import { validateMappings } from '@/utils/config-utils';
+import { isSynthesizableModelId } from '@/utils/types';
 
 describe('configuration model validation', () => {
   it.each([

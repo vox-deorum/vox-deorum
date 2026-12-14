@@ -165,17 +165,16 @@ export const resourceCap = (
  * the fixed duration is rendered as a trailing "× N turns": the three editor-bearing types
  * (GOLD, GOLD_PER_TURN, RESOURCES) then return a bare prefix ("Gold:", "Gold:", "<name>:") so the
  * value isn't shown twice — and Gold/turn drops the "/turn" since the "× N turns" already says it.
- * It implies `omitDuration` for those types. Every other (read-only) caller omits it and gets the
- * full "Gold: 100" / "Iron ×2 (30t)" form.
+ * Every other (read-only) caller omits it and gets the full "Gold: 100" / "Iron ×2 (30t)" form.
  */
 export function formatItemLabel(
   item: TradeItem,
   range?: NormalizedSideRange,
-  opts?: { omitDuration?: boolean; amountInEditor?: boolean }
+  opts?: { amountInEditor?: boolean }
 ): string {
-  // Fixed duration suffix shown for every duration-bearing item, unless the caller renders the
-  // duration elsewhere (the central offer shows it on the editor line for Gold/turn & Resources).
-  const dur = !opts?.omitDuration && item.duration ? ` (${item.duration}t)` : '';
+  // Fixed duration suffix shown for every duration-bearing item; the editor-bearing types in the
+  // central offer return a bare prefix instead and show the duration on the editor line.
+  const dur = item.duration ? ` (${item.duration}t)` : '';
   const name = item.name ?? resolveItemName(item, range);
   switch (item.itemType) {
     case 'GOLD':

@@ -48,19 +48,29 @@ function assertSupportedCivCount(civCount: number): void {
   }
 }
 
-/** Rejects agentic counts that the launcher cannot represent exactly. */
-function assertSupportedAgenticCount(agenticCount: number, role: WizardRole, civCount: number): void {
+/** Explains why an agentic count cannot be represented exactly by the launcher, or returns ''. */
+export function agenticCountError(role: WizardRole, civCount: number, agenticCount: number): string {
   const limit = agenticLimit(role, civCount);
   if (!Number.isInteger(agenticCount) || agenticCount < 0 || agenticCount > limit) {
-    throw new Error(`Agentic AI count must be a whole number from 0 through ${limit}.`);
+    return `Agentic AI must be a whole number from 0 through ${limit}.`;
   }
+  return '';
 }
 
-/** Rejects pacing intervals that would otherwise be normalized by the game runtime. */
-function assertSupportedPacing(everyTurns: number): void {
-  if (!Number.isInteger(everyTurns) || everyTurns < 1) {
-    throw new Error('Decision pacing must be a positive whole number of turns.');
-  }
+/** Explains why a pacing interval would be normalized by the game runtime, or returns ''. */
+export function everyTurnsError(everyTurns: number): string {
+  return !Number.isInteger(everyTurns) || everyTurns < 1 ? 'Decision pacing must be a positive whole number of turns.' : '';
+}
+
+/** Throws a non-empty validation message. */
+function assertValid(message: string): void {
+  if (message) throw new Error(message);
+}
+
+/** Drops list-endpoint metadata so it cannot be written into a configuration file or shown as part of one. */
+export function plainConfig(config: StrategistSessionConfig & { filename?: string; updatedAt?: string }): StrategistSessionConfig {
+  const { filename: _filename, updatedAt: _updatedAt, ...sessionConfig } = config;
+  return sessionConfig;
 }
 
 /** Limits the number of agentic seats without replacing the direct-control seat. */
@@ -83,18 +93,27 @@ function mapSizeFor(civCount: number): string {
   return 'Huge';
 }
 
-/** Resolves one alias chain from seat definitions before the global definitions. */
-function resolveModel(reference: string, seatLlms: Record<string, LLMConfig | string>, globalLlms: Record<string, LLMConfig | string>): string {
+/**
+ * Follows one alias chain from seat definitions before the global definitions. Returns the model
+ * definition it ends at, else the last name with no definition, else the reference for a cycle.
+ */
+export function resolveModelDefinition(reference: string, seatLlms: Record<string, LLMConfig | string>, globalLlms: Record<string, LLMConfig | string>): LLMConfig | string {
   const visited = new Set<string>();
   let current = reference;
   while (!visited.has(current)) {
     visited.add(current);
     const value = seatLlms[current] ?? globalLlms[current];
     if (value === undefined) return current;
-    if (typeof value !== 'string') return `${value.provider}/${value.name}`;
+    if (typeof value !== 'string') return value;
     current = value;
   }
   return reference;
+}
+
+/** Labels the model an alias chain resolves to as provider/name, or the unresolved name. */
+function resolveModel(reference: string, seatLlms: Record<string, LLMConfig | string>, globalLlms: Record<string, LLMConfig | string>): string {
+  const model = resolveModelDefinition(reference, seatLlms, globalLlms);
+  return typeof model === 'string' ? model : `${model.provider}/${model.name}`;
 }
 
 /** Chooses a strategist model using the backend's agent then size precedence. */
@@ -127,9 +146,9 @@ function paceDescription(pacing: { everyTurns?: number; interruption?: string })
 export function buildSeats(answers: WizardAnswers): StrategistSessionConfig['llmPlayers'] {
   assertSupportedCivCount(answers.civCount);
   const civCount = answers.civCount;
-  assertSupportedAgenticCount(answers.agenticCount, answers.role, civCount);
+  assertValid(agenticCountError(answers.role, civCount, answers.agenticCount));
   const count = answers.agenticCount;
-  if (count > 0) assertSupportedPacing(answers.pacing.everyTurns);
+  if (count > 0) assertValid(everyTurnsError(answers.pacing.everyTurns));
   const firstAgenticSeat = answers.role === 'play' ? 1 : 0;
   const lastAgenticSeat = firstAgenticSeat + count - 1;
   const players: StrategistSessionConfig['llmPlayers'] = {};

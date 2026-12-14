@@ -70,7 +70,7 @@
               :key="relation.name"
               class="relationship-row"
             >
-              <span class="decision-name" :class="{ 'state-same': !isChanged(relation.public) && !isChanged(relation.private) }">
+              <span class="decision-name">
                 {{ relation.name }}
               </span>
               <ScaleCell :item="relation.public" :min="relationshipRange[0]" :max="relationshipRange[1]" />

@@ -10,12 +10,10 @@ import { agentName } from '@vox/diplomacy/transcript/transcript-utils';
 interface Props {
   sessions: EnvoyThread[];
   title?: string;
-  emptyMessage?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  title: 'Active Chat Sessions',
-  emptyMessage: 'No active chat sessions'
+withDefaults(defineProps<Props>(), {
+  title: 'Active Chat Sessions'
 });
 
 /**
@@ -40,13 +38,10 @@ function getSessionTitle(session: EnvoyThread): string {
   <SessionListPanel
     :title="title"
     :count="sessions.length"
-    :empty-message="emptyMessage"
+    empty-message="No active chat sessions"
     empty-icon="pi pi-comments"
     count-severity="info"
   >
-    <template #empty-action>
-      <slot name="empty-action"></slot>
-    </template>
     <template #header>
         <div class="col-expand">Session</div>
         <div class="col-fixed-120">Agent</div>

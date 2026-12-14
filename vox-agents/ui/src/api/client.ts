@@ -6,6 +6,7 @@
 import { SSE } from 'sse.js';
 import { extractLogParams } from '../presentation/log-utils';
 import { errorMessage } from '../utils/errors';
+import { logger } from '../utils/logger';
 import type {
   HealthStatus,
   LogEntry,
@@ -145,7 +146,7 @@ function parseEvent<T>(
   try {
     return parser(event.data);
   } catch (error) {
-    console.error(`Failed to parse ${parseLabel}:`, error);
+    logger.error(`Failed to parse ${parseLabel}:`, error);
     return undefined;
   }
 }
@@ -244,14 +245,12 @@ class ApiClient {
    * @param sessionId - The session ID to stream
    * @param onMessage - Callback for span data
    * @param onError - Callback for errors
-   * @param onHeartbeat - Callback for heartbeat events
    * @returns Cleanup function to close the connection
    */
   streamSessionSpans(
     sessionId: string,
     onMessage: (data: Span[]) => void,
-    onError?: (error: Event) => void,
-    onHeartbeat?: () => void
+    onError?: (error: Event) => void
   ): () => void {
     const key = `session-${sessionId}`;
     return this.streamEventSource(
@@ -262,7 +261,6 @@ class ApiClient {
       onMessage,
       'span data',
       onError,
-      onHeartbeat,
     );
   }
 
@@ -708,7 +706,7 @@ class ApiClient {
       const message = streamErrorMessage(event);
       const commit: SendCommitState =
         typeof event?.responseCode === 'number' && event.responseCode >= 400 ? 'uncommitted' : 'committed';
-      console.error('SSE error:', message);
+      logger.error('SSE error:', message);
       onError(message, commit);
     };
     eventSource.addEventListener('error', fail);
@@ -867,15 +865,6 @@ class ApiClient {
     }
   }
 
-  /**
-   * Close all SSE connections
-   */
-  closeAllConnections(): void {
-    this.sseConnections.forEach((connection) => {
-      connection.close();
-    });
-    this.sseConnections.clear();
-  }
 }
 
 // Export singleton instance

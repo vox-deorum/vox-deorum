@@ -5,9 +5,6 @@
 import type { AgentMapping, LLMConfig } from '../utils/types';
 import { isSynthesizableModelId } from '../utils/types';
 
-/** Re-export the shared model-ID rule for existing configuration utility callers. */
-export { isSynthesizableModelId };
-
 /**
  * Parse LLM configuration from config.llms into mappings and definitions
  *

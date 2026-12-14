@@ -24,8 +24,6 @@ const Civ5Theme = definePreset(Aura, {
 export default {
   preset: Civ5Theme,
   options: {
-    prefix: 'p',
-    darkModeSelector: '.dark-mode',
-    cssLayer: false
+    darkModeSelector: '.dark-mode'
   }
 }

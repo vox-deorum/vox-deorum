@@ -34,3 +34,16 @@ export function createPoller(tick: () => void, intervalMs: number) {
 
   return { acquire, start, stop };
 }
+
+/**
+ * Wrap a request so concurrent callers share one promise until it settles. `current()` returns
+ * the request in flight, or null. A rejection reaches every sharing caller and releases the slot,
+ * so callers that must never reject catch inside `run`.
+ */
+export function shareInFlight(run: () => Promise<void>): (() => Promise<void>) & { current: () => Promise<void> | null } {
+  let pending: Promise<void> | null = null;
+  const call = () => pending ??= run().finally(() => {
+    pending = null;
+  });
+  return Object.assign(call, { current: () => pending });
+}

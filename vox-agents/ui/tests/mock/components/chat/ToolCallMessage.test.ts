@@ -29,7 +29,6 @@ describe('ToolCallMessage', () => {
     const wrapper = mountCall({ toolName: 'get-players', completed: true })
     expect(wrapper.find('.pi-check-circle').exists()).toBe(true)
     expect(wrapper.find('.pi-spinner').exists()).toBe(false)
-    expect(wrapper.find('.tool-completed').exists()).toBe(true)
   })
 
   it('shows a distinct failed icon for a terminal provider failure', () => {

@@ -35,6 +35,7 @@ import { useToast } from 'primevue/usetoast';
 import { api } from '@/api/client';
 import type { EnvoyThread } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
+import { logger } from '@/utils/logger';
 
 // Props
 const props = withDefaults(defineProps<{
@@ -98,7 +99,7 @@ const handleDelete = async () => {
       router.push('/chat');
     }
   } catch (error) {
-    console.error('Failed to delete session:', error);
+    logger.error('Failed to delete session:', error);
 
     toast.add({
       severity: 'error',

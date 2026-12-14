@@ -66,12 +66,6 @@
   text-align: center;
 }
 
-.empty-state .text-small {
-  font-size: 0.9rem;
-  color: var(--p-text-secondary-color);
-  margin-top: -0.5rem;
-}
-
 /* Table Empty State (smaller variant) */
 .table-empty {
   padding: 3rem 2rem;

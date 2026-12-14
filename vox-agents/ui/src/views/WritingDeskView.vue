@@ -54,7 +54,7 @@ function openStyle() {
 /** Keep the dialog open and show the error if the save fails. */
 async function confirmStyle() {
   const edit = styleEdit.value;
-  if (!edit || !styleChanged.value || saving.value || clearing.value) return;
+  if (!edit) return;
   styleError.value = '';
   try {
     await saveStyle(edit.target, edit.request);
@@ -77,10 +77,10 @@ function openApproval() {
 /** Save the chosen primary and siblings, keeping selections on rejection. */
 async function confirmApproval() {
   const snapshot = approval.value;
-  if (!snapshot || saving.value) return;
+  if (!snapshot) return;
   const selectedCopies = snapshot.copies.filter(copy => approved.value.includes(copy.id));
   const original = selectedCopies.find(copy => copy.id === primary.value);
-  if (!original || selectedCopies.length < 2) return;
+  if (!original) return;
   approvalError.value = '';
   try {
     await saveMany(snapshot.target, {

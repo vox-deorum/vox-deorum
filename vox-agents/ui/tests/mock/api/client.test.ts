@@ -84,7 +84,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  api.closeAllConnections()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -223,6 +222,26 @@ describe('ApiClient SSE streams', () => {
     expect(esInstances[0]!.closed).toBe(true)
   })
 
+  it('streamSessionSpans delivers span batches, reports bad data to the console and closes', () => {
+    const onMessage = vi.fn()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const cleanup = api.streamSessionSpans('game 1', onMessage)
+
+    expect(esInstances).toHaveLength(1)
+    expect(esInstances[0]!.url).toBe('/api/telemetry/sessions/game%201/stream')
+
+    const spans = [{ spanId: 's1', name: 'turn' }]
+    esInstances[0]!.emit('span', JSON.stringify(spans))
+    expect(onMessage).toHaveBeenCalledWith(spans)
+
+    esInstances[0]!.emit('span', 'not-json')
+    expect(onMessage).toHaveBeenCalledTimes(1)
+    expect(consoleError).toHaveBeenCalledWith('Failed to parse span data:', expect.any(SyntaxError))
+
+    cleanup()
+    expect(esInstances[0]!.closed).toBe(true)
+  })
+
   it('replaces an existing logs connection when called again', () => {
     api.streamLogs(vi.fn())
     api.streamLogs(vi.fn())
@@ -327,15 +346,5 @@ describe('ApiClient SSE streams', () => {
 
     expect(onError).toHaveBeenCalledTimes(1)
     expect(onError).toHaveBeenCalledWith('Failed to execute agent: boom', 'committed')
-  })
-
-  it('closeAllConnections closes every open stream', () => {
-    api.streamLogs(vi.fn())
-    api.streamAgentMessage({ chatId: 'c2', message: 'x' } as never, vi.fn(), vi.fn(), vi.fn())
-
-    api.closeAllConnections()
-
-    expect(esInstances.every(e => e.closed)).toBe(true)
-    expect(sseInstances.every(s => s.closed)).toBe(true)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSeats, describeConfig, type SetupAgent, type WizardAnswers, type WizardRole } from '@/utils/session-summary';
+import { buildSeats, describeConfig, plainConfig, resolveModelDefinition, type SetupAgent, type WizardAnswers, type WizardRole } from '@/utils/session-summary';
 import type { StrategistSessionConfig } from '@/utils/types';
 
 /** Builds one wizard answer fixture with override support. */
@@ -128,5 +128,24 @@ describe('describeConfig', () => {
     expect(describeConfig(config, agents, {}).paceLabel).toBe('5t');
     expect(describeConfig(config, agents, {}).paceTooltip).toBe('Every 5 turns, and on important events');
     expect(describeConfig({ ...config, llmPlayers: { ...config.llmPlayers, 1: { strategist: 'simple-strategist', pacing: { everyTurns: 1, interruption: 'none' } } } }, agents, {}).paceLabel).toBe('mixed');
+  });
+});
+
+describe('plainConfig', () => {
+  it('drops exactly the list metadata and keeps every session field', () => {
+    const config: StrategistSessionConfig = {
+      name: 'starter', type: 'strategist', autoPlay: true, description: 'd', repetition: 2,
+      llmPlayers: { 1: { strategist: 'simple-strategist' } },
+    };
+    expect(plainConfig({ ...config, filename: 'starter.json', updatedAt: '2026-08-01T12:00:00.000Z' })).toEqual(config);
+  });
+});
+
+describe('resolveModelDefinition', () => {
+  it('ends at a definition, an undefined name, or the reference for a cycle', () => {
+    const model = { provider: 'openai', name: 'gpt-5-mini' };
+    expect(resolveModelDefinition('default', { default: 'seat' }, { seat: model })).toEqual(model);
+    expect(resolveModelDefinition('default', {}, { default: 'openai/raw' })).toBe('openai/raw');
+    expect(resolveModelDefinition('a', {}, { a: 'b', b: 'a' })).toBe('a');
   });
 });

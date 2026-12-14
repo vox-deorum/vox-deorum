@@ -4,6 +4,7 @@ import PrimeVue from 'primevue/config';
 import ToastService from 'primevue/toastservice';
 import WritingDeskView from '@/views/WritingDeskView.vue';
 import { deskPollIntervalMs } from '@/stores/writing-desk';
+import { deskChoicesLimit } from '@vox/newspaper/desk/batch.js';
 import type { DeskCatalogueResponse, DeskJob, DeskVariantDetail } from '@/utils/types';
 
 const api = vi.hoisted(() => ({
@@ -330,6 +331,25 @@ describe('WritingDeskView', () => {
       choices: 3, models: ['default'],
     });
     expect(action('Generate').element.disabled).toBe(true);
+  });
+
+  it('should not start a batch for a fractional or over-limit draft count', async () => {
+    const draftCount = wrapper.getComponent({ name: 'InputNumber' });
+    api.startDeskJob.mockResolvedValue(running);
+    for (const count of [2.5, deskChoicesLimit + 1, -1]) {
+      draftCount.vm.$emit('update:modelValue', count);
+      await flushPromises();
+      expect(action('Generate').element.disabled).toBe(false);
+      await action('Generate').trigger('click');
+      await flushPromises();
+    }
+    expect(api.startDeskJob).not.toHaveBeenCalled();
+
+    draftCount.vm.$emit('update:modelValue', 2);
+    await flushPromises();
+    await action('Generate').trigger('click');
+    await flushPromises();
+    expect(api.startDeskJob).toHaveBeenCalledWith(expect.objectContaining({ choices: 2 }));
   });
 
   it('should count and generate only checked variants matching the filters', async () => {

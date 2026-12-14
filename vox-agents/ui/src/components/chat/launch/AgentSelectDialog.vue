@@ -15,8 +15,9 @@ import SelectButton from 'primevue/selectbutton';
 import type { AgentInfo, Span, CreateChatRequest, PlayerAssignment, ParticipantIdentity } from '@/utils/types';
 import { userRoleSuggestions } from '@/utils/types';
 import { api } from '@/api/client';
-import { cachedAgentCatalogue, loadAgentCatalogue } from '@/stores/agents';
+import { loadAgentCatalogue } from '@/stores/agents';
 import { errorMessage } from '@/utils/errors';
+import { logger } from '@/utils/logger';
 import DiplomacyLaunchForm from './DiplomacyLaunchForm.vue';
 import ObserverIdentityForm from './ObserverIdentityForm.vue';
 import type { PlayerOption } from './types';
@@ -165,16 +166,11 @@ const chattableAgents = computed(() => {
 async function loadAgents(): Promise<void> {
   loadError.value = null;
   clearLaunchError();
-  const cached = cachedAgentCatalogue();
-  if (cached) {
-    agents.value = cached;
-    return;
-  }
   loading.value = true;
   try {
     agents.value = await loadAgentCatalogue();
   } catch (err) {
-    console.error('Error loading agents:', err);
+    logger.error('Error loading agents:', err);
     loadError.value = errorMessage(err, 'Failed to load agents');
   } finally {
     loading.value = false;
@@ -222,7 +218,7 @@ async function loadPlayerOptions(): Promise<void> {
       if (humanSeat) diplomacyInitiator.value = options.find(option => option.value === parseInt(humanSeat[0])) ?? null;
       applyTargetVoiceDefault();
     } catch (err) {
-      console.error('Failed to load players:', err);
+      logger.error('Failed to load players:', err);
       if (generation === playersLoadGeneration && props.visible && props.contextId === requestedContextId) {
         playerOptions.value = [OBSERVER_OPTION];
       }
@@ -353,7 +349,7 @@ async function confirmSelection(): Promise<void> {
   if (props.contextId) {
     request.contextId = props.contextId;
   } else if (props.databasePath) {
-    request.databasePath = props.databasePath.includes('/') ? props.databasePath : `telemetry/${props.databasePath}`;
+    request.databasePath = props.databasePath;
   }
 
   if (resolvedTurn.value !== undefined) request.turn = resolvedTurn.value;

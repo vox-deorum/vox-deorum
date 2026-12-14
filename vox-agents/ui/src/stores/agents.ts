@@ -19,8 +19,3 @@ export function loadAgentCatalogue(): Promise<AgentInfo[]> {
 
   return catalogueRequest;
 }
-
-/** Return the cached catalogue without a request, or null before the first successful load. */
-export function cachedAgentCatalogue(): AgentInfo[] | null {
-  return catalogue;
-}

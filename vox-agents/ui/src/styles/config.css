@@ -190,15 +190,6 @@
   margin-top: 0;
 }
 
-.setup-wizard-eyebrow {
-  margin-bottom: 0.25rem;
-  color: var(--p-text-muted-color);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .setup-wizard-progress {
   flex: 1;
   min-width: 0;

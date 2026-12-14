@@ -13,7 +13,10 @@ import { useConfirm } from 'primevue/useconfirm';
 import { api } from '@/api/client';
 import SeatSummaryTable from './SeatSummaryTable.vue';
 import type { LLMConfig, StrategistSessionConfig } from '@/utils/types';
-import { agenticLimit, buildSeats, describeConfig, type SetupAgent, type WizardAnswers, type WizardRole } from '@/utils/session-summary';
+import {
+  agenticCountError, agenticLimit, buildSeats, describeConfig, everyTurnsError, resolveModelDefinition,
+  type SetupAgent, type WizardAnswers, type WizardRole
+} from '@/utils/session-summary';
 import { errorMessage } from '@/utils/errors';
 
 /** Props supplied by the session view's shared catalogue state. */
@@ -72,15 +75,9 @@ const loadingChoices = computed(() => loadingPacing.value || loadingModels.value
 const confirmStep = computed(() => agenticCount.value === 0 ? 3 : 4);
 
 /** Reports invalid numeric choices before previewing or saving a configuration. */
-const numericValidationError = computed(() => {
-  if (!Number.isInteger(agenticCount.value) || agenticCount.value < 0 || agenticCount.value > maxAgenticCount.value) {
-    return `Agentic AI must be a whole number from 0 through ${maxAgenticCount.value}.`;
-  }
-  if (agenticCount.value > 0 && (!Number.isInteger(everyTurns.value) || everyTurns.value < 1)) {
-    return 'Decision pacing must be a positive whole number of turns.';
-  }
-  return '';
-});
+const numericValidationError = computed(() =>
+  agenticCountError(role.value, civCount.value, agenticCount.value)
+  || (agenticCount.value > 0 ? everyTurnsError(everyTurns.value) : ''));
 
 const roleOptions: Array<{ value: WizardRole; label: string; description: string; badge?: string }> = [
   { value: 'play', label: 'Play the game yourself', description: 'You take one civilization and choose how many rivals use agentic AI.', badge: 'Recommended' },
@@ -99,16 +96,8 @@ const strategistOptions = computed(() => offeredStrategists.value.map(agent => (
 
 /** Finds the current global default label without exposing configuration options. */
 function globalDefaultLabel(): string {
-  const visited = new Set<string>();
-  let reference = 'default';
-  while (!visited.has(reference)) {
-    visited.add(reference);
-    const definition = props.globalLlms[reference];
-    if (definition === undefined) return 'unavailable';
-    if (typeof definition !== 'string') return definition.name;
-    reference = definition;
-  }
-  return 'unavailable';
+  const model = resolveModelDefinition('default', {}, props.globalLlms);
+  return typeof model === 'string' ? 'unavailable' : model.name;
 }
 
 /** Provides provider-grouped catalogue options with a pinned no-override default. */

@@ -3,10 +3,9 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import InputText from 'primevue/inputtext';
-import Password from 'primevue/password';
 import ProgressSpinner from 'primevue/progressspinner';
 import { api } from '@/api/client';
+import CredentialFields from '@/components/config/CredentialFields.vue';
 import ModelPickerList from '@/components/config/ModelPickerList.vue';
 import TierChoiceCard, { type TierOption } from '@/components/config/TierChoiceCard.vue';
 import { useModelDiscovery } from '@/composables/useModelDiscovery';
@@ -620,41 +619,13 @@ onUnmounted(invalidatePendingWork);
         </template>
       </div>
 
-      <div v-else class="setup-wizard-credentials">
-        <div v-for="field in credentialFields" :key="field.key" class="setup-wizard-field">
-          <div class="setup-wizard-label-row">
-            <label :for="`setup-${field.key}`">{{ field.label }}</label>
-            <a
-              v-if="field.helpLink"
-              :href="field.helpLink"
-              target="_blank"
-              rel="noopener noreferrer"
-              :aria-label="`Help finding ${field.label}`"
-            ><i class="pi pi-question-circle" /></a>
-            <button
-              type="button"
-              class="setup-wizard-info"
-              aria-label="About keys and costs"
-              v-tooltip.top="'A key lets this PC use your account. The service may charge your account based on its plan.'"
-            ><i class="pi pi-info-circle" /></button>
-          </div>
-          <Password
-            v-if="field.type === 'password'"
-            :id="`setup-${field.key}`"
-            :modelValue="enteredCredentials[field.key]"
-            toggleMask
-            :feedback="false"
-            @update:modelValue="updateCredential(field.key, $event ?? '')"
-          />
-          <InputText
-            v-else
-            :id="`setup-${field.key}`"
-            :modelValue="enteredCredentials[field.key]"
-            :placeholder="field.placeholder"
-            @update:modelValue="updateCredential(field.key, $event ?? '')"
-          />
-        </div>
-      </div>
+      <CredentialFields
+        v-else
+        :fields="credentialFields"
+        :values="enteredCredentials"
+        id-prefix="setup"
+        @update="updateCredential"
+      />
 
       <div v-if="discoveryErrorKind" class="setup-wizard-error-panel" aria-live="polite">
         <strong>We could not check that connection.</strong>

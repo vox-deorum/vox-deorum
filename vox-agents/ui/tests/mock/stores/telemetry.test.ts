@@ -1,11 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/api/client';
 import {
+  activeSessions,
   chatSessions,
+  databases,
   fetchChatData,
+  fetchTelemetryData,
   refreshChatDataAfterDelete
 } from '@/stores/telemetry';
-import type { EnvoyThread, ListChatsResponse } from '@/utils/types';
+import { logger } from '@/utils/logger';
+import type { EnvoyThread, ListChatsResponse, TelemetryMetadata, TelemetrySession } from '@/utils/types';
 import { deferred } from '../../helpers/async.js';
 
 /** Build a minimal chat thread fixture. */
@@ -23,7 +27,35 @@ function createThread(id: string): EnvoyThread {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   chatSessions.value = [];
+  activeSessions.value = [];
+  databases.value = [];
+});
+
+describe('telemetry refresh', () => {
+  it('sorts databases newest first and keeps both lists when a later refresh fails', async () => {
+    const older = { filename: 'older.db', lastModified: '2026-01-01T00:00:00Z' } as unknown as TelemetryMetadata;
+    const newer = { filename: 'newer.db', lastModified: '2026-02-01T00:00:00Z' } as unknown as TelemetryMetadata;
+    const session = { id: 'live' } as unknown as TelemetrySession;
+    vi.spyOn(api, 'getTelemetryDatabases')
+      .mockResolvedValueOnce({ databases: [older, newer] } as any)
+      .mockRejectedValueOnce(new Error('databases unavailable'));
+    vi.spyOn(api, 'getTelemetrySessions')
+      .mockResolvedValueOnce({ sessions: [session] } as any)
+      .mockRejectedValueOnce(new Error('sessions unavailable'));
+    const errorLog = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
+    await fetchTelemetryData();
+    expect(databases.value.map(database => database.filename)).toEqual(['newer.db', 'older.db']);
+    expect(activeSessions.value).toEqual([session]);
+
+    await expect(fetchTelemetryData()).resolves.toBeUndefined();
+    expect(databases.value.map(database => database.filename)).toEqual(['newer.db', 'older.db']);
+    expect(activeSessions.value).toEqual([session]);
+    expect(errorLog).toHaveBeenCalledWith('Failed to fetch telemetry databases:', expect.any(Error));
+    expect(errorLog).toHaveBeenCalledWith('Failed to fetch telemetry sessions:', expect.any(Error));
+  });
 });
 
 describe('chat refresh', () => {

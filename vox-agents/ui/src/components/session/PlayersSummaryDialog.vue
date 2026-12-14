@@ -12,6 +12,7 @@ import { api } from '@/api/client';
 import { activeSessions, startActiveSessionPolling } from '@/stores/telemetry';
 import type { TelemetrySession } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
+import { logger } from '@/utils/logger';
 
 // Props interface
 interface Props {
@@ -64,7 +65,7 @@ async function loadPlayers() {
     assignments.value = response.assignments ?? {};
     lastUpdated.value = new Date();
   } catch (err) {
-    console.error('Error loading players:', err);
+    logger.error('Error loading players:', err);
     error.value = errorMessage(err, 'Failed to load players');
   } finally {
     loading.value = false;

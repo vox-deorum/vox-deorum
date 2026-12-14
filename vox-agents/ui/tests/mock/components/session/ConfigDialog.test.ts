@@ -27,9 +27,9 @@ const configWithMetadata: StrategistSessionConfig & { filename: string; updatedA
 };
 
 /** Mounts the advanced editor with its child controls replaced by simple slots. */
-function mountDialog() {
+function mountDialog(mode: 'edit' | 'duplicate' = 'edit', config: StrategistSessionConfig = configWithMetadata) {
   return mount(ConfigDialog, {
-    props: { visible: false, mode: 'edit', config: configWithMetadata, configName: 'starter' },
+    props: { visible: false, mode, config },
     global: {
       stubs: {
         Dialog: DialogStub,
@@ -65,5 +65,20 @@ describe('ConfigDialog', () => {
     expect(saved).not.toHaveProperty('filename');
     expect(saved).not.toHaveProperty('updatedAt');
     expect(saved.name).toBe('starter');
+  });
+
+  it('saves a duplicate under the name it was opened with', async () => {
+    const wrapper = mountDialog('duplicate', { ...configWithMetadata, name: 'starter-copy' });
+    await wrapper.setProps({ visible: true });
+    await flushPromises();
+
+    const saveButton = wrapper.findAll('button').find(button => button.text() === 'Save');
+    if (!saveButton) throw new Error('Missing Save button.');
+    await saveButton.trigger('click');
+
+    const [name, saved] = wrapper.emitted('save')?.[0] as [string, StrategistSessionConfig];
+    expect(name).toBe('starter-copy');
+    expect(saved.name).toBe('starter-copy');
+    expect(saved).not.toHaveProperty('filename');
   });
 });

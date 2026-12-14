@@ -57,7 +57,8 @@ const GameSetupWizardStub = defineComponent({
 
 const ConfigDialogStub = defineComponent({
   name: 'ConfigDialog',
-  props: ['visible'],
+  props: ['visible', 'mode', 'config'],
+  emits: ['update:visible', 'save'],
   template: '<div class="config-dialog-stub" />',
 });
 
@@ -175,5 +176,32 @@ describe('SessionView', () => {
     await flushPromises();
     expect(wrapper.findComponent(GameSetupWizardStub).props('visible')).toBe(false);
     expect(wrapper.findComponent(ConfigDialogStub).props('visible')).toBe(true);
+  });
+
+  it('opens a duplicate under a unique copy name and saves it under that name', async () => {
+    route.query = { setup: undefined };
+    api.getSessionConfigs.mockResolvedValue({
+      configs: [config, { ...config, name: 'starter-copy', filename: 'starter-copy.json' }],
+      globalLlms: {},
+    });
+    api.saveSessionConfig.mockResolvedValue({});
+    const wrapper = mountView();
+    await flushPromises();
+
+    await wrapper.findComponent(SessionConfigListStub).vm.$emit('duplicate', config);
+    await flushPromises();
+
+    const dialog = wrapper.findComponent(ConfigDialogStub);
+    expect(dialog.props('visible')).toBe(true);
+    expect(dialog.props('mode')).toBe('duplicate');
+    expect(dialog.props('config').name).toBe('starter-copy-2');
+    expect(config.name).toBe('starter');
+
+    await dialog.vm.$emit('save', dialog.props('config').name, dialog.props('config'));
+    await flushPromises();
+    expect(api.saveSessionConfig).toHaveBeenCalledWith(
+      'starter-copy-2',
+      expect.objectContaining({ name: 'starter-copy-2' })
+    );
   });
 });

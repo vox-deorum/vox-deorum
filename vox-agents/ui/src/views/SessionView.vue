@@ -50,7 +50,6 @@ const highlightedConfigName = ref<string | null>(null);
 const showConfigDialog = ref(false);
 const configDialogMode = ref<ConfigDialogMode>('add');
 const editingConfig = ref<StrategistSessionConfig | undefined>(undefined);
-const editingConfigName = ref('');
 
 // Game setup wizard state
 const showGameSetupWizard = ref(false);
@@ -239,16 +238,9 @@ function confirmDeleteConfig(config: StrategistSessionConfig) {
 /**
  * Open the configuration dialog for adding or editing
  */
-function openConfigDialog(mode: ConfigDialogMode, config?: StrategistSessionConfig, configName?: string) {
+function openConfigDialog(mode: ConfigDialogMode, config?: StrategistSessionConfig) {
   configDialogMode.value = mode;
-
-  if ((mode === 'edit' || mode === 'duplicate') && config) {
-    editingConfig.value = config;
-    editingConfigName.value = configName || config.name;
-  } else {
-    editingConfig.value = undefined;
-    editingConfigName.value = '';
-  }
+  editingConfig.value = (mode === 'edit' || mode === 'duplicate') ? config : undefined;
 
   showConfigDialog.value = true;
 }
@@ -258,9 +250,8 @@ function openConfigDialog(mode: ConfigDialogMode, config?: StrategistSessionConf
  */
 function duplicateConfig(config: StrategistSessionConfig) {
   const duplicate = JSON.parse(JSON.stringify(config)) as StrategistSessionConfig;
-  const duplicateName = getUniqueDuplicateName(config.name);
-  duplicate.name = duplicateName;
-  openConfigDialog('duplicate', duplicate, duplicateName);
+  duplicate.name = getUniqueDuplicateName(config.name);
+  openConfigDialog('duplicate', duplicate);
 }
 
 /**
@@ -413,7 +404,6 @@ onUnmounted(() => {
       v-model:visible="showConfigDialog"
       :mode="configDialogMode"
       :config="editingConfig"
-      :configName="editingConfigName"
       @save="handleConfigSave"
     />
 

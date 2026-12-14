@@ -303,12 +303,11 @@ export function answerHistogram(answer?: LabeledAnswer): { at: number; probabili
     .filter(p => !Number.isNaN(p.at) && p.probability > 0.005);
 }
 
-/** Row classes for a decision state: changed (applied or failed), reaffirmed, or same. */
+/** Row classes for a decision state: changed (applied or failed) or reaffirmed. */
 export function stateClass(item: DecisionItem): Record<string, boolean> {
   return {
     'state-changed': item.state === 'applied' || item.state === 'failed',
     'state-reaffirmed': item.state === 'reaffirmed',
-    'state-same': item.state === 'same',
   };
 }
 

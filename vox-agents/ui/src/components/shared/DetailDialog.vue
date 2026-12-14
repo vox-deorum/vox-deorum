@@ -5,7 +5,6 @@
     modal
     :style="{ width: '80rem', height }"
     :breakpoints="{ '1400px': '90vw', '960px': '95vw', '640px': '100vw' }"
-    :closeOnEscape="true"
   >
     <template v-if="$slots.header" #header>
       <slot name="header" />
@@ -27,11 +26,7 @@
               <VueJsonPretty
                 :data="(entry.value as any)"
                 :show-icon="true"
-                :show-line-number="false"
                 :deep="3"
-                :collapsed-on-click-brackets="true"
-                :show-double-quotes="true"
-                :virtual="false"
                 :highlight-selected-node="false"
                 class="json-pretty"
               />

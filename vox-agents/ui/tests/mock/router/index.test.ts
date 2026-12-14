@@ -13,6 +13,22 @@ async function runRootGuard(): Promise<unknown> {
   return guard.call(undefined, {} as never, {} as never, vi.fn());
 }
 
+describe('page routes', () => {
+  it('opens the pages whose route names were removed by their paths', () => {
+    for (const path of ['/debug', '/debug/writing-desk', '/config', '/chat']) {
+      const route = router.resolve(path);
+      expect(route.matched.map(record => record.path)).toEqual([path]);
+      expect(route.matched[0]?.redirect).toBeUndefined();
+    }
+  });
+
+  it('no longer forwards an old /logs bookmark to Debug', () => {
+    const route = router.resolve('/logs');
+    expect(route.matched).toEqual([]);
+    expect(route.fullPath).toBe('/logs');
+  });
+});
+
 describe('first-run routing', () => {
   beforeEach(() => vi.clearAllMocks());
 

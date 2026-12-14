@@ -350,6 +350,9 @@ describe('AgentSelectDialog', () => {
     await clickButton(wrapper, 'Start Chat')
     await flushPromises()
     expect(api.createAgentChat).toHaveBeenCalledTimes(2)
+    expect(api.createAgentChat).toHaveBeenLastCalledWith(
+      expect.objectContaining({ databasePath: 'telemetry/example.db' })
+    )
     expect(push).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'chat-detail', params: { sessionId: 'sess-retried' } })
     )

@@ -22,14 +22,6 @@
   margin-right: 3rem;
 }
 
-.msg-tool-call {
-  border-left-color: var(--p-primary-500);
-}
-
-.msg-tool-result {
-  border-left-color: var(--p-green-500);
-}
-
 /* Compact inline tool status */
 .tool-status {
   display: flex;
@@ -111,14 +103,6 @@
   gap: 0.5rem;
   font-weight: 600;
   color: var(--p-text-color);
-}
-
-.tool-name {
-  color: var(--p-primary-600);
-}
-
-.json-pretty {
-  font-size: 0.875rem;
 }
 
 /* Special blocks */

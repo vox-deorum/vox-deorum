@@ -1,5 +1,5 @@
 <template>
-  <div class="tool-status" :class="{ 'tool-completed': completed, 'tool-failed': failed }" @click="showDetails = true">
+  <div class="tool-status" :class="{ 'tool-failed': failed }" @click="showDetails = true">
     <i v-if="!completed" class="pi pi-spin pi-spinner tool-status-icon" />
     <i v-else-if="failed" class="pi pi-times-circle tool-status-icon tool-error-icon" />
     <i v-else class="pi pi-check-circle tool-status-icon tool-success-icon" />

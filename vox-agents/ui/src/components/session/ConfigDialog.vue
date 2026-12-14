@@ -29,12 +29,12 @@ import {
   type RunControlFormState,
   validateRunControls
 } from '@/utils/config-dialog-utils';
+import { plainConfig } from '@/utils/session-summary';
 // Props
 const props = defineProps<{
   visible: boolean;
   mode: ConfigDialogMode;
   config?: StrategistSessionConfig;
-  configName?: string;
 }>();
 
 // Emits
@@ -73,15 +73,6 @@ const isEditMode = computed(() => props.mode === 'edit');
 
 const hasRunControlError = computed(() => validateRunControls(runControlState.value) !== null);
 
-/** Drop list-endpoint metadata so it cannot be written into a configuration file. */
-function plainConfig(config: StrategistSessionConfig): StrategistSessionConfig {
-  const { filename: _filename, updatedAt: _updatedAt, ...sessionConfig } = config as StrategistSessionConfig & {
-    filename?: string;
-    updatedAt?: string;
-  };
-  return sessionConfig;
-}
-
 // Watch for prop changes to update local state
 watch(() => props.visible, (newVal) => {
   if (newVal) {
@@ -111,7 +102,7 @@ watch(() => props.visible, (newVal) => {
         interruptionOptionsLoaded.value
       );
       runControlState.value = hydrateRunControls(localConfig.value);
-      localName.value = props.configName || props.config.name;
+      localName.value = props.config.name;
     }
   }
 });

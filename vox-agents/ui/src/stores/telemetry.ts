@@ -1,7 +1,8 @@
 import { ref, shallowRef } from 'vue';
 import { api } from '../api/client';
 import type { TelemetryMetadata, TelemetrySession, EnvoyThread } from '@/utils/types';
-import { createPoller } from '@/utils/polling';
+import { createPoller, shareInFlight } from '@/utils/polling';
+import { logger } from '@/utils/logger';
 
 const pollIntervalMs = 5000;
 
@@ -11,88 +12,63 @@ export const databases = ref<TelemetryMetadata[]>([]);
 export const loading = ref(false);
 export const loadingChats = ref(false);
 
-let sessionsRequest: Promise<void> | null = null;
-let databasesRequest: Promise<void> | null = null;
-let chatsRequest: Promise<void> | null = null;
-let telemetryDataRequest: Promise<void> | null = null;
-let chatDataRequest: Promise<void> | null = null;
 let chatRevision = 0;
 
 /** Fetch active telemetry sessions, reusing a request already in progress. */
-function fetchSessions(): Promise<void> {
-  if (sessionsRequest) return sessionsRequest;
-  sessionsRequest = api.getTelemetrySessions().then((response) => {
-    activeSessions.value = response.sessions;
-  }).catch((error) => {
-    console.error('Failed to fetch telemetry sessions:', error);
-  }).finally(() => {
-    sessionsRequest = null;
-  });
-  return sessionsRequest;
-}
+const fetchSessions = shareInFlight(() => api.getTelemetrySessions().then((response) => {
+  activeSessions.value = response.sessions;
+}).catch((error) => {
+  logger.error('Failed to fetch telemetry sessions:', error);
+}));
 
-/** Fetch telemetry databases, reusing a request already in progress. */
-function fetchDatabases(): Promise<void> {
-  if (databasesRequest) return databasesRequest;
-  databasesRequest = api.getTelemetryDatabases().then((response) => {
-    databases.value = response.databases.sort((a, b) => {
-      const dateA = new Date(a.lastModified).getTime();
-      const dateB = new Date(b.lastModified).getTime();
-      return dateB - dateA;
-    });
-  }).catch((error) => {
-    console.error('Failed to fetch telemetry databases:', error);
-  }).finally(() => {
-    databasesRequest = null;
+/** Fetch telemetry databases newest first, reusing a request already in progress. */
+const fetchDatabases = shareInFlight(() => api.getTelemetryDatabases().then((response) => {
+  databases.value = response.databases.sort((a, b) => {
+    const dateA = new Date(a.lastModified).getTime();
+    const dateB = new Date(b.lastModified).getTime();
+    return dateB - dateA;
   });
-  return databasesRequest;
-}
+}).catch((error) => {
+  logger.error('Failed to fetch telemetry databases:', error);
+}));
 
-/** Fetch chat threads, reusing a request already in progress. */
-function fetchChatSessions(): Promise<void> {
-  if (chatsRequest) return chatsRequest;
+/** Fetch chat threads, reusing a request already in progress and dropping replies older than a delete. */
+const fetchChatSessions = shareInFlight(() => {
   const requestRevision = chatRevision;
-  chatsRequest = api.getAgentChats().then((response) => {
+  return api.getAgentChats().then((response) => {
     if (requestRevision === chatRevision) {
       chatSessions.value = response.chats;
     }
   }).catch((error) => {
-    console.error('Failed to fetch chat threads:', error);
-  }).finally(() => {
-    chatsRequest = null;
+    logger.error('Failed to fetch chat threads:', error);
   });
-  return chatsRequest;
-}
+});
 
 /** Fetch active sessions and telemetry databases once. */
-export function fetchTelemetryData(): Promise<void> {
-  if (telemetryDataRequest) return telemetryDataRequest;
+export const fetchTelemetryData = shareInFlight(() => {
   loading.value = true;
-  telemetryDataRequest = Promise.all([fetchSessions(), fetchDatabases()]).then(() => undefined).finally(() => {
+  return Promise.all([fetchSessions(), fetchDatabases()]).then(() => undefined).finally(() => {
     loading.value = false;
-    telemetryDataRequest = null;
   });
-  return telemetryDataRequest;
-}
+});
 
 /** Fetch chat sessions once. */
-export function fetchChatData(): Promise<void> {
-  if (chatDataRequest) return chatDataRequest;
+export const fetchChatData = shareInFlight(() => {
   loadingChats.value = true;
-  chatDataRequest = fetchChatSessions().finally(() => {
+  return fetchChatSessions().finally(() => {
     loadingChats.value = false;
-    chatDataRequest = null;
   });
-  return chatDataRequest;
-}
+});
 
 /** Remove a deleted chat immediately, invalidate older reads, then load a fresh list. */
 export async function refreshChatDataAfterDelete(sessionId: string): Promise<void> {
   chatRevision++;
   chatSessions.value = chatSessions.value.filter((session) => session.id !== sessionId);
 
-  while (chatsRequest) {
-    await chatsRequest;
+  let pending = fetchChatSessions.current();
+  while (pending) {
+    await pending;
+    pending = fetchChatSessions.current();
   }
 
   await fetchChatSessions();

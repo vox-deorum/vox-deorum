@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Drawer from 'primevue/drawer'
@@ -14,7 +14,6 @@ const router = useRouter()
 
 const drawerVisible = ref(true)
 const isDarkMode = ref(false)
-let stopHealthPolling: (() => void) | null = null
 
 /** Toggle dark mode and remember the choice. */
 const toggleDarkMode = () => {
@@ -23,19 +22,13 @@ const toggleDarkMode = () => {
   localStorage.setItem('darkMode', isDarkMode.value.toString())
 }
 
-// Start health polling and restore the saved dark mode preference on mount.
+// Start health polling for the life of the page and restore the saved dark mode preference on mount.
 onMounted(() => {
-  stopHealthPolling = startHealthPolling()
+  startHealthPolling()
   if (localStorage.getItem('darkMode') === 'true') {
     isDarkMode.value = true
     document.documentElement.classList.add('dark-mode')
   }
-})
-
-// Stop root-level polling when the application is unmounted.
-onUnmounted(() => {
-  stopHealthPolling?.()
-  stopHealthPolling = null
 })
 
 // Navigation menu items formatted for PrimeVue Menu component

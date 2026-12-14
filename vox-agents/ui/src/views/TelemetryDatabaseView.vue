@@ -20,6 +20,7 @@ import { isStrategistTurnSpan } from '@/presentation/strategist-turn';
 import { api } from '@/api/client';
 import type { Span } from '../utils/types';
 import { errorMessage } from '@/utils/errors';
+import { logger } from '@/utils/logger';
 import {
   formatDuration,
   formatTimestamp,
@@ -128,7 +129,7 @@ async function loadTraces(older = false) {
     if (first.value >= filteredTraces.value.length) first.value = 0;
   } catch (err) {
     error.value = errorMessage(err, 'Failed to load traces');
-    console.error('Error loading traces:', err);
+    logger.error('Error loading traces:', err);
   } finally {
     loading.value = false;
   }

@@ -38,17 +38,11 @@ const router = createRouter({
     },
     {
       path: '/debug',
-      name: 'debug',
       component: () => import('../views/DebugView.vue')
     },
     {
       path: '/debug/writing-desk',
-      name: 'writing-desk',
       component: () => import('../views/WritingDeskView.vue')
-    },
-    {
-      path: '/logs',
-      redirect: '/debug'
     },
     {
       path: '/session',
@@ -57,12 +51,10 @@ const router = createRouter({
     },
     {
       path: '/config',
-      name: 'config',
       component: () => import('../views/ConfigView.vue')
     },
     {
       path: '/chat',
-      name: 'chat',
       component: () => import('../views/ChatView.vue')
     },
     {

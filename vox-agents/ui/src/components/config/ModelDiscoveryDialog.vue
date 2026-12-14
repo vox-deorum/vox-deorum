@@ -3,8 +3,7 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import Dropdown from 'primevue/dropdown';
-import InputText from 'primevue/inputtext';
-import Password from 'primevue/password';
+import CredentialFields from '@/components/config/CredentialFields.vue';
 import ModelPickerList from '@/components/config/ModelPickerList.vue';
 import { useModelDiscovery } from '@/composables/useModelDiscovery';
 import type { DiscoveredModel } from '@/utils/types';
@@ -153,41 +152,13 @@ onUnmounted(invalidate);
         Vox Deorum lists the models available to your local Claude Code sign-in. If the list is empty, check that Claude Code is installed and signed in.
       </p>
 
-      <div v-if="!savedConnection" class="setup-wizard-credentials">
-        <div v-for="field in credentialFields" :key="field.key" class="setup-wizard-field">
-          <div class="setup-wizard-label-row">
-            <label :for="`model-discovery-${field.key}`">{{ field.label }}</label>
-            <a
-              v-if="field.helpLink"
-              :href="field.helpLink"
-              target="_blank"
-              rel="noopener noreferrer"
-              :aria-label="`Help finding ${field.label}`"
-            ><i class="pi pi-question-circle" /></a>
-            <button
-              type="button"
-              class="setup-wizard-info"
-              aria-label="About keys and costs"
-              v-tooltip.top="'A key lets this PC use your account. The service may charge your account based on its plan.'"
-            ><i class="pi pi-info-circle" /></button>
-          </div>
-          <Password
-            v-if="field.type === 'password'"
-            :id="`model-discovery-${field.key}`"
-            :modelValue="enteredCredentials[field.key]"
-            toggleMask
-            :feedback="false"
-            @update:modelValue="updateCredential(field.key, $event ?? '')"
-          />
-          <InputText
-            v-else
-            :id="`model-discovery-${field.key}`"
-            :modelValue="enteredCredentials[field.key]"
-            :placeholder="field.placeholder"
-            @update:modelValue="updateCredential(field.key, $event ?? '')"
-          />
-        </div>
-      </div>
+      <CredentialFields
+        v-if="!savedConnection"
+        :fields="credentialFields"
+        :values="enteredCredentials"
+        id-prefix="model-discovery"
+        @update="updateCredential"
+      />
 
       <div v-if="discoveryErrorKind" class="setup-wizard-error-panel" aria-live="polite">
         <strong>We could not check that connection.</strong>

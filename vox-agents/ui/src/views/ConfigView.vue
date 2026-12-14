@@ -8,6 +8,7 @@ import { useConfirm } from 'primevue/useconfirm';
 import { api } from '../api/client';
 import { loadAgentCatalogue } from '../stores/agents';
 import { errorMessage } from '../utils/errors';
+import { logger } from '@/utils/logger';
 import type { AgentMapping, LLMConfig, VoxAgentsConfig, AgentInfo, DiscoveredModel, ModelSize } from '../utils/types';
 import { apiKeyFields, isEvaluationOnlyProvider } from '../utils/types';
 import AgentModelMappings from '../components/config/AgentModelMappings.vue';
@@ -203,7 +204,7 @@ async function loadAgents() {
     agents.value = await loadAgentCatalogue();
   } catch (err) {
     error.value = errorMessage(err, 'Failed to load agents');
-    console.error('Error loading agents:', err);
+    logger.error('Error loading agents:', err);
   }
 }
 
@@ -226,7 +227,7 @@ async function loadConfig() {
     storeNonLlmConfig(data.config);
   } catch (err: any) {
     error.value = err.message || 'Failed to load configuration';
-    console.error('Error loading config:', err);
+    logger.error('Error loading config:', err);
   } finally {
     loading.value = false;
   }
@@ -348,7 +349,7 @@ async function saveConfig() {
     }, 3000);
   } catch (err: any) {
     error.value = err.message || 'Failed to save configuration';
-    console.error('Error saving config:', err);
+    logger.error('Error saving config:', err);
   } finally {
     saving.value = false;
   }

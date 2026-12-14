@@ -29,7 +29,7 @@ function updateKey(key: string, value: string): void {
             </td>
             <td class="input-cell">
               <Password v-if="field.type === 'password'" :id="field.key" :modelValue="modelValue[field.key]"
-                inputClass="password-field" :placeholder="`Enter ${field.label}`" toggleMask :feedback="false"
+                :placeholder="`Enter ${field.label}`" toggleMask :feedback="false"
                 @update:modelValue="updateKey(field.key, $event ?? '')" />
               <InputText v-else :id="field.key" :modelValue="modelValue[field.key]"
                 :placeholder="field.placeholder || `Enter ${field.label}`" @update:modelValue="updateKey(field.key, $event ?? '')" />

@@ -332,7 +332,6 @@ export function useWritingDesk() {
 
   /** Discard generated drafts while keeping the current copy and any edit to it. */
   async function clearDrafts() {
-    if (busy.value || saving.value) return;
     clearing.value = true;
     error.value = '';
     try {
@@ -400,8 +399,7 @@ export function useWritingDesk() {
   /** Start drafting with the selected models and checked variants that match the filters. */
   async function generate() {
     const count = choices.value;
-    if (busy.value || saving.value || !requestCount.value ||
-      count === null || !Number.isInteger(count) || count < 1 || count > deskChoicesLimit) return;
+    if (count === null || !Number.isInteger(count) || count < 1 || count > deskChoicesLimit) return;
     starting.value = true;
     ++jobVersion;
     error.value = '';

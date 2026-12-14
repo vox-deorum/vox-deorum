@@ -6,6 +6,7 @@
 import type { Ref } from 'vue';
 import type { EnvoyThread, ChatMessageRequest, MessageWithMetadata, DealPayload, DealTranscriptMessage } from '@/utils/types';
 import { errorMessage } from '@/utils/errors';
+import { logger } from '@/utils/logger';
 import type { LanguageModelV4TextPart, LanguageModelV4ReasoningPart } from '@ai-sdk/provider';
 import { api, type SendCommitState } from '@/api/client';
 import type { ModelMessage } from 'ai';
@@ -108,7 +109,7 @@ export function useThreadMessages(options: UseThreadMessagesOptions) {
       const { messages } = await api.getDealMessages(sessionId.value);
       mergeDealRows(messages);
     } catch (error) {
-      console.error('Failed to reconcile deals after a committed deal drop:', error);
+      logger.error('Failed to reconcile deals after a committed deal drop:', error);
     }
   };
 
@@ -231,13 +232,13 @@ export function useThreadMessages(options: UseThreadMessagesOptions) {
 
           default:
             // Log unknown part types for debugging
-            console.warn('Unknown stream part type:', part.type, part);
+            logger.warn('Unknown stream part type:', part.type, part);
             break;
         }
       },
       (error, commit) => {
         if (done) return; // a terminal 'done' already committed the exchange — ignore a trailing error
-        console.error('SSE error:', error);
+        logger.error('SSE error:', error);
         // 'uncommitted': rejected before the server wrote anything (a pre-stream guard, before `connected`)
         // — remove every optimistic row so the caller can restore the input / leave the dialog open for a
         // clean retry. 'committed': the stream had opened (past `connected`), so the caller's move is on
@@ -297,7 +298,7 @@ export function useThreadMessages(options: UseThreadMessagesOptions) {
     try {
       return streamResponse(request, optimisticStart, onFailure, onConnected);
     } catch (error) {
-      console.error('Failed to start streaming turn:', error);
+      logger.error('Failed to start streaming turn:', error);
       rollbackTo(optimisticStart);
       onFailure?.(errorMessage(error, 'Failed to send'), 'uncommitted');
       isStreaming.value = false;

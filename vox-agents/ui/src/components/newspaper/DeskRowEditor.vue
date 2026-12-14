@@ -3,7 +3,7 @@ import { nextTick, ref } from 'vue';
 import Textarea from 'primevue/textarea';
 import type { DeskText, DeskVariable } from '@/utils/types';
 
-const props = defineProps<{ variables: DeskVariable[]; disabled: boolean; subheadline: boolean; byline: boolean }>();
+defineProps<{ variables: DeskVariable[]; disabled: boolean; subheadline: boolean; byline: boolean }>();
 const text = defineModel<DeskText>({ required: true });
 
 type Field = 'headline' | 'subheadline' | 'byline' | number;
@@ -29,7 +29,6 @@ function focusField(field: Field, event: FocusEvent) {
 
 /** Insert the complete placeholder into the selection, then restore the cursor. */
 async function insert(variable: DeskVariable) {
-  if (props.disabled) return;
   const target = active ?? {
     field: 'headline' as const,
     area: editor.value?.querySelector('textarea'),

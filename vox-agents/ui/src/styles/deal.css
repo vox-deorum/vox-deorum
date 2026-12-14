@@ -99,16 +99,10 @@
   color: var(--p-red-500);
   cursor: not-allowed;
 }
-.deal-row-illegal:hover {
-  background: transparent;
-}
 /* A singleton already on the table: shown selected and not addable again. */
 .deal-row-selected {
   opacity: 0.55;
   cursor: default;
-}
-.deal-row-selected:hover {
-  background: transparent;
 }
 
 /* An expandable row (targeted promises, third-party peace/war): click to reveal its targets. */

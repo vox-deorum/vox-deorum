@@ -17,7 +17,7 @@ The Vue app uses PrimeVue components, reactive stores, and virtual scrolling for
 | **Session** | Pick or edit a session config, start and stop the game, and watch the session state and player list. |
 | **Chat** | Start a chat with a running game or a telemetry database, resume a thread, and watch streamed text, reasoning, and tool calls. An empty live chat shows a fixed greeting (see [Live envoys](agents/diplomacy/envoys.md#live-envoys)). A database chat first streams the telepathist's preparation progress. |
 | **Telemetry** | Browse live contexts and stored databases, from database to trace to span tree, including each step's recorded messages. The main debugging tool for agent behavior. |
-| **Debug** | Logs from every service in one place. `/logs` redirects here. |
+| **Debug** | Logs from every service in one place. |
 | **Config** | Edit models, per-agent model assignments, and API keys. |
 
 ### Strategist turn view
@@ -55,7 +55,7 @@ Open **Debug → Writing Desk** in a writable source checkout to draft and revie
 | `views/`, `router/` | Pages and their lazy-loaded routes. See `SessionView.vue` for the session page and `ConfigView.vue` for configuration. |
 | `components/`, `composables/` | Reusable views and behavior. `logging/LogTable.vue` and `chat/ChatMessages.vue` use virtual scrolling; `shared/AIMessagesViewer.vue` displays recorded model messages. |
 | `api/client.ts`, `stores/` | The typed API client and shared reactive state. The browser's `EventSource` reconnects log and live span streams. `stores/logs.ts` retains the newest 1,000 log entries; the stored trace query in the API client defaults to 100 traces per page. |
-| `presentation/`, `utils/` | Display transforms for telemetry, logs, and strategist turns, plus shared helpers and backend type exports. `utils/polling.ts` provides shared polling used by views such as Telemetry. |
+| `presentation/`, `utils/` | Display transforms for telemetry, logs, and strategist turns, plus shared helpers and backend type exports. `utils/polling.ts` provides shared polling used by views such as Telemetry. UI code logs through `utils/logger.ts`, which writes to the browser console because Winston does not run in the browser. |
 | `styles/` | The Civ V theme preset (`civ5-theme.ts`), general layout in `global.css`, panels and tables in `panel.css` and `data-table.css`, feedback in `states.css`, and chat in `chat.css`. `App.vue` toggles the preset's `.dark-mode` class on the document root. |
 
 The [UI contributor guide](../../../vox-agents/ui/AGENTS.md) gives the design rules for new pages.

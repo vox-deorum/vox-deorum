@@ -25,7 +25,6 @@ not addable, with a reason tooltip. Singletons already on the table are shown se
             <button
               type="button"
               class="deal-row deal-row-expandable"
-              :class="{ 'deal-row-open': expandedKey === row.key }"
               :aria-disabled="locked || busy"
               @click="toggle(row.key)"
             >
