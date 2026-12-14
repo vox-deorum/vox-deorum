@@ -113,7 +113,7 @@ Purpose: Main chat interface for interacting with agents
       <Textarea
         v-model="inputMessage"
         :disabled="!canSend"
-        @keydown.enter.prevent="handleEnterKey"
+        @keydown.enter="handleEnterKey"
         :placeholder="closedThisTurn ? 'Conversation closed this turn' : 'Type your message...'"
         :rows="3"
         auto-resize
@@ -335,8 +335,10 @@ const shouldRequestGreeting = (t: EnvoyThread, currentTurn?: number): boolean =>
   return lastMessage ? lastMessage.metadata.turn < currentTurn : false;
 };
 
+/** Enter sends the message; Shift+Enter falls through to the textarea's default newline. */
 const handleEnterKey = (event: KeyboardEvent) => {
   if (!event.shiftKey) {
+    event.preventDefault();
     sendMessage();
   }
 };
