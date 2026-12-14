@@ -41,7 +41,7 @@ not addable, with a reason tooltip. Singletons already on the table are shown se
                 class="deal-row deal-row-target"
                 :class="{ 'deal-row-illegal': !t.legal, 'deal-row-selected': t.selected }"
                 :aria-disabled="!t.legal || t.selected || locked || busy"
-                v-tooltip.right="targetTooltip(t)"
+                v-tooltip.right="tooltipFor(t)"
                 @click="onTarget(t)"
               >
                 <span class="deal-row-label">{{ t.label }}</span>
@@ -57,7 +57,7 @@ not addable, with a reason tooltip. Singletons already on the table are shown se
             class="deal-row"
             :class="{ 'deal-row-illegal': !row.legal, 'deal-row-selected': row.selected }"
             :aria-disabled="!row.legal || row.selected || locked || busy"
-            v-tooltip.right="rowTooltip(row)"
+            v-tooltip.right="tooltipFor(row)"
             @click="onClick(row)"
           >
             <span class="deal-row-label">{{ row.label }}</span>
@@ -89,7 +89,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ (e: 'add-term', payload: AddTermPayload): void }>();
 
-/** Hide categories with no rows (gold / World Congress / promises always have rows). */
+/** Hide categories with no rows: gold and World Congress are empty without a range or vote targets. */
 const visibleCategories = computed(() => props.categories.filter((c) => c.rows.length > 0));
 
 /** The single expanded target row, if any (one open at a time). */
@@ -100,8 +100,7 @@ const toggle = (key: string) => {
 };
 
 /** An illegal row/target exposes its reason lines as a tooltip; a legal one has none. */
-const rowTooltip = (row: InventoryRow): string => (row.legal ? '' : row.reasons.join('\n'));
-const targetTooltip = (t: InventoryTarget): string => (t.legal ? '' : t.reasons.join('\n'));
+const tooltipFor = (entry: { legal: boolean; reasons: string[] }): string => (entry.legal ? '' : entry.reasons.join('\n'));
 
 const onClick = (row: InventoryRow) => {
   if (!row.addPayload || !row.legal || row.selected || props.locked || props.busy) return;

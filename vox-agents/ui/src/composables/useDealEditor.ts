@@ -16,7 +16,7 @@ import { errorMessage } from '@/utils/errors';
 import { deriveActiveProposal } from '@vox/diplomacy/deal/deal-reduce';
 
 /** A normalized deal submission emitted to the chat streaming workflow. */
-export interface DealSubmission {
+interface DealSubmission {
   deal: DealPayload;
   expectedProposalID?: number;
 }

@@ -36,7 +36,7 @@ re-inspects live, keeping the per-row legality/value index-aligned).
 
             <!-- Amount/quantity editor. The duration is a fixed game value shown read-only as
                  "× N turns" for recurring rows; read-only terms carry duration in the label. -->
-            <template v-if="hasAmountEditor(entry.item)">
+            <template v-if="AMOUNT_EDITOR_TYPES.has(entry.item.itemType)">
               <InputNumber class="deal-num" :modelValue="editorValue(entry.item)" :min="editorMin(entry.item)" :max="editorMax(entry.item)" :useGrouping="false" size="small" :disabled="locked || busy"
                 @update:modelValue="(v: number) => $emit('update-item', entry.index, editorPatch(entry.item, v))" />
               <template v-if="showsEditorDuration(entry.item) && durationText(entry.item)">
@@ -150,8 +150,6 @@ const itemLabel = (item: TradeItem) =>
 const promiseLabel = (p: PromiseTerm) => formatPromiseLabel(p, props.promiseTargets);
 /** Fixed-duration text for inline amount rows; hidden when older/mock data has no duration. */
 const durationText = (item: TradeItem): string => item.duration === undefined ? '' : `${item.duration} turns`;
-/** Whether a trade item has an editable numeric amount/quantity in the offer row. */
-const hasAmountEditor = (item: TradeItem): boolean => AMOUNT_EDITOR_TYPES.has(item.itemType);
 /** Current numeric value for an editable item row. */
 const editorValue = (item: TradeItem): number | undefined =>
   item.itemType === 'RESOURCES' ? item.quantity : item.amount;

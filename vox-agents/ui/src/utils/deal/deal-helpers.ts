@@ -27,7 +27,7 @@ import {
 
 /**
  * The deal vocabulary is DERIVED from the canonical, zod-free metadata in
- * `mcp-server/src/utils/deal-metadata.ts` (imported from its compiled `dist`, the same way the
+ * `mcp-server/src/diplomacy/deals/deal-metadata.ts` (imported from its compiled `dist`, the same way the
  * type chain reaches mcp-server). That module carries no zod, so importing it adds nothing to the
  * browser bundle, and there are no hand-maintained copies left to drift. `PROMISE_METADATA[t].label`
  * is the single label used everywhere.
@@ -99,12 +99,12 @@ export function removeItemWithMirror(items: TradeItem[], index: number): TradeIt
  * refusal, …). This is NOT structural impossibility (a separate legality check drives the red rows) and
  * it gates nothing (specs §4) — we surface it as "no usable estimate" and exclude it from the balance
  * rather than fold it in. Kept in sync with the backend twin
- * `mcp-server/src/utils/deal-format.ts`.
+ * `mcp-server/src/diplomacy/deals/deal-format.ts`.
  */
 const SENTINEL_THRESHOLD = 1e9;
 
 /** Phrase shown for a sentinel (maxed-out) advisory estimate. */
-export const SENTINEL_LABEL = 'no usable estimate';
+const SENTINEL_LABEL = 'no usable estimate';
 
 /** True when an advisory value is a sentinel (maxed out) rather than a real estimate. */
 export function isSentinel(value: number): boolean {
@@ -220,7 +220,7 @@ export function formatItemLabel(
  *
  * `inspected` is index-aligned with `items` (the server preserves order).
  */
-export interface SideBalance {
+interface SideBalance {
   net: number;
   hasSentinel: boolean;
 }

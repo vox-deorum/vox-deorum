@@ -75,7 +75,7 @@
 .deal-row:hover:not([aria-disabled='true']) {
   background: var(--p-content-hover-background);
 }
-/* Locked/busy rows: dim like the old native-disabled look. Illegal (red) and selected rows keep
+/* Locked/busy rows: dim, keeping the hover guard above; illegal (red) and selected rows keep
    their own dedicated styling, so exclude them here. */
 .deal-row[aria-disabled='true']:not(.deal-row-illegal):not(.deal-row-selected) {
   opacity: 0.55;

@@ -12,7 +12,7 @@
  * selected + disabled.
  */
 
-import type { TradeItem, PromiseTerm, NormalizedSideRange, CandidateLegality, PromiseTargetInfo } from '@/utils/types';
+import type { TradeItem, PromiseTerm, NormalizedSideRange, NormalizedThirdPartyCandidate, CandidateLegality, PromiseTargetInfo } from '@/utils/types';
 import {
   PROMISE_NEEDS_TARGET,
   TOGGLE_ITEMS,
@@ -28,14 +28,8 @@ import {
   durationForItemType,
 } from '../../../../../mcp-server/dist/diplomacy/deals/deal-metadata.js';
 
-/**
- * The fixed, game-set durations bundle and the per-item-type duration lookup come from the canonical,
- * zod-free `deal-metadata.ts` (single source of truth, shared with the server and inspect-deal.lua).
- * Imported directly by consumers that need the canonical metadata symbols.
- */
-
 /** The inventory categories, in the in-game display order. */
-export type CategoryKind =
+type CategoryKind =
   | 'gold'
   | 'luxury'
   | 'strategic'
@@ -45,6 +39,19 @@ export type CategoryKind =
   | 'techs'
   | 'thirdParty'
   | 'promises';
+
+/** Every inventory category in display order; the builder emits them all, empty ones included. */
+const CATEGORY_TITLES: Array<{ kind: CategoryKind; title: string }> = [
+  { kind: 'gold', title: 'Gold' },
+  { kind: 'luxury', title: 'Luxury resources' },
+  { kind: 'strategic', title: 'Strategic resources' },
+  { kind: 'congress', title: 'World Congress' },
+  { kind: 'toggles', title: 'Agreements' },
+  { kind: 'cities', title: 'Cities' },
+  { kind: 'techs', title: 'Technologies' },
+  { kind: 'thirdParty', title: 'Third-party peace & war' },
+  { kind: 'promises', title: 'Promises' },
+];
 
 /** What a clicked inventory row appends to the working deal (defaults pre-filled). */
 export type AddTermPayload =
@@ -99,14 +106,18 @@ export interface InventoryCategory {
   rows: InventoryRow[];
 }
 
+/** Build the full ordered category list, with `[]` for every kind the caller did not fill. */
+const categoriesFor = (rows: Partial<Record<CategoryKind, InventoryRow[]>>): InventoryCategory[] =>
+  CATEGORY_TITLES.map(({ kind, title }) => ({ kind, title, rows: rows[kind] ?? [] }));
+
 /** One side in the central/read-only offer columns. */
-export interface OfferSide {
+interface OfferSide {
   sideID: number;
   label: string;
 }
 
 /** One giver column, preserving each term's original deal index. */
-export interface OfferColumn {
+interface OfferColumn {
   sideID: number;
   label: string;
   items: Array<{ item: TradeItem; index: number }>;
@@ -114,7 +125,7 @@ export interface OfferColumn {
 }
 
 /** Discriminator data a default term may need (the row already knows which it is). */
-export interface DefaultItemCtx {
+interface DefaultItemCtx {
   /** The fixed, game-set durations reported by inspect-deal; resolved here by item type. */
   durations?: DealDurations;
   resourceID?: number;
@@ -283,8 +294,7 @@ export function buildSideCatalog(args: {
     targets,
   });
 
-  // Promises are independent of the inspected tradable range. Targeted promises only appear when
-  // at least one target remains available or selected.
+  // Targeted promises only appear when at least one target remains available or selected.
   const promises: InventoryRow[] = PROMISE_TYPES.flatMap((promiseType): InventoryRow[] => {
     if (PROMISE_NEEDS_TARGET.has(promiseType)) {
       const targets = promiseTargetsFor(promiseType, ownerID, otherID, promiseTargets, currentPromises);
@@ -307,19 +317,7 @@ export function buildSideCatalog(args: {
   });
 
   // Promises are independent of the inspected tradable range. All other categories are range-derived.
-  if (!range) {
-    return [
-      { kind: 'gold', title: 'Gold', rows: [] },
-      { kind: 'luxury', title: 'Luxury resources', rows: [] },
-      { kind: 'strategic', title: 'Strategic resources', rows: [] },
-      { kind: 'congress', title: 'World Congress', rows: [] },
-      { kind: 'toggles', title: 'Agreements', rows: [] },
-      { kind: 'cities', title: 'Cities', rows: [] },
-      { kind: 'techs', title: 'Technologies', rows: [] },
-      { kind: 'thirdParty', title: 'Third-party peace & war', rows: [] },
-      { kind: 'promises', title: 'Promises', rows: promises },
-    ];
-  }
+  if (!range) return categoriesFor({ promises });
 
   // 1. Gold + gold per turn. The "up to N" hints reuse the shared per-row caps (deal-helpers), so the
   //    inventory text and the offer editor's numeric max are one derivation. GPT is tagged "/turn" and
@@ -454,35 +452,26 @@ export function buildSideCatalog(args: {
   // 9. Third-party peace / war — pick the target team from an expandable list (only if any exist).
   // Illegal targets (not at war for peace / already at war for war) are HIDDEN, except one already on
   // the deal (kept visible so it can be deselected). An empty surviving list drops the whole row.
+  /** Build one third-party category's targets, hiding illegal ones unless already on the deal. */
+  const thirdPartyTargets = (
+    targets: NormalizedThirdPartyCandidate[], itemType: 'THIRD_PARTY_PEACE' | 'THIRD_PARTY_WAR',
+    keyPrefix: string, extra: DefaultItemCtx = {},
+  ): InventoryTarget[] => targets.map((t): InventoryTarget => ({
+    key: `${keyPrefix}:${t.teamID}`,
+    label: t.name ?? `team ${t.teamID}`,
+    legal: t.legal,
+    reasons: t.reasons,
+    selected: ownerGives((i) => i.itemType === itemType && i.thirdPartyTeamID === t.teamID),
+    addPayload: { kind: 'item', item: defaultItemFor(itemType, ownerID, otherID, { thirdPartyTeamID: t.teamID, ...extra }) },
+  })).filter((target) => target.legal || target.selected);
+  const peaceTargets = thirdPartyTargets(range.thirdPartyPeace, 'THIRD_PARTY_PEACE', 'TPP', { durations });
+  const warTargets = thirdPartyTargets(range.thirdPartyWar, 'THIRD_PARTY_WAR', 'TPW');
   const thirdParty: InventoryRow[] = [];
-  const peaceTargets: InventoryTarget[] = range.thirdPartyPeace.map((t): InventoryTarget => ({
-    key: `TPP:${t.teamID}`,
-    label: t.name ?? `team ${t.teamID}`,
-    legal: t.legal,
-    reasons: t.reasons,
-    selected: ownerGives((i) => i.itemType === 'THIRD_PARTY_PEACE' && i.thirdPartyTeamID === t.teamID),
-    addPayload: { kind: 'item', item: defaultItemFor('THIRD_PARTY_PEACE', ownerID, otherID, { thirdPartyTeamID: t.teamID, durations }) },
-  })).filter((target) => target.legal || target.selected);
-  const warTargets: InventoryTarget[] = range.thirdPartyWar.map((t): InventoryTarget => ({
-    key: `TPW:${t.teamID}`,
-    label: t.name ?? `team ${t.teamID}`,
-    legal: t.legal,
-    reasons: t.reasons,
-    selected: ownerGives((i) => i.itemType === 'THIRD_PARTY_WAR' && i.thirdPartyTeamID === t.teamID),
-    addPayload: { kind: 'item', item: defaultItemFor('THIRD_PARTY_WAR', ownerID, otherID, { thirdPartyTeamID: t.teamID }) },
-  })).filter((target) => target.legal || target.selected);
   if (peaceTargets.length) thirdParty.push(expandableRow('TP_PEACE', 'Make peace with…', peaceTargets));
   if (warTargets.length) thirdParty.push(expandableRow('TP_WAR', 'Declare war on…', warTargets));
 
-  return [
-    { kind: 'gold', title: 'Gold', rows: gold },
-    { kind: 'luxury', title: 'Luxury resources', rows: resourceRows('luxury') },
-    { kind: 'strategic', title: 'Strategic resources', rows: resourceRows('strategic') },
-    { kind: 'congress', title: 'World Congress', rows: congress },
-    { kind: 'toggles', title: 'Agreements', rows: toggles },
-    { kind: 'cities', title: 'Cities', rows: cities },
-    { kind: 'techs', title: 'Technologies', rows: techs },
-    { kind: 'thirdParty', title: 'Third-party peace & war', rows: thirdParty },
-    { kind: 'promises', title: 'Promises', rows: promises },
-  ];
+  return categoriesFor({
+    gold, luxury: resourceRows('luxury'), strategic: resourceRows('strategic'), congress, toggles,
+    cities, techs, thirdParty, promises,
+  });
 }

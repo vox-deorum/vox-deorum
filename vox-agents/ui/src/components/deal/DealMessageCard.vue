@@ -60,7 +60,7 @@ import type { DealTranscriptMessage, TradeItem, PromiseTerm, ProposalOutcome } f
 import { formatItemLabel, formatPromiseLabel, formatBalance, storedBalanceToSide } from '@/utils/deal/deal-helpers';
 import { offerColumnsFor } from '@/utils/deal/deal-catalog';
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   /** A `deal-proposal` or `deal-counter` row. Outcome rows never reach this component. */
   deal: DealTranscriptMessage;
   /** The viewer ("you") endpoint — the audience/human seat. */
@@ -76,7 +76,7 @@ const props = withDefaults(defineProps<{
   locked?: boolean;
   /** Another deal action is already in flight from this conversation surface. */
   busy?: boolean;
-}>(), { busy: false });
+}>();
 
 defineEmits<{ (e: 'accept', id: number): void; (e: 'reject', id: number): void; (e: 'counter', id: number): void }>();
 
@@ -146,8 +146,7 @@ const valueText = computed(() => {
     props.deal.Player2ID,
     props.youID
   );
-  if (!balance) return '';
-  return formatBalance(balance);
+  return balance ? formatBalance(balance) : '';
 });
 </script>
 
