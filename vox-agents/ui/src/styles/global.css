@@ -89,7 +89,8 @@ body {
   gap: 0.75rem;
 }
 
-.main-content:not(.drawer-open) .page-header-left {
+.main-content:not(.drawer-open) .page-header-left,
+.main-content:not(.drawer-open) .chat-view > h1 {
   padding-left: 2.5rem;
 }
 

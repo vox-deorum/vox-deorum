@@ -20,6 +20,16 @@ The Vue app uses PrimeVue components, reactive stores, and virtual scrolling for
 | **Debug** | Logs from every service in one place. |
 | **Config** | Edit models, per-agent model assignments, and API keys. |
 
+### Menu on narrow screens
+
+On wider screens the side menu is open by default and pushes the page to the right. At 768 px and narrower, such as on a phone, it starts closed so the page gets the full width:
+
+- **Opening.** The **Open menu** button at the top left, beside the page title, opens the menu over a dimmed page. From the keyboard, Tab to the button and press Enter.
+- **Closing.** Use the **Close menu** button at the top of the menu, tap the dimmed page, press Escape, or choose a page. Keyboard focus returns to the menu button.
+- **Tables.** On Session, an expanded configuration's details and seat table fit the screen width, even while the row scrolls sideways to reach Actions.
+
+`App.vue` switches the menu between the two modes when the window crosses 768 px.
+
 ### Strategist turn view
 
 Opening a `strategist.turn.N` span in Telemetry shows a summary of that turn instead of raw attributes.

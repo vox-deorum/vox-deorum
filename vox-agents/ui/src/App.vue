@@ -12,8 +12,31 @@ import { healthStatus, startHealthPolling } from './stores/health'
 
 const router = useRouter()
 
-const drawerVisible = ref(true)
+// At phone widths the menu starts closed and opens over the page instead of pushing it.
+const phoneQuery = window.matchMedia('(max-width: 768px)')
+const isPhone = ref(phoneQuery.matches)
+const drawerVisible = ref(!isPhone.value)
 const isDarkMode = ref(false)
+const menuToggle = ref<{ $el: HTMLElement } | null>(null)
+// The phone menu's own close button; the Drawer focuses it when the menu opens.
+const closeMenuButton = { 'aria-label': 'Close menu', text: true, rounded: true, severity: 'secondary' }
+
+/** Follow the phone breakpoint and switch the menu to the default for the new width. */
+phoneQuery.addEventListener('change', event => {
+  isPhone.value = event.matches
+  drawerVisible.value = !event.matches
+})
+
+/** On phones, return keyboard focus to the menu button after the menu closes. */
+const onDrawerHide = () => {
+  if (isPhone.value) menuToggle.value?.$el.focus()
+}
+
+/** Open a page, closing the overlay menu on phones. */
+const go = (path: string) => {
+  if (isPhone.value) drawerVisible.value = false
+  router.push(path)
+}
 
 /** Toggle dark mode and remember the choice. */
 const toggleDarkMode = () => {
@@ -39,27 +62,27 @@ const menuItems = [
       {
         label: 'Play',
         icon: 'pi pi-play',
-        command: () => router.push('/session')
+        command: () => go('/session')
       },
       {
         label: 'Chat',
         icon: 'pi pi-comments',
-        command: () => router.push('/chat')
+        command: () => go('/chat')
       },
       {
         label: 'Telemetry',
         icon: 'pi pi-chart-line',
-        command: () => router.push('/telemetry')
+        command: () => go('/telemetry')
       },
       {
         label: 'Debug',
         icon: 'pi pi-wrench',
-        command: () => router.push('/debug')
+        command: () => go('/debug')
       },
       {
         label: 'Settings',
         icon: 'pi pi-cog',
-        command: () => router.push('/config')
+        command: () => go('/config')
       }
     ]
   },
@@ -102,22 +125,30 @@ const toggleDrawer = () => {
 
     <!-- Menu Toggle Button -->
     <Button
+      ref="menuToggle"
       icon="pi pi-bars"
+      aria-label="Open menu"
+      aria-controls="app-menu"
+      :aria-expanded="drawerVisible"
       @click="toggleDrawer"
       text
       severity="secondary"
       class="p-button-rounded menu-toggle"
-      v-tooltip="'Toggle Menu'"
+      v-tooltip="isPhone ? null : 'Toggle Menu'"
     />
 
     <!-- PrimeVue Drawer with Menu -->
     <Drawer
       v-model:visible="drawerVisible"
       position="left"
-      :dismissable="false"
-      :modal="false"
-      :show-close-icon="false"
+      :dismissable="isPhone"
+      :modal="isPhone"
+      :show-close-icon="isPhone"
+      :close-button-props="closeMenuButton"
+      id="app-menu"
+      :aria-label="isPhone ? 'Menu' : undefined"
       class="w-16rem"
+      @hide="onDrawerHide"
     >
       <template #header>
         <div class="flex align-items-center gap-2 w-full">
@@ -151,7 +182,7 @@ const toggleDrawer = () => {
     </Drawer>
 
     <!-- Main Content Area -->
-    <main class="main-content" :class="{ 'drawer-open': drawerVisible }">
+    <main class="main-content" :class="{ 'drawer-open': drawerVisible && !isPhone }">
       <div class="surface-section h-full p-4">
         <RouterView />
       </div>

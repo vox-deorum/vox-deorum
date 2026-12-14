@@ -234,6 +234,40 @@
     align-items: stretch;
     flex-direction: column;
   }
+
+  /* Pin expanded details to the visible width while the row scrolls sideways. */
+  .table-scroll {
+    container-type: inline-size;
+  }
+
+  .table-scroll .data-table {
+    overflow: clip;
+  }
+
+  .table-scroll .table-body {
+    overflow: visible;
+  }
+
+  .table-scroll .table-expander-row {
+    position: sticky;
+    left: 0;
+    width: 100cqw;
+    box-sizing: border-box;
+  }
+
+  /* Fit the seat table to the panel and wrap long values instead of scrolling. */
+  .table-seat-summary {
+    min-width: 0;
+  }
+
+  .table-seat-summary-header,
+  .table-seat-summary-row {
+    grid-template-columns: 3rem repeat(3, minmax(0, 1fr));
+  }
+
+  .table-seat-summary [role="cell"] {
+    overflow-wrap: anywhere;
+  }
 }
 
 @media (max-width: 480px) {
