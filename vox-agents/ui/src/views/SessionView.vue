@@ -320,7 +320,7 @@ function openAdvancedFromGameSetup(): void {
   openConfigDialog('add');
 }
 
-/** Open the wizard with the seat count chosen by the model setup handoff or the usual default. */
+/** Open the setup wizard, with no agentic seats when `withoutAgents` is set. */
 function openGameSetup(withoutAgents = false): void {
   startWithoutAgents.value = withoutAgents;
   showGameSetupWizard.value = true;

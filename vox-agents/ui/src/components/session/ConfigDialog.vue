@@ -190,7 +190,7 @@ async function loadPacingInterruptionOptions() {
     hydratePacing(
       localConfig.value,
       interruptionOptions.value.map(option => option.value),
-      interruptionOptionsLoaded.value
+      true
     );
   } catch {
     // Retain the safe "None" fallback when registry discovery is unavailable.

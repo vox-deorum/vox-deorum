@@ -93,7 +93,7 @@ export function validateRunControls(state: RunControlFormState): string | null {
 }
 
 /** Validate comma-separated controlled seed fields. */
-export function validateControlledSeedInputs(mapInput: string, gameInput: string): string | null {
+function validateControlledSeedInputs(mapInput: string, gameInput: string): string | null {
   const mapSeeds = parseSeedInput(mapInput, 'Map seeds');
   if (mapSeeds.error) return mapSeeds.error;
   const gameSeeds = parseSeedInput(gameInput, 'Game seeds');

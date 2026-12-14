@@ -26,11 +26,10 @@ const sortedPlayerIds = computed(() => Object.keys(props.players).map(Number).so
 const playerListEntries = computed<PlayerListEntry[]>(() => sortedPlayerIds.value
   .map(id => ({ id, player: props.players[id]! })));
 const selectedPlayer = computed(() => selectedPlayerId.value === null ? null : props.players[selectedPlayerId.value] ?? null);
-const selectedPlayerTitle = computed(() => selectedPlayerId.value === null ? 'No Player Selected' : `Player ${selectedPlayerId.value}`);
 
 /** Keep selection valid when the parent replaces the player collection. */
 watch(() => props.players, () => {
-  if (selectedPlayerId.value === null || !props.players[selectedPlayerId.value]) selectFirstPlayer();
+  if (selectedPlayerId.value === null || !props.players[selectedPlayerId.value]) selectedPlayerId.value = sortedPlayerIds.value[0] ?? null;
 }, { immediate: true });
 
 /** Shift the observer seat between player zero and player one when observation mode changes. */
@@ -71,11 +70,6 @@ function removePlayer(playerId: number): void {
 /** Select a player for detail editing. */
 function selectPlayer(playerId: number): void {
   selectedPlayerId.value = playerId;
-}
-
-/** Select the first configured player, or clear selection when none remain. */
-function selectFirstPlayer(): void {
-  selectedPlayerId.value = sortedPlayerIds.value[0] ?? null;
 }
 
 /** Move a configured player to a new seat while preserving the remaining map. */
@@ -155,7 +149,7 @@ function pacingSummary(player: PlayerConfig): string {
         </div>
 
         <div v-if="selectedPlayer && selectedPlayer.pacing" class="player-detail">
-          <div class="player-detail-header"><h4>{{ selectedPlayerTitle }}</h4></div>
+          <div class="player-detail-header"><h4>Player {{ selectedPlayerId }}</h4></div>
           <div class="detail-field">
             <label :for="`strategist-${selectedPlayerId}`">Strategist</label>
             <Dropdown :id="`strategist-${selectedPlayerId}`" :modelValue="selectedPlayer.strategist"

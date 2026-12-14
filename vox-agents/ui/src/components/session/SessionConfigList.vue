@@ -11,7 +11,7 @@ import Toolbar from 'primevue/toolbar';
 import type { MenuItem } from 'primevue/menuitem';
 import SeatSummaryTable from './SeatSummaryTable.vue';
 import type { AgentInfo, SessionConfigEntry, StrategistSessionConfig, VoxAgentsConfig } from '@/utils/types';
-import { describeConfig, type WizardRole } from '@/utils/session-summary';
+import { describeConfig } from '@/utils/session-summary';
 
 const props = defineProps<{
   configs: readonly SessionConfigEntry[];
@@ -110,23 +110,17 @@ function runAction(action: 'edit' | 'duplicate' | 'view' | 'delete'): void {
   else emit('delete', config);
 }
 
-/** Build menu items after the selected configuration changes. */
-const actionItems = computed<MenuItem[]>(() => [
+const actionItems: MenuItem[] = [
   { label: 'Edit', icon: 'pi pi-pencil', command: () => runAction('edit') },
   { label: 'Duplicate', icon: 'pi pi-copy', command: () => runAction('duplicate') },
   { label: 'View file', icon: 'pi pi-code', command: () => runAction('view') },
   { separator: true },
   { label: 'Delete', icon: 'pi pi-trash', command: () => runAction('delete') }
-]);
-
-/** Make role values written for generation readable in the session table. */
-function roleLabel(role: WizardRole): string {
-  return role.charAt(0).toUpperCase() + role.slice(1);
-}
+];
 
 /** Include a finite repetition count in the table's game-mode cell. */
 function modeLabel(summary: ReturnType<typeof describeConfig>, config: SessionConfigEntry): string {
-  const role = roleLabel(summary.role);
+  const role = summary.role.charAt(0).toUpperCase() + summary.role.slice(1);
   return typeof config.repetition === 'number' && config.repetition > 1 ? `${role} ×${config.repetition}` : role;
 }
 
@@ -143,11 +137,6 @@ function configFlags(config: SessionConfigEntry): string[] {
 function plainConfig(config: SessionConfigEntry): StrategistSessionConfig {
   const { filename: _filename, updatedAt: _updatedAt, ...sessionConfig } = config;
   return sessionConfig;
-}
-
-/** Render the saved configuration shape only after the player explicitly asks for it. */
-function configFile(config: SessionConfigEntry): string {
-  return JSON.stringify(plainConfig(config), null, 2);
 }
 
 onUnmounted(() => {
@@ -275,7 +264,7 @@ onUnmounted(() => {
                 <p v-if="configFlags(config).length" class="text-small text-muted">{{ configFlags(config).join(' · ') }}</p>
                 <details v-if="visibleFileConfigName === config.name" class="table-config-file" open>
                   <summary>Configuration file</summary>
-                  <pre>{{ configFile(config) }}</pre>
+                  <pre>{{ JSON.stringify(plainConfig(config), null, 2) }}</pre>
                 </details>
               </div>
             </div>

@@ -142,6 +142,16 @@ function formatLastUpdated(): string {
   return `${minutes}m ago`;
 }
 
+/** Stop the dialog's refresh interval and the shared telemetry polling. */
+function stopPolling(): void {
+  releaseSessionPolling?.();
+  releaseSessionPolling = null;
+  if (pollInterval !== null) {
+    clearInterval(pollInterval);
+    pollInterval = null;
+  }
+}
+
 // Start polling when dialog opens
 watch(dialogVisible, (visible) => {
   if (visible) {
@@ -153,25 +163,12 @@ watch(dialogVisible, (visible) => {
       loadPlayers();
     }, 60000);
   } else {
-    releaseSessionPolling?.();
-    releaseSessionPolling = null;
-    // Clear interval when dialog closes
-    if (pollInterval !== null) {
-      clearInterval(pollInterval);
-      pollInterval = null;
-    }
+    stopPolling();
   }
 });
 
 // Cleanup on unmount
-onUnmounted(() => {
-  releaseSessionPolling?.();
-  releaseSessionPolling = null;
-  if (pollInterval !== null) {
-    clearInterval(pollInterval);
-    pollInterval = null;
-  }
-});
+onUnmounted(stopPolling);
 </script>
 
 <template>

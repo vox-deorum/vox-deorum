@@ -16,18 +16,14 @@ export const sessionStatus = ref<SessionStatusResponse | null>(null);
 export const loading = ref(false);
 export const error = ref<string | null>(null);
 
-// Polling interval reference
+/** The in-flight status request, so callers can reuse it instead of starting another. */
 let statusRequest: Promise<SessionStatusResponse> | null = null;
 const activeSessionStates = new Set(['starting', 'running', 'recovering', 'stopping']);
 
-/** Return whether a status response still needs active polling. */
-function isActiveSession(response: SessionStatusResponse): boolean {
-  return !!response.active && !!response.session && activeSessionStates.has(response.session.state);
-}
-
 /** Keep the interval aligned with current status and mounted polling owners. */
 function syncPolling(response: SessionStatusResponse): void {
-  if (isActiveSession(response)) {
+  const active = !!response.active && !!response.session && activeSessionStates.has(response.session.state);
+  if (active) {
     sessionPoller.start();
   } else {
     sessionPoller.stop();
@@ -82,9 +78,7 @@ export function startSessionPolling(): () => void {
   return release;
 }
 
-/**
- * Stop the current session
- */
+/** Run one session action, then read fresh status so the UI reflects its effect. */
 async function runSessionAction<T>(
   action: () => Promise<T>
 ): Promise<void> {

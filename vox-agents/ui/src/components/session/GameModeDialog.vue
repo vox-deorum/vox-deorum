@@ -54,13 +54,11 @@ function closeDialog() {
           @click="selectMode('start')"
           :disabled="loading"
         >
-          <template #default>
-            <i class="pi pi-plus mr-2"></i>
-            <div class="text-left">
-              <div class="font-bold">Start New Game</div>
-              <div class="text-sm">Start Civilization V with Vox Deorum and start a fresh game</div>
-            </div>
-          </template>
+          <i class="pi pi-plus mr-2"></i>
+          <div class="text-left">
+            <div class="font-bold">Start New Game</div>
+            <div class="text-sm">Start Civilization V with Vox Deorum and start a fresh game</div>
+          </div>
         </Button>
 
         <Button
@@ -70,13 +68,11 @@ function closeDialog() {
           @click="selectMode('load')"
           :disabled="loading"
         >
-          <template #default>
-            <i class="pi pi-folder-open mr-2"></i>
-            <div class="text-left">
-              <div class="font-bold">Load Last Save</div>
-              <div class="text-sm">Start Civilization V with Vox Deorum and load the latest save</div>
-            </div>
-          </template>
+          <i class="pi pi-folder-open mr-2"></i>
+          <div class="text-left">
+            <div class="font-bold">Load Last Save</div>
+            <div class="text-sm">Start Civilization V with Vox Deorum and load the latest save</div>
+          </div>
         </Button>
 
         <Button
@@ -86,13 +82,11 @@ function closeDialog() {
           @click="selectMode('wait')"
           :disabled="loading"
         >
-          <template #default>
-            <i class="pi pi-clock mr-2"></i>
-            <div class="text-left">
-              <div class="font-bold">Manual Start</div>
-              <div class="text-sm opacity-80">Start the game with Vox Deorum (mods loaded <strong>automatically</strong>) and load your game manually</div>
-            </div>
-          </template>
+          <i class="pi pi-clock mr-2"></i>
+          <div class="text-left">
+            <div class="font-bold">Manual Start</div>
+            <div class="text-sm opacity-80">Start the game with Vox Deorum (mods loaded <strong>automatically</strong>) and load your game manually</div>
+          </div>
         </Button>
       </div>
     </div>

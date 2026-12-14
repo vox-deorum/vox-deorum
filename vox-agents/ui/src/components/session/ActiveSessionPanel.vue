@@ -26,7 +26,7 @@ const stateSeverity = computed(() => {
   switch (props.session.state) {
     case 'starting': return 'info';
     case 'running': return 'success';
-    case 'recovering': return 'warning';
+    case 'recovering':
     case 'stopping': return 'warning';
     case 'error': return 'danger';
     default: return undefined;
@@ -89,7 +89,7 @@ const elapsedTime = computed(() => {
     </Toolbar>
 
     <div class="data-table">
-      <div v-if="session.config?.name" class="table-row">
+      <div v-if="session.config.name" class="table-row">
         <div class="col-fixed-150">Configuration</div>
         <div class="col-expand">{{ session.config.name }}</div>
       </div>

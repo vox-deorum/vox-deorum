@@ -64,8 +64,8 @@ function assertSupportedPacing(everyTurns: number): void {
 }
 
 /** Limits the number of agentic seats without replacing the direct-control seat. */
-function agenticLimit(role: WizardRole, civCount: number): number {
-  return role === 'direct' ? civCount - 1 : role === 'play' ? civCount - 1 : civCount;
+export function agenticLimit(role: WizardRole, civCount: number): number {
+  return role === 'watch' ? civCount : civCount - 1;
 }
 
 /** Builds a contiguous inclusive seat label. */
@@ -101,10 +101,7 @@ function resolveModel(reference: string, seatLlms: Record<string, LLMConfig | st
 function strategistModel(player: { strategist: string; llms?: Record<string, LLMConfig | string> }, agents: readonly SetupAgent[], globalLlms: Record<string, LLMConfig | string>): string {
   const seatLlms = player.llms ?? {};
   const size = agents.find(agent => agent.name === player.strategist)?.modelSize ?? 'default';
-  const reference = seatLlms[player.strategist] !== undefined ? player.strategist
-    : globalLlms[player.strategist] !== undefined ? player.strategist
-      : seatLlms[size] !== undefined ? size
-        : globalLlms[size] !== undefined ? size : 'default';
+  const reference = [player.strategist, size].find(name => seatLlms[name] !== undefined || globalLlms[name] !== undefined) ?? 'default';
   return resolveModel(reference, seatLlms, globalLlms);
 }
 

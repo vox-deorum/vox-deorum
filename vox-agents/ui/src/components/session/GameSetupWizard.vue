@@ -13,7 +13,7 @@ import { useConfirm } from 'primevue/useconfirm';
 import { api } from '@/api/client';
 import SeatSummaryTable from './SeatSummaryTable.vue';
 import type { LLMConfig, StrategistSessionConfig } from '@/utils/types';
-import { buildSeats, describeConfig, type SetupAgent, type WizardAnswers, type WizardRole } from '@/utils/session-summary';
+import { agenticLimit, buildSeats, describeConfig, type SetupAgent, type WizardAnswers, type WizardRole } from '@/utils/session-summary';
 import { errorMessage } from '@/utils/errors';
 
 /** Props supplied by the session view's shared catalogue state. */
@@ -89,7 +89,7 @@ const roleOptions: Array<{ value: WizardRole; label: string; description: string
 ];
 
 /** Ensures a role's agentic count leaves its protected human seat intact. */
-const maxAgenticCount = computed(() => role.value === 'play' || role.value === 'direct' ? civCount.value - 1 : civCount.value);
+const maxAgenticCount = computed(() => agenticLimit(role.value, civCount.value));
 
 /** Provides select options in the registry's stable order. */
 const strategistOptions = computed(() => offeredStrategists.value.map(agent => ({
@@ -235,11 +235,6 @@ async function loadModelChoices(force = false): Promise<void> {
   }
 }
 
-/** Starts both independent choice requests when the minds step becomes visible. */
-async function loadMindChoices(): Promise<void> {
-  await Promise.all([loadPacingChoices(), loadModelChoices()]);
-}
-
 /** Moves to a wizard step, loading remote choices only when they become relevant. */
 async function goTo(nextStep: number): Promise<void> {
   if (nextStep > step.value && numericValidationError.value) {
@@ -247,7 +242,7 @@ async function goTo(nextStep: number): Promise<void> {
     return;
   }
   step.value = nextStep;
-  if (nextStep === 3 && nextStep !== confirmStep.value) await loadMindChoices();
+  if (nextStep === 3 && nextStep !== confirmStep.value) await Promise.all([loadPacingChoices(), loadModelChoices()]);
 }
 
 /** Closes the wizard without writing a configuration. */
