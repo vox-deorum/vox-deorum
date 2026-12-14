@@ -232,8 +232,7 @@ button.desk-variable-chip:focus-visible { outline: 2px solid var(--p-primary-col
 .desk-batch-models, .desk-batch-progress { gap: .45rem; }
 .desk-batch-models .p-multiselect { min-width: 9rem; max-width: 34vw; }
 .desk-batch-progress { font-size: .8125rem; }
-.desk-batch-progress .p-progressbar { width: clamp(3rem, 10vw, 9rem); }
-.desk-batch-progress .p-progressbar { height: .42rem; }
+.desk-batch-progress .p-progressbar { width: clamp(3rem, 10vw, 9rem); height: .42rem; }
 .desk-error {
   gap: .5rem;
   margin-bottom: 1rem;

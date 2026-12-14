@@ -5,7 +5,7 @@ import InputNumber from 'primevue/inputnumber';
 import MultiSelect from 'primevue/multiselect';
 import ProgressBar from 'primevue/progressbar';
 import ModelDiscoveryDialog from '@/components/config/ModelDiscoveryDialog.vue';
-import type { DeskJob, DiscoveredModel } from '@/utils/types';
+import type { DeskJob } from '@/utils/types';
 import { deskChoicesLimit } from '@vox/newspaper/desk/batch.js';
 
 const props = defineProps<{
@@ -30,11 +30,6 @@ const discoveryVisible = ref(false);
 function browseModels() {
   modelField.value?.hide();
   discoveryVisible.value = true;
-}
-
-/** Add the chosen provider model to the desk's list and select it. */
-function addModel(model: DiscoveredModel) {
-  emit('addModel', model.id);
 }
 
 /** Restore focus to the model field after the dialog closes. */
@@ -70,7 +65,7 @@ const progressLabel = computed(() => {
             class="w-full" @click="browseModels" />
         </template>
       </MultiSelect>
-      <ModelDiscoveryDialog v-model:visible="discoveryVisible" saved-connection @select="addModel" @after-hide="focusModels" />
+      <ModelDiscoveryDialog v-model:visible="discoveryVisible" saved-connection @select="emit('addModel', $event.id)" @after-hide="focusModels" />
     </div>
     <span v-if="!busy && requestCount" class="text-small text-muted" role="status">
       {{ requestCount }} {{ requestCount === 1 ? 'request' : 'requests' }}

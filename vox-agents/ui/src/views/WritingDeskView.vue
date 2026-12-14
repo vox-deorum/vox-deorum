@@ -51,7 +51,7 @@ function openStyle() {
   editingStyle.value = true;
 }
 
-/** Keep the chosen tags available for correction if the save fails. */
+/** Keep the dialog open and show the error if the save fails. */
 async function confirmStyle() {
   const edit = styleEdit.value;
   if (!edit || !styleChanged.value || saving.value || clearing.value) return;
