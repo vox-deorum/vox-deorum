@@ -255,15 +255,8 @@ export function useThreadMessages(options: UseThreadMessagesOptions) {
         isStreaming.value = false;
       },
       (data) => {
-        // onDone — streaming completed successfully; the committed exchange stays put. The diplomat's
-        // negotiator handoff (`call-negotiator`) is a terminal action, so a handoff turn writes deal rows
-        // mid-run (counter/accept/reject/enacted) but speaks no separate reply; the server reconciled the
-        // new rows and sent them here. Append them AFTER the streamed reasoning/tool block that produced
-        // them (via `mergeDealRows`, which dedups against the connected proposal card and pushes to the
-        // end — the assistant reply is the last item on `done`), so a card reads as the OUTCOME of the
-        // handoff rather than preceding it. No reload, so the streamed reasoning/tool traces survive; a
-        // later full reload drops those ephemeral traces and re-syncs to the store's append order, which —
-        // since a handoff turn has no separate reply row — matches this order exactly.
+        // onDone — the committed exchange stays put. Append the deal rows reconciled on `done` (a diplomat
+        // handoff writes them mid-run) after the streamed trace; a reload re-syncs but drops those traces.
         done = true;
         if (data.deals.length > 0) mergeDealRows(data.deals);
         isStreaming.value = false;
@@ -343,8 +336,7 @@ export function useThreadMessages(options: UseThreadMessagesOptions) {
    * as a chat message. The dialog stays open (its controls disabled via `isStreaming`) until the server
    * COMMITS the deal: the `connected` event then carries the authoritative committed row, which
    * `streamResponse` inserts as the inline card and `onConnected` (passed by the host) uses to close the
-   * dialog. So there's no optimistic/sentinel card and no post-stream refresh — the reply streams below
-   * the real card. A pre-stream rejection never reaches `connected`, leaving the dialog open with the
+   * dialog. A pre-stream rejection never reaches `connected`, leaving the dialog open with the
    * draft intact.
    *
    * `expectedProposalID` is the open offer the submission answers — the ID of the proposal on the table,

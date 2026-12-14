@@ -40,6 +40,8 @@ const emit = defineEmits<Emits>();
 
 /** Hardcoded identity for the observer seat — the dialog is the single source of identities. */
 const OBSERVER_IDENTITY: ParticipantIdentity = { name: 'an observer', leader: '' };
+/** Option for the observer seat, in the player picker and the no-context default. */
+const OBSERVER_OPTION: PlayerOption = { label: 'Observer', value: 'observer' };
 
 // State
 const loading = ref(false);
@@ -153,13 +155,9 @@ const canStartChat = computed(() => {
 // Agents offered for direct chat or as a diplomacy voice.
 const chattableAgents = computed(() => {
   return agents.value.filter(agent => {
-    // If session has contextId (active game), filter agents with "active-game" tag
-    if (props.contextId && agent.tags.includes('active-game')) return agent.name !== 'negotiator';
-
-    // If session has databasePath (telepathist mode), filter agents with "telepathist" tag
-    if (props.databasePath && agent.tags.includes('telepathist')) return agent.name !== 'negotiator';
-
-    return false;
+    if (agent.name === 'negotiator') return false;
+    return (!!props.contextId && agent.tags.includes('active-game')) ||
+      (!!props.databasePath && agent.tags.includes('telepathist'));
   });
 });
 
@@ -185,12 +183,11 @@ async function loadAgents(): Promise<void> {
 
 /** Load player options for the identity step */
 async function loadPlayerOptions(): Promise<void> {
-  const observerOption: PlayerOption = { label: 'Observer', value: 'observer' };
   const requestedContextId = props.contextId;
 
   // Only load real players for active game contexts
   if (!requestedContextId) {
-    playerOptions.value = [observerOption];
+    playerOptions.value = [OBSERVER_OPTION];
     return;
   }
 
@@ -217,7 +214,7 @@ async function loadPlayerOptions(): Promise<void> {
       if (generation !== playersLoadGeneration || !props.visible || props.contextId !== requestedContextId) return;
       playerCivs.value = civs;
       playerIdentities.value = identities;
-      options.push(observerOption);
+      options.push(OBSERVER_OPTION);
       playerOptions.value = options;
       assignments.value = response.assignments ?? {};
       loadedPlayersContextId = requestedContextId;
@@ -227,7 +224,7 @@ async function loadPlayerOptions(): Promise<void> {
     } catch (err) {
       console.error('Failed to load players:', err);
       if (generation === playersLoadGeneration && props.visible && props.contextId === requestedContextId) {
-        playerOptions.value = [observerOption];
+        playerOptions.value = [OBSERVER_OPTION];
       }
     } finally {
       if (generation === playersLoadGeneration) {
@@ -325,7 +322,7 @@ function proceedToIdentity() {
   if (!props.contextId) {
     // Database context — skip identity step, use defaults
     userRole.value = 'Observer';
-    selectedPlayerOption.value = { label: 'Observer', value: 'observer' };
+    selectedPlayerOption.value = OBSERVER_OPTION;
     confirmSelection();
     return;
   }

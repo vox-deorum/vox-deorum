@@ -46,7 +46,7 @@ Purpose: Main chat interface for interacting with agents
           icon="pi pi-trash"
           text
           severity="danger"
-          @click="confirmDelete"
+          @click="showDeleteDialog = true"
           v-if="thread"
         />
       </div>
@@ -68,7 +68,7 @@ Purpose: Main chat interface for interacting with agents
         :deal-action-busy="dealBlocked"
         @deal-accept="onDealAccept"
         @deal-reject="onDealReject"
-        @deal-counter="onDealCounter"
+        @deal-counter="showDeal = true"
       />
       <div v-else class="loading-container">
         <ProgressSpinner />
@@ -175,7 +175,7 @@ const showDeal = ref(false);
 const dealActionBusy = ref(false);
 let sseCleanup: (() => void) | null = null;
 
-// Event emitter for new chunks
+// Bumped on each streamed chunk to trigger auto-scroll.
 const newChunkEvent = ref(0);
 
 // Computed
@@ -215,11 +215,11 @@ const canSend = computed(() => !!thread.value && !isStreaming.value && !closedTh
 /** Inline deal actions are blocked by either their own write or an active agent reply. */
 const dealBlocked = computed(() => dealActionBusy.value || isStreaming.value);
 
-/** Messages filtered for display: hide the special {{{token}}} rows; every deal row renders a card. */
+/** Filtered messages: hide the special {{{token}}} rows; deal rows pass through for ChatMessages to render or drop. */
 const visibleMessages = computed(() => {
   if (!thread.value) return [];
   return thread.value.messages.filter(msg => {
-    // Every deal row (proposal/counter/accept/reject/enacted) renders as its own inline card.
+    // ChatMessages keeps proposal/counter rows and drops accept, reject and enacted ones.
     if (msg.deal) return true;
     if (msg.message.role === 'user' && typeof msg.message.content === 'string') {
       return !/^\{\{\{.+\}\}\}$/.test(msg.message.content);
@@ -228,13 +228,10 @@ const visibleMessages = computed(() => {
   });
 });
 
-/** Deal records carried inline in the thread (append order) — the source for reduction. */
-const dealMessages = computed(() =>
-  (thread.value?.messages ?? []).flatMap((m) => (m.deal ? [m.deal] : []))
-);
 /** Per-proposal outcomes for rendering: every card reads its own resolved status here rather than
  *  borrowing the active proposal's, so an accepted deal keeps saying so after being superseded. */
-const dealOutcomes = computed(() => deriveProposalOutcomes(dealMessages.value));
+const dealOutcomes = computed(() =>
+  deriveProposalOutcomes((thread.value?.messages ?? []).flatMap((m) => (m.deal ? [m.deal] : []))));
 
 // Use the thread messages composable
 const { sendMessage: sendThreadMessage, requestGreeting, proposeDeal } = useThreadMessages({
@@ -264,8 +261,7 @@ const { sendMessage: sendThreadMessage, requestGreeting, proposeDeal } = useThre
   },
   onDealFailed: (error, commit) => {
     if (commit === 'uncommitted') {
-      // The proposal never committed (illegal/uninspectable deal, busy, or close-locked) and its
-      // optimistic preliminary card was rolled back — surface why; the human can reopen the dialog.
+      // The proposal never committed and no card was added — surface why; the human can reopen the dialog.
       toast.add({ severity: 'warn', summary: 'Proposal not sent', detail: error, life: 4000 });
     } else {
       // The proposal committed but the diplomat's reply failed; the card stays. Surface the error.
@@ -287,18 +283,10 @@ const applyThread = (updated: GetChatResponse) => {
   audienceCiv.value = updated.audienceCiv;
 };
 
-/** Refresh the in-memory conversation from the store (full re-hydrate — entry/mount/propose). */
-const refreshConversation = async () => {
-  // The API client revives server-hydrated datetimes to Date objects (deal rows included),
-  // so the thread renders in store append order with no client-side date massaging here.
-  applyThread(await api.getAgentChat(sessionId.value));
-};
-
 /**
  * The deal screen reported a blocking write (accept/reject). It always hands back the updated thread
  * (its new deal row already mirrored in) — adopt it directly so the conversation's live reasoning/
- * tool-call traces survive — then close the dialog. (Propose/counter no longer come through here; they
- * stream via `onDealSend`.)
+ * tool-call traces survive — then close the dialog.
  */
 const onDealScreenChanged = (updated: GetChatResponse) => {
   applyThread(updated);
@@ -324,8 +312,11 @@ const onDealSend = async (
   if (cleanup) sseCleanup = cleanup;
 };
 
+/** Load the conversation from the store, then greet an empty database chat. */
 const loadSession = async () => {
-  await refreshConversation();
+  // The API client revives server-hydrated datetimes to Date objects (deal rows included),
+  // so the thread renders in store append order with no client-side date massaging here.
+  applyThread(await api.getAgentChat(sessionId.value));
   if (!thread.value) return;
   // Database (telepathist) chats ask the agent to open; live chats show the canned hint instead.
   if (thread.value.contextType === 'database' && shouldRequestGreeting(thread.value, currentTurn.value)) {
@@ -364,10 +355,6 @@ const sendMessage = async () => {
   }
 };
 
-const confirmDelete = () => {
-  showDeleteDialog.value = true;
-};
-
 /** Run an inline accept or reject mutation with the shared busy and error lifecycle. */
 const runInlineDealAction = async (
   id: number,
@@ -397,11 +384,6 @@ const onDealAccept = (id: number): Promise<void> =>
 /** Reject (decline or retract) the active proposal from its inline card; adopt the returned thread. */
 const onDealReject = (id: number): Promise<void> =>
   runInlineDealAction(id, api.rejectDeal.bind(api), 'Failed to reject');
-
-/** Counter opens the deal dialog, which loads the active proposal for editing. */
-const onDealCounter = (_id: number) => {
-  showDeal.value = true;
-};
 
 const closeConversation = async () => {
   if (!thread.value || isClosing.value) return;

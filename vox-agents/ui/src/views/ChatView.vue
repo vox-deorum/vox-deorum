@@ -64,13 +64,10 @@ function handleChatResume(sessionId: string) {
  * Delete a chat session
  */
 function handleChatDelete(sessionId: string) {
-  // Find the session in the array
-  for (const session of chatSessions.value) {
-    if (session.id === sessionId) {
-      sessionToDelete.value = session;
-      showDeleteDialog.value = true;
-      break;
-    }
+  const session = chatSessions.value.find((s) => s.id === sessionId);
+  if (session) {
+    sessionToDelete.value = session;
+    showDeleteDialog.value = true;
   }
 }
 
@@ -122,7 +119,6 @@ onUnmounted(() => {
     <ChatSessionsList
       v-if="hasChatSessions"
       :sessions="chatSessions"
-      title="Active Chat Sessions"
       emptyMessage="No active chat sessions."
       @session-selected="handleChatSessionSelected"
       @session-resume="handleChatResume"

@@ -80,10 +80,7 @@ defineEmits<{
   (e: 'deal-counter', id: number): void;
 }>();
 
-/** `deal-accept` / `deal-reject` / `deal-enacted` rows are dropped from the stream: they belong to
- *  the proposal they answer and are rendered inside its card, so one deal reads as one card. They
- *  must be filtered out of the list data rather than skipped in the template — the `v-else` branch
- *  would otherwise render them as ordinary chat bubbles, which is the split we are removing. */
+/** Keep only `deal-proposal` and `deal-counter` rows; accept, reject and enacted rows render in their proposal's card. */
 const visibleMessages = computed(() =>
   props.messages.filter(
     (item) =>
