@@ -40,6 +40,8 @@ Sinking a ship or capturing a city removes its aircraft from the interceptor sta
 
 An air strike, ranged attack or melee attack that kills the garrison without taking the city leaves the city hostile. The search can still target it, and pathfinding respects its zone of control. A later capture counts the city once and skips the dead garrison.
 
+The search declines a strike or sweep that costs HP and leaves fewer than 3 HP, counting damage from earlier planned sorties. Missiles and other expendable aircraft can still attack, as can aircraft under `AL_BRAVEHEART`. The same rule applies to strikes valued by a sweep. For a strike, the forecast averages damage across interception and landing outcomes. An interception can still destroy an aircraft that passes this check. The rule guides planning only; command legality stays the same.
+
 ## Why a sweep can be worth choosing
 
 A sweep earns a plan score for the damage it trades with its interceptor. Its main benefit may come from helping later strikes, so it also gets a separate **ranking bonus**: the best improvement in strike value available to each remaining aircraft, including the sweeper's interchangeable group mates and the sweeper's own remaining attack, scored from its state after the sweep. Sweep damage is calculated from the assumed launch plot, so a planned carrier move changes it. That improvement includes both a better landing chance and lower interception losses. Strike value comes from the strike scorer itself, so a missile gains nothing against a city with no unit in it.
@@ -64,25 +66,15 @@ Aircraft with the same owner, type, base, promotions, HP, moves, and attacks mad
 
 ### Idle groups
 
-An **idle group** has no worthwhile action at the root, usually because several full-strength interceptors cover every target. `dropSuperfluousUnits` classifies it during the importance pass:
+An **idle group** offers only stand-down. The importance pass records the best strike rank and nearby interceptors for land-based groups with no positive option. Spending an interception, losing a base or damaging a recorded interceptor makes the search score the group again.
 
-| Root condition | Required value |
+| Best strike at the root | When the group can stay idle |
 | --- | --- |
-| Positive strike or sweep | None |
-| Best strike under the root's remaining interceptors | Worse than a net loss of 10 damage points (`TACTSIM_AIR_HOPELESS_RANK`) |
-| Base | On land; ship-based groups are never idle because carrier movement can reveal new targets. |
+| Below -100 rank (a loss of more than 10 damage points), or no acceptable strike | Until an interceptor changes. |
+| -100 through 0 | Only while no target has taken planned damage (including uncertain damage), no uncertain kill is pending, and no enemy city is surrounded. |
+| Positive, but ruled out by survival | Always rescore. |
 
-The pass gives its best strike rank to `getUnitsToDropWithAircraft`, avoiding duplicate scoring. That helper records the visible interceptors near each idle group's targets.
-
-```mermaid
-flowchart TD
-    I[Idle group at a later position] --> C{Any recorded interceptor changed?}
-    C -->|no| S[Only offer stand-down]
-    C -->|spent an interception,<br/>lost its base, or took damage| R[Score the group's full options again]
-    W[Sweep, strike, or capture] --> C
-```
-
-Earlier air actions can therefore clear the way for an idle group. The negative margin allows for targets that ground attacks soften first.
+A carrier move can change which strikes a sweep helps, and a jammer move can change coverage. Searches with carrier aircraft or a friendly jamming source skip the middle shortcut. Aircraft aboard ships always get full scoring.
 
 Carrier danger includes all aircraft aboard, even those outside the search, except cargo the plan has already spent.
 
