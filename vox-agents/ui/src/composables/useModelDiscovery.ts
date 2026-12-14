@@ -118,9 +118,7 @@ export function useModelDiscovery({ isActive }: UseModelDiscoveryOptions) {
       if (!isActive() || requestGeneration !== generation) return false;
       discoveredModels.value = [...response.models].sort((left, right) => left.id.localeCompare(right.id));
       recommendedTiers.value = response.recommendedTiers ?? {};
-      selectedModelId.value = discoveredModels.value.some(model => model.id === recommendedTiers.value.default)
-        ? recommendedTiers.value.default ?? ''
-        : '';
+      selectedModelId.value = findModel(recommendedTiers.value.default)?.id ?? '';
       return true;
     } catch (error) {
       if (!isActive() || requestGeneration !== generation) return false;

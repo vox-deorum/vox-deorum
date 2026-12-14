@@ -56,7 +56,6 @@ export function buildLLMConfig(
 ): Record<string, string | LLMConfig> {
   const llms: Record<string, string | LLMConfig> = {};
 
-  // Add all model definitions first
   for (const def of definitions) {
     const modelConfig: LLMConfig = {
       id: def.id,
@@ -82,7 +81,6 @@ export function buildLLMConfig(
     }
   }
 
-  // Add embedder mapping if set
   if (embedder) {
     llms['embedder'] = embedder;
   }

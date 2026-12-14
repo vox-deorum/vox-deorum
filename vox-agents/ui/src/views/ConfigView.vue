@@ -354,16 +354,6 @@ async function saveConfig() {
   }
 }
 
-/** Retain non-LLM edits emitted by the path settings section. */
-function updatePathSettings(updatedConfig: VoxAgentsConfig): void {
-  storeNonLlmConfig(updatedConfig);
-}
-
-/** Retain the launch settings emitted by the game settings section. */
-function updateGameSettings(updatedConfig: VoxAgentsConfig): void {
-  storeNonLlmConfig(updatedConfig);
-}
-
 /** Rehydrate the editable form immediately after the setup wizard saves a configuration. */
 function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
   rehydrateLlmForm(updatedConfig.llms);
@@ -420,9 +410,9 @@ function updateWizardConfig(updatedConfig: VoxAgentsConfig): void {
 
     <ApiKeysSection v-model="apiKeys" />
 
-    <PathSettingsSection v-if="config" :config="config" @update:config="updatePathSettings" />
+    <PathSettingsSection v-if="config" :config="config" @update:config="storeNonLlmConfig" />
 
-    <GameSettingsSection v-if="config" :config="config" @update:config="updateGameSettings" />
+    <GameSettingsSection v-if="config" :config="config" @update:config="storeNonLlmConfig" />
 
     <AgentModelMappings
       v-model:mappings="visibleMappings"

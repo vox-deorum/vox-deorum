@@ -1,7 +1,4 @@
-/**
- * Shared styles for configuration components
- * Used by ConfigView and ConfigDialog
- */
+/** Global stylesheet for configuration and session forms. */
 
 /* Card Styles */
 .config-card,
@@ -232,8 +229,7 @@
 .setup-wizard-step,
 .setup-wizard-heading,
 .setup-wizard-choices,
-.setup-wizard-credentials,
-.setup-wizard-login {
+.setup-wizard-credentials {
   display: flex;
   flex-direction: column;
 }
@@ -243,8 +239,7 @@
 }
 
 .setup-wizard-choices,
-.setup-wizard-credentials,
-.setup-wizard-login {
+.setup-wizard-credentials {
   gap: 0.75rem;
 }
 
@@ -329,8 +324,7 @@
   gap: 0.4rem;
 }
 
-.setup-wizard-field > label,
-.setup-wizard-label-row label {
+.setup-wizard-field > label {
   font-weight: 600;
 }
 
@@ -360,6 +354,7 @@
 }
 
 .setup-wizard-label-row label {
+  font-weight: 600;
   margin-right: auto;
 }
 
@@ -368,6 +363,9 @@
 }
 
 .setup-wizard-login {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   align-items: center;
   padding: 1.25rem;
   border: 1px solid var(--p-content-border-color);

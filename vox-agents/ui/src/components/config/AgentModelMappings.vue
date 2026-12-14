@@ -35,23 +35,19 @@ const emit = defineEmits<{
   'discover-tier': [tier: ModelSize];
 }>();
 
+/** Append the model discovery action to a list of model choices. */
+function withMore(list: SelectOption[]): SelectOption[] {
+  return [...list, { label: 'More...', value: MORE_MODELS }];
+}
+
 /** Add the model discovery action after every configured chat model. */
-const modelOptions = computed(() => [
-  ...props.availableModels,
-  { label: 'More...', value: MORE_MODELS }
-]);
+const modelOptions = computed(() => withMore(props.availableModels));
 
 /** Add the model discovery action after every configured embedding model. */
-const embedderOptions = computed(() => [
-  ...props.embeddingModels,
-  { label: 'More...', value: MORE_MODELS }
-]);
+const embedderOptions = computed(() => withMore(props.embeddingModels));
 
 /** Add the model discovery action after every evaluator-capable model. */
-const evaluatorOptions = computed(() => [
-  ...props.evaluationModels,
-  { label: 'More...', value: MORE_MODELS }
-]);
+const evaluatorOptions = computed(() => withMore(props.evaluationModels));
 
 /** Offer evaluation-capable choices to agent-specific evaluator rows and chat choices to the rest. */
 function modelOptionsForMapping(mapping: AgentMapping): SelectOption[] {
