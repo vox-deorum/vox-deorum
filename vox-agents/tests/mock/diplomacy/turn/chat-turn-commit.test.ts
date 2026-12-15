@@ -79,7 +79,7 @@ const sendResult = (): MessageWithMetadata => ({
 });
 /**
  * Stand in for the send-message tool naming the durable row it committed. The tool's own archival is
- * covered end to end in tests/mock/web/turn-rows; here only the naming matters, so the row is
+ * covered end to end in tests/mock/web/chat/turn.test.ts; here only the naming matters, so the row is
  * synthesized rather than appended (keeping the append count at just the caller commit).
  */
 const reportSpoken = (t: EnvoyThread, ID: number, Content: string): void =>
