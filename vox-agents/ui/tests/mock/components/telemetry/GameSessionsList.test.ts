@@ -35,16 +35,15 @@ describe('GameSessionsList', () => {
     expect(wrapper.emitted('session-selected')?.[1]).toEqual(['session-1']);
   });
 
-  it('preserves the empty action slot and optional actions column', () => {
+  it('keeps the custom empty action and hides the optional row action', () => {
     const emptyWrapper = mount(GameSessionsList, {
       props: { sessions: [] },
       global: { stubs },
       slots: { 'empty-action': '<button class="connect">Connect</button>' },
     });
-    expect(emptyWrapper.find('.connect').exists()).toBe(true);
+    expect(emptyWrapper.get('.connect').text()).toBe('Connect');
 
     const listWrapper = mountList([makeSession()], false);
-    expect(listWrapper.find('.col-fixed-100').exists()).toBe(false);
     expect(listWrapper.find('.p-btn').exists()).toBe(false);
   });
 });

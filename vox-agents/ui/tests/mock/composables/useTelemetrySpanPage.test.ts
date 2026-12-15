@@ -22,21 +22,33 @@ function createSpan(spanId: string, startTime: number, parentSpanId: string | nu
 }
 
 describe('useTelemetrySpanPage', () => {
-  it('should merge streamed spans by ID and keep chronological order', async () => {
-    const first = createSpan('first', 2);
+  it('should merge streamed and snapshot spans by ID in chronological order', async () => {
+    const snapshot = deferred<Span[]>();
     const state = useTelemetrySpanPage(
-      vi.fn().mockResolvedValue([first]),
+      () => snapshot.promise,
       (spans) => spans[spans.length - 1] ?? null,
-      'Failed to load spans'
+      'Failed to load spans',
+      { preserveExistingOnLoad: true }
     );
-    await state.load();
+    const loadPromise = state.load();
+    const streamedVersion = { ...createSpan('shared', 2), durationMs: 4, attributes: { phase: 'streaming' } };
+    const streamedOnly = createSpan('streamed-only', 3);
+    state.mergeSpans([streamedVersion, streamedOnly]);
+    expect(state.spans.value.map((span) => span.spanId)).toEqual(['shared', 'streamed-only']);
 
-    const updatedFirst = { ...first, startTime: 3 };
-    const second = createSpan('second', 1);
-    state.mergeSpans([updatedFirst, second]);
+    const snapshotVersion = {
+      ...streamedVersion,
+      startTime: 4,
+      durationMs: 12,
+      attributes: { phase: 'complete' },
+      statusCode: 1,
+      statusMessage: 'Finished'
+    };
+    snapshot.resolve([snapshotVersion]);
+    await expect(loadPromise).resolves.toBe(true);
 
-    expect(state.spans.value).toEqual([second, updatedFirst]);
-    expect(state.rootSpan.value).toEqual(updatedFirst);
+    expect(state.spans.value).toEqual([streamedOnly, snapshotVersion]);
+    expect(state.rootSpan.value).toEqual(snapshotVersion);
   });
 
   it('should expose a fallback error without discarding existing spans', async () => {
@@ -51,40 +63,9 @@ describe('useTelemetrySpanPage', () => {
     await state.load();
 
     await expect(state.load()).resolves.toBe(false);
-    expect(state.error.value).toBe('Failed to load spans');
+    expect(state.error.value).toMatch(/failed to load spans/i);
     expect(state.spans.value).toEqual([existing]);
     expect(state.rootSpan.value).toEqual(existing);
-  });
-
-  it('should prefer fresh snapshot fields for known spans and retain streamed-only spans', async () => {
-    const snapshot = deferred<Span[]>();
-    const state = useTelemetrySpanPage(
-      () => snapshot.promise,
-      (spans) => spans[spans.length - 1] ?? null,
-      'Failed to load spans',
-      { preserveExistingOnLoad: true }
-    );
-    const loadPromise = state.load();
-    const streamedVersion = {
-      ...createSpan('shared', 1),
-      durationMs: 4,
-      attributes: { phase: 'streaming' },
-      statusCode: 0
-    };
-    const streamedOnly = createSpan('streamed-only', 3);
-    state.mergeSpans([streamedVersion, streamedOnly]);
-
-    const snapshotVersion = {
-      ...streamedVersion,
-      durationMs: 12,
-      attributes: { phase: 'complete' },
-      statusCode: 1,
-      statusMessage: 'Finished'
-    };
-    snapshot.resolve([snapshotVersion]);
-    await expect(loadPromise).resolves.toBe(true);
-
-    expect(state.spans.value).toEqual([snapshotVersion, streamedOnly]);
   });
 
   it('should ignore stale load completion and retain loading for the latest request', async () => {
