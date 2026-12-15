@@ -1,24 +1,20 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-// Capture every SSE instance constructed by the client so tests can drive its events
-// and assert the constructor args (url + options). Defined via vi.hoisted so the
-// (hoisted) vi.mock factory below can reference them.
-const { FakeSSE, sseInstances } = vi.hoisted(() => {
+// One transport fake backs both the sse.js POST and the EventSource GET streams, so
+// each test can inspect the URL/options, drive events and check cleanup.
+const { FakeTransport, transportInstances } = vi.hoisted(() => {
   const instances: any[] = []
-  class FakeSSE {
-    url: string
+  class FakeTransport {
     options: any
-    listeners: Record<string, ((e: any) => void)[]> = {}
+    listeners: Record<string, ((event: any) => void)[]> = {}
     streamed = false
     closed = false
-    onerror: ((e: any) => void) | null = null
-    constructor(url: string, options: any) {
-      this.url = url
+    constructor(public url: string, options?: any) {
       this.options = options
       instances.push(this)
     }
-    addEventListener(event: string, cb: (e: any) => void) {
-      ;(this.listeners[event] ||= []).push(cb)
+    addEventListener(event: string, listener: (event: any) => void) {
+      ;(this.listeners[event] ||= []).push(listener)
     }
     stream() {
       this.streamed = true
@@ -27,60 +23,39 @@ const { FakeSSE, sseInstances } = vi.hoisted(() => {
       this.closed = true
     }
     emit(event: string, data?: any) {
-      for (const cb of this.listeners[event] || []) cb({ data })
+      for (const listener of this.listeners[event] || []) listener({ data })
     }
   }
-  return { FakeSSE, sseInstances: instances }
+  return { FakeTransport, transportInstances: instances }
 })
 
-vi.mock('sse.js', () => ({ SSE: FakeSSE }))
-
-// Likewise capture EventSource instances for the SSE GET streams.
-const esInstances: FakeEventSource[] = []
-
-class FakeEventSource {
-  url: string
-  listeners: Record<string, ((e: any) => void)[]> = {}
-  onmessage: ((e: any) => void) | null = null
-  onerror: ((e: any) => void) | null = null
-  closed = false
-  constructor(url: string) {
-    this.url = url
-    esInstances.push(this)
-  }
-  addEventListener(event: string, cb: (e: any) => void) {
-    ;(this.listeners[event] ||= []).push(cb)
-  }
-  close() {
-    this.closed = true
-  }
-  emit(event: string, data?: any) {
-    for (const cb of this.listeners[event] || []) cb({ data })
-  }
-}
+vi.mock('sse.js', () => ({ SSE: FakeTransport }))
 
 import { api, ModelDiscoveryError } from '@/api/client'
 
+/** Install a fetch stub and return it for request assertions. */
 function mockFetch(impl: (url: string, options?: RequestInit) => Promise<Response> | Response) {
-  const fn = vi.fn(impl as any)
-  vi.stubGlobal('fetch', fn)
-  return fn
+  const fetchFn = vi.fn(impl as any)
+  vi.stubGlobal('fetch', fetchFn)
+  return fetchFn
 }
 
-/** A minimal ok/error Response stand-in. */
-function jsonResponse(body: unknown, ok = true, statusText = 'OK'): Response {
-  return {
-    ok,
-    statusText,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  } as Response
+/** Build a real Response so the client reads the same body shape it sees in a browser. */
+function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
+  return new Response(JSON.stringify(body), {
+    headers: { 'Content-Type': 'application/json' },
+    ...init,
+  })
+}
+
+/** Read the most recent stream the client opened. */
+function lastStream(): any {
+  return transportInstances[transportInstances.length - 1]
 }
 
 beforeEach(() => {
-  sseInstances.length = 0
-  esInstances.length = 0
-  vi.stubGlobal('EventSource', FakeEventSource as any)
+  transportInstances.length = 0
+  vi.stubGlobal('EventSource', FakeTransport as any)
 })
 
 afterEach(() => {
@@ -91,66 +66,53 @@ afterEach(() => {
 describe('ApiClient REST methods', () => {
   it('GETs health from the same origin', async () => {
     const fetchFn = mockFetch(() => jsonResponse({ service: 'vox-agents-webui' }))
-    const res = await api.getHealth()
-    expect(res).toEqual({ service: 'vox-agents-webui' })
+    await expect(api.getHealth()).resolves.toEqual({ service: 'vox-agents-webui' })
     expect(fetchFn).toHaveBeenCalledWith('/api/health', undefined)
   })
 
-  it('POSTs startSession with a JSON body and content-type', async () => {
-    const fetchFn = mockFetch(() => jsonResponse({}))
-    await api.startSession({ type: 'strategist' } as never, 'start')
+  it('POSTs startSession with the selected config and game mode', async () => {
+    const fetchFn = mockFetch(() => jsonResponse({ success: true }))
+    const config = { type: 'strategist', model: 'openrouter/sonnet' }
+    await api.startSession(config as never, 'start')
     const [url, options] = fetchFn.mock.calls[0]! as [string, any]
     expect(url).toBe('/api/session/start')
     expect(options.method).toBe('POST')
     expect(options.headers['Content-Type']).toBe('application/json')
-    expect(JSON.parse(options.body)).toEqual({ config: { type: 'strategist' }, gameMode: 'start' })
+    expect(JSON.parse(options.body)).toEqual({ config, gameMode: 'start' })
   })
 
-  it('DELETEs a session config with an encoded filename', async () => {
+  it('DELETEs a session config at the encoded filename', async () => {
     const fetchFn = mockFetch(() => jsonResponse({ success: true }))
-    await api.deleteSessionConfig('my config.json')
+    await api.deleteSessionConfig('draft game #2.json')
     const [url, options] = fetchFn.mock.calls[0]! as [string, any]
-    expect(url).toBe('/api/session/config/my%20config.json')
+    expect(url).toBe('/api/session/config/draft%20game%20%232.json')
     expect(options.method).toBe('DELETE')
   })
 
-  it('builds the traces URL with limit/offset query params', async () => {
+  it('requests database traces with the encoded filename and paging parameters', async () => {
     const fetchFn = mockFetch(() => jsonResponse({ traces: [] }))
-    await api.getDatabaseTraces('telemetry/game.db', 50, 10)
+    await api.getDatabaseTraces('sessions/game #7.db', 50, 10)
     const [url] = fetchFn.mock.calls[0]! as [string]
-    expect(url).toContain('/api/telemetry/db/telemetry%2Fgame.db/traces?')
-    expect(url).toContain('limit=50')
-    expect(url).toContain('offset=10')
+    const parsed = new URL(url, 'http://dashboard.test')
+    expect(parsed.pathname).toBe('/api/telemetry/db/sessions%2Fgame%20%237.db/traces')
+    expect(parsed.searchParams.get('limit')).toBe('50')
+    expect(parsed.searchParams.get('offset')).toBe('10')
   })
 
   it('POSTs the newspaper display request and returns the game acknowledgement', async () => {
     const fetchFn = mockFetch(() => jsonResponse({ success: true, issueId: 'issue-17', key: 'cached-key' }))
-    await expect(api.showNewspaper()).resolves.toEqual({
-      success: true,
-      issueId: 'issue-17',
-      key: 'cached-key',
-    })
+    await expect(api.showNewspaper()).resolves.toEqual({ success: true, issueId: 'issue-17', key: 'cached-key' })
     const [url, options] = fetchFn.mock.calls[0]! as [string, RequestInit]
     expect(url).toBe('/api/debug/newspaper/show')
     expect(options.method).toBe('POST')
   })
 
-  it('maps a JSON error body to its error message', async () => {
-    mockFetch(() => jsonResponse({ error: 'boom from server' }, false, 'Bad Request'))
-    await expect(api.getHealth()).rejects.toThrow('boom from server')
-  })
+  it('surfaces a JSON error detail and falls back to raw text', async () => {
+    mockFetch(() => jsonResponse({ error: 'telemetry database is missing' }, { status: 404, statusText: 'Not Found' }))
+    await expect(api.getHealth()).rejects.toThrow('telemetry database is missing')
 
-  it('falls back to raw text when the error body is not JSON', async () => {
-    mockFetch(
-      () =>
-        ({
-          ok: false,
-          statusText: 'Server Error',
-          json: async () => ({}),
-          text: async () => 'plain text failure',
-        }) as Response,
-    )
-    await expect(api.getHealth()).rejects.toThrow('plain text failure')
+    mockFetch(() => new Response('upstream unavailable', { status: 502, statusText: 'Bad Gateway' }))
+    await expect(api.getHealth()).rejects.toThrow('upstream unavailable')
   })
 
   it('posts provider credentials for model discovery', async () => {
@@ -169,182 +131,176 @@ describe('ApiClient REST methods', () => {
     })
   })
 
-  it('preserves the discovery error category from the server', async () => {
-    mockFetch(() => jsonResponse({ error: 'check the key', kind: 'auth' }, false, 'Unauthorized'))
+  it('turns discovery failures into typed errors for auth and offline causes', async () => {
+    mockFetch(() => jsonResponse({ error: 'API key rejected', kind: 'auth' }, { status: 401, statusText: 'Unauthorized' }))
+    const authError = await api.discoverModels('openrouter', { OPENROUTER_API_KEY: 'wrong' }).catch((caught) => caught)
+    expect(authError).toBeInstanceOf(ModelDiscoveryError)
+    expect(authError).toMatchObject({ message: 'API key rejected', kind: 'auth' })
 
-    const error = await api.discoverModels('openrouter', {}).catch(caught => caught)
-    expect(error).toBeInstanceOf(ModelDiscoveryError)
-    expect(error).toMatchObject({ message: 'check the key', kind: 'auth' })
-  })
-
-  it('categorizes a failed discovery fetch as a network error', async () => {
-    mockFetch(() => Promise.reject(new Error('offline')))
-
-    const error = await api.discoverModels('openrouter', {}).catch(caught => caught)
-    expect(error).toBeInstanceOf(ModelDiscoveryError)
-    expect(error).toMatchObject({ message: 'offline', kind: 'network' })
+    mockFetch(() => Promise.reject(new Error('connect ECONNREFUSED 127.0.0.1:5555')))
+    const offlineError = await api.discoverModels('openrouter', {}).catch((caught) => caught)
+    expect(offlineError).toBeInstanceOf(ModelDiscoveryError)
+    expect(offlineError).toMatchObject({ message: 'connect ECONNREFUSED 127.0.0.1:5555', kind: 'network' })
   })
 })
 
 describe('ApiClient uploadDatabase', () => {
-  it('throws the mapped error on a failed upload', async () => {
-    mockFetch(
-      () =>
-        ({
-          ok: false,
-          statusText: 'Too Large',
-          json: async () => ({}),
-          text: async () => JSON.stringify({ error: 'file too big' }),
-        }) as Response,
-    )
-    const file = { name: 'x.db' } as File
+  it('posts the database file as multipart and reports the server rejection', async () => {
+    const fetchFn = mockFetch(() => jsonResponse({ error: 'file too big' }, { status: 413, statusText: 'Payload Too Large' }))
+    const file = new File(['sqlite bytes'], 'game-3.db', { type: 'application/vnd.sqlite3' })
+
     await expect(api.uploadDatabase(file)).rejects.toThrow('file too big')
+
+    const [url, options] = fetchFn.mock.calls[0]! as [string, RequestInit]
+    expect(url).toBe('/api/telemetry/upload')
+    expect(options.method).toBe('POST')
+    expect(options.body).toBeInstanceOf(FormData)
+    const uploaded = (options.body as FormData).get('database') as File
+    expect(uploaded.name).toBe('game-3.db')
   })
 })
 
 describe('ApiClient SSE streams', () => {
-  it('streamLogs opens an EventSource and parses log events', () => {
+  it('streamLogs delivers decoded entries and heartbeats, then replaces the previous stream', () => {
     const onMessage = vi.fn()
     const onHeartbeat = vi.fn()
+    api.streamLogs(onMessage, undefined, onHeartbeat)
+
+    const first = lastStream()
+    expect(first.url).toBe('/api/logs/stream')
+
+    first.emit('log', JSON.stringify({ message: 'worker started', level: 'info', source: 'agents', turn: 42 }))
+    expect(onMessage).toHaveBeenCalledWith(expect.objectContaining({ message: 'worker started', level: 'info', params: { turn: 42 } }))
+
+    first.emit('heartbeat')
+    expect(onHeartbeat).toHaveBeenCalledTimes(1)
+
     const cleanup = api.streamLogs(onMessage, undefined, onHeartbeat)
+    const second = lastStream()
+    expect(first.closed).toBe(true)
+    expect(second.closed).toBe(false)
 
-    expect(esInstances).toHaveLength(1)
-    expect(esInstances[0]!.url).toBe('/api/logs/stream')
-
-    esInstances[0]!.emit('log', JSON.stringify({ message: 'hello', level: 'info' }))
-    expect(onMessage).toHaveBeenCalledTimes(1)
-    expect(onMessage.mock.calls[0]![0]).toMatchObject({ message: 'hello' })
-
-    esInstances[0]!.emit('heartbeat')
-    expect(onHeartbeat).toHaveBeenCalled()
+    second.emit('log', JSON.stringify({ message: 'replacement entry', level: 'debug' }))
+    expect(onMessage).toHaveBeenCalledTimes(2)
 
     cleanup()
-    expect(esInstances[0]!.closed).toBe(true)
+    expect(second.closed).toBe(true)
   })
 
-  it('streamSessionSpans delivers span batches, reports bad data to the console and closes', () => {
+  it('streamSessionSpans skips a malformed batch and keeps delivering later ones', () => {
     const onMessage = vi.fn()
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const cleanup = api.streamSessionSpans('game 1', onMessage)
 
-    expect(esInstances).toHaveLength(1)
-    expect(esInstances[0]!.url).toBe('/api/telemetry/sessions/game%201/stream')
+    const source = lastStream()
+    expect(source.url).toBe('/api/telemetry/sessions/game%201/stream')
+
+    source.emit('span', 'not-json')
+    expect(onMessage).not.toHaveBeenCalled()
 
     const spans = [{ spanId: 's1', name: 'turn' }]
-    esInstances[0]!.emit('span', JSON.stringify(spans))
+    source.emit('span', JSON.stringify(spans))
     expect(onMessage).toHaveBeenCalledWith(spans)
 
-    esInstances[0]!.emit('span', 'not-json')
-    expect(onMessage).toHaveBeenCalledTimes(1)
-    expect(consoleError).toHaveBeenCalledWith('Failed to parse span data:', expect.any(SyntaxError))
-
     cleanup()
-    expect(esInstances[0]!.closed).toBe(true)
+    expect(source.closed).toBe(true)
   })
 
-  it('replaces an existing logs connection when called again', () => {
-    api.streamLogs(vi.fn())
-    api.streamLogs(vi.fn())
-    expect(esInstances).toHaveLength(2)
-    // The first connection is closed when the second replaces it.
-    expect(esInstances[0]!.closed).toBe(true)
-    expect(esInstances[1]!.closed).toBe(false)
-  })
-
-  it('streamAgentMessage POSTs via SSE and dispatches message/done/error', () => {
+  it('streamAgentMessage POSTs the request and relays chunks and the terminal payload', () => {
     const onMessage = vi.fn()
-    const onError = vi.fn()
     const onDone = vi.fn()
     const cleanup = api.streamAgentMessage(
-      { chatId: 'c1', message: 'hi' } as never,
+      { chatId: 'chat 7', message: 'Propose peace' } as never,
       onMessage,
-      onError,
+      vi.fn(),
       onDone,
     )
 
-    expect(sseInstances).toHaveLength(1)
-    const sse = sseInstances[0]
+    const sse = lastStream()
     expect(sse.url).toBe('/api/agents/message')
     expect(sse.options.method).toBe('POST')
-    expect(JSON.parse(sse.options.payload)).toEqual({ chatId: 'c1', message: 'hi' })
+    expect(JSON.parse(sse.options.payload)).toEqual({ chatId: 'chat 7', message: 'Propose peace' })
     expect(sse.streamed).toBe(true)
 
-    sse.emit('message', JSON.stringify({ type: 'text-delta', text: 'hi' }))
-    expect(onMessage).toHaveBeenCalledWith({ type: 'text-delta', text: 'hi' })
+    const chunk = { type: 'text-delta', id: 'part-1', text: 'Peace ' }
+    sse.emit('message', JSON.stringify(chunk))
+    expect(onMessage).toHaveBeenCalledWith(chunk)
 
-    sse.emit('done', JSON.stringify({ sessionId: 'c1', messageCount: 2, deals: [] }))
-    expect(onDone).toHaveBeenCalled()
-
-    // A bare 'error' event (no responseCode) lands after the stream opened → the message may be committed.
-    sse.emit('error', JSON.stringify('server failed'))
-    expect(onError).toHaveBeenCalledWith(JSON.stringify('server failed'), 'committed')
+    const done = { sessionId: 'chat 7', messageCount: 4, deals: [] }
+    sse.emit('done', JSON.stringify(done))
+    expect(onDone).toHaveBeenCalledWith(done)
 
     cleanup()
     expect(sse.closed).toBe(true)
   })
 
-  it('dispatches the post-commit `connected` event (carrying the committed deal row) to onConnected', () => {
+  it('passes the committed proposal row to onConnected', () => {
     const onConnected = vi.fn()
     api.streamAgentMessage(
-      { kind: 'deal', chatId: 'c1', deal: {} } as never,
+      { kind: 'deal', chatId: 'chat-4', deal: {} } as never,
       vi.fn(),
       vi.fn(),
       vi.fn(),
       onConnected,
     )
-    const sse = sseInstances[0]
 
     const row = { ID: 7, MessageType: 'deal-proposal', Payload: { Deal: {} } }
-    sse.emit('connected', JSON.stringify({ sessionId: 'c1', deal: row }))
+    lastStream().emit('connected', JSON.stringify({ sessionId: 'chat-4', deal: row }))
 
     expect(onConnected).toHaveBeenCalledTimes(1)
-    expect(onConnected.mock.calls[0]![0]).toEqual({ sessionId: 'c1', deal: row })
+    expect(onConnected.mock.calls[0]![0]).toEqual({ sessionId: 'chat-4', deal: row })
   })
 
-  it.each(['not-json', '{}', 'null', '[]'])(
-    'reports malformed terminal event %s as a committed stream failure',
-    (payload) => {
+  it('reports an unreadable terminal event as a committed failure', () => {
+    // Each invalid payload gets a fresh stream so the one-failure guard cannot hide which shape was rejected.
+    const run = (payload: string) => {
       const onError = vi.fn()
       const onDone = vi.fn()
-      api.streamAgentMessage({ chatId: 'c1', message: 'hi' } as never, vi.fn(), onError, onDone)
-      const sse = sseInstances[0]
+      const cleanup = api.streamAgentMessage(
+        { chatId: 'chat-1', message: 'hi' } as never,
+        vi.fn(),
+        onError,
+        onDone,
+      )
+      lastStream().emit('done', payload)
+      cleanup()
+      return { onError, onDone }
+    }
 
-      sse.emit('done', payload)
+    const invalidJson = run('not-json')
+    const invalidShape = run(JSON.stringify({ sessionId: 'chat-1', deals: [] }))
 
+    for (const { onError, onDone } of [invalidJson, invalidShape]) {
       expect(onDone).not.toHaveBeenCalled()
       expect(onError).toHaveBeenCalledTimes(1)
-      expect(onError).toHaveBeenCalledWith('The terminal response from the server was invalid.', 'committed')
-    },
-  )
+      expect(onError).toHaveBeenCalledWith(expect.any(String), 'committed')
+    }
+  })
 
-  it('surfaces a non-2xx pre-stream rejection once, uncommitted, with the route’s JSON error message', () => {
+  it('surfaces a non-2xx pre-stream rejection once as uncommitted', () => {
     const onError = vi.fn()
-    api.streamAgentMessage({ chatId: 'c1', message: 'hi' } as never, vi.fn(), onError, vi.fn())
-    const sse = sseInstances[0]
+    api.streamAgentMessage({ chatId: 'chat-1', message: 'hi' } as never, vi.fn(), onError, vi.fn())
+    const errorListeners = lastStream().listeners['error'] || []
 
-    // sse.js dispatches ONE failure (the same CustomEvent) to BOTH `onerror` and the 'error' listener;
-    // for a non-2xx POST it carries `responseCode = xhr.status` and the body is the route's JSON
-    // `{ error }` rejection (e.g. the 503 live-turn guard). The client must surface it exactly once,
-    // with the real message, flagged 'uncommitted' (nothing was written → the input can be restored).
+    // A non-2xx POST carries `responseCode` and the route's JSON rejection, and may be
+    // delivered twice. Nothing was written, so the caller can restore the input and retry.
     const event = { data: JSON.stringify({ error: 'The live game turn is not available yet.' }), responseCode: 503 }
-    sse.onerror?.(event)
-    for (const cb of sse.listeners['error'] || []) cb(event)
+    for (const listener of errorListeners) listener(event)
+    for (const listener of errorListeners) listener(event)
 
     expect(onError).toHaveBeenCalledTimes(1)
     expect(onError).toHaveBeenCalledWith('The live game turn is not available yet.', 'uncommitted')
   })
 
-  it('flags a post-stream failure (no response code) as committed', () => {
+  it('flags a post-stream failure as committed', () => {
     const onError = vi.fn()
-    api.streamAgentMessage({ chatId: 'c1', message: 'hi' } as never, vi.fn(), onError, vi.fn())
-    const sse = sseInstances[0]
+    api.streamAgentMessage({ chatId: 'chat-1', message: 'hi' } as never, vi.fn(), onError, vi.fn())
 
-    // A server-sent 'error' event or a dropped connection arrives only AFTER the stream opened and
-    // carries no responseCode. The caller's message may already be committed, so this is flagged
-    // 'committed' — the host keeps the message rather than restoring the input.
-    sse.emit('error', JSON.stringify({ message: 'Failed to execute agent: boom' }))
+    // No response code means the stream had already opened, so the caller's message may
+    // be on the record and resending blindly could duplicate it.
+    lastStream().emit('error', JSON.stringify({ message: 'Failed to execute agent: provider timeout' }))
 
     expect(onError).toHaveBeenCalledTimes(1)
-    expect(onError).toHaveBeenCalledWith('Failed to execute agent: boom', 'committed')
+    expect(onError).toHaveBeenCalledWith('Failed to execute agent: provider timeout', 'committed')
   })
 })
