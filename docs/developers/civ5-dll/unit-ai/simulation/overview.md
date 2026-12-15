@@ -72,6 +72,8 @@ Within this veto block, every level except Braveheart also rejects an attack bel
 
 The RISK [military tactical flavor](../flavors/scoring.md#risk-thresholds) can allow one casualty for a large group and changes the HP threshold below which wounded units stop following preferred-line positioning scores. Higher RISK accepts more risk. Its default is ten times the leader's offense, preserving the stock thresholds; with the [flavor switch](../flavors/overview.md#the-flavor-switch) off, the search reads `FLAVOR_OFFENSE` directly. Final danger validation still applies.
 
+While building a plan, the search discounts danger because later moves may remove a threat. If a unit at or above median XP repeatedly fails the final safety check, the search reduces its discount. With a branch limit of five, five failures halve the original discount and ten leave one third. Counts freeze at the first accepted candidate and reset for each new search. Final safety checks use the full danger.
+
 ### Acceptance and replay
 
 A position completes when all starting enemies are dead or all units have exhausted their options. It then has to pass two checks:
