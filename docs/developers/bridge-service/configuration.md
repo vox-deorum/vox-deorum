@@ -23,18 +23,28 @@ A `config.json` looks like this, and the committed `bridge-service/config.json` 
 | --- | --- | --- | --- |
 | `rest.port` | `5000` | `PORT` | HTTP server port. Set it to `0` to let the operating system pick a free one. |
 | `rest.host` | `127.0.0.1` | `HOST` | Bind address. `0.0.0.0` accepts connections from other machines, which the service is not hardened for; see the security note in [overview.md](overview.md). |
-| `gamepipe.id` | `vox-deorum-bridge` | `gamepipe_ID` | Identifier for the DLL named pipe. Must match what the DLL was told to use. |
+| `gamepipe.id` | `vox-deorum-bridge` | `gamepipe_ID` | Identifier for the DLL named pipe. Must match what the DLL was told to use. On TCP it is the instance name checked when the bridge connects. |
+| `gamepipe.tcpPort` | unset (named pipe) | `gamepipe_TCP_PORT` | Loopback TCP port of the game, for a game under Wine. A port from 1 to 65535 dials `127.0.0.1:<port>`; a malformed value stops startup. See [Loopback TCP](connection.md#loopback-tcp). |
 | `eventpipe.enabled` | `false` built in; `true` in the committed `config.json` | `EVENTPIPE_ENABLED` | Whether to run the named-pipe event broadcaster, the alternative to SSE. |
 | `eventpipe.name` | `vox-deorum-events` | `EVENTPIPE_NAME` | Identifier for the event pipe. |
 | `logging.level` | `info` | `LOG_LEVEL` | One of `error`, `warn`, `info`, `debug`. |
 
 ## How loading behaves
 
-Loading happens once at startup in `bridge-service/src/utils/config.ts`, and there is no validation anywhere in it. Missing values fall back through the three sources to a default, and whatever is found is used as-is.
+Loading happens once at startup in `bridge-service/src/utils/config.ts`, and apart from the TCP port there is no validation in it. Missing values fall back through the three sources to a default, and whatever is found is used as-is.
 
 `EVENTPIPE_ENABLED` is read strictly: only the exact string `true` turns the event pipe on. Any other value, such as `1`, turns it off and overrides `config.json`.
 
-The one failure the loader reports is a `config.json` that does not parse as JSON. That is logged as an error and then ignored, so the service starts on environment variables and defaults, and a stray comma in the file looks exactly like the file not existing. Everything else fails quietly: a `PORT` that is not a number falls through to the next source rather than raising anything, and an unrecognized `logging.level` is handed to the logger unchecked. If a setting seems to have no effect, check its spelling and re-read the startup log, which prints the configuration the service actually resolved.
+`gamepipe.tcpPort` and `gamepipe_TCP_PORT` are the exception. Leaving `tcpPort` out of `config.json`, and leaving `gamepipe_TCP_PORT` unset or empty, selects the named pipe. Any value that is present but malformed stops startup with an error naming the setting, so a typo never silently picks a transport:
+
+| Source | Accepted | Rejected, for example |
+| --- | --- | --- |
+| `gamepipe.tcpPort` in `config.json` | A JSON integer from 1 to 65535, such as `7801` | `null`, `""`, `"7801"`, `[7801]`, `0`, `1.5` |
+| `gamepipe_TCP_PORT` | 1 to 65535 in plain digits, such as `7801` | `07801`, ` 7801`, `+7801`, `78o1`, `65536` |
+
+The environment rule is the same one the game applies to `VOX_DEORUM_TCP_PORT`, so a value one side accepts the other side accepts too. When both sources are set, both are checked and the environment wins.
+
+The other failure the loader reports is a `config.json` that does not parse as JSON. That is logged as an error and then ignored, so the service starts on environment variables and defaults, and a stray comma in the file looks exactly like the file not existing. Everything else fails quietly: a `PORT` that is not a number falls through to the next source rather than raising anything, and an unrecognized `logging.level` is handed to the logger unchecked. If a setting seems to have no effect, check its spelling and re-read the startup log, which prints the configuration the service actually resolved.
 
 ## Pipe names, and how the two sides find each other
 
@@ -74,4 +84,31 @@ A handful of values are fixed in the source. They are listed here so they are no
 
 For development, set `logging.level` to `debug`; the event pipe is already on in the committed file, so a local process can watch events as they arrive. For normal play, keep the committed `config.json`: info logging and the event pipe on, which the MCP server prefers over SSE ([bridge.md](../mcp-server/bridge.md#consuming-the-event-stream)).
 
-To run multiple instances on one machine, give each a distinct `PORT`, a distinct `gamepipe_ID` with a matching `VOX_DEORUM_PIPE_NAME` on the game side, and, if the event pipe is on, a distinct `EVENTPIPE_NAME`.
+## Running several games
+
+Each game and its bridge form a pair that must not reach any other pair. Give each pair its own bridge `PORT`, its own game connection, and, if the event pipe is on, its own `EVENTPIPE_NAME`. Point each consumer, such as an MCP server, at its own bridge and event pipe, and keep these assignments the same across restarts.
+
+With named pipes, give each pair a distinct `gamepipe_ID` and the same value in `VOX_DEORUM_PIPE_NAME` on the game side.
+
+With loopback TCP, give each pair a distinct port and a distinct instance name:
+
+| Pair | Instance name (`gamepipe_ID` and `VOX_DEORUM_PIPE_NAME`) | TCP port (`gamepipe_TCP_PORT` and `VOX_DEORUM_TCP_PORT`) | Bridge `PORT` | `EVENTPIPE_NAME` if enabled |
+| --- | --- | --- | --- | --- |
+| A | `game-a` | `7801` | `5001` | `events-a` |
+| B | `game-b` | `7802` | `5002` | `events-b` |
+
+For example, with the game under Wine and the bridge running natively on Linux:
+
+```bash
+VOX_DEORUM_TCP_PORT=7801 VOX_DEORUM_PIPE_NAME=game-a wine Civ5.exe
+gamepipe_TCP_PORT=7801 gamepipe_ID=game-a PORT=5001 EVENTPIPE_NAME=events-a npm run start:dist -w bridge-service
+```
+
+What keeps the pairs apart:
+
+- Each game listens on its own port. If two games are given the same port, the second one's log reports the bind error and it keeps retrying, while its bridge keeps waiting.
+- A bridge whose game is down keeps retrying its own port and never reaches another game.
+- The [pairing check](connection.md#pairing-check) refuses a bridge whose instance name does not match the game on that port, for example a stale bridge still retrying after a different game took the port.
+- The check is not authentication, and it cannot tell apart two games that share both a port and a name. Use a unique port and a distinct name for any games that could overlap, including a stale bridge that is still retrying. Keep a game's name the same when it restarts so its own bridge pairs again.
+
+Manual pause is not separated per pair. On Windows every bridge holds the same `TurnByTurn` mutex, so manually pausing one bridge can also pause the other games in the same Windows session, whichever transport they use. For independent control, use per-player pause and production mode, which travel over each pair's own connection. On Linux, manual pause is unavailable because it relies on a Windows mutex; per-player pause and production mode still work. See [Manual pause on Linux](connection.md#manual-pause-on-linux).

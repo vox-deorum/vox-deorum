@@ -2,7 +2,7 @@
 
 This page follows each message flow end to end across an external service, the bridge and the DLL. The HTTP shapes are owned by [api-reference.md](api-reference.md) and the JSON messages on the pipes by [message-types.md](message-types.md).
 
-The bridge is the only client of the game's named pipe, and it serves HTTP routes and two event streams. The pipe name, framing and batching live in [connection.md](../../docs/developers/bridge-service/connection.md).
+The bridge is the only client of the game's named pipe, or of its loopback TCP port when the game runs under Wine, and it serves HTTP routes and two event streams. Both transports carry the same messages; TCP adds a [setup exchange](message-types.md#connection-setup-tcp-only) that pairs the bridge with the right game. It assumes trusted local processes, and the instance-name check prevents accidental cross-talk rather than authenticating anyone. The pipe name, framing and batching live in [connection.md](../../docs/developers/bridge-service/connection.md).
 
 ## Protocol Flows
 
@@ -150,7 +150,7 @@ sequenceDiagram
 ```
 
 - The bridge keeps the paused set and forwards each change. The DLL holds the turn while any alive, turn-active major civ is in it ([civ5-dll/connection.md](../../docs/developers/civ5-dll/connection.md#flow-control-and-game-pacing)).
-- `DELETE /external/pause-player/:id` or a pipe drop lifts that player's hold, so the turn continues unless another paused player or a manual pause still holds it. A manual pause (`POST /external/pause`) holds the `TurnByTurn` Windows mutex instead and is independent of the set; it lasts until `POST /external/resume`.
+- `DELETE /external/pause-player/:id` or a pipe drop lifts that player's hold, so the turn continues unless another paused player or a manual pause still holds it. A manual pause (`POST /external/pause`) holds the `TurnByTurn` Windows mutex instead and is independent of the set; it lasts until `POST /external/resume`. A bridge running on Linux cannot hold that mutex, so manual pause is unavailable there while per-player pause keeps working.
 - Lua calls are still answered while the turn is held, because `update()` drains messages before the pause check.
 
 ### Related Pages

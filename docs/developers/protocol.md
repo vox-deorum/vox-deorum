@@ -8,6 +8,8 @@ The chain is:
 Vox Agents  ──MCP──▶  MCP Server  ──HTTP──▶  Bridge Service  ──named pipe──▶  DLL  ──▶  game Lua
 ```
 
+The Bridge ↔ DLL hop is a Windows named pipe by default. When the game runs under Wine and the services run natively on Linux, it can be loopback TCP on `127.0.0.1` instead, carrying the same messages with the same delimiter; nothing above the bridge changes. TCP mode assumes trusted local processes, and its instance-name check prevents accidental cross-talk between games rather than authenticating anyone ([Loopback TCP](bridge-service/connection.md#loopback-tcp)).
+
 Each hop changes protocol, and each is documented from both ends. The two sides of a link share one format and are meant to be read together:
 
 | Link | Down side | Up side |

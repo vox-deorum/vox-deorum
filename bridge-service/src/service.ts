@@ -69,8 +69,14 @@ export class BridgeService {
     // Connect to DLL
     await dllConnector.connect();
 
+    // A shutdown during the first connection attempt settles it early; open nothing after that
+    if (!this.isRunning) return;
+
     // Start event pipe if enabled
     await eventPipe.start();
+
+    // A shutdown that landed while the event pipe was still opening found nothing to stop
+    if (!this.isRunning) await eventPipe.stop();
   }
 
   /**

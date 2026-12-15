@@ -1,8 +1,8 @@
 # bridge-service: DLL Connection
 
-The bridge talks to the game over a Windows named pipe, and the **DLL connector** (`bridge-service/src/services/dll-connector.ts`) owns that link: connecting, framing messages, tracking responses, and recovering from disconnects.
+The bridge talks to the game over a Windows named pipe by default, or over loopback TCP when the game runs under Wine on Linux. The **DLL connector** (`bridge-service/src/services/dll-connector.ts`) owns that link: connecting, framing messages, tracking responses, and recovering from disconnects.
 
-The bridge is the **sole client** of the game's pipe; the DLL is the server that creates it and waits. This page describes the bridge end and [civ5-dll/connection.md](../civ5-dll/connection.md) describes the DLL end. They share one wire format, so read them together.
+The bridge is the **sole client** of the game's pipe or TCP port; the DLL is the server that creates it and waits. This page describes the bridge end and [civ5-dll/connection.md](../civ5-dll/connection.md) describes the DLL end. They share one wire format, so read them together.
 
 ```mermaid
 flowchart TD
@@ -22,6 +22,7 @@ flowchart TD
 | Job | Section |
 | --- | --- |
 | Dial the pipe and wait for the game | [The pipe](#the-pipe) |
+| Dial the game over loopback TCP and check it is the right game | [Loopback TCP](#loopback-tcp) |
 | Split the byte stream into JSON messages | [Message framing](#message-framing) |
 | Match responses to callers | [Sending and tracking responses](#sending-and-tracking-responses) |
 | Recover from a drop on either side | [Reconnection](#reconnection) |
@@ -47,16 +48,64 @@ The bridge dials a Windows named pipe with `node-ipc`, set to raw-buffer mode wi
 - **Game not running yet:** the first connection fails and the bridge enters its [reconnection loop](#reconnection), waiting for the game and mod to load.
 - **Settling delay:** a successful `connect()` resolves 100 ms after `node-ipc` reports the connection, because Windows needs a moment before the pipe is fully usable. The delay is a literal in `dll-connector.ts`. The connector emits `connected` as soon as `node-ipc` reports the connection, so the external and pause managers restore their state at once and only the `connect()` promise waits.
 
+## Loopback TCP
+
+A native Linux bridge cannot open a named pipe inside Wine, so the game and the bridge can use loopback TCP instead. Setting a port on both sides turns it on; with no port, the named pipe above is used exactly as before. Everything above the connection behaves the same on both: message format, ids, events, [reconnection](#reconnection), and the per-player pause and production mode that control LLM turns.
+
+| Side | Setting | Default | Meaning |
+| --- | --- | --- | --- |
+| Bridge | `gamepipe.tcpPort` in `config.json`, or `gamepipe_TCP_PORT` | unset | A port from 1 to 65535 dials `127.0.0.1:<port>`. A malformed value stops startup with an error; see [configuration.md](configuration.md#how-loading-behaves) for the exact rules. |
+| Game DLL | `VOX_DEORUM_TCP_PORT` environment variable | unset | Listens on `127.0.0.1:<port>`. See [civ5-dll/connection.md](../civ5-dll/connection.md#loopback-tcp). |
+| Both | `gamepipe.id` and `VOX_DEORUM_PIPE_NAME` | `vox-deorum-bridge` | On TCP, the **instance name** checked when the bridge connects. |
+
+The address is always `127.0.0.1`, so no other machine can connect. The connector dials with `node-ipc`'s `connectToNet` and shares framing, the pending map and the backoff with the pipe. It skips the pipe's 100 ms settling delay. The startup log names the transport, address and instance name.
+
+### Pairing check
+
+On TCP the bridge counts itself connected only after the game confirms its instance name. That stops a bridge from driving the wrong game, for example a stale bridge still retrying a port that another game now holds.
+
+```mermaid
+sequenceDiagram
+    participant B as Bridge (gamepipe.id = game-a)
+    participant G as Game DLL (VOX_DEORUM_PIPE_NAME = game-a)
+    B->>G: TCP connect 127.0.0.1:7801
+    B->>G: connection_hello, instance game-a
+    alt name matches
+        G->>B: connection_ready, instance game-a
+        Note over B: emits connected, rebuilds state
+    else name differs
+        G->>B: connection_refused, then close
+        Note over B: logs both names, retries
+    else no answer within 5 s
+        B--xG: close
+        Note over B: logs the port, retries
+    end
+```
+
+- The bridge sends `connection_hello` as soon as the socket connects. The message shapes are in [message-types.md](../../../bridge-service/docs/message-types.md#connection-setup-tcp-only).
+- Only `connection_ready` with exactly the bridge's own name pairs. A refusal, any other first message, a close, an error, or 5 seconds of silence fails the attempt.
+- A failed attempt logs one warning naming the port and both names where known, closes the socket, drops any partial data, resolves `connect()` to `false` and schedules exactly one retry with the normal backoff. `BridgeService.start()` therefore finishes and starts the event pipe even while the game is unreachable.
+- Until `connection_ready`, calls return `DLL_DISCONNECTED` and the external and pause managers send nothing, so no Lua call or registration reaches an unpaired game.
+- Messages that arrive in the same read as `connection_ready` are handled normally after it.
+- The game accepts one bridge. A second client is accepted and closed at once, and the first bridge is not disturbed.
+
+The check assumes trusted local processes. Any local process can read or copy the name, so it is not authentication. It catches a wrong port and a stale bridge, but it cannot tell apart two games that share both a port and a name. Give games that could overlap their own port and their own name, and keep a game's name the same across its restarts so its bridge re-pairs. [configuration.md](configuration.md#running-several-games) has a worked setup.
+
+### Manual pause on Linux
+
+Manual pause (`POST /external/pause`) holds a named Windows mutex that the game watches. A native Linux bridge cannot hold a mutex inside Wine, so off Windows the pause manager does not load the mutex package. It logs one warning at startup, and the manual pause and resume routes report failure, as they do on Windows when the package is missing. Per-player pause and production mode travel over the connection and keep working.
+
 ## Message framing
 
 Every message in either direction is a JSON object, and the literal delimiter `!@#$%^!` separates messages. One pipe write can carry several messages joined by that delimiter, which is how the bridge batches calls to cut per-message overhead (see [lua.md](lua.md)).
 
-The pipe delivers a byte stream, so the connector keeps a running buffer of incoming bytes:
+The pipe and TCP both deliver a byte stream, so the connector keeps a running buffer of incoming bytes:
 
 1. Appends the new bytes to the buffer.
 2. Splits off every complete message up to a delimiter and handles it.
 3. Keeps any trailing partial message until the rest arrives.
 
+- A UTF-8 decoder keeps a multi-byte character that is split across two reads, and a delimiter split across reads is found once the rest arrives.
 - The buffer is cleared whenever the connection drops, so a half-received message never spills into the next connection.
 - The DLL sometimes emits raw control characters inside JSON strings. The connector escapes them before parsing; a `TODO` records that the fix belongs on the DLL side.
 - A message that still fails to parse is logged and dropped. The connector keeps running.
@@ -101,7 +150,7 @@ The link is built to survive either side restarting, and the bridge never gives 
 
 None of these values are configurable, and none appear in `config.json`; see [configuration.md](configuration.md).
 
-A successful reconnection emits a `connected` event. Two services rebuild state the DLL lost:
+A successful reconnection emits a `connected` event. On TCP that happens only after the [pairing check](#pairing-check) passes. Two services rebuild state the DLL lost:
 
 | Service | Action | Reason |
 | --- | --- | --- |
@@ -110,7 +159,7 @@ A successful reconnection emits a `connected` event. Two services rebuild state 
 
 The event routes clear the paused-player set the moment the connection drops, so a crash cannot leave a player frozen with nobody left to un-freeze them. **Auto-paused players are deliberately not replayed**; an agent that still wants a player paused re-registers it.
 
-Manual pause is unaffected, because the bridge holds that mutex itself. The three mechanisms are compared in [overview.md](overview.md).
+Manual pause is unaffected, because the bridge holds that mutex itself (Windows only; see [Manual pause on Linux](#manual-pause-on-linux)). The three mechanisms are compared in [overview.md](overview.md).
 
 ## Graceful shutdown
 
@@ -121,7 +170,7 @@ Unlike an unexpected drop, a graceful shutdown must not trigger a reconnect. The
 3. Clears its reconnection timer and disconnects the pipe.
 4. When the pipe was connected, waits up to 2 seconds for the disconnect to be acknowledged, then returns either way so shutdown cannot hang.
 
-Because the flag is checked throughout, a disconnect during shutdown does not start a reconnect.
+Because the flag is checked throughout, a disconnect during shutdown does not start a reconnect. A shutdown during the first connection attempt, such as a TCP game that is slow to pair, settles that attempt at once, and `BridgeService.start` then returns without opening the event pipe.
 
 ## The event pipe
 
@@ -157,7 +206,7 @@ When an expected game event never reaches SSE or the event pipe, the cause is us
 ## See also
 
 - [civ5-dll/connection.md](../civ5-dll/connection.md) is the server end of the same pipe. Keep it open alongside this page.
-- [configuration.md](configuration.md) covers `gamepipe.id`, `eventpipe.*`, and the values fixed in source.
+- [configuration.md](configuration.md) covers `gamepipe.id`, `gamepipe.tcpPort`, `eventpipe.*`, and the values fixed in source.
 - [message-types.md](../../../bridge-service/docs/message-types.md) lists the exact JSON message types.
 - [bridge-service/docs/protocol.md](../../../bridge-service/docs/protocol.md) has sequence diagrams for each flow.
 - [protocol.md](../protocol.md) is the end-to-end narrative across all layers.

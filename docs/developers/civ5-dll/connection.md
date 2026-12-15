@@ -1,6 +1,6 @@
 # civ5-dll: Connection Service
 
-The connection service carries every message between the running game and the rest of Vox Deorum. It is a DLL singleton, `CvConnectionService`, and it owns one inter-process channel: the game's state and events flow out, and commands flow in.
+The connection service carries every message between the running game and the rest of Vox Deorum. It is a DLL singleton, `CvConnectionService`, and it owns one inter-process channel, a Windows named pipe by default or loopback TCP when the game runs under Wine: the game's state and events flow out, and commands flow in.
 
 The other end is the [Bridge Service](../bridge-service/overview.md). The DLL is the **server** and the bridge its sole client. This page covers the DLL end, and the bridge's [connection page](../bridge-service/connection.md) covers the client end of the same wire format.
 
@@ -36,7 +36,7 @@ flowchart TD
 
 | Part | Job | Detail |
 | --- | --- | --- |
-| Pipe thread | Listens, frames bytes, and moves JSON between the pipe and two queues. | [The named pipe](#the-named-pipe), [Framing](#framing) |
+| Pipe thread | Listens, frames bytes, and moves JSON between the pipe or TCP socket and two queues. | [The named pipe](#the-named-pipe), [Loopback TCP](#loopback-tcp), [Framing](#framing) |
 | Queues | Pass messages between the pipe thread and the game threads. | [Threads and pump points](#threads-and-pump-points) |
 | Game-core pump | Drains the incoming queue at safe points and dispatches each message. | [Threads and pump points](#threads-and-pump-points) |
 | UI drain | Routes UI-safe messages while the game core is not ticking. | [The UI-thread drain](#the-ui-thread-drain) |
@@ -70,6 +70,54 @@ The service accepts one client at a time:
 - No client: the pipe thread listens, polling every 50 ms.
 - Client connects: the pipe thread marks the connection and handles it.
 - Client disconnects: the pipe thread tears down per-connection state, closes the handle, and listens again, so a bridge restart never strands the game.
+
+## Loopback TCP
+
+A native Linux bridge cannot open a named pipe inside Wine, so the DLL can listen on loopback TCP instead. The pipe thread reads `VOX_DEORUM_TCP_PORT` once when it starts:
+
+| Value | What the thread does |
+| --- | --- |
+| Unset or empty | Runs the named pipe exactly as above. |
+| 1 to 65535 in plain digits, with no sign, spaces or leading zero | Runs `RunTcpServer` on `127.0.0.1:<port>`, and never touches the pipe. The bridge's `gamepipe_TCP_PORT` follows the same rule. |
+| Anything else | Logs an error naming the value and opens no channel, so a typo never falls back to the pipe silently. |
+
+Wine passes Linux environment variables to the game, so `VOX_DEORUM_TCP_PORT=7801 VOX_DEORUM_PIPE_NAME=game-a wine Civ5.exe` works the same as setting them on Windows. The bridge side is described in its [connection page](../bridge-service/connection.md#loopback-tcp).
+
+```mermaid
+flowchart TD
+    L["Bind 127.0.0.1:port<br/>exclusive where supported"] -->|fails| E["Log port and Winsock error<br/>retry every 5 s"]
+    E --> L
+    L -->|ok| A["Accept, polling every 50 ms"]
+    A --> H["Pairing check<br/>5 s for a valid hello"]
+    H -->|refused or closed| A
+    H -->|paired| C["Shared client loop<br/>extra connections closed"]
+    C -->|client gone| T["Shared teardown"]
+    T --> A
+```
+
+- **Address.** The listener binds `127.0.0.1` only, so no other machine can connect. It asks for exclusive use of the port where the platform supports it.
+- **Bind errors.** If the port is taken, by another game or any other program, the connection log gets an error with the port and the Winsock error code. The thread retries every 5 seconds and repeats the log once a minute while the bind keeps failing. It never falls back to the pipe or another port, and it recovers once the port is free.
+- **Pairing check.** The first message on a new connection must be `connection_hello` within 5 seconds. Its `instance` is compared with `VOX_DEORUM_PIPE_NAME`, the same name the pipe uses. A match is answered with `connection_ready`, and only after that is sent does the thread mark the client connected, so game threads never send events or Lua traffic to an unpaired peer. A different name is answered with `connection_refused` and closed. A malformed first message or silence is closed without a reply, so a silent peer cannot hold the game's only client slot. Every failure is logged with the port and, where known, both names. Message shapes are in [message-types.md](../../../bridge-service/docs/message-types.md#connection-setup-tcp-only).
+- **Bytes after the hello** in the same read go straight into the normal framing buffer.
+- **One client.** While a bridge is paired, any other connection is accepted and closed at once.
+- **Shutdown.** Every wait in the TCP thread polls at most 50 ms, so it sees the shutdown flag and closes its own sockets well inside `Shutdown`'s 5-second wait.
+- **Winsock.** The DLL links `ws2_32`, which ships with Windows and with Wine. The MSVC projects, both clang build scripts and the CI import check list it.
+
+The name check catches a wrong port or a stale bridge, but any local process can read or copy the name, so TCP mode assumes trusted local processes.
+
+### The shared client loop
+
+After the pipe connects or a TCP bridge pairs, both transports run the same `RunClientLoop`, `QueueBufferedFrames` and `EndClientConnection`. Only reading, writing and idling differ:
+
+| Step | Named pipe | Loopback TCP |
+| --- | --- | --- |
+| Read | Non-blocking `ReadFile` | Non-blocking `recv` |
+| Write | Sends every queued message in 32 KB chunks, then flushes, as before | Keeps the current framed message and its offset across would-block, never takes the next one until it is fully sent, and sends at most 256 KB per pass so reads and shutdown stay serviced |
+| Idle | `Sleep(20)` | Waits up to 20 ms on the socket, waking for input, for writability while a message is half sent, or for an extra client |
+
+Each pass queues up to 100 complete frames already in the buffer before reading more, so a burst of more than 100 requests in one read is never left waiting for further input. When frames remain, the loop runs again without idling. A pass that hits the limit logs `Reached max messages per iteration limit`, adding `complete frames still buffered` when the next pass will pick up a frame without new input. The 10 MB guard on an incomplete message is unchanged. The framing buffer and any half-sent message belong to the connection, so neither leaks into the next one.
+
+On TCP, nothing a departed bridge sent acts after teardown. `EndClientConnection` empties the incoming queue, and a pause or production-mode message that a drain had already taken is checked against the connection it arrived on, under the same lock teardown uses, and dropped if that connection has closed. So a bridge that sends `pause_player` and exits before the game drains it leaves the player released and production mode off until the next bridge restores them. The pipe keeps its earlier behavior.
 
 ## Framing
 
@@ -178,7 +226,7 @@ Inside the game, the service keeps registered functions in a private Lua registr
 
 ## Flow control and game pacing
 
-Two controls pace the game for the bridge. Both are per-connection and reset when the pipe disconnects, so a crashed bridge never leaves the game stuck.
+Two controls pace the game for the bridge. Both are per-connection and reset when the client disconnects, on the pipe or on TCP, so a crashed bridge never leaves the game stuck.
 
 | Control | Messages | Effect | Reset on disconnect |
 | --- | --- | --- | --- |
@@ -187,4 +235,4 @@ Two controls pace the game for the bridge. Both are per-connection and reset whe
 
 ## Where this connects next
 
-The bridge consumes this channel and re-exposes it as a REST/SSE API for the rest of the stack. Its [connection page](../bridge-service/connection.md) and [Lua registry page](../bridge-service/lua.md) assume the same delimiter framing, the same `type`-tagged JSON, and a pipe name that matches the DLL's.
+The bridge consumes this channel and re-exposes it as a REST/SSE API for the rest of the stack. Its [connection page](../bridge-service/connection.md) and [Lua registry page](../bridge-service/lua.md) assume the same delimiter framing, the same `type`-tagged JSON, and a pipe name (or TCP port and instance name) that matches the DLL's.

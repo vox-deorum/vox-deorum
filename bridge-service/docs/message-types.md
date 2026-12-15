@@ -13,6 +13,7 @@ Every message has a `type`. A message that expects a reply also has an `id`: the
 | `pause_player`, `unpause_player`, `clear_paused_players`, `set_production_mode` | Bridge to DLL | none |
 | `game_event` | DLL to Bridge | none |
 | `echo_response` | DLL to Bridge | none |
+| `connection_hello` | Bridge to DLL, TCP only | `connection_ready` or `connection_refused` |
 
 **Delimiter:** Messages are delimited by `!@#$%^!`, so one write can carry several. See [Message Batching](#message-batching).
 
@@ -393,6 +394,54 @@ The DLL answers any message type it does not recognize with this message. Nothin
   "turn": number           // Elapsed game turns
 }
 ```
+
+## Connection Setup (TCP only)
+
+On [loopback TCP](../../docs/developers/bridge-service/connection.md#loopback-tcp) these three messages pair a bridge with the right game before any other traffic. They use the normal delimiter framing. The named pipe has no setup messages. `instance` is the logical name only (`gamepipe.id` in the bridge, `VOX_DEORUM_PIPE_NAME` in the game), with no pipe path.
+
+### Connection Hello
+
+**Bridge → DLL**, the bridge's first message on every TCP connection.
+
+```typescript
+{
+  "type": "connection_hello",
+  "instance": string       // The game the bridge expects, e.g. "game-a"
+}
+```
+
+### Connection Ready
+
+**DLL → Bridge**, the game's first message when `instance` matches its own name.
+
+```typescript
+{
+  "type": "connection_ready",
+  "instance": string       // The game's own name, equal to the hello's
+}
+```
+
+### Connection Refused
+
+**DLL → Bridge**, sent when the names differ. The game closes the connection right after it.
+
+```typescript
+{
+  "type": "connection_refused",
+  "reason": "instance mismatch",
+  "instance": string       // The game's own name
+}
+```
+
+Contract:
+
+| Rule | Game | Bridge |
+| --- | --- | --- |
+| Deadline | Closes without a reply if no well-formed hello arrives within 5 s. | Fails the attempt if no `connection_ready` arrives within 5 s. |
+| What pairs | A hello whose `instance` equals its name. | A `connection_ready` whose `instance` equals its `gamepipe.id` exactly. |
+| Anything else first | Closes without a reply. | Fails the attempt, closes, and retries with the normal backoff. |
+| Before pairing | Sends nothing else and accepts no calls. | Reports disconnected; sends return `DLL_DISCONNECTED`. |
+| Bytes after the first message in the same read | Kept for normal framing. | Handled as normal messages. |
 
 ## Message Batching
 

@@ -4,7 +4,8 @@
  * @module bridge-service/services/dll-connector
  *
  * @description
- * Manages Windows Named Pipe IPC connection to the Community Patch DLL using node-ipc.
+ * Manages the IPC connection to the Community Patch DLL using node-ipc: a Windows named
+ * pipe by default, or loopback TCP when `gamepipe.tcpPort` is set (for a game under Wine).
  * Handles message batching, automatic reconnection, and request/response tracking.
  *
  * Communication protocol:
@@ -12,6 +13,7 @@
  * - Supports batch sending to reduce IPC overhead
  * - Implements exponential backoff for reconnection (capped at 5 seconds)
  * - Tracks pending requests with timeout handling
+ * - Over TCP, pairs by instance name (connection_hello / connection_ready) before any traffic
  *
  * @see {@link https://github.com/yourusername/vox-deorum/blob/main/protocol.md Protocol Documentation}
  */
@@ -27,6 +29,26 @@ import { IPCMessage } from '../types/event.js';
 import { APIResponse, ErrorCode, respondError, respondSuccess } from '../types/api.js';
 
 const logger = createLogger('DLLConnector');
+
+/** Frame delimiter shared by both transports. */
+const delimiter = '!@#$%^!';
+/** Loopback address the game listens on in TCP mode. */
+export const tcpHost = '127.0.0.1';
+/** How long a TCP attempt waits for the game's connection_ready. */
+export const pairingTimeoutMs = 5000;
+
+/**
+ * One TCP connection attempt. Callbacks from an earlier attempt's socket compare
+ * against the current attempt and are ignored once it has finished.
+ */
+interface TcpAttempt {
+  port: number;
+  instance: string;
+  paired: boolean;
+  finished: boolean;
+  timer?: NodeJS.Timeout;
+  resolve: (connected: boolean) => void;
+}
 
 /**
  * Pending request tracking interface
@@ -91,6 +113,7 @@ export class DLLConnector extends EventEmitter {
   private reconnectTimer?: NodeJS.Timeout;
   private messageBuffer: string = ''; // Buffer for incomplete messages
   private decoder = new StringDecoder('utf8'); // Keeps a multibyte character split across chunks
+  private tcpAttempt?: TcpAttempt; // Current TCP attempt, if the TCP transport is in use
 
   constructor() {
     super();
@@ -109,7 +132,9 @@ export class DLLConnector extends EventEmitter {
   }
 
   /**
-   * Connect to the DLL via IPC
+   * Connect to the DLL via IPC, over the named pipe or loopback TCP depending on config.
+   * Resolves true once connected (paired, on TCP) and false when this attempt failed;
+   * a failed attempt has already scheduled the next retry.
    */
   public async connect(): Promise<boolean> {
     this.shuttingDown = false;
@@ -117,8 +142,9 @@ export class DLLConnector extends EventEmitter {
       logger.info('Already connected to DLL');
       return Promise.resolve(true);
     }
+    if (config.gamepipe.tcpPort !== undefined) return this.connectTcp(config.gamepipe.tcpPort);
     return new Promise((resolve) => {
-      logger.info(`Connecting to DLL with ID: ${config.gamepipe.id}`);
+      logger.info(`Connecting to DLL over named pipe with ID: ${config.gamepipe.id}`);
 
       ipc.connectTo(config.gamepipe.id, () => {
         ipc.of[config.gamepipe.id].on('connect', () => {
@@ -150,38 +176,153 @@ export class DLLConnector extends EventEmitter {
             logger.error('IPC error:', error);
           }
         }).on('data', (data: Buffer) => {
-          // Add incoming data to the buffer, decoding only whole characters
-          this.messageBuffer += this.decoder.write(data);
-
-          // Process all complete messages (those ending with delimiter)
-          const delimiter = '!@#$%^!';
-          let delimiterIndex = this.messageBuffer.indexOf(delimiter);
-
-          while (delimiterIndex !== -1) {
-            // Extract the complete message (without delimiter)
-            const message = this.messageBuffer.substring(0, delimiterIndex);
-
-            // Remove the processed message and delimiter from buffer
-            this.messageBuffer = this.messageBuffer.substring(delimiterIndex + delimiter.length);
-
-            // Process the message if not empty
-            if (message.trim()) {
-              logger.debug('Received message: ' + message);
-              this.handleMessage(message);
-            }
-
-            // Look for the next delimiter
-            delimiterIndex = this.messageBuffer.indexOf(delimiter);
-          }
-
-          // Any remaining data in the buffer is an incomplete message
-          // It will be processed when the rest arrives
-          if (this.messageBuffer.length > 0) {
-            logger.debug(`Buffering incomplete message (${this.messageBuffer.length} bytes)`);
-          }
+          this.receive(data);
         });
       });
     });
+  }
+
+  /**
+   * Dial the game on loopback TCP and pair by instance name before reporting connected.
+   * Every failure before connection_ready (error, close, refusal, wrong reply, timeout)
+   * goes through one completion path that settles this attempt false and schedules one retry.
+   */
+  private connectTcp(port: number): Promise<boolean> {
+    const id = config.gamepipe.id;
+    this.resetMessageState();
+
+    return new Promise((resolve) => {
+      const attempt: TcpAttempt = { port, instance: id, paired: false, finished: false, resolve };
+      this.tcpAttempt = attempt;
+      logger.info(`Connecting to DLL over TCP at ${tcpHost}:${port}, instance "${id}"`);
+
+      ipc.connectToNet(id, tcpHost, port, () => {
+        const client = ipc.of[id];
+        client.on('connect', () => {
+          if (!this.isCurrent(attempt) || attempt.paired) return;
+          attempt.timer = setTimeout(() => {
+            this.failTcpAttempt(attempt, `No Vox Deorum game answered on ${tcpHost}:${port} within ${pairingTimeoutMs / 1000} s (expected instance "${id}")`);
+          }, pairingTimeoutMs);
+          try {
+            client.emit(JSON.stringify({ type: 'connection_hello', instance: id }) + delimiter);
+          } catch (error) {
+            this.failTcpAttempt(attempt, `Could not send connection_hello on ${tcpHost}:${port}: ${String(error)}`);
+          }
+        }).on('data', (data: Buffer) => {
+          if (!this.isCurrent(attempt)) return;
+          this.receive(data, attempt);
+        }).on('error', (error: Error) => {
+          if (!this.isCurrent(attempt)) return;
+          if (!attempt.paired) {
+            this.failTcpAttempt(attempt, `Could not connect to DLL at ${tcpHost}:${port}: ${error.message}, waiting for the game and mod to load...`);
+          } else {
+            logger.error('IPC error:', error);
+          }
+        }).on('disconnect', () => {
+          if (!this.isCurrent(attempt)) return;
+          if (!attempt.paired) {
+            this.failTcpAttempt(attempt, `Connection to ${tcpHost}:${port} closed before the game confirmed instance "${id}"`);
+            return;
+          }
+          attempt.finished = true;
+          if (this.shuttingDown) {
+            logger.warn('Disconnected from DLL, shutting down...');
+          } else {
+            logger.warn('Disconnected from DLL, reconnecting...');
+            this.handleDisconnection();
+          }
+          this.emit('disconnected');
+        });
+      });
+    });
+  }
+
+  /** Whether a TCP callback still belongs to the live attempt. */
+  private isCurrent(attempt: TcpAttempt): boolean {
+    return this.tcpAttempt === attempt && !attempt.finished;
+  }
+
+  /**
+   * End an unpaired TCP attempt: log once, close its socket, drop partial data,
+   * settle connect() false and schedule exactly one retry unless shutting down.
+   */
+  private failTcpAttempt(attempt: TcpAttempt, reason: string): void {
+    if (!this.isCurrent(attempt)) return;
+    attempt.finished = true;
+    clearTimeout(attempt.timer);
+    if (!this.shuttingDown) logger.warn(reason);
+    ipc.disconnect(attempt.instance);
+    this.handleDisconnection();
+    this.emit('disconnected');
+    attempt.resolve(false);
+  }
+
+  /**
+   * Check the game's first reply on a TCP attempt. Only connection_ready carrying exactly
+   * our instance name pairs; anything else fails the attempt.
+   */
+  private handlePairingReply(message: string, attempt: TcpAttempt): void {
+    let reply: Record<string, unknown> | undefined;
+    try {
+      reply = JSON.parse(message.trim());
+    } catch {
+      reply = undefined;
+    }
+    const where = `${tcpHost}:${attempt.port}`;
+    if (reply?.type === 'connection_ready' && reply.instance === attempt.instance) {
+      clearTimeout(attempt.timer);
+      attempt.paired = true;
+      this.connected = true;
+      this.reconnectAttempts = 0;
+      logger.info(`Connected to DLL at ${where} as instance "${attempt.instance}"`);
+      this.emit('connected');
+      attempt.resolve(true);
+      return;
+    }
+    if (reply?.type === 'connection_refused') {
+      this.failTcpAttempt(attempt, `Game at ${where} refused instance "${attempt.instance}": ${String(reply.reason ?? 'no reason')} (game instance "${String(reply.instance ?? 'unknown')}")`);
+    } else if (reply?.type === 'connection_ready') {
+      this.failTcpAttempt(attempt, `Game at ${where} is instance "${String(reply.instance)}", expected "${attempt.instance}"`);
+    } else {
+      this.failTcpAttempt(attempt, `Unexpected first message from ${where} while pairing instance "${attempt.instance}": ${message.slice(0, 200)}`);
+    }
+  }
+
+  /**
+   * Append received bytes and handle every complete frame. While a TCP attempt is
+   * still pairing, the first frame is the pairing reply; frames after it in the same
+   * read go through the normal handler.
+   */
+  private receive(data: Buffer, attempt?: TcpAttempt): void {
+    // Add incoming data to the buffer, decoding only whole characters
+    this.messageBuffer += this.decoder.write(data);
+
+    // Process all complete messages (those ending with delimiter)
+    let delimiterIndex = this.messageBuffer.indexOf(delimiter);
+    while (delimiterIndex !== -1) {
+      // Extract the complete message (without delimiter) and remove it from the buffer
+      const message = this.messageBuffer.substring(0, delimiterIndex);
+      this.messageBuffer = this.messageBuffer.substring(delimiterIndex + delimiter.length);
+
+      if (message.trim()) {
+        logger.debug('Received message: ' + message);
+        if (attempt && !attempt.paired) {
+          this.handlePairingReply(message, attempt);
+          // A failed pairing has dropped the buffer and closed the socket
+          if (!this.isCurrent(attempt)) return;
+        } else {
+          this.handleMessage(message);
+        }
+      }
+
+      delimiterIndex = this.messageBuffer.indexOf(delimiter);
+    }
+
+    // Any remaining data in the buffer is an incomplete message
+    // It will be processed when the rest arrives
+    if (this.messageBuffer.length > 0) {
+      logger.debug(`Buffering incomplete message (${this.messageBuffer.length} bytes)`);
+    }
   }
 
   /**
@@ -336,8 +477,8 @@ export class DLLConnector extends EventEmitter {
 
     // Send all messages as a batch
     try {
-      const batchData = messagesWithIds.map(msg => JSON.stringify(msg)).join("!@#$%^!");
-      ipc.of[config.gamepipe.id].emit(batchData + "!@#$%^!");
+      const batchData = messagesWithIds.map(msg => JSON.stringify(msg)).join(delimiter);
+      ipc.of[config.gamepipe.id].emit(batchData + delimiter);
       logger.debug(`Sent batch of ${messagesWithIds.length} messages to DLL`);
       // Emit event for testing
       messagesWithIds.forEach(msg => this.emit('ipc_send', msg));
@@ -395,7 +536,7 @@ export class DLLConnector extends EventEmitter {
     }
 
     try {
-      ipc.of[config.gamepipe.id].emit(JSON.stringify(message) + "!@#$%^!");
+      ipc.of[config.gamepipe.id].emit(JSON.stringify(message) + delimiter);
       logger.debug('Sent no-wait message to DLL:', message);
       // Emit event for testing
       this.emit('ipc_send', message);
@@ -437,6 +578,14 @@ export class DLLConnector extends EventEmitter {
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = undefined;
+    }
+
+    // Settle a TCP attempt that is still pairing so its connect() caller is not left waiting
+    const attempt = this.tcpAttempt;
+    if (attempt && !attempt.paired && !attempt.finished) {
+      attempt.finished = true;
+      clearTimeout(attempt.timer);
+      attempt.resolve(false);
     }
 
     if (!ipc.of[config.gamepipe.id]) {

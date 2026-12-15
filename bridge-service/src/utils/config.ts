@@ -36,7 +36,8 @@ import { createLogger } from './logger.js';
  * @property rest.port - HTTP server port
  * @property rest.host - HTTP server bind address
  * @property gamepipe - DLL IPC connection configuration
- * @property gamepipe.id - Named pipe identifier for DLL connection
+ * @property gamepipe.id - Named pipe identifier for DLL connection, and the instance name checked when pairing over TCP
+ * @property gamepipe.tcpPort - Loopback TCP port of the game; unset keeps the named pipe
  * @property eventpipe - Event broadcasting configuration
  * @property eventpipe.enabled - Whether event pipe is enabled
  * @property eventpipe.name - Named pipe identifier for event broadcasting
@@ -50,6 +51,7 @@ export interface ServiceConfig {
   };
   gamepipe: {
     id: string;
+    tcpPort?: number;
   };
   eventpipe: {
     enabled: boolean;
@@ -97,6 +99,37 @@ function parseNumericEnv(value: string | undefined): number | undefined {
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
+/** A port written in text: 1 to 65535 in plain digits with no sign, spaces or leading zero. Matches the game's VOX_DEORUM_TCP_PORT rule. */
+const portText = /^[1-9][0-9]{0,4}$/;
+
+/**
+ * Resolve the optional game TCP port. An unset or empty environment value and an omitted
+ * `tcpPort` key mean the named pipe. Any value that is present but malformed stops startup,
+ * so a typo never silently picks a transport. The environment takes the same text as the
+ * game's `VOX_DEORUM_TCP_PORT`; config.json takes a JSON integer.
+ *
+ * @param envValue - Raw `gamepipe_TCP_PORT` environment value
+ * @param fileGamepipe - The `gamepipe` object from config.json, if any
+ * @returns The port, or undefined for the named pipe
+ */
+export function resolveTcpPort(envValue: string | undefined, fileGamepipe: unknown): number | undefined {
+  let filePort: number | undefined;
+  if (fileGamepipe !== null && typeof fileGamepipe === 'object' && Object.hasOwn(fileGamepipe, 'tcpPort')) {
+    const raw = (fileGamepipe as { tcpPort: unknown }).tcpPort;
+    if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 1 || raw > 65535) {
+      throw new Error(`Invalid gamepipe.tcpPort ${JSON.stringify(raw) ?? String(raw)} in config.json: expected a whole number from 1 to 65535, or leave it out for the named pipe`);
+    }
+    filePort = raw;
+  }
+
+  if (envValue === undefined || envValue === '') return filePort;
+  const port = portText.test(envValue) ? Number(envValue) : NaN;
+  if (!(port <= 65535)) {
+    throw new Error(`Invalid gamepipe_TCP_PORT "${envValue}": expected a whole number from 1 to 65535 without leading zeros or spaces`);
+  }
+  return port;
+}
+
 /**
  * Load configuration from file and environment variables
  *
@@ -106,6 +139,7 @@ function parseNumericEnv(value: string | undefined): number | undefined {
  * Loads and merges configuration from multiple sources with proper precedence.
  * The configuration is loaded once at startup and cached.
  *
+ * @param configPath - The config file to read, config.json in the working folder by default
  * @returns Complete service configuration object
  *
  * @example
@@ -114,8 +148,7 @@ function parseNumericEnv(value: string | undefined): number | undefined {
  * // Use config.rest.port, config.gamepipe.id, etc.
  * ```
  */
-export function loadConfig(): ServiceConfig {
-  const configPath = path.join(process.cwd(), 'config.json');
+export function loadConfig(configPath: string = path.join(process.cwd(), 'config.json')): ServiceConfig {
   let fileConfig: Partial<ServiceConfig> = {};
   const eventPipeEnabledOverride = process.env.EVENTPIPE_ENABLED === undefined
     ? undefined
@@ -139,7 +172,8 @@ export function loadConfig(): ServiceConfig {
       host: process.env.HOST || fileConfig.rest?.host || defaultConfig.rest.host
     },
     gamepipe: {
-      id: process.env.gamepipe_ID || fileConfig.gamepipe?.id || defaultConfig.gamepipe.id
+      id: process.env.gamepipe_ID || fileConfig.gamepipe?.id || defaultConfig.gamepipe.id,
+      tcpPort: resolveTcpPort(process.env.gamepipe_TCP_PORT, fileConfig.gamepipe)
     },
     eventpipe: {
       enabled: eventPipeEnabledOverride ?? fileConfig.eventpipe?.enabled ?? defaultConfig.eventpipe.enabled,
@@ -155,7 +189,7 @@ export function loadConfig(): ServiceConfig {
 
   logger.info('Configuration loaded:', {
     rest: config.rest,
-    gamepipe: { id: config.gamepipe.id },
+    gamepipe: config.gamepipe,
     eventpipe: config.eventpipe,
     logging: { level: config.logging.level }
   });

@@ -9,14 +9,20 @@ import { IPCMessage, PauseMessage, ProductionModeMessage } from '../types/event.
 const logger = createLogger('PauseManager');
 export const MaxCivs = 64; // From base.js schema
 
-// Optional import - handle gracefully if package doesn't exist
+// Optional import - handle gracefully if package doesn't exist. Off Windows the package can
+// import but only exposes a throwing stub, and a native bridge cannot reach a mutex inside
+// Wine anyway, so manual pause is unavailable there. Per-player pause still goes to the DLL.
 let Mutex: any = null;
-try {
-  const mutexModule = await import('windows-mutex-prebuilt');
-  Mutex = mutexModule.Mutex;
-} catch {
-  // Package doesn't exist - mutex operations will return false
-  logger.warn('windows-mutex-prebuilt not available, cannot pause game');
+if (process.platform !== 'win32') {
+  logger.warn('Manual pause is only available on Windows, cannot pause game');
+} else {
+  try {
+    const mutexModule = await import('windows-mutex-prebuilt');
+    Mutex = mutexModule.Mutex;
+  } catch {
+    // Package doesn't exist - mutex operations will return false
+    logger.warn('windows-mutex-prebuilt not available, cannot pause game');
+  }
 }
 
 /**

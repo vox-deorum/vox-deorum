@@ -18,7 +18,7 @@ Every arrow is a different protocol, because every boundary solves a different p
 | Boundary | Protocol | What it solves |
 | --- | --- | --- |
 | Game ↔ DLL | in-process C++ | The DLL is C++ inside the game and can only touch game state at safe moments. |
-| DLL ↔ Bridge | named pipe | The DLL speaks a private Windows pipe; nothing above needs to know the pipe exists. |
+| DLL ↔ Bridge | named pipe, or loopback TCP | The DLL speaks a private Windows pipe by default; nothing above needs to know the pipe exists. Loopback TCP (`127.0.0.1` only) carries the same messages when the game runs under Wine and the services run natively on Linux. |
 | Bridge ↔ MCP | REST / SSE | The bridge translates the pipe into ordinary HTTP and an event stream. |
 | MCP ↔ Agents | MCP / HTTP | The MCP server exposes "read game state, steer the AI" as tools, and remembers what it has seen. |
 | Agents → LLM | provider API | Vox Agents is where LLMs actually run, calling those tools to decide and to talk. |
@@ -98,7 +98,7 @@ Most reads never disturb the game. Static rules data comes straight from the MCP
 
 Each boundary earns its keep.
 
-- **DLL ↔ Bridge (named pipe).** The game is a 32-bit Windows process with a private IPC mechanism and hard rules about thread-safety and save serialization. Sealing that complexity behind one pipe, with one server and one client, means everything above it can be ordinary cross-platform Node.js.
+- **DLL ↔ Bridge (named pipe).** The game is a 32-bit Windows process with a private IPC mechanism and hard rules about thread-safety and save serialization. Sealing that complexity behind one pipe, with one server and one client, means everything above it can be ordinary cross-platform Node.js. The optional loopback TCP link keeps the same shape, one server and one client with the same messages, so a native Linux bridge can drive a game under Wine. It assumes trusted local processes: an instance-name check stops a bridge from driving the wrong game by accident, but it is not authentication ([connection.md](bridge-service/connection.md#pairing-check)).
 - **Bridge ↔ MCP (HTTP/SSE).** Translating the pipe into HTTP decouples the AI side from Windows and from the game's lifecycle. The bridge reconnects to the game on its own and replays lost registrations, so the MCP server above it sees a stable service even as the game restarts.
 - **MCP ↔ Agents (MCP).** Model Context Protocol is the standard interface LLM agents already speak. Exposing the game as MCP tools means any MCP-capable agent, and any provider's model, can drive it. The knowledge store gives agents a queryable memory the game itself does not keep.
 - **A separate agent layer.** Strategy, conversation, and analysis are prompt-and-model concerns with their own lifecycle: sessions, tracing, batching, replay. Keeping them out of the MCP server lets the same tool surface serve many different agents.
