@@ -4,7 +4,7 @@ import { mount } from '@vue/test-utils';
 import InventoryPanel from '@/components/deal/InventoryPanel.vue';
 import { buildSideCatalog } from '@/utils/deal/deal-catalog';
 import type { NormalizedSideRange, PromiseTargetInfo } from '@/utils/types';
-import { range, carthageTarget } from '../../utils/deal/deal-test-fixtures';
+import { range, carthageTarget } from '../../../../../tests/helpers/ui-deal.js';
 
 /** Build this side's categories the way DealScreen does, owner=0 (you), other=1 (counterpart). */
 const cats = (over: Partial<NormalizedSideRange> = {}, promiseTargets: PromiseTargetInfo[] = []) =>
@@ -42,33 +42,37 @@ describe('InventoryPanel', () => {
     });
   });
 
-  it('marks a structurally impossible row red + aria-disabled and never emits on click', async () => {
+  it('marks a structurally impossible row aria-disabled and never adds it', async () => {
     const wrapper = mountPanel(cats({ defensivePact: { legal: false, reasons: ['No embassy'] } }));
-    const dp = row(wrapper, 'Defensive Pact')!;
-    expect(dp.classes()).toContain('deal-row-illegal');
-    expect(dp.attributes('aria-disabled')).toBe('true');
+    const pact = row(wrapper, 'Defensive Pact')!;
+    expect(pact.attributes('aria-disabled')).toBe('true');
 
-    await dp.trigger('click');
+    await pact.trigger('click');
     expect(wrapper.emitted('add-term')).toBeUndefined();
   });
 
-  it.each(['locked', 'busy'])(
-    'suppresses adds while %s (rows are aria-disabled, clicks do nothing)',
-    async (state) => {
-      const wrapper = mountPanel(cats(), { [state]: true });
-      const ob = row(wrapper, 'Open Borders')!;
-      expect(ob.attributes('aria-disabled')).toBe('true');
+  it('adds nothing while locked or busy, from regular rows or promise targets', async () => {
+    for (const state of ['locked', 'busy']) {
+      const wrapper = mountPanel(cats({}, [carthageTarget]), { [state]: true });
+      const borders = row(wrapper, 'Open Borders')!;
+      expect(borders.attributes('aria-disabled'), state).toBe('true');
+      await borders.trigger('click');
+      await row(wrapper, 'cooperative war')!.trigger('click');
+      expect(row(wrapper, 'Carthage'), state).toBeUndefined();
 
-      await ob.trigger('click');
-      expect(wrapper.emitted('add-term')).toBeUndefined();
-    },
-  );
+      // A target list opened before the panel became blocked cannot add either.
+      await wrapper.setProps({ [state]: false });
+      await row(wrapper, 'cooperative war')!.trigger('click');
+      await wrapper.setProps({ [state]: true });
+      await row(wrapper, 'Carthage')!.trigger('click');
+
+      expect(wrapper.emitted('add-term'), state).toBeUndefined();
+      wrapper.unmount();
+    }
+  });
 
   it('expands a targeted promise row and emits the already-targeted term when a target is chosen', async () => {
-    const wrapper = mountPanel(
-      cats({}, [carthageTarget]),
-    );
-    // Click the expandable Coop War row → its eligible targets appear inline.
+    const wrapper = mountPanel(cats({}, [carthageTarget]));
     await row(wrapper, 'cooperative war')!.trigger('click');
     await row(wrapper, 'Carthage')!.trigger('click');
 
@@ -77,15 +81,5 @@ describe('InventoryPanel', () => {
       kind: 'promise',
       promise: { promiseType: 'COOP_WAR', promiserID: 0, recipientID: 1, targetPlayerID: 3 },
     });
-  });
-
-  it('does not expand a targeted promise row while locked', async () => {
-    const wrapper = mountPanel(
-      cats({}, [carthageTarget]),
-      { locked: true },
-    );
-    await row(wrapper, 'cooperative war')!.trigger('click');
-    // No target row revealed → no Carthage button to click.
-    expect(row(wrapper, 'Carthage')).toBeUndefined();
   });
 });

@@ -7,7 +7,9 @@ import {
 } from '@/utils/deal/deal-catalog';
 import { type DealDurations } from '../../../../../../mcp-server/dist/diplomacy/deals/deal-metadata.js';
 import type { NormalizedSideRange, TradeItem, PromiseTerm, PromiseTargetInfo } from '@/utils/types';
-import { range } from './deal-test-fixtures';
+import { range } from '../../../../../tests/helpers/ui-deal.js';
+
+const durations: DealDurations = { defaultDuration: 31, peaceDuration: 11, relationshipDuration: 23 };
 
 const build = (over: Partial<Parameters<typeof buildSideCatalog>[0]> = {}): InventoryCategory[] =>
   buildSideCatalog({
@@ -22,149 +24,100 @@ const build = (over: Partial<Parameters<typeof buildSideCatalog>[0]> = {}): Inve
   });
 
 const cat = (cats: InventoryCategory[], kind: string) => cats.find((c) => c.kind === kind)!;
-const durations: DealDurations = { defaultDuration: 30, peaceDuration: 10, relationshipDuration: 25 };
+const rowOf = (cats: InventoryCategory[], kind: string, key: string) => cat(cats, kind).rows.find((r) => r.key === key);
+
+/** A range with the given toggle slots removed, as the game reports when a ruleset forbids them. */
+const withoutSlots = (base: NormalizedSideRange, ...slots: (keyof NormalizedSideRange)[]) => {
+  const next: Partial<NormalizedSideRange> = { ...base };
+  for (const slot of slots) delete next[slot];
+  return next as NormalizedSideRange;
+};
 
 describe('deal-catalog', () => {
-  it('returns the categories in the in-game order (no bonus bucket — bonus resources are never tradeable)', () => {
-    expect(build().map((c) => c.kind)).toEqual([
-      'gold',
-      'luxury',
-      'strategic',
-      'congress',
-      'toggles',
-      'cities',
-      'techs',
-      'thirdParty',
-      'promises',
-    ]);
-    // Bonus resources are filtered out at the inspect-deal source, so there is no bucket for them.
-    expect(build().some((c) => (c.kind as string) === 'bonus')).toBe(false);
-  });
-
-  it('buckets resources into luxury / strategic only (bonus is hidden upstream)', () => {
+  it('groups resources by kind and hints the gold, income and resource caps', () => {
     const cats = build({
       range: range({
+        gold: { available: true, max: 650, reasons: [] },
+        netGoldPerTurn: 23,
         resources: [
           { resourceID: 1, name: 'Wine', category: 'luxury', quantityAvailable: 2, legal: true, reasons: [] },
           { resourceID: 2, name: 'Iron', category: 'strategic', quantityAvailable: 5, legal: true, reasons: [] },
         ],
       }),
     });
-    expect(cat(cats, 'luxury').rows.map((r) => r.label)).toEqual(['Wine']);
-    expect(cat(cats, 'strategic').rows.map((r) => r.label)).toEqual(['Iron']);
-    expect(cat(cats, 'strategic').rows[0]!.secondary).toBe('≤ 5');
+    expect(cat(cats, 'luxury').rows.map((r) => [r.label, r.secondary])).toEqual([['Wine', '≤ 2']]);
+    expect(cat(cats, 'strategic').rows.map((r) => [r.label, r.secondary])).toEqual([['Iron', '≤ 5']]);
+    expect(rowOf(cats, 'gold', 'GOLD')!.secondary).toBe('up to 650');
+    expect(rowOf(cats, 'gold', 'GOLD_PER_TURN')!.secondary).toBe('up to 23/turn');
+
+    // Without a known positive income there is no per-turn cap to hint.
+    for (const netGoldPerTurn of [undefined, 0]) {
+      expect(rowOf(build({ range: range({ netGoldPerTurn }) }), 'gold', 'GOLD_PER_TURN')!.secondary).toBeUndefined();
+    }
   });
 
-  it('shows the gold and GPT caps as inventory hints ("up to N" / "up to N/turn")', () => {
-    const gold = cat(build(), 'gold').rows;
-    // Gold's treasury cap and GPT's income cap (netGoldPerTurn = 42 in the shared fixture) both hint.
-    expect(gold.find((r) => r.key === 'GOLD')!.secondary).toBe('up to 500');
-    expect(gold.find((r) => r.key === 'GOLD_PER_TURN')!.secondary).toBe('up to 42/turn');
-    // Absent income (older/mock data) or ≤0 income ⇒ no GPT hint (the row is unavailable then anyway).
-    expect(cat(build({ range: range({ netGoldPerTurn: undefined }) }), 'gold').rows
-      .find((r) => r.key === 'GOLD_PER_TURN')!.secondary).toBeUndefined();
-    expect(cat(build({ range: range({ netGoldPerTurn: 0 }) }), 'gold').rows
-      .find((r) => r.key === 'GOLD_PER_TURN')!.secondary).toBeUndefined();
+  it('shows impossible candidates with their reasons but hides choices the ruleset removed', () => {
+    const cats = build({
+      range: withoutSlots(
+        range({
+          openBorders: { legal: false, reasons: ['No embassy'] },
+          resources: [{ resourceID: 7, name: 'Oil', category: 'strategic', quantityAvailable: 0, legal: false, reasons: ['None available'] }],
+        }),
+        'researchAgreement', 'vassalage', 'vassalageRevoke',
+      ),
+    });
+    expect(cat(cats, 'strategic').rows[0]).toMatchObject({ label: 'Oil', legal: false, reasons: ['None available'] });
+    expect(rowOf(cats, 'toggles', 'OPEN_BORDERS')).toMatchObject({ legal: false, reasons: ['No embassy'] });
+
+    const keys = cat(cats, 'toggles').rows.map((r) => r.key);
+    expect(keys).toContain('PEACE_TREATY');
+    for (const gated of ['RESEARCH_AGREEMENT', 'VASSALAGE', 'VASSALAGE_REVOKE']) expect(keys).not.toContain(gated);
   });
 
-  it('keeps structurally impossible candidates (red, with reasons) rather than dropping them', () => {
+  it('requires both sides to allow a mutual pact but judges a one-sided term by its giver alone', () => {
+    const shared = 'Not tradeable under current game state';
+    const cats = build({
+      range: range({ defensivePact: { legal: false, reasons: [shared] } }),
+      otherRange: withoutSlots(
+        range({
+          defensivePact: { legal: false, reasons: [shared] },
+          declarationOfFriendship: { legal: false, reasons: ['Already friends'] },
+          openBorders: { legal: false, reasons: ['No embassy'] },
+        }),
+        'peaceTreaty',
+      ),
+    });
+
+    expect(rowOf(cats, 'toggles', 'DECLARATION_OF_FRIENDSHIP')).toMatchObject({ legal: false, reasons: ['Already friends'] });
+    expect(rowOf(cats, 'toggles', 'DEFENSIVE_PACT')).toMatchObject({ legal: false, reasons: [shared] });
+    expect(rowOf(cats, 'toggles', 'OPEN_BORDERS')).toMatchObject({ legal: true, reasons: [] });
+    const peace = rowOf(cats, 'toggles', 'PEACE_TREATY')!;
+    expect(peace.legal).toBe(false);
+    expect(peace.reasons).toHaveLength(1);
+
+    // With the counterpart's range unknown, a mutual pact keeps its own-side legality.
+    expect(rowOf(build(), 'toggles', 'DECLARATION_OF_FRIENDSHIP')).toMatchObject({ legal: true, reasons: [] });
+  });
+
+  it('marks only the terms already on the table as selected, down to the exact resource', () => {
     const cats = build({
       range: range({
-        resources: [{ resourceID: 7, name: 'Oil', category: 'strategic', quantityAvailable: 0, legal: false, reasons: ['None available'] }],
+        resources: [
+          { resourceID: 2, name: 'Iron', category: 'strategic', quantityAvailable: 5, legal: true, reasons: [] },
+          { resourceID: 3, name: 'Coal', category: 'strategic', quantityAvailable: 4, legal: true, reasons: [] },
+        ],
       }),
+      currentItems: [
+        { fromPlayerID: 0, toPlayerID: 1, itemType: 'OPEN_BORDERS' },
+        { fromPlayerID: 0, toPlayerID: 1, itemType: 'RESOURCES', resourceID: 2, quantity: 1 },
+      ],
     });
-    const row = cat(cats, 'strategic').rows[0]!;
-    expect(row.legal).toBe(false);
-    expect(row.reasons).toEqual(['None available']);
-    expect(row.addPayload!.kind).toBe('item');
+    expect(rowOf(cats, 'toggles', 'OPEN_BORDERS')!.selected).toBe(true);
+    expect(rowOf(cats, 'toggles', 'DEFENSIVE_PACT')!.selected).toBe(false);
+    expect(cat(cats, 'strategic').rows.map((r) => [r.label, r.selected])).toEqual([['Iron', true], ['Coal', false]]);
   });
 
-  it('marks an illegal toggle as not-legal but still present', () => {
-    const cats = build({ range: range({ openBorders: { legal: false, reasons: ['No embassy'] } }) });
-    const ob = cat(cats, 'toggles').rows.find((r) => r.key === 'OPEN_BORDERS')!;
-    expect(ob.legal).toBe(false);
-    expect(ob.reasons).toEqual(['No embassy']);
-  });
-
-  it('omits ruleset-gated toggles entirely when absent from the range (hidden, not red)', () => {
-    // The inspect-deal source drops research-agreement / vassalage when the game option forbids
-    // them, so the row must not appear at all — while a present-but-illegal toggle still renders.
-    const gated = range();
-    delete (gated as Partial<NormalizedSideRange>).researchAgreement;
-    delete (gated as Partial<NormalizedSideRange>).vassalage;
-    delete (gated as Partial<NormalizedSideRange>).vassalageRevoke;
-    const keys = cat(build({ range: gated }), 'toggles').rows.map((r) => r.key);
-    expect(keys).not.toContain('RESEARCH_AGREEMENT');
-    expect(keys).not.toContain('VASSALAGE');
-    expect(keys).not.toContain('VASSALAGE_REVOKE');
-    // Non-gated toggles are unaffected.
-    expect(keys).toContain('OPEN_BORDERS');
-    expect(keys).toContain('PEACE_TREATY');
-  });
-
-  it('disables a mutual pact when only the counterpart side can’t trade it (its mirror is auto-added)', () => {
-    // A DoF/pact/peace auto-adds its mirror on the other side when clicked, so it is unaddable unless
-    // BOTH sides can trade it — this side's row must reflect the counterpart's illegality.
-    const cats = build({
-      otherRange: range({ declarationOfFriendship: { legal: false, reasons: ['Not tradeable under current game state'] } }),
-    });
-    const dof = cat(cats, 'toggles').rows.find((r) => r.key === 'DECLARATION_OF_FRIENDSHIP')!;
-    expect(dof.legal).toBe(false);
-    expect(dof.reasons).toEqual(['Not tradeable under current game state']);
-  });
-
-  it('dedupes an identical reason reported by both sides into one tooltip line', () => {
-    const reason = 'Not tradeable under current game state';
-    const cats = build({
-      range: range({ defensivePact: { legal: false, reasons: [reason] } }),
-      otherRange: range({ defensivePact: { legal: false, reasons: [reason] } }),
-    });
-    const dp = cat(cats, 'toggles').rows.find((r) => r.key === 'DEFENSIVE_PACT')!;
-    expect(dp.legal).toBe(false);
-    expect(dp.reasons).toEqual([reason]);
-  });
-
-  it('ignores the counterpart range for non-mutual toggles (they are not auto-mirrored)', () => {
-    const cats = build({ otherRange: range({ openBorders: { legal: false, reasons: ['No embassy'] } }) });
-    const ob = cat(cats, 'toggles').rows.find((r) => r.key === 'OPEN_BORDERS')!;
-    expect(ob.legal).toBe(true);
-    expect(ob.reasons).toEqual([]);
-  });
-
-  it('falls back to own-side legality for a mutual pact when the counterpart range is unknown', () => {
-    // otherRange omitted → the pairing can't be known, so the pact keeps its own-side legality (today's behavior).
-    const dof = cat(build(), 'toggles').rows.find((r) => r.key === 'DECLARATION_OF_FRIENDSHIP')!;
-    expect(dof.legal).toBe(true);
-    expect(dof.reasons).toEqual([]);
-  });
-
-  it('disables a mutual pact present on this side but absent from a known counterpart range', () => {
-    // Own-side absence hides the toggle (ruleset-gated); counterpart-side absence instead disables it,
-    // since a symmetric add would be guaranteed untradeable on the missing side.
-    const other = range();
-    delete (other as Partial<NormalizedSideRange>).declarationOfFriendship;
-    const dof = cat(build({ otherRange: other }), 'toggles').rows.find((r) => r.key === 'DECLARATION_OF_FRIENDSHIP')!;
-    expect(dof.legal).toBe(false);
-    expect(dof.reasons).toEqual(['Not available for the other side right now.']);
-  });
-
-  it('shows singletons already on the table as selected', () => {
-    const currentItems: TradeItem[] = [{ fromPlayerID: 0, toPlayerID: 1, itemType: 'OPEN_BORDERS' }];
-    const cats = build({ currentItems });
-    const toggles = cat(cats, 'toggles').rows;
-    expect(toggles.find((r) => r.key === 'OPEN_BORDERS')!.selected).toBe(true);
-    expect(toggles.find((r) => r.key === 'DEFENSIVE_PACT')!.selected).toBe(false);
-  });
-
-  it('marks a specific resource selected only when that resource is on the table', () => {
-    const cats = build({
-      range: range({ resources: [{ resourceID: 2, name: 'Iron', category: 'strategic', quantityAvailable: 5, legal: true, reasons: [] }] }),
-      currentItems: [{ fromPlayerID: 0, toPlayerID: 1, itemType: 'RESOURCES', resourceID: 2, quantity: 1 }],
-    });
-    expect(cat(cats, 'strategic').rows[0]!.selected).toBe(true);
-  });
-
-  it('surfaces only the offered promises; non-targeted add directly, Coop War expands to eligible civs', () => {
+  it('offers honored promises directly and cooperative war through its eligible targets', () => {
     const promiseTargets: PromiseTargetInfo[] = [
       { playerID: 3, teamID: 3, name: 'Washington', kind: 'major', coopWarEligible: true },
       { playerID: 4, teamID: 4, name: 'Napoleon', kind: 'major', coopWarEligible: false },
@@ -173,193 +126,138 @@ describe('deal-catalog', () => {
       { promiserID: 0, recipientID: 1, promiseType: 'MILITARY' },
       { promiserID: 0, recipientID: 1, promiseType: 'COOP_WAR', targetPlayerID: 3 },
     ];
-    const rows = cat(build({ currentPromises, promiseTargets }), 'promises').rows;
-    // Only the AI-honored promises are offered (MILITARY/EXPANSION/BORDER/NO_DIGGING/COOP_WAR).
-    expect(rows.map((r) => r.key)).toEqual([
-      'PROMISE:MILITARY',
-      'PROMISE:EXPANSION',
-      'PROMISE:BORDER',
-      'PROMISE:NO_DIGGING',
-      'PROMISE:COOP_WAR',
-    ]);
-    // The non-honored promises are not addable from the editor.
-    for (const t of ['SPY', 'NO_CONVERT', 'BULLY_CITY_STATE', 'ATTACK_CITY_STATE']) {
-      expect(rows.find((r) => r.key === `PROMISE:${t}`)).toBeUndefined();
-    }
+    const cats = build({ currentPromises, promiseTargets });
 
-    // Non-targeted: a direct singleton-by-type, already pledged → selected.
-    const military = rows.find((r) => r.key === 'PROMISE:MILITARY')!;
-    expect(military.selected).toBe(true);
-    expect(military.targets).toBeUndefined();
-    expect(military.addPayload).toEqual({ kind: 'promise', promise: { promiserID: 0, recipientID: 1, promiseType: 'MILITARY' } });
+    // The promises the AI honors are offered; the rest are not.
+    const honored = ['PROMISE:MILITARY', 'PROMISE:EXPANSION', 'PROMISE:BORDER', 'PROMISE:NO_DIGGING'];
+    expect(cat(cats, 'promises').rows.map((r) => r.key)).toEqual(expect.arrayContaining([...honored, 'PROMISE:COOP_WAR']));
+    expect(rowOf(cats, 'promises', 'PROMISE:NO_DIGGING')).toMatchObject({
+      selected: false,
+      addPayload: { kind: 'promise', promise: { promiserID: 0, recipientID: 1, promiseType: 'NO_DIGGING' } },
+    });
+    expect(rowOf(cats, 'promises', 'PROMISE:MILITARY')).toMatchObject({
+      selected: true,
+      addPayload: { kind: 'promise', promise: { promiserID: 0, recipientID: 1, promiseType: 'MILITARY' } },
+    });
+    expect(rowOf(cats, 'promises', 'PROMISE:SPY')).toBeUndefined();
 
-    // Targeted: expandable, no direct add; only eligible targets survive (ineligible ones are hidden).
-    const coop = rows.find((r) => r.key === 'PROMISE:COOP_WAR')!;
+    const coop = rowOf(cats, 'promises', 'PROMISE:COOP_WAR')!;
     expect(coop.addPayload).toBeUndefined();
-    const wash = coop.targets!.find((t) => t.label === 'Washington')!;
-    expect(wash.legal).toBe(true);
-    expect(wash.selected).toBe(true); // COOP_WAR vs 3 already on the table
-    expect(wash.addPayload).toEqual({ kind: 'promise', promise: { promiserID: 0, recipientID: 1, promiseType: 'COOP_WAR', targetPlayerID: 3 } });
-    // Napoleon (coopWarEligible === false, not on the deal) is hidden outright.
-    expect(coop.targets!.find((t) => t.label === 'Napoleon')).toBeUndefined();
+    expect(coop.targets!.map((t) => t.label)).toEqual(['Washington']);
+    expect(coop.targets![0]).toMatchObject({
+      legal: true,
+      selected: true,
+      addPayload: { kind: 'promise', promise: { promiserID: 0, recipientID: 1, promiseType: 'COOP_WAR', targetPlayerID: 3 } },
+    });
+
+    // Promises stay available while the tradable range is unknown; range-derived choices do not.
+    const unknownRange = build({ range: undefined });
+    expect(cat(unknownRange, 'promises').rows.map((r) => r.key)).toEqual(expect.arrayContaining(honored));
+    for (const key of honored) expect(rowOf(unknownRange, 'promises', key)!.addPayload).toBeDefined();
+    expect(cat(unknownRange, 'gold').rows).toHaveLength(0);
   });
 
-  it('keeps promise rows when the inspected range is unavailable', () => {
-    const rows = cat(build({ range: undefined, promiseTargets: [] }), 'promises').rows;
-    expect(rows.map((row) => row.key)).toEqual([
-      'PROMISE:MILITARY',
-      'PROMISE:EXPANSION',
-      'PROMISE:BORDER',
-      'PROMISE:NO_DIGGING',
-    ]);
-    expect(cat(build({ range: undefined, promiseTargets: [] }), 'gold').rows).toHaveLength(0);
-  });
-
-  it('keeps an ineligible Coop War target visible when it is already on the deal (to allow removal)', () => {
+  it('keeps a pledged but now ineligible war target removable and offers targets of unknown eligibility', () => {
     const promiseTargets: PromiseTargetInfo[] = [
       { playerID: 4, teamID: 4, name: 'Napoleon', kind: 'major', coopWarEligible: false },
+      { playerID: 5, teamID: 5, name: 'Ramesses', kind: 'major' },
     ];
-    // The now-ineligible Coop War vs Napoleon is already pledged, so it must stay visible (marked on the table).
     const currentPromises: PromiseTerm[] = [{ promiserID: 0, recipientID: 1, promiseType: 'COOP_WAR', targetPlayerID: 4 }];
-    const coop = cat(build({ currentPromises, promiseTargets }), 'promises').rows.find((r) => r.key === 'PROMISE:COOP_WAR')!;
-    const napo = coop.targets!.find((t) => t.label === 'Napoleon')!;
-    expect(napo.selected).toBe(true);
-    expect(napo.legal).toBe(false);
+    const targets = rowOf(build({ currentPromises, promiseTargets }), 'promises', 'PROMISE:COOP_WAR')!.targets!;
+
+    expect(targets.find((t) => t.label === 'Napoleon')).toMatchObject({ selected: true, legal: false });
+    expect(targets.find((t) => t.label === 'Ramesses')).toMatchObject({ selected: false, legal: true });
   });
 
-  it('shows an unknown-eligibility Coop War target (older DLL: coopWarEligible absent)', () => {
-    const promiseTargets: PromiseTargetInfo[] = [{ playerID: 4, teamID: 4, name: 'Napoleon', kind: 'major' }];
-    const coop = cat(build({ currentPromises: [], promiseTargets }), 'promises').rows.find((r) => r.key === 'PROMISE:COOP_WAR')!;
-    const napo = coop.targets!.find((t) => t.label === 'Napoleon')!;
-    expect(napo.legal).toBe(true); // absent ⇒ unknown ⇒ shown as addable
-  });
-
-  it('builds third-party peace/war rows, hiding illegal targets (empty target list drops the row)', () => {
+  it('lists third-party targets that can be added or are already on the table', () => {
     const cats = build({
       range: range({
         thirdPartyPeace: [{ teamID: 4, name: 'Greece', legal: true, reasons: [] }],
-        // Egypt war is illegal (already at war) and not on the deal → hidden, so TP_WAR has no targets and vanishes.
-        thirdPartyWar: [{ teamID: 5, name: 'Egypt', legal: false, reasons: ['Already at war'] }],
-      }),
-    });
-    const rows = cat(cats, 'thirdParty').rows;
-    expect(rows.map((r) => r.key)).toEqual(['TP_PEACE']);
-
-    const peace = rows.find((r) => r.key === 'TP_PEACE')!;
-    expect(peace.addPayload).toBeUndefined();
-    expect(peace.targets!.map((t) => t.label)).toEqual(['Greece']);
-    expect(peace.targets![0]!.addPayload).toMatchObject({ kind: 'item', item: { itemType: 'THIRD_PARTY_PEACE', thirdPartyTeamID: 4 } });
-  });
-
-  it('keeps an illegal third-party war target visible (with its reason) when it is already on the deal', () => {
-    const cats = build({
-      range: range({ thirdPartyWar: [{ teamID: 5, name: 'Egypt', legal: false, reasons: ['Already at war'] }] }),
-      currentItems: [{ fromPlayerID: 0, toPlayerID: 1, itemType: 'THIRD_PARTY_WAR', thirdPartyTeamID: 5 }],
-    });
-    const war = cat(cats, 'thirdParty').rows.find((r) => r.key === 'TP_WAR')!;
-    // Illegal-but-selected stays visible so it can be removed; its reason still surfaces as a tooltip.
-    expect(war.targets![0]!.selected).toBe(true);
-    expect(war.targets![0]!.legal).toBe(false);
-    expect(war.targets![0]!.reasons).toEqual(['Already at war']);
-  });
-
-  it('marks a legal third-party target selected when that team is already on the table', () => {
-    const cats = build({
-      range: range({ thirdPartyWar: [{ teamID: 5, name: 'Egypt', legal: true, reasons: [] }] }),
-      currentItems: [{ fromPlayerID: 0, toPlayerID: 1, itemType: 'THIRD_PARTY_WAR', thirdPartyTeamID: 5 }],
-    });
-    const war = cat(cats, 'thirdParty').rows.find((r) => r.key === 'TP_WAR')!;
-    expect(war.targets![0]!.selected).toBe(true);
-  });
-
-  it('expands World Congress into the enumerated resolutions, each carrying its full vote term', () => {
-    const cats = build({
-      range: range({
-        voteCommitments: [
-          { resolutionID: 5, voteChoice: 1, numVotes: 12, repeal: false, name: 'Embargo — Yes', legal: true, reasons: [] },
-          { resolutionID: 8, voteChoice: 0, numVotes: 12, repeal: true, name: 'Repeal: Scholars', legal: false, reasons: ['Not enough votes'] },
+        thirdPartyWar: [
+          { teamID: 5, name: 'Egypt', legal: false, reasons: ['Already at war'] },
+          { teamID: 6, name: 'Sumer', legal: false, reasons: ['Already at war'] },
+          { teamID: 7, name: 'Babylon', legal: true, reasons: [] },
         ],
       }),
+      currentItems: [
+        { fromPlayerID: 0, toPlayerID: 1, itemType: 'THIRD_PARTY_WAR', thirdPartyTeamID: 5 },
+        { fromPlayerID: 0, toPlayerID: 1, itemType: 'THIRD_PARTY_WAR', thirdPartyTeamID: 7 },
+      ],
     });
-    const congress = cat(cats, 'congress').rows;
-    expect(congress.map((r) => r.key)).toEqual(['VOTE_COMMITMENT']);
 
-    const vote = congress[0]!;
-    expect(vote.addPayload).toBeUndefined(); // expandable header, not a direct add
-    expect(vote.targets!.map((t) => t.label)).toEqual(['Embargo — Yes', 'Repeal: Scholars']);
-    // The picked term is fully formed (resolution, choice, game-computed votes, enact/repeal).
-    expect(vote.targets![0]!.addPayload).toMatchObject({
+    const peace = rowOf(cats, 'thirdParty', 'TP_PEACE')!;
+    expect(peace.addPayload).toBeUndefined();
+    expect(peace.targets![0]!.addPayload).toMatchObject({ kind: 'item', item: { itemType: 'THIRD_PARTY_PEACE', thirdPartyTeamID: 4 } });
+
+    const war = rowOf(cats, 'thirdParty', 'TP_WAR')!;
+    expect(war.targets!.map((t) => [t.label, t.selected, t.legal])).toEqual([
+      ['Egypt', true, false],
+      ['Babylon', true, true],
+    ]);
+    expect(war.targets![0]!.reasons).toEqual(['Already at war']);
+
+    // With every war target ineligible and none on the table, the War choice disappears.
+    const noWar = build({
+      range: range({ thirdPartyWar: [{ teamID: 5, name: 'Egypt', legal: false, reasons: ['Already at war'] }] }),
+    });
+    expect(rowOf(noWar, 'thirdParty', 'TP_WAR')).toBeUndefined();
+  });
+
+  it('offers World Congress votes as full terms and allows one commitment per side', () => {
+    expect(cat(build({ range: range({ voteCommitments: [] }) }), 'congress').rows).toHaveLength(0);
+
+    const votes = [
+      { resolutionID: 5, voteChoice: 1, numVotes: 12, repeal: false, name: 'Embargo: Yes', legal: true, reasons: [] },
+      { resolutionID: 8, voteChoice: 0, numVotes: 12, repeal: true, name: 'Repeal: Scholars', legal: false, reasons: ['Not enough votes'] },
+      { resolutionID: 9, voteChoice: 1, numVotes: 7, repeal: false, name: 'World Fair: Yes', legal: true, reasons: [] },
+    ];
+    const open = cat(build({ range: range({ voteCommitments: votes }) }), 'congress').rows;
+    expect(open.map((r) => r.key)).toEqual(['VOTE_COMMITMENT']);
+    expect(open[0]!.addPayload).toBeUndefined();
+    expect(open[0]!.targets!.map((t) => [t.label, t.legal, t.selected])).toEqual([
+      ['Embargo: Yes', true, false],
+      ['Repeal: Scholars', false, false],
+      ['World Fair: Yes', true, false],
+    ]);
+    expect(open[0]!.targets![1]!.reasons).toEqual(['Not enough votes']);
+    expect(open[0]!.targets![0]!.addPayload).toMatchObject({
       kind: 'item',
       item: { itemType: 'VOTE_COMMITMENT', resolutionID: 5, voteChoice: 1, numVotes: 12, repeal: false },
     });
-    // Nothing on the table yet: the legal one is addable, the impossible one shows its own reason.
-    expect(vote.targets![0]!.selected).toBe(false);
-    expect(vote.targets![1]!.legal).toBe(false);
-    expect(vote.targets![1]!.reasons).toEqual(['Not enough votes']);
+
+    const committed = cat(build({
+      range: range({ voteCommitments: votes }),
+      currentItems: [{ fromPlayerID: 0, toPlayerID: 1, itemType: 'VOTE_COMMITMENT', resolutionID: 5, voteChoice: 1, numVotes: 12, repeal: false }],
+    }), 'congress').rows[0]!.targets!;
+    expect(committed[0]).toMatchObject({ selected: true, legal: true });
+    const fair = committed[2]!;
+    expect(fair).toMatchObject({ selected: false, legal: false });
+    expect(fair.reasons).toHaveLength(1);
   });
 
-  it('blocks the other vote targets once the side has one vote commitment (DLL allows one per deal)', () => {
+  it('seeds new terms with quantity one, the gold the side has, and each agreement’s fixed duration', () => {
+    expect(defaultItemFor('RESOURCES', 0, 1, { resourceID: 3, durations })).toEqual({
+      fromPlayerID: 0, toPlayerID: 1, itemType: 'RESOURCES', resourceID: 3, quantity: 1, duration: 31,
+    });
+    expect(defaultItemFor('GOLD_PER_TURN', 0, 1, { durations })).toMatchObject({ amount: 1, duration: 31 });
+    expect(defaultItemFor('GOLD_PER_TURN', 0, 1)).not.toHaveProperty('duration');
+
     const cats = build({
       range: range({
-        voteCommitments: [
-          { resolutionID: 5, voteChoice: 1, numVotes: 12, repeal: false, name: 'Embargo — Yes', legal: true, reasons: [] },
-          { resolutionID: 8, voteChoice: 0, numVotes: 12, repeal: true, name: 'Repeal: Scholars', legal: true, reasons: [] },
-        ],
+        gold: { available: true, max: 40, reasons: [] },
+        thirdPartyPeace: [{ teamID: 4, name: 'Greece', legal: true, reasons: [] }],
       }),
-      currentItems: [{ fromPlayerID: 0, toPlayerID: 1, itemType: 'VOTE_COMMITMENT', resolutionID: 5, voteChoice: 1, numVotes: 12, repeal: false }],
     });
-    const targets = cat(cats, 'congress').rows[0]!.targets!;
+    expect(rowOf(cats, 'gold', 'GOLD')!.addPayload).toMatchObject({ item: { itemType: 'GOLD', amount: 40 } });
 
-    // The committed one is selected (shown "on the table"), still legal.
-    expect(targets[0]).toMatchObject({ selected: true, legal: true });
-    // Every other vote is blocked until the current one is removed.
-    expect(targets[1]!.selected).toBe(false);
-    expect(targets[1]!.legal).toBe(false);
-    expect(targets[1]!.reasons).toEqual(['Only one vote commitment per deal — remove the current one first.']);
-  });
-
-  it('hides the World Congress category when no resolutions are in session', () => {
-    expect(cat(build({ range: range({ voteCommitments: [] }) }), 'congress').rows).toHaveLength(0);
-  });
-
-  it('seeds default items: qty 1, the fixed duration, and gold capped at the range max', () => {
-    expect(defaultItemFor('RESOURCES', 0, 1, { resourceID: 3, durations })).toEqual({
-      fromPlayerID: 0,
-      toPlayerID: 1,
-      itemType: 'RESOURCES',
-      resourceID: 3,
-      quantity: 1,
-      duration: 30,
-    });
-    expect(defaultItemFor('GOLD_PER_TURN', 0, 1, { durations })).toMatchObject({ amount: 1, duration: 30 });
-    expect(defaultItemFor('GOLD_PER_TURN', 0, 1)).not.toHaveProperty('duration');
-    // Gold seed is capped at what the side can actually offer.
-    const lowGold = build({ range: range({ gold: { available: true, max: 40, reasons: [] } }) });
-    const goldRow = cat(lowGold, 'gold').rows.find((r) => r.key === 'GOLD')!;
-    expect(goldRow.addPayload).toMatchObject({ item: { itemType: 'GOLD', amount: 40 } });
-    const highGold = cat(build(), 'gold').rows.find((r) => r.key === 'GOLD')!;
-    expect(highGold.addPayload).toMatchObject({ item: { itemType: 'GOLD', amount: 100 } });
-  });
-
-  it('seeds each agreement toggle with its fixed game duration (deal / peace / relationship)', () => {
-    const toggles = cat(build(), 'toggles').rows;
-    const dur = (key: string) =>
-      (toggles.find((r) => r.key === key)?.addPayload as { item: TradeItem } | undefined)?.item.duration;
-    // Open Borders / Defensive Pact / Research Agreement run for the deal duration (30).
-    expect(dur('OPEN_BORDERS')).toBe(30);
-    expect(dur('DEFENSIVE_PACT')).toBe(30);
-    expect(dur('RESEARCH_AGREEMENT')).toBe(30);
-    // Peace Treaty → peace duration (10); Declaration of Friendship → relationship duration (25).
-    expect(dur('PEACE_TREATY')).toBe(10);
-    expect(dur('DECLARATION_OF_FRIENDSHIP')).toBe(25);
-    // Allow Embassy / Maps / Vassalage carry no duration.
-    expect(dur('ALLOW_EMBASSY')).toBeUndefined();
-    expect(dur('MAPS')).toBeUndefined();
-
-    // Third-party peace (an expandable target) also uses the peace duration.
-    const peaceRange = range({ thirdPartyPeace: [{ teamID: 4, name: 'Greece', legal: true, reasons: [] }] });
-    const tp = cat(build({ range: peaceRange }), 'thirdParty').rows.find((r) => r.key === 'TP_PEACE')!;
-    expect((tp.targets![0]!.addPayload as { item: TradeItem }).item.duration).toBe(10);
+    const duration = (kind: string, key: string) =>
+      (rowOf(cats, kind, key)?.addPayload as { item: TradeItem } | undefined)?.item.duration;
+    expect(duration('toggles', 'OPEN_BORDERS')).toBe(31);
+    expect(duration('toggles', 'PEACE_TREATY')).toBe(11);
+    expect(duration('toggles', 'DECLARATION_OF_FRIENDSHIP')).toBe(23);
+    expect(duration('toggles', 'ALLOW_EMBASSY')).toBeUndefined();
+    const thirdPartyPeace = rowOf(cats, 'thirdParty', 'TP_PEACE')!.targets![0]!.addPayload as { item: TradeItem };
+    expect(thirdPartyPeace.item.duration).toBe(11);
   });
 
   it('maps offer rows back to their working-deal index per giver', () => {

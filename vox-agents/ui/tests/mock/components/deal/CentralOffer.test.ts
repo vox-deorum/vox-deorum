@@ -1,13 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
+import type { DirectiveBinding } from 'vue';
 
 import CentralOffer from '@/components/deal/CentralOffer.vue';
-import { range, carthageTarget, dealStubs } from '../../utils/deal/deal-test-fixtures';
+import { range, carthageTarget, dealStubs } from '../../../../../tests/helpers/ui-deal.js';
 
 const inspected = (over: Record<string, unknown> = {}) => ({
   fromPlayerID: 0, toPlayerID: 1, itemType: 'OPEN_BORDERS',
   legality: true, reasons: [], valueIfIGive: 99, valueIfIReceive: 88, ...over,
 });
+
+/** Records each tooltip's text on its element so tests can read the reason a row explains. */
+const recordTooltip = (el: HTMLElement, binding: DirectiveBinding<string>) => {
+  el.dataset.tooltip = binding.value ?? '';
+};
 
 function mountOffer(props: Record<string, unknown> = {}) {
   return mount(CentralOffer, {
@@ -26,51 +32,60 @@ function mountOffer(props: Record<string, unknown> = {}) {
       busy: false,
       ...props,
     },
-    global: { stubs: dealStubs, directives: { tooltip: {} } },
+    global: { stubs: dealStubs, directives: { tooltip: { mounted: recordTooltip, updated: recordTooltip } } },
   });
 }
 
+/** The offer row whose label includes `label`. */
+const offerRow = (wrapper: ReturnType<typeof mountOffer>, label: string) =>
+  wrapper.findAll('.deal-offer-row').find((row) => row.text().includes(label))!;
+
 describe('CentralOffer', () => {
-  it('renders a given item under its giver column and emits remove-item on the red X', async () => {
-    const wrapper = mountOffer();
-    // The item is given by you (fromPlayerID = youID = 0) → it sits in the "You give" column.
-    expect(wrapper.find('.deal-offer-col-title').text()).toContain('You give');
-    expect(wrapper.find('.deal-offer-row').exists()).toBe(true);
-    expect(wrapper.text()).toContain('Open Borders');
-
-    await wrapper.find('.deal-offer-x').trigger('click');
-    expect(wrapper.emitted('remove-item')![0]).toEqual([0]);
-  });
-
-  it('emits update-item with the new amount when a gold row is edited', async () => {
+  it('edits and removes the right term in the giver column', async () => {
     const wrapper = mountOffer({
-      items: [{ fromPlayerID: 0, toPlayerID: 1, itemType: 'GOLD', amount: 50 }],
-      inspectedItems: [inspected({ itemType: 'GOLD', valueIfIGive: 50, valueIfIReceive: 50 })],
+      items: [
+        { fromPlayerID: 0, toPlayerID: 1, itemType: 'GOLD', amount: 50 },
+        { fromPlayerID: 0, toPlayerID: 1, itemType: 'OPEN_BORDERS' },
+      ],
+      inspectedItems: [inspected({ itemType: 'GOLD' }), inspected()],
     });
-    const num = wrapper.find('.number-stub');
-    expect(num.exists()).toBe(true);
-    (num.element as HTMLInputElement).value = '120';
-    await num.trigger('input');
+    const [youColumn, themColumn] = wrapper.findAll('.deal-offer-col');
+    expect(youColumn!.find('.deal-offer-col-title').text()).toContain('You give');
+    expect(youColumn!.text()).toContain('Open Borders');
+    expect(themColumn!.text()).not.toContain('Open Borders');
 
-    expect(wrapper.emitted('update-item')![0]).toEqual([0, { amount: 120 }]);
+    const amount = wrapper.find('.number-stub');
+    (amount.element as HTMLInputElement).value = '120';
+    await amount.trigger('input');
+    await offerRow(wrapper, 'Open Borders').find('.deal-offer-x').trigger('click');
+
+    expect(wrapper.emitted('update-item')).toEqual([[0, { amount: 120 }]]);
+    expect(wrapper.emitted('remove-item')).toEqual([[1]]);
   });
 
-  it.each([
-    // netGoldPerTurn = 42 in the fixture → the GPT input clamps to [1, 42].
-    { itemType: 'GOLD_PER_TURN', amount: 10, min: '1', max: '42' },
-    // gold.max = 500 in the fixture; gold's floor is 0.
-    { itemType: 'GOLD', amount: 50, min: '0', max: '500' },
-  ])('caps the $itemType amount editor at the giver’s limit', ({ itemType, amount, min, max }) => {
+  it('limits each amount editor to what the giver can offer', () => {
     const wrapper = mountOffer({
-      items: [{ fromPlayerID: 0, toPlayerID: 1, itemType, amount }],
-      inspectedItems: [inspected({ itemType, valueIfIGive: amount, valueIfIReceive: amount })],
+      items: [
+        { fromPlayerID: 0, toPlayerID: 1, itemType: 'GOLD', amount: 50 },
+        { fromPlayerID: 0, toPlayerID: 1, itemType: 'GOLD_PER_TURN', amount: 10, duration: 30 },
+        { fromPlayerID: 0, toPlayerID: 1, itemType: 'RESOURCES', resourceID: 7, quantity: 1, duration: 30 },
+      ],
+      inspectedItems: [inspected({ itemType: 'GOLD' }), inspected({ itemType: 'GOLD_PER_TURN' }), inspected({ itemType: 'RESOURCES' })],
+      ranges: {
+        '0': range({
+          gold: { available: true, max: 700, reasons: [] },
+          netGoldPerTurn: 37,
+          resources: [{ resourceID: 7, name: 'Iron', category: 'strategic', quantityAvailable: 6, legal: true, reasons: [] }],
+        }),
+        '1': range(),
+      },
     });
-    const num = wrapper.find('.number-stub');
-    expect(num.attributes('max')).toBe(max);
-    expect(num.attributes('min')).toBe(min);
+    const bounds = wrapper.findAll('.number-stub').map((input) => [input.attributes('min'), input.attributes('max')]);
+    expect(bounds).toEqual([['0', '700'], ['1', '37'], ['1', '6']]);
+    expect(offerRow(wrapper, 'Iron').text()).toContain('30 turns');
   });
 
-  it('emits remove-promise for a pledged promise row', async () => {
+  it('removes a promise by its working draft index', async () => {
     const wrapper = mountOffer({
       items: [],
       inspectedItems: [],
@@ -79,41 +94,59 @@ describe('CentralOffer', () => {
       promiseTargets: [carthageTarget],
     });
     await wrapper.find('.deal-offer-x').trigger('click');
-    expect(wrapper.emitted('remove-promise')![0]).toEqual([0]);
+    expect(wrapper.emitted('remove-promise')).toEqual([[0]]);
   });
 
-  it('shows a structurally impossible term in red', () => {
+  it('explains why a structurally impossible term cannot be traded', () => {
     const wrapper = mountOffer({
-      inspectedItems: [inspected({ legality: false, reasons: ['No longer possible'], valueIfIGive: 0, valueIfIReceive: 0 })],
+      inspectedItems: [inspected({ legality: false, reasons: ['Borders already open'], valueIfIGive: 0, valueIfIReceive: 0 })],
     });
-    expect(wrapper.find('.deal-offer-row-illegal').exists()).toBe(true);
+    expect(offerRow(wrapper, 'Open Borders').attributes('data-tooltip')).toBe('Borders already open');
   });
 
-  it('sums the live, sentinel-aware value balance for both sides', () => {
-    const wrapper = mountOffer();
-    // You give the term (lose 99); the counterpart receives it (gains 88).
-    expect(wrapper.text()).toContain('Value to You: -99');
-    expect(wrapper.text()).toContain('Value to Them: +88');
+  it('shows the value balance for both sides, telling a genuine zero from an unavailable estimate', async () => {
+    const wrapper = mountOffer({ inspectedItems: [inspected({ valueIfIGive: 73, valueIfIReceive: 64 })] });
+    const balances = () => wrapper.findAll('.deal-balance-item').map((b) => b.text());
+    // You give the term (lose 73); the counterpart receives it (gains 64).
+    expect(balances()).toEqual(['Value to You: -73', 'Value to Them: +64']);
+
+    // Giving Open Borders is worth exactly 0 to You; the Maps You receive are also worth 0 to You,
+    // but the game has no usable estimate of what giving them costs the counterpart.
+    await wrapper.setProps({
+      items: [
+        { fromPlayerID: 0, toPlayerID: 1, itemType: 'OPEN_BORDERS' },
+        { fromPlayerID: 1, toPlayerID: 0, itemType: 'MAPS' },
+      ],
+      inspectedItems: [
+        inspected({ valueIfIGive: 0, valueIfIReceive: 64 }),
+        inspected({ fromPlayerID: 1, toPlayerID: 0, itemType: 'MAPS', valueIfIGive: 2147483647, valueIfIReceive: 0 }),
+      ],
+    });
+    const [you, them] = balances();
+    expect(you).toBe('Value to You: 0');
+    expect(them!.startsWith('Value to Them: +64')).toBe(true);
+    expect(them).not.toBe('Value to Them: +64');
+    expect(them).not.toContain('2147483647');
   });
 
-  it('disables the remove + amount controls while locked', () => {
+  it('locks every edit while locked and accepts a new message once unlocked', async () => {
     const wrapper = mountOffer({
       items: [{ fromPlayerID: 0, toPlayerID: 1, itemType: 'GOLD', amount: 50 }],
-      inspectedItems: [inspected({ itemType: 'GOLD', valueIfIGive: 50, valueIfIReceive: 50 })],
+      inspectedItems: [inspected({ itemType: 'GOLD' })],
+      message: 'Initial note.',
       locked: true,
     });
+    const message = () => wrapper.find('.deal-message .text-stub');
     expect(wrapper.find('.deal-offer-x').attributes('disabled')).toBeDefined();
     expect(wrapper.find('.number-stub').attributes('disabled')).toBeDefined();
-    expect(wrapper.find('.deal-message .text-stub').attributes('disabled')).toBeDefined();
-  });
+    expect(message().attributes('disabled')).toBeDefined();
+    await wrapper.find('.deal-offer-x').trigger('click');
+    expect(wrapper.emitted('remove-item')).toBeUndefined();
 
-  it('two-way binds the one-sentence deal message', async () => {
-    const wrapper = mountOffer({ message: 'Initial note.' });
-    const msg = wrapper.find('.deal-message .text-stub');
-    expect((msg.element as HTMLInputElement).value).toBe('Initial note.');
-
-    (msg.element as HTMLInputElement).value = 'A revised line.';
-    await msg.trigger('input');
-    expect(wrapper.emitted('update:message')![0]).toEqual(['A revised line.']);
+    await wrapper.setProps({ locked: false });
+    expect((message().element as HTMLInputElement).value).toBe('Initial note.');
+    (message().element as HTMLInputElement).value = 'A revised line.';
+    await message().trigger('input');
+    expect(wrapper.emitted('update:message')).toEqual([['A revised line.']]);
   });
 });

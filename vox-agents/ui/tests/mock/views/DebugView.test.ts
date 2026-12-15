@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import DebugView from '@/views/DebugView.vue';
+import LogFileViewer from '@/components/logging/LogFileViewer.vue';
 import { api } from '@/api/client';
 import type { DebugStatusResponse, ShowNewspaperResponse } from '@/utils/types';
 import { deferred } from '../../helpers/async';
@@ -17,6 +18,8 @@ const TabsStub = defineComponent({
   props: ['value', 'lazy'],
   template: '<div><slot /></div>',
 });
+
+const SlotStub = defineComponent({ template: '<div><slot /></div>' });
 
 const ButtonStub = defineComponent({
   name: 'Button',
@@ -45,7 +48,9 @@ async function mountView() {
     global: {
       directives: { tooltip: () => {} },
       plugins: [router],
-      stubs: { Tabs: TabsStub, Button: ButtonStub, RouterLink: false, ToggleSwitch: false },
+      stubs: {
+        Tabs: TabsStub, TabPanels: SlotStub, TabPanel: SlotStub, Button: ButtonStub, RouterLink: false, ToggleSwitch: false,
+      },
     },
   });
   return { wrapper, router };
@@ -122,6 +127,28 @@ describe('DebugView controls', () => {
     await flushPromises();
 
     expect(setCivLogging).toHaveBeenCalledTimes(2);
+    expect((toggle.element as HTMLInputElement).checked).toBe(true);
+    expect(wrapper.text()).toContain('Restart Civ 5 to apply');
+  });
+
+  it('keeps a saved logging switch when an older log-file refresh returns afterwards', async () => {
+    vi.spyOn(api, 'setCivLogging').mockResolvedValueOnce({ civLogging: true });
+    const { wrapper } = await mountView();
+    await flushPromises();
+    const toggle = wrapper.get('input[role="switch"]');
+
+    const refresh = deferred<DebugStatusResponse>();
+    vi.mocked(api.getDebugStatus).mockReturnValueOnce(refresh.promise);
+    const civ5Files = wrapper.findAllComponents(LogFileViewer).find(viewer => viewer.props('source') === 'civ5')!;
+    civ5Files.vm.$emit('refresh');
+
+    await toggle.setValue(true);
+    await flushPromises();
+    expect((toggle.element as HTMLInputElement).checked).toBe(true);
+
+    // The refresh was requested before the save, so its old value must not undo it.
+    refresh.resolve(status(false));
+    await flushPromises();
     expect((toggle.element as HTMLInputElement).checked).toBe(true);
     expect(wrapper.text()).toContain('Restart Civ 5 to apply');
   });

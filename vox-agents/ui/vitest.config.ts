@@ -22,8 +22,10 @@ export default defineConfig({
     globals: true,
     include: ['tests/mock/**/*.{test,spec}.ts'],
     setupFiles: ['./tests/setup.ts'],
+    // Each file still runs in its own isolated worker (test files mock different module graphs and
+    // share singleton stores); two at a time halves the jsdom startup that dominates the suite.
     pool: 'forks',
-    maxWorkers: 1,
+    maxWorkers: 2,
     testTimeout: 15000,
     hookTimeout: 15000,
   },

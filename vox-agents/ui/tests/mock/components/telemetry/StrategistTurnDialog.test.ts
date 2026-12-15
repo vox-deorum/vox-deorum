@@ -6,7 +6,7 @@ import { isStrategistTurnSpan } from '@/presentation/strategist-turn'
 import { parseSpanAttributes } from '@/presentation/telemetry-utils'
 import type { Span } from '@/utils/types'
 import { ButtonStub, TagStub } from '../../../helpers/stubs.js'
-import fixtures from '../../presentation/fixtures/strategist-turns.json'
+import fixtures from '../../../../../tests/helpers/ui-strategist-turns.json'
 
 const Dialog = defineComponent({
   template: '<div class="p-dialog"><slot name="header" /><slot /></div>',
@@ -18,13 +18,12 @@ const SelectButton = defineComponent({
   template: `<div class="p-selectbutton"><button v-for="o in options" :key="o.value" class="filter-opt" @click="$emit('update:modelValue', o.value)">{{ o.label }}</button></div>`,
 })
 
-/** Mount the dialog on one recorded trace fixture. */
-function mountTurn(name: string) {
-  const spans = (fixtures.find(f => f.name === name)!.spans as unknown as Span[]).map(parseSpanAttributes)
-  return mountSpans(spans)
+/** Parsed spans of one recorded trace fixture. */
+function spansOf(name: string): Span[] {
+  return (fixtures.find(f => f.name === name)!.spans as unknown as Span[]).map(parseSpanAttributes)
 }
 
-/** Mount the dialog with controlled trace spans. */
+/** Mount the dialog with the given trace spans. */
 function mountSpans(spans: Span[]) {
   return mount(StrategistTurnDialog, {
     props: { visible: true, root: spans.find(isStrategistTurnSpan)!, spans },
@@ -33,41 +32,42 @@ function mountSpans(spans: Span[]) {
 }
 
 describe('StrategistTurnDialog', () => {
-  it('should show only changed rows until All is picked', async () => {
-    const wrapper = mountTurn('evaluator-20')
-    const changed = wrapper.findAll('.scale-row').length
-    await wrapper.findAll('.filter-opt')[1]!.trigger('click')
-    expect(wrapper.findAll('.scale-row').length).toBeGreaterThan(changed)
-  })
-
-  it('should render rationales as markdown', () => {
-    const wrapper = mountTurn('llm-327')
-    expect(wrapper.findAll('.decision-why.message-content').length).toBeGreaterThan(0)
-  })
-
-  it('should render economic and military Strategy-mode choices', () => {
-    const spans = (fixtures.find(f => f.name === 'llm-327')!.spans as unknown as Span[]).map(parseSpanAttributes)
+  it('shows changed decisions with their rationale, and unchanged ones only under All', async () => {
+    // Turn 327 recorded as a Strategy-mode turn: economic and military strategy lists were replaced.
+    const spans = spansOf('llm-327')
     const options = spans.find(s => s.attributes['tool.name'] === 'get-options')!
-    options.attributes = { ...options.attributes, 'tool.output': JSON.stringify({ Strategy: {
-      GrandStrategy: 'Spaceship', EconomicStrategies: ['Expand'], MilitaryStrategies: ['Defend'],
-    } }) }
+    options.attributes = { ...options.attributes, 'tool.output': JSON.stringify({
+      Strategy: { GrandStrategy: 'Spaceship', EconomicStrategies: ['Expand'], MilitaryStrategies: ['Defend'] },
+      Persona: { Boldness: 5, MinorCivCompetitiveness: 7 },
+    }) }
     const call = spans.find(s => s.attributes['tool.name'] === 'set-flavors')!
     call.attributes = { ...call.attributes, 'tool.name': 'set-strategy', 'tool.input': JSON.stringify({
-      EconomicStrategies: ['Grow'], MilitaryStrategies: ['Attack'],
+      EconomicStrategies: ['Grow'], MilitaryStrategies: ['Attack'], Rationale: 'Shift to **tall growth** now.',
     }) }
-    const choices = mountSpans(spans).findAll('.decision-row').map(row => row.text())
-    expect(choices.some(row => row.includes('Expand') && row.includes('Grow'))).toBe(true)
-    expect(choices.some(row => row.includes('Defend') && row.includes('Attack'))).toBe(true)
+    const wrapper = mountSpans(spans)
+
+    const rows = wrapper.findAll('.decision-row')
+    const economic = rows.find(row => row.text().includes('Expand') && row.text().includes('Grow'))!
+    expect(rows.some(row => row.text().includes('Defend') && row.text().includes('Attack'))).toBe(true)
+    // The rationale is rendered as Markdown inside the row it explains.
+    expect(economic.find('.decision-why strong').text()).toBe('tall growth')
+    expect(economic.find('.decision-why').text()).not.toContain('**')
+
+    const scaleNames = () => wrapper.findAll('.scale-row .decision-name').map(name => name.text())
+    expect(scaleNames()).toContain('MinorCivCompetitiveness')
+    expect(scaleNames()).not.toContain('Boldness')
+    await wrapper.findAll('.filter-opt').find(option => option.text() === 'All')!.trigger('click')
+    expect(scaleNames()).toEqual(expect.arrayContaining(['MinorCivCompetitiveness', 'Boldness']))
   })
 
-  it('should show the pacing flags in the header', () => {
-    const tags = mountTurn('llm-327').findAll('.p-tag').map(t => t.text())
+  it('shows the pacing flags in the header', () => {
+    const tags = mountSpans(spansOf('llm-327')).findAll('.p-tag').map(t => t.text())
     expect(tags).toContain('decided')
     expect(tags).toContain('interrupted')
   })
 
-  it('should switch between the decisions and the raw attributes in place', async () => {
-    const wrapper = mountTurn('llm-262')
+  it('switches between the decisions and the raw attributes in place', async () => {
+    const wrapper = mountSpans(spansOf('llm-262'))
     expect(wrapper.find('.turn-layout').exists()).toBe(true)
     await wrapper.find('.p-btn').trigger('click')
     expect(wrapper.find('.turn-layout').exists()).toBe(false)

@@ -1,15 +1,15 @@
 /**
- * Shared fixtures for the deal-board component tests (CentralOffer / InventoryPanel): a typed
- * tradable-range builder, the PrimeVue control stubs, and a sample promise target. Typing `range()`
- * as `NormalizedSideRange` lets the catalog/offer props consume it without `as never` casts.
+ * Shared fixtures for the dashboard deal tests (deal catalog and helper logic, plus the CentralOffer,
+ * InventoryPanel and DealScreen components): a typed tradable-range builder, the PrimeVue control
+ * stubs, and a sample promise target.
  */
-import type { NormalizedSideRange, PromiseTargetInfo } from '@/utils/types';
+import type { NormalizedSideRange, PromiseTargetInfo } from '../../src/types/index.js';
 import {
   ButtonStub,
   InputNumberStub,
   InputTextStub,
   TagStub,
-} from '../../../helpers/stubs.js';
+} from '../../ui/tests/helpers/stubs.js';
 
 /** A fully-legal tradable-range fixture; pass `over` to mark specific candidates illegal/absent. */
 export const range = (over: Partial<NormalizedSideRange> = {}): NormalizedSideRange => ({
