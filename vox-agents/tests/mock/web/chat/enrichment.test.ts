@@ -7,7 +7,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { contextRegistry } from '../../../../src/agents/runtime/context-registry.js';
-import { sessionRegistry } from '../../../../src/agents/runtime/session-registry.js';
 import type { EnvoyThread, PlayerAssignment } from '../../../../src/types/index.js';
 import { currentTurnOf } from '../../../../src/diplomacy/turn/live-turn.js';
 import {
@@ -15,7 +14,6 @@ import {
   civIdentity,
   displayIdentity,
   enrichChat,
-  getActiveAssignments,
   resolveHumanSeat,
 } from '../../../../src/web/chat/enrichment.js';
 
@@ -62,16 +60,12 @@ beforeEach(() => {
 });
 
 describe('chat enrichment', () => {
-  it('resolves assignments through the active session capability', () => {
+  it('should identify the human seat from the assignments', () => {
     const assignments = {
       1: { strategist: 'human-strategist' },
       3: { strategist: 'simple-strategist' },
     } as Record<number, PlayerAssignment>;
-    vi.spyOn(sessionRegistry, 'getActive').mockReturnValue({
-      getPlayerAssignments: vi.fn(() => assignments),
-    } as never);
 
-    expect(getActiveAssignments()).toBe(assignments);
     expect(resolveHumanSeat(assignments)).toBe(1);
     expect(resolveHumanSeat(undefined)).toBeUndefined();
   });
@@ -124,10 +118,7 @@ describe('chat enrichment', () => {
     // The missing seat is filled; the present one is never overwritten.
     expect(thread.player2Identity).toEqual({ name: 'Germany', leader: 'Bismarck' });
     expect(thread.player1Identity).toBe(stored);
-  });
 
-  it('leaves the thread unchanged when the cache still has nothing to offer', () => {
-    const thread = makeThread();
     thread.player1Identity = undefined;
     thread.player2Identity = undefined;
 

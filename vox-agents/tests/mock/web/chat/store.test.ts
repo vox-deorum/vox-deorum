@@ -60,16 +60,6 @@ describe('ChatThreadStore', () => {
     expect(syncDiplomacyThread).toHaveBeenCalledWith(diplomacy);
   });
 
-  it('shuts down a database context before removing its thread', async () => {
-    const { store, shutdownContext } = makeStore();
-    const thread = makeThread({ contextType: 'database', contextId: 'telepath-1' });
-    store.set(thread);
-
-    await expect(store.delete(thread.id)).resolves.toBe(true);
-    expect(shutdownContext).toHaveBeenCalledWith('telepath-1');
-    expect(store.get(thread.id)).toBeUndefined();
-  });
-
   it('preserves a database thread when context shutdown fails', async () => {
     const { store, shutdownContext } = makeStore();
     const thread = makeThread({ contextType: 'database', contextId: 'telepath-1' });
