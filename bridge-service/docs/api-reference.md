@@ -227,7 +227,7 @@ curl -X POST http://127.0.0.1:5000/external/register \
 
 - Registered functions persist until explicitly unregistered or DLL disconnects
 - Functions are automatically re-registered after DLL reconnection
-- URL must be a valid HTTP/HTTPS endpoint
+- The URL scheme must be `http` or `https`. Any other scheme, such as `file:///example`, is rejected with `INVALID_ARGUMENTS` before anything is stored or the DLL is notified
 
 ### Unregister External Function
 
@@ -264,14 +264,34 @@ Get all currently registered external functions.
 ```typescript
 {
   "success": true,
-  "result": Array<{
-    "name": string,
-    "url": string,
-    "async": boolean,
-    "timeout": number,
-    "description"?: string
-  }>
+  "result": {
+    "functions": Array<{
+      "name": string,
+      "url": string,
+      "async": boolean,
+      "timeout": number,        // Milliseconds
+      "description"?: string,
+      "registeredAt": string    // ISO 8601 UTC timestamp
+    }>
+  }
 }
+```
+
+**Example:**
+
+An empty registry answers:
+
+```json
+{
+  "success": true,
+  "result": {
+    "functions": []
+  }
+}
+```
+
+```bash
+curl http://127.0.0.1:5000/external/functions
 ```
 
 ## Game Control
@@ -605,8 +625,10 @@ Common error codes:
 - `DLL_DISCONNECTED` - Bridge lost connection to game DLL
 - `CALL_TIMEOUT` - Function execution exceeded timeout
 - `INVALID_FUNCTION` - Function not registered
+- `INVALID_ARGUMENTS` - Invalid request, including a registration URL that is not HTTP or HTTPS
 - `LUA_EXECUTION_ERROR` - Lua script failed to execute
-- `NETWORK_ERROR` - HTTP request to external service failed
+- `NETWORK_ERROR` - External callback answered with a non-2xx status or could not be reached
+- `CALL_FAILED` - Error code an external callback reports inside its own 2xx response
 
 ## Rate Limiting
 

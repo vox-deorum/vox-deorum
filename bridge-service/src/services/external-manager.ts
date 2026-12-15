@@ -150,15 +150,10 @@ export class ExternalManager {
         }
       });
 
-      if (response.status >= 200 && response.status < 300) {
-        const result = response.data;
-        logger.debug(`External function success: ${JSON.stringify(result)}`);
-        return result;
-      } else {
-        return respondError(ErrorCode.CALL_FAILED, 
-          `External function call ${externalFunction.name} failed with status ${response.status}: ${response.statusText}`, 
-          response.data ? JSON.stringify(response.data) : undefined);
-      }
+      // Axios resolves only for 2xx responses; pass the callback's own body through unchanged.
+      const result = response.data;
+      logger.debug(`External function success: ${JSON.stringify(result)}`);
+      return result;
     } catch (error: unknown) {
       if (error instanceof AxiosError) {
         if (error.code === 'ECONNABORTED') {
@@ -206,10 +201,15 @@ export class ExternalManager {
       return 'Function URL must be a non-empty string';
     }
 
+    let url: URL;
     try {
-      new URL(registration.url);
+      url = new URL(registration.url);
     } catch {
       return 'Function URL must be a valid URL';
+    }
+
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return 'Function URL must use http or https';
     }
 
     if (typeof registration.async !== 'boolean') {

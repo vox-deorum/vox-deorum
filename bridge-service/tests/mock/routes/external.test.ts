@@ -59,7 +59,9 @@ describe('External Routes', () => {
       const alphaFrame = frames.waitFor(frame => frame.type === 'external_register' && frame.name === alpha.name);
       expect((await register(alpha)).body).toMatchObject({ success: true });
       expect(await alphaFrame).toMatchObject({ type: 'external_register', name: alpha.name, async: true });
-      expect(await listFunctions()).toEqual([expect.objectContaining({ ...alpha, timeout: 5000 })]);
+      const [listedAlpha] = await listFunctions();
+      expect(listedAlpha).toMatchObject({ ...alpha, timeout: 5000 });
+      expect(listedAlpha.registeredAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 
       const duplicate = await register({ ...alpha, url: `${callback.url}/other` });
       expectErrorResponse(duplicate, ErrorCode.INVALID_ARGUMENTS, 'already registered');
@@ -97,6 +99,7 @@ describe('External Routes', () => {
       const cases: Array<[Record<string, unknown>, string]> = [
         [{ name: '123-invalid!', url: callback.url, async: true }, 'valid identifier'],
         [{ name: 'invalidUrlFunction', url: 'not-a-valid-url', async: true }, 'valid URL'],
+        [{ name: 'fileSchemeFunction', url: 'file:///example', async: true }, 'http or https'],
         [{ name: 'negativeTimeout', url: callback.url, async: true, timeout: -1000 }, 'positive integer'],
         [{ name: 'nonBooleanAsync', url: callback.url, async: 'yes' }, 'boolean'],
         [{ name: 'fractionalTimeout', url: callback.url, async: true, timeout: 1.5 }, 'positive integer']
@@ -105,6 +108,11 @@ describe('External Routes', () => {
       for (const [registration, message] of cases) {
         expectErrorResponse(await register(registration), ErrorCode.INVALID_ARGUMENTS, message);
       }
+
+      // The unsupported scheme is refused before the DLL is notified.
+      await expect(
+        frames.waitFor(frame => frame.type === 'external_register' && frame.name === 'fileSchemeFunction', 150)
+      ).rejects.toThrow('Timed out');
 
       expect(await listFunctions()).toEqual(before);
     });
@@ -149,7 +157,7 @@ describe('External Routes', () => {
       const failedFrame = frames.waitFor(frame => frame.type === 'external_response' && frame.id === 'failed-call-1');
       sendExternalCall(mockDll, { function: 'syncEchoFunction', args: 'failure arguments', id: 'failed-call-1', async: false });
 
-      // vd-1094 tracks CALL_FAILED for a non-2xx response; the current code reports NETWORK_ERROR.
+      // A non-2xx callback response is reported as NETWORK_ERROR, the confirmed contract.
       expect(await failedFrame).toMatchObject({
         id: 'failed-call-1',
         success: false,
@@ -188,6 +196,25 @@ describe('External Routes', () => {
         id: 'timeout-recovered-1',
         success: true,
         result: 'after timeout'
+      });
+    });
+
+    it('reports an unreachable callback as a network error', async () => {
+      // Start a callback, then close it so its loopback port refuses connections.
+      const offline = new ExternalCallbackServer();
+      await offline.start();
+      const url = offline.url;
+      await offline.stop();
+
+      await register({ name: 'offlineEchoFunction', url, async: false, timeout: 2000 });
+
+      const failedFrame = frames.waitFor(frame => frame.type === 'external_response' && frame.id === 'offline-call-1');
+      sendExternalCall(mockDll, { function: 'offlineEchoFunction', args: 'offline arguments', id: 'offline-call-1', async: false });
+
+      await expect(failedFrame).resolves.toMatchObject({
+        id: 'offline-call-1',
+        success: false,
+        error: { code: ErrorCode.NETWORK_ERROR }
       });
     });
 

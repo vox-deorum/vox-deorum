@@ -34,12 +34,12 @@ The reverse direction lets game Lua invoke an external HTTP service as if it wer
 **Registering.** An external service registers itself with `POST /external/register`, supplying a function name, the URL to call, whether the call is asynchronous, and an optional timeout (default 5 seconds). The manager validates the registration first:
 
 - The name must be a valid identifier and must not already be taken.
-- The URL must parse.
+- The URL must parse and use `http` or `https`. Any other scheme, such as `file:`, is refused before the registration is stored or the DLL is notified.
 - `async` must be a boolean, and `timeout`, if given, a positive integer.
 
 It then notifies the DLL so the game gains a Lua binding for that name, and only afterwards stores the registration in its own map. The HTTP response is the connector's send result, so registering while the game is down answers `DLL_DISCONNECTED` even though the bridge did keep the registration and will replay it on reconnect. Registrations can be removed with `DELETE /external/register/:name` and listed with `GET /external/functions`.
 
-**Dispatching.** When the game's Lua later calls one of these functions, the DLL sends an external-call message up the pipe, the connector emits it, and the external manager handles it. The manager looks up the registration, makes an HTTP POST to the registered URL with the supplied arguments and the configured timeout, and sends the result back down to the DLL as an external response. A failure comes back the same way as a structured error, and a call to a name that was never registered is answered immediately with `INVALID_FUNCTION`.
+**Dispatching.** When the game's Lua later calls one of these functions, the DLL sends an external-call message up the pipe, the connector emits it, and the external manager handles it. The manager looks up the registration, makes an HTTP POST to the registered URL with the supplied arguments and the configured timeout, and sends the result back down to the DLL as an external response. A failure comes back the same way as a structured error: a non-2xx status or an unreachable endpoint is `NETWORK_ERROR`, and an unanswered call is `CALL_TIMEOUT`. A 2xx response body is passed to Lua unchanged, so an endpoint can return its own error such as `CALL_FAILED`. A call to a name that was never registered is answered immediately with `INVALID_FUNCTION`.
 
 The bridge does not retry failed external calls. The registration stays in place and the calling Lua decides whether to try again (see [error-handling.md](error-handling.md)).
 

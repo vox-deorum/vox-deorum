@@ -121,6 +121,7 @@ External Service                Bridge Service                  Community Patch 
 - DLL creates Lua bindings for `Game.CallExternal(name, args)`
 - Function persists until explicitly unregistered or DLL disconnects
 - Automatically re-registered on Bridge→DLL reconnection
+- A URL whose scheme is not HTTP or HTTPS is refused with `INVALID_ARGUMENTS` before the DLL is notified
 
 #### Function Invocation Flow
 
@@ -152,8 +153,14 @@ Game Lua Code                   Community Patch DLL              Bridge Service 
 **Timeout Handling:**
 
 - Default: 5 seconds (configurable per function)
-- On timeout: Returns error to Lua, function remains registered
+- On timeout: Returns `CALL_TIMEOUT` to Lua, function remains registered
 - See [error-handling.md](../../docs/developers/bridge-service/error-handling.md)
+
+**Failure Handling:**
+
+- A callback that answers with a non-2xx status, such as 503, or cannot be reached returns `NETWORK_ERROR`
+- A 2xx response body reaches Lua unchanged, including an application error such as `CALL_FAILED`
+- No automatic retry; the registration stays in place for later calls
 
 ### 3. Game Event Streaming
 
@@ -297,12 +304,12 @@ Quick reference:
 
 - **DLL_DISCONNECTED**: Bridge lost connection to game DLL
 - **LUA_EXECUTION_ERROR**: Lua script or function execution failed
-- **CALL_TIMEOUT**: Function call exceeded timeout limit
-- **CALL_FAILED**: External HTTP endpoint returned error
+- **CALL_TIMEOUT**: Function call exceeded its timeout limit
+- **CALL_FAILED**: Error code an external endpoint returns inside its own 2xx response
 - **INVALID_FUNCTION**: Requested function not registered
 - **INVALID_SCRIPT**: Malformed Lua script
-- **INVALID_ARGUMENTS**: Wrong arguments provided
-- **NETWORK_ERROR**: Network connectivity issues
+- **INVALID_ARGUMENTS**: Wrong arguments provided, including a registration URL that is not HTTP or HTTPS
+- **NETWORK_ERROR**: External callback answered with a non-2xx status, could not be reached, or a game-pipe write failed
 - **SERIALIZATION_ERROR**: JSON parsing failed
 - **INTERNAL_ERROR**: Internal bridge service error
 - **NOT_FOUND**: Endpoint or resource not found

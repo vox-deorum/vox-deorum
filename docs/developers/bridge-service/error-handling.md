@@ -22,8 +22,9 @@ The codes a caller actually has to reason about:
 | `CALL_TIMEOUT` | A call exceeded its timeout: 600 seconds for Lua, per-registration for outbound external calls. | The request is abandoned and cleaned up; the connection stays up. |
 | `LUA_EXECUTION_ERROR` | The Lua function or script ran but failed inside the game. | No, it is a caller or script problem. |
 | `INVALID_FUNCTION` | A call named a function that is not registered, in either direction. | No. |
-| `INVALID_SCRIPT`, `INVALID_ARGUMENTS` | Malformed request: missing script, invalid registration, or a player id outside 0 to 63. | No, fix the request. |
-| `CALL_FAILED`, `NETWORK_ERROR` | An outbound external call returned an error or its endpoint was unreachable. `NETWORK_ERROR` also covers a failed write to the game pipe. | No, the registration persists and the caller decides whether to retry. |
+| `INVALID_SCRIPT`, `INVALID_ARGUMENTS` | Malformed request: missing script, invalid registration including a URL that is not HTTP or HTTPS, or a player id outside 0 to 63. | No, fix the request. |
+| `NETWORK_ERROR` | An outbound external call answered with a non-2xx status, such as 503, or could not be reached at all. Also covers a failed write to the game pipe. | No, the registration persists and the caller decides whether to retry. |
+| `CALL_FAILED` | An external endpoint reported this code inside its own 2xx response; the bridge passes that response through unchanged. | No, the endpoint owns the failure. |
 | `INTERNAL_ERROR` | An unhandled exception in a route, or a manual pause or resume that could not be performed. | Varies. |
 | `NOT_FOUND` | Unknown endpoint. | No. |
 
@@ -48,7 +49,7 @@ Outbound external calls have their own, much shorter timeout (5 seconds by defau
 
 ## When an external service fails
 
-Outbound calls, meaning game Lua reaching out to a registered HTTP endpoint, are the caller's responsibility. If the endpoint returns an error, is unreachable, or times out, the bridge returns the appropriate error code to the game and **leaves the registration in place**. It does not retry on its own.
+Outbound calls, meaning game Lua reaching out to a registered HTTP endpoint, are the caller's responsibility. A non-2xx status, a refused connection or any other transport failure is reported as `NETWORK_ERROR`, and a call the endpoint never answers as `CALL_TIMEOUT`. A 2xx response reaches the game exactly as the endpoint sent it, including an application error such as `CALL_FAILED`. In every case the bridge **leaves the registration in place** and does not retry on its own.
 
 Retry logic, if wanted, belongs in the game's Lua, which can check whether a function is registered and loop on failure. This keeps the bridge stateless about external-service health and stops it from silently swallowing or amplifying failures.
 
