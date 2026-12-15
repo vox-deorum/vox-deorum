@@ -6,20 +6,12 @@ import { expect } from 'vitest';
 import request from 'supertest';
 import { Application } from 'express';
 import type { Server } from 'node:http';
-import { setTimeout } from 'node:timers/promises';
-import bridgeService from '../../src/service';
+import bridgeService from '../../src/service.js';
 import { pauseManager } from '../../src/services/pause-manager.js';
 
 /**
- * Standard response assertions
+ * Check the HTTP error envelope and, if requested, part of its message.
  */
-export function expectSuccessResponse(response: any, additionalChecks?: (response: any) => void) {
-  expect(response.body.success).toBe(true);
-  if (additionalChecks) {
-    additionalChecks(response);
-  }
-}
-
 export function expectErrorResponse(
   response: any, 
   errorCode: string, 
@@ -72,20 +64,6 @@ export function waitForEvent<T = any>(
 }
 
 /**
- * Standard success log helper
- */
-export function logSuccess(message: string): void {
-  console.log(`✅ ${message}`);
-}
-
-/**
- * Delay helper for async operations
- */
-export function delay(ms: number): Promise<void> {
-  return setTimeout(ms);
-}
-
-/**
  * Test server lifecycle management
  */
 export class TestServer {
@@ -116,8 +94,4 @@ export class TestServer {
     }
   }
 
-  /** Report whether the helper has started a listener. */
-  isRunning(): boolean {
-    return this.server !== null;
-  }
 }

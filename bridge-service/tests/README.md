@@ -1,150 +1,33 @@
-# Bridge-Service Test Suites
+# Bridge Service tests
 
-`bridge-service` uses a mock-first test strategy.
+Run the tests from the repository root.
 
-- `npm test`
-- `npm run test:mock`
+| Tier | Command | Files |
+| --- | --- | --- |
+| Mock (default) | `npm.cmd run test:mock -w bridge-service` | `tests/mock/**/*.test.ts` |
+| Live Civilization V | `npm.cmd run test:real -w bridge-service` | `tests/real/**/*.test.ts` |
 
-Both commands run the mock suite by default.
+`npm.cmd test -w bridge-service` also runs the mock tier. To run one mock file:
 
-Use the live Civ smoke suite only when you explicitly want end-to-end verification against a running game:
+```powershell
+npm.cmd run test:mock -w bridge-service -- tests/mock/routes/pause.test.ts
+```
 
-- `npm run test:real`
+In Sloth, use `sloth run bridge-mock-file --slot "file=<absolute path to the mock test in your copy>"`.
 
-## Why Mock Is The Default
+## Mock coverage
 
-The mock suite covers almost all validation, route behavior, reconnect logic, IPC framing, and service state transitions. It is fast, deterministic, and safe to run even if a real Civ game is already open.
+| Location | What it checks |
+| --- | --- |
+| `tests/mock/connection/` | DLL pipe connection, reconnect, framing, request timeouts and replayed state. |
+| `tests/mock/routes/` | Lua and external calls, pause controls, SSE delivery, health and statistics. |
+| `tests/mock/services/event-pipe.test.ts` | Named-pipe subscription, message delivery and shutdown. |
+| `tests/mock/startup.test.ts` and `tests/mock/utils/api.test.ts` | Listener startup and shutdown, isolated bindings and HTTP error envelopes. |
 
-The real suite is intentionally small. It exists to prove that the bridge still works against an actual Civ instance, not to duplicate every mock-path assertion.
+The mock tier assigns fresh DLL and event pipe names and binds HTTP to a loopback port chosen by the OS. The event pipe is off unless a test enables it. Get the HTTP address from the listener and put any shutdown URL file in a directory owned by the test. Keep tests sequential: the mock DLL accepts one bridge connection. Use an isolated peer for tests that need to stop or restart the DLL.
 
-## Mock vs Real
+## Live smoke test
 
-Mock suite:
+Use this tier only with an available Civilization V game and the expected DLL and mod loaded. The bridge and the game must use the same live DLL pipe. `tests/real/bridge.test.ts` checks the live connection, Lua execution and an external HTTP callback through the game.
 
-- Runs all `tests/**/*.test.ts` except `*.real.test.ts`.
-- Uses a mock DLL, mock external services, and isolated test ports/pipes.
-- Covers the main regression surface and should be the CI/default path.
-
-Real suite:
-
-- Runs only `tests/**/*.real.test.ts`.
-- Assumes Civilization V plus the relevant DLL/mod setup is already running.
-- Focuses on smoke coverage such as connect, Lua execution, external round-trip, and reconnect survival.
-
-## Isolation Rules
-
-Mock tests are designed to coexist with a real game session.
-
-- The shared mock test run gets a unique named pipe ID instead of the production default.
-- The shared mock test run gets a unique event-pipe name.
-- The mock REST port and mock external service ports are generated per run.
-- A few stateful suites temporarily replace the shared mock with an isolated mock pipe, then restore the shared mock when the suite finishes.
-
-This prevents collisions with:
-
-- a real Civ instance using the normal production pipe
-- another local test run
-- per-suite reconnect and buffering tests that need exclusive connector state
-
-## Suite Layout
-
-Kept and revised:
-
-- `connection/lifecycle.test.ts`
-- `connection/message-handling.test.ts`
-- `connection/error-handling.test.ts`
-- `connection/reconnection.test.ts`
-- `routes/lua.test.ts`
-- `routes/external.test.ts`
-- `routes/sse.test.ts`
-- `routes/statistics.test.ts`
-
-Added:
-
-- `connection/reconnect-state.test.ts`
-- `routes/pause.test.ts`
-- `routes/events-state.test.ts`
-- `service/bridge-service.test.ts`
-- `services/dll-connector-buffering.test.ts`
-- `services/external-manager.test.ts`
-- `services/lua-manager.test.ts`
-- `services/pause-manager.test.ts`
-- `real/bridge.real.test.ts`
-
-Removed as low-value:
-
-- `connection/configuration.test.ts`
-
-## What Each Area Covers
-
-Connection:
-
-- connect/disconnect lifecycle
-- request success, timeout, and disconnect failure behavior
-- reconnect attempt tracking
-- reconnect state restoration for external registrations
-- IPC framing, partial buffers, and batched message handling
-
-Routes:
-
-- `/lua/*`
-- `/external/*`
-- pause routes
-- SSE delivery and DLL status broadcasting
-- current event-route behavior, including `PlayerDoTurn` handling and clearing paused players on DLL disconnect
-- stats and health endpoints with meaningful state assertions
-
-Services:
-
-- bridge startup/shutdown orchestration
-- external manager validation and re-registration
-- lua registry sync
-- pause manager local state and reconnect resync when state is still present
-
-Real smoke:
-
-- live Civ connection
-- live Lua execution
-- live external callback flow
-- reconnect recovery
-
-## Interpreting Failures
-
-Reconnect failures usually mean one of these:
-
-- the connector did not observe a clean pipe disconnect
-- external registrations were not restored after reconnect
-- tests assumed paused-player state survives a DLL disconnect when the route layer intentionally clears it
-
-IPC/buffering failures usually mean one of these:
-
-- the connector did not clear partial buffered data on disconnect
-- the mock DLL is not matching the real delimiter protocol
-- a suite accidentally reused shared connector state
-
-SSE failures usually mean one of these:
-
-- DLL status events were not broadcast
-- event buffering/flushing was not completed before assertion
-- the event pipe was unexpectedly enabled or disabled
-
-Pause failures usually mean one of these:
-
-- player ID validation drifted from `MaxCivs`
-- disconnect handling no longer matches the intentional route behavior
-- turn events are not mapping to the correct player IDs
-
-## Real-Test Preconditions
-
-Before running `npm run test:real`:
-
-- start Civilization V
-- load the mod/DLL configuration that the bridge expects
-- make sure the live game is on the real production pipe, not a test override
-- do not expect the real suite to cover every mock-only validation edge case
-
-## Maintenance Notes
-
-- Keep new edge-case coverage in mock mode unless it truly requires a live game.
-- Prefer isolated mock pipes for any suite that mutates connector-global state.
-- If a test only checks object shape or a library implementation detail, it probably does not belong here.
+See [Testing](../../docs/developers/testing.md#bridge-service-mock-vs-real-dll) for the tier and binding rules.
