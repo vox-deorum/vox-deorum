@@ -25,11 +25,11 @@ The codes a caller actually has to reason about:
 | `ARGS_SERIALIZATION_FAILED`, `ARGS_ISOLATION_FAILED` | The DLL could not serialize or isolate the arguments of a `lua_call`, so it answered with its own error before running the function. | No, fix the arguments or the request. |
 | `INVALID_SCRIPT`, `INVALID_ARGUMENTS` | Malformed request: missing script, a `/lua/call` without `function`, a `/lua/batch` body that is empty or not an array, invalid registration including a URL that is not HTTP or HTTPS, or a player id outside 0 to 63. | No, fix the request. |
 | `NETWORK_ERROR` | An outbound external call answered with a non-2xx status, such as 503, or could not be reached at all. Also covers a failed write to the game pipe. | No, the registration persists and the caller decides whether to retry. |
-| `CALL_FAILED` | An external endpoint reported this code inside its own 2xx response; the bridge passes that response through unchanged. | No, the endpoint owns the failure. |
+| `CALL_FAILED` | An external endpoint reported this code inside its own 2xx response. The bridge passes the response through, and the DLL gives Lua the code without the endpoint's message. | No, the endpoint owns the failure. |
 | `INTERNAL_ERROR` | An unhandled exception in a route, a manual pause or resume that could not be performed, or an unexpected failure while calling an external endpoint. | Varies. |
 | `NOT_FOUND` | Unknown endpoint. | No. |
 
-The enum declares one further code, `SERIALIZATION_ERROR`, that no code path in `src/` ever constructs. It is a leftover. A parse failure is handled the way [Malformed messages](#malformed-messages) describes, and it never reaches a caller as a response, so do not write client code that watches for it.
+The enum also declares `SERIALIZATION_ERROR`, which nothing in the bridge's `src/` constructs; a bridge-side parse failure is handled the way [Malformed messages](#malformed-messages) describes and never reaches an HTTP caller. The DLL does produce the same string on the Lua side: when it cannot decode an external function's `result`, for example because it is larger than the DLL's 8 KB parse document, the calling Lua receives `nil` and `SERIALIZATION_ERROR`. Lua code that calls external functions should handle it; HTTP clients never see it.
 
 ## Losing the game connection
 
@@ -50,7 +50,7 @@ Outbound external calls have their own, much shorter timeout (5 seconds by defau
 
 ## When an external service fails
 
-Outbound calls, meaning game Lua reaching out to a registered HTTP endpoint, are the caller's responsibility. A non-2xx status, a refused connection or any other transport failure is reported as `NETWORK_ERROR`, and a call the endpoint never answers as `CALL_TIMEOUT`. A 2xx response reaches the game exactly as the endpoint sent it, including an application error such as `CALL_FAILED`. In every case the bridge **leaves the registration in place** and does not retry on its own.
+Outbound calls, meaning game Lua reaching out to a registered HTTP endpoint, are the caller's responsibility. A non-2xx status, a refused connection or any other transport failure is reported as `NETWORK_ERROR`, and a call the endpoint never answers as `CALL_TIMEOUT`. A 2xx response is passed on to the DLL as the endpoint sent it, and Lua receives its `result`, or `nil` and its `error.code`, such as `CALL_FAILED` ([api-reference.md](../../../bridge-service/docs/api-reference.md#callback-request)). In every case the bridge **leaves the registration in place** and does not retry on its own.
 
 Retry logic, if wanted, belongs in the game's Lua, which can check whether a function is registered and loop on failure. This keeps the bridge stateless about external-service health and stops it from silently swallowing or amplifying failures.
 

@@ -10,7 +10,7 @@ Configurable via `config.json` or environment variables (`PORT`, `HOST`).
 
 ## Response Format
 
-JSON endpoints answer with the envelope defined in [src/types/api.ts](../src/types/api.ts).
+JSON endpoints answer with the envelope defined in [src/types/api.ts](../src/types/api.ts). `POST /shutdown` is the one exception; it answers HTTP 202 with its own acknowledgement ([Graceful Shutdown](#graceful-shutdown)).
 
 ### Success Response
 
@@ -27,12 +27,24 @@ JSON endpoints answer with the envelope defined in [src/types/api.ts](../src/typ
 {
   "success": false,
   "error": {
-    "code": string,      // ErrorCode enum value
+    "code": string,      // Usually an ErrorCode value; see below
     "message": string,   // Human-readable message
     "details"?: string   // Optional additional details
   }
 }
 ```
+
+Most codes come from the `ErrorCode` enum. The Lua routes also pass through codes the DLL creates itself, such as `ARGS_SERIALIZATION_FAILED` and `ARGS_ISOLATION_FAILED`, so a client should accept any string.
+
+### Lua Responses
+
+`POST /lua/call`, `POST /lua/execute` and each entry of `POST /lua/batch` return the DLL's `lua_response` message as it arrived, so a reply from the game also carries `type: "lua_response"` and the request `id`:
+
+```json
+{ "type": "lua_response", "id": "123e4567-e89b-12d3-a456-426614174000", "success": true, "result": 42 }
+```
+
+A failure the bridge creates itself, such as `DLL_DISCONNECTED` or `CALL_TIMEOUT`, is a plain envelope without `type` or `id`. Read `success`, `result` and `error` and ignore the other fields. `result` is the function's single return value, an array when it returns several values, and `null` when it returns none.
 
 ### Failure Status and Details
 
@@ -147,24 +159,28 @@ Execute a registered Lua function and return its result.
 ```typescript
 {
   "function": string,  // Registered function name
-  "args": any          // Any JSON-compatible value, defaults to {}
+  "args"?: any[]       // Positional arguments, in order
 }
 ```
+
+`args` is a list of positional arguments: each entry becomes one Lua argument. To pass one object, wrap it: `"args": [{"playerId": 0}]`. Leave `args` out for a call with no arguments. The DLL reads only an array, so a bare object such as `"args": {"playerId": 0}` reaches Lua as zero arguments; the bridge forwards the value unchecked (and defaults a missing `args` to `{}`, which also means zero arguments).
 
 A missing or empty `function` answers `INVALID_ARGUMENTS`.
 
 **Success Response:**
 
 ```typescript
-{ "success": true, "result": any }  // Function return value
+{ "type": "lua_response", "id": string, "success": true, "result": any }  // Function return value
 ```
+
+See [Lua Responses](#lua-responses) for the fields and for bridge-created failures.
 
 **Example:**
 
 ```bash
 curl -X POST http://127.0.0.1:5000/lua/call \
   -H "Content-Type: application/json" \
-  -d '{"function": "GetGameTurn", "args": {}}'
+  -d '{"function": "GetPlayerSummary", "args": [{"playerId": 0}]}'
 ```
 
 **Timeout:** 600 seconds
@@ -175,7 +191,7 @@ curl -X POST http://127.0.0.1:5000/lua/call \
 
 Execute multiple Lua functions. The calls are sent together in one pipe write and answered in request order.
 
-**Request Body:** `Array<{ "function": string, "args": any }>`
+**Request Body:** `Array<{ "function": string, "args"?: any[] }>`, with `args` positional as in [Execute Single Function](#execute-single-function).
 
 **Success Response:**
 
@@ -183,13 +199,15 @@ Execute multiple Lua functions. The calls are sent together in one pipe write an
 {
   "success": true,  // True whenever per-call responses are returned
   "result": {
-    "results": [   // One envelope per request, in request order
-      { "success": true, "result": any },
-      { "success": false, "error": { "code": string, "message": string } }
+    "results": [   // One response per request, in request order
+      { "type": "lua_response", "id": string, "success": true, "result": any },
+      { "type": "lua_response", "id": string, "success": false, "error": { "code": string, "message": string } }
     ]
   }
 }
 ```
+
+Each entry is a [Lua response](#lua-responses); one the bridge settled itself, such as a `CALL_TIMEOUT`, has no `type` or `id`.
 
 A failed call does not fail the batch. Each entry reports its own success or error. An empty array or a body that is not an array returns `INVALID_ARGUMENTS`, and each call has its own 600-second timeout.
 
@@ -199,8 +217,8 @@ A failed call does not fail the batch. Each entry reports its own success or err
 curl -X POST http://127.0.0.1:5000/lua/batch \
   -H "Content-Type: application/json" \
   -d '[
-    {"function": "GetUnit", "args": {"id": 5}},
-    {"function": "GetCity", "args": {"id": 10}}
+    {"function": "GetUnit", "args": [5]},
+    {"function": "GetCity", "args": [10]}
   ]'
 ```
 
@@ -212,7 +230,7 @@ Execute arbitrary Lua code and return the result.
 
 **Request Body:** `{ "script": string }` (non-empty Lua code)
 
-**Success Response:** `{ "success": true, "result": any }` (script return value)
+**Success Response:** `{ "type": "lua_response", "id": string, "success": true, "result": any }` (script return value; see [Lua Responses](#lua-responses))
 
 A missing, empty, or non-string `script` returns HTTP 200 with `success: false` and `error.code: "INVALID_SCRIPT"`. For example, `{"script": 42}` is rejected before any script is logged or sent to the game.
 
@@ -254,7 +272,7 @@ Register an HTTP endpoint as a Lua-callable function.
 {
   "name": string,          // Identifier: letters, digits, underscores; no leading digit
   "url": string,           // HTTP or HTTPS endpoint
-  "async": boolean,        // true: callback-based, false: blocking
+  "async": boolean,        // Required registration flag
   "timeout"?: number,      // Milliseconds (default: 5000)
   "description"?: string
 }
@@ -282,11 +300,25 @@ The bridge keeps each registration until `DELETE /external/register/:name` or a 
 
 #### Callback Request
 
-When game Lua calls a registered function, the bridge sends `POST <url>` with `{ "args": any, "id": string }`, where `args` holds the Lua arguments and `id` is a new UUID. It sets `Content-Type: application/json` and `User-Agent: VoxDeorum-BridgeService/1.0`, and waits up to the registered timeout.
+When game Lua calls a registered function, the bridge sends `POST <url>` with `{ "args"?: any, "id": string }`, where `id` is a new UUID. It sets `Content-Type: application/json` and `User-Agent: VoxDeorum-BridgeService/1.0`, and waits up to the registered timeout.
 
-Answer with the standard envelope: `{ "success": true, "result": ... }` or `{ "success": false, "error": { "code": ..., "message": ... } }`. A 2xx body is passed to the DLL as the call's response. A non-2xx status or an unreachable endpoint becomes `NETWORK_ERROR`, and a timeout becomes `CALL_TIMEOUT`.
+`args` depends on how many arguments Lua passed: none leaves `args` out, one sends that value as is (`Game.CallExternal("AnalyzeThreat", {unitId = 5})` sends `{"unitId": 5}`), and several send an array.
 
-A synchronous registration (`async: false`) is also capped by the DLL at 1 second. If the callback has not answered by then, Lua receives `CALL_TIMEOUT` whatever the registered timeout.
+Answer with the standard envelope: `{ "success": true, "result": ... }` or `{ "success": false, "error": { "code": ..., "message": ... } }`. Do not put `type` or `id` at the top level of the body; the bridge copies the body's fields over its own message, so they would replace the call's. A non-2xx status or an unreachable endpoint becomes `NETWORK_ERROR`, and a timeout becomes `CALL_TIMEOUT`.
+
+Lua receives two values, a result and an error code, as the return values of a synchronous `Game.CallExternal` or as the arguments of an async call's callback. Nothing else from the body reaches Lua:
+
+| Callback answer | Lua receives |
+| --- | --- |
+| `{"success": true, "result": {"threat": 3}}` | `{threat = 3}`, `nil` |
+| `{"success": true}` | `nil`, `nil` |
+| `{"success": false, "error": {"code": "CALL_FAILED", "message": "Busy"}}` | `nil`, `"CALL_FAILED"` (the message does not reach Lua) |
+| a `result` the DLL cannot decode, such as one larger than its 8 KB parse document | `nil`, `"SERIALIZATION_ERROR"` |
+
+The last Lua argument determines the call mode. Both forms work with the same registration, even one with `async: true`:
+
+- `Game.CallExternal("AnalyzeThreat", data)` waits for the result. The DLL stops waiting after 1 second and Lua receives `CALL_TIMEOUT` if the service has not answered, even if the registered timeout is longer.
+- `Game.CallExternal("AnalyzeThreat", data, onThreat)` returns without waiting when `onThreat` is a function. Lua receives the two values through `onThreat`, which is excluded from the HTTP arguments.
 
 ### Unregister External Function
 
@@ -442,7 +474,7 @@ The route always succeeds. It notifies the DLL only when the set was non-empty.
 
 **POST** `/external/production-mode`
 
-Enable or disable production mode, which turns on the DLL's AI turn cooldown.
+Enable or disable production mode, which allows the DLL to apply a [cooldown between AI turns](message-types.md#set-production-mode).
 
 **Request Body:** `{ "enabled": boolean }` (truthy values enable production mode)
 
@@ -494,6 +526,10 @@ events.onmessage = (e) => {
   const event = JSON.parse(e.data);
   console.log(event.type, event);
 };
+
+events.onerror = () => {
+  console.error("SSE connection error");
+};
 ```
 
 **Notes:**
@@ -509,4 +545,4 @@ The bridge has no authentication and no rate limiting. CORS runs in every enviro
 
 ## Error Codes
 
-Every error carries a `code` from the `ErrorCode` enum; the [error-handling guide](../../docs/developers/bridge-service/error-handling.md) owns the code table and what each code means.
+Every error carries a `code`, usually from the `ErrorCode` enum and sometimes passed through from the DLL ([Error Response](#error-response)). The [error-handling guide](../../docs/developers/bridge-service/error-handling.md) owns the code table and what each code means.

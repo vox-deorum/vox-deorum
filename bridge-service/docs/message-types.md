@@ -35,6 +35,8 @@ Calls a function that Lua registered with `lua_register`.
 }
 ```
 
+The DLL pushes each entry of `args` as one Lua argument, so `[{"playerId": 0}]` passes one table. Anything other than an array, such as `{}` or a bare object, passes no arguments. The bridge forwards the HTTP request's `args` unchanged and fills in `{}` when it is missing ([api-reference.md](api-reference.md#execute-single-function)).
+
 **Example:**
 
 ```json
@@ -71,7 +73,7 @@ Answers `lua_call` and `lua_execute`.
   "type": "lua_response",
   "id": string,          // Matches the request ID
   "success": boolean,
-  "result"?: any,        // Returns of the call (on success)
+  "result"?: any,        // On success: the single return value, an array for several, null for none
   "error"?: {            // Error details (on failure)
     "code": string,
     "message": string,
@@ -84,7 +86,7 @@ The bridge gives each request 600 seconds for its reply and then settles it with
 
 The DLL returns `INVALID_FUNCTION` when the function is not registered, and `LUA_EXECUTION_ERROR` when the call or script raises an error. A `lua_call` whose argument list cannot be copied also gets `ARGS_SERIALIZATION_FAILED` or `ARGS_ISOLATION_FAILED`, and the bridge passes those two through even though they are not in its `ErrorCode` enum.
 
-Errors use the standard response envelope. [error-handling.md](../../docs/developers/bridge-service/error-handling.md) owns the envelope and the code meanings.
+The bridge returns this message to the HTTP caller as it arrived, `type` and `id` included ([api-reference.md](api-reference.md#lua-responses)). Errors use the standard response envelope. [error-handling.md](../../docs/developers/bridge-service/error-handling.md) owns the envelope and the code meanings.
 
 **Error Example:**
 
@@ -157,13 +159,13 @@ The bridge clears its function registry when it receives this message. The curre
 
 **Bridge → DLL**
 
-Tells the DLL that an HTTP endpoint is available as a Lua function.
+Tells the DLL that an HTTP endpoint is available as a Lua function. The registration flag does not constrain how Lua calls it.
 
 ```typescript
 {
   "type": "external_register",
   "name": string,            // Function name used in Lua
-  "async": boolean           // true: Lua passes a callback, false: the call blocks
+  "async": boolean           // Flag forwarded from the HTTP registration
 }
 ```
 
@@ -191,10 +193,12 @@ Lua called an external function, and the DLL forwards the call.
   "type": "external_call",
   "id": string,              // Call ID assigned by the DLL
   "function": string,        // External function name
-  "args"?: any,              // Arguments from Lua, when it passed any
-  "async": boolean           // Matches the registration
+  "args"?: any,              // Absent for no Lua arguments, the value for one, an array for several
+  "async": boolean           // true when the final Lua argument is a function
 }
 ```
+
+The DLL sets `async` from the Lua call, independent of the registration flag. For example, `Game.CallExternal("AnalyzeThreat", data)` sends `async: false` and waits up to 1 second. `Game.CallExternal("AnalyzeThreat", data, onThreat)` sends `async: true` when `onThreat` is a function. The bridge forwards `args` unchanged; the DLL excludes `onThreat` from it. The example below is an asynchronous call that passed one table.
 
 **Example:**
 
@@ -212,21 +216,34 @@ Lua called an external function, and the DLL forwards the call.
 
 **Bridge → DLL**
 
-Answers `external_call`. The bridge spreads the callback's response body into this message, so a body that follows the standard envelope supplies `success` and `result`. A callback that times out or fails returns `CALL_TIMEOUT`, `NETWORK_ERROR` or `INTERNAL_ERROR` ([src/services/external-manager.ts](../src/services/external-manager.ts), `executeExternalCall()`). [api-reference.md](api-reference.md#register-external-function) owns the callback contract.
+Answers `external_call`. The bridge copies the fields of the callback's 2xx body into this message after `type` and `id`, so an envelope body supplies `success` and `result` or `error`. A callback that times out or fails becomes `CALL_TIMEOUT`, `NETWORK_ERROR` or `INTERNAL_ERROR` instead ([src/services/external-manager.ts](../src/services/external-manager.ts), `executeExternalCall()`). [api-reference.md](api-reference.md#callback-request) owns the callback contract.
 
 ```typescript
 {
   "type": "external_response",
   "id": string,              // Matches the call ID
   "success": boolean,
-  "result"?: any,            // Callback body (on success)
-  "error"?: {                // Error details (on failure)
+  "result"?: any,            // The body's result field (on success)
+  "error"?: {                // The body's error field (on failure)
     "code": string,
     "message": string,
     "details"?: string
   }
 }
 ```
+
+**Example**, for a callback that answered `{"success": false, "error": {"code": "CALL_FAILED", "message": "Busy"}}`:
+
+```json
+{
+  "type": "external_response",
+  "id": "call_1234_567890_1",
+  "success": false,
+  "error": { "code": "CALL_FAILED", "message": "Busy" }
+}
+```
+
+The DLL reads only `success`, `result` and `error.code`. Lua gets `result` and `nil`, or `nil` and the error code, so here it receives `nil, "CALL_FAILED"` and never sees `"Busy"`. If the DLL cannot decode `result`, for example because it is too large for its 8 KB parse document, Lua gets `nil, "SERIALIZATION_ERROR"`.
 
 ## Game Pause Control
 
@@ -274,7 +291,7 @@ Removes every player from the paused set.
 
 **Bridge → DLL**
 
-Turns production mode on or off. While it is on, the DLL holds the game for 5 seconds after each AI turn ends.
+Turns production mode on or off. While it is on, the end of an AI turn starts a 5-second cooldown. The cooldown holds turn processing only while the paused-player set is nonempty and a living major AI is turn-active. If the DLL checks the cooldown and finds no such AI, it cancels the cooldown. For example, turning on production mode with no paused players adds no delay.
 
 ```typescript
 {
@@ -329,8 +346,8 @@ The bridge renames `event` to `type` before it broadcasts the event to SSE or th
 
 **Payload Structure:**
 
-- Properties are defined by event schemas in the DLL
-- Arrays are sent as a count property followed by array items
+- Properties are defined by event schemas in the DLL ([CvConnectionSchema.cpp](../../civ5-dll/CvGameCoreDLL_Expansion2/CvConnectionSchema.cpp))
+- A list in a game hook's arguments, passed as a count followed by the items, becomes one JSON array on the wire. A schema entry with a `*` prefix names the array, and the names after it are the fields of each item. For example, `DealMade` sends `payload.TradedItems` as an array of objects with `FromPlayerID`, `ItemType`, `Data1`, `Data2`, `Data3` and `Duration`; there is no separate count property
 - Boolean properties marked with a `!` prefix in the schema are converted from int
 - A hook with no schema in the DLL is skipped
 

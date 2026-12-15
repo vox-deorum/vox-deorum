@@ -26,7 +26,8 @@ sequenceDiagram
     B-->>E: HTTP 200, result
 ```
 
-- The bridge assigns the message id and settles the HTTP reply when the matching `lua_response` arrives. A call the game never answers ends as `CALL_TIMEOUT` ([error-handling.md](../../docs/developers/bridge-service/error-handling.md)).
+- The bridge assigns the message id and settles the HTTP reply when the matching `lua_response` arrives. It returns that message as the reply, so the body also carries `type` and `id` ([api-reference.md](api-reference.md#lua-responses)).
+- `args` is a positional array; `[{"playerId": 0}]` passes one table, and a bare object passes no arguments. A call the game never answers ends as `CALL_TIMEOUT` ([error-handling.md](../../docs/developers/bridge-service/error-handling.md)).
 - An unknown function answers `INVALID_FUNCTION`, and a Lua error answers `LUA_EXECUTION_ERROR`. Either one still sends HTTP 200 with `success: false` ([api-reference.md](api-reference.md#response-format)).
 - A request without `function` answers `INVALID_ARGUMENTS`.
 - The request body is in [api-reference.md](api-reference.md#execute-single-function), and the `lua_call` message is in [message-types.md](message-types.md#lua-operations).
@@ -97,14 +98,15 @@ sequenceDiagram
     G->>D: Game.CallExternal(name, args)
     D->>B: external_call
     B->>E: POST registered url
-    E-->>B: 2xx body
-    B->>D: external_response
-    D-->>G: result, or an error code
+    E-->>B: 2xx envelope body
+    B->>D: external_response (body fields copied in)
+    D-->>G: result and nil, or nil and error.code
 ```
 
-- Sync (`async: false`): Lua waits at most 1 second for the answer and then receives `CALL_TIMEOUT`, even when the registration allows a longer timeout. Async (`async: true`): Lua continues and the callback runs when the answer arrives.
-- A non-2xx answer or an unreachable endpoint becomes `NETWORK_ERROR`, with no retry. A 2xx body reaches Lua unchanged, including an application error such as `CALL_FAILED`. The registration stays in place.
-- The registration fields and the callback request are in [api-reference.md](api-reference.md).
+- Three shapes are involved. The callback's HTTP body is an envelope; the bridge copies its fields into `external_response`; the DLL then hands Lua only two values, `result` and `nil` on success or `nil` and `error.code` on failure. A body of `{"success": false, "error": {"code": "CALL_FAILED", "message": "Busy"}}` gives Lua `nil, "CALL_FAILED"`, and the message stays behind. A `result` the DLL cannot decode, such as one too large for its 8 KB parse document, gives `nil, "SERIALIZATION_ERROR"`.
+- The DLL takes `external_call.async` from the Lua arguments, independent of the required registration flag. `Game.CallExternal("AnalyzeThreat", data)` sends `async: false` and waits at most 1 second before returning `CALL_TIMEOUT`, even when the registration allows a longer timeout. `Game.CallExternal("AnalyzeThreat", data, onThreat)` sends `async: true` when `onThreat` is a function. Lua continues and `onThreat` receives the two values when the answer arrives.
+- A non-2xx answer or an unreachable endpoint becomes `NETWORK_ERROR`, with no retry. The registration stays in place.
+- The callback request, including how Lua arguments become `args`, is in [api-reference.md](api-reference.md#callback-request), and the `external_response` message is in [message-types.md](message-types.md#external-function-response).
 
 ### Game Events
 

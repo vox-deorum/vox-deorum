@@ -22,5 +22,5 @@ npm test        # run the test suite
 
 - [Developer guide](../docs/developers/bridge-service/overview.md) for what the service does, its lifecycle, and how it fits the stack
 - Component reference: [API reference](docs/api-reference.md), [message types](docs/message-types.md), [protocol](docs/protocol.md), [event pipe](docs/event-pipe.md)
-- [Generated TypeDoc API reference](docs/api/README.md)
+- [Generated TypeDoc API reference](docs/api/README.md) (run `npm run docs` in this folder to generate it)
 - [AGENTS.md](AGENTS.md) for internal development conventions

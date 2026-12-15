@@ -76,33 +76,49 @@ The pipe server sends `connected` to a client as it joins, addressed to that cli
 
 ## Client Example
 
-A client connects with `node-ipc` in raw buffer mode, buffers incoming bytes and parses each complete message:
+A client connects with `node-ipc` in raw buffer mode and parses each complete message. A pipe read can end in the middle of a message, so the client keeps the unfinished tail for the next read. It clears that tail on every connect and disconnect, so a partial message left by a dropped connection cannot swallow the next connection's first message.
+
+A read can also end inside a multibyte UTF-8 character, such as the `é` in a city name. With `encoding = "utf8"`, `node-ipc` decodes the socket as a stream and holds such a byte back until the rest arrives. The snippet still decodes through a streaming `StringDecoder`, as the bridge's own pipe reader in `src/services/dll-connector.ts` does, so it stays correct if `node-ipc` ever hands over raw bytes.
 
 ```javascript
+import { StringDecoder } from "node:string_decoder";
 import ipc from "node-ipc";
 
 const pipeName = "vox-deorum-events"; // Must match eventpipe.name
+const delimiter = "!@#$%^!";
 
 ipc.config.rawBuffer = true;
 ipc.config.encoding = "utf8";
 ipc.config.silent = true;
 
+let decoder = new StringDecoder("utf8");
 let buffer = "";
 
+// Drop any unfinished message and partial character from the previous connection
+function reset() {
+  decoder = new StringDecoder("utf8");
+  buffer = "";
+}
+
 ipc.connectTo(pipeName, () => {
-  ipc.of[pipeName].on("data", (data) => {
-    buffer += data.toString();
-    const messages = buffer.split("!@#$%^!");
-    buffer = messages.pop() || "";
+  const pipe = ipc.of[pipeName];
+  pipe.on("connect", reset);
+  pipe.on("disconnect", reset);
+  pipe.on("data", (data) => {
+    buffer += decoder.write(data);
+    const messages = buffer.split(delimiter);
+    buffer = messages.pop(); // Unfinished tail, kept for the next read
 
     for (const message of messages) {
       if (!message.trim()) continue;
-      const event = JSON.parse(message.trim());
+      const event = JSON.parse(message);
       console.log(event.type, event.payload);
     }
   });
 });
 ```
+
+`node-ipc` reconnects by itself after a drop, and the first message on each connection is the `connected` welcome.
 
 [examples/event-pipe-client.js](../examples/event-pipe-client.js) is a fuller client with statistics and shutdown handling. It still uses CommonJS and does not run under this package's `"type": "module"` until it is converted.
 

@@ -149,7 +149,7 @@ When an expected game event never reaches SSE or the event pipe, the cause is us
 | --- | --- |
 | An expected event never arrives | It is on the DLL's blacklist of high-frequency events dropped on purpose, or it has no schema, so the DLL skips it. |
 | `TileRevealed` never arrives for some players | The DLL forwards it only when the revealing unit is owned by a major civ. |
-| A payload field looks missing | Arrays are sent as a count plus separate items. |
+| A list field, or its count, looks missing | The hook passes a list as a count plus items, and the DLL turns them into one JSON array named by the schema's `*` entry. `DealMade` sends `payload.TradedItems` as an array of objects; there is no count property. A schema field after the hook's last argument is left out. |
 | A field is `0` or `1` instead of `false` or `true` | Schema fields with a `!` prefix are converted from integers to booleans. |
 | A large event never arrives and the game log reports `Refusing overflowed event` | The event's JSON did not fit the DLL's message buffer, so the DLL dropped it and logged the refusal. |
 | An event you send with `Game.BroadcastEvent` keeps its Lua payload, and a blacklisted name still arrives | The Lua broadcast path skips the blacklist and the schema, so the payload is sent exactly as Lua built it. |

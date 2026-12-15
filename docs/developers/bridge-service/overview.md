@@ -41,7 +41,7 @@ Three separate mechanisms slow the game down, all owned by `bridge-service/src/s
 | --- | --- | --- | --- |
 | Manual pause | `POST /external/pause`, `POST /external/resume` | The whole game, immediately | The bridge holds a named Windows mutex (`TurnByTurn`) that the game watches. Paused means the mutex is held. |
 | Per-player auto-pause | `POST` and `DELETE /external/pause-player/:id`, `GET` and `DELETE /external/paused-players` | One player's turn, when it comes around | The bridge keeps a set of player ids and forwards every change to the DLL. The DLL does the actual pausing from its own copy of that set. |
-| Production mode | `POST /external/production-mode` | Every AI turn | A flag forwarded to the DLL, which applies a cooldown between AI turns. |
+| Production mode | `POST /external/production-mode` | Between AI turns, while the paused-player set is nonempty and a living major AI is turn-active | The DLL can hold turn processing for the remainder of a [5-second cooldown](../../../bridge-service/docs/message-types.md#set-production-mode) after an AI turn ends. Production mode alone adds no delay. |
 
 Manual pause depends on an optional native package, `windows-mutex-prebuilt`, imported in a `try`/`catch` when the pause manager loads. If the package is unavailable the manager logs one warning at startup and afterwards every pause and resume returns false, which the routes report as `INTERNAL_ERROR`. Nothing else degrades: per-player pause and production mode travel over the DLL pipe and never touch the mutex.
 
