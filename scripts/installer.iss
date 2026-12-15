@@ -106,17 +106,6 @@ Source: "..\node_modules\*"; DestDir: "{app}\node_modules"; Flags: ignoreversion
 ; Default .env file for vox-agents
 Source: "..\vox-agents\.env.default"; DestDir: "{app}\vox-agents"; Flags: ignoreversion
 
-; Configuration files for game
-Source: "configs\config.ini"; DestDir: "{app}\scripts\configs"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "configs\UserSettings.ini"; DestDir: "{app}\scripts\configs"; Flags: ignoreversion skipifsourcedoesntexist
-
-[Dirs]
-Name: "{app}\bridge-service"
-Name: "{app}\mcp-server"
-Name: "{app}\vox-agents"
-Name: "{app}\scripts"
-Name: "{app}\node"
-
 [InstallDelete]
 ; Replace dependencies so obsolete nested packages cannot override bundled versions.
 Type: filesandordirs; Name: "{app}\node_modules"
@@ -126,8 +115,6 @@ Type: filesandordirs; Name: "{app}\civ5-dll"
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\scripts\vox-deorum.cmd"; IconFilename: "{app}\scripts\install\vox-deorum.ico"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\scripts\vox-deorum.cmd"; IconFilename: "{app}\scripts\install\vox-deorum.ico"; Tasks: desktopicon
-
-; [Registry] section removed - no PATH modification needed since we use portable Node.js
 
 [Run]
 ; Launch Vox Deorum after installation if selected
@@ -251,6 +238,7 @@ end;
 procedure InitializeWizard;
 var
   DetectedPath: String;
+  DetectionNote: String;
   ProjectInfo: String;
 begin
   // Create information page about the project
@@ -283,38 +271,27 @@ begin
   // Try to auto-detect Civilization V installation
   DetectedPath := FindCiv5Installation(False);
 
-  // Create the directory selection page with detection status
+  // Choose the detection note and the initial value for the page.
   if DetectedPath <> '' then
-  begin
-    Civ5DirPage := CreateInputDirPage(wpSelectTasks,
-      'Select Civilization V Installation',
-      'Where is Civilization V installed?',
-      'Vox Deorum requires Civilization V to be installed. Please select the folder where ' +
-      'Civilization V is installed. The installer will copy the required mods and DLLs to this location.' + #13#10#13#10 +
-      'The installer has detected your Civilization V installation.',
-      False, '');
-  end
+    DetectionNote := 'The installer has detected your Civilization V installation.'
   else
   begin
-    Civ5DirPage := CreateInputDirPage(wpSelectTasks,
-      'Select Civilization V Installation',
-      'Where is Civilization V installed?',
-      'Vox Deorum requires Civilization V to be installed. Please select the folder where ' +
-      'Civilization V is installed. The installer will copy the required mods and DLLs to this location.' + #13#10#13#10 +
-      'The installer has NOT detected Civilization V. Please browse to the correct folder.',
-      False, '');
+    DetectionNote := 'The installer has NOT detected Civilization V. Please browse to the correct folder.';
+    DetectedPath := 'C:\Program Files (x86)\Steam\steamapps\common\Sid Meier''s Civilization V';
   end;
 
-  // Add the browse item with detected or default path
+  // Create the directory selection page with detection status
+  Civ5DirPage := CreateInputDirPage(wpSelectTasks,
+    'Select Civilization V Installation',
+    'Where is Civilization V installed?',
+    'Vox Deorum requires Civilization V to be installed. Please select the folder where ' +
+    'Civilization V is installed. The installer will copy the required mods and DLLs to this location.' + #13#10#13#10 +
+    DetectionNote,
+    False, '');
+
+  // Add the browse item with the detected or default path
   Civ5DirPage.Add('Civilization V installation folder:');
-  if DetectedPath <> '' then
-  begin
-    Civ5DirPage.Values[0] := DetectedPath;
-  end
-  else
-  begin
-    Civ5DirPage.Values[0] := 'C:\Program Files (x86)\Steam\steamapps\common\Sid Meier''s Civilization V';
-  end;
+  Civ5DirPage.Values[0] := DetectedPath;
 end;
 
 // Validate the game folder before leaving the selection page.
@@ -360,15 +337,6 @@ begin
   end;
 end;
 
-// Keep the game folder selection and the other wizard pages visible.
-function ShouldSkipPage(PageID: Integer): Boolean;
-begin
-  // Never skip any pages - Civ5 installation is required
-  Result := False;
-end;
-
-// NeedsAddPath function removed - no longer modifying PATH
-
 // Install game settings, mods and runtime files after extracting the bundle.
 procedure CurStepChanged(CurStep: TSetupStep);
 var
@@ -384,25 +352,14 @@ begin
 
     if DirExists(GameSettingsPath) then
     begin
-      // Copy config.ini if not present
+      // Copy the bundled game settings when the game has not created them yet.
       if not FileExists(GameSettingsPath + '\config.ini') then
-      begin
-        if FileExists(ExpandConstant('{app}\scripts\configs\config.ini')) then
-        begin
-          CopyFile(ExpandConstant('{app}\scripts\configs\config.ini'),
-                   GameSettingsPath + '\config.ini', False);
-        end;
-      end;
+        CopyFile(ExpandConstant('{app}\scripts\configs\config.ini'),
+                 GameSettingsPath + '\config.ini', False);
 
-      // Copy UserSettings.ini if not present
       if not FileExists(GameSettingsPath + '\UserSettings.ini') then
-      begin
-        if FileExists(ExpandConstant('{app}\scripts\configs\UserSettings.ini')) then
-        begin
-          CopyFile(ExpandConstant('{app}\scripts\configs\UserSettings.ini'),
-                   GameSettingsPath + '\UserSettings.ini', False);
-        end;
-      end;
+        CopyFile(ExpandConstant('{app}\scripts\configs\UserSettings.ini'),
+                 GameSettingsPath + '\UserSettings.ini', False);
     end;
 
     // Always install mods since we have a valid Civ5 path

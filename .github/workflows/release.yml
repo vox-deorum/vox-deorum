@@ -80,26 +80,15 @@ jobs:
           $version | Set-Content release.txt
 
           # Update installer.iss version
-          if (Test-Path "scripts\installer.iss") {
-            $issContent = Get-Content "scripts\installer.iss" -Raw
-            $issContent = $issContent -replace '#define MyAppVersion "[0-9]+\.[0-9]+\.[0-9]+"', "#define MyAppVersion `"$versionNoV`""
-            $issContent | Set-Content "scripts\installer.iss" -NoNewline
-          }
+          $issContent = Get-Content "scripts\installer.iss" -Raw
+          $issContent = $issContent -replace '#define MyAppVersion "[0-9]+\.[0-9]+\.[0-9]+"', "#define MyAppVersion `"$versionNoV`""
+          $issContent | Set-Content "scripts\installer.iss" -NoNewline
 
           # Update README.md version (line 5: **Version X.Y.Z - Beta**)
-          if (Test-Path "README.md") {
-            $readmeContent = Get-Content "README.md" -Raw
-            $readmeContent = $readmeContent -replace '\*\*Version [0-9]+\.[0-9]+\.[0-9]+ - Beta\*\*', "**Version $versionNoV - Beta**"
-            $readmeContent | Set-Content "README.md" -NoNewline
-            Write-Host "Updated README.md version to $versionNoV"
-          }
-
-          # Update bootstrap.cmd with new tag
-          if (Test-Path "scripts\bootstrap.cmd") {
-            $bootstrapContent = Get-Content "scripts\bootstrap.cmd" -Raw
-            $bootstrapContent = $bootstrapContent -replace "defaulting to v[0-9]+\.[0-9]+\.[0-9]+", "defaulting to $version"
-            $bootstrapContent | Set-Content "scripts\bootstrap.cmd" -NoNewline
-          }
+          $readmeContent = Get-Content "README.md" -Raw
+          $readmeContent = $readmeContent -replace '\*\*Version [0-9]+\.[0-9]+\.[0-9]+ - Beta\*\*', "**Version $versionNoV - Beta**"
+          $readmeContent | Set-Content "README.md" -NoNewline
+          Write-Host "Updated README.md version to $versionNoV"
 
           echo "VERSION=$version" >> $env:GITHUB_OUTPUT
           echo "INSTALLER_NAME=$installerName" >> $env:GITHUB_OUTPUT
@@ -131,7 +120,7 @@ jobs:
       - name: Commit version updates (without pushing)
         if: ${{ github.event.inputs.dry_run != 'true' }}
         run: |
-          git add version.json release.txt README.md scripts/bootstrap.cmd scripts/installer.iss
+          git add version.json release.txt README.md scripts/installer.iss
           git commit -m "Release ${{ steps.version.outputs.VERSION }}"
 
       - name: Ensure Inno Setup is available
