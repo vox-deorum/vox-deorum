@@ -1,102 +1,72 @@
-/** Database startup waits for files that appear after initialization begins, without building enum mappings. */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+/** Exercise startup against real cache files without waiting five seconds per retry. */
+import { expect, it, vi } from 'vitest';
 import Database from 'better-sqlite3';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-
-const documents = vi.hoisted(() => ({ path: '' }));
-const retryGate = vi.hoisted(() => {
-  let release!: () => void;
-  let entered!: () => void;
-  const waiting = new Promise<void>(resolve => { entered = resolve; });
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  return {
-    setTimeout: vi.fn(() => {
-      entered();
-      return gate;
-    }),
-    waiting: () => waiting,
-    release: () => release(),
-  };
-});
-
-vi.mock('node:timers/promises', () => ({ setTimeout: retryGate.setTimeout }));
-vi.mock('../../../src/utils/config.js', async importOriginal => {
-  const actual = await importOriginal<typeof import('../../../src/utils/config.js')>();
-  return { ...actual, getDocumentsPath: vi.fn(async () => documents.path) };
-});
-
-import { DatabaseManager, enumMappingTables } from '../../../src/database/manager.js';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
 
-const enumTables = enumMappingTables.map(([tableName]) => tableName);
+const { deadline, probe } = vi.hoisted(() => ({ deadline: vi.fn(), probe: vi.fn() }));
+vi.mock('node:timers/promises', () => ({ setTimeout: deadline }));
+vi.mock('child_process', () => ({ exec: probe }));
 
-describe('DatabaseManager startup availability', () => {
-  let manager: DatabaseManager | undefined;
-  let tempDirectory: string | undefined;
-  let previousMappings: Record<string, Record<number, string>> | undefined;
+it('should wait for readable caches under Documents before allowing read-only queries', async () => {
+  const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'mcp-db-startup-'));
+  vi.stubEnv('DB_DOCUMENTS_PATH', '');
+  vi.stubEnv('USERPROFILE', profile);
+  probe.mockImplementation((_command, callback) => callback(new Error('Documents probe unavailable')));
+  let advanceDeadline!: () => void;
+  deadline.mockImplementation(() => new Promise<void>(resolve => { advanceDeadline = resolve; }));
 
-  afterEach(async () => {
-    await manager?.close();
-    if (previousMappings) {
-      for (const key of Object.keys(enumMappings)) delete enumMappings[key];
-      Object.assign(enumMappings, previousMappings);
-    }
-    manager = undefined;
-    if (tempDirectory) await removeTemporaryDatabase(tempDirectory);
-    tempDirectory = undefined;
-    retryGate.setTimeout.mockClear();
-    vi.restoreAllMocks();
-  });
+  const { config } = await import('../../../src/utils/config.js');
+  // Ignore a local config.json override so the Windows probe and fallback are exercised.
+  delete config.database!.documentsPath;
+  const { DatabaseManager } = await import('../../../src/database/manager.js');
+  const manager = new DatabaseManager();
+  manager.setLanguage('auto');
+  const cache = path.join(profile, 'Documents', 'My Games', "Sid Meier's Civilization 5", 'cache');
+  const mainPath = path.join(cache, 'Civ5DebugDatabase.db');
+  const textPath = path.join(cache, 'Localization-Merged.db');
+  try {
+    await fs.mkdir(cache, { recursive: true });
+    new Database(mainPath).exec("CREATE TABLE Units (ID INTEGER, Type TEXT); INSERT INTO Units VALUES (9, 'UNIT_FIXTURE');").close();
 
-  it('continues initialization when the game database files become available', async () => {
-    tempDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'mcp-db-startup-'));
-    documents.path = tempDirectory;
-    manager = new DatabaseManager();
-    previousMappings = { ...enumMappings };
-    let initializationSettled = false;
-    const initialization = manager.initialize().finally(() => { initializationSettled = true; });
-    await retryGate.waiting();
-
+    const ready = manager.initialize();
+    await vi.waitFor(() => expect(deadline.mock.calls).toEqual([[5000]]), { interval: 1 });
     expect(manager.isInitialized()).toBe(false);
-    expect(initializationSettled).toBe(false);
+    expect(() => manager.getDatabase()).toThrow();
 
-    const cacheDirectory = path.join(tempDirectory, 'My Games', "Sid Meier's Civilization 5", 'cache');
-    await fs.mkdir(cacheDirectory, { recursive: true });
-    const main = new Database(path.join(cacheDirectory, 'Civ5DebugDatabase.db'));
-    for (const table of enumTables) {
-      main.exec(`CREATE TABLE ${table} (ID INTEGER, Type TEXT, Description TEXT, Help TEXT)`);
-    }
-    main.exec(`INSERT INTO Units (ID, Type, Description) VALUES (9, 'UNIT_FIXTURE', 'TXT_KEY_FIXTURE_UNIT');`);
-    main.close();
+    // An existing file is still unusable if SQLite cannot read it.
+    await fs.writeFile(textPath, 'Incomplete SQLite cache');
+    advanceDeadline();
+    await vi.waitFor(() => expect(deadline.mock.calls).toEqual([[5000], [5000]]), { interval: 1 });
+    expect(manager.isInitialized()).toBe(false);
 
-    const localization = new Database(path.join(cacheDirectory, 'Localization-Merged.db'));
-    localization.exec(`
-      CREATE TABLE LocalizedText (Language TEXT, Tag TEXT, Text TEXT, Gender TEXT, Plurality TEXT);
-      INSERT INTO LocalizedText (Language, Tag, Text) VALUES ('en_US', 'TXT_KEY_FIXTURE_UNIT', 'Fixture unit');
-    `);
-    localization.close();
-    retryGate.release();
-    await initialization;
+    await fs.unlink(textPath);
+    new Database(textPath).exec(`
+      CREATE TABLE LocalizedText (Language TEXT, Tag TEXT, Text TEXT);
+      INSERT INTO LocalizedText VALUES ('en_US', 'TXT_KEY_FIXTURE_UNIT', 'Fixture unit');
+    `).close();
+    advanceDeadline();
+    await ready;
 
+    expect(probe).toHaveBeenCalledOnce();
     expect(manager.isInitialized()).toBe(true);
-    const units = await manager.getDatabase().selectFrom('Units').select(['ID', 'Type']).execute();
-    expect(units).toEqual([{ ID: 9, Type: 'UNIT_FIXTURE' }]);
-    // Mappings wait for a live game to check against, so startup leaves them unbuilt
-    expect(enumMappings['UnitType']).toBeUndefined();
-  }, 15000);
-});
+    const rules = manager.getDatabase();
+    const units = rules.selectFrom('Units').select(['ID', 'Type']);
+    expect(await units.execute()).toEqual([{ ID: 9, Type: 'UNIT_FIXTURE' }]);
+    expect(await manager.localize('TXT_KEY_FIXTURE_UNIT')).toBe('Fixture unit');
+    await expect(rules.deleteFrom('Units').execute()).rejects.toMatchObject({ code: 'SQLITE_READONLY' });
+    expect(enumMappings).not.toHaveProperty('UnitType');
 
-/** Retry Windows SQLite cleanup briefly after all public manager handles close. */
-async function removeTemporaryDatabase(directory: string): Promise<void> {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    try {
-      await fs.rm(directory, { recursive: true, force: true });
-      return;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EBUSY' || attempt === 19) throw error;
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
+    await manager.close();
+    expect(manager.isInitialized()).toBe(false);
+    expect(() => manager.getDatabase()).toThrow();
+    await expect(units.execute()).rejects.toThrow();
+    await expect(manager.localize('TXT_KEY_FIXTURE_UNIT')).rejects.toThrow();
+  } finally {
+    await manager.close();
+    vi.unstubAllEnvs();
+    await fs.rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
   }
-}
+});
