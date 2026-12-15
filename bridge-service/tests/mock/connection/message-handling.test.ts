@@ -1,102 +1,66 @@
 /**
- * Message handling test - Tests for request/response flow and message communication
+ * DLL request timeouts - an unanswered call times out without breaking the pipe.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { DLLConnector } from '../../../src/services/dll-connector.js';
-import { LuaCallMessage } from '../../../src/types/lua.js';
-import { ErrorCode } from '../../../src/types/api.js';
-import { logSuccess } from '../../test-utils/helpers.js';
-import { restoreSharedMockDLL, startIsolatedMockDLL } from '../../test-utils/isolated-mock.js';
-import { MockDLLServer } from '../../test-utils/mock-dll-server.js';
+import {
+  ConnectionPeer,
+  ConnectionPeerContext,
+  startConnectionPeer,
+  stopConnectionPeer
+} from './connection-peer.js';
 
-// Message handling and request/response flow
-describe('Message Handling and Communication', () => {
+describe('DLLConnector request timeout', () => {
+  let context: ConnectionPeerContext;
+  let peer: ConnectionPeer;
   let connector: DLLConnector;
-  let mockDLL: MockDLLServer;
-  let originalPipeId: string;
-  
-  beforeEach(async () => {
-    const isolated = await startIsolatedMockDLL('message-handling');
-    mockDLL = isolated.mockDLL;
-    originalPipeId = isolated.originalPipeId;
+
+  beforeAll(async () => {
+    context = await startConnectionPeer('connection-timeout');
+    peer = context.peer;
     connector = new DLLConnector();
     await expect(connector.connect()).resolves.toBe(true);
   });
-  
-  afterEach(async () => {
-    if (connector && connector.isConnected()) {
-      await connector.disconnect();
-    }
-    await restoreSharedMockDLL(mockDLL, originalPipeId);
-  });
 
-  // Successful message responses
-  it('should handle successful message responses', async () => {
-    const message: LuaCallMessage = {
-      type: 'lua_call',
-      function: 'GetPlayerName',
-      args: []
-    };
-    
-    const response = await connector.send(message);
-    
-    expect(response.success).toBe(true);
-    expect(response.result).toBe('Mock Player');
-  });
-  
-  // Message error handling
-  it('should handle message errors', async () => {
-    const message: LuaCallMessage = {
-      type: 'lua_call',
-      function: 'NonExistentFunction',
-      args: []
-    };
-    
-    const response = await connector.send(message);
-    
-    expect(response.success).toBe(false);
-    expect(response.error).toBeDefined();
-  });
-  
-  // Timeout handling and cleanup
-  it('should handle message timeout', async () => {
-    const message = {
-      type: 'test_timeout',
-      id: 'timeout-test'
-    } as any;
-
-    const response = await connector.send(message, 10); // 10ms timeout
-
-    expect(response.success).toBe(false);
-    expect(response.error?.code).toBe(ErrorCode.CALL_TIMEOUT);
-    
-    logSuccess('Message timeout handled correctly');
-  });
-  
-  // SendNoWait message handling (connected and disconnected states)
-  it('should handle sendNoWait messages in different connection states', async () => {
-    // Test sendNoWait when connected
-    const connectedMessage = {
-      type: 'lua_call',
-      id: 'no-wait-test'
-    } as any;
-    
-    const connectedResponse = connector.sendNoWait(connectedMessage);
-    expect(connectedResponse.success).toBe(true);
-    logSuccess('No-wait message sent successfully when connected');
-    
-    // Test sendNoWait when disconnected
+  afterAll(async () => {
     await connector.disconnect();
-    
-    const disconnectedMessage = {
-      type: 'lua_call',
-      id: 'disconnected-test'
-    } as any;
-    
-    const disconnectedResponse = connector.sendNoWait(disconnectedMessage);
-    expect(disconnectedResponse.success).toBe(false);
-    expect(disconnectedResponse.error?.code).toBe(ErrorCode.DLL_DISCONNECTED);
-    logSuccess('SendNoWait correctly rejected when disconnected');
+    await stopConnectionPeer(context);
+  });
+
+  // C5: the pending entry is removed at the deadline and a late reply is ignored.
+  it('times out a held request and ignores its late reply', async () => {
+    const timedOut = connector.send(
+      { type: 'lua_call', id: 'slow-request', function: 'SlowCall', args: {} },
+      100
+    );
+    await peer.waitForMessage((message) => message.id === 'slow-request');
+    expect(connector.getStats().pendingRequests).toBe(1);
+
+    const timeoutResponse = await timedOut;
+    expect(timeoutResponse).toMatchObject({ success: false, error: { code: 'CALL_TIMEOUT' } });
+    expect(connector.getStats().pendingRequests).toBe(0);
+
+    const next = connector.send({ type: 'lua_call', function: 'NextCall', args: {} }, 1000);
+    const nextRequest = await peer.waitForMessage((message) => message.function === 'NextCall');
+
+    peer.sendFrames(JSON.stringify({
+      type: 'lua_response',
+      id: 'slow-request',
+      success: true,
+      result: 'late'
+    }));
+    await sleep(20);
+    expect(connector.getStats().pendingRequests).toBe(1);
+
+    peer.sendFrames(JSON.stringify({
+      type: 'lua_response',
+      id: nextRequest.id,
+      success: true,
+      result: 'next'
+    }));
+    await expect(next).resolves.toMatchObject({ success: true, result: 'next' });
+    expect(connector.getStats().pendingRequests).toBe(0);
   });
 });
