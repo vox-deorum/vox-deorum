@@ -387,25 +387,33 @@ describe('WritingDeskView', () => {
   });
 
   it('should refuse a draft count outside the allowed range and recover on a valid retry', async () => {
-    const draftCount = wrapper.getComponent({ name: 'InputNumber' });
+    const draftCount = wrapper.get('input[aria-label="Choices per model"]');
     api.startDeskJob.mockResolvedValue({ ...running, status: 'done', done: 2 });
-    for (const count of [-1, 0, 2.5, 31]) {
-      draftCount.vm.$emit('update:modelValue', count);
-      await flushPromises();
-      expect(action('Generate').element.disabled).toBe(count === 0);
+    for (const count of ['', '-1', '0', '2.5', '31']) {
+      await draftCount.setValue(count);
+      await draftCount.trigger('blur');
+      expect(draftCount.attributes('aria-invalid')).toBe('true');
+      const error = wrapper.get('#' + draftCount.attributes('aria-describedby'));
+      expect(error.text()).toMatch(/\b1\b.*\b30\b/);
+      expect(action('Generate').element.disabled).toBe(true);
       await action('Generate').trigger('click');
       await flushPromises();
     }
     expect(api.startDeskJob).not.toHaveBeenCalled();
 
-    draftCount.vm.$emit('update:modelValue', 1);
-    await flushPromises();
+    await draftCount.setValue('1');
+    expect(draftCount.attributes('aria-describedby')).toBeUndefined();
+    expect(wrapper.find('#desk-choices-error').exists()).toBe(false);
+    expect(action('Generate').element.disabled).toBe(false);
     await action('Generate').trigger('click');
     await flushPromises();
     expect(api.startDeskJob).toHaveBeenNthCalledWith(1, expect.objectContaining({ choices: 1 }));
 
-    draftCount.vm.$emit('update:modelValue', 30);
-    await flushPromises();
+    await draftCount.setValue('31');
+    await draftCount.setValue('30');
+    expect(draftCount.attributes('aria-invalid')).not.toBe('true');
+    expect(wrapper.find('#desk-choices-error').exists()).toBe(false);
+    expect(action('Generate').element.disabled).toBe(false);
     await action('Generate').trigger('click');
     await flushPromises();
     expect(api.startDeskJob).toHaveBeenNthCalledWith(2, expect.objectContaining({ choices: 30 }));

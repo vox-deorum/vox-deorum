@@ -6,6 +6,12 @@ export const deskChunkSize = 8;
 /** Choices requested per variant from each model. */
 export const deskChoicesLimit = 30;
 
+/** Read a whole draft count without silently rounding or clamping an edit. */
+export function parseDeskChoices(value: string): number | null {
+  const count = Number(value);
+  return /^\d+$/.test(value.trim()) && count >= 1 && count <= deskChoicesLimit ? count : null;
+}
+
 /** Address a variant without assuming its ID is unique across files. */
 export function deskRefKey(ref: DeskRef): string {
   return JSON.stringify([ref.templateId, ref.variantId]);

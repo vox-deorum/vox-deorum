@@ -230,6 +230,9 @@ button.desk-variable-chip:focus-visible { outline: 2px solid var(--p-primary-col
 
 .desk-checked { font-size: .875rem; }
 .desk-batch-models, .desk-batch-progress { gap: .45rem; }
+#desk-choices { width: 3rem; text-align: center; }
+#desk-choices[aria-invalid="true"] { border-color: var(--p-red-500); }
+#desk-choices-error { color: var(--p-red-600); }
 .desk-batch-models .p-multiselect { min-width: 9rem; max-width: 34vw; }
 .desk-batch-progress { font-size: .8125rem; }
 .desk-batch-progress .p-progressbar { width: clamp(3rem, 10vw, 9rem); height: .42rem; }

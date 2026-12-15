@@ -6,7 +6,7 @@ import type {
   DeskVariantDetail, DeskVariantSummary,
 } from '@/utils/types';
 import { createPoller } from '@/utils/polling';
-import { chunkDeskVariants, deskChoicesLimit, deskRefKey } from '@vox/newspaper/desk/batch.js';
+import { chunkDeskVariants, deskRefKey, parseDeskChoices } from '@vox/newspaper/desk/batch.js';
 
 export const deskPollIntervalMs = 1000;
 export const deskCurrentRow = 'current';
@@ -113,7 +113,7 @@ export function useWritingDesk() {
   const candidateCount = computed(() => (catalogue.value?.templates ?? []).reduce((total, template) =>
     total + template.variants.reduce((count, variant) => count + variant.candidateCount, 0), 0));
   const requestCount = computed(() => chunkDeskVariants([...checked.value.values()]).length * models.value.length);
-  const choices = ref<number | null>(3);
+  const choices = ref('3');
   const error = ref('');
   const detailLoading = ref(false);
   const saving = ref(false);
@@ -398,8 +398,8 @@ export function useWritingDesk() {
 
   /** Start drafting with the selected models and checked variants that match the filters. */
   async function generate() {
-    const count = choices.value;
-    if (count === null || !Number.isInteger(count) || count < 1 || count > deskChoicesLimit) return;
+    const count = parseDeskChoices(choices.value);
+    if (count === null) return;
     starting.value = true;
     ++jobVersion;
     error.value = '';
