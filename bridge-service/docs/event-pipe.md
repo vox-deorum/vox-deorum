@@ -1,66 +1,62 @@
-# Event Pipe Documentation
+# Event Pipe
 
-The Event Pipe provides a one-to-many broadcasting mechanism for game events via named pipes (Windows). This allows external processes to receive real-time game events without using HTTP/SSE connections.
+The event pipe broadcasts game events from the bridge to local processes over a named pipe on Windows. It is the alternative to SSE for a client that reads events without an HTTP connection.
 
-## Configuration
+## Settings
 
-Add the following to your `config.json`:
+The pipe is controlled by `eventpipe.enabled` and `eventpipe.name`, or by `EVENTPIPE_ENABLED` and `EVENTPIPE_NAME`. The built-in default is off, but the committed `bridge-service/config.json` sets `"enabled": true`, so a normal run from that folder has the pipe on; the MCP server prefers it over SSE ([bridge.md](../../docs/developers/mcp-server/bridge.md#consuming-the-event-stream)). `EVENTPIPE_ENABLED` overrides the file, and only the exact string `true` enables the pipe: any other value, such as `1`, disables it. [configuration.md](../../docs/developers/bridge-service/configuration.md) owns the settings.
 
-```json
-{
-  "eventpipe": {
-    "enabled": true,
-    "name": "vox-deorum-events"
-  }
-}
-```
+## Transport
 
-Or use environment variables:
+| Property | Value |
+| --- | --- |
+| Pipe path | `\\.\pipe\tmp-app.{name}`, for example `\\.\pipe\tmp-app.vox-deorum-events`. `node-ipc` adds the `tmp-app.` prefix to the configured name. |
+| Mode | Named pipe using `node-ipc` in raw buffer mode. |
+| Delimiter | `!@#$%^!`, the same as the DLL pipe. |
+| Direction | Outbound only. The bridge is the server and accepts several clients. |
+| Batching | Events are flushed every 50 ms or at 100 events. `dll_status` events are flushed at once. One write can carry several events. |
 
-- `EVENTPIPE_ENABLED=true`
-- `EVENTPIPE_NAME=vox-deorum-events`
-
-## Connection Details
-
-- Pipe path: `\\.\pipe\tmp-app.{name}` (e.g., `\\.\pipe\tmp-app.vox-deorum-events`)
-- Note: node-ipc automatically adds `tmp-app.` prefix to the configured pipe name
-
-## Protocol
-
-- **Transport**: Named pipe (Windows) using node-ipc with raw buffer mode
-- **Format**: JSON messages delimited by `!@#$%^!` (same as DLL connector)
-- **Direction**: One-way (server to clients, broadcast only)
-- **Batching**: Events are batched for performance (50ms timeout or 100 events max)
-
-## Batching
-
-Events are automatically batched for performance optimization:
-
-- **Timeout**: Events are flushed every 50ms
-- **Size limit**: Batches are sent immediately when reaching 100 events
-- **Critical events**: Some events (like dll_status) trigger immediate flush
-- **Format**: Multiple JSON objects joined with `!@#$%^!` delimiter in a single message
-- **Benefits**: Reduces IPC overhead, improves throughput for high-frequency events
+A client buffers incoming bytes and splits on the delimiter, exactly as the bridge does for the DLL. A raw socket (`net.createConnection` on the pipe path) works too, with the same buffering.
 
 ## Event Format
 
-Each event is a JSON object with the following structure:
+Each event is a JSON object, and its fields depend on the source:
+
+| Source | `id` | `payload` | Other fields |
+| --- | --- | --- | --- |
+| Forwarded game hook | number, always | object, always | `extraPayload` and `visibility` when a Lua post-processor sets them |
+| Custom `Game.BroadcastEvent` event | only when `generateId` is truthy | only when the second argument is a table | none |
+| `dll_status` | absent | `{ "connected": boolean }` | none |
+| `connected`, `disconnecting` | absent | absent | `timestamp` and `message` |
+
+Every event carries a `type`. For a game event it is the DLL's `event` name, which the bridge renames on the way out, so pipe events differ from the raw `game_event` message described in [message-types.md](message-types.md#game-event). A client must not assume `id` or `payload` exists.
+
+### Game Events
 
 ```typescript
-interface GameEvent {
-  type: string; // Event type (e.g., "PlayerDoTurn", "dll_status")
-  id?: string; // Optional unique event ID
-  payload?: any; // Event-specific data
-  extraPayload?: any; // Additional event data
-  visibility?: number[]; // Optional player visibility restrictions
+{
+  type: string; // Event type, for example "PlayerDoTurn"
+  id?: number;
+  payload?: object;
+  extraPayload?: object;
+  visibility?: number[];
 }
 ```
 
-## Special Events
+### DLL Status
 
-### Connection Event
+Sent when the DLL connects or disconnects:
 
-Sent immediately when a client connects:
+```json
+{
+  "type": "dll_status",
+  "payload": { "connected": true }
+}
+```
+
+### Connection Events
+
+The pipe server sends `connected` to a client as it joins, addressed to that client alone, and `disconnecting` to every client as it shuts down:
 
 ```json
 {
@@ -70,10 +66,6 @@ Sent immediately when a client connects:
 }
 ```
 
-### Disconnection Event
-
-Sent before server shutdown:
-
 ```json
 {
   "type": "disconnecting",
@@ -82,83 +74,55 @@ Sent before server shutdown:
 }
 ```
 
-### DLL Status Events
+## Client Example
 
-```json
-{
-  "type": "dll_status",
-  "payload": { "connected": true }
-}
-```
-
-## Example Clients
-
-### Complete Example
-
-See [examples/event-pipe-client.js](../examples/event-pipe-client.js) for a complete working Node.js client implementation using node-ipc with raw buffer support.
-
-The example includes:
-
-- Proper connection handling with error recovery
-- Message buffering and delimiter splitting
-- Event statistics tracking
-- Graceful shutdown handling
-
-### Basic Connection Pattern
-
-**Using node-ipc (Recommended):**
+A client connects with `node-ipc` in raw buffer mode, buffers incoming bytes and parses each complete message:
 
 ```javascript
-const ipc = require("node-ipc");
+import ipc from "node-ipc";
 
-ipc.config.rawBuffer = true; // Important: match server configuration
+const pipeName = "vox-deorum-events"; // Must match eventpipe.name
+
+ipc.config.rawBuffer = true;
 ipc.config.encoding = "utf8";
+ipc.config.silent = true;
 
-let messageBuffer = "";
+let buffer = "";
 
-ipc.connectTo("vox-deorum-events", () => {
-  ipc.of["vox-deorum-events"].on("data", (data) => {
-    // Buffer incoming data and split by delimiter
-    messageBuffer += data.toString();
-    const messages = messageBuffer.split("!@#$%^!");
-    messageBuffer = messages.pop() || "";
+ipc.connectTo(pipeName, () => {
+  ipc.of[pipeName].on("data", (data) => {
+    buffer += data.toString();
+    const messages = buffer.split("!@#$%^!");
+    buffer = messages.pop() || "";
 
-    // Process each complete message
-    messages.forEach((message) => {
-      if (message.trim()) {
-        const event = JSON.parse(message.trim());
-        // Handle event
-      }
-    });
+    for (const message of messages) {
+      if (!message.trim()) continue;
+      const event = JSON.parse(message.trim());
+      console.log(event.type, event.payload);
+    }
   });
 });
 ```
 
-**Alternative:** Raw sockets (`net.createConnection`) work similarly with the same buffering logic.
-
-**Key Points:**
-
-- Always use `rawBuffer: true` for node-ipc
-- Buffer data and split by `!@#$%^!` delimiter
-- Parse each complete message as JSON
-- Handle partial messages (keep incomplete part in buffer)
+[examples/event-pipe-client.js](../examples/event-pipe-client.js) is a fuller client with statistics and shutdown handling. It still uses CommonJS and does not run under this package's `"type": "module"` until it is converted.
 
 ## Monitoring
 
-Check the event pipe status via the service stats endpoint:
+`GET /stats` reports the pipe inside the response envelope at `result.eventPipe`, with a copy at `result.sse.eventPipeStats`:
 
 ```bash
-curl http://localhost:5000/stats
+curl http://127.0.0.1:5000/stats
 ```
-
-Response includes:
 
 ```json
 {
-  "eventPipe": {
-    "enabled": true,
-    "clients": 3,
-    "pipeName": "vox-deorum-events"
+  "success": true,
+  "result": {
+    "eventPipe": {
+      "enabled": true,
+      "clients": 3,
+      "pipeName": "vox-deorum-events"
+    }
   }
 }
 ```

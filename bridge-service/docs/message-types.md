@@ -1,21 +1,22 @@
 # Message Types Reference
 
-Complete reference for all IPC message types exchanged between the Bridge Service and the Community Patch DLL.
+This page lists every JSON message exchanged between the Bridge Service and the Community Patch DLL. The pipe itself, including how a drop is noticed, is described in [connection.md](../../docs/developers/bridge-service/connection.md); this page owns the message shapes.
 
-All message type definitions are available in [src/types/](../src/types/).
+Every message has a `type`. A message that expects a reply also has an `id`: the bridge assigns a string UUID to its requests, and a forwarded game event carries a number. The type definitions are in [src/types/](../src/types/).
 
-## Base Message Structure
+| Message | Direction | Reply |
+| --- | --- | --- |
+| `lua_call`, `lua_execute` | Bridge to DLL | `lua_response` with the same `id` |
+| `lua_register`, `lua_unregister`, `lua_clear` | DLL to Bridge | none |
+| `external_register`, `external_unregister` | Bridge to DLL | none |
+| `external_call` | DLL to Bridge | `external_response` with the same `id` |
+| `pause_player`, `unpause_player`, `clear_paused_players`, `set_production_mode` | Bridge to DLL | none |
+| `game_event` | DLL to Bridge | none |
+| `echo_response` | DLL to Bridge | none |
 
-All IPC messages extend the base `IPCMessage` interface:
+**Delimiter:** Messages are delimited by `!@#$%^!`, so one write can carry several. See [Message Batching](#message-batching).
 
-```typescript
-interface IPCMessage {
-  type: string; // Message type identifier
-  id?: string; // Optional request ID for tracking request/response pairs
-}
-```
-
-**Delimiter:** Messages are delimited by `!@#$%^!` for batching support.
+There are no keep-alive messages. The bridge notices a drop only from `node-ipc`'s `disconnect` event; [Reconnection](../../docs/developers/bridge-service/connection.md#reconnection) covers what happens next.
 
 ## Lua Operations
 
@@ -23,12 +24,14 @@ interface IPCMessage {
 
 **Bridge → DLL**
 
+Calls a function that Lua registered with `lua_register`.
+
 ```typescript
 {
   "type": "lua_call",
-  "function": string,    // Function name (must be registered in Lua)
-  "args": any,           // Function arguments (any JSON-compatible value)
-  "id": string           // Unique request ID (UUID)
+  "function": string,    // Name of a registered function
+  "args": any[],         // Arguments, in order
+  "id": string           // UUID assigned by the bridge
 }
 ```
 
@@ -47,21 +50,13 @@ interface IPCMessage {
 
 **Bridge → DLL**
 
+Runs a Lua script string. The reply is a `lua_response`, the same as for a function call.
+
 ```typescript
 {
   "type": "lua_execute",
   "script": string,      // Raw Lua code to execute
-  "id": string           // Unique request ID
-}
-```
-
-**Example:**
-
-```json
-{
-  "type": "lua_execute",
-  "script": "return Game.GetGameTurn() * 2",
-  "id": "123e4567-e89b-12d3-a456-426614174001"
+  "id": string           // UUID assigned by the bridge
 }
 ```
 
@@ -69,13 +64,15 @@ interface IPCMessage {
 
 **DLL → Bridge**
 
+Answers `lua_call` and `lua_execute`.
+
 ```typescript
 {
   "type": "lua_response",
-  "id": string,          // Matches request ID
-  "success": boolean,    // true if execution succeeded
-  "result"?: any,        // Return value (if successful)
-  "error"?: {            // Error details (if failed)
+  "id": string,          // Matches the request ID
+  "success": boolean,
+  "result"?: any,        // Returns of the call (on success)
+  "error"?: {            // Error details (on failure)
     "code": string,
     "message": string,
     "details"?: string
@@ -83,16 +80,11 @@ interface IPCMessage {
 }
 ```
 
-**Success Example:**
+The bridge gives each request 600 seconds for its reply and then settles it with `CALL_TIMEOUT`. The bridge always uses this wait, which is set in `bridge-service/src/services/dll-connector.ts`; there is no setting for it.
 
-```json
-{
-  "type": "lua_response",
-  "id": "123e4567-e89b-12d3-a456-426614174000",
-  "success": true,
-  "result": 42
-}
-```
+The DLL returns `INVALID_FUNCTION` when the function is not registered, and `LUA_EXECUTION_ERROR` when the call or script raises an error. A `lua_call` whose argument list cannot be copied also gets `ARGS_SERIALIZATION_FAILED` or `ARGS_ISOLATION_FAILED`, and the bridge passes those two through even though they are not in its `ErrorCode` enum.
+
+Errors use the standard response envelope. [error-handling.md](../../docs/developers/bridge-service/error-handling.md) owns the envelope and the code meanings.
 
 **Error Example:**
 
@@ -103,8 +95,7 @@ interface IPCMessage {
   "success": false,
   "error": {
     "code": "LUA_EXECUTION_ERROR",
-    "message": "Function not found",
-    "details": "GetGameTurn is not defined"
+    "message": "attempt to index a nil value"
   }
 }
 ```
@@ -115,13 +106,13 @@ interface IPCMessage {
 
 **DLL → Bridge**
 
-Sent when a Lua function is registered and becomes callable.
+Sent when a Lua function becomes callable.
 
 ```typescript
 {
   "type": "lua_register",
   "function": string,        // Function name
-  "description"?: string     // Optional function description
+  "description"?: string     // The current DLL always sends "Registered from Lua"
 }
 ```
 
@@ -131,7 +122,7 @@ Sent when a Lua function is registered and becomes callable.
 {
   "type": "lua_register",
   "function": "GetCity",
-  "description": "Gets a city by its ID"
+  "description": "Registered from Lua"
 }
 ```
 
@@ -152,13 +143,13 @@ Sent when a Lua function is unregistered.
 
 **DLL → Bridge**
 
-Clears the entire function registry (typically on game load/restart).
-
 ```typescript
 {
   "type": "lua_clear"
 }
 ```
+
+The bridge clears its function registry when it receives this message. The current DLL never sends it, so the bridge keeps the names it has learned until they are unregistered or the game registers them again.
 
 ## External Functions
 
@@ -166,23 +157,13 @@ Clears the entire function registry (typically on game load/restart).
 
 **Bridge → DLL**
 
-Notifies the DLL that an external HTTP endpoint is now available as a Lua function.
+Tells the DLL that an HTTP endpoint is available as a Lua function.
 
 ```typescript
 {
   "type": "external_register",
-  "name": string,            // Function name (used in Lua)
-  "async": boolean           // true: callback-based, false: blocking
-}
-```
-
-**Example:**
-
-```json
-{
-  "type": "external_register",
-  "name": "AnalyzeThreat",
-  "async": true
+  "name": string,            // Function name used in Lua
+  "async": boolean           // true: Lua passes a callback, false: the call blocks
 }
 ```
 
@@ -203,15 +184,15 @@ Removes an external function from the Lua environment.
 
 **DLL → Bridge**
 
-Lua code calls an external function, DLL forwards the request to Bridge.
+Lua called an external function, and the DLL forwards the call.
 
 ```typescript
 {
   "type": "external_call",
-  "id": string,              // Unique request ID
+  "id": string,              // Call ID assigned by the DLL
   "function": string,        // External function name
-  "args": any,               // Arguments from Lua
-  "async": boolean           // Matches registration mode
+  "args"?: any,              // Arguments from Lua, when it passed any
+  "async": boolean           // Matches the registration
 }
 ```
 
@@ -220,7 +201,7 @@ Lua code calls an external function, DLL forwards the request to Bridge.
 ```json
 {
   "type": "external_call",
-  "id": "ext-call-001",
+  "id": "call_1234_567890_1",
   "function": "AnalyzeThreat",
   "args": { "unitId": 5, "playerId": 1 },
   "async": true
@@ -231,51 +212,31 @@ Lua code calls an external function, DLL forwards the request to Bridge.
 
 **Bridge → DLL**
 
-Bridge returns the external HTTP endpoint result to the DLL.
+Answers `external_call`. The bridge spreads the callback's response body into this message, so a body that follows the standard envelope supplies `success` and `result`. A callback that times out or fails returns `CALL_TIMEOUT`, `NETWORK_ERROR` or `INTERNAL_ERROR` ([src/services/external-manager.ts](../src/services/external-manager.ts), `executeExternalCall()`). [api-reference.md](api-reference.md#register-external-function) owns the callback contract.
 
 ```typescript
 {
   "type": "external_response",
-  "id": string,              // Matches request ID
+  "id": string,              // Matches the call ID
   "success": boolean,
-  "result"?: any,            // Response data (if successful)
-  "error"?: {                // Error details (if failed)
-    "code": string
-  }
-}
-```
-
-**Success Example:**
-
-```json
-{
-  "type": "external_response",
-  "id": "ext-call-001",
-  "success": true,
-  "result": { "threatLevel": "high", "recommendation": "retreat" }
-}
-```
-
-**Error Example:**
-
-```json
-{
-  "type": "external_response",
-  "id": "ext-call-001",
-  "success": false,
-  "error": {
-    "code": "CALL_TIMEOUT"
+  "result"?: any,            // Callback body (on success)
+  "error"?: {                // Error details (on failure)
+    "code": string,
+    "message": string,
+    "details"?: string
   }
 }
 ```
 
 ## Game Pause Control
 
+All four messages are fire-and-forget. A disconnect clears the paused set and production mode on the DLL side.
+
 ### Pause Player
 
 **Bridge → DLL**
 
-Register a player for auto-pause (game pauses when this player's turn starts).
+Adds a player to the paused set. While any alive, turn-active major civ is in the set, the DLL holds turn processing and does not resume by itself. The game-side behavior is in [civ5-dll/connection.md](../../docs/developers/civ5-dll/connection.md#flow-control-and-game-pacing).
 
 ```typescript
 {
@@ -284,25 +245,16 @@ Register a player for auto-pause (game pauses when this player's turn starts).
 }
 ```
 
-**Example:**
-
-```json
-{
-  "type": "pause_player",
-  "playerID": 0
-}
-```
-
 ### Unpause Player
 
 **Bridge → DLL**
 
-Unregister a player from auto-pause.
+Removes a player from the paused set.
 
 ```typescript
 {
   "type": "unpause_player",
-  "playerID": number         // Player ID to remove from pause list
+  "playerID": number         // Player ID to remove from the set
 }
 ```
 
@@ -310,11 +262,24 @@ Unregister a player from auto-pause.
 
 **Bridge → DLL**
 
-Remove all players from the auto-pause list.
+Removes every player from the paused set.
 
 ```typescript
 {
   "type": "clear_paused_players"
+}
+```
+
+### Set Production Mode
+
+**Bridge → DLL**
+
+Turns production mode on or off. While it is on, the DLL holds the game for 5 seconds after each AI turn ends.
+
+```typescript
+{
+  "type": "set_production_mode",
+  "enabled": boolean
 }
 ```
 
@@ -324,18 +289,23 @@ Remove all players from the auto-pause list.
 
 **DLL → Bridge**
 
-Broadcast game events to all connected clients via SSE and event pipe.
+The DLL sends these from two sources:
+
+- **Forwarded game hook.** The DLL forwards each game hook that passes its filters. An event from this source always has a numeric `id` and a `payload`.
+- **Custom event.** Lua can call `Game.BroadcastEvent(name, payload, generateId)` to send an event of its own. It has an `id` only when `generateId` is truthy and a `payload` only when the second argument is a table, and it skips the schema and the blacklist.
 
 ```typescript
 {
   "type": "game_event",
-  "id": number,                    // Event ID: (turn * 1000000) + sequence
-  "event": string,                 // Event type (e.g., "PlayerDoTurn")
-  "payload": object,               // Event-specific data
-  "extraPayload"?: object,         // Optional additional data
-  "visibility"?: number[]          // Optional player visibility restrictions
+  "id"?: number,                   // Event ID: (turn * 1000000) + sequence
+  "event": string,                 // Event name (e.g., "PlayerDoTurn")
+  "payload"?: object,              // Event-specific data
+  "extraPayload"?: object,         // Added by a Lua post-processor
+  "visibility"?: number[]          // Player visibility, added by a Lua post-processor
 }
 ```
+
+The bridge renames `event` to `type` before it broadcasts the event to SSE or the event pipe, so subscribers see a different shape; see [event-pipe.md](event-pipe.md).
 
 **Example:**
 
@@ -345,31 +315,28 @@ Broadcast game events to all connected clients via SSE and event pipe.
   "id": 1000001,
   "event": "PlayerDoTurn",
   "payload": {
-    "PlayerID": 0,
-    "Turn": 1
-  },
-  "visibility": [0]
+    "PlayerID": 0
+  }
 }
 ```
 
 **Event ID Format:**
 
-- Formula: `(turn * 1000000) + eventSequence`
-- Turn 1, Event 1: `1000001`
-- Turn 123, Event 4567: `123004567`
-- Event sequence resets to 1 at the start of each turn
-- Event sequence persists between saves/loads
+- Formula: `(turn * 1000000) + sequence`, where `turn` is `GC.getGame().getGameTurn()`
+- Game turn 123, event 4567: `123004567`
+- The sequence starts at 1 each turn
+- The sequence is saved with the game and restored on load, so ids keep counting after a reload
 
 **Payload Structure:**
 
-- Properties are defined by event schema in C++
-- Arrays are sent as: count property + array items
-- Boolean properties marked with `!` prefix in schema are converted from int
-- Events without schemas or arguments are skipped
+- Properties are defined by event schemas in the DLL
+- Arrays are sent as a count property followed by array items
+- Boolean properties marked with a `!` prefix in the schema are converted from int
+- A hook with no schema in the DLL is skipped
 
-**Blacklisted Events:**
+**Filtered Events:**
 
-The following high-frequency or low-value events are NOT forwarded:
+These high-frequency or low-value hooks are never forwarded:
 
 - `GameCoreUpdateBegin`, `GameCoreUpdateEnd`
 - `GameCoreTestVictory`
@@ -378,6 +345,7 @@ The following high-frequency or low-value events are NOT forwarded:
 - `PlayerEndTurnInitiated`, `PlayerEndTurnCompleted`
 - `UnitPrekill`
 - `GatherPerTurnReplayStats`
+- `TestEvent`
 - `TerraformingPlot`
 - `GameSave`
 - `CityPrepared`
@@ -385,30 +353,35 @@ The following high-frequency or low-value events are NOT forwarded:
 - `PlayerCityFounded`
 - `TeamSetHasTech`
 - `BarbariansSpawnedUnit`
-- `TileRevealed` (from non-major civs only)
+- `EspionageResult`
+- `PlayerAdoptPolicyBranch`
+- `PietyChange`
+- `PietyRateChange`
 
-## Message Flow Patterns
+Beyond the blacklist, `INVALIDATE_OBJECT_SYNC` is dropped before the list is checked, and `TileRevealed` is dropped when the unit owner is `-1` or is not a major civ. An event whose JSON overflows the DLL's message buffer is refused and logged there.
 
-### Simple Request-Response
+## Other Messages
 
-1. Bridge sends message with unique `id`
-2. DLL processes and responds with same `id`
-3. Bridge matches response to pending request
+### Echo Response
 
-**Timeout:** 300 seconds (configurable in code)
+**DLL → Bridge**
 
-### Registration Pattern
+The DLL answers any message type it does not recognize with this message. Nothing in the bridge listens for it.
 
-1. Service (Bridge or DLL) registers function/feature
-2. Registration message sent to other side
-3. Other side updates internal registry
-4. No response required (fire-and-forget)
+```typescript
+{
+  "type": "echo_response",
+  "original": string,      // The unrecognized type
+  "timestamp": number,     // DLL tick count
+  "turn": number           // Elapsed game turns
+}
+```
 
-### Broadcasting Pattern
+## Message Batching
 
-1. DLL sends event to Bridge
-2. Bridge broadcasts to all connected clients (SSE + event pipe)
-3. No acknowledgment required
+Several messages can share one write. They are joined by the delimiter, and the write ends with it:
+
+`{"type":"lua_call","function":"GetUnit","args":[1],"id":"uuid1"}!@#$%^!{"type":"lua_call","function":"GetCity","args":[2],"id":"uuid2"}!@#$%^!`
 
 ## Type Definitions
 
@@ -418,48 +391,3 @@ Full TypeScript type definitions are available in:
 - [src/types/external.ts](../src/types/external.ts) - External functions
 - [src/types/event.ts](../src/types/event.ts) - Game events and IPC messages
 - [src/types/api.ts](../src/types/api.ts) - API responses and error codes
-
-## Error Handling
-
-All response messages (lua_response, external_response) follow the standard error format:
-
-```typescript
-{
-  "success": false,
-  "error": {
-    "code": ErrorCode,     // See error-handling.md
-    "message"?: string,
-    "details"?: string
-  }
-}
-```
-
-See [error-handling.md](../../docs/developers/bridge-service/error-handling.md) for complete error code documentation.
-
-## Message Batching
-
-Multiple messages can be sent in a single IPC write:
-
-**Format:** `message1!@#$%^!message2!@#$%^!message3`
-
-**Example:**
-
-```
-{"type":"lua_call","function":"GetUnit","args":[1],"id":"uuid1"}!@#$%^!{"type":"lua_call","function":"GetCity","args":[2],"id":"uuid2"}
-```
-
-**Benefits:**
-
-- Reduces IPC overhead by up to 10x
-- Critical for performance with high-frequency operations
-- Automatic batching in Bridge Service for batch API endpoints
-
-## Keep-Alive and Connection Management
-
-No explicit keep-alive messages for the named pipe connection. Connection health is monitored by:
-
-- Periodic status checks
-- Message send/receive success
-- Automatic reconnection on disconnect (exponential backoff)
-
-DLL automatically clears paused players on disconnect to prevent stuck game states.
