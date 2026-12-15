@@ -95,12 +95,14 @@ Array<{
 
 ```typescript
 {
-  "success": true,
+  "success": true,  // True whenever per-call responses are returned
   "result": {
-    "results": Array<any>  // Results in same order as requests
+    "results": LuaResponse[]  // One response per request, in request order
   }
 }
 ```
+
+Each entry in `result.results` is a full Lua response: `{ "success": true, "result": any }` for a call that worked, or `{ "success": false, "error": { "code": string, "message": string } }` for one that failed. A failed call does not fail the batch.
 
 **Example:**
 
@@ -115,8 +117,8 @@ curl -X POST http://127.0.0.1:5000/lua/batch \
 
 **Notes:**
 
-- If any function fails, the entire batch fails
-- Results maintain request order
+- Results maintain request order, and each call reports its own success or error
+- An empty array or a body that is not an array returns `INVALID_ARGUMENTS`
 - Recommended batch size: < 50 functions to avoid timeout
 
 ### Execute Raw Lua Script
@@ -129,7 +131,7 @@ Execute arbitrary Lua code and return the result.
 
 ```typescript
 {
-  "script": string  // Lua code to execute
+  "script": string  // Non-empty Lua code to execute
 }
 ```
 
@@ -141,6 +143,8 @@ Execute arbitrary Lua code and return the result.
   "result": any  // Script return value
 }
 ```
+
+A missing, empty, or non-string `script` returns HTTP 200 with `success: false` and `error.code: "INVALID_SCRIPT"`. For example, `{"script": 42}` is rejected before any script is logged or sent to the game.
 
 **Example:**
 
@@ -164,13 +168,12 @@ Get all currently registered Lua functions.
 {
   "success": true,
   "result": {
-    "functions": Array<{
-      "name": string,
-      "description"?: string
-    }>
+    "functions": string[]  // Registered function names
   }
 }
 ```
+
+For example, `["GetGameTurn"]` when the game has registered one function, and `[]` when it has registered none.
 
 **Example:**
 

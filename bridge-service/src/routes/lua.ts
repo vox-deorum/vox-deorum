@@ -89,11 +89,11 @@ router.post('/execute', async (req: Request, res: Response) => {
   await handleAPIError(res, '/lua/execute', async () => {
     const request: LuaExecuteRequest = req.body;
     
-    // Basic validation - let manager handle detailed validation
-    if (!request.script) {
+    // Require a non-empty string before logging a preview or dispatching it
+    if (typeof request.script !== 'string' || request.script.length === 0) {
       return respondError(
         ErrorCode.INVALID_SCRIPT,
-        'Missing Lua script'
+        'Script must be a non-empty string'
       );
     }
 

@@ -89,7 +89,8 @@ describe('Lua routes', () => {
 
   it.each([
     { payload: {}, name: 'a missing script field' },
-    { payload: { script: '' }, name: 'an empty script' }
+    { payload: { script: '' }, name: 'an empty script' },
+    { payload: { script: 42 }, name: 'a numeric script' }
   ])('rejects $name with INVALID_SCRIPT', async ({ payload }) => {
     const response = await request(baseUrl).post('/lua/execute').send(payload).expect(200);
     expectErrorResponse(response, ErrorCode.INVALID_SCRIPT);
@@ -99,7 +100,7 @@ describe('Lua routes', () => {
     sendFrame({ type: 'lua_register', function: 'GetEmpireMood', description: 'Returns the empire mood' });
     sendFrame({ type: 'lua_register', function: 'GetCityOutlook', description: 'Returns the city outlook' });
     await vi.waitFor(async () => {
-      expect(await getFunctionNames()).toEqual(expect.arrayContaining(['GetEmpireMood', 'GetCityOutlook']));
+      expect(await getFunctionNames()).toEqual(['GetEmpireMood', 'GetCityOutlook']);
     }, TEST_TIMEOUTS.SHORT);
 
     sendFrame({ type: 'lua_unregister', function: 'GetEmpireMood' });
@@ -178,7 +179,9 @@ describe('Lua routes', () => {
     const callError = { code: 'INVALID_FUNCTION', message: 'No such function' };
     sendFrame({ type: 'lua_response', id: failFrame.id, success: false, error: callError });
     sendFrame({ type: 'lua_response', id: okFrame.id, success: true, result: 'Player 1' });
-    const results = (await batchRequest).body.result.results;
+    const batchResponse = await batchRequest;
+    expect(batchResponse.body.success).toBe(true);
+    const results = batchResponse.body.result.results;
     expect(results).toHaveLength(2);
     expect(results[0]).toMatchObject({ success: true, result: 'Player 1' });
     expect(results[1]).toMatchObject({ success: false, error: callError });
