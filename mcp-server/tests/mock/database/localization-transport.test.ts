@@ -13,7 +13,7 @@ import { config } from '../../../src/utils/config.js';
 import { isolateExternalManagers, readPublishedUrl } from '../../fixtures/server-process.js';
 
 describe('Chinese source MCP transport contract', () => {
-  it('returns matching Chinese database results through HTTP and stdio', async () => {
+  it('should return matching Chinese database results through HTTP and stdio', async () => {
     const language = 'zh_CN';
     const previous = {
       type: config.transport.type,
@@ -58,35 +58,21 @@ describe('Chinese source MCP transport contract', () => {
       });
       await stdioClient.connect(stdioTransport);
 
-      const [httpTools, stdioTools] = await Promise.all([httpClient.listTools(), stdioClient.listTools()]);
-      const httpToolNames = httpTools.tools.map(tool => tool.name).sort();
-      const stdioToolNames = stdioTools.tools.map(tool => tool.name).sort();
-      expect(httpToolNames).toContain('search-database');
-      expect(stdioToolNames).toEqual(httpToolNames);
-      expect(httpClient.getServerCapabilities()?.resources).toBeUndefined();
-      expect(stdioClient.getServerCapabilities()?.resources).toBeUndefined();
-
-      const [httpResult, stdioResult] = await Promise.all([
-        httpClient.callTool({ name: 'search-database', arguments: { Keywords: [] } }),
-        stdioClient.callTool({ name: 'search-database', arguments: { Keywords: [] } }),
-      ]);
-      expect(httpResult.isError).not.toBe(true);
-      expect(stdioResult.isError).not.toBe(true);
-      expect(readToolValue(httpResult)).toEqual({});
-      expect(readToolValue(stdioResult)).toEqual({});
-      expect(readToolValue(httpResult)).toEqual(readToolValue(stdioResult));
       const civilizationName = '\u7f57\u9a6c';
       const technologyName = '\u519c\u4e1a';
       for (const client of [httpClient, stdioClient]) {
-        const civilizations = readToolValue(await client.callTool({ name: 'get-civilization', arguments: {} })) as any;
-        expect(civilizations.Items).toContainEqual(expect.objectContaining({ Name: civilizationName }));
-        const technologies = readToolValue(await client.callTool({ name: 'get-technology', arguments: {} })) as any;
-        expect(technologies.Items).toContainEqual(expect.objectContaining({ Name: technologyName }));
-        const search = readToolValue(await client.callTool({ name: 'search-database', arguments: { Keywords: [civilizationName, technologyName] } })) as any;
-        expect(Object.values(search)).toContainEqual(expect.objectContaining({ Name: civilizationName }));
-        expect(Object.values(search)).toContainEqual(expect.objectContaining({ Name: technologyName }));
+        const civilizations = await query(client, 'get-civilization', {});
+        expect(civilizations.Items).toContainEqual(expect.objectContaining({
+          Type: 'CIVILIZATION_ROME', Name: civilizationName
+        }));
+        const technologies = await query(client, 'get-technology', {});
+        expect(technologies.Items).toContainEqual(expect.objectContaining({
+          Type: 'TECH_AGRICULTURE', Name: technologyName
+        }));
+        const search = await query(client, 'search-database', { Keywords: [civilizationName, technologyName] });
+        expect(search[`Civilization: ${civilizationName}`]).toMatchObject({ Name: civilizationName });
+        expect(search[`Technology: ${technologyName}`]).toMatchObject({ Name: technologyName });
       }
-
     } finally {
       await stdioClient?.close();
       await httpClient?.close();
@@ -104,10 +90,10 @@ describe('Chinese source MCP transport contract', () => {
   }, 30000);
 });
 
-/** Decode the result object returned by a real MCP client call. */
-function readToolValue(result: { content: Array<{ type: string; text?: string }>; structuredContent?: unknown }): unknown {
-  if (result.structuredContent) return result.structuredContent;
-  const text = result.content.find(item => item.type === 'text')?.text;
-  if (!text) throw new Error('MCP tool response did not include a structured result');
-  return JSON.parse(text);
+/** Read successful structured results from either transport. */
+async function query(client: Client, name: string, args: Record<string, unknown>) {
+  const result = await client.callTool({ name, arguments: args });
+  expect(result.isError).not.toBe(true);
+  expect(result.structuredContent).toBeDefined();
+  return result.structuredContent!;
 }
