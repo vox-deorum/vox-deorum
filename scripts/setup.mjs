@@ -82,13 +82,6 @@ function run(executable, args, options = {}) {
   return spawnSync(executable, args, { encoding: 'utf8', windowsHide: true, ...options });
 }
 
-/** Return the first output line that names Lua 5.1. */
-function reportedVersion(result) {
-  return combined(result)
-    .split(/\r?\n/)
-    .find((line) => line.includes('Lua 5.1'));
-}
-
 /** Probe an interpreter: it must report Lua 5.1 and run a small script. */
 function probeLua(executable) {
   if (!existsSync(executable) || !statSync(executable).isFile()) {
@@ -99,7 +92,7 @@ function probeLua(executable) {
   if (version.error || version.status !== 0) {
     return { ok: false, reason: `cannot start (${version.error?.message ?? `exit ${version.status}`})` };
   }
-  const reported = reportedVersion(version);
+  const reported = combined(version).split(/\r?\n/).find((line) => line.includes('Lua 5.1'));
   if (!reported) {
     return { ok: false, reason: `does not report Lua 5.1 (${combined(version).trim() || 'no output'})` };
   }
@@ -213,7 +206,6 @@ function apply(tools) {
         return 0;
       }
     }
-    rmSync(target, { force: true });
   }
 
   rmSync(target, { force: true });

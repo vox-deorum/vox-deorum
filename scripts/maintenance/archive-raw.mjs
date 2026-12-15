@@ -34,9 +34,8 @@ async function writeArchive(files, partialPath, gameId) {
   const zipfile = new yazl.ZipFile();
   const handle = await open(partialPath, constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | exclusiveLock);
   const output = handle.createWriteStream();
-  /** Close the destination stream when yazl reports an archive error. */
-  const zipError = (error) => zipfile.outputStream.destroy(error);
-  zipfile.on('error', zipError);
+  // Close the destination stream when yazl reports an archive error.
+  zipfile.on('error', (error) => zipfile.outputStream.destroy(error));
   const completed = pipeline(zipfile.outputStream, output);
   try {
     for (const file of files) {

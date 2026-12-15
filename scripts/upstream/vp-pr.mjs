@@ -29,9 +29,6 @@ const upstreamMaster = 'upstream/master';
 const markerPatterns = ['Vox Deorum', 'MOD_IPC_CHANNEL', 'CvConnection', 'ArduinoJson'];
 const valueFlags = new Set(['title', 'body-file', 'base', 'from', 'line']);
 
-/** An expected failure with a message for the user; main prints it and exits 1. */
-class UsageError extends Error {}
-
 /** Prints one line of plain text to stdout. */
 function out(...parts) {
   process.stdout.write(`${parts.join(' ')}\n`);
@@ -98,7 +95,7 @@ async function readLines() {
   try {
     content = await readFile(linesFilePath, 'utf8');
   } catch {
-    throw new UsageError(`Could not read ${linesFilePath}.`);
+    throw new Error(`Could not read ${linesFilePath}.`);
   }
   const values = {};
   for (const line of content.split(/\r?\n/)) {
@@ -108,7 +105,7 @@ async function readLines() {
   const defaultLine = values.DEFAULT_LINE?.[0];
   const lines = values.LINES ?? [];
   if (!defaultLine || lines.length === 0) {
-    throw new UsageError('scripts/vp-lines.txt must define DEFAULT_LINE and LINES.');
+    throw new Error('scripts/vp-lines.txt must define DEFAULT_LINE and LINES.');
   }
   return { defaultLine, lines };
 }
@@ -144,7 +141,7 @@ function ensureRemotes() {
   if (!configured.includes('upstream')) missing.push(['upstream', `https://github.com/${upstreamRepo}.git`]);
   if (missing.length === 0) return;
   const fixes = missing.map(([name, url]) => `  git -C civ5-dll remote add ${name} ${url}`);
-  throw new UsageError(`Required git remotes are missing in civ5-dll. Fix with:\n${fixes.join('\n')}`);
+  throw new Error(`Required git remotes are missing in civ5-dll. Fix with:\n${fixes.join('\n')}`);
 }
 
 /**
@@ -157,10 +154,10 @@ function ensureRemotes() {
 function preflight({ dirtyAllowed = false } = {}) {
   ensureRemotes();
   if (isMidCherryPick()) {
-    throw new UsageError(`A cherry-pick is in progress.\n${conflictAdvice()}`);
+    throw new Error(`A cherry-pick is in progress.\n${conflictAdvice()}`);
   }
   if (!dirtyAllowed && isWorktreeDirty()) {
-    throw new UsageError('The civ5-dll submodule has uncommitted changes. Commit, stash, or clean them first, or start with `new <slug> --carry` to move them onto the PR branch or `new <slug> --stash` to set them aside until `restore` (`status` still works on a dirty submodule).');
+    throw new Error('The civ5-dll submodule has uncommitted changes. Commit, stash, or clean them first, or start with `new <slug> --carry` to move them onto the PR branch or `new <slug> --stash` to set them aside until `restore` (`status` still works on a dirty submodule).');
   }
 }
 
@@ -236,14 +233,13 @@ function findMarkerHits() {
   return hits;
 }
 
-/** Prints the marker census for the current branch and returns the hits. */
+/** Prints the marker census for the current branch. */
 function printMarkerCensus() {
   const hits = findMarkerHits();
   const counts = Object.fromEntries(markerPatterns.map(pattern => [pattern, 0]));
   for (const hit of hits) counts[hit.pattern] += 1;
   out('Marker census of the branch against upstream/master (must reach zero before finish):');
   for (const [pattern, count] of Object.entries(counts)) out(`  ${pattern}: ${count}`);
-  return hits;
 }
 
 /** Refuses to finish when markers remain in the branch, unless allowed. */
@@ -252,7 +248,7 @@ function guardMarkers(allowMarkers) {
   if (allowMarkers || hits.length === 0) return;
   const lines = hits.slice(0, 50).map(hit => `  ${hit.file}:${hit.line || 'name'}  (${hit.pattern})`);
   if (hits.length > lines.length) lines.push(`  ...and ${hits.length - lines.length} more.`);
-  throw new UsageError(`The PR branch still contains Vox Deorum residue. Clean it first:\n${lines.join('\n')}\nIf a hit is genuinely required, rerun with --allow-markers.`);
+  throw new Error(`The PR branch still contains Vox Deorum residue. Clean it first:\n${lines.join('\n')}\nIf a hit is genuinely required, rerun with --allow-markers.`);
 }
 
 /** Prints the reminder that the outer gitlink must not be committed. */
@@ -298,7 +294,7 @@ function parseArgs(args) {
     if (valueFlags.has(name) && value === undefined) {
       value = args[i + 1];
       if (value === undefined || value.startsWith('--')) {
-        throw new UsageError(`Flag --${name} requires a value.`);
+        throw new Error(`Flag --${name} requires a value.`);
       }
       i += 1;
     }
@@ -310,7 +306,7 @@ function parseArgs(args) {
 /** Validates a slug against the allowed character set. */
 function validateSlug(slug) {
   if (!/^[a-z0-9-]+$/.test(slug)) {
-    throw new UsageError('Slugs may contain only lowercase letters, digits, and hyphens.');
+    throw new Error('Slugs may contain only lowercase letters, digits, and hyphens.');
   }
 }
 
@@ -323,7 +319,7 @@ function resolveCommits(commits) {
   return commits.map(commit => {
     const sha = resolveCommit(commit);
     if (sha === null) {
-      throw new UsageError(`Commit ${commit} could not be resolved locally or on origin. Check the SHA and the branch it lives on.`);
+      throw new Error(`Commit ${commit} could not be resolved locally or on origin. Check the SHA and the branch it lives on.`);
     }
     return sha;
   });
@@ -334,9 +330,9 @@ function cherryPick(args) {
   const result = runGit(['cherry-pick', ...args], { allowFail: true });
   if (result.status === 0) return;
   if (isMidCherryPick()) {
-    throw new UsageError(`The cherry-pick stopped.\n${conflictAdvice()}`);
+    throw new Error(`The cherry-pick stopped.\n${conflictAdvice()}`);
   }
-  throw new UsageError((result.stderr || result.stdout || 'cherry-pick failed').trim());
+  throw new Error((result.stderr || result.stdout || 'cherry-pick failed').trim());
 }
 
 /**
@@ -349,7 +345,7 @@ async function commandNew(args) {
   const carry = flags.carry !== undefined;
   const stash = flags.stash !== undefined;
   if (positionals.length !== 1 || (carry && stash)) {
-    throw new UsageError('Usage: npm run vp-pr -- new <slug> [--base <ref>] [--carry | --stash]');
+    throw new Error('Usage: npm run vp-pr -- new <slug> [--base <ref>] [--carry | --stash]');
   }
   const slug = positionals[0];
   validateSlug(slug);
@@ -358,7 +354,7 @@ async function commandNew(args) {
 
   const branchName = currentBranch();
   if (branchName.startsWith(branchPrefix) || (await readState()) !== null) {
-    throw new UsageError('A PR workflow is already in progress. Run `npm run vp-pr -- restore` before starting another one.');
+    throw new Error('A PR workflow is already in progress. Run `npm run vp-pr -- restore` before starting another one.');
   }
 
   out('Fetching upstream and origin...');
@@ -369,10 +365,10 @@ async function commandNew(args) {
   const existsLocally = resolveCommit(`refs/heads/${prBranch}`) !== null;
   const existsOnOrigin = resolveCommit(`refs/remotes/origin/${prBranch}`) !== null;
   if (existsLocally || existsOnOrigin) {
-    throw new UsageError(`Branch ${prBranch} already exists locally or on origin. Deleting branches is a human decision; remove it first if you truly want to recreate it.`);
+    throw new Error(`Branch ${prBranch} already exists locally or on origin. Deleting branches is a human decision; remove it first if you truly want to recreate it.`);
   }
   if (resolveCommit(base) === null) {
-    throw new UsageError(`Base ${base} does not exist after the fetch.`);
+    throw new Error(`Base ${base} does not exist after the fetch.`);
   }
 
   const stashSha = (carry || stash) && isWorktreeDirty() ? stashChanges(slug) : null;
@@ -399,23 +395,23 @@ async function commandNew(args) {
 function commandPick(args) {
   const { flags, positionals } = parseArgs(args);
   if (positionals.length === 0) {
-    throw new UsageError('Usage: npm run vp-pr -- pick <commit>... [--from <branch>]');
+    throw new Error('Usage: npm run vp-pr -- pick <commit>... [--from <branch>]');
   }
   const branch = currentBranch();
   if (!branch.startsWith(branchPrefix)) {
-    throw new UsageError(`pick must run on a ${branchPrefix} branch; currently on ${branch || '(detached HEAD)'}.`);
+    throw new Error(`pick must run on a ${branchPrefix} branch; currently on ${branch || '(detached HEAD)'}.`);
   }
   preflight();
 
   const from = flags.from?.[0];
   if (from && resolveCommit(from) === null) {
-    throw new UsageError(`--from branch ${from} does not exist locally.`);
+    throw new Error(`--from branch ${from} does not exist locally.`);
   }
   const shas = resolveCommits(positionals);
   if (from) {
     for (const sha of shas) {
       if (runGit(['merge-base', '--is-ancestor', sha, from], { allowFail: true }).status !== 0) {
-        throw new UsageError(`Commit ${sha} is not part of ${from}.`);
+        throw new Error(`Commit ${sha} is not part of ${from}.`);
       }
     }
   }
@@ -432,22 +428,22 @@ async function commandFinish(args) {
   const { flags, positionals } = parseArgs(args);
   const title = flags.title?.[0];
   if (positionals.length !== 1 || !title) {
-    throw new UsageError('Usage: npm run vp-pr -- finish <slug> --title "..." [--body-file <path>] [--allow-markers]');
+    throw new Error('Usage: npm run vp-pr -- finish <slug> --title "..." [--body-file <path>] [--allow-markers]');
   }
   const slug = positionals[0];
   const branch = `${branchPrefix}${slug}`;
   if (currentBranch() !== branch) {
-    throw new UsageError(`finish must run on ${branch}; currently on ${currentBranch() || '(detached HEAD)'}.`);
+    throw new Error(`finish must run on ${branch}; currently on ${currentBranch() || '(detached HEAD)'}.`);
   }
   preflight();
 
   const mergeBase = runGit(['merge-base', upstreamMaster, 'HEAD']).stdout.trim();
   const ahead = countAhead(mergeBase, 'HEAD');
   if (ahead < 1) {
-    throw new UsageError('This branch has no commits beyond the upstream base. Nothing to finish.');
+    throw new Error('This branch has no commits beyond the upstream base. Nothing to finish.');
   }
   if (runGit(['diff', '--quiet', mergeBase, 'HEAD'], { allowFail: true }).status === 0) {
-    throw new UsageError('This branch changes nothing relative to the upstream base. Nothing to finish.');
+    throw new Error('This branch changes nothing relative to the upstream base. Nothing to finish.');
   }
   guardMarkers(flags['allow-markers'] !== undefined);
 
@@ -458,7 +454,7 @@ async function commandFinish(args) {
     try {
       body = await readFile(resolve(repositoryRoot, bodyFile), 'utf8');
     } catch {
-      throw new UsageError(`Could not read --body-file ${bodyFile}.`);
+      throw new Error(`Could not read --body-file ${bodyFile}.`);
     }
     if (body.trim()) messageArgs.push('-m', body.trim());
   }
@@ -490,7 +486,7 @@ async function commandFinish(args) {
 async function commandBackport(args) {
   const { flags, positionals } = parseArgs(args);
   if (positionals.length === 0) {
-    throw new UsageError('Usage: npm run vp-pr -- backport <commit>... [--line <X.Y>]...');
+    throw new Error('Usage: npm run vp-pr -- backport <commit>... [--line <X.Y>]...');
   }
   preflight();
 
@@ -498,7 +494,7 @@ async function commandBackport(args) {
   const targets = [...new Set(flags.line ?? [defaultLine])];
   for (const line of targets) {
     if (!knownLines.includes(line)) {
-      throw new UsageError(`Line ${line} is not in LINES (${knownLines.join(', ')} in scripts/vp-lines.txt).`);
+      throw new Error(`Line ${line} is not in LINES (${knownLines.join(', ')} in scripts/vp-lines.txt).`);
     }
   }
 
@@ -512,14 +508,14 @@ async function commandBackport(args) {
     const localSha = resolveCommit(`refs/heads/${lineBranch}`);
     const remoteSha = resolveCommit(`refs/remotes/origin/${lineBranch}`);
     if (remoteSha === null) {
-      throw new UsageError(`origin has no ${lineBranch} branch. Publish the line branch first.`);
+      throw new Error(`origin has no ${lineBranch} branch. Publish the line branch first.`);
     }
     if (localSha === null) {
       runGit(['checkout', '-b', lineBranch, `refs/remotes/origin/${lineBranch}`]);
     } else {
       const isBehindOrEqual = runGit(['merge-base', '--is-ancestor', localSha, remoteSha], { allowFail: true }).status === 0;
       if (!isBehindOrEqual) {
-        throw new UsageError(`Local ${lineBranch} (${localSha.slice(0, 12)}) is ahead of or diverged from origin (${remoteSha.slice(0, 12)}). Publish or reset it first; line branches are never rebased.`);
+        throw new Error(`Local ${lineBranch} (${localSha.slice(0, 12)}) is ahead of or diverged from origin (${remoteSha.slice(0, 12)}). Publish or reset it first; line branches are never rebased.`);
       }
       runGit(['checkout', lineBranch]);
       if (localSha !== remoteSha) {
@@ -533,7 +529,7 @@ async function commandBackport(args) {
     } catch (error) {
       const remaining = targets.filter(target => target !== line && !modified.includes(target));
       const suffix = remaining.length > 0 ? `\nLines not yet processed: ${remaining.join(', ')}. Re-run backport with --line for each of them.` : '';
-      throw new UsageError(`Backport to ${lineBranch} stopped. ${error.message}${suffix}`);
+      throw new Error(`Backport to ${lineBranch} stopped. ${error.message}${suffix}`);
     }
     modified.push(line);
     out(`  ${runGit(['log', '--oneline', '-1']).stdout.trim()}`);
@@ -641,7 +637,7 @@ async function main() {
       printHelp();
       break;
     default:
-      throw new UsageError(`Unknown command ${command}. Run \`npm run vp-pr -- help\`.`);
+      throw new Error(`Unknown command ${command}. Run \`npm run vp-pr -- help\`.`);
   }
 }
 

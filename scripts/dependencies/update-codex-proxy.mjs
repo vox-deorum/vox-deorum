@@ -16,12 +16,12 @@ const targetPaths = {
 const exactVersionPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 /** Returns the single capture produced by a version pattern. */
-function captureVersion(content, pattern, path, captureIndex = 1) {
+function captureVersion(content, pattern, path) {
   const matches = [...content.matchAll(new RegExp(pattern.source, `${pattern.flags}g`))];
   if (matches.length !== 1) {
     throw new Error(`Expected exactly one version reference in ${path}, found ${matches.length}.`);
   }
-  return matches[0][captureIndex];
+  return matches[0][1];
 }
 
 /** Replaces one validated version reference without changing surrounding text. */
