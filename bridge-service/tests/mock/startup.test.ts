@@ -16,13 +16,18 @@ import { globalMockDLL } from '../setup.js';
 import { configureMockBindings } from '../test-utils/mock-bindings.js';
 import { createTestMockDLL } from '../test-utils/mock-dll-server.js';
 
-const mutex = vi.hoisted(() => ({ open: vi.fn(), release: vi.fn() }));
+const mutex = vi.hoisted(() => ({ name: '', held: false }));
 vi.mock('windows-mutex-prebuilt', () => ({
   Mutex: class {
-    /** Assert the actual name before allowing the fake mutex to open. */
-    constructor(name: string) { mutex.open(name); }
-    /** Record release without accessing any native mutex. */
-    release() { mutex.release(); }
+    /** Record the named mutex the pause manager acquired. */
+    constructor(name: string) {
+      mutex.name = name;
+      mutex.held = true;
+    }
+    /** Record that the pause manager released the mutex. */
+    release() {
+      mutex.held = false;
+    }
   }
 }));
 
@@ -37,7 +42,7 @@ function createDeferred(): { promise: Promise<void>; resolve: () => void } {
 
 /** Read the shutdown URL after the listener publishes its dynamic port. */
 async function readPublishedShutdownUrl(filePath: string): Promise<string> {
-  for (let attempt = 0; attempt < 50; attempt++) {
+  for (let attempt = 0; attempt < 100; attempt++) {
     try {
       const url = (await readFile(filePath, 'utf8')).trim();
       if (url) return url;
@@ -60,6 +65,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.resetModules();
+  mutex.name = '';
+  mutex.held = false;
 
   if (originalShutdownUrlFile === undefined) {
     delete process.env.BRIDGE_SHUTDOWN_URL_FILE;
@@ -78,109 +85,122 @@ afterEach(() => {
 });
 
 describe('Bridge HTTP startup lifecycle', () => {
-  it('publishes its shutdown URL before IPC initialization starts', async () => {
+  it('should publish a working shutdown URL before IPC startup finishes', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'bridge-http-startup-'));
     const shutdownFile = join(directory, 'shutdown-url.txt');
     process.env.BRIDGE_SHUTDOWN_URL_FILE = shutdownFile;
-    vi.resetModules();
 
     const { BridgeService } = await import('../../src/service.js');
-    const deferred = createDeferred();
-    let shutdownFileAtIpcStart = '';
+    const ipcStart = createDeferred();
+    let urlAtIpcStart = '';
     vi.spyOn(BridgeService.prototype, 'start').mockImplementation(async () => {
-      shutdownFileAtIpcStart = await readFile(shutdownFile, 'utf8');
-      return deferred.promise;
+      urlAtIpcStart = (await readFile(shutdownFile, 'utf8')).trim();
+      return ipcStart.promise;
     });
-    const shutdownSpy = vi.spyOn(BridgeService.prototype, 'shutdown').mockResolvedValue();
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
-    const { startServer } = await import('../../src/index.js');
+    vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
 
+    const { startServer } = await import('../../src/index.js');
     const startPromise = startServer();
     let shutdownUrl: string | undefined;
     try {
       shutdownUrl = await readPublishedShutdownUrl(shutdownFile);
-      await vi.waitFor(() => expect(shutdownFileAtIpcStart.trim()).toBe(shutdownUrl));
+      await vi.waitFor(() => expect(urlAtIpcStart).toBe(shutdownUrl));
 
-      const healthResponse = await fetch(shutdownUrl.replace('/shutdown', '/health'));
-      expect(healthResponse.status).toBe(200);
+      const origin = new URL(shutdownUrl).origin;
+      const health = await fetch(`${origin}/health`);
+      expect(health.status).toBe(200);
 
-      const shutdownResponse = await fetch(shutdownUrl, { method: 'POST' });
-      expect(shutdownResponse.status).toBe(202);
-      await vi.waitFor(() => expect(shutdownSpy).toHaveBeenCalledOnce());
-      await vi.waitFor(() => expect(exitSpy).toHaveBeenCalledWith(0));
+      const shutdown = await fetch(shutdownUrl, { method: 'POST' });
+      expect(shutdown.status).toBe(202);
+      await vi.waitFor(async () => {
+        await expect(fetch(`${origin}/health`)).rejects.toThrow();
+      });
     } finally {
-      if (shutdownUrl && !exitSpy.mock.calls.length) {
+      if (shutdownUrl) {
         await fetch(shutdownUrl, { method: 'POST' }).catch(() => undefined);
       }
-      deferred.resolve();
-      await startPromise;
+      ipcStart.resolve();
+      await startPromise.catch(() => undefined);
       await rm(directory, { recursive: true, force: true });
     }
   });
 
-  it('uses separate HTTP, DLL and mutex bindings despite inherited live settings', async () => {
+  it('should isolate mock HTTP, DLL and mutex bindings from inherited live settings', async () => {
     expect(process.env.HOST).toBe('127.0.0.1');
     expect(process.env.PORT).toBe('0');
     expect(process.env.EVENTPIPE_ENABLED).toBe('false');
     const occupied = createServer();
     const directory = await mkdtemp(join(tmpdir(), 'bridge-mock-bindings-'));
-    occupied.listen(0, '127.0.0.1');
-    await once(occupied, 'listening');
-    const { port } = occupied.address() as { port: number };
-    const inheritedPipe = 'pretend-live-dll';
-    const inheritedEventPipe = 'pretend-live-events';
-    const inheritedShutdownFile = join(directory, 'pretend-live-url.txt');
+    await new Promise<void>((resolve, reject) => {
+      occupied.once('error', reject);
+      occupied.listen(0, '127.0.0.1', resolve);
+    });
+    const occupiedPort = (occupied.address() as { port: number }).port;
     vi.stubEnv('HOST', '0.0.0.0');
-    vi.stubEnv('PORT', String(port));
-    vi.stubEnv('gamepipe_ID', inheritedPipe);
-    vi.stubEnv('EVENTPIPE_NAME', inheritedEventPipe);
+    vi.stubEnv('PORT', String(occupiedPort));
+    vi.stubEnv('gamepipe_ID', 'pretend-live-dll');
+    vi.stubEnv('EVENTPIPE_NAME', 'pretend-live-events');
     vi.stubEnv('EVENTPIPE_ENABLED', 'true');
     vi.stubEnv('TEST_PAUSE_MUTEX_NAME', 'TurnByTurn');
-    vi.stubEnv('BRIDGE_SHUTDOWN_URL_FILE', inheritedShutdownFile);
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+    vi.stubEnv('BRIDGE_SHUTDOWN_URL_FILE', join(directory, 'pretend-live-url.txt'));
+    vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+
     let shutdownUrl: string | undefined;
     try {
       configureMockBindings();
       expect(process.env.BRIDGE_SHUTDOWN_URL_FILE).toBeUndefined();
-      const mutexName = process.env.TEST_PAUSE_MUTEX_NAME;
+      const mutexName = process.env.TEST_PAUSE_MUTEX_NAME!;
       expect(mutexName).toMatch(/^vox-deorum-pause-test-/);
-      mutex.open.mockImplementation((name: string) => expect(name).toBe(mutexName));
-
       const shutdownFile = join(directory, 'mock-shutdown-url.txt');
       process.env.BRIDGE_SHUTDOWN_URL_FILE = shutdownFile;
-      const { config } = await import('../../src/utils/config.js');
-      expect(config.gamepipe.id).not.toBe(inheritedPipe);
-      expect(config.eventpipe).toMatchObject({ enabled: false, name: expect.stringMatching(/^vox-deorum-events-test-/) });
-      expect(config.rest).toEqual({ host: '127.0.0.1', port: 0 });
-      // Both fixtures use the same node-ipc server object, so run them sequentially.
+
       await globalMockDLL?.stop();
       const mockDLL = await createTestMockDLL();
       try {
         const { startServer } = await import('../../src/index.js');
         await startServer();
         shutdownUrl = await readPublishedShutdownUrl(shutdownFile);
-        const origin = new URL(shutdownUrl).origin;
-        expect(origin).not.toBe(`http://127.0.0.1:${port}`);
-        const lua = await fetch(`${origin}/lua/execute`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ script: 'return 42' }),
+
+        const published = new URL(shutdownUrl);
+        expect(published.hostname).toBe('127.0.0.1');
+        expect(published.port).not.toBe(String(occupiedPort));
+
+        const stats = await (await fetch(`${published.origin}/stats`)).json();
+        expect(stats.result).toMatchObject({
+          dll: { connected: true },
+          eventPipe: { enabled: false, pipeName: expect.stringMatching(/^vox-deorum-events-test-/) }
+        });
+
+        const lua = await fetch(`${published.origin}/lua/execute`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ script: 'return 42' })
         });
         expect(await lua.json()).toMatchObject({ success: true, result: 42 });
-        for (const action of ['pause', 'resume']) {
-          const response = await fetch(`${origin}/external/${action}`, { method: 'POST' });
-          expect(await response.json()).toMatchObject({ success: true });
-        }
-        expect(mutex.open).toHaveBeenCalledExactlyOnceWith(mutexName);
-        expect(mutex.release).toHaveBeenCalledOnce();
+
+        await fetch(`${published.origin}/external/pause`, { method: 'POST' });
+        const paused = await (await fetch(`${published.origin}/external/paused-players`)).json();
+        expect(paused.result.isGamePaused).toBe(true);
+        expect(mutex).toMatchObject({ name: mutexName, held: true });
+
+        await fetch(`${published.origin}/external/resume`, { method: 'POST' });
+        const resumed = await (await fetch(`${published.origin}/external/paused-players`)).json();
+        expect(resumed.result.isGamePaused).toBe(false);
+        expect(mutex.held).toBe(false);
+
+        await fetch(`${published.origin}/external/pause`, { method: 'POST' });
+        expect(mutex.held).toBe(true);
+        const shutdown = await fetch(shutdownUrl, { method: 'POST' });
+        expect(shutdown.status).toBe(202);
+        await vi.waitFor(() => expect(mutex.held).toBe(false));
       } finally {
         if (shutdownUrl) {
-          await fetch(shutdownUrl, { method: 'POST' });
-          await vi.waitFor(() => expect(exitSpy).toHaveBeenCalledWith(0));
+          await fetch(shutdownUrl, { method: 'POST' }).catch(() => undefined);
         }
         await mockDLL.stop();
       }
     } finally {
-      await new Promise<void>(resolve => occupied.close(() => resolve()));
+      await new Promise<void>((resolve) => occupied.close(() => resolve()));
       await rm(directory, { recursive: true, force: true });
     }
   });

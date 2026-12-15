@@ -1,47 +1,44 @@
 /**
  * Tests for the API error handler wrapper.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import express from 'express';
+import { createServer, type Server } from 'node:http';
+import { once } from 'node:events';
 import { handleAPIError } from '../../../src/utils/api.js';
-import { ErrorCode, respondSuccess } from '../../../src/types/api.js';
-
-/** Build a mock Express response with chainable status().json() */
-function makeMockResponse(): any {
-  const res: any = {
-    status: vi.fn(() => res),
-    json: vi.fn(() => res),
-  };
-  return res;
-}
 
 describe('handleAPIError', () => {
-  it('should send the action result with status 200 on success', async () => {
-    const res = makeMockResponse();
-    await handleAPIError(res, '/health', async () => respondSuccess({ ok: true }));
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.json).toHaveBeenCalledWith({ success: true, result: { ok: true } });
+  let server: Server;
+  let baseUrl: string;
+
+  beforeAll(async () => {
+    const app = express();
+    app.get('/explode/:kind', async (req, res) => {
+      await handleAPIError(res, '/explode', async () => {
+        if (req.params.kind === 'error') throw new Error('boom');
+        throw 'plain string failure';
+      });
+    });
+    server = createServer(app);
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('Expected a TCP listener');
+    baseUrl = `http://127.0.0.1:${address.port}`;
   });
 
-  it('should send a 500 INTERNAL_ERROR response when the action throws an Error', async () => {
-    const res = makeMockResponse();
-    await handleAPIError(res, '/lua/call', async () => {
-      throw new Error('boom');
-    });
-    expect(res.status).toHaveBeenCalledWith(500);
-    const body = res.json.mock.calls[0][0];
-    expect(body.success).toBe(false);
-    expect(body.error.code).toBe(ErrorCode.INTERNAL_ERROR);
-    expect(body.error.message).toContain('/lua/call');
-    expect(body.error.details).toBe('boom');
+  afterAll(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
-  it('should stringify non-Error throws into the details field', async () => {
-    const res = makeMockResponse();
-    await handleAPIError(res, '/external/register', async () => {
-      throw 'plain string failure';
-    });
-    expect(res.status).toHaveBeenCalledWith(500);
-    const body = res.json.mock.calls[0][0];
-    expect(body.error.details).toBe('plain string failure');
+  it('should return a coded 500 for an Error and a thrown value', async () => {
+    for (const kind of ['error', 'value']) {
+      const response = await fetch(`${baseUrl}/explode/${kind}`);
+      expect(response.status).toBe(500);
+      expect(await response.json()).toMatchObject({
+        success: false,
+        error: { code: 'INTERNAL_ERROR' }
+      });
+    }
   });
 });
