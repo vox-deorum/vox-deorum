@@ -68,5 +68,38 @@ Events.AfterModsActivate.Add(function()
   elseif (modActivated == -1) then
     print("Custom mods activated!");
     modActivated = os.time();
+    -- Shadow Modding only in MainMenu. Leave Civ's shared read-only API intact.
+    local ok, err = pcall(function()
+      for _, env in pairs(debug.getregistry()._LOADED._G.Threads) do
+        if env.StateName == "MainMenu" then
+          local api = env.Modding
+          local original = api.ActivateDLC
+          local function vdActive()
+            for _, mod in ipairs(api.GetActivatedMods()) do
+              if string.lower(mod.ID) == "04c67ca5-d408-4b9e-be1b-bbc00e67fd8e" then return true end
+            end
+            return false
+          end
+          local proxy = setmetatable({}, {__index = api})
+          function proxy.ActivateDLC(...)
+            local caller = debug.getinfo and debug.getinfo(2, "S")
+            if select("#", ...) == 0 and caller and caller.source:lower():match("mainmenu%.lua$") then
+              local checked, active = pcall(vdActive)
+              if checked and active then
+                print("[VDProxy] skipped MainMenu reset")
+                return
+              end
+            end
+            return original(...)
+          end
+          env.Modding = proxy
+          print("[VDProxy] armed for repeated MainMenu returns")
+          return
+        end
+      end
+      print("[VDProxy] MainMenu not found")
+    end)
+    if not ok then print("[VDProxy] failed: " .. tostring(err)) end
+
   end
 end)
