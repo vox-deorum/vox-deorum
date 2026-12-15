@@ -40,7 +40,7 @@ Sinking a ship or capturing a city removes its aircraft from the interceptor sta
 
 An air strike, ranged attack or melee attack that kills the garrison without taking the city leaves the city hostile. The search can still target it, and pathfinding respects its zone of control. A later capture counts the city once and skips the dead garrison.
 
-The search declines a strike or sweep that costs HP and leaves fewer than 3 HP, counting damage from earlier planned sorties. Missiles and other expendable aircraft can still attack, as can aircraft under `AL_BRAVEHEART`. The same rule applies to strikes valued by a sweep. For a strike, the forecast averages damage across interception and landing outcomes. An interception can still destroy an aircraft that passes this check. The rule guides planning only; command legality stays the same.
+The search declines a strike or sweep that costs HP and leaves fewer than 3 HP, counting damage from earlier planned sorties. Missiles and other expendable aircraft can still attack, as can aircraft under `AL_BRAVEHEART`. The same rule applies to strikes valued by a sweep. Scoring and later sorties use average damage weighted by the chance of each outcome. If a visible interceptor could destroy the aircraft, the survival check alone squares the chance of getting through. For example, at 50% interception risk, the check gives the lethal outcome 75% weight. An interception can still destroy an aircraft that passes this check. The rule guides planning only; command legality stays the same.
 
 ## Why a sweep can be worth choosing
 
