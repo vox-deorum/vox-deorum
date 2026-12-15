@@ -7,7 +7,7 @@ The bridge is the **sole client** of the game's pipe; the DLL is the server that
 ```mermaid
 flowchart TD
     C["connect<br/>sole client dials the pipe"]
-    C -->|connect event| S["settling delay<br/>100 ms before use"]
+    C -->|connect event| S["connect()<br/>resolves 100 ms later"]
     C -->|no game yet| R["reconnect loop<br/>300 ms first, ×1.5, 5 s cap"]
     R --> C
     S --> F["framing<br/>split bytes on the delimiter"]
@@ -45,7 +45,7 @@ The bridge dials a Windows named pipe with `node-ipc`, set to raw-buffer mode wi
 - **Several games:** give each game and its bridge a distinct matching name.
 - **One client:** only the bridge connects.
 - **Game not running yet:** the first connection fails and the bridge enters its [reconnection loop](#reconnection), waiting for the game and mod to load.
-- **Settling delay:** a successful `connect()` resolves 100 ms after `node-ipc` reports the connection, because Windows needs a moment before the pipe is fully usable. The delay is a literal in `dll-connector.ts`.
+- **Settling delay:** a successful `connect()` resolves 100 ms after `node-ipc` reports the connection, because Windows needs a moment before the pipe is fully usable. The delay is a literal in `dll-connector.ts`. The connector emits `connected` as soon as `node-ipc` reports the connection, so the external and pause managers restore their state at once and only the `connect()` promise waits.
 
 ## Message framing
 
@@ -77,6 +77,7 @@ The re-emitted events go to the services that subscribe:
 
 - `game_event` reaches the event routes for SSE and the event pipe.
 - `lua_register` and `lua_unregister` update the [Lua manager](lua.md) registry.
+- `lua_clear` makes the [Lua manager](lua.md) drop its whole registry, though the current DLL never sends it, and `echo_response`, the DLL's reply to a message type it does not recognize, has no listener.
 - `external_call` goes to the [external manager](lua.md).
 
 A send attempted while disconnected returns a `DLL_DISCONNECTED` error response immediately rather than blocking. See [error-handling.md](error-handling.md).
@@ -126,13 +127,13 @@ Because the flag is checked throughout, a disconnect during shutdown does not st
 
 The bridge can also run a second, outbound-only named pipe that broadcasts game events to local subscribers. For processes that prefer a pipe, it is an alternative to SSE.
 
-`bridge-service/src/services/event-pipe.ts` implements it. The pipe is off by default and is enabled with `eventpipe.enabled` (see [configuration.md](configuration.md)).
+`bridge-service/src/services/event-pipe.ts` implements it. The built-in default for `eventpipe.enabled` is `false`, but the committed `bridge-service/config.json` sets it to `true`, and the launcher starts the bridge from `bridge-service/`, so a launched bridge serves the event pipe. See [configuration.md](configuration.md).
 
 | Property | Value |
 | --- | --- |
 | Role | The bridge is the **server** and accepts multiple clients. |
 | Direction | Outbound only. |
-| Settings | `eventpipe.enabled` (`false`) and `eventpipe.name` (`vox-deorum-events`). |
+| Settings | `eventpipe.enabled` (built-in `false`; `true` in the committed `config.json`) and `eventpipe.name` (`vox-deorum-events`). |
 | On a client joining | A welcome message addressed to that client alone, so existing subscribers see nothing. |
 | On shutdown | One goodbye broadcast to everybody. |
 | Batching | The same 50 ms and 100-event window the SSE stream uses, with DLL status changes flushed immediately. |
@@ -142,13 +143,16 @@ The wire format is in [event-pipe.md](../../../bridge-service/docs/event-pipe.md
 
 ### When an event never arrives
 
-When an expected game event never reaches SSE or the event pipe, the cause is usually in the DLL. It filters events before sending them and reshapes the ones it does send. [message-types.md](../../../bridge-service/docs/message-types.md) is the authoritative list.
+When an expected game event never reaches SSE or the event pipe, the cause is usually in the DLL. It filters events before sending them and reshapes the ones it does send. `ForwardGameEvent` in `CvConnectionService.cpp` is the source of truth for what is sent; [message-types.md](../../../bridge-service/docs/message-types.md) mirrors it.
 
 | Symptom | Cause |
 | --- | --- |
 | An expected event never arrives | It is on the DLL's blacklist of high-frequency events dropped on purpose, or it has no schema, so the DLL skips it. |
+| `TileRevealed` never arrives for some players | The DLL forwards it only when the revealing unit is owned by a major civ. |
 | A payload field looks missing | Arrays are sent as a count plus separate items. |
 | A field is `0` or `1` instead of `false` or `true` | Schema fields with a `!` prefix are converted from integers to booleans. |
+| A large event never arrives and the game log reports `Refusing overflowed event` | The event's JSON did not fit the DLL's message buffer, so the DLL dropped it and logged the refusal. |
+| An event you send with `Game.BroadcastEvent` keeps its Lua payload, and a blacklisted name still arrives | The Lua broadcast path skips the blacklist and the schema, so the payload is sent exactly as Lua built it. |
 
 ## See also
 
