@@ -23,7 +23,7 @@ Recruitment considers both the current base and eligible plots the carrying ship
 
 ## Interception and uncertain damage
 
-Each position tracks used interceptions, damage, and lost air bases, keyed by unit ID, which is unique across players. `GetBestInterceptorInPosition` selects among visible interceptors using the game's ranking rule, adjusted for what the plan has already done. Strike and sweep damage use both sides' projected HP. Every engagement spends an interception, even if interception fails.
+Each position tracks used interceptions, damage, and lost air bases, keyed by unit ID, which is unique across players. `GetBestInterceptorInPosition` selects among visible interceptors using the game's ranking rule, adjusted for what the plan has already done. Strike and sweep damage use both sides' projected HP. A strike uses the full combat modifiers at the proposed launch and target plots, including nearby cities, beliefs and defending generals. These bonuses come from the current board, so a planned move or kill does not update nearby auras. The search caches damage for a hit and applies interception separately. Every engagement spends an interception, even if interception fails.
 
 The search keeps two damage records:
 
