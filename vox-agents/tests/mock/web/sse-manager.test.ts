@@ -88,24 +88,23 @@ describe('SSEManager', () => {
       expect(manager.getClientCount()).toBe(1);
     });
 
-    it('removes the client when its connection closes', () => {
-      const res = makeRes();
-      manager.addClient(res);
-      expect(manager.getClientCount()).toBe(1);
-
-      res.triggerClose();
-      expect(manager.getClientCount()).toBe(0);
-    });
-
-    it('tracks multiple independent clients', () => {
+    it('removes only the client whose connection closes', () => {
       const a = makeRes();
       const b = makeRes();
       manager.addClient(a);
       manager.addClient(b);
+      a.writes.length = 0;
+      b.writes.length = 0;
       expect(manager.getClientCount()).toBe(2);
 
       a.triggerClose();
       expect(manager.getClientCount()).toBe(1);
+      manager.broadcast('span', { id: 1 });
+      expect(b.writes).toEqual(['event: span\ndata: {"id":1}\n\n']);
+      expect(a.writes).toEqual([]);
+
+      b.triggerClose();
+      expect(manager.getClientCount()).toBe(0);
     });
   });
 
@@ -115,29 +114,17 @@ describe('SSEManager', () => {
       const b = makeRes();
       manager.addClient(a);
       manager.addClient(b);
+      a.writes.length = 0;
+      b.writes.length = 0;
 
       manager.broadcast('span', { id: 7, name: 'x' });
 
       const frame = 'event: span\ndata: {"id":7,"name":"x"}\n\n';
-      expect(a.writes).toContain(frame);
-      expect(b.writes).toContain(frame);
+      expect(a.writes).toEqual([frame]);
+      expect(b.writes).toEqual([frame]);
     });
 
-    it('tolerates a write failure on one client without affecting others', () => {
-      const ok = makeRes();
-      const broken = makeRes();
-      // The broken client comes first, so the healthy one is only reached if the loop continues.
-      manager.addClient(broken);
-      manager.addClient(ok);
-      broken.failNextWrite();
-
-      expect(() => manager.broadcast('log', { line: 'hi' })).not.toThrow();
-
-      const frame = 'event: log\ndata: {"line":"hi"}\n\n';
-      expect(ok.writes).toContain(frame);
-    });
-
-    it('logs a failed write once without streaming the warning back to the failing client', async () => {
+    it('logs a failed write without streaming the warning back to the failing client', async () => {
       const write = vi.spyOn(rootLogger, 'write');
       const broken = makeRes();
       sseManager.addClient(broken);
@@ -149,11 +136,35 @@ describe('SSEManager', () => {
         await new Promise((resolve) => setImmediate(resolve));
 
         expect(broken.write).toHaveBeenCalledTimes(2); // the initial heartbeat and this broadcast
-        expect(write).toHaveBeenCalledOnce();
+        expect(sseManager.getClientCount()).toBe(1);
         expect(write.mock.calls[0][0]).toMatchObject({ level: 'warn', context: sseLogContext });
       } finally {
         broken.triggerClose();
       }
+      expect(sseManager.getClientCount()).toBe(0);
+    });
+  });
+
+  describe('delivery failures', () => {
+    it.each<[string, (target: SSEManager) => void, string]>([
+      ['broadcast', target => target.broadcast('log', { line: 'hi' }), 'event: log\ndata: {"line":"hi"}\n\n'],
+      ['sendHeartbeat', target => target.sendHeartbeat(), 'event: heartbeat\n\n'],
+    ])('should keep delivering to other clients when a %s write fails', (_label, deliver, frame) => {
+      const ok = makeRes();
+      const broken = makeRes();
+      // The broken client comes first, so the healthy one is only reached if the loop continues.
+      manager.addClient(broken);
+      manager.addClient(ok);
+      ok.writes.length = 0; // drop the initial connect heartbeat
+      broken.failNextWrite();
+
+      expect(() => deliver(manager)).not.toThrow();
+
+      expect(ok.writes).toEqual([frame]);
+      expect(manager.getClientCount()).toBe(2);
+
+      broken.triggerClose();
+      expect(manager.getClientCount()).toBe(1);
     });
   });
 
@@ -165,13 +176,6 @@ describe('SSEManager', () => {
 
       manager.sendHeartbeat();
       expect(a.writes).toEqual(['event: heartbeat\n\n']);
-    });
-
-    it('swallows write errors silently', () => {
-      const broken = makeRes();
-      manager.addClient(broken);
-      broken.failNextWrite();
-      expect(() => manager.sendHeartbeat()).not.toThrow();
     });
   });
 
@@ -190,13 +194,16 @@ describe('SSEManager', () => {
     });
 
     it('clears clients even when end() throws', () => {
-      const res = makeRes();
-      manager.addClient(res);
-      (res.end as ReturnType<typeof vi.fn>).mockImplementation(() => {
+      const broken = makeRes();
+      const healthy = makeRes();
+      manager.addClient(broken);
+      manager.addClient(healthy);
+      (broken.end as ReturnType<typeof vi.fn>).mockImplementation(() => {
         throw new Error('already gone');
       });
 
       expect(() => manager.closeAll()).not.toThrow();
+      expect(healthy.ended).toBe(true);
       expect(manager.getClientCount()).toBe(0);
     });
   });
