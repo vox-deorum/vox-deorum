@@ -101,15 +101,7 @@ set "BRIDGE_LOG_FILE=%~dp0..\bridge-service\logs\combined.log"
 set "MCP_LOG_FILE=%~dp0..\mcp-server\logs\combined.log"
 set "VOX_LOG_FILE=%~dp0..\vox-agents\logs\combined.log"
 
-del "%BRIDGE_PID_FILE%" 2>nul
-del "%MCP_PID_FILE%" 2>nul
-del "%VOX_PID_FILE%" 2>nul
-del "%BRIDGE_URL_FILE%" 2>nul
-del "%MCP_URL_FILE%" 2>nul
-del "%VOX_URL_FILE%" 2>nul
-del "%BRIDGE_EXIT_FILE%" 2>nul
-del "%MCP_EXIT_FILE%" 2>nul
-del "%VOX_EXIT_FILE%" 2>nul
+call :cleanup_temp_files
 
 echo(
 echo(========================================
@@ -375,10 +367,6 @@ echo.
 echo ========================================
 echo Final log lines from this %FAILED_SERVICE_NAME% launch
 echo ========================================
-if not defined FAILED_SERVICE_LOG (
-    echo [INFO] No log file is configured for this service.
-    exit /b 0
-)
 if not exist "%FAILED_SERVICE_LOG%" (
     echo [INFO] Combined log not found: %FAILED_SERVICE_LOG%
     exit /b 0

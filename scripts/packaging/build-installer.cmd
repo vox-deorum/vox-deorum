@@ -125,7 +125,6 @@ if exist "%PROJECT_ROOT%\package.json" (
         exit /b 1
     )
     echo   [OK] vox-agents/ui dependencies installed
-    cd ..\..
     popd
 )
 

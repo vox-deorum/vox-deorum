@@ -36,12 +36,9 @@ set "INSTALL_DIR=%SCRIPT_DIR%\vox-deorum"
 set "TEMP_DIR=%TEMP%\VoxDeorumQuickStart"
 set "GIT_VERSION=2.51.0"
 
-:: Color codes removed - not reliably supported
-
 :: Fetch release tag if not provided
 if "%TAG%"=="" (
     echo Fetching latest release tag from GitHub...
-    :: Direct curl approach - most reliable
     curl -fsS "%RELEASE_FILE_URL%" > "%TEMP%\vox_tag.txt" 2>nul
     if exist "%TEMP%\vox_tag.txt" (
         set /p TAG=<"%TEMP%\vox_tag.txt"
@@ -121,7 +118,6 @@ if %errorlevel% neq 0 (
     pause
 )
 
-:RefreshPath
 :: Refresh PATH to include Git
 echo   Refreshing system PATH...
 for /f "delims=" %%i in ('powershell -Command "[System.Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path', 'User')"') do set "PATH=%%i"
