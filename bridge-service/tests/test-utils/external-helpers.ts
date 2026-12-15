@@ -1,238 +1,233 @@
 /**
- * External function test helper functions - Support for both real and mock DLL modes
+ * Helpers for external function tests: a loopback HTTP callback with
+ * switchable responses and a recorder for frames received by the mock DLL peer.
  */
 
-import { expect } from 'vitest';
-import request from 'supertest';
-import { Application } from 'express';
-import { dllConnector } from '../../src/services/dll-connector.js';
-import { globalMockDLL, USE_MOCK } from '../setup.js';
-import { ExternalFunctionRegistration } from '../../src/types/external.js';
-import { MockDLLServer } from './mock-dll-server.js';
-import {  delay, waitForEvent } from './helpers.js';
-import { ErrorCode } from '../../src/types/api.js';
+import { createServer } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import type { IPCMessage } from '../../src/types/event.js';
+import type { MockDLLServer } from './mock-dll-server.js';
 
-/**
- * Trigger an external function call in both mock and real modes
- * Mock mode: Directly emits external_call event via mock DLL
- * Real mode: Executes Lua script that calls Game.CallExternal()
- */
-export async function triggerExternalCall<T = any>(
-  app: Application,
-  functionName: string,
-  payload: string,
-  async: boolean = false
-): Promise<T> {
-  const { dllConnector } = await import('../../src/services/dll-connector.js');
-  // Set up promise to wait for the external_response
-  const responsePromise = waitForDLLResponse<T>(dllConnector, payload, 5000);
-  if (USE_MOCK) {
-    // Mock mode: Directly emit external_call event to DLL connector
-    // This simulates what the DLL would send to the bridge service
-    dllConnector.emit('external_call', {
-      function: functionName,
-      args: payload,
-      id: payload,
-      async
+/** Frame received from the bridge over the DLL pipe. */
+export interface DllFrame {
+  type: string;
+  [key: string]: any;
+}
+
+/** Response behavior for the loopback callback. */
+export type CallbackMode = 'echo' | 'fail' | 'hold';
+
+/** Request body the bridge posts to an external callback. */
+export interface CallbackRequest {
+  id: string;
+  args: unknown;
+}
+
+/** Pending frame wait inside a recorder. */
+interface FrameWaiter {
+  predicate: (frame: DllFrame) => boolean;
+  resolve: (frame: DllFrame) => void;
+  reject: (error: Error) => void;
+  timer: ReturnType<typeof setTimeout>;
+}
+
+/** Recorder for JSON frames received by a mock DLL peer. */
+export interface DllFrameRecorder {
+  /** Wait for the next frame matching the predicate, including one already received. */
+  waitFor(predicate: (frame: DllFrame) => boolean, timeout?: number): Promise<DllFrame>;
+  /** Detach from the mock DLL peer and reject pending waits. */
+  stop(): void;
+}
+
+/** Loopback callback endpoint that records each request and answers by mode. */
+export class ExternalCallbackServer {
+  private server?: Server;
+  private mode: CallbackMode = 'echo';
+  private requests: CallbackRequest[] = [];
+  private held: ServerResponse[] = [];
+
+  /** Start listening on an OS-assigned loopback port. */
+  async start(): Promise<void> {
+    const server = createServer((request, response) => this.handle(request, response));
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(0, '127.0.0.1', () => {
+        server.off('error', reject);
+        resolve();
+      });
     });
-  } else {
-    // Real mode: Execute Lua script that calls Game.CallExternal()
-    const luaScript = generateExternalCallScript(functionName, payload, async);
+    this.server = server;
+  }
 
-    const response = await request(app)
-      .post('/lua/execute')
-      .send({ script: luaScript });
-    
-    if (response.status !== 200 || !response.body.success) {
-      throw new Error(`Failed to execute external call script: ${JSON.stringify(response.body)}`); // ?.error?.message || 'Unknown error'
+  /** URL the bridge should post to. */
+  get url(): string {
+    const address = this.server?.address();
+    if (!address || typeof address === 'string') {
+      throw new Error('External callback server is not listening');
     }
-
-    if (!async) return response.body;
+    return `http://127.0.0.1:${address.port}/execute`;
   }
-  // Return the intercepted response.
-  return await responsePromise;
-}
 
-/**
- * Generate Lua script to call an external function
- * This script will be executed in the real Civilization V DLL environment
- */
-export function generateExternalCallScript(
-  functionName: string,
-  payload: string,
-  async: boolean
-): string {
-  if (async) {
-    // Asynchronous call with callback
-    return `
-      -- Trigger asynchronous external function call
-      if Game.IsExternalRegistered and Game.IsExternalRegistered("${functionName}") then
-        Game.CallExternal("${functionName}", "${payload}", function(result, message)
-          -- Callback function for async mode
-          -- Result will be handled by the DLL
-          print("Async call result: " .. tostring(result) .. ", " .. tostring(message))
-        end)
-        return "${payload}"
-      else
-        return "${ErrorCode.INVALID_FUNCTION}"
-      end
-    `;
-  } else {
-    // Synchronous call
-    return `
-      -- Trigger synchronous external function call
-      local result, message = Game.CallExternal("${functionName}", "${payload}")
-      if result == nil then
-        if message == nil then
-          return "CALL_FAILED"
-        else
-          return message
-        end
-      else
-        return result
-      end
-    `;
+  /** Choose how requests received from now on are answered. */
+  setMode(mode: CallbackMode): void {
+    this.mode = mode;
   }
-}
 
-/**
- * Register an external function for testing in both modes
- */
-export async function registerExternalFunction(
-  app: Application,
-  registration: ExternalFunctionRegistration
-): Promise<void> {
-  const response = await request(app)
-    .post('/external/register')
-    .send(registration);
-    
-  if (response.status !== 200) {
-    throw new Error(`Failed to register external function: ${response.body?.error?.message || 'Unknown error'}`);
+  /** Number of requests received since the last reset. */
+  get callCount(): number {
+    return this.requests.length;
   }
-  
-  // Wait for registration to propagate to DLL
-  await delay(100);
-}
 
-/**
- * Wait for a DLL response with specific result
- */
-export function waitForDLLResponse<T = any>(
-  dllConnector: any,
-  result: string | undefined,
-  timeout: number = 5000
-): Promise<T> {
-  return waitForEvent<T>(
-    dllConnector,
-    'ipc_send',
-    timeout,
-    (data) => data.type === 'external_response' && (!result || data.result == result || data.id == result)
-  );
-}
+  /** Most recent request received since the last reset. */
+  get lastRequest(): CallbackRequest | undefined {
+    return this.requests[this.requests.length - 1];
+  }
 
-/**
- * Verify that an external function is properly registered
- * Works for both mock and real modes
- */
-export async function verifyFunctionRegistered(
-  app: Application,
-  functionName: string,
-  expectedUrl?: string
-): Promise<void> {
-  const response = await request(app).get('/external/functions');
-  expect(response.status).toBe(200);
-  expect(response.body.success).toBe(true);
-  
-  const functions = response.body.result.functions || [];
-  const func = functions.find((f: any) => f.name === functionName);
-  
-  expect(func).toBeDefined();
-  if (expectedUrl) {
-    expect(func.url).toBe(expectedUrl);
+  /** Answer every held request and stop tracking it. */
+  private releaseHeld(): void {
+    for (const response of this.held.splice(0)) {
+      if (!response.writableEnded && !response.destroyed) {
+        response.end(JSON.stringify({ success: true, result: null }));
+      }
+    }
+  }
+
+  /** Release held responses, forget requests and return to echo mode. */
+  reset(): void {
+    this.releaseHeld();
+    this.requests = [];
+    this.mode = 'echo';
+  }
+
+  /** Stop listening and release any held response. */
+  async stop(): Promise<void> {
+    this.reset();
+    const server = this.server;
+    if (!server) return;
+    this.server = undefined;
+    await new Promise<void>((resolve) => {
+      server.close(() => resolve());
+      server.closeAllConnections();
+    });
+  }
+
+  /** Record the request body and answer it according to the current mode. */
+  private handle(request: IncomingMessage, response: ServerResponse): void {
+    response.on('error', () => undefined); // A timed-out client can abort its response.
+    let body = '';
+    request.setEncoding('utf8');
+    request.on('data', (chunk: string) => {
+      body += chunk;
+    });
+    request.on('end', () => {
+      let parsed: CallbackRequest;
+      try {
+        parsed = JSON.parse(body);
+      } catch {
+        response.writeHead(400).end();
+        return;
+      }
+      this.requests.push(parsed);
+      if (this.mode === 'hold') {
+        this.held.push(response);
+        return;
+      }
+      response.setHeader('Content-Type', 'application/json');
+      response.statusCode = this.mode === 'fail' ? 503 : 200;
+      const payload = this.mode === 'fail'
+        ? { success: false, error: 'Callback failed' }
+        : { success: true, result: parsed.args };
+      response.end(JSON.stringify(payload));
+    });
   }
 }
 
 /**
- * Verify external function call response structure
+ * Record complete frames received on the mock DLL peer's connected sockets.
+ * Each matching frame is handed to a wait at most once, so repeated
+ * registrations of the same name produce distinct matches.
  */
-export function verifyExternalResponse(
-  response: any,
-  expectedResult?: string,
-): void {
-  expect(response.success).toBe(expectedResult !== undefined);
+export function recordDllFrames(mockDll: MockDLLServer): DllFrameRecorder {
+  const delimiter = '!@#$%^!';
+  const unmatched: DllFrame[] = [];
+  const waiters: FrameWaiter[] = [];
+  const listeners = new Map<any, (chunk: string) => void>();
 
-  if (expectedResult) {
-    expect(response).toHaveProperty('result');
-    expect(response.result).toBe(expectedResult);
-  } else {
-    expect(response).toHaveProperty('error');
-    expect(response.error).toHaveProperty('code');
-    expect(response.error).toHaveProperty('message');
-  }
-}
+  /** Resolve the first interested wait, or keep the frame for a later wait. */
+  const accept = (frame: DllFrame) => {
+    const index = waiters.findIndex(waiter => waiter.predicate(frame));
+    if (index === -1) {
+      unmatched.push(frame);
+      return;
+    }
+    const [waiter] = waiters.splice(index, 1);
+    clearTimeout(waiter.timer);
+    waiter.resolve(frame);
+  };
 
-/**
- * Create a test external function registration with defaults
- */
-export function createTestExternalRegistration(
-  name: string,
-  url: string,
-  overrides: Partial<ExternalFunctionRegistration> = {}
-): ExternalFunctionRegistration {
+  /** Attach a buffering frame decoder to a newly connected peer socket. */
+  const attach = (socket: any) => {
+    let buffer = '';
+    const listener = (chunk: string | Buffer) => {
+      buffer += chunk.toString();
+      let index = buffer.indexOf(delimiter);
+      while (index !== -1) {
+        const raw = buffer.slice(0, index);
+        buffer = buffer.slice(index + delimiter.length);
+        if (raw.trim()) {
+          try {
+            accept(JSON.parse(raw));
+          } catch {
+            // Ignore data that does not decode to a JSON frame.
+          }
+        }
+        index = buffer.indexOf(delimiter);
+      }
+    };
+    listeners.set(socket, listener);
+    socket.on('data', listener);
+  };
+
+  mockDll.on('client_connected', attach);
+
   return {
-    name,
-    url,
-    async: true,
-    timeout: 5000,
-    description: `Test external function: ${name}`,
-    ...overrides
+    waitFor(predicate, timeout = 2000) {
+      const index = unmatched.findIndex(predicate);
+      if (index !== -1) {
+        return Promise.resolve(unmatched.splice(index, 1)[0]);
+      }
+      return new Promise<DllFrame>((resolve, reject) => {
+        const waiter: FrameWaiter = {
+          predicate,
+          resolve,
+          reject,
+          timer: setTimeout(() => {
+            const waiterIndex = waiters.indexOf(waiter);
+            if (waiterIndex !== -1) waiters.splice(waiterIndex, 1);
+            reject(new Error('Timed out waiting for a DLL frame'));
+          }, timeout)
+        };
+        waiters.push(waiter);
+      });
+    },
+    stop() {
+      mockDll.off('client_connected', attach);
+      for (const [socket, listener] of listeners) {
+        socket.off('data', listener);
+      }
+      listeners.clear();
+      for (const waiter of waiters.splice(0)) {
+        clearTimeout(waiter.timer);
+        waiter.reject(new Error('Frame recorder stopped'));
+      }
+    }
   };
 }
 
-/**
- * Wait for external function to be registered in the DLL
- * In real mode: Checks if Bridge.IsExternalRegistered() returns true
- * In mock mode: Checks mock DLL internal state
- */
-export async function waitForExternalRegistration(
-  app: Application,
-  functionName: string,
-  timeout: number = 2000
-): Promise<boolean> {
-  if (USE_MOCK) {
-    // In mock mode, check internal state
-    const mockServer = globalMockDLL as MockDLLServer;
-    const status = mockServer.getStatus();
-    return status.externalFunctions.includes(functionName);
-  } else {
-    // In real mode, check via the bridge service API
-    // The bridge service maintains its own registry of external functions
-    const response = await request(app)
-      .get('/external/functions');
-    
-    if (response.status === 200 && response.body.success) {
-      const functions = response.body.result.functions || [];
-      return functions.some((f: any) => f.name === functionName);
-    }
-    
-    return false;
-  }
-}
-
-/**
- * Clean up external function registration
- */
-export async function unregisterExternalFunction(
-  app: Application,
-  functionName: string
-): Promise<void> {
-  const response = await request(app)
-    .delete(`/external/register/${functionName}`);
-    
-  if (response.status !== 200) {
-    throw new Error(`Failed to unregister external function: ${response.body?.error?.message || 'Unknown error'}`);
-  }
-  
-  // Wait for unregistration to propagate
-  await delay(100);
+/** Send an external_call frame to the bridge from the mock DLL peer. */
+export function sendExternalCall(
+  mockDll: MockDLLServer,
+  call: { function: string; args: unknown; id: string; async: boolean }
+): void {
+  mockDll.sendRawMessage({ type: 'external_call', ...call } as unknown as IPCMessage);
 }

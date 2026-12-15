@@ -1,337 +1,206 @@
 /**
- * External function registration test - Tests for external function registration, unregistration, and listing
+ * External function routes: registration, listing, removal and call dispatch.
  */
 
-import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { app } from '../../../src/index.js';
-import { dllConnector } from '../../../src/services/dll-connector.js';
-import { ExternalFunctionRegistration } from '../../../src/types/external.js';
-import { ErrorCode } from '../../../src/types/api.js';
-import { 
-  cleanupAllExternalFunctions, 
-  expectSuccessResponse, 
-  expectErrorResponse,
-  logSuccess
-} from '../../test-utils/helpers.js';
-import { MockExternalService } from '../../test-utils/mock-external-service.js';
-import { TEST_TIMEOUTS } from '../../test-utils/constants.js';
-import {
-  registerExternalFunction,
-  triggerExternalCall,
-  verifyExternalResponse,
-  createTestExternalRegistration,
-  waitForExternalRegistration,
-  unregisterExternalFunction,
-  verifyFunctionRegistered
-} from '../../test-utils/external-helpers.js';
 import bridgeService from '../../../src/service.js';
 import { pauseManager } from '../../../src/services/pause-manager.js';
-import { USE_MOCK } from '../../setup.js';
+import { ErrorCode } from '../../../src/types/api.js';
+import { globalMockDLL } from '../../setup.js';
+import { cleanupAllExternalFunctions, expectErrorResponse } from '../../test-utils/helpers.js';
+import type { MockDLLServer } from '../../test-utils/mock-dll-server.js';
+import {
+  ExternalCallbackServer,
+  recordDllFrames,
+  sendExternalCall,
+  type DllFrameRecorder
+} from '../../test-utils/external-helpers.js';
+
+/** List the functions currently registered through the public route. */
+async function listFunctions(): Promise<Array<Record<string, any>>> {
+  const response = await request(app).get('/external/functions').expect(200);
+  expect(response.body.success).toBe(true);
+  return response.body.result.functions;
+}
+
+/** Register a function through the public route and expect the route envelope. */
+function register(registration: Record<string, unknown>) {
+  return request(app).post('/external/register').send(registration).expect(200);
+}
 
 describe('External Routes', () => {
-  const mockExternalService = new MockExternalService();
-  const sentMessages: any[] = [];
+  const callback = new ExternalCallbackServer();
+  let frames: DllFrameRecorder;
+  let mockDll: MockDLLServer;
 
-  // Capture messages sent to DLL
-  const captureHandler = (data: any) => {
-    if (data.type === 'external_register' || data.type === 'external_unregister') {
-      sentMessages.push(data);
-    }
-  };
-
-  // Setup and teardown
   beforeAll(async () => {
-    // Start mock external service
-    await mockExternalService.start();
+    await callback.start();
+    mockDll = globalMockDLL as MockDLLServer;
+    frames = recordDllFrames(mockDll);
     await bridgeService.start();
-    
-    // Listen for messages sent to DLL
-    dllConnector.on('ipc_send', captureHandler);
   });
 
   afterAll(async () => {
-    // Remove listener
-    dllConnector.off('ipc_send', captureHandler);
+    frames.stop();
     await bridgeService.shutdown();
     pauseManager.finalize();
-    
-    // Stop mock external service
-    await mockExternalService.stop();
+    await callback.stop();
   });
 
-  beforeEach(() => {
-    mockExternalService.reset();
-    // Clear captured messages
-    sentMessages.length = 0;
-  });
-
-  /**
-   * Function Registration, Unregistration, and Listing Tests
-   */
   describe('External Function Management', () => {
-    const testRegistration = {
-      name: 'testFunction',
-      get url() { return mockExternalService.url; },
-      async: true,
-      timeout: TEST_TIMEOUTS.DEFAULT,
-      description: 'Test function for unit tests'
-    };
+    afterEach(async () => {
+      await cleanupAllExternalFunctions(app);
+    });
 
-    afterEach(async () => await cleanupAllExternalFunctions(app));
+    it('registers, lists, removes and re-registers functions', async () => {
+      const alpha = { name: 'alphaFunction', url: callback.url, async: true, description: 'alpha binding' };
+      const alphaFrame = frames.waitFor(frame => frame.type === 'external_register' && frame.name === alpha.name);
+      expect((await register(alpha)).body).toMatchObject({ success: true });
+      expect(await alphaFrame).toMatchObject({ type: 'external_register', name: alpha.name, async: true });
+      expect(await listFunctions()).toEqual([expect.objectContaining({ ...alpha, timeout: 5000 })]);
 
-    // Helper function to register and verify
-    const registerAndVerify = async (registration: ExternalFunctionRegistration) => {
-      await registerExternalFunction(app, registration);
-      
-      // In mock mode, check that message was sent to DLL
-      if (USE_MOCK) {
-        expect(sentMessages.find(msg => 
-          msg.type === 'external_register' && msg.name === registration.name
-        )).toBeDefined();
+      const duplicate = await register({ ...alpha, url: `${callback.url}/other` });
+      expectErrorResponse(duplicate, ErrorCode.INVALID_ARGUMENTS, 'already registered');
+      expect(await listFunctions()).toEqual([expect.objectContaining({ name: alpha.name, url: alpha.url })]);
+
+      const beta = { name: 'betaFunction', url: callback.url, async: false, timeout: 1200, description: 'beta binding' };
+      const betaFrame = frames.waitFor(frame => frame.type === 'external_register' && frame.name === beta.name);
+      await register(beta);
+      expect(await betaFrame).toMatchObject({ async: false });
+      const functions = await listFunctions();
+      expect(functions).toHaveLength(2);
+      expect(functions.find(f => f.name === beta.name)).toMatchObject(beta);
+
+      const unregisterFrame = frames.waitFor(frame => frame.type === 'external_unregister' && frame.name === alpha.name);
+      expect((await request(app).delete(`/external/register/${alpha.name}`).expect(200)).body).toMatchObject({ success: true });
+      expect(await unregisterFrame).toMatchObject({ name: alpha.name });
+      expect((await listFunctions()).map(f => f.name)).toEqual([beta.name]);
+      expectErrorResponse(
+        await request(app).delete(`/external/register/${alpha.name}`).expect(200),
+        ErrorCode.INVALID_FUNCTION,
+        'not registered'
+      );
+
+      const rebound = { name: alpha.name, url: `${callback.url}/v2`, async: false, timeout: 250, description: 'alpha rebind' };
+      const reRegisterFrame = frames.waitFor(frame => frame.type === 'external_register' && frame.name === rebound.name);
+      await register(rebound);
+      expect(await reRegisterFrame).toMatchObject({ async: false });
+      const reboundFunctions = await listFunctions();
+      expect(reboundFunctions).toHaveLength(2);
+      expect(reboundFunctions.find(f => f.name === rebound.name)).toMatchObject(rebound);
+    });
+
+    it('rejects invalid registrations without changing the list', async () => {
+      const before = await listFunctions();
+      const cases: Array<[Record<string, unknown>, string]> = [
+        [{ name: '123-invalid!', url: callback.url, async: true }, 'valid identifier'],
+        [{ name: 'invalidUrlFunction', url: 'not-a-valid-url', async: true }, 'valid URL'],
+        [{ name: 'negativeTimeout', url: callback.url, async: true, timeout: -1000 }, 'positive integer'],
+        [{ name: 'nonBooleanAsync', url: callback.url, async: 'yes' }, 'boolean'],
+        [{ name: 'fractionalTimeout', url: callback.url, async: true, timeout: 1.5 }, 'positive integer']
+      ];
+
+      for (const [registration, message] of cases) {
+        expectErrorResponse(await register(registration), ErrorCode.INVALID_ARGUMENTS, message);
       }
-      
-      // Wait for registration to be confirmed
-      const registered = await waitForExternalRegistration(app, registration.name);
-      expect(registered).toBe(true);
-    };
 
-    // Helper function to verify function listing
-    const verifyFunctionsList = async (expectedNames: string[]) => {
-      const response = await request(app).get('/external/functions').expect(200);
-      expectSuccessResponse(response, (res) => {
-        expect(res.body.result.functions).toHaveLength(expectedNames.length);
-        const names = res.body.result.functions.map((f: any) => f.name);
-        expectedNames.forEach(name => expect(names).toContain(name));
-      });
-    };
-
-    describe('Registration', () => {
-      it('should register function, send DLL message, and list correctly', async () => {
-        await registerAndVerify(testRegistration);
-        await verifyFunctionsList(['testFunction']);
-      });
-
-      it.each([
-        { registration: { name: '123-invalid!', url: 'http://unused.invalid/execute', async: true }, expectedError: 'valid identifier' },
-        { registration: { name: 'testFunction', url: 'not-a-valid-url', async: true }, expectedError: 'valid URL' },
-        { registration: { name: 'testFunction', url: 'http://unused.invalid/execute', async: true, timeout: -1000 }, expectedError: 'positive integer' }
-      ])('should reject invalid registration: $expectedError', async ({ registration, expectedError }) => {
-        const response = await request(app).post('/external/register').send(registration).expect(200);
-        expectErrorResponse(response, ErrorCode.INVALID_ARGUMENTS, expectedError);
-      });
-
-      it('should reject duplicate registration', async () => {
-        await request(app).post('/external/register').send(testRegistration).expect(200);
-        const response = await request(app).post('/external/register').send(testRegistration).expect(200);
-        expectErrorResponse(response, ErrorCode.INVALID_ARGUMENTS, 'already registered');
-      });
-    });
-
-    describe('Unregistration', () => {
-      beforeEach(async () => await registerAndVerify(testRegistration));
-
-      it('should unregister function, send DLL message, and update list', async () => {
-        await unregisterExternalFunction(app, 'testFunction');
-        
-        // In mock mode, check that unregister message was sent
-        if (USE_MOCK) {
-          expect(sentMessages.find(msg => 
-            msg.type === 'external_unregister' && msg.name === 'testFunction'
-          )).toBeDefined();
-        }
-        
-        // Verify function is no longer registered
-        const stillRegistered = await waitForExternalRegistration(app, 'testFunction');
-        expect(stillRegistered).toBe(false);
-        
-        await verifyFunctionsList([]);
-      });
-
-      it('should error when unregistering non-existent function', async () => {
-        const response = await request(app).delete('/external/register/nonExistent').expect(200);
-        expectErrorResponse(response, ErrorCode.INVALID_FUNCTION, 'not registered');
-      });
-    });
-
-    describe('Listing', () => {
-      it('should return multiple registered functions with details', async () => {
-        const functions = [
-          { name: 'func1', url: mockExternalService.url, async: true },
-          { name: 'func2', url: mockExternalService.url, async: false },
-          { name: 'func3', url: mockExternalService.url, async: true, description: 'Test function 3' }
-        ];
-
-        for (const func of functions) {
-          await registerExternalFunction(app, func);
-        }
-
-        const response = await request(app).get('/external/functions').expect(200);
-        expectSuccessResponse(response, (res) => {
-          expect(res.body.result.functions).toHaveLength(3);
-          const func3 = res.body.result.functions.find((f: any) => f.name === 'func3');
-          expect(func3.description).toBe('Test function 3');
-          expect(func3.async).toBe(true);
-        });
-      });
+      expect(await listFunctions()).toEqual(before);
     });
   });
 
-  /**
-   * External Function Call Tests (via DLL events)
-   * These tests work for both mock and real DLL modes
-   */
   describe('External Function Calls', () => {
-    beforeEach(async () => {
-      // Register test functions using helper that works for both modes
-      const syncFunction = createTestExternalRegistration(
-        'syncTestFunction',
-        mockExternalService.url,
-        // The timeout for sync external call is 1s (to avoid clogging the game)
-        { async: false, timeout: TEST_TIMEOUTS.VERY_SHORT }
-      );
-      
-      const asyncFunction = createTestExternalRegistration(
-        'asyncTestFunction',
-        mockExternalService.url,
-        { async: true, timeout: TEST_TIMEOUTS.SHORT }
-      );
-      
-      await registerExternalFunction(app, syncFunction);
-      await registerExternalFunction(app, asyncFunction);
+    const registrations = [
+      { name: 'syncEchoFunction', async: false, timeout: 2000 },
+      { name: 'asyncEchoFunction', async: true, timeout: 2000 },
+      { name: 'timeoutEchoFunction', async: false, timeout: 250 }
+    ];
 
-      // Wait for registration to complete
-      await waitForExternalRegistration(app, 'syncTestFunction');
-      await waitForExternalRegistration(app, 'asyncTestFunction');
+    beforeAll(async () => {
+      for (const registration of registrations) {
+        await register({ ...registration, url: callback.url });
+      }
     });
 
-    afterEach(async () => {
-      // Clean up
+    afterAll(async () => {
       await cleanupAllExternalFunctions(app);
-      mockExternalService.reset();
     });
 
-    // Sync- and async-registered functions share one call path, so keep both
-    // inputs as rows of one table instead of two near-identical tests.
+    afterEach(() => {
+      callback.reset();
+    });
+
     it.each([
-      { mode: 'Synchronous', functionName: 'syncTestFunction', isAsync: false, argument: 'test-sync-call-1' },
-      { mode: 'Asynchronous', functionName: 'asyncTestFunction', isAsync: true, argument: 'test-async-call-1' }
-    ])('should handle $mode external function call', async ({ functionName, isAsync, argument, mode }) => {
-      // Use helper function that works for both mock and real modes
-      const response = await triggerExternalCall(
-        app,
-        functionName,
-        argument,
-        isAsync
-      );
-      
-      // Verify response structure
-      verifyExternalResponse(response, argument);
-      
-      // Verify external service was called (only in mock mode)
-      if (USE_MOCK) {
-        expect(mockExternalService.getCallCount()).toBe(1);
-        expect(mockExternalService.getLastRequest().args).toEqual(argument);
-      }
-      
-      logSuccess(`${mode} external function call handled`);
+      { mode: 'synchronous', functionName: 'syncEchoFunction', async: false, id: 'sync-call-1', args: 'sync arguments' },
+      { mode: 'asynchronous', functionName: 'asyncEchoFunction', async: true, id: 'async-call-1', args: 'async arguments' }
+    ])('dispatches a $mode call and returns its response frame', async ({ functionName, async, id, args }) => {
+      const responseFrame = frames.waitFor(frame => frame.type === 'external_response' && frame.id === id);
+
+      sendExternalCall(mockDll, { function: functionName, args, id, async });
+
+      expect(await responseFrame).toMatchObject({ id, success: true, result: args });
+      expect(callback.lastRequest).toMatchObject({ args });
     });
 
-    it('should handle external service failure', async () => {
-      // Configure mock service to fail
-      mockExternalService.setFailure(true, 503);
-      
-      // Use helper function that works for both mock and real modes
-      const response = await triggerExternalCall(
-        app,
-        'syncTestFunction',
-        'test-failure',
-      );
+    it('reports a failed callback and keeps the registration usable without retrying', async () => {
+      callback.setMode('fail');
 
-      // Verify timeout error response
-      if (USE_MOCK) {
-        verifyExternalResponse(response);
-        expect(response.error.code).toBe(ErrorCode.NETWORK_ERROR);
-      } else {
-        expect(response.result).toBe(ErrorCode.NETWORK_ERROR);
-      }
-      
-      logSuccess('External service failure handled correctly');
+      const failedFrame = frames.waitFor(frame => frame.type === 'external_response' && frame.id === 'failed-call-1');
+      sendExternalCall(mockDll, { function: 'syncEchoFunction', args: 'failure arguments', id: 'failed-call-1', async: false });
+
+      // vd-1094 tracks CALL_FAILED for a non-2xx response; the current code reports NETWORK_ERROR.
+      expect(await failedFrame).toMatchObject({
+        id: 'failed-call-1',
+        success: false,
+        error: { code: ErrorCode.NETWORK_ERROR }
+      });
+
+      expect(callback.callCount).toBe(1);
+
+      callback.setMode('echo');
+      const recoveredFrame = frames.waitFor(frame => frame.type === 'external_response' && frame.id === 'recovered-call-1');
+      sendExternalCall(mockDll, { function: 'syncEchoFunction', args: 'recovered arguments', id: 'recovered-call-1', async: false });
+
+      await expect(recoveredFrame).resolves.toMatchObject({
+        id: 'recovered-call-1',
+        success: true,
+        result: 'recovered arguments'
+      });
+      expect(callback.callCount).toBe(2);
     });
 
-    it('should handle external function call timeout', async () => {
-      // Set response delay longer than timeout
-      mockExternalService.setResponseDelay(3000);
-      
-      // Use helper function that works for both mock and real modes
-      const response = await triggerExternalCall(
-        app,
-        'syncTestFunction',
-        'test-timeout-call-1'
-      );
+    it('times out an unanswered callback and recovers on the next call', async () => {
+      callback.setMode('hold');
 
-      // Verify timeout error response
-      if (USE_MOCK) {
-        verifyExternalResponse(response);
-        expect(response.error.code).toBe(ErrorCode.CALL_TIMEOUT);
-      } else {
-        expect(response.result).toBe(ErrorCode.CALL_TIMEOUT);
-      }
-      
-      logSuccess('External function timeout handled correctly');
+      const timeoutFrame = frames.waitFor(frame => frame.type === 'external_response' && frame.id === 'timeout-call-1');
+      sendExternalCall(mockDll, { function: 'timeoutEchoFunction', args: 'timeout arguments', id: 'timeout-call-1', async: false });
+      await expect(timeoutFrame).resolves.toMatchObject({
+        id: 'timeout-call-1',
+        success: false,
+        error: { code: ErrorCode.CALL_TIMEOUT }
+      });
+
+      callback.setMode('echo');
+      const recoveredFrame = frames.waitFor(frame => frame.type === 'external_response' && frame.id === 'timeout-recovered-1');
+      sendExternalCall(mockDll, { function: 'timeoutEchoFunction', args: 'after timeout', id: 'timeout-recovered-1', async: false });
+      await expect(recoveredFrame).resolves.toMatchObject({
+        id: 'timeout-recovered-1',
+        success: true,
+        result: 'after timeout'
+      });
     });
 
-    it('should handle call to unregistered function', async () => {
-      // Use helper function that works for both mock and real modes
-      const response = await triggerExternalCall(
-        app,
-        'unregisteredFunction',
-        "anything",
-      );
-      
-      // Verify error response for unregistered function
-      if (USE_MOCK) {
-        verifyExternalResponse(response);
-        expect(response.error.code).toBe(ErrorCode.INVALID_FUNCTION);
-      } else {
-        expect(response.result).toBe(ErrorCode.INVALID_FUNCTION);
-      }
-      
-      logSuccess('Unregistered function call handled correctly');
-    });
+    it('rejects a call to an unregistered function without contacting the callback', async () => {
+      const responseFrame = frames.waitFor(frame => frame.type === 'external_response' && frame.id === 'unknown-call-1');
+      sendExternalCall(mockDll, { function: 'unregisteredFunction', args: 'ignored', id: 'unknown-call-1', async: false });
 
-    it('should properly handle function re-registration', async () => {
-      const functionName = 'reregisterTestFunction';
-      const oldUrl = mockExternalService.url;
-      const newUrl = mockExternalService.url + '/v2';
-      
-      // Register the function with initial URL
-      await registerExternalFunction(app, createTestExternalRegistration(
-        functionName,
-        oldUrl,
-        { async: true }
-      ));
-      
-      // Verify initial registration
-      await verifyFunctionRegistered(app, functionName, oldUrl);
-      
-      // Unregister the function
-      await unregisterExternalFunction(app, functionName);
-      
-      // Re-register with different URL
-      await registerExternalFunction(app, createTestExternalRegistration(
-        functionName,
-        newUrl,
-        { async: true }
-      ));
-      
-      // Verify new registration
-      await verifyFunctionRegistered(app, functionName, newUrl);
-      
-      // Clean up
-      await unregisterExternalFunction(app, functionName);
-      
-      logSuccess('Function re-registration handled correctly');
+      await expect(responseFrame).resolves.toMatchObject({
+        id: 'unknown-call-1',
+        success: false,
+        error: { code: ErrorCode.INVALID_FUNCTION }
+      });
+      expect(callback.callCount).toBe(0);
     });
   });
 });

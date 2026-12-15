@@ -2,54 +2,87 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { app } from '../../src/index.js';
 import config from '../../src/utils/config.js';
-import { dllConnector } from '../../src/services/dll-connector.js';
-import { TestServer, expectSuccessResponse } from '../test-utils/helpers.js';
+import { TestServer } from '../test-utils/helpers.js';
 import { MockExternalService } from '../test-utils/mock-external-service.js';
-import { TEST_PORTS, TEST_URLS } from '../test-utils/constants.js';
-import { registerExternalFunction, triggerExternalCall } from '../test-utils/external-helpers.js';
+
+/** Lua that makes a blocking external call and returns its result. */
+function syncExternalCallScript(functionName: string, payload: string): string {
+  return `
+    local result, message = Game.CallExternal("${functionName}", "${payload}")
+    if result == nil then
+      return message or "CALL_FAILED"
+    end
+    return result
+  `;
+}
 
 describe('Real Bridge Smoke', () => {
   const testServer = new TestServer();
-  const mockExternalService = new MockExternalService(TEST_PORTS.MOCK_EXTERNAL_SERVICE);
+  const callback = new MockExternalService();
 
   beforeAll(async () => {
-    await mockExternalService.start();
+    await callback.start();
     await testServer.start(app, config.rest.port, config.rest.host);
   });
 
   afterAll(async () => {
     await testServer.stop();
-    await mockExternalService.stop();
+    await callback.stop();
   });
 
-  it('connects to the live Civ DLL', () => {
-    expect(dllConnector.isConnected()).toBe(true);
-  });
+  it('reports health and serializes Lua return values through the live bridge', async () => {
+    const health = await request(app).get('/health').expect(200);
+    expect(health.body).toMatchObject({
+      success: true,
+      result: { success: true, dll_connected: true }
+    });
 
-  it('executes a deterministic Lua script through the live bridge', async () => {
-    const response = await request(app)
+    const scalar = await request(app)
       .post('/lua/execute')
       .send({ script: 'return 42' })
       .expect(200);
+    expect(scalar.body).toMatchObject({ success: true, result: 42 });
 
-    expect(response.body.success).toBe(true);
+    const nestedScript = `
+      return { name = "RealPlayer", score = 42, active = true,
+        traits = {"Expansionist", "Diplomat"}, capital = { name = "Kyoto", population = 7 } }
+    `;
+    const nested = await request(app)
+      .post('/lua/execute')
+      .send({ script: nestedScript })
+      .expect(200);
+    expect(nested.body).toMatchObject({
+      success: true,
+      result: {
+        name: 'RealPlayer',
+        score: 42,
+        active: true,
+        traits: ['Expansionist', 'Diplomat'],
+        capital: { name: 'Kyoto', population: 7 }
+      }
+    });
   });
 
   it('registers and calls an external function through the live bridge', async () => {
-    await registerExternalFunction(app, {
+    const registration = {
       name: 'realSmokeExternal',
-      url: TEST_URLS.MOCK_SERVICE,
+      url: callback.url,
       async: false,
       timeout: 5000
-    });
+    };
+    const registered = await request(app).post('/external/register').send(registration).expect(200);
+    expect(registered.body).toMatchObject({ success: true });
 
-    const response = await triggerExternalCall(app, 'realSmokeExternal', 'smoke-payload', false);
-    expect(response).toEqual(
-      expect.objectContaining({
-        success: true,
-        result: 'smoke-payload'
-      })
-    );
+    try {
+      const response = await request(app)
+        .post('/lua/execute')
+        .send({ script: syncExternalCallScript('realSmokeExternal', 'smoke-payload') })
+        .expect(200);
+
+      expect(response.body).toMatchObject({ success: true, result: 'smoke-payload' });
+    } finally {
+      await request(app).delete('/external/register/realSmokeExternal').expect(200);
+    }
   });
 
   it('reports a syntax error in a Lua script', async () => {
@@ -60,82 +93,4 @@ describe('Real Bridge Smoke', () => {
 
     expect(response.body.success).toBe(false);
   });
-
-    it('should correctly serialize object and array return values from raw Lua script', async () => {
-      // Test object return value
-      const objectScript = `
-        local player = {
-          id = 1,
-          name = "TestPlayer",
-          score = 100,
-          active = true
-        }
-        return player
-      `;
-      
-      const objectResponse = await request(app)
-        .post('/lua/execute')
-        .send({ script: objectScript })
-        .expect(200);
-      
-      expectSuccessResponse(objectResponse, (res) => {
-        expect(res.body.result).toEqual({ 
-          id: 1, 
-          name: 'TestPlayer', 
-          score: 100,
-          active: true
-        });
-      });
-      
-      // Test array return value
-      const arrayScript = `
-        local players = {"Player1", "Player2", "Player3"}
-        return players
-      `;
-      
-      const arrayResponse = await request(app)
-        .post('/lua/execute')
-        .send({ script: arrayScript })
-        .expect(200);
-      
-      expectSuccessResponse(arrayResponse, (res) => {
-        expect(res.body.result).toEqual(['Player1', 'Player2', 'Player3']);
-      });
-      
-      // Test nested structure
-      const nestedScript = `
-        local gameData = {
-          players = {
-            {id = 1, name = "Alice"},
-            {id = 2, name = "Bob"}
-          },
-          settings = {
-            difficulty = "hard",
-            maxPlayers = 4
-          },
-          scores = {100, 200, 150}
-        }
-        return gameData
-      `;
-      
-      const nestedResponse = await request(app)
-        .post('/lua/execute')
-        .send({ script: nestedScript })
-        .expect(200);
-      
-      expectSuccessResponse(nestedResponse, (res) => {
-        expect(res.body.result).toEqual({
-          players: [
-            {id: 1, name: 'Alice'},
-            {id: 2, name: 'Bob'}
-          ],
-          settings: {
-            difficulty: 'hard',
-            maxPlayers: 4
-          },
-          scores: [100, 200, 150]
-        });
-      });
-      
-    });
 });
