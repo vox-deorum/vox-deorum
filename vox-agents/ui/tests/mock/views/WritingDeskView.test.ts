@@ -3,8 +3,6 @@ import { flushPromises, mount } from '@vue/test-utils';
 import PrimeVue from 'primevue/config';
 import ToastService from 'primevue/toastservice';
 import WritingDeskView from '@/views/WritingDeskView.vue';
-import { deskPollIntervalMs } from '@/stores/writing-desk';
-import { deskChoicesLimit } from '@vox/newspaper/desk/batch.js';
 import type { DeskCatalogueResponse, DeskJob, DeskVariantDetail } from '@/utils/types';
 
 const api = vi.hoisted(() => ({
@@ -27,6 +25,7 @@ const choices = [
   { id: 'first', model: 'default', headline: 'First account', body: ['First paragraph', 'Second paragraph'], warnings: [], createdAt: '2026-01-01' },
   { id: 'second', model: 'default', headline: 'Second account', body: ['Another paragraph'], warnings: [], createdAt: '2026-01-01' },
 ];
+const polled = { id: 'third', model: 'default', headline: 'Polled account', body: ['Fresh paragraph'], warnings: [], createdAt: '2026-01-02' };
 const initial: DeskVariantDetail = {
   templateId: 'era', variantId: 'gazette', style, revision: 'r1', settled: false, text: original,
   triggers: [], siblings: [], candidates: choices,
@@ -39,12 +38,10 @@ const settled: DeskVariantDetail = {
 const catalogue: DeskCatalogueResponse = {
   available: true, models: ['default', 'another'],
   styles: {
-    voice: [{ id: 'gazette' }, { id: 'press' }],
-    stance: [{ id: 'neutral' }, { id: 'friendly' }],
-    genre: [{ id: 'report' }, { id: 'analysis' }],
+    voice: [{ id: 'gazette' }, { id: 'press' }], stance: [{ id: 'neutral' }, { id: 'friendly' }], genre: [{ id: 'report' }, { id: 'analysis' }],
   },
   templates: [{
-    id: 'era', file: 'science.json', tags: ['science'], triggerSummary: 'A friend enters a new era',
+    id: 'era', file: 'science.json', tags: [], triggerSummary: 'A friend enters a new era',
     variants: [initial, settled].map(value => ({
       id: value.variantId, style: value.style, headline: value.text.headline, settled: value.settled, candidateCount: value.candidates.length,
     })),
@@ -65,7 +62,12 @@ vi.mock('virtua/vue', () => ({
 function mountView() {
   return mount(WritingDeskView, {
     attachTo: document.body,
-    global: { plugins: [PrimeVue, ToastService], stubs: { RouterLink: true }, directives: { tooltip: () => undefined } },
+    global: {
+      plugins: [PrimeVue, ToastService],
+      // Keep the real dialog transition so closing it emits after-hide for the focus check.
+      stubs: { RouterLink: true, transition: false },
+      directives: { tooltip: () => undefined },
+    },
   });
 }
 
@@ -94,18 +96,30 @@ function dialogAction(label: string) {
     .find(button => button.textContent?.trim() === label)!;
 }
 
+/** Wait for a closing dialog to leave the document. */
+async function finishDialog() {
+  await flushPromises();
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+}
+
+/** Pick each style field value in the open style dialog. */
+async function chooseStyle(nextStyle: Record<string, string>) {
+  for (const [field, value] of Object.entries(nextStyle)) {
+    document.querySelector<HTMLElement>(`[role="combobox"][aria-labelledby="desk-style-${field}"]`)!.click();
+    await flushPromises();
+    document.querySelector<HTMLElement>(`[role="option"][aria-label="${value}"]`)!
+      .dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    await flushPromises();
+  }
+}
+
 describe('WritingDeskView', () => {
   beforeEach(async () => {
     vi.resetAllMocks();
-    vi.stubGlobal('ResizeObserver', class {
-      observe = vi.fn();
-      unobserve = vi.fn();
-      disconnect = vi.fn();
-    });
+    vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
     vi.stubGlobal('matchMedia', vi.fn(() => ({ addEventListener: vi.fn(), removeEventListener: vi.fn() })));
     api.getDeskCatalogue.mockResolvedValue(structuredClone(catalogue));
-    api.getDeskVariant.mockImplementation(({ variantId }: { variantId: string }) =>
-      Promise.resolve(structuredClone(variantId === 'report' ? settled : initial)));
+    api.getDeskVariant.mockImplementation(({ variantId }: { variantId: string }) => Promise.resolve(structuredClone(variantId === 'report' ? settled : initial)));
     api.getDeskJob.mockResolvedValue(null);
     wrapper = mountView();
     await flushPromises();
@@ -117,10 +131,42 @@ describe('WritingDeskView', () => {
     vi.useRealTimers();
   });
 
-  it('should hide settled variants when Unsettled is selected', async () => {
+  it('should filter the list and generate only for checked unsettled variants', async () => {
     expect(wrapper.findAll('.desk-variant-link')).toHaveLength(2);
     await action('Unsettled').trigger('click');
-    expect(wrapper.findAll('.desk-variant-link').map(button => button.get('.desk-variant-id').text())).toEqual(['gazette']);
+    expect(wrapper.findAll('.desk-variant-link').map(link => link.get('.desk-variant-id').text())).toEqual(['gazette']);
+    await action('All').trigger('click');
+
+    const allVariants = wrapper.get<HTMLInputElement>('input[aria-label="Check all variants of era"]');
+    const settledVariant = wrapper.get<HTMLInputElement>('input[aria-label="Check era / report"]');
+    expect(wrapper.get('.desk-overall').text()).toBe('1/2 settled');
+    expect(allVariants.element.checked).toBe(true);
+    expect(settledVariant.element.checked).toBe(false);
+    expect(settledVariant.element.disabled).toBe(true);
+
+    await action('Clear selection').trigger('click');
+    expect(allVariants.element.checked).toBe(false);
+    expect(action('Generate').element.disabled).toBe(true);
+    await action('Select all unsettled').trigger('click');
+    expect(allVariants.element.checked).toBe(true);
+    await allVariants.setValue(false);
+    expect(wrapper.get<HTMLInputElement>('input[aria-label="Check all variants of era"]').element.checked).toBe(false);
+    expect(action('Generate').element.disabled).toBe(true);
+    await action('Select all unsettled').trigger('click');
+    expect(wrapper.get<HTMLInputElement>('input[aria-label="Check all variants of era"]').element.checked).toBe(true);
+    expect(action('Generate').element.disabled).toBe(false);
+
+    const models = wrapper.getComponent({ name: 'MultiSelect' });
+    models.vm.$emit('update:modelValue', []);
+    await flushPromises();
+    expect(action('Generate').element.disabled).toBe(true);
+    models.vm.$emit('update:modelValue', ['default']);
+    await flushPromises();
+    api.startDeskJob.mockResolvedValue(running);
+    await action('Generate').trigger('click');
+    await flushPromises();
+    expect(api.startDeskJob).toHaveBeenCalledWith({ refs: [{ templateId: 'era', variantId: 'gazette' }], choices: 3, models: ['default'] });
+    expect(action('Generate').element.disabled).toBe(true);
   });
 
   it('should show the selected variant style and clear it while another variant loads', async () => {
@@ -149,69 +195,80 @@ describe('WritingDeskView', () => {
     await row('current').get('textarea').setValue('My current headline');
     await action('Edit style').trigger('click');
     expect(dialogAction('Save style').disabled).toBe(true);
-
     const nextStyle = { voice: 'press', stance: 'friendly', genre: 'analysis' };
-    for (const [field, value] of Object.entries(nextStyle)) {
-      document.querySelector<HTMLElement>(`[role="combobox"][aria-labelledby="desk-style-${field}"]`)!.click();
-      await flushPromises();
-      document.querySelector<HTMLElement>(`[role="option"][aria-label="${value}"]`)!
-        .dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-      await flushPromises();
-    }
+    await chooseStyle(nextStyle);
     const saved = { ...initial, revision: 'r3', style: nextStyle, candidates: [] };
     api.updateDeskVariantStyle.mockResolvedValueOnce(saved);
     dialogAction('Save style').click();
     await flushPromises();
-
-    expect(api.updateDeskVariantStyle).toHaveBeenCalledWith(
-      { templateId: 'era', variantId: 'gazette' },
-      { revision: 'r1', style: nextStyle },
-    );
+    expect(api.updateDeskVariantStyle).toHaveBeenCalledWith({ templateId: 'era', variantId: 'gazette' }, { revision: 'r1', style: nextStyle });
     expect(wrapper.get('.desk-variant-style').text()).toContain('friendly');
     expect(wrapper.find('[data-row="first"]').exists()).toBe(false);
     expect(row('current').get('textarea').element.value).toBe('My current headline');
-
+    await finishDialog();
     api.settleDeskVariant.mockResolvedValueOnce({ ...saved, settled: true });
     await action('Settle current copy').trigger('click');
     expect(api.settleDeskVariant).toHaveBeenCalledWith(expect.objectContaining({ variantId: 'gazette' }),
       expect.objectContaining({ revision: 'r3', headline: 'My current headline' }));
+    expect(wrapper.get('.desk-review-state').text()).toBe('Settled');
+
+    await action('Edit style').trigger('click');
+    const settledStyle = { voice: 'gazette', stance: 'neutral', genre: 'analysis' };
+    await chooseStyle(settledStyle);
+    api.updateDeskVariantStyle.mockResolvedValueOnce({ ...saved, settled: true, revision: 'r4', style: settledStyle });
+    dialogAction('Save style').click();
+    await flushPromises();
+    expect(api.updateDeskVariantStyle).toHaveBeenLastCalledWith({ templateId: 'era', variantId: 'gazette' },
+      { revision: 'r3', style: settledStyle });
+    expect(wrapper.get('.desk-review-state').text()).toBe('Settled');
+    expect(wrapper.get('.desk-variant-style').text()).toContain('neutral');
+    expect(wrapper.find('[data-row="first"]').exists()).toBe(false);
   });
 
-  it('should send unchanged text when settling a collapsed candidate and show the settled state', async () => {
+  it('should save unedited and edited drafts against the revision they started from', async () => {
+    vi.useFakeTimers();
     await selectVariant('gazette');
-    const { headline, body } = choices[0]!;
-    api.settleDeskVariant.mockResolvedValue({ ...initial, settled: true, candidates: [], text: { headline, body } });
+    api.settleDeskVariant.mockResolvedValueOnce({ ...initial, settled: true, candidates: [],
+      text: { headline: 'First account', body: ['First paragraph', 'Second paragraph'] } });
     await action('Settle candidate: First account').trigger('click');
     await flushPromises();
-    expect(api.settleDeskVariant).toHaveBeenCalledWith(expect.objectContaining({ templateId: 'era', variantId: 'gazette' }),
-      { headline, body, revision: 'r1' });
+    expect(api.settleDeskVariant).toHaveBeenNthCalledWith(1, expect.objectContaining({ templateId: 'era', variantId: 'gazette' }),
+      { headline: 'First account', body: ['First paragraph', 'Second paragraph'], revision: 'r1' });
     expect(wrapper.get('.desk-variant-selected .desk-status').attributes('aria-label')).toBe('Settled');
-    expect(wrapper.find('[data-row="first"]').exists()).toBe(false);
     expect(wrapper.get('.desk-overall').text()).toBe('2/2 settled');
     expect(wrapper.find('.desk-batch').exists()).toBe(false);
-  });
-
-  it('should keep candidate edits while switching rows and variants and settle the collapsed copy', async () => {
-    await selectVariant('gazette');
+    expect(wrapper.find('[data-row="first"]').exists()).toBe(false);
+    expect(wrapper.find('[data-row="second"]').exists()).toBe(false);
+    api.unsettleDeskVariant.mockResolvedValueOnce({ ...initial, settled: false });
+    await action('Unsettle').trigger('click');
+    await flushPromises();
     await row('first').get('.desk-copy').trigger('click');
     await row('first').get('textarea').setValue('My first headline');
     await row('second').get('.desk-copy').trigger('click');
-    expect(row('first').find('textarea').exists()).toBe(false);
     await row('second').get('textarea').setValue('My second headline');
+    expect(row('first').find('textarea').exists()).toBe(false);
     await selectVariant('report');
     await selectVariant('gazette');
-
     await row('first').get('.desk-copy').trigger('click');
     expect(row('first').get('textarea').element.value).toBe('My first headline');
+    expect(row('second').get('.desk-copy').text()).toContain('My second headline');
     await action('Close editor').trigger('click');
     expect(row('first').get('.desk-copy').text()).toContain('My first headline');
-    expect(row('second').get('.desk-copy').text()).toContain('My second headline');
-    expect(api.settleDeskVariant).not.toHaveBeenCalled();
+    api.startDeskJob.mockResolvedValue(running);
+    await action('Generate').trigger('click');
+    await flushPromises();
+    api.getDeskJob.mockResolvedValue({ ...running, status: 'done', done: 2 });
+    api.getDeskVariant.mockResolvedValue({ ...initial, revision: 'new', candidates: [choices[1]!, polled] });
+    await vi.advanceTimersByTimeAsync(1000);
+    await flushPromises();
 
+    expect(row('third').get('.desk-copy').text()).toContain('Polled account');
+    expect(row('first').get('.desk-copy').text()).toContain('My first headline');
+    expect(row('second').get('.desk-copy').text()).toContain('My second headline');
     api.settleDeskVariant.mockResolvedValue({ ...initial, settled: true, candidates: [] });
     await action('Settle candidate: My first headline').trigger('click');
-    expect(api.settleDeskVariant).toHaveBeenCalledWith(expect.objectContaining({ variantId: 'gazette' }),
-      expect.objectContaining({ headline: 'My first headline', body: choices[0]!.body, revision: 'r1' }));
+    expect(api.settleDeskVariant).toHaveBeenLastCalledWith(expect.objectContaining({ templateId: 'era', variantId: 'gazette' }),
+      { headline: 'My first headline', body: ['First paragraph', 'Second paragraph'], revision: 'r1' });
   });
 
   it('should keep multiple approval choices after rejection and refresh siblings after saving', async () => {
@@ -221,23 +278,32 @@ describe('WritingDeskView', () => {
     await row('second').get('.desk-copy').trigger('click');
     await row('second').get('textarea').setValue('Edited second account');
     await action('Settle multiple…').trigger('click');
-
     document.querySelector<HTMLInputElement>('#desk-approve-0')!.click();
     await flushPromises();
     document.querySelector<HTMLInputElement>('#desk-approve-2')!.click();
     await flushPromises();
     expect(dialogAction('Settle 2 copies').disabled).toBe(true);
+    document.querySelector<HTMLInputElement>('#desk-primary-0')!.click();
+    await flushPromises();
+    expect(dialogAction('Settle 2 copies').disabled).toBe(false);
+    document.querySelector<HTMLInputElement>('#desk-approve-2')!.click();
+    await flushPromises();
+    expect(dialogAction('Settle 1 copies').disabled).toBe(true);
+    document.querySelector<HTMLInputElement>('#desk-approve-2')!.click();
+    await flushPromises();
     document.querySelector<HTMLInputElement>('#desk-primary-2')!.click();
     await flushPromises();
     expect(dialogAction('Settle 2 copies').disabled).toBe(false);
-
-    api.settleDeskVariants.mockRejectedValueOnce(new Error('Template file could not be saved'));
+    api.settleDeskVariants.mockRejectedValueOnce(new Error('This variant changed since it was opened. Reload it and try again.'));
     dialogAction('Settle 2 copies').click();
     await flushPromises();
-    expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain('Template file could not be saved');
+    expect(document.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain('Reload it and try again');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Edited current account');
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Edited second account');
     expect(document.querySelector<HTMLInputElement>('#desk-primary-2')?.checked).toBe(true);
     expect(document.querySelector<HTMLInputElement>('#desk-approve-0')?.checked).toBe(true);
-
+    expect(row('current').get('.desk-copy').text()).toContain('Edited current account');
+    expect(row('second').get('textarea').element.value).toBe('Edited second account');
     const primary = { headline: 'Edited second account', body: ['Another paragraph'] };
     api.settleDeskVariants.mockResolvedValueOnce({ ...initial, settled: true, candidates: [], text: primary });
     const next = structuredClone(catalogue);
@@ -265,7 +331,7 @@ describe('WritingDeskView', () => {
     expect(wrapper.get('input[aria-label="Check era / report"]').element).toHaveProperty('checked', true);
   });
 
-  it('should clear drafts only on confirmation even when the filters hide all unsettled variants', async () => {
+  it('should clear hidden drafts only after confirmation and restore focus', async () => {
     await selectVariant('gazette');
     await row('current').get('.desk-copy').trigger('click');
     await row('current').get('textarea').setValue('Current copy edit');
@@ -273,13 +339,15 @@ describe('WritingDeskView', () => {
     await row('first').get('textarea').setValue('Candidate edit');
     await action('Settled').trigger('click');
     expect(wrapper.findAll('.desk-variant-id').map(variant => variant.text())).toEqual(['report']);
+
     await action('Clear drafts').trigger('click');
     dialogAction('Cancel').click();
-    await flushPromises();
+    await finishDialog();
+    expect(row('first').get('textarea').element.value).toBe('Candidate edit');
     expect(api.clearDeskCandidates).not.toHaveBeenCalled();
-    expect(row('first').find('textarea').exists()).toBe(true);
 
-    api.clearDeskCandidates.mockResolvedValue({ cleared: 2 });
+    let resolveClear!: (value: { cleared: number }) => void;
+    api.clearDeskCandidates.mockReturnValue(new Promise(resolve => { resolveClear = resolve; }));
     const next = structuredClone(catalogue);
     next.templates[0]!.variants[0]!.candidateCount = 0;
     api.getDeskCatalogue.mockResolvedValue(next);
@@ -287,12 +355,21 @@ describe('WritingDeskView', () => {
     await action('Clear drafts').trigger('click');
     dialogAction('Clear all drafts').click();
     await flushPromises();
+    expect(action('Clear drafts').element.disabled).toBe(true);
+    expect(action('Generate').element.disabled).toBe(true);
+    expect(row('first').get('textarea').element.disabled).toBe(true);
+    const settleCurrent = row('current').get<HTMLButtonElement>('button[aria-label="Settle current copy"]');
+    expect(settleCurrent.element.disabled).toBe(true);
+    await settleCurrent.trigger('click');
+    expect(api.settleDeskVariant).not.toHaveBeenCalled();
 
-    expect(api.clearDeskCandidates).toHaveBeenCalledTimes(1);
+    resolveClear({ cleared: 2 });
+    await vi.waitFor(() => expect(wrapper.find('.desk-batch').exists()).toBe(false));
+    await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('#desk-variant-search').element));
     expect(wrapper.find('[data-row="first"]').exists()).toBe(false);
+    expect(wrapper.find('[data-row="second"]').exists()).toBe(false);
     expect(row('current').get('.desk-copy').text()).toContain('Current copy edit');
     expect(wrapper.get('.desk-overall').text()).toBe('1/2 settled');
-    expect(wrapper.find('.desk-batch').exists()).toBe(false);
   });
 
   it('should show a batch that started elsewhere when it prevents clearing drafts', async () => {
@@ -303,53 +380,35 @@ describe('WritingDeskView', () => {
     dialogAction('Clear all drafts').click();
     await flushPromises();
 
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
     expect(action('Stop').isVisible()).toBe(true);
     expect(action('Clear drafts').element.disabled).toBe(true);
     expect(row('first').isVisible()).toBe(true);
   });
 
-  it('should generate for unsettled variants by default and exclude settled variants from template selection', async () => {
-    const template = wrapper.get<HTMLInputElement>('input[aria-label="Check all variants of era"]');
-    const report = wrapper.get<HTMLInputElement>('input[aria-label="Check era / report"]');
-    expect(wrapper.get('.desk-overall').text()).toBe('1/2 settled');
-    expect(template.element.checked).toBe(true);
-    expect(report.element.checked).toBe(false);
-    expect(report.element.disabled).toBe(true);
-    await action('Clear selection').trigger('click');
-    expect(template.element.checked).toBe(false);
-    await action('Select all unsettled').trigger('click');
-    expect(template.element.checked).toBe(true);
-    await template.setValue(false);
-    expect(action('Generate').element.disabled).toBe(true);
-    await template.setValue(true);
-    expect(wrapper.get('.desk-checked').text()).toContain('1 checked');
-    api.startDeskJob.mockResolvedValue(running);
-    await action('Generate').trigger('click');
-    await flushPromises();
-    expect(api.startDeskJob).toHaveBeenCalledWith({
-      refs: [{ templateId: 'era', variantId: 'gazette' }],
-      choices: 3, models: ['default'],
-    });
-    expect(action('Generate').element.disabled).toBe(true);
-  });
-
-  it('should not start a batch for a fractional or over-limit draft count', async () => {
+  it('should refuse a draft count outside the allowed range and recover on a valid retry', async () => {
     const draftCount = wrapper.getComponent({ name: 'InputNumber' });
-    api.startDeskJob.mockResolvedValue(running);
-    for (const count of [2.5, deskChoicesLimit + 1, -1]) {
+    api.startDeskJob.mockResolvedValue({ ...running, status: 'done', done: 2 });
+    for (const count of [-1, 0, 2.5, 31]) {
       draftCount.vm.$emit('update:modelValue', count);
       await flushPromises();
-      expect(action('Generate').element.disabled).toBe(false);
+      expect(action('Generate').element.disabled).toBe(count === 0);
       await action('Generate').trigger('click');
       await flushPromises();
     }
     expect(api.startDeskJob).not.toHaveBeenCalled();
 
-    draftCount.vm.$emit('update:modelValue', 2);
+    draftCount.vm.$emit('update:modelValue', 1);
     await flushPromises();
     await action('Generate').trigger('click');
     await flushPromises();
-    expect(api.startDeskJob).toHaveBeenCalledWith(expect.objectContaining({ choices: 2 }));
+    expect(api.startDeskJob).toHaveBeenNthCalledWith(1, expect.objectContaining({ choices: 1 }));
+
+    draftCount.vm.$emit('update:modelValue', 30);
+    await flushPromises();
+    await action('Generate').trigger('click');
+    await flushPromises();
+    expect(api.startDeskJob).toHaveBeenNthCalledWith(2, expect.objectContaining({ choices: 30 }));
   });
 
   it('should count and generate only checked variants matching the filters', async () => {
@@ -358,12 +417,14 @@ describe('WritingDeskView', () => {
       style: { ...style, voice: 'press' } };
     const market = { id: 'market', headline: 'Markets trade', settled: false, candidateCount: 0,
       style: { ...style, voice: 'tabloid' } };
+    const memoir = { ...science.variants[1]!, id: 'memoir', headline: 'A settled memoir' };
     wrapper.unmount();
     api.getDeskCatalogue.mockResolvedValue({
       ...catalogue,
       templates: [
-        { ...science, variants: [...science.variants, extra] },
+        { ...science, tags: ['science'], variants: [...science.variants, extra] },
         { ...science, id: 'trade', tags: ['trade'], variants: [market] },
+        { ...science, id: 'archive', tags: ['history'], variants: [memoir] },
       ],
     });
     wrapper = mountView();
@@ -371,8 +432,18 @@ describe('WritingDeskView', () => {
     expect(wrapper.get('.desk-checked').text()).toContain('3 checked');
     expect(wrapper.get('.desk-batch [role="status"]').text()).toContain('3 requests');
 
+    const templateFilter = wrapper.get<HTMLInputElement>('#desk-unsettled-templates');
+    await templateFilter.setValue(true);
+    expect(wrapper.findAll('.desk-template-title h3').map(title => title.text())).toEqual(['era', 'trade']);
+    expect(wrapper.findAll('.desk-variant-id').map(variant => variant.text())).toEqual(['gazette', 'report', 'dispatch', 'market']);
+    expect(wrapper.get('.desk-checked').text()).toContain('3 checked');
+    expect(action('Generate').element.disabled).toBe(false);
+    await templateFilter.setValue(false);
+    expect(wrapper.findAll('.desk-template-title h3').map(title => title.text())).toEqual(['era', 'trade', 'archive']);
+    expect(wrapper.findAll('.desk-variant-id').map(variant => variant.text())).toContain('memoir');
+
     await action('Settled').trigger('click');
-    expect(wrapper.findAll('.desk-variant-id').map(variant => variant.text())).toEqual(['report']);
+    expect(wrapper.findAll('.desk-variant-id').map(variant => variant.text())).toEqual(['report', 'memoir']);
     expect(action('Generate').element.disabled).toBe(true);
     await action('All').trigger('click');
     wrapper.getComponent({ name: 'MultiSelect' }).vm.$emit('update:modelValue', ['science']);
@@ -395,53 +466,32 @@ describe('WritingDeskView', () => {
     api.startDeskJob.mockResolvedValue(running);
     await action('Generate').trigger('click');
     expect(api.startDeskJob).toHaveBeenCalledWith({
-      refs: [{ templateId: 'era', variantId: 'dispatch' }],
-      choices: 3, models: ['default'],
+      refs: [{ templateId: 'era', variantId: 'dispatch' }], choices: 3, models: ['default'],
     });
   });
 
-  it('should submit all checked variants in a large batch', async () => {
-    const largeCatalogue = {
+  it('should submit every checked variant when a batch spans multiple requests', async () => {
+    const multiRequest = {
       ...catalogue,
-      templates: Array.from({ length: 201 }, (_, index) => ({
+      templates: [{
         ...catalogue.templates[0]!,
-        id: `era-${index}`,
-        variants: [{ id: 'report', headline: original.headline, settled: false, candidateCount: 0,
-          style: { ...style, stance: `stance-${index}` } }],
-      })),
+        variants: ['draft-0', 'draft-1', 'draft-2', 'draft-3', 'draft-4', 'draft-5', 'draft-6', 'draft-7', 'draft-8']
+          .map(id => ({ id, headline: original.headline, settled: false, candidateCount: 0, style })),
+      }],
     };
     wrapper.unmount();
-    api.getDeskCatalogue.mockResolvedValue(largeCatalogue);
+    api.getDeskCatalogue.mockResolvedValue(multiRequest);
     wrapper = mountView();
     await flushPromises();
-    expect(wrapper.get('.desk-batch [role="status"]').text()).toContain('201');
-    expect(action('Generate').element.disabled).toBe(false);
+    expect(wrapper.get('.desk-checked').text()).toContain('9 checked');
+    expect(wrapper.get('.desk-batch [role="status"]').text()).toContain('2 requests');
     api.startDeskJob.mockResolvedValue(running);
     await action('Generate').trigger('click');
     expect(api.startDeskJob).toHaveBeenCalledWith({
-      refs: largeCatalogue.templates.map(template => ({ templateId: template.id, variantId: 'report' })),
+      refs: ['draft-0', 'draft-1', 'draft-2', 'draft-3', 'draft-4', 'draft-5', 'draft-6', 'draft-7', 'draft-8']
+        .map(variantId => ({ templateId: 'era', variantId })),
       choices: 3, models: ['default'],
     });
-  });
-
-  it('should preserve a closed draft and its starting revision through a poll refresh', async () => {
-    vi.useFakeTimers();
-    await selectVariant('gazette');
-    await row('first').get('.desk-copy').trigger('click');
-    await row('first').get('textarea').setValue('My unsaved edit');
-    await action('Close editor').trigger('click');
-    api.startDeskJob.mockResolvedValue(running);
-    await action('Generate').trigger('click');
-    await flushPromises();
-    api.getDeskJob.mockResolvedValue({ ...running, status: 'done', done: 2 });
-    api.getDeskVariant.mockResolvedValue({ ...initial, revision: 'new', candidates: [choices[1]] });
-    await vi.advanceTimersByTimeAsync(deskPollIntervalMs);
-    await flushPromises();
-    expect(row('first').get('.desk-copy').text()).toContain('My unsaved edit');
-    api.settleDeskVariant.mockResolvedValue({ ...initial, settled: true, candidates: [] });
-    await action('Settle candidate: My unsaved edit').trigger('click');
-    expect(api.settleDeskVariant).toHaveBeenCalledWith(expect.objectContaining({ variantId: 'gazette' }),
-      expect.objectContaining({ revision: 'r1', headline: 'My unsaved edit' }));
   });
 
   it('should insert a variable at the cursor in the focused paragraph', async () => {
@@ -453,5 +503,41 @@ describe('WritingDeskView', () => {
     await row('first').get('button.desk-variable-chip').trigger('click');
     expect(field.element.value).toBe('Second{{civilization}} paragraph');
     expect(field.element.selectionStart).toBe(22);
+    expect(row('first').findAll('textarea')[1]!.element.value).toBe('First paragraph');
+  });
+
+  it('should stop an active batch and re-enable the batch controls once it is stopped', async () => {
+    await selectVariant('gazette');
+    api.startDeskJob.mockResolvedValue(running);
+    await action('Generate').trigger('click');
+    await flushPromises();
+    expect(action('Stop').exists()).toBe(true);
+    expect(action('Generate').element.disabled).toBe(true);
+    expect(wrapper.get('.desk-batch-progress').text()).toContain('0/2 requests');
+
+    let resolveStop!: (job: DeskJob) => void;
+    api.stopDeskJob.mockReturnValue(new Promise(resolve => { resolveStop = resolve; }));
+    const next = structuredClone(catalogue);
+    next.templates[0]!.variants[0]!.candidateCount = 1;
+    api.getDeskCatalogue.mockResolvedValue(next);
+    api.getDeskVariant.mockResolvedValue({ ...initial, candidates: [choices[0]!] });
+    await action('Stop').trigger('click');
+    await flushPromises();
+
+    expect(api.stopDeskJob).toHaveBeenCalled();
+    expect(action('Generate').element.disabled).toBe(true);
+    expect(action('Clear drafts').element.disabled).toBe(true);
+    expect(wrapper.find('[data-row="second"]').exists()).toBe(true);
+    expect(wrapper.get('.desk-batch-progress').text()).toContain('0/2 requests');
+
+    resolveStop({ ...running, status: 'stopped', done: 1 });
+    await flushPromises();
+
+    expect(action('Stop')).toBeUndefined();
+    expect(action('Generate').element.disabled).toBe(false);
+    expect(action('Clear drafts').element.disabled).toBe(false);
+    expect(wrapper.get('.desk-batch-progress').text()).toContain('1/2 requests · stopped');
+    expect(wrapper.find('[data-row="second"]').exists()).toBe(false);
+    expect(row('first').text()).toContain('First account');
   });
 });
