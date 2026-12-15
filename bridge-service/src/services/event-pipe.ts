@@ -63,8 +63,8 @@ export class EventPipe {
           ipc.server.emit(socket, welcomeMessage + '!@#$%^!');
         });
 
-        // Handle client disconnections
-        ipc.server.on('disconnect', () => {
+        // Handle client disconnections; node-ipc's server reports them as 'socket.disconnected'
+        ipc.server.on('socket.disconnected', () => {
           if (this.connectedClientsCount > 0)
             this.connectedClientsCount--;
           logger.info(`Event pipe client disconnected (remaining: ${this.connectedClientsCount})`);

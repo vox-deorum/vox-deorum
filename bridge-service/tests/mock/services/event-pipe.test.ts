@@ -5,11 +5,11 @@
  * The mock DLL fixture and the event pipe share node-ipc's server object, so
  * the fixture is stopped before these tests open a listener. Raw net clients
  * connect to the pipe instead of mocking node-ipc, which keeps the framing and
- * fan-out under test. Closing clients is not asserted: the live count for
- * closed clients is tracked by vd-1095.
+ * fan-out under test. A closing client is asserted to decrement the count that
+ * /stats exposes as eventPipe.clients.
  */
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import net from 'node:net';
 import { EventPipe } from '../../../src/services/event-pipe.js';
 import { config } from '../../../src/utils/config.js';
@@ -110,6 +110,13 @@ function connectionFailure(name: string): Promise<Error> {
   });
 }
 
+/** Wait until a stopped event pipe releases its endpoint for the next test. */
+async function waitForPipeRelease(name: string): Promise<void> {
+  await vi.waitFor(async () => {
+    await expect(connectionFailure(name)).resolves.toBeInstanceOf(Error);
+  }, { timeout: TEST_TIMEOUTS.SHORT, interval: 20 });
+}
+
 describe('EventPipe', () => {
   const sockets: RawPipeClient[] = [];
   let pipe: EventPipe | undefined;
@@ -129,6 +136,7 @@ describe('EventPipe', () => {
     sockets.forEach(client => client.close());
     sockets.length = 0;
     config.eventpipe.enabled = wasEnabled;
+    await waitForPipeRelease(config.eventpipe.name);
   });
 
   it('should deliver one welcome and ordered batches to two raw clients', async () => {
@@ -172,6 +180,25 @@ describe('EventPipe', () => {
 
     expect(first.received.filter(message => message.type === 'connected')).toHaveLength(1);
     expect(second.received.filter(message => message.type === 'connected')).toHaveLength(1);
+  });
+
+  it('should decrement the client count when a raw client closes', async () => {
+    config.eventpipe.enabled = true;
+    pipe = new EventPipe();
+    await pipe.start();
+
+    const first = await connectClient(config.eventpipe.name);
+    sockets.push(first);
+    await first.next();
+    const second = await connectClient(config.eventpipe.name);
+    sockets.push(second);
+    await second.next();
+    expect(pipe.getStats().clients).toBe(2);
+
+    first.close();
+    await vi.waitFor(() => {
+      expect(pipe!.getStats().clients).toBe(1);
+    }, { timeout: TEST_TIMEOUTS.SHORT, interval: 20 });
   });
 
   it('should leave the endpoint closed when disabled', async () => {
