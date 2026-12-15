@@ -81,7 +81,7 @@ Modifiers are signed game-scale changes, one per slot. The three scopes add up f
 | --- | --- | --- | --- |
 | Civ | `CvMilitaryAI`, one row per other player | Saved with the game until changed | Lua: `Player:SetTacticalFlavorModifiers(otherPlayer, { FLAVOR_RISK = 40, ... })`. Listed slots are replaced and others are kept. `Player:GetTacticalFlavorModifiers(otherPlayer)` returns the nonzero slots. |
 | Operation | `CvAIOperation` | Saved for the operation's life | C++ producers only |
-| Zone | `CvTacticalAnalysisMap`, by zone ID | Until the zones are rebuilt, since zone IDs change then | C++ producers only |
+| Zone | Issuing player's `CvMilitaryAI`, by city owner, city ID and land or sea domain | Survives zone rebuilds. Cleared on city capture, destruction, AI reset or game load. | C++: `SetCityTacticalFlavorModifier(city, domain, slot, value)`. Set a slot to zero to clear it. |
 
 Values are clamped to -1000 to 1000. Reading a player's general vector from Lua goes through `Player:GetCustomFlavors`.
 
@@ -89,7 +89,7 @@ Which modifiers a search picks up:
 
 - **Civ.** The counterpart is the owner of the target's dominance zone if we are at war with it, otherwise the owner of the target plot if we are at war with it. The search applies our row against that counterpart. The lookup runs only while the player has any civ modifier.
 - **Operation.** The innermost operation the player is running when the search starts. Operation turns are tracked as they run, so this is the same operation the search reports as its parent.
-- **Zone.** The zone that contains the target plot.
+- **Zone.** The search reads the city and domain of the target's current zone without rebuilding the map. For example, a player can raise HOLD_CITY on land around Antium without changing risk at sea. Unknown zones and areas without a city have no local modifier. The operational loop still weights each zone by its share of the search plots. Capture records the modifiers under the current zone IDs so replay uses the same inputs.
 
 ### Intent defaults
 
@@ -149,4 +149,4 @@ The code lives under `civ5-dll/CvGameCoreDLL_Expansion2`:
 | --- | --- |
 | `CvTacticalAI.cpp` and `CvTacticalAI.h` | `STacticalFlavors`, `TacticalAIHelpers` resolution, scoring terms, intent table |
 | `CvFlavorManager` | Conversion between 0 to 100 and game scale |
-| `CvMilitaryAI`, `CvAIOperation`, `CvTacticalAnalysisMap` | Civ, operation, and zone modifiers |
+| `CvMilitaryAI`, `CvAIOperation`, `CvTacticalAnalysisMap` | Military AI holds civ and city modifiers, the operation holds its own modifiers, and the map identifies each zone's city and domain. |
