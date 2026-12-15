@@ -33,7 +33,7 @@ Many reads stop here. Questions about rules ("what does this unit do?") are answ
 
 Batching is the point. Refreshing knowledge fires many small Lua calls per turn, and bundling them cuts the cost of crossing into the game. If the DLL isn't connected, a queued call is rejected at once rather than hanging.
 
-**3. The bridge frames it onto the pipe (named pipe).** The bridge's Lua manager wraps each call as a `lua_call` message (or `lua_execute` for a raw script) and hands it to the DLL connector ([bridge-service/lua.md](bridge-service/lua.md)). The connector assigns every message an id, records it in a pending-request map with a timeout of 300 seconds by default, and writes it to the Windows named pipe.
+**3. The bridge frames it onto the pipe (named pipe).** The bridge's Lua manager wraps each call as a `lua_call` message (or `lua_execute` for a raw script) and hands it to the DLL connector ([bridge-service/lua.md](bridge-service/lua.md)). The connector assigns every message an id, records it in a pending-request map with a timeout of 600 seconds by default, and writes it to the Windows named pipe.
 
 Messages are JSON, separated on the wire by the literal delimiter `!@#$%^!`. A batch is several messages joined by that delimiter in one write ([bridge-service/connection.md](bridge-service/connection.md)).
 
@@ -87,7 +87,7 @@ Pause state is per-connection. It resets when the pipe drops, so a crashed or re
 No layer assumes the one below it stays up.
 
 - The DLL is the pipe **server** and waits patiently for a client.
-- The bridge is the **sole client**. It reconnects with exponential backoff, indefinitely, replaying its external-function registrations and pause state on every reconnect ([bridge-service/connection.md](bridge-service/connection.md)).
+- The bridge is the **sole client**. It reconnects with exponential backoff, indefinitely, replaying its external-function registrations and re-enabling production mode on every reconnect; paused players are cleared when the pipe drops ([bridge-service/connection.md](bridge-service/connection.md)).
 - The MCP server reconnects its event stream the same way, dropping pending Lua calls with a clear error rather than hanging when the DLL goes away.
 
 So you can restart the game, the bridge, or the MCP server independently, and the stack heals itself.
