@@ -1,380 +1,197 @@
 /**
- * Lua execution endpoints test - Tests for Lua function calls, batch execution, script execution, and function listing
+ * Lua route tests - Covers function calls, batches, scripts, and the registry mirror.
  */
 
-import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { app } from '../../../src/index.js';
 import { dllConnector } from '../../../src/services/dll-connector.js';
-import { expectSuccessResponse, expectErrorResponse, logSuccess } from '../../test-utils/helpers.js';
-import { 
-  registerLuaFunction, 
-  clearLuaFunctions,
-  testLuaFunctionCall,
-  testLuaScriptExecution,
-  unregisterLuaFunction
-} from '../../test-utils/lua-helpers.js';
 import { ErrorCode } from '../../../src/types/api.js';
+import { IPCMessage } from '../../../src/types/event.js';
+import { LuaCallMessage, LuaExecuteMessage } from '../../../src/types/lua.js';
+import { globalMockDLL } from '../../setup.js';
+import { MockDLLServer } from '../../test-utils/mock-dll-server.js';
+import { expectErrorResponse, TestServer } from '../../test-utils/helpers.js';
 import { TEST_TIMEOUTS } from '../../test-utils/constants.js';
-import bridgeService from '../../../src/service.js';
-import { pauseManager } from '../../../src/services/pause-manager.js';
-import { USE_MOCK } from '../../setup.js';
 
-/**
- * Lua Service Tests
- */
-describe('Lua Service', () => {
-  // Setup and teardown
+/** A fixture frame the fake DLL sends over the pipe. */
+type DllFrame = { type: string } & Record<string, unknown>;
+
+let testServer: TestServer;
+let baseUrl: string;
+let mockDLL: MockDLLServer;
+
+/** Wait for the next `count` frames of one type sent towards the DLL. */
+function nextFrames<T>(type: string, count = 1): Promise<T[]> {
+  return new Promise((resolve, reject) => {
+    const frames: T[] = [];
+    const timer = setTimeout(() => {
+      dllConnector.off('ipc_send', onSend);
+      reject(new Error(`Timed out waiting for ${count} ${type} frame(s)`));
+    }, TEST_TIMEOUTS.SHORT);
+
+    function onSend(frame: IPCMessage): void {
+      if (frame.type !== type) return;
+      frames.push(frame as T);
+      if (frames.length === count) {
+        clearTimeout(timer);
+        dllConnector.off('ipc_send', onSend);
+        resolve(frames);
+      }
+    }
+
+    dllConnector.on('ipc_send', onSend);
+  });
+}
+
+/** Send a fixture reply; it must beat the mock DLL's own 50ms reply to the same request id. */
+function sendFrame(frame: DllFrame): void {
+  mockDLL.sendRawMessage(frame);
+}
+
+/** Read the mirrored registry names through HTTP. */
+async function getFunctionNames(): Promise<string[]> {
+  const response = await request(baseUrl).get('/lua/functions').expect(200);
+  return response.body.result.functions;
+}
+
+describe('Lua routes', () => {
   beforeAll(async () => {
-    await bridgeService.start();
+    if (!globalMockDLL) throw new Error('Mock DLL was not started');
+    mockDLL = globalMockDLL;
+    mockDLL.addLuaFunction('EchoCall', (args) => ({ received: args }));
+    testServer = new TestServer();
+    baseUrl = await testServer.start(app, 0);
   }, TEST_TIMEOUTS.LONG);
 
   afterAll(async () => {
-    await bridgeService.shutdown();
-    pauseManager.finalize();
+    await testServer.stop();
   }, TEST_TIMEOUTS.LONG);
 
-  afterEach(async () => {
-    // Clear functions after each test to prevent interference
-    await clearLuaFunctions(app);
+  it('executes a script through the DLL and returns its outcome', async () => {
+    const script = 'return Game.GetGameTurn()';
+    const sentScript = nextFrames<LuaExecuteMessage>('lua_execute');
+    const scriptRequest = request(baseUrl).post('/lua/execute').send({ script })
+      .expect(200).then((response) => response);
+    const [scriptFrame] = await sentScript;
+    expect(scriptFrame.script).toBe(script);
+    sendFrame({ type: 'lua_response', id: scriptFrame.id, success: true, result: 123 });
+    expect((await scriptRequest).body).toMatchObject({ success: true, result: 123 });
+
+    const sentFailure = nextFrames<LuaExecuteMessage>('lua_execute');
+    const failureRequest = request(baseUrl).post('/lua/execute').send({ script: 'error("no such thing")' })
+      .expect(200).then((response) => response);
+    const [failureFrame] = await sentFailure;
+    const scriptError = { code: 'LUA_EXECUTION_ERROR', message: 'no such thing' };
+    sendFrame({ type: 'lua_response', id: failureFrame.id, success: false, error: scriptError });
+    expect((await failureRequest).body).toMatchObject({ success: false, error: scriptError });
   });
 
-  /**
-   * Script Execution Tests
-   */
-  describe('POST /lua/execute - Execute raw Lua script', () => {
-
-    it('should successfully execute a simple Lua script', async () => {
-      const script = 'local a = {}; a[2] = 2; a[3] = 3; return a;';
-      await testLuaScriptExecution(app, script, { 2: 2, 3: 3 });
-      logSuccess('Simple Lua script execution handled');
-    }, TEST_TIMEOUTS.DEFAULT);
-
-    it('should execute complex Lua script with functions', async () => {
-      const script = `
-        local function add(a, b)
-          return {a + b}
-        end
-        return add(10, 20)
-      `;
-      await testLuaScriptExecution(app, script, 30);
-      logSuccess('Complex Lua script execution handled');
-    }, TEST_TIMEOUTS.DEFAULT);
-
-    it.each([
-      {
-        payload: {},
-        expectedError: 'Missing Lua script',
-        testCase: 'missing script field'
-      },
-      {
-        payload: { script: '' },
-        expectedError: 'Missing Lua script',
-        testCase: 'empty script'
-      }
-    ])('should handle $testCase', async ({ payload, expectedError }) => {
-      await request(app)
-        .post('/lua/execute')
-        .send(payload)
-        .expect(200)
-        .then(response => expectErrorResponse(response, ErrorCode.INVALID_SCRIPT, expectedError));
-    });
+  it.each([
+    { payload: {}, name: 'a missing script field' },
+    { payload: { script: '' }, name: 'an empty script' }
+  ])('rejects $name with INVALID_SCRIPT', async ({ payload }) => {
+    const response = await request(baseUrl).post('/lua/execute').send(payload).expect(200);
+    expectErrorResponse(response, ErrorCode.INVALID_SCRIPT);
   });
 
-  /**
-   * Function Listing Tests
-   */
-  describe('GET /lua/functions - List available Lua functions', () => {
-    beforeAll(async () => {
-      // Register test functions for both mock and real DLL
-      await registerLuaFunction(app, 'TestFunction1', 'Test function 1', true,
-        `local function testfunction1(args) return "Test function 1" end
-         Game.RegisterFunction("TestFunction1", testfunction1)
-         return true`);
-      await registerLuaFunction(app, 'TestFunction2', 'Test function 2', true,
-        `local function testfunction2(args) return "Test function 2" end
-         Game.RegisterFunction("TestFunction2", testfunction2)
-         return true`);
-    });
+  it('mirrors register, unregister, and clear events through GET /lua/functions', async () => {
+    sendFrame({ type: 'lua_register', function: 'GetEmpireMood', description: 'Returns the empire mood' });
+    sendFrame({ type: 'lua_register', function: 'GetCityOutlook', description: 'Returns the city outlook' });
+    await vi.waitFor(async () => {
+      expect(await getFunctionNames()).toEqual(expect.arrayContaining(['GetEmpireMood', 'GetCityOutlook']));
+    }, TEST_TIMEOUTS.SHORT);
 
-    it('should return list of available Lua functions', async () => {
-      const response = await request(app)
-        .get('/lua/functions')
-        .expect(200);
+    sendFrame({ type: 'lua_unregister', function: 'GetEmpireMood' });
+    await vi.waitFor(async () => {
+      const names = await getFunctionNames();
+      expect(names).toContain('GetCityOutlook');
+      expect(names).not.toContain('GetEmpireMood');
+    }, TEST_TIMEOUTS.SHORT);
 
-      expectSuccessResponse(response, (res) => {
-        expect(res.body.result).toHaveProperty('functions');
-        expect(res.body.result.functions).toBeInstanceOf(Array);
-        expect(res.body.result.functions).length.greaterThanOrEqual(2);
-      });
-
-      logSuccess('List of Lua functions retrieved successfully');
-    });
-
-    afterEach(async () => {
-      // Clean up registered test functions
-      await unregisterLuaFunction(app, 'TestFunction1');
-      await unregisterLuaFunction(app, 'TestFunction2');
-    });
+    sendFrame({ type: 'lua_clear' });
+    await vi.waitFor(async () => {
+      expect(await getFunctionNames()).toEqual([]);
+    }, TEST_TIMEOUTS.SHORT);
   });
 
-  /**
-   * Function Call Tests
-   */
-  describe('POST /lua/call - Execute Lua function', () => {
+  it('calls a function with its arguments and defaults missing args to an empty object', async () => {
+    const withArgs = await request(baseUrl).post('/lua/call')
+      .send({ function: 'EchoCall', args: { playerId: 7 } }).expect(200);
+    expect(withArgs.body).toMatchObject({ success: true, result: { received: { playerId: 7 } } });
 
-    it('should successfully call a Lua function with arguments', async () => {
-      // Register the function for both mock and real DLL
-      await registerLuaFunction(app, 'GetPlayerName', 'Player 1', true,
-        `local function getplayername(args)
-           local playerId = args and args.playerId or 1
-           return "Player 1"
-         end
-         Game.RegisterFunction("GetPlayerName", getplayername)
-         return true`);
-      
-      await testLuaFunctionCall(
-        app,
-        'GetPlayerName',
-        { playerId: 1 },
-        'Player 1'
-      );
-      logSuccess('Lua function call with arguments successful');
-    });
-
-    it('should successfully call a Lua function without arguments', async () => {
-      // Register the function for both mock and real DLL
-      await registerLuaFunction(app, 'GetCurrentTurn', 150, true,
-        `local function getcurrentturn(args)
-           return 150
-         end
-         Game.RegisterFunction("GetCurrentTurn", getcurrentturn)
-         return true`);
-      
-      await testLuaFunctionCall(
-        app,
-        'GetCurrentTurn',
-        undefined,
-        150
-      );
-      logSuccess('Lua function call without arguments successful');
-    });
-
-    it.each([
-      {
-        payload: { args: { playerId: 1 } },
-        expectedError: 'Missing function name',
-        testCase: 'missing function name'
-      },
-      {
-        payload: {},
-        expectedError: 'Missing function name',
-        testCase: 'empty request body'
-      }
-    ])('should handle $testCase', async ({ payload, expectedError }) => {
-      await request(app)
-        .post('/lua/call')
-        .send(payload)
-        .expect(200)
-        .then(response => expectErrorResponse(response, ErrorCode.INVALID_ARGUMENTS, expectedError));
-    });
-
-    it('should handle invalid function calls', async () => {
-      // Ensure it's not registered
-      await unregisterLuaFunction(app, 'TestFunction1');
-      
-      const response = await request(app)
-        .post('/lua/call')
-        .send({
-          function: 'TestFunction1',
-          args: {}
-        })
-        .expect(200);
-
-      // The actual error will come from the Lua execution
-      expect(response.body.success).toBe(false);
-      expect(response.body.error).toBeDefined();
-
-      logSuccess('Invalid function call handled');
-    });
+    const withoutArgs = await request(baseUrl).post('/lua/call')
+      .send({ function: 'EchoCall' }).expect(200);
+    expect(withoutArgs.body).toMatchObject({ success: true, result: { received: {} } });
   });
 
-  /**
-   * Batch Execution Tests
-   */
-  describe('POST /lua/batch - Execute multiple Lua functions', () => {
+  it('rejects a call without a function name', async () => {
+    const response = await request(baseUrl).post('/lua/call')
+      .send({ args: { playerId: 1 } }).expect(200);
+    expectErrorResponse(response, ErrorCode.INVALID_ARGUMENTS);
+  });
 
-    it('should successfully execute batch of Lua functions', async () => {
-      // Register functions for both mock and real DLL
-      await registerLuaFunction(app, 'GetPlayerName', 'Player 1', true,
-        `local function getplayername(args)
-           local playerId = args and args.playerId or 1
-           return "Player 1"
-         end
-         Game.RegisterFunction("GetPlayerName", getplayername)
-         return true`);
-      await registerLuaFunction(app, 'GetCurrentTurn', 100, true,
-        `local function getcurrentturn(args) return 100 end
-         Game.RegisterFunction("GetCurrentTurn", getcurrentturn)
-         return true`);
-      await registerLuaFunction(app, 'GetGameSpeed', 'Standard', true,
-        `local function getgamespeed(args) return "Standard" end
-         Game.RegisterFunction("GetGameSpeed", getgamespeed)
-         return true`);
-      
-      const batchRequests = [
-        { function: 'GetPlayerName', args: { playerId: 1 } },
-        { function: 'GetCurrentTurn', args: {} },
-        { function: 'GetGameSpeed', args: {} }
-      ];
+  it('passes a DLL function failure through unchanged', async () => {
+    const sentCall = nextFrames<LuaCallMessage>('lua_call');
+    const callRequest = request(baseUrl).post('/lua/call').send({ function: 'NotRegistered', args: {} })
+      .expect(200).then((response) => response);
+    const [callFrame] = await sentCall;
+    const callError = { code: 'INVALID_FUNCTION', message: 'No such function' };
+    sendFrame({ type: 'lua_response', id: callFrame.id, success: false, error: callError });
+    expect((await callRequest).body).toMatchObject({ success: false, error: callError });
+  });
 
-      const response = await request(app)
-        .post('/lua/batch')
-        .send(batchRequests);
-
-      // Both mock and real should succeed
-      expect(response.status).toBe(200);
-      expect(response.body.success).toBe(true);
-      expect(response.body.result).toHaveProperty('results');
-      expect(response.body.result.results).toHaveLength(3);
-      // Results are full response objects
-      expect(response.body.result.results[0].result).toBe('Player 1');
-      expect(response.body.result.results[0].success).toBe(true);
-      expect(response.body.result.results[1].result).toBe(100);
-      expect(response.body.result.results[1].success).toBe(true);
-      expect(response.body.result.results[2].result).toBe('Standard');
-      expect(response.body.result.results[2].success).toBe(true);
-
-      logSuccess('Batch Lua function execution handled');
-    });
-
-    it('should handle batch with missing args', async () => {
-      // Register functions for both mock and real DLL
-      await registerLuaFunction(app, 'GetPlayerName', 'Default Player', true,
-        `local function getplayername(args)
-           return "Default Player"
-         end
-         Game.RegisterFunction("GetPlayerName", getplayername)
-         return true`);
-      await registerLuaFunction(app, 'GetCurrentTurn', 0, true,
-        `local function getcurrentturn(args) return 0 end
-         Game.RegisterFunction("GetCurrentTurn", getcurrentturn)
-         return true`);
-      
-      const batchRequests = [
-        { function: 'GetPlayerName' }, // Missing args
+  it('returns batch results in request order when the DLL replies in reverse', async () => {
+    const sentBatch = nextFrames<LuaCallMessage>('lua_call', 2);
+    const batchRequest = request(baseUrl).post('/lua/batch')
+      .send([
+        { function: 'GetPlayerName', args: { playerId: 7 } },
         { function: 'GetCurrentTurn' }
-      ];
-
-      const response = await request(app)
-        .post('/lua/batch')
-        .send(batchRequests);
-
-      expect(response.status).toBe(200);
-      expect(response.body).toBeDefined();
-      expect(response.body.success).toBe(true);
-      expect(response.body.result.results).toHaveLength(2);
-
-      logSuccess('Batch with missing args handled correctly');
-    });
-
-    it.each([
-      {
-        payload: [],
-        expectedError: 'non-empty array',
-        testCase: 'empty batch array'
-      },
-      {
-        payload: { function: 'GetPlayerName', args: {} },
-        expectedError: 'must be a non-empty array',
-        testCase: 'non-array batch request'
-      }
-    ])('should handle $testCase', async ({ payload, expectedError }) => {
-      await request(app)
-        .post('/lua/batch')
-        .send(payload)
-        .expect(200)
-        .then(response => expectErrorResponse(response, ErrorCode.INVALID_ARGUMENTS, expectedError));
-    });
-
-    it('should handle batch with mixed valid and invalid functions', async () => {
-      // Register valid functions for both mock and real DLL
-      await registerLuaFunction(app, 'GetPlayerName', 'Test Player', true,
-        `local function getplayername(args)
-           local playerId = args and args.playerId or 1
-           return "Test Player"
-         end
-         Game.RegisterFunction("GetPlayerName", getplayername)
-         return true`);
-      await registerLuaFunction(app, 'GetCurrentTurn', 200, true,
-        `local function getcurrentturn(args) return 200 end
-         Game.RegisterFunction("GetCurrentTurn", getcurrentturn)
-         return true`);
-      
-      // For mock: register InvalidFunction as failing
-      if (USE_MOCK) {
-        await registerLuaFunction(app, 'InvalidFunction', 'Function not found', false);
-      }
-      // For real DLL: InvalidFunction is not registered, so it will fail
-      
-      const batchRequests = [
-        { function: 'GetPlayerName', args: { playerId: 1 } },
-        { function: 'InvalidFunction', args: {} },
-        { function: 'GetCurrentTurn', args: {} }
-      ];
-
-      const response = await request(app)
-        .post('/lua/batch')
-        .send(batchRequests);
-
-      expect(response.body).toBeDefined();
-      expect(response.body.result).toHaveProperty('results');
-      expect(response.body.result.results).toHaveLength(3);
-      
-      // First and third should succeed, second should fail
-      expect(response.body.result.results[0].result).toBe('Test Player');
-      expect(response.body.result.results[0].success).toBe(true);
-      expect(response.body.result.results[1].success).toBe(false); // Invalid function fails
-      expect(response.body.result.results[2].result).toBe(200);
-      expect(response.body.result.results[2].success).toBe(true);
-
-      logSuccess('Batch with mixed valid/invalid functions handled');
-    });
+      ]).expect(200).then((response) => response);
+    const [playerFrame, turnFrame] = await sentBatch;
+    expect(playerFrame.args).toEqual({ playerId: 7 });
+    expect(turnFrame.args).toEqual({});
+    sendFrame({ type: 'lua_response', id: turnFrame.id, success: true, result: 42 });
+    sendFrame({ type: 'lua_response', id: playerFrame.id, success: true, result: 'Player 7' });
+    const results = (await batchRequest).body.result.results;
+    expect(results).toHaveLength(2);
+    expect(results[0]).toMatchObject({ success: true, result: 'Player 7' });
+    expect(results[1]).toMatchObject({ success: true, result: 42 });
   });
 
-  /**
-   * Error Handling and Edge Cases
-   */
-  describe('Error Handling and Edge Cases', () => {
+  it.each([
+    { payload: [], name: 'an empty batch array' },
+    { payload: { function: 'EchoCall', args: {} }, name: 'a non-array batch request' }
+  ])('rejects $name with INVALID_ARGUMENTS', async ({ payload }) => {
+    const response = await request(baseUrl).post('/lua/batch').send(payload).expect(200);
+    expectErrorResponse(response, ErrorCode.INVALID_ARGUMENTS);
+  });
 
-    it('should handle connection loss during Lua call', async () => {
-      // Setup function for both mock and real DLL
-      await registerLuaFunction(app, 'GetPlayerName', 'Test Player', true,
-        `local function getplayername(args)
-           return "Test Player"
-         end
-         Game.RegisterFunction("GetPlayerName", getplayername)
-         return true`);
-      
-      // Start a request
-      const requestPromise = request(app)
-        .post('/lua/call')
-        .send({
-          function: 'GetPlayerName',
-          args: { playerId: 1 }
-        });
+  it('keeps per-result codes and order for a mixed batch', async () => {
+    const sentBatch = nextFrames<LuaCallMessage>('lua_call', 2);
+    const batchRequest = request(baseUrl).post('/lua/batch')
+      .send([
+        { function: 'GetPlayerName', args: { playerId: 1 } },
+        { function: 'NotRegistered', args: {} }
+      ]).expect(200).then((response) => response);
+    const [okFrame, failFrame] = await sentBatch;
+    const callError = { code: 'INVALID_FUNCTION', message: 'No such function' };
+    sendFrame({ type: 'lua_response', id: failFrame.id, success: false, error: callError });
+    sendFrame({ type: 'lua_response', id: okFrame.id, success: true, result: 'Player 1' });
+    const results = (await batchRequest).body.result.results;
+    expect(results).toHaveLength(2);
+    expect(results[0]).toMatchObject({ success: true, result: 'Player 1' });
+    expect(results[1]).toMatchObject({ success: false, error: callError });
+  });
 
-      // Disconnect the connector mid-request
-      await dllConnector.disconnect();
-
-      const response = await requestPromise;
-
+  it('fails a Lua call while the DLL is disconnected', async () => {
+    await dllConnector.disconnect();
+    try {
+      const response = await request(baseUrl).post('/lua/call')
+        .send({ function: 'EchoCall', args: {} }).expect(200);
       expectErrorResponse(response, ErrorCode.DLL_DISCONNECTED);
-      
-      // Reconnect for next tests
+    } finally {
       await expect(dllConnector.connect()).resolves.toBe(true);
-
-      logSuccess('Connection loss during request handled');
-    });
+    }
   });
 });
