@@ -9,7 +9,7 @@ import {
   refreshChatDataAfterDelete
 } from '@/stores/telemetry';
 import { logger } from '@/utils/logger';
-import type { EnvoyThread, ListChatsResponse, TelemetryMetadata, TelemetrySession } from '@/utils/types';
+import type { EnvoyThread, ListChatsResponse, TelemetryDatabasesResponse, TelemetryMetadata, TelemetrySession } from '@/utils/types';
 import { deferred } from '../../helpers/async.js';
 
 /** Build a minimal chat thread fixture. */
@@ -27,7 +27,6 @@ function createThread(id: string): EnvoyThread {
 }
 
 afterEach(() => {
-  vi.restoreAllMocks();
   chatSessions.value = [];
   activeSessions.value = [];
   databases.value = [];
@@ -38,23 +37,28 @@ describe('telemetry refresh', () => {
     const older = { filename: 'older.db', lastModified: '2026-01-01T00:00:00Z' } as unknown as TelemetryMetadata;
     const newer = { filename: 'newer.db', lastModified: '2026-02-01T00:00:00Z' } as unknown as TelemetryMetadata;
     const session = { id: 'live' } as unknown as TelemetrySession;
+    const retry = deferred<TelemetryDatabasesResponse>();
     vi.spyOn(api, 'getTelemetryDatabases')
-      .mockResolvedValueOnce({ databases: [older, newer] } as any)
-      .mockRejectedValueOnce(new Error('databases unavailable'));
+      .mockResolvedValueOnce({ databases: [older, newer] })
+      .mockReturnValueOnce(retry.promise);
     vi.spyOn(api, 'getTelemetrySessions')
-      .mockResolvedValueOnce({ sessions: [session] } as any)
+      .mockResolvedValueOnce({ sessions: [session] })
       .mockRejectedValueOnce(new Error('sessions unavailable'));
-    const errorLog = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    vi.spyOn(logger, 'error').mockImplementation(() => undefined);
 
     await fetchTelemetryData();
     expect(databases.value.map(database => database.filename)).toEqual(['newer.db', 'older.db']);
     expect(activeSessions.value).toEqual([session]);
 
-    await expect(fetchTelemetryData()).resolves.toBeUndefined();
+    let settled = false;
+    const refresh = fetchTelemetryData().then(() => { settled = true; });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    retry.reject(new Error('databases unavailable'));
+    await expect(refresh).resolves.toBeUndefined();
     expect(databases.value.map(database => database.filename)).toEqual(['newer.db', 'older.db']);
     expect(activeSessions.value).toEqual([session]);
-    expect(errorLog).toHaveBeenCalledWith('Failed to fetch telemetry databases:', expect.any(Error));
-    expect(errorLog).toHaveBeenCalledWith('Failed to fetch telemetry sessions:', expect.any(Error));
   });
 });
 

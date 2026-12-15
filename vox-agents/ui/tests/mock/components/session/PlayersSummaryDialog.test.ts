@@ -9,9 +9,7 @@ const stubs = {
     emits: ['update:visible', 'hide'],
     template: '<section><slot name="header" /><slot /></section>'
   },
-  ProgressSpinner: {
-    template: '<span />'
-  }
+  ProgressSpinner: { template: '<span />' }
 };
 
 beforeEach(() => {

@@ -22,22 +22,16 @@ function createStatus(active: boolean): SessionStatusResponse {
   };
   return {
     active: true,
-    session: {
-      id: 'session-1',
-      type: 'strategist',
-      state: 'running',
-      config,
-      startTime: new Date()
-    }
+    session: { id: 'session-1', type: 'strategist', state: 'running', config, startTime: new Date() }
   };
 }
 
-afterEach(() => {
-  sessionStatus.value = null;
-});
-
 beforeEach(() => {
   vi.useFakeTimers();
+});
+
+afterEach(() => {
+  sessionStatus.value = null;
 });
 
 describe('session polling', () => {
@@ -48,16 +42,11 @@ describe('session polling', () => {
     const request = vi.spyOn(api, 'getSessionStatus')
       .mockReturnValueOnce(beforePause.promise)
       .mockResolvedValueOnce(afterPause);
-    vi.spyOn(api, 'pauseSession').mockResolvedValue({
-      success: true,
-      message: 'Paused',
-      paused: true
-    });
+    vi.spyOn(api, 'pauseSession').mockResolvedValue({ success: true, message: 'Paused', paused: true });
 
     const earlierRead = fetchSessionStatus();
     const action = pauseSession();
     await Promise.resolve();
-
     expect(request).toHaveBeenCalledTimes(1);
 
     beforePause.resolve(createStatus(true));

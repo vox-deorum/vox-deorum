@@ -1,39 +1,35 @@
 import { describe, expect, it, vi } from 'vitest'
 import { shareInFlight } from '@/utils/polling'
-
-/** A promise the test settles by hand. */
-function deferred() {
-  let resolve!: () => void
-  const promise = new Promise<void>(r => { resolve = r })
-  return { promise, resolve }
-}
+import { deferred } from '../../helpers/async.js'
 
 describe('shareInFlight', () => {
-  it('shares one request between concurrent callers and starts a new one after it settles', async () => {
-    let request = deferred()
-    const run = vi.fn(() => request.promise)
+  it('shares one pending request and starts a new one after it resolves', async () => {
+    const first = deferred<void>()
+    const run = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValueOnce(undefined)
+    const fetch = shareInFlight(run)
+
+    const pending = fetch()
+    expect(fetch()).toBe(pending)
+    expect(fetch.current()).toBe(pending)
+
+    first.resolve()
+    await pending
+    expect(fetch.current()).toBeNull()
+
+    await expect(fetch()).resolves.toBeUndefined()
+    expect(run).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows every sharing caller the rejection and retries after failure', async () => {
+    const run = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce(undefined)
     const fetch = shareInFlight(run)
 
     const first = fetch()
     expect(fetch()).toBe(first)
-    expect(fetch.current()).toBe(first)
-    expect(run).toHaveBeenCalledTimes(1)
-
-    request.resolve()
-    await first
+    await expect(first).rejects.toThrow('down')
     expect(fetch.current()).toBeNull()
 
-    request = deferred()
-    const second = fetch()
-    expect(second).not.toBe(first)
+    await expect(fetch()).resolves.toBeUndefined()
     expect(run).toHaveBeenCalledTimes(2)
-    request.resolve()
-    await second
-  })
-
-  it('clears the slot when the request rejects', async () => {
-    const fetch = shareInFlight(() => Promise.reject(new Error('down')))
-    await expect(fetch()).rejects.toThrow('down')
-    expect(fetch.current()).toBeNull()
   })
 })
