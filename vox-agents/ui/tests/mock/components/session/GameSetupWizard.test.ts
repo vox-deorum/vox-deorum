@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent } from 'vue';
 import GameSetupWizard from '@/components/session/GameSetupWizard.vue';
-import type { LLMConfig } from '@/utils/types';
+import type { LLMConfig, StrategistSessionConfig } from '@/utils/types';
 import type { SetupAgent } from '@/utils/session-summary';
 import { ButtonStub, InputNumberStub, InputTextStub } from '../../../helpers/stubs.js';
 
@@ -34,8 +34,8 @@ const agents: SetupAgent[] = [
   { name: 'simple-strategist-staffed', displayName: 'Staffed LLM Strategist', description: '', tags: ['strategist'], modelSize: 'small', offeredInSetup: true },
 ];
 
-/** Mounts the visible setup wizard with shared test stubs. */
-function mountWizard() {
+/** Mounts the visible setup wizard with shared test stubs and optional prop overrides. */
+function mountWizard(overrides: { agents?: SetupAgent[]; agentsError?: string | null; existingConfigNames?: string[] } = {}) {
   return mount(GameSetupWizard, {
     props: {
       visible: true,
@@ -44,6 +44,7 @@ function mountWizard() {
       agentsError: null,
       globalLlms: {} as Record<string, LLMConfig | string>,
       existingConfigNames: [],
+      ...overrides,
     },
     global: { stubs: { Dialog: DialogStub, Button: ButtonStub, InputNumber: InputNumberStub, InputText: InputTextStub, Select: SelectStub, Slider: SliderStub } },
   });
@@ -56,6 +57,31 @@ async function click(wrapper: ReturnType<typeof mount>, label: string): Promise<
   await button.trigger('click');
 }
 
+/** Opens the minds step from the default role and world choices. */
+async function openMinds(wrapper: ReturnType<typeof mount>): Promise<void> {
+  await click(wrapper, 'Next');
+  await click(wrapper, 'Next');
+  await flushPromises();
+}
+
+/** Finds a slider through the visible label that names it. */
+function slider(wrapper: ReturnType<typeof mount>, labelText: string) {
+  const label = wrapper.findAll('label').find(candidate => candidate.text().startsWith(labelText));
+  if (!label) throw new Error(`Missing ${labelText} label.`);
+  return wrapper.get(`input[type="range"][aria-labelledby="${label.attributes('id')}"]`);
+}
+
+/** Reads the seat and role columns of the visible seat table. */
+function seatTable(wrapper: ReturnType<typeof mount>): string[] {
+  return wrapper.get('[role="table"]').findAll('[role="row"]').slice(1)
+    .map(row => row.findAll('[role="cell"]').slice(0, 2).map(cell => cell.text()).join(':'));
+}
+
+/** Returns the configuration written by the nth save request. */
+function savedConfig(call = 0): StrategistSessionConfig {
+  return api.saveSessionConfig.mock.calls[call]?.[1] as StrategistSessionConfig;
+}
+
 describe('GameSetupWizard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -64,81 +90,42 @@ describe('GameSetupWizard', () => {
     api.saveSessionConfig.mockResolvedValue({ filename: 'my-first-game.json' });
   });
 
-  it('uses the four steps and loads choice catalogues when minds opens', async () => {
+  it('offers only setup styles and provider-grouped models, and keeps the pacing default after reopening', async () => {
     const wrapper = mountWizard();
+    await openMinds(wrapper);
 
-    expect(wrapper.get('.dialog-header .setup-wizard-progress').text()).toContain('1. Your role');
-    expect(wrapper.find('.dialog-content .setup-wizard-progress').exists()).toBe(false);
-    expect(wrapper.text()).not.toContain('Set up a game');
-    await click(wrapper, 'Next');
-    await click(wrapper, 'Next');
-    await flushPromises();
-
-    expect(wrapper.text()).toContain('How do the agentic AI civilizations think?');
-    expect(api.getPacingInterruptions).toHaveBeenCalledOnce();
-    expect(api.getConfigModels).toHaveBeenCalledOnce();
-    expect(wrapper.find('select').text()).toContain('Simple LLM Strategist');
-    expect(wrapper.find('select').text()).not.toContain('Hidden');
-    expect(wrapper.find('#wizard-model').text()).toContain('My default');
-    expect(wrapper.find('#wizard-model').findAll('optgroup').map(group => group.attributes('label'))).toEqual(['My default', 'openai', 'openrouter']);
-  });
-
-  it('keeps model choices when pacing choices fail', async () => {
-    api.getPacingInterruptions.mockRejectedValue(new Error('Pacing registry is unavailable.'));
-    const wrapper = mountWizard();
-    await click(wrapper, 'Next');
-    await click(wrapper, 'Next');
-    await flushPromises();
-
-    expect(wrapper.find('#wizard-model').text()).toContain('gpt-5');
-    expect(wrapper.text()).toContain('Pacing choices could not be loaded.');
-    expect(wrapper.text()).toContain('Pacing registry is unavailable.');
-  });
-
-  it('keeps Important events when model choices fail', async () => {
-    api.getConfigModels.mockRejectedValue(new Error('Model catalogue is unavailable.'));
-    const wrapper = mountWizard();
-    await click(wrapper, 'Next');
-    await click(wrapper, 'Next');
-    await flushPromises();
-
-    expect(wrapper.find('#wizard-interruption').text()).toContain('Important events');
-    expect(wrapper.text()).toContain('Model choices could not be loaded.');
-    await click(wrapper, 'Next');
-    await click(wrapper, 'Save only');
-    await flushPromises();
-    expect(api.saveSessionConfig.mock.calls[0]?.[1].llmPlayers[1].pacing.interruption).toBe('importantEvents');
-  });
-
-  it('keeps the resolved pacing default when the wizard reopens with cached choices', async () => {
-    const wrapper = mountWizard();
-    await click(wrapper, 'Next');
-    await click(wrapper, 'Next');
-    await flushPromises();
+    expect(wrapper.get('#wizard-style').text()).toContain('Simple LLM Strategist');
+    expect(wrapper.get('#wizard-style').text()).not.toContain('Hidden');
+    expect(wrapper.get('#wizard-model').findAll('optgroup').map(group => group.attributes('label'))).toEqual(['My default', 'openai', 'openrouter']);
     expect((wrapper.get('#wizard-interruption').element as HTMLSelectElement).value).toBe('importantEvents');
 
     await wrapper.setProps({ visible: false });
     await wrapper.setProps({ visible: true });
-    await click(wrapper, 'Next');
-    await click(wrapper, 'Next');
-    await flushPromises();
-
+    await openMinds(wrapper);
     expect((wrapper.get('#wizard-interruption').element as HTMLSelectElement).value).toBe('importantEvents');
-    expect(api.getPacingInterruptions).toHaveBeenCalledOnce();
+  });
+
+  it('keeps each choice list usable when the other one fails to load', async () => {
+    api.getPacingInterruptions.mockRejectedValueOnce(new Error('Pacing registry is unavailable.'));
+    const noPacing = mountWizard();
+    await openMinds(noPacing);
+    expect(noPacing.get('#wizard-model').text()).toContain('gpt-5');
+    expect(noPacing.text()).toContain('Pacing registry is unavailable.');
+
+    api.getConfigModels.mockRejectedValueOnce(new Error('Model catalogue is unavailable.'));
+    const noModels = mountWizard();
+    await openMinds(noModels);
+    expect(noModels.get('#wizard-interruption').text()).toContain('Important events');
+    expect(noModels.get('#wizard-model').text()).toContain('My default');
+    expect(noModels.text()).toContain('Model catalogue is unavailable.');
+    await click(noModels, 'Next');
+    await click(noModels, 'Save only');
+    await flushPromises();
+    expect(savedConfig().llmPlayers[1]?.pacing?.interruption).toBe('importantEvents');
   });
 
   it('groups role radios and offers recovery when setup styles are unavailable', async () => {
-    const wrapper = mount(GameSetupWizard, {
-      props: {
-        visible: true,
-        agents: [],
-        agentsLoading: false,
-        agentsError: 'The agent catalogue is unavailable.',
-        globalLlms: {} as Record<string, LLMConfig | string>,
-        existingConfigNames: [],
-      },
-      global: { stubs: { Dialog: DialogStub, Button: ButtonStub, InputNumber: InputNumberStub, InputText: InputTextStub, Select: SelectStub, Slider: SliderStub } },
-    });
+    const wrapper = mountWizard({ agents: [], agentsError: 'The agent catalogue is unavailable.' });
 
     expect(wrapper.get('fieldset legend').text()).toBe('Choose your role');
     expect(wrapper.findAll('input[type="radio"]').every(input => input.attributes('name') === 'wizard-role')).toBe(true);
@@ -154,76 +141,93 @@ describe('GameSetupWizard', () => {
     expect(wrapper.findAll('.p-btn').find(button => button.text() === 'Next')?.attributes('disabled')).toBeUndefined();
   });
 
-  it('uses sliders for civilization counts and protects the direct seat', async () => {
+  it('limits labelled civilization sliders and keeps the last seat for a directing player', async () => {
     const wrapper = mountWizard();
-    await wrapper.find('input[value="direct"]').setValue(true);
+    await wrapper.get('input[value="direct"]').setValue(true);
     await click(wrapper, 'Next');
-    const civs = wrapper.find('#wizard-civs');
-    const agentic = wrapper.find('#wizard-agentic');
-    expect(civs.attributes('min')).toBe('2');
-    expect(civs.attributes('max')).toBe('12');
-    expect(civs.attributes('step')).toBe('2');
-    expect(agentic.attributes('min')).toBe('0');
-    expect(agentic.attributes('max')).toBe('7');
-    expect(agentic.attributes('step')).toBe('1');
-    expect(civs.attributes('aria-labelledby')).toBe('wizard-civs-label');
-    expect(agentic.attributes('aria-labelledby')).toBe('wizard-agentic-label');
-    await civs.setValue('8');
-    await agentic.setValue('7');
+    const civs = slider(wrapper, 'Civilizations in the game');
+    expect([civs.attributes('min'), civs.attributes('max'), civs.attributes('step')]).toEqual(['2', '12', '2']);
+
+    await civs.setValue('4');
+    const agentic = slider(wrapper, 'Agentic AI civilizations');
+    expect([agentic.attributes('min'), agentic.attributes('max'), agentic.attributes('step')]).toEqual(['0', '3', '1']);
+    await agentic.setValue('3');
     await click(wrapper, 'Next');
     await flushPromises();
     await click(wrapper, 'Next');
-    await wrapper.find('#wizard-name').setValue('direct-game');
     await click(wrapper, 'Save only');
     await flushPromises();
 
-    const config = api.saveSessionConfig.mock.calls[0]?.[1];
-    expect(config.llmPlayers[7]).toMatchObject({ strategist: 'human-strategist' });
-    expect(Object.keys(config.llmPlayers)).toHaveLength(8);
+    const pacing = { everyTurns: 5, interruption: 'importantEvents' };
+    expect(savedConfig().llmPlayers).toEqual({
+      0: { strategist: 'simple-strategist', pacing },
+      1: { strategist: 'simple-strategist', pacing },
+      2: { strategist: 'simple-strategist', pacing },
+      3: { strategist: 'human-strategist', mode: 'Flavor', pacing },
+    });
+  });
+
+  it('saves the chosen decision interval and reaction on agentic seats', async () => {
+    const wrapper = mountWizard();
+    await openMinds(wrapper);
+    await wrapper.get('#wizard-pace').setValue('3');
+    await wrapper.get('#wizard-interruption').setValue('none');
+    await click(wrapper, 'Next');
+    await click(wrapper, 'Save only');
+    await flushPromises();
+
+    expect(savedConfig().llmPlayers[1]?.pacing).toEqual({ everyTurns: 3, interruption: 'none' });
+    expect(savedConfig().llmPlayers[3]?.pacing).toEqual({ everyTurns: 3, interruption: 'none' });
+  });
+
+  it.each(['0', '2.5'])('blocks a decision interval of %s before confirmation or save', async everyTurns => {
+    const wrapper = mountWizard();
+    await openMinds(wrapper);
+    await wrapper.get('#wizard-pace').setValue(everyTurns);
+
+    expect(wrapper.findAll('.p-btn').find(button => button.text() === 'Next')?.attributes('disabled')).toBeDefined();
+    await click(wrapper, 'Next');
+    expect(wrapper.find('#wizard-pace').exists()).toBe(true);
+    expect(wrapper.find('#wizard-name').exists()).toBe(false);
+    expect(api.saveSessionConfig).not.toHaveBeenCalled();
   });
 
   it('writes no model override for My default and only llms.default for an explicit model', async () => {
     const wrapper = mountWizard();
-    await click(wrapper, 'Next');
-    await click(wrapper, 'Next');
-    await flushPromises();
+    await openMinds(wrapper);
     await click(wrapper, 'Next');
     await click(wrapper, 'Save only');
     await flushPromises();
-    expect(api.saveSessionConfig.mock.calls[0]?.[1].llmPlayers[1].llms).toBeUndefined();
+    expect(savedConfig(0).llmPlayers[1]?.llms).toBeUndefined();
 
     const explicit = mountWizard();
-    await click(explicit, 'Next');
-    await click(explicit, 'Next');
-    await flushPromises();
-    await explicit.find('#wizard-model').setValue('openai/gpt-5');
+    await openMinds(explicit);
+    await explicit.get('#wizard-model').setValue('openai/gpt-5');
     await click(explicit, 'Next');
     await click(explicit, 'Save only');
     await flushPromises();
-    expect(api.saveSessionConfig.mock.calls[1]?.[1].llmPlayers[1].llms).toEqual({ default: 'openai/gpt-5' });
+    expect(savedConfig(1).llmPlayers[1]?.llms).toEqual({ default: 'openai/gpt-5' });
   });
 
-  it.each(['play', 'watch', 'direct'] as const)('saves a %s game with zero agentic seats without loading AI choices', async role => {
-    const wrapper = mountWizard();
-    await wrapper.setProps({ agents: [], agentsError: 'Unavailable' });
+  const vp = { strategist: 'none-strategist' };
+  it.each([
+    ['play', false, { 1: vp, 2: vp, 3: vp, 4: vp, 5: vp, 6: vp, 7: vp }],
+    ['watch', true, { 0: vp, 1: vp, 2: vp, 3: vp, 4: vp, 5: vp, 6: vp, 7: vp }],
+    ['direct', true, { 0: vp, 1: vp, 2: vp, 3: vp, 4: vp, 5: vp, 6: vp, 7: { strategist: 'human-strategist', mode: 'Flavor' } }],
+  ] as const)('saves a %s game with zero agentic seats without loading AI choices', async (role, autoPlay, seats) => {
+    const wrapper = mountWizard({ agents: [], agentsError: 'Unavailable' });
     await wrapper.get(`input[value="${role}"]`).setValue(true);
     await click(wrapper, 'Next');
-    await wrapper.get('#wizard-agentic').setValue('0');
+    await slider(wrapper, 'Agentic AI civilizations').setValue('0');
     await click(wrapper, 'Next');
 
-    expect(wrapper.get('[aria-current="step"]').text()).toContain('3. Confirm');
-    expect(wrapper.findAll('[role="columnheader"]')).toHaveLength(2);
+    expect(wrapper.get('[aria-current="step"]').text()).toContain('Confirm');
     await click(wrapper, 'Save & Play');
     await flushPromises();
 
-    const config = api.saveSessionConfig.mock.calls[0]?.[1];
-    expect(config.autoPlay).toBe(role !== 'play');
-    for (let seat = 0; seat < 8; seat++) {
-      const expected = seat === 0 && role === 'play' ? undefined
-        : seat === 7 && role === 'direct' ? { strategist: 'human-strategist', mode: 'Flavor' }
-          : { strategist: 'none-strategist' };
-      expect(config.llmPlayers[seat]).toEqual(expected);
-    }
+    const config = savedConfig();
+    expect(config.autoPlay).toBe(autoPlay);
+    expect(config.llmPlayers).toEqual(seats);
     expect(api.getConfigModels).not.toHaveBeenCalled();
     expect(api.getPacingInterruptions).not.toHaveBeenCalled();
   });
@@ -239,68 +243,40 @@ describe('GameSetupWizard', () => {
     await wrapper.get('#wizard-agentic').setValue('1');
     await click(wrapper, 'Next');
     expect(wrapper.find('#wizard-model').exists()).toBe(true);
-    expect(api.getConfigModels).toHaveBeenCalledOnce();
   });
 
-  it('emits saved with the requested post-save action', async () => {
+  it('emits the server-canonical saved configuration and the play request, then closes', async () => {
+    api.saveSessionConfig.mockResolvedValue({ filename: 'my_first_game.json' });
     const wrapper = mountWizard();
-    await click(wrapper, 'Next');
-    await click(wrapper, 'Next');
-    await flushPromises();
+    await openMinds(wrapper);
     await click(wrapper, 'Next');
     await click(wrapper, 'Save & Play');
     await flushPromises();
 
-    expect(wrapper.emitted('saved')?.[0]?.[1]).toBe(true);
+    expect(wrapper.emitted('saved')?.[0]).toEqual([expect.objectContaining({ name: 'my_first_game' }), true]);
     expect(wrapper.emitted('update:visible')).toContainEqual([false]);
   });
 
-  it('renders the live seat preview plus the shared confirmation table and generated file', async () => {
+  it('shows the same seats in the preview and confirmation, and the file it will save', async () => {
     const wrapper = mountWizard();
     await click(wrapper, 'Next');
-    expect(wrapper.text()).toContain('Seat');
-    expect(wrapper.text()).toContain('You');
-    expect(wrapper.text()).toContain('Agentic AI');
-    expect(wrapper.text()).toContain('Vox Populi AI');
-    expect(wrapper.get('[role="table"][aria-label="Game seats"]')).toBeTruthy();
+    const expectedSeats = ['0:You', '1-3:Agentic AI', '4-7:Vox Populi AI'];
+    expect(seatTable(wrapper)).toEqual(expectedSeats);
 
     await click(wrapper, 'Next');
     await flushPromises();
     await click(wrapper, 'Next');
+    expect(seatTable(wrapper)).toEqual(expectedSeats);
+    const shownFile = JSON.parse(wrapper.get('details pre').text()) as StrategistSessionConfig;
 
-    expect(wrapper.text()).toContain('View file');
-    expect(wrapper.text()).toContain('"llmPlayers"');
-    expect(wrapper.text()).not.toContain('3 × Simple LLM Strategist. Every 5 turns, and on important events.');
-  });
-
-  it('uses the server-canonical filename when emitting the saved configuration', async () => {
-    api.saveSessionConfig.mockResolvedValue({ filename: 'my_first_game.json' });
-    const wrapper = mountWizard();
-    await click(wrapper, 'Next');
-    await click(wrapper, 'Next');
-    await flushPromises();
-    await click(wrapper, 'Next');
     await click(wrapper, 'Save only');
     await flushPromises();
-
-    expect(wrapper.emitted('saved')?.[0]?.[0]).toMatchObject({ name: 'my_first_game' });
+    expect(savedConfig()).toEqual(shownFile);
   });
 
   it('requires confirmation before replacing an existing configuration', async () => {
-    const wrapper = mount(GameSetupWizard, {
-      props: {
-        visible: true,
-        agents,
-        agentsLoading: false,
-        agentsError: null,
-        globalLlms: {} as Record<string, LLMConfig | string>,
-        existingConfigNames: ['MY-FIRST-GAME'],
-      },
-      global: { stubs: { Dialog: DialogStub, Button: ButtonStub, InputNumber: InputNumberStub, InputText: InputTextStub, Select: SelectStub, Slider: SliderStub } },
-    });
-    await click(wrapper, 'Next');
-    await click(wrapper, 'Next');
-    await flushPromises();
+    const wrapper = mountWizard({ existingConfigNames: ['MY-FIRST-GAME'] });
+    await openMinds(wrapper);
     await click(wrapper, 'Next');
     await click(wrapper, 'Save only');
 

@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent } from 'vue';
 import ConfigDialog from '@/components/session/ConfigDialog.vue';
 import type { StrategistSessionConfig } from '@/utils/types';
-import { ButtonStub } from '../../../helpers/stubs.js';
+import { ButtonStub, InputTextStub } from '../../../helpers/stubs.js';
 
 const { api } = vi.hoisted(() => ({
   api: { getAgents: vi.fn(), getPacingInterruptions: vi.fn() },
@@ -22,21 +22,27 @@ const configWithMetadata: StrategistSessionConfig & { filename: string; updatedA
   filename: 'starter.json',
   updatedAt: '2026-08-01T12:00:00.000Z',
   type: 'strategist',
-  autoPlay: false,
-  llmPlayers: { 1: { strategist: 'simple-strategist' } },
+  autoPlay: true,
+  description: 'Diplomacy experiment',
+  repetition: 2,
+  randomizeSeating: 7,
+  llmPlayers: {
+    1: { strategist: 'simple-strategist', pacing: { everyTurns: 5 } },
+    2: { strategist: 'simple-strategist' },
+  },
 };
 
 /** Mounts the advanced editor with its child controls replaced by simple slots. */
-function mountDialog(mode: 'edit' | 'duplicate' = 'edit', config: StrategistSessionConfig = configWithMetadata) {
+function mountDialog() {
   return mount(ConfigDialog, {
-    props: { visible: false, mode, config },
+    props: { visible: false, mode: 'edit', config: structuredClone(configWithMetadata) },
     global: {
       stubs: {
         Dialog: DialogStub,
         Button: ButtonStub,
         Card: { template: '<div><slot name="content" /></div>' },
         InputText: true,
-        Textarea: true,
+        Textarea: InputTextStub,
         Checkbox: true,
         SessionRunControls: true,
         PlayerConfigEditor: true,
@@ -47,38 +53,29 @@ function mountDialog(mode: 'edit' | 'duplicate' = 'edit', config: StrategistSess
 
 describe('ConfigDialog', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     api.getAgents.mockResolvedValue({ agents: [] });
     api.getPacingInterruptions.mockResolvedValue({ interruptions: [] });
   });
 
-  it('strips list transport metadata before saving an edited configuration', async () => {
+  it('saves a description edit without list metadata and keeps every other session field', async () => {
     const wrapper = mountDialog();
     await wrapper.setProps({ visible: true });
     await flushPromises();
-
-    const saveButton = wrapper.findAll('button').find(button => button.text() === 'Save');
-    if (!saveButton) throw new Error('Missing Save button.');
-    await saveButton.trigger('click');
-
-    const saved = wrapper.emitted('save')?.[0]?.[1] as StrategistSessionConfig;
-    expect(saved).not.toHaveProperty('filename');
-    expect(saved).not.toHaveProperty('updatedAt');
-    expect(saved.name).toBe('starter');
-  });
-
-  it('saves a duplicate under the name it was opened with', async () => {
-    const wrapper = mountDialog('duplicate', { ...configWithMetadata, name: 'starter-copy' });
-    await wrapper.setProps({ visible: true });
-    await flushPromises();
+    await wrapper.get('#configDescription').setValue('Trade experiment');
 
     const saveButton = wrapper.findAll('button').find(button => button.text() === 'Save');
     if (!saveButton) throw new Error('Missing Save button.');
     await saveButton.trigger('click');
 
     const [name, saved] = wrapper.emitted('save')?.[0] as [string, StrategistSessionConfig];
-    expect(name).toBe('starter-copy');
-    expect(saved.name).toBe('starter-copy');
-    expect(saved).not.toHaveProperty('filename');
+    expect(name).toBe('starter');
+    expect(saved).toEqual({
+      name: 'starter', type: 'strategist', autoPlay: true, description: 'Trade experiment', repetition: 2, randomizeSeating: 7,
+      llmPlayers: {
+        1: { strategist: 'simple-strategist', pacing: { everyTurns: 5 } },
+        2: { strategist: 'simple-strategist' },
+      },
+    });
   });
 });

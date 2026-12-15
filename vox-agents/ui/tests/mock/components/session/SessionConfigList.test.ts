@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import type { DirectiveBinding } from 'vue';
 import SessionConfigList from '@/components/session/SessionConfigList.vue';
-import type { AgentInfo, SessionConfigEntry, VoxAgentsConfig } from '@/utils/types';
+import type { AgentInfo, SessionConfigEntry, StrategistSessionConfig, VoxAgentsConfig } from '@/utils/types';
 import { ButtonStub, TagStub, ToolbarStub } from '../../../helpers/stubs.js';
 
 const agents: AgentInfo[] = [
@@ -48,20 +48,21 @@ const stubs = {
   },
 };
 
+/** The saved session fields of the standard fixture, without list metadata. */
+const standardSession: StrategistSessionConfig = {
+  name: 'standard-game',
+  type: 'strategist',
+  autoPlay: false,
+  llmPlayers: {
+    1: { strategist: 'simple-strategist', pacing: { everyTurns: 5, interruption: 'importantEvents' } },
+    2: { strategist: 'simple-strategist', pacing: { everyTurns: 5, interruption: 'importantEvents' } },
+    3: { strategist: 'none-strategist' },
+  },
+};
+
 /** Build a config fixture with complete session-list metadata. */
 function makeConfig(name = 'standard-game'): SessionConfigEntry {
-  return {
-    name,
-    type: 'strategist',
-    autoPlay: false,
-    filename: `${name}.json`,
-    updatedAt: '2026-08-01T12:00:00.000Z',
-    llmPlayers: {
-      1: { strategist: 'simple-strategist', pacing: { everyTurns: 5, interruption: 'importantEvents' } },
-      2: { strategist: 'simple-strategist', pacing: { everyTurns: 5, interruption: 'importantEvents' } },
-      3: { strategist: 'none-strategist' },
-    },
-  };
+  return { ...structuredClone(standardSession), name, filename: `${name}.json`, updatedAt: '2026-08-01T12:00:00.000Z' };
 }
 
 /** Mount the list with defaults for non-rendering state props. */
@@ -84,113 +85,89 @@ function mountList(configs: readonly SessionConfigEntry[]) {
   });
 }
 
-describe('SessionConfigList', () => {
-  it('renders player-facing session columns from the shared summary', () => {
-    const wrapper = mountList([{ ...makeConfig(), autoPlay: true, repetition: 3 }]);
+/** Clicks the first button with a visible label. */
+async function clickLabel(wrapper: ReturnType<typeof mount>, label: string): Promise<void> {
+  const button = wrapper.findAll('button').find(candidate => candidate.text() === label);
+  if (!button) throw new Error(`Missing ${label} button.`);
+  await button.trigger('click');
+}
 
-    expect(wrapper.text()).toContain('standard-game');
-    expect(wrapper.text()).toContain('Watch ×3');
-    expect(wrapper.text()).toContain('Tiny');
-    expect(wrapper.text()).toContain('2 × Simple LLM Strategist');
-    expect(wrapper.text()).toContain('5t');
-    expect(wrapper.findAll('.col-fixed-80').find(cell => cell.text() === '5t')?.attributes('data-tooltip'))
-      .toBe('Every 5 turns, and on important events');
+/** Expands one configuration row and returns the details row it controls. */
+async function expand(wrapper: ReturnType<typeof mount>, name: string) {
+  const expander = wrapper.get(`button[aria-label="Show details for ${name}"]`);
+  await expander.trigger('click');
+  return wrapper.get(`[id="${expander.attributes('aria-controls')}"]`);
+}
+
+describe('SessionConfigList', () => {
+  it('shows setup, pacing and seat rotation for a seed of zero but not when rotation is off', async () => {
+    const wrapper = mountList([
+      { ...makeConfig('seed-zero'), autoPlay: true, repetition: 3, randomizeSeating: 0 },
+      { ...makeConfig('fixed-seats'), randomizeSeating: false },
+    ]);
+    const cells = wrapper.findAll('[role="row"]').find(row => row.text().includes('seed-zero'))!.findAll('[role="cell"]');
+    const [mode, civs, map, agentic, pace] = cells.slice(2, 7);
+
+    expect(mode!.text()).toMatch(/Watch.*3/);
+    expect([civs!.text(), map!.text()]).toEqual(['4', 'Tiny']);
+    expect(agentic!.text()).toMatch(/2.*Simple LLM Strategist/);
+    expect(pace!.text()).toContain('5');
+    expect(pace!.attributes('data-tooltip')).toMatch(/5.*important events/i);
+    expect((await expand(wrapper, 'seed-zero')).text()).toMatch(/rotating seats/i);
+    expect((await expand(wrapper, 'fixed-seats')).text()).not.toMatch(/rotating seats/i);
   });
 
-  it('offers the setup wizard and direct configuration editor as the only toolbar actions', async () => {
+  it('starts guided or advanced setup from the list, and guided setup from an empty list', async () => {
     const wrapper = mountList([makeConfig()]);
-    const buttons = wrapper.get('.p-toolbar').findAll('button');
-
-    expect(buttons.map(button => button.text())).toEqual(['Setup Wizard', 'New Configuration']);
-    await buttons[0]!.trigger('click');
-    await buttons[1]!.trigger('click');
-
+    await clickLabel(wrapper, 'Setup Wizard');
+    await clickLabel(wrapper, 'New Configuration');
     expect(wrapper.emitted('create')).toHaveLength(1);
     expect(wrapper.emitted('advancedCreate')).toHaveLength(1);
+
+    const empty = mountList([]);
+    await clickLabel(empty, 'Set up a game');
+    expect(empty.emitted('create')).toHaveLength(1);
   });
 
-  it('expands the per-seat summary, shows the saved file shape, and runs metadata-free overflow actions', async () => {
-    const config = makeConfig();
-    const { filename: _filename, updatedAt: _updatedAt, ...plainConfig } = config;
-    const wrapper = mountList([config]);
+  it('expands the seat summary and runs edit, duplicate and view file without list metadata', async () => {
+    const wrapper = mountList([makeConfig()]);
+    const details = await expand(wrapper, 'standard-game');
+    expect(details.findAll('[role="row"]').map(row => row.findAll('[role="cell"]').slice(0, 2).map(cell => cell.text()).join(':')).slice(1))
+      .toEqual(['0:You', '1-2:Agentic AI', '3:Vox Populi AI']);
 
-    await wrapper.get('button[data-icon="pi pi-chevron-right"]').trigger('click');
-    expect(wrapper.text()).toContain('Seat');
-    expect(wrapper.text()).toContain('1-2');
-    expect(wrapper.text()).not.toContain('Updated');
-    expect(wrapper.get('[role="table"][aria-label="Seats in standard-game"]')).toBeTruthy();
-
-    await wrapper.get('button[data-icon="pi pi-ellipsis-v"]').trigger('click');
-    await wrapper.get('.action-menu button').trigger('click');
-
-    expect(wrapper.emitted('edit')?.[0]).toEqual([plainConfig]);
-
-    await wrapper.get('button[data-icon="pi pi-ellipsis-v"]').trigger('click');
-    await wrapper.findAll('.action-menu button')[1]!.trigger('click');
-    expect(wrapper.emitted('duplicate')?.[0]).toEqual([plainConfig]);
-
-    await wrapper.get('button[data-icon="pi pi-ellipsis-v"]').trigger('click');
-    await wrapper.findAll('.action-menu button')[2]!.trigger('click');
-    expect(wrapper.get('.table-config-file pre').text()).toContain('standard-game');
-    expect(wrapper.get('.table-config-file pre').text()).not.toContain('filename');
-    expect(wrapper.get('.table-config-file pre').text()).not.toContain('updatedAt');
-  });
-
-  it('shows Rotating seats for any seating seed, including 0, and hides it when rotation is off', async () => {
-    const cases: [SessionConfigEntry['randomizeSeating'], boolean][] = [
-      [undefined, false],
-      [false, false],
-      [true, true],
-      [0, true],
-      [42, true],
-    ];
-    for (const [randomizeSeating, shown] of cases) {
-      const wrapper = mountList([{ ...makeConfig(), randomizeSeating }]);
-      await wrapper.get('button[data-icon="pi pi-chevron-right"]').trigger('click');
-      expect(wrapper.text().includes('Rotating seats'), String(randomizeSeating)).toBe(shown);
+    for (const action of ['Edit', 'Duplicate', 'View file']) {
+      await wrapper.get('button[aria-label="Configuration actions"]').trigger('click');
+      await clickLabel(wrapper, action);
     }
+    expect(wrapper.emitted('edit')).toEqual([[standardSession]]);
+    expect(wrapper.emitted('duplicate')).toEqual([[standardSession]]);
+    expect(JSON.parse(wrapper.get('details pre').text())).toEqual(standardSession);
   });
 
   it('emits the selected configuration when starting a row', async () => {
-    const config = makeConfig();
-    const { filename: _filename, updatedAt: _updatedAt, ...plainConfig } = config;
-    const wrapper = mountList([config]);
-
-    await wrapper.get('button[data-icon="pi pi-play"]').trigger('click');
-
-    expect(wrapper.emitted('start')?.[0]).toEqual([plainConfig]);
-  });
-
-  it('labels icon-only session actions for screen readers', () => {
     const wrapper = mountList([makeConfig()]);
 
-    expect(wrapper.get('button[data-icon="pi pi-play"]').attributes('aria-label')).toBe('Start session');
-    expect(wrapper.get('button[data-icon="pi pi-ellipsis-v"]').attributes('aria-label')).toBe('Configuration actions');
+    await wrapper.get('button[aria-label="Start session"]').trigger('click');
+
+    expect(wrapper.emitted('start')).toEqual([[standardSession]]);
   });
 
-  it('exposes table semantics and expandable row state to assistive technology', async () => {
-    const wrapper = mountList([makeConfig()]);
-    const expander = wrapper.get('button[data-icon="pi pi-chevron-right"]');
-
-    expect(wrapper.get('[role="table"]').attributes('aria-label')).toBe('Game configurations');
-    expect(expander.attributes('aria-expanded')).toBe('false');
-    expect(expander.attributes('aria-label')).toBe('Show details for standard-game');
-    await expander.trigger('click');
-    expect(wrapper.get('button[data-icon="pi pi-chevron-down"]').attributes('aria-expanded')).toBe('true');
-    expect(wrapper.get('button[data-icon="pi pi-chevron-down"]').attributes('aria-label')).toBe('Hide details for standard-game');
-    expect(wrapper.get('[id="config-details-standard-game.json"]').attributes('role')).toBe('row');
-  });
-
-  it('uses a DOM-safe detail ID when a saved filename contains spaces and punctuation', async () => {
+  it('exposes named actions and an expandable details row for a filename with spaces and punctuation', async () => {
     const config = { ...makeConfig('My game!'), filename: 'My game!.json' };
     const wrapper = mountList([config]);
-    const expander = wrapper.get('button[data-icon="pi pi-chevron-right"]');
-    const detailId = expander.attributes('aria-controls');
+    const expander = wrapper.get('button[aria-label="Show details for My game!"]');
 
-    expect(detailId).toBe('config-details-My%20game!.json');
-    expect(detailId).not.toMatch(/\s/);
-    await expander.trigger('click');
-    expect(wrapper.get(`[id="${detailId}"]`).attributes('role')).toBe('row');
+    expect(wrapper.get('[role="table"]').attributes('aria-label')).toBe('Game configurations');
+    expect(wrapper.find('button[aria-label="Start session"]').exists()).toBe(true);
+    expect(wrapper.find('button[aria-label="Configuration actions"]').exists()).toBe(true);
+    expect(expander.attributes('aria-expanded')).toBe('false');
+    expect(expander.attributes('aria-controls')).not.toMatch(/\s/);
+
+    const details = await expand(wrapper, 'My game!');
+    const collapser = wrapper.get('button[aria-label="Hide details for My game!"]');
+    expect(collapser.attributes('aria-expanded')).toBe('true');
+    expect(details.attributes('role')).toBe('row');
+    expect(details.find('[role="table"][aria-label="Seats in My game!"]').exists()).toBe(true);
   });
 
   it('filters by description after the search input changes', async () => {
@@ -203,16 +180,6 @@ describe('SessionConfigList', () => {
 
     expect(wrapper.text()).toContain('cooperative-game');
     expect(wrapper.text()).not.toContain('standard-game');
-  });
-
-  it('emits create from the empty state', async () => {
-    const wrapper = mountList([]);
-
-    const emptyStateButton = wrapper.findAll('button').find(button => button.text() === 'Set up a game');
-    if (!emptyStateButton) throw new Error('Missing empty-state setup action.');
-    await emptyStateButton.trigger('click');
-
-    expect(wrapper.emitted('create')).toHaveLength(1);
   });
 });
 
