@@ -42,6 +42,8 @@ import {
 
 const logger = createLogger('StrategistSession');
 const markClearTimeoutMs = 3000;
+/** How long Civ V gets to finish reconnecting after the DLL drops before the session treats it as hung. */
+const reconnectTimeoutMs = 180_000;
 
 /**
  * Concrete implementation of VoxSession for Strategist game sessions.
@@ -58,6 +60,22 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private crashRecoveryAttempts = 0;
   private mcpKillCounter = 0;
   private dllConnected = false;
+  /** The pending hang deadline after a DLL disconnect. Only the latest one may kill the game. */
+  private reconnectTimer?: ReturnType<typeof globalThis.setTimeout>;
+  /**
+   * Set when the game process exits and cleared at the next `DLLConnected`, after MCP has
+   * checked the game ID. While set, a new game ID comes from crash recovery, not the player.
+   */
+  private recoveryPending = false;
+  /** Whether the bound game was a player restart whose seeds differ from the claim's fixed seeds. */
+  private seedMismatch = false;
+  /** Number of different-ID game switches in progress. recoverGame waits for none. */
+  private pendingSwitches = 0;
+  /**
+   * The latest turn per player that arrived while recovery or a switch was unconfirmed.
+   * Delivered once play resumes, so no seat or autoplay acts on an unverified game.
+   */
+  private heldTurns = new Map<number, GameEventNotification>();
   private production?: ProductionController;
   private removeNotificationListener?: () => void;
   private removeToolErrorListener?: () => void;
@@ -277,15 +295,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
             await this.handleDLLConnected(params);
             break;
           case "DLLDisconnected":
-            this.dllConnected = false;
-            // Kill the game when the game hangs
-            logger.warn(`The DLL is no longer connected. Waiting for 60 seconds...`);
-            await setTimeout(60000);
-            if (!this.dllConnected && this.state === 'running') {
-              this.onStateChange('error');
-              logger.warn(`The DLL is no longer connected. Trying to restart the game...`);
-              await voxCivilization.killGame();
-            }
+            this.handleDLLDisconnected();
             break;
           case "PlayerPanelSwitch":
           case "AnimationStarted":
@@ -370,6 +380,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
     const wasVictory = this.victoryObserved;
     this.onStateChange('stopping');
+    this.clearReconnectTimer();
     this.ingameBridge.dispose();
     this.detachMcpListeners();
     this.abortController.abort();
@@ -406,9 +417,9 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       await voxCivilization.restoreLaunchSettings().catch(() => { });
       voxCivilization.destroy();
 
-      // Single source of truth for "did this run succeed" — the seating
-      // release mirrors the session outcome (no-op when no manager configured).
-      await this.releaseSeatingClaim(this.victoryObserved);
+      // The seating release mirrors the session outcome. A victory in a player
+      // restart with different seeds does not complete the scheduled cell.
+      await this.releaseSeatingClaim(this.victoryObserved && !this.seedMismatch);
     } finally {
       sessionRegistry.unregister(this.id);
       this.victoryResolve?.();
@@ -535,7 +546,28 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * don't permanently exhaust the recovery budget.
    */
   private async handlePlayerDoneTurn(params: GameEventNotification): Promise<void> {
+    // Until readiness confirms a same-ID recovery, or a different-ID switch has
+    // verified the seeds and replaced the seats, hold the turn: the game may be
+    // one the strict seed check is about to reject.
+    if (this.recoveryPending || this.pendingSwitches > 0) {
+      this.heldTurns.set(params.playerID, params);
+      return;
+    }
     await this.recoverGame();
+    this.deliverTurn(params);
+  }
+
+  /** Deliver turns held during recovery or a switch, once neither is pending and play is running. */
+  private releaseHeldTurns(): void {
+    if (this.recoveryPending || this.pendingSwitches > 0) return;
+    const held = [...this.heldTurns.values()];
+    this.heldTurns.clear();
+    if (this.state !== 'running') return;
+    for (const params of held) this.deliverTurn(params);
+  }
+
+  /** Pass one turn to its seat and track progress. */
+  private deliverTurn(params: GameEventNotification): void {
     if (this.turn !== params.turn) {
       this.crashRecoveryAttempts = Math.max(0, this.crashRecoveryAttempts - 0.5);
     }
@@ -550,13 +582,32 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * Reconcile the session with a new game context: bind the gameID to the
    * seating cell, verify seeds, write per-game audit metadata, spin up fresh
    * VoxPlayers using the seating map, and kick off autoplay if configured.
-   * Triggered by Civ's `GameSwitched` notification on first launch and after
-   * every crash-recovery relaunch.
+   * Triggered by Civ's `GameSwitched` notification on first launch, after
+   * every crash-recovery relaunch that loads a different game, and when the
+   * player restarts or starts a new game from inside Civ V.
    */
   private async handleGameSwitched(params: GameEventNotification): Promise<void> {
     // If nothing is changing, ignore this
     if (!params.gameID || params.gameID === this.lastGameID) return;
     if (this.state === 'stopping' || this.state === 'stopped') return;
+    // Decide the seed policy before anything changes or awaits. Only a player
+    // restart inside a running Civ V process may roll different seeds; the first
+    // launch, an attachment and crash recovery must reproduce the claim's seeds.
+    const playerRestart = this.state === 'running' && this.lastGameID !== undefined && !this.recoveryPending;
+    // While the switch runs, crash recovery leaves the autoplay transition to it,
+    // so nothing resumes play before the new game's seeds are verified.
+    this.pendingSwitches++;
+    try {
+      await this.switchGame({ ...params, gameID: params.gameID }, playerRestart);
+    } finally {
+      this.pendingSwitches--;
+    }
+    // Turns that arrived during the switch belong to the new game and its new seats.
+    this.releaseHeldTurns();
+  }
+
+  /** The body of {@link handleGameSwitched} for a new game ID, with the seed policy already decided. */
+  private async switchGame(params: GameEventNotification & { gameID: string }, playerRestart: boolean): Promise<void> {
     // Invalidate queued diplomacy work before any await can yield into the new
     // MCP database. Existing tasks re-check this generation after every await.
     this.ingameBridge.resetForGame(params.gameID);
@@ -566,7 +617,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     this.lastGameID = params.gameID;
     this.gameID = params.gameID;  // Update current game ID
     this.turn = params.turn;  // Update current turn
-    logger.warn(`Game context switching to ${params.gameID} at turn ${params.turn}`);
+    this.seedMismatch = false;  // Scoped to the bound game; recomputed below.
+    logger.warn(`Game context switching to ${params.gameID} at turn ${params.turn}${playerRestart ? ' (started from inside Civ V)' : ''}`);
 
     // Civ has read config.ini by the time a game is in, so put the user's
     // settings back now rather than at session end. A later crash or a killed
@@ -602,7 +654,9 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
     // Set OBS game ID for recording directory organization
     await this.obsCall('setGameID', () => obsManager.setGameID(params.gameID!));
-    if (this.state === 'starting') this.onStateChange('running');
+    // A recovery relaunch that loaded a different game finishes here rather
+    // than in recoverGame: this switch sends the transition after verification.
+    if (this.state === 'starting' || this.state === 'recovering') this.onStateChange('running');
 
     // Abort all existing players. Cancel any pending human-decision wait so the
     // old strategist run rejects cleanly instead of awaiting a bus the new
@@ -617,7 +671,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // The MCP store records Civ's authoritative pregame seed values before it
     // emits GameSwitched. Verify before creating players or starting autoplay so
     // a bad experiment never produces usable-looking data.
-    if (!await this.verifyRandomSeeds()) return;
+    if (!await this.verifyRandomSeeds(playerRestart)) return;
 
     await this.writeConfiguredSeedMetadata();
 
@@ -627,6 +681,12 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // launched game above, before the players are created.
     const seatingMap = this.seatingClaim!.seatingMap;
     await this.writeSeatingMetadata();
+
+    // `experiment` key: MCP archives the game under `archive/<experiment>` and
+    // the archivist groups runs by it. A player restart with different seeds is
+    // not part of the configured experiment, so it goes to MCP's ungrouped
+    // `none` folder. Always written so a loaded store never keeps old grouping.
+    await setMetadata("experiment", this.seedMismatch ? "none" : this.config.name);
 
     // Prepare every player using the seating map, write the game reference into the seat stores
     // that lack it, and only then start the loops. A setup failure (a store that cannot open, a failed reference write, or any
@@ -674,9 +734,6 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       player.execute();
     }
 
-    // `experiment` key — consumed by the archivist pipeline to group runs of
-    // the same StrategistSessionConfig together for outcome analysis.
-    await setMetadata("experiment", this.config.name);
     await setTimeout(3000);
 
     // For human control, pin the observer UI to the human's civ. The override is
@@ -748,6 +805,11 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
    * Reapply marks once per DLL connection and check for crash recovery on every notification.
    */
   private async handleDLLConnected(_params: GameEventNotification): Promise<void> {
+    // The game finished setup: retire the hang deadline before any await. MCP
+    // checks the game ID before this notification, so any recovery switch has
+    // already captured its policy and later switches come from the player.
+    this.clearReconnectTimer();
+    this.recoveryPending = false;
     if (!this.dllConnected) {
       this.dllConnected = true;
       // A reconnected DLL restores its event IDs from the save. Pipe and SSE can report the same
@@ -763,6 +825,34 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
       for (const player of players) void player.setStrategistMark(true);
     }
     await this.recoverGame();
+    this.releaseHeldTurns();
+  }
+
+  /**
+   * Start the hang deadline after the DLL drops. A reload or in-game restart
+   * reconnects within it; a game still not ready when the latest deadline ends
+   * is killed once, and the process-exit handler relaunches it.
+   */
+  private handleDLLDisconnected(): void {
+    this.dllConnected = false;
+    this.clearReconnectTimer();
+    logger.warn(`The DLL is no longer connected. Waiting up to ${reconnectTimeoutMs / 1000} seconds for the game to come back...`);
+    const timer = globalThis.setTimeout(() => {
+      if (this.reconnectTimer !== timer) return;
+      this.reconnectTimer = undefined;
+      if (this.dllConnected || this.state !== 'running') return;
+      this.onStateChange('error');
+      logger.warn(`The DLL did not reconnect within ${reconnectTimeoutMs / 1000} seconds. Trying to restart the game...`);
+      void voxCivilization.killGame();
+    }, reconnectTimeoutMs);
+    this.reconnectTimer = timer;
+  }
+
+  /** Cancel the pending hang deadline, if any. */
+  private clearReconnectTimer(): void {
+    if (this.reconnectTimer === undefined) return;
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = undefined;
   }
 
   /**
@@ -850,8 +940,13 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
    * This intentionally reads `syncRandSeed`/`mapRandSeed` metadata rather than
    * live RNG state. The live map/game RNGs can advance during setup, while the
    * pregame values are the stable reproducibility contract.
+   *
+   * With `allowMismatch` (a player restart inside Civ V), a mismatch warns and
+   * sets `seedMismatch` so the game is archived ungrouped and the cell is
+   * released incomplete. Otherwise a mismatch fails the session. Returns
+   * whether the session should continue with this game.
    */
-  private async verifyRandomSeeds(): Promise<boolean> {
+  private async verifyRandomSeeds(allowMismatch = false): Promise<boolean> {
     const expected = this.seatingClaim?.seeds;
     if (expected?.sync === undefined && expected?.map === undefined) return true;
 
@@ -878,6 +973,16 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
         expected,
         observed: { sync: observedSyncText, map: observedMapText }
       });
+      return true;
+    }
+
+    if (allowMismatch) {
+      this.seedMismatch = true;
+      logger.warn(
+        `The game started from inside Civ V uses different random seeds (${mismatches.join('; ')}). ` +
+        `Continuing; it will be archived outside the experiment and the scheduled run stays incomplete.`
+      );
+      await setMetadata("seedMismatch", mismatches.join('; '));
       return true;
     }
 
@@ -948,10 +1053,11 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
    * identity on existing VoxPlayers so they re-send it to the fresh game,
    * re-pin (or clear) the observer UI override, and reconcile the reloaded
    * save's autoplay state with the config. No-op when not in `recovering`
-   * state.
+   * state, or while a switch to a different game ID is in progress: that
+   * switch verifies the seeds and then sends the transition itself.
    */
   private async recoverGame(): Promise<void> {
-    if (this.state === 'recovering') {
+    if (this.state === 'recovering' && this.pendingSwitches === 0) {
       logger.warn(`Game successfully recovered from crash, resuming play... (autoplay: ${this.config.autoPlay})`);
       this.onStateChange('running');
       await this.obsCall('resumeProduction', () => this.production!.resume());
@@ -1125,11 +1231,15 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
    * @param exitCode - Exit code from the game process
    */
   private async handleGameExit(exitCode: number | null): Promise<void> {
+    // The old process's hang deadline must not kill the replacement.
+    this.clearReconnectTimer();
     // Don't attempt recovery if we're shutting down or victory was achieved
     if (this.abortController.signal.aborted || this.state === 'stopping' || this.state === 'stopped') {
       logger.info('Game exited normally during shutdown or after victory');
       return;
     }
+    // The next game bound comes from the relaunch, so its seeds are checked strictly.
+    this.recoveryPending = true;
 
     // If the game wasn't initialized, use the appropriate script based on mode
     const luaScript = this.config.gameMode === 'start' && this.state === 'starting' ? 'StartGame.lua' :

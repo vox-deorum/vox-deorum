@@ -101,6 +101,28 @@ describe('verifyRandomSeeds', () => {
     expect((s as any).errorMessage).toMatch(/sync expected 111, observed \(missing\)/);
   });
 
+  it('continues a player restart with different seeds and records the mismatch', async () => {
+    observedSeeds({ syncRandSeed: 99, mapRandSeed: 222 });
+    mcp.respondWith('set-metadata', textResult(true));
+    const s = session({ sync: 42, map: 222 });
+
+    expect(await (s as any).verifyRandomSeeds(true)).toBe(true);
+    expect((s as any).seedMismatch).toBe(true);
+    expect(stateOf(s)).not.toBe('error');
+    expect(voxCivilization.killGame).not.toHaveBeenCalled();
+    expect(mcp.calls('set-metadata').map((c) => c.args)).toEqual([
+      { Key: 'seedMismatch', Value: expect.stringMatching(/sync expected 42, observed 99/) },
+    ]);
+  });
+
+  it('does not flag a player restart whose seeds match', async () => {
+    observedSeeds({ syncRandSeed: 42 });
+    const s = session({ sync: 42 });
+
+    expect(await (s as any).verifyRandomSeeds(true)).toBe(true);
+    expect((s as any).seedMismatch).toBe(false);
+  });
+
   it('unblocks the session finish promise on failure', async () => {
     observedSeeds({ syncRandSeed: 0, mapRandSeed: 0 });
     const s = session({ sync: 111 });

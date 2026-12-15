@@ -1,6 +1,6 @@
 # Game session
 
-A game session runs one game of Civilization V from launch to victory. It starts the game, creates a player loop for each AI seat, reacts to game events, and shuts everything down at the end.
+A game session runs one game of Civilization V from launch to victory. If the player restarts or starts a new game in the same Civ V process, the session follows that game instead (see [New game inside Civ V](#new-game-inside-civ-v)). It starts the game, creates a player loop for each AI seat, reacts to game events, and shuts everything down at the end.
 
 `StrategistSession` (`src/strategist/session/strategist-session.ts`) is the class. It starts from the console (`npm run strategist`, `src/strategist/console.ts`) or from the dashboard's Session view.
 
@@ -13,8 +13,9 @@ A game session runs one game of Civilization V from launch to victory. It starts
    | Notification | Effect |
    | --- | --- |
    | `PlayerDoneTurn` | Drives each player's [turn loop](player-loop.md). Loading a save in the same game process clears the marks. The turn loop restores a missing mark when it refreshes the player's options, so the player's first turn after the reload may run unmarked. |
-   | `GameSwitched` | Rebinds to the new game ID and replaces the active seats. Outgoing seats stop without clearing marks. |
-   | `DLLConnected` | Reapplies marks for active strategist seats on a new DLL connection. A mark only counts while the connection that set it is still active. |
+   | `GameSwitched` | Rebinds to the new game ID and replaces the active seats. Outgoing seats stop without clearing marks. This also happens when the player restarts or starts a new game from inside Civ V. See [New game inside Civ V](#new-game-inside-civ-v). |
+   | `DLLConnected` | Means the game finished setting up. Ends the hang deadline and reapplies marks for active strategist seats on a new DLL connection. A mark only counts while the connection that set it is still active. |
+   | `DLLDisconnected` | Starts a three-minute hang deadline. See [Crash recovery](#crash-recovery). |
    | `PlayerVictory` | Shuts down gracefully once the game's archive is safely on disk. |
 
 4. **Stop.** The session aborts the active player loops and gives all mark clears up to three seconds before moving on. It logs any failures and continues teardown. Each loop closes its context and workspace store as it exits.
@@ -64,4 +65,21 @@ Other flags: `--config`/`-c`, `--players`/`-p`, `--strategist`/`-s`, `--autoPlay
 
 ## Crash recovery
 
-If the DLL disconnects and stays down, the session kills and relaunches the game (with a limited number of attempts) and resumes where the strategists left off. A relaunch that loads the same game keeps the existing `VoxPlayer`s: each one treats a repeated turn as a reload and restarts its timeline from there. Players are only recreated when `GameSwitched` reports a different game ID.
+When the DLL disconnects, the session gives the game three minutes (`reconnectTimeoutMs`) to come back. Only `DLLConnected` ends the deadline. A bridge reconnect or `GameSwitched` alone does not, since MCP still has setup to finish. A newer disconnect replaces the deadline, and a process exit or shutdown cancels it.
+
+If the game is still not ready when the deadline ends, the session kills it. The process-exit handler then relaunches it, with up to three attempts, and play resumes where the strategists left off. A relaunch that loads the same game keeps the existing `VoxPlayer`s: each one treats a repeated turn as a reload and restarts its timeline from there. Players are only recreated when `GameSwitched` reports a different game ID. The relaunch loads the latest save, except in wait mode (`--wait`), where Civ V starts and the user loads the game manually.
+
+A relaunch must reproduce the claim's fixed seeds. If it loads a different game whose seeds differ, the session stops with the seed verification error, as it does on first launch. Until play is confirmed, the session holds turn events instead of passing them to the seats: after a process exit it waits for `DLLConnected`, and during a switch to a different game it waits until the seeds are verified and the new seats have started. It then delivers the latest held turn for each seat. For a different game, play resumes only from the game switch after that check, so `DLLConnected` or a turn arriving earlier does not restart autoplay.
+
+## New game inside Civ V
+
+When the player restarts or starts a new game from inside Civ V, the session follows it: it stops the old seats, binds the new game ID, starts fresh seats and logs the switch. The reload counts as a disconnect, so it gets the same three-minute deadline.
+
+The session counts a new game ID as the player's when the session is running and has already bound a game in the current Civ V process. The first bind after a process exit is crash recovery until the next `DLLConnected`.
+
+The player's own launch settings are back in place by then, so a restarted game can roll different seeds:
+
+| Seeds of the new game | Archive | Repeating games |
+| --- | --- | --- |
+| No fixed seeds, or all match | `experiment` is the config name, as usual. | Normal completion rules. |
+| Different from the fixed seeds | The session logs a warning and records `seedMismatch`. It writes `experiment` as `none`, so MCP archives the game under `archive/none`. | The cell is released as incomplete, even on victory. |
