@@ -1,20 +1,28 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
+
+// The transcript list's virtual scroller renders every row it is given, so the list's own row
+// filtering decides what reaches the reader.
+vi.mock('virtua/vue', () => ({
+  VList: {
+    name: 'VList',
+    props: ['data', 'overscan'],
+    data: () => ({ scrollSize: 0, scrollOffset: 0, viewportSize: 0 }),
+    methods: { scrollTo() {} },
+    template: '<div><div v-for="(item, index) in data" :key="index"><slot :item="item" :index="index" /></div></div>',
+  },
+}));
+
 import DealMessageCard from '@/components/deal/DealMessageCard.vue';
-import type { DealTranscriptMessage } from '@/utils/types';
-import type { ProposalOutcome } from '@/utils/types';
+import ChatMessages from '@/components/chat/ChatMessages.vue';
+import type { DealTranscriptMessage, ProposalOutcome } from '@/utils/types';
 import { ButtonStub } from '../../../helpers/stubs.js';
 
-function dealMsg(over: Partial<DealTranscriptMessage> = {}): DealTranscriptMessage {
+/** A proposal between you (0) and Germany (1): you give 100 Gold, they give Maps. */
+function row(over: Partial<DealTranscriptMessage> = {}): DealTranscriptMessage {
   return {
-    ID: 5,
-    Player1ID: 0,
-    Player2ID: 1,
-    Player1Role: 'the leader',
-    Player2Role: 'diplomat',
-    SpeakerID: 0,
-    MessageType: 'deal-proposal',
-    Content: '',
+    ID: 5, Player1ID: 0, Player2ID: 1, Player1Role: 'the leader', Player2Role: 'diplomat',
+    SpeakerID: 0, MessageType: 'deal-proposal', Content: '', Turn: 7, CreatedAt: 1,
     Payload: {
       Deal: {
         version: 1,
@@ -27,35 +35,25 @@ function dealMsg(over: Partial<DealTranscriptMessage> = {}): DealTranscriptMessa
       Value1: { '0': 100, '1': 20 },
       Value2: { '0': 90, '1': 18 },
     },
-    Turn: 7,
-    CreatedAt: 1,
     ...over,
   };
 }
 
-function outcomeMsg(over: Partial<DealTranscriptMessage> = {}): DealTranscriptMessage {
-  return { ...dealMsg(), ID: 90, MessageType: 'deal-reject', SpeakerID: 1, Content: '', Payload: {}, ...over };
-}
+/** A response row from Germany, absorbed into the proposal card. */
+const response = (ID: number, MessageType: DealTranscriptMessage['MessageType'], Content: string) =>
+  row({ ID, MessageType, Content, SpeakerID: 1, Payload: {} });
 
-/** The per-proposal outcome the parent derives with `deriveProposalOutcomes`. */
-function outcome(over: Partial<ProposalOutcome> = {}): ProposalOutcome {
-  return { status: 'open', responses: [], superseded: false, ...over };
-}
-
-function mountCard(props: Record<string, unknown> = {}) {
+function mountCard(deal = row(), outcome: Partial<ProposalOutcome> = {}) {
   return mount(DealMessageCard, {
     props: {
-      deal: dealMsg(),
-      youID: 0,
-      themID: 1,
-      youLabel: 'You',
-      themLabel: 'Germany',
-      outcome: outcome(),
-      ...props,
+      deal, youID: 0, themID: 1, youLabel: 'You', themLabel: 'Germany',
+      outcome: { status: 'open', responses: [], superseded: false, ...outcome },
     },
     global: { stubs: { Button: ButtonStub }, directives: { tooltip: {} } },
   });
 }
+
+const actions = (wrapper: ReturnType<typeof mountCard>) => wrapper.findAll('button').map((b) => b.text());
 
 describe('DealMessageCard', () => {
   it('renders an outgoing proposal with you/them terms and value to you', () => {
@@ -67,58 +65,60 @@ describe('DealMessageCard', () => {
     expect(wrapper.text()).toContain('value to You: -80');
   });
 
-  it('offers Counter/Retract (not Accept) for my own active proposal', () => {
-    const wrapper = mountCard();
-    const labels = wrapper.findAll('button').map((b) => b.text());
-    expect(labels).toContain('Counter');
-    expect(labels).toContain('Retract');
-    expect(labels).not.toContain('Accept');
+  it('offers each side its own actions on an open proposal and forwards Accept with its ID', async () => {
+    expect(actions(mountCard()).sort()).toEqual(['Counter', 'Retract']);
+
+    const incoming = mountCard(row({ ID: 8, SpeakerID: 1 }));
+    expect(actions(incoming).sort()).toEqual(['Accept', 'Counter', 'Reject']);
+    await incoming.findAll('button').find((b) => b.text() === 'Accept')!.trigger('click');
+    expect(incoming.emitted('accept')).toEqual([[8]]);
   });
 
-  it('offers Accept/Counter/Reject for an incoming active proposal and emits ID', async () => {
-    const wrapper = mountCard({ deal: dealMsg({ SpeakerID: 1 }) });
-    const labels = wrapper.findAll('button').map((b) => b.text());
-    expect(labels).toEqual(expect.arrayContaining(['Accept', 'Counter', 'Reject']));
+  it('shows the outcome without actions for superseded and rejected proposals', () => {
+    const superseded = mountCard(row(), { superseded: true });
+    expect(superseded.text()).toContain('superseded');
+    expect(actions(superseded)).toEqual([]);
 
-    await wrapper.findAll('button').find((b) => b.text() === 'Accept')!.trigger('click');
-    expect(wrapper.emitted('accept')?.[0]).toEqual([5]);
-  });
-
-  it('shows superseded and no actions for a proposal that was never answered', () => {
-    const wrapper = mountCard({ outcome: outcome({ superseded: true }) });
-    expect(wrapper.text()).toContain('superseded');
-    expect(wrapper.findAll('button')).toHaveLength(0);
-  });
-
-  it('absorbs the rejection line into the proposal card instead of a separate card', () => {
-    // The reject row is filtered out of the stream upstream; its voiced line arrives here as one of
-    // this proposal's responses, so the whole exchange reads as a single card.
-    const wrapper = mountCard({
-      deal: dealMsg({ SpeakerID: 1 }),
-      outcome: outcome({
-        status: 'rejected',
-        responses: [outcomeMsg({ Content: 'We must decline this.' })],
-      }),
+    // The rejection line reads inside this proposal's card, not as a card of its own.
+    const rejected = mountCard(row({ SpeakerID: 1 }), {
+      status: 'rejected',
+      responses: [response(90, 'deal-reject', 'We must decline this.')],
     });
-    expect(wrapper.text()).toContain('Germany proposed a deal');
-    expect(wrapper.text()).toContain('We must decline this.');
-    expect(wrapper.text()).toContain('Rejected');
-    expect(wrapper.findAll('button')).toHaveLength(0);
+    expect(rejected.findAll('.deal-card')).toHaveLength(1);
+    expect(rejected.text()).toContain('Germany proposed a deal');
+    expect(rejected.text()).toContain('We must decline this.');
+    expect(rejected.text()).toContain('Rejected');
+    expect(actions(rejected)).toEqual([]);
+
+    // In the transcript, the stored rejection row reads only inside its proposal's card.
+    const proposal = row({ SpeakerID: 1 });
+    const rejection = response(90, 'deal-reject', 'We must decline this.');
+    const transcript = mount(ChatMessages, {
+      props: {
+        messages: [proposal, rejection].map((deal) => ({
+          message: { role: 'assistant', content: '' }, metadata: { datetime: new Date(), turn: 7 }, deal,
+        })),
+        userLabel: 'You', agentLabel: 'Germany', youID: 0, themID: 1,
+        dealOutcomes: new Map([[proposal.ID, { status: 'rejected', responses: [rejection], superseded: false }]]),
+      } as never,
+      global: { stubs: { Button: ButtonStub }, directives: { tooltip: {} } },
+    });
+    const cards = transcript.findAll('.deal-card');
+    expect(cards).toHaveLength(1);
+    expect(cards[0]!.text()).toContain('We must decline this.');
+    expect(transcript.text().split('We must decline this.')).toHaveLength(2);
   });
 
   it('keeps its outcome after a newer proposal supersedes it', () => {
     // Regression: this card used to fall back to "superseded", so the acceptance survived only in
     // the standalone outcome rows the card now absorbs.
-    const wrapper = mountCard({
-      deal: dealMsg({ SpeakerID: 1 }),
-      outcome: outcome({
-        status: 'enacted',
-        superseded: true,
-        responses: [
-          outcomeMsg({ ID: 91, MessageType: 'deal-accept', Content: 'We accept your terms.' }),
-          outcomeMsg({ ID: 92, MessageType: 'deal-enacted', Content: 'The deal was enacted.' }),
-        ],
-      }),
+    const wrapper = mountCard(row({ SpeakerID: 1 }), {
+      status: 'enacted',
+      superseded: true,
+      responses: [
+        response(91, 'deal-accept', 'We accept your terms.'),
+        response(92, 'deal-enacted', 'The deal was enacted.'),
+      ],
     });
     expect(wrapper.text()).toContain('Enacted');
     expect(wrapper.text()).not.toContain('superseded');

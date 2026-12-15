@@ -1,10 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, type VueWrapper } from '@vue/test-utils'
 import ChatSessionsList from '@/components/chat/ChatSessionsList.vue'
 import type { EnvoyThread } from '@/utils/types'
 import { ButtonStub, TagStub, ToolbarStub } from '../../../helpers/stubs.js'
-
-const stubs = { Toolbar: ToolbarStub, Tag: TagStub, Button: ButtonStub }
 
 function makeSession(overrides: Partial<EnvoyThread> = {}): EnvoyThread {
   return {
@@ -23,68 +21,60 @@ function makeSession(overrides: Partial<EnvoyThread> = {}): EnvoyThread {
   } as EnvoyThread
 }
 
-function mountList(props: Record<string, unknown>) {
+/** Fresh sessions per mount: a stored title, an untitled envoy thread, and an untitled older thread with no role. */
+function makeSessions(): EnvoyThread[] {
+  return [
+    makeSession(),
+    makeSession({ id: 's2', title: undefined, agent: 1, player2Role: 'envoy', gameID: 'game-2' }),
+    makeSession({ id: 's3', title: undefined, agent: 1, player2Role: undefined, gameID: 'game-3' }),
+  ]
+}
+
+/** Mounts the list over the given sessions. */
+function mountList(sessions: EnvoyThread[]) {
   return mount(ChatSessionsList, {
-    props: props as never,
-    global: { stubs },
+    props: { sessions },
+    global: { stubs: { Toolbar: ToolbarStub, Tag: TagStub, Button: ButtonStub } },
   })
 }
 
+/** Reads each row's cell text keyed by the visible column header. */
+function rowCells(wrapper: VueWrapper): Record<string, string>[] {
+  const headers = Array.from(wrapper.find('.table-header').element.children).map(h => h.textContent!.trim())
+  return wrapper.findAll('.table-row').map(row =>
+    Object.fromEntries(Array.from(row.element.children).map((cell, i) => [headers[i], cell.textContent!.trim()])))
+}
+
 describe('ChatSessionsList', () => {
-  it('renders a row per session with its title and a count tag', () => {
-    const wrapper = mountList({ sessions: [makeSession(), makeSession({ id: 's2' })] })
-    expect(wrapper.findAll('.table-row')).toHaveLength(2)
-    expect(wrapper.text()).toContain('Rome ↔ Egypt')
-    expect(wrapper.find('.p-tag').text()).toBe('2')
+  it('lists each session with its title or a fallback naming the voicing agent and game', () => {
+    const wrapper = mountList(makeSessions())
+    const rows = rowCells(wrapper)
+    expect(rows).toHaveLength(3)
+    expect(wrapper.find('.p-tag').text()).toBe('3')
+
+    expect(rows[0]!.Session).toBe('Rome ↔ Egypt')
+    expect(rows[1]!.Session).toContain('envoy')
+    expect(rows[1]!.Session).toContain('game-2')
+    expect(rows[1]!.Agent).toBe('envoy')
+    expect(rows[2]!.Session).toContain('agent')
+    expect(rows[2]!.Session).toContain('game-3')
+    expect(rows[2]!.Session).not.toContain('envoy')
+    expect(rows[2]!.Agent).toBe('agent')
+    expect(rows.map(r => r.Game)).toEqual(['game-1', 'game-2', 'game-3'])
   })
 
-  it('falls back to an agent/game title and resolves the voicing agent name', () => {
-    const wrapper = mountList({
-      sessions: [
-        makeSession({ title: undefined, agent: 1, player2Role: 'envoy' }),
-      ],
-    })
-    // agent === player2ID -> player2Role ('envoy'); title falls back to the composed string.
-    expect(wrapper.find('.table-row .col-expand').text()).toBe('Chat with envoy - Game game-1')
-    expect(wrapper.find('.table-row .col-fixed-120').text()).toBe('envoy')
-  })
+  it('selects a row, and resumes or deletes its session without also selecting it', async () => {
+    const sessions = makeSessions()
+    const wrapper = mountList(sessions)
+    const row = wrapper.findAll('.table-row')[1]!
 
-  it('uses the generic agent label when an older session has no stored role', () => {
-    const wrapper = mountList({
-      sessions: [
-        makeSession({ title: undefined, agent: 1, player2Role: undefined }),
-      ],
-    })
-    expect(wrapper.find('.table-row .col-expand').text()).toBe('Chat with agent - Game game-1')
-    expect(wrapper.find('.table-row .col-fixed-120').text()).toBe('agent')
-  })
+    await row.trigger('click')
+    expect(wrapper.emitted('session-selected')).toEqual([[sessions[1]]])
 
-  it('emits session-selected when a row is clicked', async () => {
-    const session = makeSession()
-    const wrapper = mountList({ sessions: [session] })
-    await wrapper.find('.table-row').trigger('click')
-    expect(wrapper.emitted('session-selected')?.[0]).toEqual([session])
-  })
-
-  it('emits session-resume without also selecting the row', async () => {
-    const wrapper = mountList({ sessions: [makeSession()] })
-    const resume = wrapper.findAll('.p-btn').find(b => b.text() === 'Resume')!
-    await resume.trigger('click')
-    expect(wrapper.emitted('session-resume')?.[0]).toEqual(['s1'])
-    expect(wrapper.emitted('session-selected')).toBeUndefined()
-  })
-
-  it('emits session-delete without also selecting the row', async () => {
-    const wrapper = mountList({ sessions: [makeSession()] })
-    const del = wrapper.findAll('.p-btn').find(b => b.attributes('data-icon') === 'pi pi-trash')!
-    await del.trigger('click')
-    expect(wrapper.emitted('session-delete')?.[0]).toEqual(['s1'])
-    expect(wrapper.emitted('session-selected')).toBeUndefined()
-  })
-
-  it('always renders the actions column', () => {
-    const wrapper = mountList({ sessions: [makeSession()] })
-    expect(wrapper.find('.col-fixed-150').exists()).toBe(true)
-    expect(wrapper.findAll('.p-btn')).toHaveLength(2)
+    await row.findAll('.p-btn').find(b => b.text() === 'Resume')!.trigger('click')
+    await row.findAll('.p-btn').find(b => b.attributes('data-icon') === 'pi pi-trash')!.trigger('click')
+    expect(wrapper.emitted('session-resume')).toEqual([['s2']])
+    expect(wrapper.emitted('session-delete')).toEqual([['s2']])
+    expect(wrapper.emitted('session-selected')).toHaveLength(1)
   })
 })

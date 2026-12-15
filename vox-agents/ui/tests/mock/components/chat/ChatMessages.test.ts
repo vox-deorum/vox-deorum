@@ -34,7 +34,7 @@ const ChatMessageStub = {
 }
 
 function makeMessage(content: string, turn = 1) {
-  return { message: { role: 'assistant', content }, metadata: { datetime: new Date(), turn } }
+  return { message: { role: 'assistant' as const, content }, metadata: { datetime: new Date(), turn } }
 }
 
 function mountMessages(props: Record<string, unknown>) {
@@ -71,21 +71,33 @@ describe('ChatMessages', () => {
     expect(wrapper.find('.vlist').exists()).toBe(false)
   })
 
-  it('auto-scrolls to the bottom on mount', async () => {
-    mountMessages({ messages: [makeMessage('one')] })
+  it('follows new messages at the end until the reader scrolls away', async () => {
+    const wrapper = mountMessages({ messages: [makeMessage('one')] })
     await flushPromises()
-    expect(scrollToSpy).toHaveBeenCalledWith(1000)
-  })
+    const list = wrapper.findComponent({ name: 'VList' })
+    const scroller = list.vm as unknown as { scrollSize: number; scrollOffset: number; viewportSize: number }
+    expect(scrollToSpy).toHaveBeenLastCalledWith(scroller.scrollSize)
 
-  it('scrolls again when scrollTrigger changes (and not scrolled away)', async () => {
-    const wrapper = mountMessages({ messages: [makeMessage('one')], scrollTrigger: 0 })
-    await flushPromises()
+    // A new message while the reader is at the end is followed to the new end.
+    scroller.scrollSize += 400
     scrollToSpy.mockClear()
+    await wrapper.setProps({ messages: [makeMessage('one'), makeMessage('two')] })
+    await flushPromises()
+    expect(scrollToSpy).toHaveBeenLastCalledWith(scroller.scrollSize)
 
+    // The reader scrolls back to the top: a streamed chunk leaves their position alone.
+    scroller.scrollOffset = 0
+    list.vm.$emit('scroll', 0)
+    scrollToSpy.mockClear()
     await wrapper.setProps({ scrollTrigger: 1 })
     await flushPromises()
+    expect(scrollToSpy).not.toHaveBeenCalled()
 
-    expect(scrollToSpy).toHaveBeenCalledWith(1000)
+    // Back at the end, the next chunk is followed again.
+    scroller.scrollOffset = scroller.scrollSize - scroller.viewportSize
+    list.vm.$emit('scroll', scroller.scrollOffset)
+    await wrapper.setProps({ scrollTrigger: 2 })
+    await flushPromises()
+    expect(scrollToSpy).toHaveBeenLastCalledWith(scroller.scrollSize)
   })
-
 })

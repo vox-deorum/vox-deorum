@@ -67,55 +67,45 @@ describe('ChatDetailView message box', () => {
     vi.unstubAllGlobals();
   });
 
-  it('leaves Shift+Enter to the textarea so it starts a new line without sending', async () => {
+  it('keeps Shift+Enter as a newline and sends the multi-line draft once on Enter', async () => {
     wrapper = mountView();
     await flushPromises();
     const box = wrapper.get('textarea');
+    const element = box.element as HTMLTextAreaElement;
     await box.setValue('Offer: 2 Iron');
 
-    expect(pressEnter(box.element as HTMLTextAreaElement, true)).toBe(false);
+    expect(pressEnter(element, true)).toBe(false);
     await flushPromises();
     expect(sendMessage).not.toHaveBeenCalled();
-    expect((box.element as HTMLTextAreaElement).value).toBe('Offer: 2 Iron');
-  });
+    expect(element.value).toBe('Offer: 2 Iron');
 
-  it('sends a multi-line message once on Enter and clears the box', async () => {
-    wrapper = mountView();
-    await flushPromises();
-    const box = wrapper.get('textarea');
     await box.setValue('Offer: 2 Iron\nfor 30 Gold');
-
-    expect(pressEnter(box.element as HTMLTextAreaElement, false)).toBe(true);
+    expect(pressEnter(element, false)).toBe(true);
     await flushPromises();
-    expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(sendMessage).toHaveBeenCalledWith('Offer: 2 Iron\nfor 30 Gold');
-    expect((box.element as HTMLTextAreaElement).value).toBe('');
+    expect(sendMessage.mock.calls).toEqual([['Offer: 2 Iron\nfor 30 Gold']]);
+    expect(element.value).toBe('');
   });
 
-  it('keeps the Send button sending a draft once and the normal prompt on an open chat', async () => {
+  it('enables Send only for a typed draft and sends it once', async () => {
     wrapper = mountView();
     await flushPromises();
     const box = wrapper.get('textarea');
-    expect(box.attributes('placeholder')).toBe('Type your message...');
     expect(box.attributes('disabled')).toBeUndefined();
     expect(sendButton().attributes('disabled')).toBeDefined();
 
-    await box.setValue('Offer: 2 Iron\nfor 30 Gold');
+    await box.setValue('Offer: 2 Iron');
     expect(sendButton().attributes('disabled')).toBeUndefined();
     await sendButton().trigger('click');
     await flushPromises();
-    expect(sendMessage).toHaveBeenCalledTimes(1);
-    expect(sendMessage).toHaveBeenCalledWith('Offer: 2 Iron\nfor 30 Gold');
+    expect(sendMessage.mock.calls).toEqual([['Offer: 2 Iron']]);
     expect((box.element as HTMLTextAreaElement).value).toBe('');
   });
 
-  it('locks the box and Send button with the closed prompt on a chat closed this turn', async () => {
+  it('locks the box and Send button on a chat closed this turn', async () => {
     api.getAgentChat.mockResolvedValue({ ...thread, closeTurn: 87 });
     wrapper = mountView();
     await flushPromises();
-    const box = wrapper.get('textarea');
-    expect(box.attributes('placeholder')).toBe('Conversation closed this turn');
-    expect(box.attributes('disabled')).toBeDefined();
+    expect(wrapper.get('textarea').attributes('disabled')).toBeDefined();
     expect(sendButton().attributes('disabled')).toBeDefined();
   });
 

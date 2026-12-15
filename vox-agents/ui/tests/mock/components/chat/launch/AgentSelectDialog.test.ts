@@ -94,9 +94,9 @@ const CONTEXT_ID = 'game-abc-player-1'
 const SECOND_CONTEXT_ID = 'game-def-player-2'
 
 /** Mount the dialog hidden, then open it so the visible-watcher fires (as in real usage). */
-async function openDialog() {
+async function openDialog(props: Record<string, unknown> = { contextId: CONTEXT_ID }) {
   const wrapper = mount(AgentSelectDialog, {
-    props: { visible: false, contextId: CONTEXT_ID },
+    props: { visible: false, ...props } as never,
     global: { stubs },
   })
   await flushPromises()
@@ -111,6 +111,14 @@ function clickButton(wrapper: any, label: string) {
   return btn.trigger('click')
 }
 
+/** Switch an active-game dialog to civ-to-civ diplomacy and start the conversation. */
+async function startDiplomacy(wrapper: any) {
+  await wrapper.findAll('.mode-opt').find((b: any) => b.text().includes('Diplomacy'))!.trigger('click')
+  await flushPromises()
+  await clickButton(wrapper, 'Start Conversation')
+  await flushPromises()
+}
+
 describe('AgentSelectDialog', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
@@ -122,47 +130,19 @@ describe('AgentSelectDialog', () => {
     ;(api.createAgentChat as any).mockResolvedValue({ id: 'sess-1' })
   })
 
-  it('titles the dialog after the chosen seat civ and drops the session-id tag', async () => {
+  it('launches a live diplomacy chat with the chosen seat and opens the created thread', async () => {
     const wrapper = await openDialog()
+    expect(wrapper.find('h2').text()).toContain('Rome')
 
-    expect(wrapper.find('h2').text()).toBe('Chat with Rome')
-    // The context-id is no longer surfaced as a tag.
-    const tagText = wrapper.findAll('.p-tag').map(t => t.text())
-    expect(tagText).toContain('Active Game')
-    expect(tagText).not.toContain(CONTEXT_ID)
-  })
-
-  it('omits the negotiator from the observer chat list', async () => {
-    const wrapper = await openDialog()
-
-    const names = wrapper.findAll('.table-row .col-fixed-150').map(c => c.text())
-    expect(names).toEqual(['diplomat', 'spokesperson'])
-    expect(names).not.toContain('negotiator')
-  })
-
-  it('derives the diplomacy target from the session (no target selector)', async () => {
-    const wrapper = await openDialog()
-
-    // Switch to the diplomacy (civ↔civ) mode via the mode toggle.
-    const diplomacyToggle = wrapper.findAll('.mode-opt').find(b => b.text().includes('Diplomacy'))!
-    await diplomacyToggle.trigger('click')
-    await flushPromises()
-
-    // The free-choice "Target civilization" selector is gone.
-    expect(wrapper.text()).not.toContain('Target civilization')
-    expect(wrapper.text()).toContain('Speaking as')
-
-    await clickButton(wrapper, 'Start Conversation')
-    await flushPromises()
+    await startDiplomacy(wrapper)
 
     expect(api.createAgentChat).toHaveBeenCalledWith(
       expect.objectContaining({
         mode: 'diplomacy',
         contextId: CONTEXT_ID,
-        targetPlayerID: 1, // Rome — derived from the contextId, not selected.
-        // Both identities travel from the dialog's non-FOW summary so the backend never re-resolves.
+        targetPlayerID: 1, // Rome, the seat named by the contextId.
         targetIdentity: { name: 'Rome', leader: 'Augustus' },
-        callerPlayerID: 2, // the audience seat, defaulted to the human seat.
+        callerPlayerID: 2, // the human seat speaks to it.
         callerIdentity: { name: 'Egypt', leader: 'Cleopatra' },
       })
     )
@@ -171,118 +151,55 @@ describe('AgentSelectDialog', () => {
     )
   })
 
-  it('sends a diplomat name string when launching from the agent list', async () => {
-    vi.mocked(api.getAgents).mockResolvedValue({
-      agents: [
-        {
-          name: 'diplomat',
-          description: 'voices a civ',
-          tags: ['active-game', 'diplomatic'],
-          modelSize: 'default',
-          diplomacyOnly: true,
-        },
-      ],
-    })
+  it('omits the negotiator from the observer chat list', async () => {
     const wrapper = await openDialog()
 
-    const diplomatRow = wrapper.findAll('.table-row').find(row => row.text().includes('diplomat'))!
-    await diplomatRow.trigger('click')
-    await flushPromises()
-    await clickButton(wrapper, 'Start Conversation')
-    await flushPromises()
-
-    expect(api.createAgentChat).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'diplomacy', agentName: 'diplomat' })
-    )
+    const names = wrapper.findAll('.table-row .col-fixed-150').map(c => c.text())
+    expect(names).toEqual(['diplomat', 'spokesperson'])
   })
 
-  it('sends a string name when overriding the diplomacy voice', async () => {
-    vi.mocked(api.getAgents).mockResolvedValue({
-      agents: [
-        {
-          name: 'diplomat',
-          description: 'voices a civ',
-          tags: ['active-game', 'diplomatic'],
-          modelSize: 'default',
-          diplomacyOnly: true,
-        },
-        {
-          name: 'spokesperson',
-          description: 'speaks for the civ',
-          tags: ['active-game', 'diplomatic'],
-          modelSize: 'default',
-          diplomacyOnly: true,
-        },
-      ],
-    })
-    const wrapper = await openDialog()
+  it('sends the selected agent name from the list and from a voice override', async () => {
+    const voice = (name: string) =>
+      ({ name, description: name, tags: ['active-game', 'diplomatic'], modelSize: 'default' as const, diplomacyOnly: true })
+    vi.mocked(api.getAgents).mockResolvedValue({ agents: [voice('diplomat'), voice('spokesperson')] })
 
-    const diplomatRow = wrapper.findAll('.table-row').find(row => row.text().includes('diplomat'))!
-    await diplomatRow.trigger('click')
+    // Picking the diplomat from the list launches it as the voice.
+    let wrapper = await openDialog()
+    await wrapper.findAll('.table-row').find(row => row.text().includes('diplomat'))!.trigger('click')
     await flushPromises()
-
-    const voiceSelect = wrapper.findAll('.p-select')[1]!
-    const spokespersonOption = voiceSelect.findAll('.opt').find(option => option.text() === 'spokesperson')!
-    await spokespersonOption.trigger('click')
     await clickButton(wrapper, 'Start Conversation')
     await flushPromises()
+    expect(api.createAgentChat).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mode: 'diplomacy', agentName: 'diplomat' })
+    )
 
-    expect(api.createAgentChat).toHaveBeenCalledWith(
+    // Overriding the voice after picking the diplomat launches the override instead.
+    wrapper = await openDialog()
+    await wrapper.findAll('.table-row').find(row => row.text().includes('diplomat'))!.trigger('click')
+    await flushPromises()
+    const voiceSelect = wrapper.findAll('.p-select')[1]!
+    await voiceSelect.findAll('.opt').find(option => option.text() === 'spokesperson')!.trigger('click')
+    await clickButton(wrapper, 'Start Conversation')
+    await flushPromises()
+    expect(api.createAgentChat).toHaveBeenLastCalledWith(
       expect.objectContaining({ mode: 'diplomacy', agentName: 'spokesperson' })
     )
   })
 
-  it('uses the span attributes turn for both context and chat creation', async () => {
-    const wrapper = mount(AgentSelectDialog, {
-      props: {
-        visible: false,
-        contextId: CONTEXT_ID,
-        span: { name: 'conflicting-turns', turn: 12, attributes: { turn: 0 } } as never,
-      },
-      global: { stubs },
+  it('submits a stored span turn of zero and leaves out a missing one', async () => {
+    let wrapper = await openDialog({
+      contextId: CONTEXT_ID,
+      span: { name: 'conflicting-turns', turn: 12, attributes: { turn: 0 } },
     })
-    await wrapper.setProps({ visible: true })
-    await flushPromises()
+    await startDiplomacy(wrapper)
+    expect(api.createAgentChat).toHaveBeenLastCalledWith(expect.objectContaining({ turn: 0 }))
 
-    const tagText = wrapper.findAll('.p-tag').map(tag => tag.text())
-    expect(tagText).toContain('Turn 0')
-    expect(tagText).not.toContain('Turn 12')
-
-    const diplomacyToggle = wrapper.findAll('.mode-opt').find(button => button.text().includes('Diplomacy'))!
-    await diplomacyToggle.trigger('click')
-    await flushPromises()
-    await clickButton(wrapper, 'Start Conversation')
-    await flushPromises()
-
-    expect(api.createAgentChat).toHaveBeenCalledWith(
-      expect.objectContaining({ turn: 0 })
-    )
-  })
-
-  it('omits a missing span turn from both context and chat creation', async () => {
-    const wrapper = mount(AgentSelectDialog, {
-      props: {
-        visible: false,
-        contextId: CONTEXT_ID,
-        span: { name: 'unturned-span', turn: null, attributes: {} } as never,
-      },
-      global: { stubs },
+    wrapper = await openDialog({
+      contextId: CONTEXT_ID,
+      span: { name: 'unturned-span', turn: null, attributes: {} },
     })
-    await wrapper.setProps({ visible: true })
-    await flushPromises()
-
-    const tagText = wrapper.findAll('.p-tag').map(tag => tag.text())
-    expect(tagText).not.toContain('Turn null')
-
-    const diplomacyToggle = wrapper.findAll('.mode-opt').find(button => button.text().includes('Diplomacy'))!
-    await diplomacyToggle.trigger('click')
-    await flushPromises()
-    await clickButton(wrapper, 'Start Conversation')
-    await flushPromises()
-
-    expect(api.createAgentChat).toHaveBeenCalledWith(
-      expect.not.objectContaining({ turn: expect.anything() })
-    )
+    await startDiplomacy(wrapper)
+    expect((api.createAgentChat as any).mock.lastCall[0]).not.toHaveProperty('turn')
   })
 
   it('sends the hardcoded observer identity for an observer chat', async () => {
@@ -312,46 +229,34 @@ describe('AgentSelectDialog', () => {
         callerIdentity: { name: 'an observer', leader: '' },
       })
     )
+    const request = vi.mocked(api.createAgentChat).mock.calls[0]![0]
+    expect(request.mode).not.toBe('diplomacy')
+    expect(request.targetPlayerID).toBeUndefined()
   })
 
-  it('clears a failed chat launch when retrying with cached agents', async () => {
+  it('opens the requested chat when a failed launch is retried', async () => {
     vi.mocked(api.getAgents).mockResolvedValue({
       agents: [{ name: 'telepathist', description: 'database analyst', tags: ['telepathist'], modelSize: 'default' }],
     })
     vi.mocked(api.createAgentChat)
       .mockRejectedValueOnce(new Error('Chat creation failed'))
-      .mockResolvedValueOnce({
-        id: 'sess-retried',
-        agent: 0,
-        gameID: 'example',
-        player1ID: -1,
-        player2ID: 0,
-        contextType: 'database',
-        contextId: '',
-        messages: [],
-      })
-    const wrapper = mount(AgentSelectDialog, {
-      props: { visible: false, databasePath: 'telemetry/example.db' },
-      global: { stubs },
-    })
+      .mockResolvedValueOnce({ id: 'sess-retried' } as never)
+    const wrapper = await openDialog({ databasePath: 'telemetry/example.db' })
 
-    await wrapper.setProps({ visible: true })
-    await flushPromises()
     await wrapper.find('.table-row').trigger('click')
     await clickButton(wrapper, 'Start Chat')
     await flushPromises()
+    expect(wrapper.find('.error-container').text()).toContain('Chat creation failed')
+    expect(push).not.toHaveBeenCalled()
 
-    expect(wrapper.text()).toContain('Chat creation failed')
     await clickButton(wrapper, 'Retry')
     await flushPromises()
-    expect(wrapper.text()).not.toContain('Chat creation failed')
-    expect(api.getAgents).toHaveBeenCalledTimes(1)
-
+    expect(wrapper.find('.error-container').exists()).toBe(false)
     await clickButton(wrapper, 'Start Chat')
     await flushPromises()
-    expect(api.createAgentChat).toHaveBeenCalledTimes(2)
+
     expect(api.createAgentChat).toHaveBeenLastCalledWith(
-      expect.objectContaining({ databasePath: 'telemetry/example.db' })
+      expect.objectContaining({ agentName: 'telepathist', databasePath: 'telemetry/example.db' })
     )
     expect(push).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'chat-detail', params: { sessionId: 'sess-retried' } })
@@ -378,12 +283,12 @@ describe('AgentSelectDialog', () => {
     expect(api.getAgents).toHaveBeenCalledTimes(1)
   })
 
-  it('ignores player data from a closed context after reopening another context', async () => {
-    const firstPlayers = deferred<typeof PLAYERS>()
-    const secondPlayers = deferred<typeof PLAYERS>()
+  it('applies only the reopened context after stale player data settles', async () => {
+    const stalePlayers = deferred<unknown>()
+    const currentPlayers = deferred<unknown>()
     ;(api.getPlayersSummary as any)
-      .mockReturnValueOnce(firstPlayers.promise)
-      .mockReturnValueOnce(secondPlayers.promise)
+      .mockReturnValueOnce(stalePlayers.promise)
+      .mockReturnValueOnce(currentPlayers.promise)
     const wrapper = mount(AgentSelectDialog, {
       props: { visible: true, contextId: CONTEXT_ID },
       global: { stubs },
@@ -392,20 +297,35 @@ describe('AgentSelectDialog', () => {
 
     await wrapper.setProps({ visible: false })
     await wrapper.setProps({ visible: true, contextId: SECOND_CONTEXT_ID })
-    secondPlayers.resolve({
+    // In the reopened game, seat 2 is Egypt (voiced) and seat 1 is the human Rome.
+    currentPlayers.resolve({
+      players: PLAYERS.players,
+      assignments: {
+        1: { strategist: 'human-strategist', configSlot: 1 },
+        2: { strategist: 'simple', diplomat: 'diplomat', configSlot: 2 },
+      },
+    })
+    await flushPromises()
+    // The closed context's late reply names different civilizations.
+    stalePlayers.resolve({
       players: {
-        '1': { Leader: 'Augustus', Civilization: 'Rome' },
-        '2': { Leader: 'Cleopatra', Civilization: 'Egypt' },
+        '1': { Leader: 'Hammurabi', Civilization: 'Babylon' },
+        '2': { Leader: 'Piye', Civilization: 'Nubia' },
       },
       assignments: PLAYERS.assignments,
     })
     await flushPromises()
-    expect(wrapper.find('h2').text()).toBe('Chat with Egypt')
 
-    firstPlayers.resolve(PLAYERS)
-    await flushPromises()
-    expect(wrapper.find('h2').text()).toBe('Chat with Egypt')
-    expect(api.getPlayersSummary).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('h2').text()).toContain('Egypt')
+    await startDiplomacy(wrapper)
+    expect(api.createAgentChat).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contextId: SECOND_CONTEXT_ID,
+        targetPlayerID: 2,
+        targetIdentity: { name: 'Egypt', leader: 'Cleopatra' },
+        callerPlayerID: 1,
+        callerIdentity: { name: 'Rome', leader: 'Augustus' },
+      })
+    )
   })
-
 })

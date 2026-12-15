@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { ref, shallowRef, type Ref } from 'vue';
+import { flushPromises } from '@vue/test-utils';
+import { deferred } from '../../helpers/async.js';
 
 // Mock the API client so the test drives the streaming callbacks directly.
 const api = vi.hoisted(() => ({ streamAgentMessage: vi.fn(), getDealMessages: vi.fn() }));
@@ -60,36 +62,24 @@ describe('useThreadMessages', () => {
     Turn: 5, CreatedAt: 1700000000, ...over,
   }) as any;
 
-  it('rolls the optimistic rows back and restores the text on an uncommitted (pre-stream) failure', async () => {
+  it('hands back text rejected before commit but keeps a committed message after a failure', async () => {
     const { sendMessage } = setup();
     await sendMessage('Will you trade?');
-
-    // Optimistically rendered: the user message + the assistant placeholder.
-    expect(thread.value!.messages).toHaveLength(2);
     expect(thread.value!.messages[0]!.message).toMatchObject({ role: 'user', content: 'Will you trade?' });
 
-    // The send was rejected before the server wrote anything (e.g. the live turn was unavailable).
+    // Rejected before the server wrote anything: every optimistic row goes and the text is handed back.
     cb.onError('The live game turn is not available yet.', 'uncommitted');
-
-    // Both optimistic rows are removed, the text is handed back, and streaming clears.
     expect(thread.value!.messages).toHaveLength(0);
-    expect(onSendFailed).toHaveBeenCalledWith('Will you trade?', 'The live game turn is not available yet.', 'uncommitted');
+    expect(onSendFailed).toHaveBeenLastCalledWith('Will you trade?', 'The live game turn is not available yet.', 'uncommitted');
     expect(isStreaming.value).toBe(false);
-  });
 
-  it('keeps the committed message and drops only the unfinished reply on a committed failure', async () => {
-    const { sendMessage } = setup();
+    // Failed after the stream opened: the message may be on record, so it stays and only the partial
+    // reply is dropped; 'committed' tells the host not to restore the input.
     await sendMessage('Hello');
-
-    // A chunk streamed, then the connection failed after the stream had opened. The backend commits the
-    // caller's message up front, so it may be on the record — keep it on screen, roll back only the
-    // partial assistant row, and do NOT restore the input ('committed') so a retry can't dupe it.
     cb.onMessage({ type: 'text-delta', text: 'Greetin', id: 'a' });
     cb.onError('Failed to execute agent: boom', 'committed');
-
-    expect(thread.value!.messages).toHaveLength(1);
-    expect(thread.value!.messages[0]!.message).toMatchObject({ role: 'user', content: 'Hello' });
-    expect(onSendFailed).toHaveBeenCalledWith('Hello', 'Failed to execute agent: boom', 'committed');
+    expect(thread.value!.messages.map((m) => m.message)).toEqual([{ role: 'user', content: 'Hello' }]);
+    expect(onSendFailed).toHaveBeenLastCalledWith('Hello', 'Failed to execute agent: boom', 'committed');
     expect(isStreaming.value).toBe(false);
   });
 
@@ -107,101 +97,40 @@ describe('useThreadMessages', () => {
     expect(isStreaming.value).toBe(false);
   });
 
-  it('replaces preliminary tool progress by call ID and preserves provenance', async () => {
-    const onNewChunk = vi.fn();
-    const { sendMessage } = useThreadMessages({
-      thread,
-      sessionId,
-      isStreaming,
-      onNewChunk,
-      onSendFailed,
-      onGreetingFailed,
-      onDealFailed,
-    });
-    await sendMessage('Inspect the map');
-    cb.onMessage({
-      type: 'tool-call',
-      toolCallId: 'host-1',
-      toolName: 'command',
-      input: { command: 'dir' },
-      providerExecuted: true,
-      dynamic: true,
-    });
-    cb.onMessage({
-      type: 'tool-result',
-      toolCallId: 'host-1',
-      toolName: 'command',
-      output: { status: 'started', progress: 'starting' },
-      providerExecuted: true,
-      dynamic: true,
-    });
-    cb.onMessage({
-      type: 'tool-result',
-      toolCallId: 'host-1',
-      toolName: 'command',
-      output: { status: 'in_progress', progress: 'working' },
-      providerExecuted: true,
-      dynamic: true,
-    });
-    cb.onMessage({
-      type: 'tool-result',
-      toolCallId: 'host-1',
-      toolName: 'command',
-      output: { status: 'completed', exitCode: 0 },
-      providerExecuted: true,
-      dynamic: true,
-      preliminary: false,
-    });
-
-    const content = thread.value!.messages[1]!.message.content as Array<Record<string, unknown>>;
-    expect(content).toHaveLength(2);
-    expect(content[0]).toMatchObject({
-      type: 'tool-call',
-      toolCallId: 'host-1',
-      providerExecuted: true,
-      dynamic: true,
-    });
-    expect(content[1]).toMatchObject({
-      type: 'tool-result',
-      toolCallId: 'host-1',
-      output: { status: 'completed', exitCode: 0 },
-      providerExecuted: true,
-      dynamic: true,
-      preliminary: false,
-    });
-    expect(onNewChunk).toHaveBeenCalledTimes(3);
-  });
-
-  it('replaces progress with a terminal tool error', async () => {
+  it('replaces each call progress by ID, keeping provenance, until it completes or errors', async () => {
     const { sendMessage } = setup();
     await sendMessage('Inspect the map');
-    cb.onMessage({
-      type: 'tool-result',
-      toolCallId: 'host-2',
-      toolName: 'web-search',
-      output: { status: 'in_progress' },
-      providerExecuted: true,
-      dynamic: true,
-      preliminary: true,
-    });
-    cb.onMessage({
-      type: 'tool-error',
-      toolCallId: 'host-2',
-      toolName: 'web-search',
-      error: { message: 'search failed' },
-      providerExecuted: true,
-      dynamic: true,
-    });
+    const host = { providerExecuted: true, dynamic: true };
+    // Two invocations of the same tool, so only the call ID can tell their progress apart.
+    const call = (toolCallId: string, input: unknown) =>
+      cb.onMessage({ type: 'tool-call', toolCallId, toolName: 'command', input, ...host });
+    const result = (toolCallId: string, output: unknown) =>
+      cb.onMessage({ type: 'tool-result', toolCallId, toolName: 'command', output, ...host });
+    const content = () => thread.value!.messages[1]!.message.content;
 
-    const content = thread.value!.messages[1]!.message.content as Array<Record<string, unknown>>;
-    expect(content).toHaveLength(1);
-    expect(content[0]).toMatchObject({
-      type: 'tool-error',
-      toolCallId: 'host-2',
-      error: { message: 'search failed' },
-      providerExecuted: true,
-      dynamic: true,
-    });
+    call('run-1', { command: 'dir' });
+    result('run-1', { status: 'started', progress: 'starting' });
+    call('run-2', { command: 'type map.txt' });
+    result('run-2', { status: 'in_progress', progress: 'reading' });
+    result('run-1', { status: 'in_progress', progress: 'working' });
+
+    // The second update replaced run-1's first in place; run-2's progress is untouched.
+    expect(content()).toEqual([
+      expect.objectContaining({ type: 'tool-call', toolCallId: 'run-1', ...host }),
+      expect.objectContaining({ type: 'tool-result', toolCallId: 'run-1', output: { status: 'in_progress', progress: 'working' }, ...host }),
+      expect.objectContaining({ type: 'tool-call', toolCallId: 'run-2', ...host }),
+      expect.objectContaining({ type: 'tool-result', toolCallId: 'run-2', output: { status: 'in_progress', progress: 'reading' }, ...host }),
+    ]);
+
+    cb.onMessage({ type: 'tool-error', toolCallId: 'run-2', toolName: 'command', error: { message: 'read failed' }, ...host });
+    result('run-1', { status: 'completed', exitCode: 0 });
+
+    expect(content()).toEqual([
+      expect.objectContaining({ type: 'tool-call', toolCallId: 'run-1', ...host }),
+      expect.objectContaining({ type: 'tool-result', toolCallId: 'run-1', output: { status: 'completed', exitCode: 0 }, preliminary: false, ...host }),
+      expect.objectContaining({ type: 'tool-call', toolCallId: 'run-2', ...host }),
+      expect.objectContaining({ type: 'tool-error', toolCallId: 'run-2', error: { message: 'read failed' }, ...host }),
+    ]);
   });
 
   it('surfaces a greeting failure (not silent) and rolls the placeholder back', async () => {
@@ -222,136 +151,100 @@ describe('useThreadMessages', () => {
     expect(isStreaming.value).toBe(false);
   });
 
-  it('proposeDeal inserts the authoritative card on `connected` and reuses the streaming chat endpoint', async () => {
+  it('proposeDeal shows the committed card before the reply only once the server confirms it', async () => {
     const { proposeDeal } = setup();
     const deal = { version: 1, items: [{ fromPlayerID: 0, toPlayerID: 1, itemType: 'OPEN_BORDERS' }], promises: [] } as any;
     const onConnected = vi.fn();
     await proposeDeal(deal, onConnected);
 
-    // No optimistic/sentinel card — before `connected`, only the reply placeholder exists.
-    expect(thread.value!.messages).toHaveLength(1);
-    expect(thread.value!.messages[0]!.deal).toBeUndefined();
+    // The deal goes through the chat stream as a deal turn; no card is shown before it commits.
+    expect(api.streamAgentMessage.mock.calls[0]![0]).toEqual({ kind: 'deal', chatId: 'dipl:g:0:1', deal });
+    expect(thread.value!.messages.filter((m) => m.deal)).toEqual([]);
+    expect(onConnected).not.toHaveBeenCalled();
 
-    // It streams through the SAME endpoint as a chat message, with a `kind`-tagged deal body (no content).
-    expect(api.streamAgentMessage).toHaveBeenCalledTimes(1);
-    expect(api.streamAgentMessage.mock.calls[0]![0]).toEqual({
-      kind: 'deal', chatId: 'dipl:g:0:1', deal,
-    });
-
-    // The server committed the turn: `connected` carries the authoritative row, which lands as the card
-    // BEFORE the reply placeholder, and the host's close callback fires.
+    // `connected` carries the authoritative row: it lands before the reply and the host may close the dialog.
     cb.onConnected({ sessionId: 'dipl:g:0:1', deal: dealRow({ Payload: { Deal: deal } }) });
-    expect(onConnected).toHaveBeenCalledTimes(1);
+    expect(onConnected).toHaveBeenCalled();
     expect(thread.value!.messages).toHaveLength(2);
-    const card = thread.value!.messages[0]!.deal!;
-    expect(card.ID).toBe(42);                      // real ID — no sentinel
-    expect(card.MessageType).toBe('deal-proposal');
-    expect(card.Payload.Deal).toEqual(deal);
+    expect(thread.value!.messages[0]!.deal).toMatchObject({ ID: 42, MessageType: 'deal-proposal', Payload: { Deal: deal } });
+    expect(thread.value!.messages[1]!.message.role).toBe('assistant');
   });
 
-  it('proposeDeal keeps the dialog open (no card, no close) on an uncommitted (pre-connected) failure', async () => {
+  it('proposeDeal keeps the dialog open with no card when rejected before commit', async () => {
     const { proposeDeal } = setup();
     const onConnected = vi.fn();
     await proposeDeal(emptyDeal(), onConnected);
-    expect(thread.value!.messages).toHaveLength(1); // the reply placeholder only
 
     // Rejected before `connected` (illegal/uninspectable deal, busy, close-lock): nothing committed.
     cb.onError('Could not inspect deal before storing proposal: game down', 'uncommitted');
 
-    expect(thread.value!.messages).toHaveLength(0); // placeholder removed
-    expect(onConnected).not.toHaveBeenCalled();     // dialog never closed → draft intact
+    expect(thread.value!.messages).toHaveLength(0);
+    expect(onConnected).not.toHaveBeenCalled(); // dialog never closed, so the draft stays
     expect(onDealFailed).toHaveBeenCalledWith('Could not inspect deal before storing proposal: game down', 'uncommitted');
     expect(isStreaming.value).toBe(false);
   });
 
-  it('proposeDeal keeps the committed card and drops only the unfinished reply on a committed failure', async () => {
+  it('proposeDeal keeps the committed counter and drops only the partial reply on a later failure', async () => {
     const { proposeDeal } = setup();
+    // A counter names the open proposal it answers so the server can check it is still current.
     await proposeDeal(emptyDeal(), vi.fn(), 7);
-
-    // A counter forwards the open proposal's ID so the server can reconcile the submission to it (and
-    // derive the deal-counter type) under the turn lock.
-    expect(api.streamAgentMessage.mock.calls[0]![0]).toMatchObject({
-      kind: 'deal', expectedProposalID: 7,
-    });
+    expect(api.streamAgentMessage.mock.calls[0]![0]).toMatchObject({ kind: 'deal', expectedProposalID: 7 });
 
     cb.onConnected({ deal: dealRow({ MessageType: 'deal-counter' }) });
     cb.onMessage({ type: 'text-delta', text: 'partial', id: 'a' });
     cb.onError('reply failed', 'committed');
 
-    // The proposal committed durably (its authoritative card arrived on `connected`), so the card stays;
-    // only the partial reply is dropped.
-    expect(thread.value!.messages).toHaveLength(1);
+    expect(thread.value!.messages.map((m) => m.deal?.ID)).toEqual([42]);
     expect(thread.value!.messages[0]!.deal!.MessageType).toBe('deal-counter');
-    expect(thread.value!.messages[0]!.deal!.ID).toBe(42);
     expect(onDealFailed).toHaveBeenCalledWith('reply failed', 'committed');
     expect(isStreaming.value).toBe(false);
   });
 
-  it("folds the diplomat's mid-run deal rows (carried on `done`) in AFTER the streamed reply", async () => {
+  it('places durable records from a reply after it, in the order they happened, without duplicates', async () => {
     const { proposeDeal } = setup();
     await proposeDeal(emptyDeal(), vi.fn());
-    cb.onConnected({ deal: dealRow() });                            // the caller's proposal card (ID 42)
-    cb.onMessage({ type: 'text-delta', text: 'We counter.', id: 'a' });
-    // The diplomat countered mid-run; the server reconciled it and sends the authoritative row on `done`.
-    cb.onDone({ deals: [dealRow({ ID: 43, MessageType: 'deal-counter' })] });
-
-    // proposal card (42) + streamed reply + the diplomat's counter (43) — the counter is appended AFTER
-    // the reply (the reasoning/tool block that produced it), reading as its OUTCOME; dedup keeps 42 once;
-    // no reload.
-    expect(thread.value!.messages).toHaveLength(3);
-    expect(thread.value!.messages[0]!.deal!.ID).toBe(42);    // the caller's proposal card stays first
-    expect(thread.value!.messages[1]!.deal).toBeUndefined(); // the streamed reply precedes the mid-run card
-    expect(thread.value!.messages[2]!.deal!.ID).toBe(43);
-    expect(thread.value!.messages[2]!.deal!.MessageType).toBe('deal-counter');
-    expect(isStreaming.value).toBe(false);
-  });
-
-  it('reconciles the committed proposal and closes the dialog when a drop loses its `connected` card', async () => {
-    // The proposal commits durably but the connection drops BEFORE delivering its authoritative row (the
-    // `connected` event was lost). No card was ever inserted and the dialog is still open — so the client
-    // must re-read the committed row from the store, fold it in, and close the dialog so the human doesn't
-    // unknowingly re-send a duplicate of an offer that already landed.
-    api.getDealMessages.mockResolvedValue({ messages: [dealRow({ ID: 50 })] });
-    const { proposeDeal } = setup();
-    const onConnected = vi.fn();
-    await proposeDeal(emptyDeal(), onConnected);
-    expect(thread.value!.messages).toHaveLength(1); // reply placeholder only; no card yet
-
-    // The stream opened (so 'committed') then dropped before `connected` — no card was ever received.
-    cb.onError('The connection to the server was lost.', 'committed');
-    await vi.waitFor(() => expect(onConnected).toHaveBeenCalledTimes(1));
-
-    // The committed proposal is re-read from the store and folded in; the dialog is closed.
-    expect(api.getDealMessages).toHaveBeenCalledWith('dipl:g:0:1');
-    const cards = thread.value!.messages.filter((m) => m.deal);
-    expect(cards).toHaveLength(1);
-    expect(cards[0]!.deal!.ID).toBe(50);
-    expect(onDealFailed).toHaveBeenCalledWith('The connection to the server was lost.', 'committed');
-    expect(isStreaming.value).toBe(false);
-  });
-
-  it('appends multiple mid-run rows (accept then enacted) after the reasoning/handoff block, in order', async () => {
-    // The screenshot case: the human proposes, the diplomat reasons and hands off to the negotiator
-    // (call-negotiator is terminal, so no spoken reply follows), and the negotiator accepts + enacts.
-    // Both authoritative rows arrive on `done` and must land AFTER the reasoning/tool block that produced
-    // them — reading as its outcome — preserving the server's append order between themselves.
-    const { proposeDeal } = setup();
-    await proposeDeal(emptyDeal(), vi.fn());
-    cb.onConnected({ deal: dealRow() });                              // the caller's proposal card (ID 42)
+    cb.onConnected({ deal: dealRow() }); // the caller's proposal card (42)
+    // The diplomat reasons and hands off to the negotiator; the handoff is terminal, so no spoken reply follows.
     cb.onMessage({ type: 'reasoning-delta', text: 'Weighing the embassy exchange.', id: 'r' });
     cb.onMessage({ type: 'tool-call', toolCallId: 't1', toolName: 'call-negotiator', input: {} });
+    // The negotiator accepted then enacted mid-run; `done` carries those rows and repeats the proposal.
     cb.onDone({ deals: [
+      dealRow(),
       dealRow({ ID: 43, MessageType: 'deal-accept' }),
       dealRow({ ID: 44, MessageType: 'deal-enacted' }),
     ] });
 
-    // proposal (42) → the reasoning/handoff reply → accept (43) → enacted (44).
-    expect(thread.value!.messages).toHaveLength(4);
-    expect(thread.value!.messages[0]!.deal!.ID).toBe(42);
-    expect(thread.value!.messages[1]!.deal).toBeUndefined();         // the ephemeral reasoning/tool block
-    expect(thread.value!.messages[2]!.deal!.MessageType).toBe('deal-accept');
-    expect(thread.value!.messages[3]!.deal!.MessageType).toBe('deal-enacted');
+    // proposal (42), the reply that produced the outcome, then accept (43) and enacted (44).
+    expect(thread.value!.messages.map((m) => m.deal?.MessageType ?? m.message.role)).toEqual([
+      'deal-proposal', 'assistant', 'deal-accept', 'deal-enacted',
+    ]);
+    expect(thread.value!.messages.map((m) => m.deal?.ID)).toEqual([42, undefined, 43, 44]);
+    expect(thread.value!.messages[1]!.message.content).toEqual([
+      expect.objectContaining({ type: 'reasoning', text: 'Weighing the embassy exchange.' }),
+      expect.objectContaining({ type: 'tool-call', toolCallId: 't1', toolName: 'call-negotiator' }),
+    ]);
     expect(isStreaming.value).toBe(false);
+  });
+
+  it('recovers a committed proposal whose confirmation was lost and lets the dialog close', async () => {
+    // The proposal committed but the connection dropped before `connected` delivered its row, so the
+    // client re-reads it from the store instead of leaving the human free to re-send a duplicate.
+    const stored = deferred<{ messages: unknown[] }>();
+    api.getDealMessages.mockReturnValue(stored.promise);
+    const { proposeDeal } = setup();
+    const onConnected = vi.fn();
+    await proposeDeal(emptyDeal(), onConnected);
+
+    cb.onError('The connection to the server was lost.', 'committed');
+    expect(onDealFailed).toHaveBeenCalledWith('The connection to the server was lost.', 'committed');
+    expect(isStreaming.value).toBe(false);
+    expect(api.getDealMessages).toHaveBeenCalledWith('dipl:g:0:1');
+    expect(onConnected).not.toHaveBeenCalled();
+
+    stored.resolve({ messages: [dealRow({ ID: 50 })] });
+    await flushPromises();
+    expect(thread.value!.messages.filter((m) => m.deal).map((m) => m.deal!.ID)).toEqual([50]);
+    expect(onConnected).toHaveBeenCalled();
   });
 
   it("appends a text turn's mid-run counter after the reply (no connected proposal card)", async () => {

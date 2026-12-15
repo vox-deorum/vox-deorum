@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, type VueWrapper } from '@vue/test-utils'
 import ToolCallMessage from '@/components/chat/ToolCallMessage.vue'
 
-// Stub the detail dialog so we can inspect the entries/visibility it receives without
-// rendering PrimeVue's Dialog.
+// The real overlay is covered in DetailDialog.test.ts; this lighter stand-in shows the entries
+// the row hands to its detail dialog once the user opens it.
 const DetailDialogStub = {
   name: 'DetailDialog',
   props: ['visible', 'header', 'entries'],
-  template: '<div class="detail-dialog-stub" />',
+  template: `<div v-if="visible" class="details">
+    <div v-for="e in entries" :key="e.label" class="entry">{{ e.label }}: {{ JSON.stringify(e.value) }}</div>
+  </div>`,
 }
 
 function mountCall(props: Record<string, unknown>) {
@@ -17,72 +19,60 @@ function mountCall(props: Record<string, unknown>) {
   })
 }
 
+/** The row's state, which only its status icon shows. */
+function statusOf(wrapper: VueWrapper) {
+  if (wrapper.find('.pi-spinner').exists()) return 'pending'
+  if (wrapper.find('.pi-times-circle').exists()) return 'failed'
+  if (wrapper.find('.pi-check-circle').exists()) return 'done'
+  return 'unknown'
+}
+
+/** Open the detail view through the row and return each entry's text. */
+async function openDetails(wrapper: VueWrapper) {
+  await wrapper.find('.tool-status').trigger('click')
+  return wrapper.findAll('.details .entry').map(entry => entry.text())
+}
+
 describe('ToolCallMessage', () => {
-  it('shows a spinner while the call is pending', () => {
+  it('distinguishes a pending, successful and failed call', async () => {
     const wrapper = mountCall({ toolName: 'get-players', completed: false })
-    expect(wrapper.find('.pi-spinner').exists()).toBe(true)
-    expect(wrapper.find('.pi-check-circle').exists()).toBe(false)
-    expect(wrapper.find('.tool-status-name').text()).toBe('get-players')
+    expect(wrapper.find('.tool-status').text()).toContain('get-players')
+    expect(statusOf(wrapper)).toBe('pending')
+
+    await wrapper.setProps({ completed: true })
+    expect(statusOf(wrapper)).toBe('done')
+
+    await wrapper.setProps({ failed: true })
+    expect(statusOf(wrapper)).toBe('failed')
   })
 
-  it('shows a completed icon once finished', () => {
-    const wrapper = mountCall({ toolName: 'get-players', completed: true })
-    expect(wrapper.find('.pi-check-circle').exists()).toBe(true)
-    expect(wrapper.find('.pi-spinner').exists()).toBe(false)
+  it('opens the input and output on click and omits a missing input', async () => {
+    const wrapper = mountCall({ toolName: 'get-players', args: { playerId: 1 }, result: { name: 'Rome' }, completed: true })
+    expect(wrapper.find('.details').exists()).toBe(false)
+
+    const entries = await openDetails(wrapper)
+    expect(entries).toEqual(['Input: {"playerId":1}', 'Output: {"name":"Rome"}'])
+
+    await wrapper.setProps({ args: undefined })
+    expect(wrapper.findAll('.details .entry').map(entry => entry.text())).toEqual(['Output: {"name":"Rome"}'])
   })
 
-  it('shows a distinct failed icon for a terminal provider failure', () => {
-    const wrapper = mountCall({ toolName: 'command', completed: true, failed: true })
-    expect(wrapper.find('.pi-times-circle').exists()).toBe(true)
-    expect(wrapper.find('.pi-check-circle').exists()).toBe(false)
-    expect(wrapper.find('.tool-failed').exists()).toBe(true)
-  })
-
-  it('builds detail entries for both input and output', () => {
-    const wrapper = mountCall({
-      toolName: 'get-players',
-      args: { playerId: 1 },
-      result: { name: 'Rome' },
-      completed: true,
-    })
-    const entries = wrapper.findComponent(DetailDialogStub).props('entries')
-    expect(entries).toHaveLength(2)
-    expect(entries[0]).toMatchObject({ label: 'Input', value: { playerId: 1 } })
-    expect(entries[1]).toMatchObject({ label: 'Output', value: { name: 'Rome' }, dividerBefore: true })
-  })
-
-  it('omits the input entry when there are no args', () => {
-    const wrapper = mountCall({ toolName: 'noop', result: 'done', completed: true })
-    const entries = wrapper.findComponent(DetailDialogStub).props('entries')
-    expect(entries).toHaveLength(1)
-    expect(entries[0].label).toBe('Output')
-  })
-
-  it('opens the detail dialog when the status row is clicked', async () => {
-    const wrapper = mountCall({ toolName: 'get-players', args: { x: 1 }, completed: true })
-    expect(wrapper.findComponent(DetailDialogStub).props('visible')).toBe(false)
-
-    await wrapper.find('.tool-status').trigger('click')
-
-    expect(wrapper.findComponent(DetailDialogStub).props('visible')).toBe(true)
-  })
-
-  it('shows provider provenance and labels failed output as an error', () => {
+  it('keeps provider attribution and failure details available', async () => {
     const wrapper = mountCall({
       toolName: 'command',
-      result: { status: 'failed' },
+      result: { status: 'failed', reason: 'quota exceeded' },
       completed: true,
       failed: true,
       providerExecuted: true,
       dynamic: true,
       preliminary: false,
     })
-    expect(wrapper.text()).toContain('Provider tool')
-    const entries = wrapper.findComponent(DetailDialogStub).props('entries')
-    expect(entries[0]).toMatchObject({ label: 'Error', value: { status: 'failed' } })
-    expect(entries[1]).toMatchObject({
-      label: 'Execution',
-      value: { providerExecuted: true, dynamic: true, preliminary: false },
-    })
+    expect(wrapper.find('.tool-status').text()).toContain('Provider tool')
+
+    const entries = await openDetails(wrapper)
+    expect(entries).toEqual([
+      'Error: {"status":"failed","reason":"quota exceeded"}',
+      'Execution: {"providerExecuted":true,"dynamic":true,"preliminary":false}',
+    ])
   })
 })

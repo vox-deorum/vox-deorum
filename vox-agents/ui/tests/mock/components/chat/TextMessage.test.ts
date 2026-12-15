@@ -18,24 +18,31 @@ describe('TextMessage', () => {
     expect(system.find('.font-semibold').text()).toBe('System')
   })
 
-  it('renders markdown content as sanitized HTML', () => {
-    const wrapper = mount(TextMessage, { props: { role: 'assistant', content: '**bold**' } })
-    expect(wrapper.find('.message-content').html()).toContain('<strong>bold</strong>')
+  it('renders Markdown formatting and removes unsafe markup', () => {
+    const content = [
+      '**Iron** for ~~old plan~~ gold',
+      'next line <img src="x" onerror="alert(1)"><script>alert(2)</script>',
+      '',
+      '| City | Size |',
+      '| --- | --- |',
+      '| Rome | 3 |',
+    ].join('\n')
+    const body = mount(TextMessage, { props: { role: 'assistant', content } }).find('.message-content')
+
+    expect(body.find('strong').text()).toBe('Iron')
+    expect(body.find('del').text()).toBe('old plan')
+    expect(body.find('br').exists()).toBe(true)
+    expect(body.findAll('td').map(cell => cell.text())).toEqual(['Rome', '3'])
+    expect(body.find('script').exists()).toBe(false)
+    expect(body.find('img').attributes('onerror')).toBeUndefined()
   })
 
-  it('strips an echoed [Turn N] prefix from the rendered content', () => {
+  it('hides an echoed turn prefix while showing the message turn', () => {
     const wrapper = mount(TextMessage, {
-      props: { role: 'assistant', content: '[Turn 5] hello world' },
+      props: { role: 'assistant', content: '[Turn 5] hello world', turn: 12 },
     })
-    const content = wrapper.find('.message-content').text()
-    expect(content).toContain('hello world')
-    expect(content).not.toContain('[Turn 5]')
-  })
-
-  it('shows the turn badge when a turn is provided', () => {
-    const wrapper = mount(TextMessage, {
-      props: { role: 'assistant', content: 'x', turn: 12 },
-    })
+    expect(wrapper.find('.message-content').text()).toBe('hello world')
     expect(wrapper.text()).toContain('Turn 12')
+    expect(wrapper.text()).not.toContain('Turn 5')
   })
 })
