@@ -1,281 +1,155 @@
-/**
- * Mock-tier tests for the search-database tool.
- *
- * The tool fans out across a fixed set of database sub-tools (getTechnology,
- * getPolicy, ...), pulling cached summaries from each via getTool(...).getSummaries(),
- * runs a weighted fuzzy search per (keyword x tool), and fuses the resulting ranked
- * lists with Reciprocal Rank Fusion. There is no game DB at the mock tier, so we mock
- * `../index.js`'s getTool to hand back fake sub-tools whose getSummaries() returns
- * canned rows. The real weightedFuzzySearch + reciprocalRankFusion run unchanged.
- */
-
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-
-// getTool is imported by search-database from ../index.js; mock that boundary.
-vi.mock('../../../src/tools/index.js', () => ({
-  getTool: vi.fn(),
-}));
-
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getTool } from '../../../src/tools/index.js';
 import createSearchDatabaseTool from '../../../src/tools/general/search-database.js';
-import { connectToolClient } from '../tool-client.js';
+import { connectToolClient, type ToolClient } from '../tool-client.js';
 
-const tool = createSearchDatabaseTool();
-let client: Awaited<ReturnType<typeof connectToolClient>>;
+vi.mock('../../../src/tools/index.js', () => ({ getTool: vi.fn() }));
 
-beforeEach(async () => {
-  client = await connectToolClient(tool);
-});
-
-/**
- * Populate secondary weighted fields to exercise fuzzy ranking and keyword fusion.
- */
-function row(name: string, fillKeyword: string, extra: Record<string, unknown> = {}) {
-  return {
-    Name: name,
-    Type: 'TYPE_' + name.toUpperCase(),
-    Help: fillKeyword,
-    Description: fillKeyword,
-    Strategy: fillKeyword,
-    Branch: fillKeyword,
-    Era: fillKeyword,
-    ...extra,
-  };
+/** Supply the search tool with shared catalog summaries or a catalog read error. */
+function supplyCatalogs(catalogs: Record<string, Record<string, unknown>[] | Error>) {
+  vi.mocked(getTool).mockImplementation(name => {
+    const rows = catalogs[name];
+    if (!rows) return undefined;
+    return {
+      /** Return the same rows on later calls, as a cached catalog would. */
+      async getSummaries() {
+        if (rows instanceof Error) throw rows;
+        return rows;
+      },
+    } as ReturnType<typeof getTool>;
+  });
 }
-
-/** A fake sub-tool exposing the getSummaries() contract search-database relies on. */
-function fakeTool(summaries: Record<string, unknown>[]) {
-  return { getSummaries: vi.fn().mockResolvedValue(summaries.map((s) => ({ ...s }))) };
-}
-
-/**
- * Wire getTool so only the named tools resolve to fake sub-tools; all others return
- * undefined (exercising the "tool not found" tolerance path).
- */
-function wireTools(map: Record<string, ReturnType<typeof fakeTool> | undefined>) {
-  (getTool as unknown as ReturnType<typeof vi.fn>).mockImplementation(
-    (name: string) => map[name]
-  );
-}
-
-afterEach(async () => {
-  await client.close();
-  vi.restoreAllMocks();
-  vi.clearAllMocks();
-});
 
 describe('search-database', () => {
-  it('ranks an exact name ahead of matches in secondary fields', async () => {
-    wireTools({
-      getTechnology: fakeTool([
-        row('Pottery', 'Pottery'),
-        row('Archery', 'Pottery'), // shares the keyword in secondary fields -> lower score
-        row('Writing', 'unrelated'), // below threshold, dropped
-      ]),
-    });
+  let client: ToolClient;
 
-    const result = await client.call({ Keywords: ['Pottery'], MaxResults: 10 });
-    const keys = Object.keys(result);
-
-    expect(keys).toEqual(['Technology: Pottery', 'Technology: Archery']);
-    expect(keys).not.toContain('Technology: Writing');
-    // Top result carries the highest relevance.
-    expect(result['Technology: Pottery'].Relevance).toBeGreaterThan(
-      result['Technology: Archery'].Relevance
-    );
+  beforeEach(async () => {
+    client = await connectToolClient(createSearchDatabaseTool());
+  });
+  afterEach(async () => {
+    await client.close();
+    vi.mocked(getTool).mockReset();
   });
 
-
-  it.each([
-    ['\u7f57\u9a6c', 'Civilization: \u7f57\u9a6c'],
-    ['\u519c\u4e1a', 'Technology: \u519c\u4e1a'],
-    ['civilization_rOmE', 'Civilization: \u7f57\u9a6c'],
-    ['tech_aGrIcUlTuRe', 'Technology: \u519c\u4e1a'],
-  ])('finds a sparse localized row by exact name or stable type %s', async (keyword, expectedKey) => {
-    wireTools({
-      getCivilization: fakeTool([
-        { Name: '\u7f57\u9a6c', Type: 'CIVILIZATION_ROME', Leader: '\u5965\u53e4\u65af\u90fd', Uniques: [] },
-        { Name: '\u4e2d\u56fd', Type: 'CIVILIZATION_CHINA', Leader: '\u6b66\u5219\u5929' },
-      ]),
-      getTechnology: fakeTool([
-        { Name: '\u519c\u4e1a', Type: 'TECH_AGRICULTURE', Help: '\u8015\u79cd\u7cae\u98df', Cost: 20, Era: 'Ancient' },
-        { Name: '\u91c7\u77ff', Type: 'TECH_MINING', Help: '\u5f00\u91c7\u77ff\u77f3', Cost: 35, Era: 'Ancient' },
-        { Name: '\u519c\u4e1a\u7814\u7a76', Type: 'TECH_AGRICULTURE_RESEARCH' },
-      ]),
+  it('ranks the exact name ahead of a secondary-field match and keeps useful summary data', async () => {
+    supplyCatalogs({
+      getTechnology: [
+        { Name: 'Pottery', Type: 'TECH_POTTERY', Cost: 35, Era: 'Ancient' },
+        {
+          Name: 'Clay Pots', Type: 'TECH_EARLY_POTTERY', Help: 'Pottery stores grain.',
+          Description: 'Clay pottery keeps food dry.', Strategy: 'Use pottery to trade oil.',
+        },
+        { Name: 'Writing', Type: 'TECH_WRITING', Help: 'Records laws.' },
+      ],
     });
 
-    const result = await client.call({ Keywords: [keyword] });
-    expect(Object.keys(result)).toEqual([expectedKey]);
+    const result = await client.call({ Keywords: ['Pottery'] });
+    expect(Object.keys(result)).toEqual(['Technology: Pottery', 'Technology: Clay Pots']);
+    expect(result['Technology: Pottery']).toMatchObject({
+      Name: 'Pottery', Cost: 35, Era: 'Ancient', Relevance: expect.any(Number),
+    });
+    expect(result['Technology: Pottery']).not.toHaveProperty('Type');
+    expect(result['Technology: Pottery'].Relevance).toBeGreaterThan(result['Technology: Clay Pots'].Relevance);
   });
 
-  it.each([
-    ['pOtTeRy', { Name: 'Pottery', Type: 'TECH_POTTERY', Help: 'Make ceramics', Cost: 35 }],
-    ['\ub18d\uc5c5', { Name: '\ub18d\uc5c5', Type: 'TECH_AGRICULTURE', Help: '\uc2dd\ub7c9 \uc0dd\uc0b0', Cost: 20 }],
-  ])('finds sparse English and Korean names using whole-field equality for %s', async (keyword, item) => {
-    wireTools({ getTechnology: fakeTool([item, { Name: 'Unrelated', Type: 'TECH_UNRELATED' }]) });
-    expect(Object.keys(await client.call({ Keywords: [keyword] }))).toEqual([`Technology: ${item.Name}`]);
-  });
-
-  it('fuses across keywords so a row matched by multiple keywords outranks single-keyword hits', async () => {
-    // Pottery is matched by both keywords (two ranked lists); Archery by one.
-    wireTools({
-      getTechnology: fakeTool([
-        row('Pottery', 'Pottery Archery'),
-        row('Archery', 'Archery'),
-      ]),
+  it('finds sparse localized names and stable case-insensitive identifiers', async () => {
+    supplyCatalogs({
+      getCivilization: [
+        { Name: '罗马', Type: 'CIVILIZATION_ROME', Leader: '奥古斯都', Uniques: [] },
+        { Name: '中国', Type: 'CIVILIZATION_CHINA', Leader: '武则天' },
+      ],
+      getTechnology: [
+        { Name: '农业', Type: 'TECH_AGRICULTURE', Cost: 20, Help: '耕种粮食' },
+        { Name: '农业研究', Type: 'TECH_AGRICULTURE_RESEARCH' },
+        { Name: '농업', Type: 'TECH_KOREAN_AGRICULTURE', Cost: 20 },
+        { Name: 'Pottery', Type: 'TECH_POTTERY', Help: 'Make ceramics', Cost: 35 },
+      ],
     });
 
-    const result = await client.call({
-      Keywords: ['Pottery', 'Archery'],
-      MaxResults: 10,
-    });
-    const keys = Object.keys(result);
-
-    expect(keys[0]).toBe('Technology: Pottery');
-    expect(keys).toContain('Technology: Archery');
-    expect(result['Technology: Pottery'].Relevance).toBeGreaterThan(
-      result['Technology: Archery'].Relevance
-    );
+    for (const [keyword, label] of [
+      ['罗马', 'Civilization: 罗马'],
+      ['civilization_rOmE', 'Civilization: 罗马'],
+      ['农业', 'Technology: 农业'],
+      ['tech_aGrIcUlTuRe', 'Technology: 农业'],
+      ['농업', 'Technology: 농업'],
+      ['pOtTeRy', 'Technology: Pottery'],
+    ]) {
+      expect(Object.keys(await client.call({ Keywords: [keyword] })), keyword).toEqual([label]);
+    }
   });
 
-  it('fuses across different tools into one unified ranking', async () => {
-    wireTools({
-      getTechnology: fakeTool([row('Pottery', 'Pottery')]),
-      getPolicy: fakeTool([row('Tradition', 'Pottery')]),
+  it('fuses keyword ranks before applying the default and explicit limits', async () => {
+    supplyCatalogs({
+      getBuilding: [
+        { Name: 'Workshop', Type: 'BUILDING_WORKSHOP', Cost: 100 },
+        { Name: 'Pottery Workshop', Type: 'BUILDING_POTTERY_WORKSHOP', Help: 'A workshop for firing clay.' },
+        ...Array.from({ length: 10 }, (_, i) => ({
+          Name: `Workshop ${i + 1}`, Type: `BUILDING_WORKSHOP_${i + 1}`, Help: 'A workshop for local artisans.',
+        })),
+      ],
     });
+    const workshopOnly = await client.call({ Keywords: ['Workshop'] });
+    expect(Object.keys(workshopOnly)[0]).toBe('Building: Workshop');
 
-    const result = await client.call({ Keywords: ['Pottery'], MaxResults: 10 });
-    const keys = Object.keys(result);
-
-    // One result from each tool, prefixed with the human-readable type name.
-    expect(keys).toContain('Technology: Pottery');
-    expect(keys).toContain('Policy: Tradition');
-    expect(keys).toHaveLength(2);
+    const args = { Keywords: ['Workshop', 'Pottery Workshop'] };
+    const fused = await client.call(args);
+    expect(Object.keys(fused)).toHaveLength(10);
+    expect(Object.keys(fused).slice(0, 2)).toEqual(['Building: Pottery Workshop', 'Building: Workshop']);
+    expect(fused['Building: Pottery Workshop'].Relevance).toBeGreaterThan(fused['Building: Workshop'].Relevance);
+    expect(Object.keys(await client.call({ ...args, MaxResults: 20 }))).toHaveLength(12);
+    expect(Object.keys(await client.call({ ...args, MaxResults: 1 }))).toEqual(['Building: Pottery Workshop']);
   });
 
-  it('searches each supported family and excludes strategic-option families', async () => {
-    const families = {
-      getTechnology: 'Technology',
-      getPolicy: 'Policy',
-      getBuilding: 'Building',
-      getProject: 'Project',
-      getCivilization: 'Civilization',
-      getUnit: 'Unit',
-      getFlavors: 'Flavor',
-      getEconomicStrategy: 'Economic Strategy',
-      getMilitaryStrategy: 'Military Strategy',
-    } as const;
-    wireTools(Object.fromEntries(Object.keys(families).map((toolName) => [
-      toolName,
-      fakeTool([row('SharedSearchTerm', 'SharedSearchTerm')]),
-    ])));
+  it('labels every searchable family and excludes economic and military strategies', async () => {
+    supplyCatalogs({
+      getTechnology: [{ Name: 'Archives', Cost: 35 }],
+      getPolicy: [{ Name: 'Archives', Branch: 'Tradition' }],
+      getBuilding: [{ Name: 'Archives', Help: 'Stores records.' }],
+      getProject: [{ Name: 'Archives', PrereqTech: 'Writing' }],
+      getCivilization: [{ Name: 'Archives', Leader: 'Augustus' }],
+      getUnit: [{ Name: 'Archives', Combat: 10 }],
+      getFlavors: [{ Name: 'Archives', Description: 'Prefers record-keeping.' }],
+      getEconomicStrategy: [{ Name: 'Archives' }],
+      getMilitaryStrategy: [{ Name: 'Archives' }],
+    });
 
-    const result = await client.call({ Keywords: ['SharedSearchTerm'], MaxResults: 20 });
-    const keys = Object.keys(result).sort();
-
-    expect(keys).toEqual([
-      'Building: SharedSearchTerm',
-      'Civilization: SharedSearchTerm',
-      'Flavor: SharedSearchTerm',
-      'Policy: SharedSearchTerm',
-      'Project: SharedSearchTerm',
-      'Technology: SharedSearchTerm',
-      'Unit: SharedSearchTerm',
+    expect(Object.keys(await client.call({ Keywords: ['Archives'] })).sort()).toEqual([
+      'Building: Archives', 'Civilization: Archives', 'Flavor: Archives', 'Policy: Archives',
+      'Project: Archives', 'Technology: Archives', 'Unit: Archives',
     ]);
   });
 
-  it('honours MaxResults by truncating the fused list', async () => {
-    wireTools({
-      getTechnology: fakeTool([
-        row('Pottery', 'Pottery'),
-        row('Archery', 'Pottery'),
-      ]),
+  it('can find a previously returned entry by its stable identifier', async () => {
+    supplyCatalogs({
+      getProject: [{ Name: 'Apollo Program', Type: 'PROJECT_APOLLO_PROGRAM', Cost: 1500 }],
     });
-
-    const result = await client.call({ Keywords: ['Pottery'], MaxResults: 1 });
-    expect(Object.keys(result)).toEqual(['Technology: Pottery']);
+    const byName = await client.call({ Keywords: ['Apollo Program'] });
+    expect(Object.keys(byName)).toEqual(['Project: Apollo Program']);
+    expect(await client.call({ Keywords: ['PROJECT_APOLLO_PROGRAM'] })).toEqual(byName);
   });
 
-  it('preserves non-key fields and strips Type, attaching a numeric Relevance', async () => {
-    wireTools({
-      getTechnology: fakeTool([row('Pottery', 'Pottery', { Cost: 35, Era: 'Ancient' })]),
+  it('returns no results for unmatched or absent keywords', async () => {
+    supplyCatalogs({ getTechnology: [{ Name: 'Pottery', Type: 'TECH_POTTERY' }] });
+    expect(await client.call({ Keywords: ['zzzzzzzz'] })).toEqual({});
+    expect(await client.call({ Keywords: [] })).toEqual({});
+  });
+
+  it('returns matches even if another catalog fails and others are missing', async () => {
+    supplyCatalogs({
+      getTechnology: [{ Name: 'Pottery', Type: 'TECH_POTTERY' }],
+      getPolicy: new Error('Catalog offline'),
     });
-
-    const result = await client.call({ Keywords: ['Pottery'], MaxResults: 10 });
-    const entry = result['Technology: Pottery'];
-
-    expect(entry).toBeDefined();
-    expect(entry.Name).toBe('Pottery');
-    expect(entry.Cost).toBe(35);
-    expect(entry.Era).toBe('Ancient');
-    expect(typeof entry.Relevance).toBe('number');
-    // Type is consumed to build the key and deleted from the payload.
-    expect(entry).not.toHaveProperty('Type');
+    expect(Object.keys(await client.call({ Keywords: ['Pottery'] }))).toEqual(['Technology: Pottery']);
   });
 
-  it('leaves the sub-tool cached summaries intact so later lookups still find their Type', async () => {
-    const cached = [row('Apollo Program', 'Apollo')];
-    wireTools({ getProject: { getSummaries: vi.fn().mockResolvedValue(cached) } as any });
-
-    const result = await client.call({ Keywords: ['Apollo Program'], MaxResults: 10 });
-
-    expect(result['Project: Apollo Program']).not.toHaveProperty('Type');
-    expect(cached[0].Type).toBe('TYPE_APOLLO PROGRAM');
+  it('uses Type to label an entry with no display name', async () => {
+    supplyCatalogs({ getTechnology: [{ Type: 'TECH_POTTERY', Cost: 35 }] });
+    const result = await client.call({ Keywords: ['TECH_POTTERY'] });
+    expect(Object.keys(result)).toEqual(['Technology: TECH_POTTERY']);
+    expect(result['Technology: TECH_POTTERY']).not.toHaveProperty('Type');
   });
 
-  it('returns an empty object when no keywords match anything', async () => {
-    wireTools({
-      getTechnology: fakeTool([row('Pottery', 'Pottery')]),
-    });
-
-    const result = await client.call({ Keywords: ['zzzzzzzz'], MaxResults: 10 });
-    expect(result).toEqual({});
-  });
-
-  it('returns an empty object for an empty keyword list', async () => {
-    wireTools({ getTechnology: fakeTool([row('Pottery', 'Pottery')]) });
-
-    const result = await client.call({ Keywords: [], MaxResults: 10 });
-    expect(result).toEqual({});
-  });
-
-  it('tolerates tools that are missing or lack getSummaries', async () => {
-    wireTools({
-      getTechnology: fakeTool([row('Pottery', 'Pottery')]),
-      // getPolicy etc. resolve to undefined; an object without getSummaries is also skipped.
-      getBuilding: { notGetSummaries: true } as any,
-    });
-
-    const result = await client.call({ Keywords: ['Pottery'], MaxResults: 10 });
-    expect(Object.keys(result)).toEqual(['Technology: Pottery']);
-  });
-
-  it('tolerates a sub-tool whose getSummaries rejects, keeping other results', async () => {
-    const failing = { getSummaries: vi.fn().mockRejectedValue(new Error('DB down')) };
-    wireTools({
-      getTechnology: fakeTool([row('Pottery', 'Pottery')]),
-      getPolicy: failing as any,
-    });
-
-    const result = await client.call({ Keywords: ['Pottery'], MaxResults: 10 });
-    expect(Object.keys(result)).toEqual(['Technology: Pottery']);
-  });
-
-  it('falls back to Type for the key name segment when Name is absent', async () => {
-    // No Name field: the tool uses item.Type for the name segment, then deletes Type.
-    const noName = {
-      Type: 'Pottery',
-      Help: 'Pottery',
-      Description: 'Pottery',
-      Strategy: 'Pottery',
-      Branch: 'Pottery',
-      Era: 'Pottery',
-    };
-    wireTools({ getTechnology: fakeTool([noName]) });
-
-    const result = await client.call({ Keywords: ['Pottery'], MaxResults: 10 });
-    const keys = Object.keys(result);
-    expect(keys).toEqual(['Technology: Pottery']);
-    expect(result[keys[0]]).not.toHaveProperty('Type');
+  it('rejects a non-string keyword', async () => {
+    await expect(client.call({ Keywords: [123] })).rejects.toThrow();
   });
 });

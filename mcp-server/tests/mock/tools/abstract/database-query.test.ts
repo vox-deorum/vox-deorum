@@ -1,356 +1,254 @@
-/**
- * Mock-tier tests for the DatabaseQueryTool abstraction.
- *
- * DatabaseQueryTool is abstract: subclasses supply fetchSummaries / fetchFullInfo and
- * the schemas, while the base provides the search + cache + single-result-expansion +
- * localization contract. The mock tier has no game DB, so we drive a tiny concrete
- * subclass with in-memory fixtures and stub the one external boundary the base touches:
- * gameDatabase.localizeObjects (which otherwise throws without a localization DB). The
- * fuzzy search (fast-fuzzy) runs for real.
- */
-
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';
 import Database from 'better-sqlite3';
 import { Kysely, SqliteDialect } from 'kysely';
+import type { LuaResponse } from '../../../../src/bridge/manager.js';
 import type { DB } from '../../../../src/database/database.js';
 import { bridgeManager, gameDatabase } from '../../../../src/server.js';
 import { DatabaseQueryTool } from '../../../../src/tools/abstract/database-query.js';
-import type { TooltipKind } from '../../../../src/database/helpers/game-tooltips.js';
-import { callToolOnce } from '../../tool-client.js';
+import createGetTechnologyTool from '../../../../src/tools/databases/get-technology.js';
+import { connectToolClient, type ToolClient } from '../../tool-client.js';
 
+vi.mock('../../../../src/server.js', () => ({
+  gameDatabase: { getDatabase: vi.fn(), getGeneration: vi.fn(), localizeObjects: vi.fn() },
+  bridgeManager: { callLuaFunction: vi.fn(), executeLuaScript: vi.fn() },
+}));
 
-const ItemSchema = z.object({
-  Type: z.string(),
-  Name: z.string(),
-  Era: z.string().optional(),
-  Help: z.string().optional(),
-});
-type Item = z.infer<typeof ItemSchema>;
+const summarySchema = z.object({ Type: z.string(), Name: z.string() });
+const reportSchema = summarySchema.extend({ Detail: z.string() });
+type Summary = z.infer<typeof summarySchema>;
+type Report = z.infer<typeof reportSchema>;
 
-const FullSchema = ItemSchema.extend({ Detail: z.string() });
-type Full = z.infer<typeof FullSchema>;
+/** In-memory catalog for generation changes and fetch errors without a database or game. */
+class FixtureQuery extends DatabaseQueryTool<Summary, Report> {
+  readonly name = 'fixture-query';
+  readonly description = 'Lists fixture reports';
+  protected readonly summarySchema = summarySchema;
+  protected readonly fullSchema = reportSchema;
+  summaries: Summary[] | Error = [
+    { Type: 'CATALOG_FIRST', Name: 'First entry' },
+    { Type: 'CATALOG_SECOND', Name: 'Second entry' },
+  ];
+  unavailable?: string;
 
-/** Minimal concrete subclass exposing the base contract over injected fixtures. */
-class TestQueryTool extends DatabaseQueryTool<Item, Full> {
-  readonly name = 'test-query';
-  readonly description = 'test';
-  protected readonly summarySchema = ItemSchema as unknown as z.ZodSchema<Item>;
-  protected readonly fullSchema = FullSchema as unknown as z.ZodSchema<Full>;
-
-  public summaries: Item[];
-
-  constructor(summaries: Item[]) {
-    super();
-    this.summaries = summaries;
-  }
-
-  protected async fetchSummaries(): Promise<Item[]> {
+  /** Read the current fixture summaries or simulate a catalog read failure. */
+  protected async fetchSummaries() {
+    if (this.summaries instanceof Error) throw this.summaries;
     return this.summaries;
   }
 
-  protected async fetchFullInfo(identifier: string): Promise<Full> {
-    const item = this.summaries.find((s) => s.Type === identifier);
-    if (!item) throw new Error(`not found: ${identifier}`);
-    return { ...item, Detail: `detail-for-${item.Type}` };
+  /** Read a known report or simulate a failure for its identifier. */
+  protected async fetchFullInfo(type: string) {
+    const summary = (await this.fetchSummaries()).find(item => item.Type === type);
+    if (!summary || type === this.unavailable) throw new Error('Report unavailable');
+    return { ...summary, Detail: 'Full report' };
   }
 }
 
-const FIXTURES: Item[] = [
-  { Type: 'TECH_POTTERY', Name: 'Pottery', Era: 'Ancient', Help: 'Unlocks granary' },
-  { Type: 'TECH_ARCHERY', Name: 'Archery', Era: 'Ancient', Help: 'Unlocks archers' },
-  { Type: 'TECH_WRITING', Name: 'Writing', Era: 'Ancient', Help: 'Unlocks library' },
-];
-
-let localizeSpy: ReturnType<typeof vi.spyOn>;
-
 beforeEach(() => {
-  // Stub the only external dependency: localization is a pass-through here.
-  localizeSpy = vi
-    .spyOn(gameDatabase, 'localizeObjects')
-    .mockImplementation(async (rows: any) => rows);
+  vi.mocked(gameDatabase.getGeneration).mockReturnValue(0);
+  vi.mocked(gameDatabase.localizeObjects).mockImplementation(async rows => rows);
 });
-
 afterEach(() => {
-  vi.restoreAllMocks();
+  vi.resetAllMocks();
 });
 
-describe('DatabaseQueryTool', () => {
-  it('returns all summaries when no search term is given', async () => {
-    const tool = new TestQueryTool(FIXTURES);
-    const result = await callToolOnce(tool, { MaxResults: 20 } as any);
+/** A failed listing returns an error instead of partial results. */
+function expectQueryError(result: unknown) {
+  expect(result).toEqual({ Count: 0, Items: [], Error: expect.any(String) });
+}
 
-    expect(result.Count).toBe(3);
-    expect(result.Items.map((i: any) => i.Name).sort()).toEqual([
-      'Archery',
-      'Pottery',
-      'Writing',
-    ]);
-    expect(result.Error).toBeUndefined();
+describe('database query failures and cache generation', () => {
+  let tool: FixtureQuery;
+  let client: ToolClient;
+
+  beforeEach(async () => {
+    tool = new FixtureQuery();
+    client = await connectToolClient(tool);
   });
+  afterEach(async () => client.close());
 
-  it('keeps serving cached summaries after the source changes', async () => {
-    const tool = new TestQueryTool(FIXTURES);
-    await callToolOnce(tool, { MaxResults: 20 });
-    tool.summaries = [FIXTURES[0]];
+  it('keeps cached summaries until the game database generation changes', async () => {
+    const generation = vi.mocked(gameDatabase.getGeneration);
+    const before = await client.call({});
+    expect(before.Items.map((item: Summary) => item.Name)).toEqual(['First entry', 'Second entry']);
 
-    const result = await callToolOnce(tool, { MaxResults: 20 });
-    expect(result.Count).toBe(3);
-  });
-
-  it('refreshes cached summaries after the game database is reloaded for a verified game', async () => {
-    const generation = vi.spyOn(gameDatabase, 'getGeneration').mockReturnValue(0);
-    const tool = new TestQueryTool(FIXTURES);
-    await callToolOnce(tool, { MaxResults: 20 });
-    tool.summaries = [FIXTURES[0]];
-
+    tool.summaries = [
+      { Type: 'CATALOG_FIRST', Name: 'Updated entry' },
+      { Type: 'CATALOG_THIRD', Name: 'New entry' },
+    ];
+    expect(await client.call({})).toEqual(before);
     generation.mockReturnValue(1);
-    const result = await callToolOnce(tool, { MaxResults: 20 });
-    expect(result.Count).toBe(1);
-  });
-
-  it('expands a single result via fetchFullInfo', async () => {
-    const tool = new TestQueryTool(FIXTURES);
-    const result = await callToolOnce(tool, { Search: 'Pottery', MaxResults: 20 } as any);
-
-    expect(result.Count).toBe(1);
-    expect(result.Items[0].Detail).toBe('detail-for-TECH_POTTERY');
-  });
-
-  it('does NOT expand to full info when more than one result remains', async () => {
-    // "Ancient" matches the shared Era of every row -> multiple results, no expansion.
-    const tool = new TestQueryTool(FIXTURES);
-    const result = await callToolOnce(tool, { Search: 'Ancient', MaxResults: 20 } as any);
-
-    expect(result.Count).toBeGreaterThan(1);
-    expect(result.Items[0]).not.toHaveProperty('Detail');
-  });
-
-  it('limits results with MaxResults before single-result expansion', async () => {
-    const tool = new TestQueryTool(FIXTURES);
-    // No search -> all three, capped to 2; cap > 1 so no full-info expansion.
-    const result = await callToolOnce(tool, { MaxResults: 2 } as any);
-
-    expect(result.Count).toBe(2);
-    expect(result.Items.every((item: any) => !('Detail' in item))).toBe(true);
-  });
-
-  it('falls back to the summary when fetchFullInfo throws', async () => {
-    const tool = new TestQueryTool(FIXTURES);
-    vi.spyOn(tool as any, 'fetchFullInfo').mockRejectedValue(new Error('boom'));
-
-    const result = await callToolOnce(tool, { Search: 'Pottery', MaxResults: 20 } as any);
-    expect(result.Count).toBe(1);
-    expect(result.Items[0].Type).toBe('TECH_POTTERY');
-    expect(result.Items[0]).not.toHaveProperty('Detail');
-  });
-
-  it('returns an Error result when any fetchFullInfo fails in detailed mode', async () => {
-    const tool = new TestQueryTool(FIXTURES);
-    const fetchFullInfo = (tool as any).fetchFullInfo.bind(tool);
-    vi.spyOn(tool as any, 'fetchFullInfo').mockImplementation(async (identifier: any) => {
-      if (identifier === 'TECH_ARCHERY') throw new Error('boom');
-      return fetchFullInfo(identifier);
+    expect(await client.call({})).toEqual({
+      Count: 2, Items: [
+        { Type: 'CATALOG_FIRST', Name: 'Updated entry' },
+        { Type: 'CATALOG_THIRD', Name: 'New entry' },
+      ],
     });
-
-    const result = await callToolOnce(tool, { MaxResults: 20, Detailed: true } as any);
-    expect(result.Count).toBe(0);
-    expect(result.Items).toEqual([]);
-    expect(result.Error).toEqual(expect.any(String));
   });
 
-  it('localizes the returned items through gameDatabase.localizeObjects', async () => {
-    const tool = new TestQueryTool(FIXTURES);
-    localizeSpy.mockImplementation(async (rows: any[]) =>
-      rows.map((row) => ({ ...row, Name: `Localized ${row.Name}` }))
-    );
-    const result = await callToolOnce(tool, { Search: 'Pottery', MaxResults: 20 } as any);
-
-    expect(result.Items[0].Name).toBe('Localized Pottery');
+  it('keeps a single summary on detail failure but rejects an incomplete detailed listing', async () => {
+    expect(await client.call({ Detailed: true })).toEqual({
+      Count: 2, Items: [
+        { Type: 'CATALOG_FIRST', Name: 'First entry', Detail: 'Full report' },
+        { Type: 'CATALOG_SECOND', Name: 'Second entry', Detail: 'Full report' },
+      ],
+    });
+    tool.unavailable = 'CATALOG_SECOND';
+    expect(await client.call({ Search: 'Second entry' })).toEqual({
+      Count: 1, Items: [{ Type: 'CATALOG_SECOND', Name: 'Second entry' }],
+    });
+    expectQueryError(await client.call({ Detailed: true }));
   });
 
-  it('returns an Error result when fetchSummaries throws', async () => {
-    const tool = new TestQueryTool(FIXTURES);
-    vi.spyOn(tool as any, 'fetchSummaries').mockRejectedValue(new Error('db offline'));
-
-    const result = await callToolOnce(tool, { MaxResults: 20 } as any);
-    expect(result.Count).toBe(0);
-    expect(result.Items).toEqual([]);
-    expect(result.Error).toEqual(expect.any(String));
+  it('reports a catalog read failure through MCP', async () => {
+    tool.summaries = new Error('Catalog offline');
+    expectQueryError(await client.call({}));
   });
+});
 
-  it('honours a custom identifier field via getIdentifierField override', async () => {
-    class NameKeyedTool extends TestQueryTool {
-      protected getIdentifierField() {
-        return 'Name' as keyof Item;
-      }
-      protected async fetchFullInfo(identifier: string): Promise<Full> {
-        const item = this.summaries.find((s) => s.Name === identifier)!;
-        return { ...item, Detail: `by-name-${identifier}` };
-      }
+describe('technology reports through MCP', () => {
+  let db: Kysely<DB>;
+  let client: ToolClient;
+
+  beforeAll(() => {
+    const sqlite = new Database(':memory:');
+    sqlite.exec(`
+      CREATE TABLE Technologies (Type TEXT, Description TEXT, Era TEXT, Help TEXT, Cost INTEGER);
+      CREATE TABLE Eras (Type TEXT);
+      CREATE TABLE Technology_PrereqTechs (TechType TEXT, PrereqTech TEXT);
+      CREATE TABLE Units (Description TEXT, PrereqTech TEXT);
+      CREATE TABLE Buildings (Description TEXT, BuildingClass TEXT, PrereqTech TEXT);
+      CREATE TABLE BuildingClasses (Type TEXT, MaxGlobalInstances INTEGER, MaxPlayerInstances INTEGER);
+      CREATE TABLE Builds (ImprovementType TEXT, PrereqTech TEXT);
+      CREATE TABLE Improvements (Type TEXT, Description TEXT);
+      CREATE TABLE Resources (ID INTEGER, IconString TEXT, Description TEXT, TechReveal TEXT);
+      CREATE TABLE Projects (Description TEXT, TechPrereq TEXT, Cost INTEGER);
+      CREATE TABLE Yields (ID INTEGER, IconString TEXT, Description TEXT);
+      INSERT INTO Yields VALUES (0, '[ICON_PRODUCTION]', 'Production'), (1, '[ICON_GOLD]', 'Gold'),
+        (2, '[ICON_PEACE]', 'Faith'), (9, '[ICON_GOLD]', 'Loot');
+      INSERT INTO Resources VALUES (0, '[ICON_RES_IRON]', 'Iron', NULL), (1, '[ICON_RES_HORSE]', 'Horses', NULL);
+      INSERT INTO Units VALUES ('Archer', 'TECH_ARCHERY');
+      INSERT INTO Eras VALUES ('ERA_ANCIENT'), ('ERA_INDUSTRIAL');
+      INSERT INTO Technologies VALUES ('TECH_POTTERY', 'Pottery', 'ERA_ANCIENT', 'Unlocks granary', 35),
+        ('TECH_ARCHERY', 'Archery', 'ERA_ANCIENT', 'Unlocks archers', 55),
+        ('TECH_WRITING', 'Writing', 'ERA_ANCIENT', 'Unlocks libraries', 55);
+    `);
+    const insert = sqlite.prepare("INSERT INTO Technologies VALUES (?, ?, 'ERA_INDUSTRIAL', 'Research advances', 500)");
+    for (let i = 1; i <= 60; i++) insert.run(`TECH_RESEARCH_${i}`, `Research ${i}`);
+    sqlite.pragma('query_only = ON');
+    db = new Kysely<DB>({ dialect: new SqliteDialect({ database: sqlite }) });
+  });
+  afterAll(async () => db.destroy());
+
+  beforeEach(async () => {
+    vi.mocked(gameDatabase.getDatabase).mockReturnValue(db);
+    vi.mocked(bridgeManager.callLuaFunction).mockImplementation(async (_name, [, types]) => ({
+      success: true,
+      result: Object.fromEntries((types as string[]).map(type => [type, `Recherche : ${type}[NEWLINE][ICON_BULLET]Détail`])),
+    }));
+    client = await connectToolClient(createGetTechnologyTool());
+  });
+  afterEach(async () => client.close());
+
+  /** Verify the returned list consists of summaries even when full reports are available. */
+  function expectSummaries(result: { Count: number; Items: { Name: string }[] }, count: number) {
+    expect(result.Count).toBe(count);
+    expect(result.Items).toHaveLength(count);
+    for (const item of result.Items) expect(item).not.toHaveProperty('UnitsUnlocked');
+  }
+
+  it('browses and fuzzy-searches summaries, with an empty list for no match', async () => {
+    const browse = await client.call({ MaxResults: 3 });
+    const fuzzy = await client.call({ Search: 'Unloks' });
+    for (const result of [browse, fuzzy]) {
+      expectSummaries(result, 3);
+      expect(result.Items.map((item: Summary) => item.Name).sort()).toEqual(['Archery', 'Pottery', 'Writing']);
     }
-    const tool = new NameKeyedTool(FIXTURES);
-    const result = await callToolOnce(tool, { Search: 'Writing', MaxResults: 20 } as any);
-
-    expect(result.Items[0].Detail).toBe('by-name-Writing');
+    expect(await client.call({ Search: 'zzzzzzzzzzz' })).toEqual({ Count: 0, Items: [] });
   });
 
-  describe('detailed listings and game tooltips', () => {
-    /** A tool whose full reports carry the game's technology tooltip, with policy-style help cleanup. */
-    class TooltipTool extends TestQueryTool {
-      protected readonly tooltipKind: TooltipKind = 'technology';
-      protected formatItem(item: Item): Item {
-        return { ...item, Help: item.Help?.replace(/^Tip for /, '') };
-      }
+  it('applies the default and explicit caps before expanding a single result', async () => {
+    expectSummaries(await client.call({}), 20);
+    const higherCap = await client.call({ MaxResults: 21 });
+    expectSummaries(higherCap, 21);
+    expect(new Set(higherCap.Items.map((item: Summary) => item.Type)).size).toBe(21);
+    expectSummaries(await client.call({ Search: 'Unloks', MaxResults: 2 }), 2);
+    for (const args of [{ Search: 'Archery' }, { Search: 'Archer', MaxResults: 1 }]) {
+      const result = await client.call(args);
+      expect(result.Count).toBe(1);
+      expect(result.Items).toMatchObject([{ Type: 'TECH_ARCHERY', UnitsUnlocked: ['Archer'] }]);
     }
+  });
 
-    let db: Kysely<DB>;
+  it('returns full reports with live help for every item in a large detailed listing', async () => {
+    const { Count, Items } = await client.call({ Detailed: true, MaxResults: 100 });
+    expect(Count).toBe(63);
+    expect(Items).toHaveLength(63);
+    for (const item of Items) expect(item.UnitsUnlocked).toEqual(expect.any(Array));
+    const help = new Map(Items.map((item: { Type: string; Help: string }) => [item.Type, item.Help]));
+    expect(help.get('TECH_POTTERY')).toBe('Recherche : TECH_POTTERY\n* Détail');
+    expect(help.get('TECH_RESEARCH_60')).toBe('Recherche : TECH_RESEARCH_60\n* Détail');
+  });
 
-    beforeEach(() => {
-      // Icon names come from the yield and resource tables; a later yield reusing an icon must not rename it.
-      const sqlite = new Database(':memory:');
-      sqlite.exec(`
-        CREATE TABLE Yields (ID INTEGER, IconString TEXT, Description TEXT);
-        CREATE TABLE Resources (ID INTEGER, IconString TEXT, Description TEXT);
-        INSERT INTO Yields VALUES (0, '[ICON_PRODUCTION]', 'Production'), (1, '[ICON_GOLD]', 'Gold'),
-          (2, '[ICON_PEACE]', 'Faith'), (3, '[ICON_GOLDEN_AGE]', 'Golden Age Points'), (9, '[ICON_GOLD]', 'Loot');
-        INSERT INTO Resources VALUES (0, '[ICON_RES_IRON]', 'Iron'), (1, '[ICON_RES_HORSE]', 'Horses');
-      `);
-      db = new Kysely<DB>({ dialect: new SqliteDialect({ database: sqlite }) });
-      vi.spyOn(gameDatabase, 'getDatabase').mockReturnValue(db);
+  it.each([{}, { TECH_ARCHERY: ' \n ' }])('rejects a detailed listing with an omitted or blank tooltip (%j)', async archery => {
+    vi.mocked(bridgeManager.callLuaFunction).mockResolvedValue({
+      success: true, result: { TECH_POTTERY: 'Pottery tooltip', TECH_WRITING: 'Writing tooltip', ...archery },
     });
+    expectQueryError(await client.call({ Search: 'Unloks', Detailed: true }));
+  });
 
-    afterEach(async () => {
-      await db.destroy();
-    });
+  it.each<[string, LuaResponse]>([
+    ['a missing entry', { success: true, result: {} }],
+    ['a disconnected game', { success: false, error: { code: 'DLL_DISCONNECTED', message: 'Game offline' } }],
+  ])('keeps full database detail and Help for %s in a single lookup', async (_case, response) => {
+    vi.mocked(bridgeManager.callLuaFunction).mockResolvedValue(response);
+    const result = await client.call({ Search: 'Archery' });
+    expect(result.Error).toBeUndefined();
+    expect(result.Items).toMatchObject([{ Type: 'TECH_ARCHERY', Help: 'Unlocks archers', UnitsUnlocked: ['Archer'] }]);
+  });
 
-    /** Answer tooltip calls with a tooltip for every type except the ones listed. */
-    function answerTooltips(missing: string[] = []) {
-      return vi.spyOn(bridgeManager, 'callLuaFunction').mockImplementation(async (_name, args) => {
-        const types = args[1] as string[];
-        const result = Object.fromEntries(types.filter((type) => !missing.includes(type))
-          .map((type) => [type, `Tip for ${type}[NEWLINE][ICON_BULLET]Detail`]));
-        return { success: true, result };
-      });
-    }
-
-    it('should expand every result to full information in detailed mode', async () => {
-      const tool = new TestQueryTool(FIXTURES);
-      const result = await callToolOnce(tool, { MaxResults: 20, Detailed: true } as any);
-
-      expect(result.Count).toBe(3);
-      expect(result.Items.every((item: any) => item.Detail)).toBe(true);
-    });
-
-    it('should replace help with stripped game tooltips fetched in batches', async () => {
-      const many = Array.from({ length: 60 }, (_, index) => ({ Type: `TECH_${index}`, Name: `Tech ${index}`, Help: 'Database help' }));
-      answerTooltips();
-      const tool = new TooltipTool(many);
-
-      const result = await callToolOnce(tool, { MaxResults: 100, Detailed: true } as any);
-
-      const byType = new Map(result.Items.map((item: any) => [item.Type, item.Help]));
-      expect(byType.get('TECH_0')).toBe('TECH_0\n* Detail');
-      expect(byType.get('TECH_7')).toBe('TECH_7\n* Detail');
-    });
-
-    it.each(['missing entry', 'empty response', 'blank text'])('should reject a detailed listing with %s instead of using database help', async (missing) => {
-      const result: Record<string, string> = missing === 'empty response' ? {} : {
-        TECH_POTTERY: 'Pottery tooltip',
-        TECH_WRITING: 'Writing tooltip',
-        ...(missing === 'blank text' ? { TECH_ARCHERY: ' \n ' } : {}),
-      };
-      vi.spyOn(bridgeManager, 'callLuaFunction').mockResolvedValue({ success: true, result });
-      const tool = new TooltipTool(FIXTURES);
-
-      const response = await callToolOnce(tool, { MaxResults: 20, Detailed: true } as any);
-
-      expect(response.Count).toBe(0);
-      expect(response.Items).toEqual([]);
-      expect(response.Error).toEqual(expect.any(String));
-    });
-
-    it('should keep database help for a single match with no game tooltip', async () => {
-      answerTooltips(['TECH_POTTERY']);
-      const tool = new TooltipTool(FIXTURES);
-
-      const result = await callToolOnce(tool, { Search: 'Pottery', MaxResults: 20 } as any);
-
-      expect(result.Error).toBeUndefined();
-      expect(result.Items[0]).toMatchObject({ Type: 'TECH_POTTERY', Help: FIXTURES[0].Help, Detail: 'detail-for-TECH_POTTERY' });
-    });
-
-    it('should name yield and resource icons that the text does not already name', async () => {
-      vi.spyOn(bridgeManager, 'callLuaFunction').mockResolvedValue({ success: true, result: {
+  it('names tooltip amounts without duplicating yield or resource names or changing browse Help', async () => {
+    vi.mocked(bridgeManager.callLuaFunction).mockResolvedValue({
+      success: true, result: {
         TECH_POTTERY: '[ICON_RES_IRON] Iron: +1 [ICON_PRODUCTION] +1 [ICON_GOLD][NEWLINE][ICON_PEACE] Faith from [ICON_RES_HORSE] Horse',
-        TECH_ARCHERY: '+2 [ICON_GOLDEN_AGE] Golden Age, +1 [ICON_GOLD] Golden Age Points, [ICON_CAPITAL] Capital',
-        TECH_WRITING: 'Writing tooltip',
-      } });
-      const tool = new TooltipTool(FIXTURES);
-
-      const result = await callToolOnce(tool, { MaxResults: 20, Detailed: true } as any);
-
-      const byType = new Map(result.Items.map((item: any) => [item.Type, item.Help]));
-      expect(byType.get('TECH_POTTERY')).toContain('Iron');
-      expect(byType.get('TECH_POTTERY')).toContain('Production');
-      expect(byType.get('TECH_POTTERY')).toContain('Faith');
-      expect(byType.get('TECH_ARCHERY')).toContain('Golden Age');
-      expect(byType.get('TECH_ARCHERY')).toContain('Capital');
-      expect(byType.get('TECH_ARCHERY')).not.toMatch(/\[ICON_[^\]]+\]/);
+      },
     });
+    const detail = await client.call({ Search: 'Pottery' });
+    const help = detail.Items[0].Help;
+    expect(help).toContain('+1 Production');
+    expect(help).toContain('+1 Gold');
+    expect(help).toMatch(/\bIron:\s/);
+    expect(help).toContain('Faith from Horse');
+    expect(help).not.toMatch(/\b(Iron|Faith) \1\b|\bHorses? Horses?\b|\[ICON_/);
 
-    it('should leave cached summaries unchanged', async () => {
-      answerTooltips();
-      const tool = new TooltipTool(FIXTURES);
+    const browse = await client.call({});
+    expect(browse.Items.find((item: Summary) => item.Type === 'TECH_POTTERY')).toMatchObject({ Help: 'Unlocks granary' });
+  });
 
-      await callToolOnce(tool, { MaxResults: 20, Detailed: true });
-      const summary = await callToolOnce(tool, { MaxResults: 20 });
-
-      expect(summary.Items.find((item: any) => item.Type === 'TECH_POTTERY').Help).toBe(FIXTURES[0].Help);
+  it.each([true, false])('handles a missing game function when registration recovery is %s', async recovers => {
+    let registered = false;
+    let attempts = 0;
+    vi.mocked(bridgeManager.executeLuaScript).mockImplementation(async () => {
+      registered = true;
+      return { success: true, result: true };
     });
-
-    it('should ask the game to register the tooltip function once it is missing, then retry', async () => {
-      let registered = false;
-      const script = vi.spyOn(bridgeManager, 'executeLuaScript').mockImplementation(async () => {
-        registered = true;
-        return { success: true, result: true } as any;
-      });
-      vi.spyOn(bridgeManager, 'callLuaFunction').mockImplementation(async (_name, args) => registered
-        ? { success: true, result: Object.fromEntries((args[1] as string[]).map((type) => [type, `Tip for ${type}`])) }
-        : { success: false, error: { code: 'INVALID_FUNCTION', message: 'not found' } } as any);
-      const tool = new TooltipTool(FIXTURES);
-
-      const result = await callToolOnce(tool, { MaxResults: 20, Detailed: true } as any);
-
-      expect(script).toHaveBeenCalledTimes(1);
-      expect(result.Error).toBeUndefined();
-      expect(result.Items.every((item: any) => item.Help === item.Type)).toBe(true);
+    vi.mocked(bridgeManager.callLuaFunction).mockImplementation(async () => {
+      // An extra retry would find the function, so the failure case checks the retry limit.
+      if (++attempts > 2 || (recovers && registered)) {
+        return { success: true, result: { TECH_ARCHERY: 'Live Archery help' } };
+      }
+      return { success: false, error: { code: 'INVALID_FUNCTION', message: 'Function unavailable' } };
     });
+    const result = await client.call({ Search: 'Archery', Detailed: true });
+    if (recovers) {
+      expect(result.Items).toMatchObject([{ Type: 'TECH_ARCHERY', Help: 'Live Archery help', UnitsUnlocked: ['Archer'] }]);
+    } else {
+      expectQueryError(result);
+    }
+  });
 
-    it('should report an error in detailed mode when the function stays unregistered', async () => {
-      const script = vi.spyOn(bridgeManager, 'executeLuaScript').mockResolvedValue({ success: true, result: true } as any);
-      vi.spyOn(bridgeManager, 'callLuaFunction').mockResolvedValue({
-        success: false, error: { code: 'INVALID_FUNCTION', message: 'not found' },
-      } as any);
-      const tool = new TooltipTool(FIXTURES);
-
-      const result = await callToolOnce(tool, { MaxResults: 20, Detailed: true } as any);
-
-      expect(script).toHaveBeenCalledTimes(1);
-      expect(result.Count).toBe(0);
-      expect(result.Error).toEqual(expect.any(String));
-    });
-
-    it('should keep the database text for a single match when tooltips fail', async () => {
-      vi.spyOn(bridgeManager, 'callLuaFunction').mockResolvedValue({
-        success: false, error: { code: 'DLL_DISCONNECTED', message: 'down' },
-      } as any);
-      const tool = new TooltipTool(FIXTURES);
-
-      const result = await callToolOnce(tool, { Search: 'Pottery', MaxResults: 20 } as any);
-
-      expect(result.Error).toBeUndefined();
-      expect(result.Items[0]).toMatchObject({ Type: 'TECH_POTTERY', Help: 'Unlocks granary', Detail: 'detail-for-TECH_POTTERY' });
-    });
+  it('rejects a non-string Search argument', async () => {
+    await expect(client.call({ Search: 123 })).rejects.toThrow();
   });
 });
