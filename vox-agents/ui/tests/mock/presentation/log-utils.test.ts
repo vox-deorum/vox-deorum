@@ -1,49 +1,35 @@
 import { describe, it, expect } from 'vitest'
 import { extractLogParams, filterLogs } from '@/presentation/log-utils'
+import type { LogEntry } from '@/utils/types'
 
 describe('extractLogParams', () => {
-  it('keeps fixed fields and collects the rest as params, dropping transport', () => {
-    const entry = extractLogParams({
-      timestamp: '2026-06-15T00:00:00.000Z',
-      level: 'info',
-      message: 'hi',
-      source: 'agents',
-      transport: 'console', // fixed field, excluded from params
-      playerId: 3,
-      turn: 42,
+  it('keeps fixed fields, collects metadata params and leaves out transport and empty params', () => {
+    const structured = extractLogParams({
+      timestamp: 't1', level: 'info', message: 'Turn started', source: 'agents', transport: 'console',
+      playerId: 3, turn: 42,
     })
+    const plain = extractLogParams({ timestamp: 't2', level: 'debug', message: 'Ping', source: 'bridge', transport: 'file' })
 
-    expect(entry.message).toBe('hi')
-    expect(entry.source).toBe('agents')
-    expect(entry.params).toEqual({ playerId: 3, turn: 42 })
-    expect(entry.params).not.toHaveProperty('transport')
-  })
-
-  it('omits params entirely when there are no extra fields', () => {
-    const entry = extractLogParams({ timestamp: 't', level: 'debug', message: 'm' })
-    expect(entry.params).toBeUndefined()
+    expect(structured.message).toBe('Turn started')
+    expect(structured.params).toEqual({ playerId: 3, turn: 42 })
+    expect(structured.params).not.toHaveProperty('transport')
+    expect(plain.params).toBeUndefined()
   })
 })
 
 describe('filterLogs', () => {
-  const logs = [
-    { timestamp: 't', level: 'debug', message: 'd', source: 'agents' },
-    { timestamp: 't', level: 'error', message: 'e', source: 'bridge' },
-  ] as any
+  const logs: LogEntry[] = [
+    { timestamp: 't1', level: 'debug', message: 'debug-agents', context: 'agents', source: 'agents' },
+    { timestamp: 't2', level: 'info', message: 'info-agents', context: 'agents', source: 'agents' },
+    { timestamp: 't3', level: 'warn', message: 'warn-bridge', context: 'bridge', source: 'bridge' },
+    { timestamp: 't4', level: 'error', message: 'error-mcp', context: 'mcp', source: 'mcp' },
+  ]
+  const messages = (entries: LogEntry[]) => entries.map(entry => entry.message)
 
-  it('filters out entries below the minimum level', () => {
-    const result = filterLogs(logs, 'warn', [])
-    expect(result).toHaveLength(1)
-    expect(result[0]?.level).toBe('error')
-  })
-
-  it('filters by selected source', () => {
-    const result = filterLogs(logs, 'debug', ['bridge'])
-    expect(result).toHaveLength(1)
-    expect(result[0]?.source).toBe('bridge')
-  })
-
-  it('returns everything at debug level with no source filter', () => {
-    expect(filterLogs(logs, 'debug', [])).toHaveLength(2)
+  it('combines level and source filters and keeps the default order', () => {
+    expect(messages(filterLogs(logs, 'warn', ['bridge']))).toEqual(['warn-bridge'])
+    expect(messages(filterLogs(logs, 'info', []))).toEqual(['info-agents', 'warn-bridge', 'error-mcp'])
+    expect(messages(filterLogs(logs, 'debug', ['agents']))).toEqual(['debug-agents', 'info-agents'])
+    expect(messages(filterLogs(logs, 'debug', []))).toEqual(['debug-agents', 'info-agents', 'warn-bridge', 'error-mcp'])
   })
 })

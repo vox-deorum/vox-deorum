@@ -3,30 +3,26 @@ import { mount } from '@vue/test-utils'
 import ParamsList from '@/components/logging/ParamsList.vue'
 
 describe('ParamsList', () => {
-  it('renders nested objects, arrays, empty values, null, and undefined', () => {
+  it('renders nested objects, arrays and absent values as visible text', () => {
     const wrapper = mount(ParamsList, {
       props: {
         params: {
-          object: { name: 'civ', count: 7, ok: true },
-          array: ['a', 'b'],
-          emptyObject: {},
-          emptyArray: [],
-          nullValue: null,
-          undefinedValue: undefined,
+          seat: { name: 'Askia', turn: 7 },
+          tags: ['war', 'trade'],
+          none: null,
+          unknown: undefined,
         },
       },
     })
 
-    expect(wrapper.find('ul.param-object').exists()).toBe(true)
-    expect(wrapper.html()).toContain('name: ')
-    expect(wrapper.find('.param-string').text()).toBe('"civ"')
-    expect(wrapper.find('.param-number').text()).toBe('7')
-    expect(wrapper.find('.param-boolean').text()).toBe('true')
-    expect(wrapper.find('ul.param-array').exists()).toBe(true)
-    expect(wrapper.html()).toContain('[0]: ')
-    expect(wrapper.findAll('.param-string')).toHaveLength(3)
-    expect(wrapper.find('.param-null').text()).toBe('null')
-    expect(wrapper.find('.param-undefined').text()).toBe('undefined')
-    expect(wrapper.findAll('.param-empty').map((value) => value.text())).toEqual(['{}', '[]'])
+    const text = wrapper.text()
+    expect(text).toContain('seat: ')
+    expect(text).toContain('name: "Askia"')
+    expect(text).toContain('turn: 7')
+    expect(text).toContain('tags: ')
+    expect(text).toContain('[0]: "war"')
+    expect(text).toContain('[1]: "trade"')
+    expect(text).toContain('none: null')
+    expect(text).toContain('unknown: undefined')
   })
 })

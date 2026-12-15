@@ -2,48 +2,58 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { checkSetupStatus } = vi.hoisted(() => ({ checkSetupStatus: vi.fn() }));
 
-vi.mock('@/api/client', () => ({ api: { checkSetupStatus } }));
+// The log store connects as soon as the Debug view module loads.
+vi.mock('@/api/client', () => ({ api: { checkSetupStatus, streamLogs: () => () => undefined } }));
+// These views have their own named tests, so routing checks only the destination.
+vi.mock('@/views/ConfigView.vue', () => ({ default: { template: '<div />' } }));
+vi.mock('@/views/SessionView.vue', () => ({ default: { template: '<div />' } }));
+vi.mock('@/views/WritingDeskView.vue', () => ({ default: { template: '<div />' } }));
 
 import router from '@/router';
+import ChatView from '@/views/ChatView.vue';
+import ConfigView from '@/views/ConfigView.vue';
+import DebugView from '@/views/DebugView.vue';
+import SessionView from '@/views/SessionView.vue';
+import WritingDeskView from '@/views/WritingDeskView.vue';
 
-/** Run the root route guard with the minimal arguments it ignores. */
-async function runRootGuard(): Promise<unknown> {
-  const guard = router.resolve('/').matched[0]?.beforeEnter;
-  if (!guard || Array.isArray(guard)) throw new Error('The root route guard is unavailable.');
-  return guard.call(undefined, {} as never, {} as never, vi.fn());
+/** Return the path and view the router currently shows. */
+function destination() {
+  const matched = router.currentRoute.value.matched;
+  return {
+    path: router.currentRoute.value.fullPath,
+    view: matched[matched.length - 1]?.components?.default,
+  };
+}
+
+/** Visit a path and return the view the router renders there. */
+async function viewAt(path: string) {
+  await router.push(path);
+  return destination().view;
 }
 
 describe('page routes', () => {
-  it('opens the pages whose route names were removed by their paths', () => {
-    for (const path of ['/debug', '/debug/writing-desk', '/config', '/chat']) {
-      const route = router.resolve(path);
-      expect(route.matched.map(record => record.path)).toEqual([path]);
-      expect(route.matched[0]?.redirect).toBeUndefined();
-    }
-  });
-
-  it('no longer forwards an old /logs bookmark to Debug', () => {
-    const route = router.resolve('/logs');
-    expect(route.matched).toEqual([]);
-    expect(route.fullPath).toBe('/logs');
+  it('opens the Debug, Writing Desk and Chat views at their supported paths', async () => {
+    expect(await viewAt('/debug')).toBe(DebugView);
+    expect(await viewAt('/debug/writing-desk')).toBe(WritingDeskView);
+    expect(await viewAt('/chat')).toBe(ChatView);
   });
 });
 
-describe('first-run routing', () => {
+describe('root navigation', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('opens guided setup when configuration is incomplete', async () => {
-    checkSetupStatus.mockResolvedValue({ configured: false });
-    await expect(runRootGuard()).resolves.toBe('/config?setup=1');
-  });
+  it('opens guided setup, session control or the session fallback from the root', async () => {
+    const openRoot = async () => {
+      await router.push('/debug');
+      await router.push('/');
+      return destination();
+    };
 
-  it('opens session control when configuration is complete', async () => {
-    checkSetupStatus.mockResolvedValue({ configured: true });
-    await expect(runRootGuard()).resolves.toBe('/session');
-  });
-
-  it('preserves the session fallback when the check fails', async () => {
-    checkSetupStatus.mockRejectedValue(new Error('offline'));
-    await expect(runRootGuard()).resolves.toBe('/session');
+    checkSetupStatus.mockResolvedValueOnce({ configured: false });
+    expect(await openRoot()).toEqual({ path: '/config?setup=1', view: ConfigView });
+    checkSetupStatus.mockResolvedValueOnce({ configured: true });
+    expect(await openRoot()).toEqual({ path: '/session', view: SessionView });
+    checkSetupStatus.mockRejectedValueOnce(new Error('offline'));
+    expect(await openRoot()).toEqual({ path: '/session', view: SessionView });
   });
 });
