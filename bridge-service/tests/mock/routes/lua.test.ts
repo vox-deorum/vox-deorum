@@ -87,6 +87,21 @@ describe('Lua routes', () => {
     expect((await failureRequest).body).toMatchObject({ success: false, error: scriptError });
   });
 
+  it('returns a Lua script failure as HTTP 200 with the DLL code and message', async () => {
+    const sentScript = nextFrames<LuaExecuteMessage>('lua_execute');
+    const scriptRequest = request(baseUrl).post('/lua/execute')
+      .send({ script: 'local x = ; return x' })
+      .expect(200).then((response) => response);
+    const [scriptFrame] = await sentScript;
+    const dllError = {
+      code: 'LUA_EXECUTION_ERROR',
+      message: "Failed to execute script: [string \"local x = ; return x\"]:1: unexpected symbol near ';'"
+    };
+    sendFrame({ type: 'lua_response', id: scriptFrame.id, success: false, error: dllError });
+    const body = (await scriptRequest).body;
+    expect(body).toMatchObject({ success: false, error: dllError });
+  });
+
   it.each([
     { payload: {}, name: 'a missing script field' },
     { payload: { script: '' }, name: 'an empty script' },

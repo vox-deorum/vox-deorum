@@ -27,7 +27,7 @@ import luaRoutes from './routes/lua.js';
 import externalRoutes from './routes/external.js';
 import eventsRoutes from './routes/events.js';
 import { respondError, respondSuccess, ErrorCode } from './types/api.js';
-import { handleAPIError } from './utils/api.js';
+import { handleAPIError, internalErrorResponse } from './utils/api.js';
 import { createServer } from "http";
 import { pauseManager } from './services/pause-manager.js';
 import * as fs from 'fs/promises';
@@ -177,18 +177,16 @@ app.use('*', (req: Request, res: Response) => {
 
 /**
  * Global error handler
+ *
+ * Catches exceptions that escape a route or middleware. The body stays
+ * generic outside development, where the thrown text is added as `details`.
  */
-app.use((error: Error, _req: Request, res: Response, _next: NextFunction) => {
+export function globalErrorHandler(error: unknown, _req: Request, res: Response, _next: NextFunction): void {
   logger.error('Unhandled error:', error);
+  res.status(500).json(internalErrorResponse(error));
+}
 
-  const response = respondError(
-    ErrorCode.INTERNAL_ERROR,
-    'Internal server error',
-    process.env.NODE_ENV === 'development' ? error.message : 'An unexpected error occurred'
-  );
-  
-  res.status(500).json(response);
-});
+app.use(globalErrorHandler);
 
 /**
  * Start the Bridge Service server

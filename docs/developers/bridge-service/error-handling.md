@@ -59,7 +59,7 @@ Defensive parsing runs throughout the connector. On the pipe, incoming data has 
 
 A game event that simply never arrives is a different problem and usually not an error at all. Most often the DLL filtered it before sending. See [When an event never arrives](connection.md#when-an-event-never-arrives).
 
-At the HTTP layer, unknown routes return `NOT_FOUND` with status 404. Any unhandled exception is caught by a wrapper around each route and by a global handler, both returning `INTERNAL_ERROR`, with the underlying message included only when `NODE_ENV` is `development`.
+At the HTTP layer, unknown routes return `NOT_FOUND` with status 404. A handler that returns a failure envelope still answers HTTP 200; the envelope carries the code, such as `LUA_EXECUTION_ERROR` for a Lua syntax error. Any unhandled exception is caught by a wrapper around each route and by a global handler, both answering HTTP 500 with `INTERNAL_ERROR` and the message `Internal server error`. The thrown text appears in `error.details` only when `NODE_ENV` is `development`; test, production and an unset environment omit the field. A coded error returned on purpose keeps its own message and details.
 
 ## See also
 

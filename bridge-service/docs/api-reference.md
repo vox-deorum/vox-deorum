@@ -40,6 +40,12 @@ All endpoints follow a standardized response format defined in [src/types/api.ts
 }
 ```
 
+### Failure Status and Details
+
+A handler that returns an envelope answers with HTTP 200, including a failure envelope such as a Lua execution error. Check `success` in the body; a coded failure does not change the status.
+
+An unexpected exception answers with HTTP 500 and `error.code` set to `INTERNAL_ERROR`. The message stays generic (`Internal server error`), and `error.details` carries the thrown text only when `NODE_ENV=development`. Test, production and an unset environment omit the field. Explicitly returned errors keep their own message and details.
+
 ## Lua Operations
 
 ### Execute Single Function

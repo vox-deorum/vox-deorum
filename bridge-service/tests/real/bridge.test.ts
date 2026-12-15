@@ -89,8 +89,12 @@ describe('Real Bridge Smoke', () => {
     const response = await request(app)
       .post('/lua/execute')
       .send({ script: 'local x = ; return x' })
-      .expect(500);
+      .expect(200);
 
-    expect(response.body.success).toBe(false);
+    expect(response.body).toMatchObject({
+      success: false,
+      error: { code: 'LUA_EXECUTION_ERROR' }
+    });
+    expect(typeof response.body.error.message).toBe('string');
   });
 });

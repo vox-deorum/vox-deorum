@@ -9,6 +9,32 @@
 
 import { Response } from 'express';
 import { APIResponse, ErrorCode, respondError } from '../types/api.js';
+import { createLogger } from './logger.js';
+
+const logger = createLogger('API');
+
+/**
+ * Build the response for an unexpected exception
+ *
+ * @function internalErrorResponse
+ *
+ * @description
+ * Keeps the public envelope generic. The thrown text appears as `details`
+ * only when NODE_ENV is development, so callers outside development never
+ * see internal diagnostics.
+ *
+ * @param error - The caught exception or thrown value
+ * @returns APIResponse object with success: false
+ */
+export function internalErrorResponse(error: unknown): APIResponse {
+  return respondError(
+    ErrorCode.INTERNAL_ERROR,
+    'Internal server error',
+    process.env.NODE_ENV === 'development'
+      ? (error instanceof Error ? error.message : String(error))
+      : undefined
+  );
+}
 
 /**
  * Error handler wrapper for API endpoints
@@ -39,9 +65,7 @@ export async function handleAPIError(res: Response, url: string, action: () => P
     const result = await action();
     res.status(200).json(result);
   } catch (error: unknown) {
-    res.status(500).json(
-      respondError(ErrorCode.INTERNAL_ERROR,
-                  `Error in ${url} while ${action.name}`,
-                  error instanceof Error ? error.message : String(error)));
+    logger.error(`Error in ${url}`, error);
+    res.status(500).json(internalErrorResponse(error));
   }
 }
