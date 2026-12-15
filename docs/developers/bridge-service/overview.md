@@ -20,14 +20,14 @@ The REST API is an Express app defined in `bridge-service/src/index.ts`, with ro
 
 | Area | Source | Endpoints |
 | --- | --- | --- |
-| Service control | `index.ts` | `GET /` (discovery: version, running status, and a map of the other endpoints), `GET /health` (up and DLL-connected?), `GET /stats` (component statistics), `POST /shutdown` (graceful local shutdown) |
+| Service control | `index.ts` | `GET /` (discovery: version, running status, and a map of the main routes), `GET /health` (up and DLL-connected?), `GET /stats` (component statistics), `POST /shutdown` (graceful local shutdown) |
 | Lua operations | `routes/lua.ts` | `POST /lua/call`, `POST /lua/batch`, `POST /lua/execute`, `GET /lua/functions` |
 | External functions and game control | `routes/external.ts` | `/external/register`, `/external/functions`, `/external/pause`, `/external/resume`, `/external/pause-player/:id`, `/external/paused-players`, `/external/production-mode` |
 | Event streaming | `routes/events.ts` | `GET /events` (a long-lived SSE connection) |
 
 JSON API handlers use `handleAPIError` and the `respondSuccess` and `respondError` helpers. The standard envelope carries a `success` flag and either a result or a structured error. `POST /shutdown` answers `202` with a short acknowledgement; `GET /events` opens a stream.
 
-A handler that returns a failure envelope through `handleAPIError` still sends HTTP 200. Callers should check `success` even on HTTP 200. Exact bodies are in the [API reference](../../../bridge-service/docs/api-reference.md); the [error handling guide](error-handling.md) covers exceptions and recovery.
+A handler that returns a failure envelope through `handleAPIError` still sends HTTP 200, so check `success` in the body; the [error handling guide](error-handling.md) covers the envelope, exceptions and recovery. Exact bodies are in the [API reference](../../../bridge-service/docs/api-reference.md).
 
 ### Server-Sent Events
 
@@ -69,7 +69,7 @@ When the port is chosen dynamically, a launcher needs a way to find it without s
 
 ## Running without the game
 
-You do not need Civilization V installed to exercise the bridge. Running `npm run start:mock` from `bridge-service/` boots the real Express server against an in-process mock DLL that speaks the same pipe protocol, so every route, the SSE stream, and the Lua plumbing behave normally. The mock lives in `bridge-service/tests/test-utils/mock-dll-server.ts` and is launched by `start-mock-bridge.ts` alongside it. The `USE_MOCK` environment variable is what selects mock or live mode, and the test suite uses the same switch. See [testing.md](../testing.md).
+You do not need Civilization V installed to exercise the bridge. Running `npm run start:mock` from `bridge-service/` boots the real Express server against an in-process mock DLL that speaks the same pipe protocol, so every route, the SSE stream, and the Lua plumbing behave normally. The mock lives in `bridge-service/tests/test-utils/mock-dll-server.ts` and is launched by `start-mock-bridge.ts` alongside it. `npm run start:mock` always runs the mock, with the event pipe off and the port defaulting to 5000 (`start-mock-bridge.ts`). The test suite uses the `USE_MOCK` environment variable to choose mock or live mode. See [testing.md](../testing.md).
 
 ## Security posture
 

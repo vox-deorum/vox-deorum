@@ -6,7 +6,7 @@ The bridge sits between a game that can crash or close at any moment and externa
 - Fail individual requests cleanly rather than hanging.
 - Report failures back to callers in a consistent shape.
 
-This page explains the failure modes and how the bridge recovers from them. The enumerated list of codes is the `ErrorCode` enum in `bridge-service/src/types/api.ts`; what follows is the behavior behind it.
+This page explains the failure modes and how the bridge recovers from them. Most codes below are the `ErrorCode` enum in `bridge-service/src/types/api.ts`; the table also lists two codes that only the DLL produces. What follows is the behavior behind them.
 
 ## The error envelope
 
@@ -19,13 +19,14 @@ The codes a caller actually has to reason about:
 | Code | What happened | Does the bridge recover? |
 | --- | --- | --- |
 | `DLL_DISCONNECTED` | The game pipe is down: the game is closed, restarting, or the mod is not loaded. Also returned when a pause or registration notification could not be delivered. | Yes, infinite reconnection with backoff. |
-| `CALL_TIMEOUT` | A call exceeded its timeout: 600 seconds for Lua, per-registration for outbound external calls. | The request is abandoned and cleaned up; the connection stays up. |
+| `CALL_TIMEOUT` | A call exceeded its timeout: 600 seconds for Lua, per-registration for outbound external calls, or 1 second for a synchronous external call, a cap the DLL applies whatever the registration says. | The request is abandoned and cleaned up; the connection stays up. |
 | `LUA_EXECUTION_ERROR` | The Lua function or script ran but failed inside the game. | No, it is a caller or script problem. |
-| `INVALID_FUNCTION` | A call named a function that is not registered, in either direction. | No. |
-| `INVALID_SCRIPT`, `INVALID_ARGUMENTS` | Malformed request: missing script, invalid registration including a URL that is not HTTP or HTTPS, or a player id outside 0 to 63. | No, fix the request. |
+| `INVALID_FUNCTION` | A call named a function that is not registered, in either direction, or `DELETE /external/register/:name` named an unknown function. | No. |
+| `ARGS_SERIALIZATION_FAILED`, `ARGS_ISOLATION_FAILED` | The DLL could not serialize or isolate the arguments of a `lua_call`, so it answered with its own error before running the function. | No, fix the arguments or the request. |
+| `INVALID_SCRIPT`, `INVALID_ARGUMENTS` | Malformed request: missing script, a `/lua/call` without `function`, a `/lua/batch` body that is empty or not an array, invalid registration including a URL that is not HTTP or HTTPS, or a player id outside 0 to 63. | No, fix the request. |
 | `NETWORK_ERROR` | An outbound external call answered with a non-2xx status, such as 503, or could not be reached at all. Also covers a failed write to the game pipe. | No, the registration persists and the caller decides whether to retry. |
 | `CALL_FAILED` | An external endpoint reported this code inside its own 2xx response; the bridge passes that response through unchanged. | No, the endpoint owns the failure. |
-| `INTERNAL_ERROR` | An unhandled exception in a route, or a manual pause or resume that could not be performed. | Varies. |
+| `INTERNAL_ERROR` | An unhandled exception in a route, a manual pause or resume that could not be performed, or an unexpected failure while calling an external endpoint. | Varies. |
 | `NOT_FOUND` | Unknown endpoint. | No. |
 
 The enum declares one further code, `SERIALIZATION_ERROR`, that no code path in `src/` ever constructs. It is a leftover. A parse failure is handled the way [Malformed messages](#malformed-messages) describes, and it never reaches a caller as a response, so do not write client code that watches for it.
@@ -43,9 +44,9 @@ This is the failure the bridge is most careful about, because it is the most com
 
 A Lua call that the game never answers is cleaned up after 600 seconds and returned as `CALL_TIMEOUT`. The pending entry is removed so it does not leak.
 
-If a single Lua call is timing out, the usual cause is that the game is paused. A call issued for a paused player will not be serviced until the game resumes, and the pause may be one you asked for. The three pause mechanisms are compared in [overview.md](overview.md).
+If a single Lua call is timing out, either the game is not reaching a message pump (for example while it loads a save, or when its process is busy or hung), or the Lua function itself runs long. A pause holds turns, not calls: the DLL drains its message queue at the start of each game update, before it checks the manual or per-player pause, and blocking diplomacy input does not stop that drain either. Removing a paused player or a pipe drop lifts the per-player hold, while a manual pause can still hold the turn until it is resumed. The three pause mechanisms are compared in [overview.md](overview.md).
 
-Outbound external calls have their own, much shorter timeout (5 seconds by default, set per registration), reported the same way.
+Outbound external calls have their own, much shorter timeout (5 seconds by default, set per registration), reported the same way. A synchronous external call is also capped at 1 second by the DLL, which returns `CALL_TIMEOUT` to Lua after that.
 
 ## When an external service fails
 
@@ -63,6 +64,6 @@ At the HTTP layer, unknown routes return `NOT_FOUND` with status 404. A handler 
 
 ## See also
 
-- `bridge-service/src/types/api.ts` holds the `ErrorCode` enum, the authoritative list of codes.
+- `bridge-service/src/types/api.ts` holds the `ErrorCode` enum that the bridge's own responses use.
 - [connection.md](connection.md) covers the reconnection and request-tracking machinery behind these guarantees.
 - [configuration.md](configuration.md) shows which timeouts are settings and which are fixed in the source.
