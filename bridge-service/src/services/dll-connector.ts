@@ -18,6 +18,7 @@
 
 import ipc from 'node-ipc';
 import { EventEmitter } from 'events';
+import { StringDecoder } from 'node:string_decoder';
 import { v4 as uuidv4 } from 'uuid';
 import guardTimeout from 'guard-timeout';
 import { createLogger } from '../utils/logger.js';
@@ -89,6 +90,7 @@ export class DLLConnector extends EventEmitter {
   private reconnectAttempts: number = 0;
   private reconnectTimer?: NodeJS.Timeout;
   private messageBuffer: string = ''; // Buffer for incomplete messages
+  private decoder = new StringDecoder('utf8'); // Keeps a multibyte character split across chunks
 
   constructor() {
     super();
@@ -148,8 +150,8 @@ export class DLLConnector extends EventEmitter {
             logger.error('IPC error:', error);
           }
         }).on('data', (data: Buffer) => {
-          // Add incoming data to the buffer
-          this.messageBuffer += data.toString();
+          // Add incoming data to the buffer, decoding only whole characters
+          this.messageBuffer += this.decoder.write(data);
 
           // Process all complete messages (those ending with delimiter)
           const delimiter = '!@#$%^!';
@@ -232,13 +234,21 @@ export class DLLConnector extends EventEmitter {
   }
 
   /**
+   * Drop any buffered text and partial character so a new connection starts clean.
+   */
+  private resetMessageState(): void {
+    this.messageBuffer = '';
+    this.decoder = new StringDecoder('utf8');
+  }
+
+  /**
    * Handle disconnection and attempt reconnection
    */
   private handleDisconnection(): void {
     this.connected = false;
 
     // Clear the message buffer on disconnection
-    this.messageBuffer = '';
+    this.resetMessageState();
 
     // Reject all pending requests immediately when the DLL goes away.
     // Note: disconnect() also clears pending requests before triggering this handler,
@@ -411,7 +421,7 @@ export class DLLConnector extends EventEmitter {
     const wasConnected = this.connected;
     this.shuttingDown = true;
     this.connected = false;
-    this.messageBuffer = '';
+    this.resetMessageState();
 
     // Clear pending requests
     for (const [, request] of this.pendingRequests) {

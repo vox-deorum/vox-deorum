@@ -128,6 +128,17 @@ export class ConnectionPeer extends EventEmitter {
     }
   }
 
+  /** Write raw bytes to the connected bridge, so a test can split inside a character. */
+  public sendBytes(bytes: Buffer): void {
+    for (const socket of this.sockets) {
+      try {
+        if (typeof socket.write === 'function') socket.write(bytes);
+      } catch {
+        // The socket may already be gone.
+      }
+    }
+  }
+
   /** Write complete frames joined by the pipe delimiter in one call. */
   public sendFrames(...frames: string[]): void {
     this.sendRaw(frames.join(delimiter) + delimiter);

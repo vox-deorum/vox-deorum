@@ -1,5 +1,9 @@
 /**
  * DLL pipe framing - split chunks, coalesced frames, and a stale partial frame.
+ *
+ * node-ipc's client decodes socket chunks with its own UTF-8 decoder today
+ * (dao/client.js calls socket.setEncoding('utf8')), so the split-byte cases
+ * below guard the wire contract rather than DLLConnector's decoder directly.
  */
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -53,6 +57,27 @@ describe('DLLConnector framing', () => {
     });
   });
 
+  // C2, C3: a multibyte character split across two writes still arrives intact.
+  // node-ipc reassembles these bytes before the connector sees them today.
+  it('keeps a multibyte character split across chunks', async () => {
+    const pending = connector.send({ type: 'lua_call', function: 'SplitUtf8', args: {} }, 2000);
+    const request = await peer.waitForMessage((message) => message.function === 'SplitUtf8');
+
+    const frame = Buffer.from(
+      `{"type":"lua_response","id":"${request.id}","success":true,"result":"café"}`,
+      'utf8'
+    );
+    const charStart = frame.indexOf(Buffer.from('é', 'utf8'));
+    expect(charStart).toBeGreaterThan(-1);
+
+    // é is two bytes; each write stops short of a complete character.
+    peer.sendBytes(frame.subarray(0, charStart + 1));
+    await sleep(10);
+    peer.sendBytes(Buffer.concat([frame.subarray(charStart + 1), Buffer.from(delimiter)]));
+
+    await expect(pending).resolves.toMatchObject({ success: true, result: 'café' });
+  });
+
   // C2, C3, C4: one write, out of order, with a bad frame and an unknown id.
   it('settles each request from its own reply in a coalesced write', async () => {
     const first = connector.send({ type: 'lua_call', function: 'BatchFirst', args: {} }, 2000);
@@ -72,13 +97,18 @@ describe('DLLConnector framing', () => {
     expect(connector.getStats().pendingRequests).toBe(0);
   });
 
-  // C2: a partial frame from an old socket must not corrupt the next connection.
+  // C2: a partial frame and a partial character from an old socket must not corrupt the next connection.
+  // node-ipc's own decoder holds the lone byte today, so this guards the reconnect contract.
   it('clears a partial frame before reading the next connection', async () => {
     const disconnected = waitForEvent(connector, 'disconnected', 5000);
     const reconnected = waitForEvent(connector, 'connected', 5000);
     const clientConnected = waitForEvent(peer, 'client_connected', 5000);
 
-    peer.sendRaw('{"type":"lua_response","id":"stale"');
+    // Leave an unfinished frame and the first byte of a two-byte character.
+    peer.sendBytes(Buffer.concat([
+      Buffer.from('{"type":"lua_response","id":"stale"'),
+      Buffer.from([0xc3])
+    ]));
     await sleep(20);
 
     await peer.stop();
