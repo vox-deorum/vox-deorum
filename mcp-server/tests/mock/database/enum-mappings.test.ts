@@ -104,8 +104,17 @@ describe('verified database mappings', () => {
     });
 
     it('should reject a same-count ID swap when the replacement cache is still stale', async () => {
+      // Consumers look up these names independently of the cache table configuration.
+      const mappingNames = [
+        'CityStrategy', 'EconomicStrategy', 'MilitaryStrategy', 'GrandStrategy', 'ImprovementType',
+        'BuildType', 'BuildingType', 'BuildingClass', 'ProjectType', 'SpecialistType', 'GreatWorkType',
+        'BeliefType', 'GoodyType', 'BranchType', 'ResolutionType', 'UnitType', 'UnitClass', 'TechID',
+        'Era', 'PolicyID', 'ResourceType', 'ReligionID', 'FeatureType', 'PromotionType', 'VictoryType',
+        'GreatPersonType', 'BeliefName', 'ReformationBelief',
+      ];
       await manager.initialize();
       await manager.reloadMappings(checksums, 'de_DE');
+      for (const name of mappingNames) expect(enumMappings).toHaveProperty(name);
       const generation = manager.getGeneration();
       const oldRules = manager.getDatabase();
       documents.path = vanilla; // The replacement still has the old unit IDs.
@@ -114,8 +123,7 @@ describe('verified database mappings', () => {
       await expect(oldRules.selectFrom('Units').select('ID').execute()).rejects.toThrow();
       expect(await manager.localize('TXT_KEY_POLICY_LEGALISM')).toBe('Legalism');
       expect([manager.getLanguage(), manager.getGeneration()]).toEqual(['de_DE', generation]);
-      for (const [, name] of enumMappingTables) expect(enumMappings).not.toHaveProperty(name);
-      for (const alias of ['GreatPersonType', 'BeliefName', 'ReformationBelief']) expect(enumMappings).not.toHaveProperty(alias);
+      for (const name of mappingNames) expect(enumMappings).not.toHaveProperty(name);
       expect(retrieveEnumName('CaptureType', 0)).toBe('Combat');
     });
 
