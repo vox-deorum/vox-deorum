@@ -69,7 +69,7 @@ The service accepts one client at a time:
 
 - No client: the pipe thread listens, polling every 50 ms.
 - Client connects: the pipe thread marks the connection and handles it.
-- Client disconnects: the pipe thread tears down per-connection state, closes the handle, and listens again, so a bridge restart never strands the game.
+- Client disconnects: the pipe thread tears down per-connection state, drops any message from that bridge that has not been routed, closes the handle, and listens again, so a bridge restart never strands the game.
 
 ## Loopback TCP
 
@@ -117,7 +117,7 @@ After the pipe connects or a TCP bridge pairs, both transports run the same `Run
 
 Each pass queues up to 100 complete frames already in the buffer before reading more, so a burst of more than 100 requests in one read is never left waiting for further input. When frames remain, the loop runs again without idling. A pass that hits the limit logs `Reached max messages per iteration limit`, adding `complete frames still buffered` when the next pass will pick up a frame without new input. The 10 MB guard on an incomplete message is unchanged. The framing buffer and any half-sent message belong to the connection, so neither leaks into the next one.
 
-On TCP, nothing a departed bridge sent acts after teardown. `EndClientConnection` empties the incoming queue, and a pause or production-mode message that a drain had already taken is checked against the connection it arrived on, under the same lock teardown uses, and dropped if that connection has closed. So a bridge that sends `pause_player` and exits before the game drains it leaves the player released and production mode off until the next bridge restores them. The pipe keeps its earlier behavior.
+Nothing a departed bridge sent acts after teardown, on either transport. `EndClientConnection` empties the incoming queue, and a pause or production-mode message that a drain had already taken is checked against the connection it arrived on, under the same lock teardown uses, and dropped if that connection has closed. So a bridge that sends `pause_player` and exits before the game drains it leaves the player released and production mode off until the next bridge restores them.
 
 ## Framing
 

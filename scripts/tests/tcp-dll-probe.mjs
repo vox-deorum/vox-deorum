@@ -75,7 +75,7 @@ if (mode === 'control-close') {
   await sleep(1000);
   console.log(`Second connection: ${JSON.stringify(second.received[0] ?? 'no reply')}`);
   console.log(`Staying connected for 60 s. Player ${playerID}'s turn should not be held, and the game log should`);
-  console.log('show "Dropped ... from the closed TCP connection" with no production mode change after the disconnect.');
+  console.log('show "Dropped ... queued message(s) from the closed connection" and no production mode change after the disconnect.');
   await sleep(60000);
   second.socket.end();
 } else {

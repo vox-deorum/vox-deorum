@@ -89,7 +89,7 @@ Pause state is per-connection. It resets when the pipe drops, so a crashed or re
 No layer assumes the one below it stays up.
 
 - The DLL is the pipe **server** and waits patiently for a client.
-- The bridge is the **sole client**. It reconnects with exponential backoff, indefinitely, replaying its external-function registrations and re-enabling production mode on every reconnect; paused players are cleared when the pipe drops ([bridge-service/connection.md](bridge-service/connection.md)).
+- The bridge is the **sole client**. It reconnects with exponential backoff, indefinitely, replaying its external-function registrations and re-enabling production mode on every reconnect; paused players are cleared when the connection drops ([bridge-service/connection.md](bridge-service/connection.md)).
 - The MCP server reconnects its event stream the same way, dropping pending Lua calls with a clear error rather than hanging when the DLL goes away.
 
 So you can restart the game, the bridge, or the MCP server independently, and the stack heals itself.
