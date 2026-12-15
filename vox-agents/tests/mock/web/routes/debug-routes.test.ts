@@ -14,8 +14,8 @@ import path from 'path';
 import zlib from 'zlib';
 import { Readable } from 'stream';
 
-import { createDebugRoutes, maxLogTailBytes, type DebugPaths } from '../../../../src/web/routes/debug.js';
-import { createLogBundle, pickLatestLogs } from '../../../../src/utils/debug/log-bundle.js';
+import { createDebugRoutes, type DebugPaths } from '../../../../src/web/routes/debug.js';
+import { createLogBundle } from '../../../../src/utils/debug/log-bundle.js';
 
 let root: string;
 let paths: DebugPaths;
@@ -157,15 +157,17 @@ describe('debug routes', () => {
     });
 
     it('returns only the tail of a large file, starting at a whole line', async () => {
+      // G3 allows the last 512 KB of a log.
+      const tailLimit = 512 * 1024;
       const line = `${'x'.repeat(99)}\n`;
-      const lineCount = Math.ceil(maxLogTailBytes / line.length) + 50;
+      const lineCount = Math.ceil(tailLimit / line.length) + 50;
       await fs.writeFile(path.join(paths.dirs.agents, 'combined.log'), line.repeat(lineCount) + 'last line\n');
 
       const res = await request(makeApp()).get('/api/debug/logs/agents/combined.log');
 
       expect(res.status).toBe(200);
       expect(res.body.truncated).toBe(true);
-      expect(res.body.content.length).toBeLessThanOrEqual(maxLogTailBytes);
+      expect(res.body.content.length).toBeLessThanOrEqual(tailLimit);
       expect(res.body.content.startsWith('x'.repeat(99))).toBe(true);
       expect(res.body.content.endsWith('last line\n')).toBe(true);
     });
@@ -185,34 +187,23 @@ describe('debug routes', () => {
       expect(entries.get('setup.txt')).toContain('Vox Deorum (v1)');
     });
 
-    it('keeps only the newest file of each rotated service log', () => {
-      const file = (name: string, minute: number) =>
-        ({ name, size: 10, modified: new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString() });
-      const files = [
-        file('combined.log', 1),
-        file('combined12.log', 3),
-        file('error.log', 0),
-        file('error1.log', 2),
-        file('combined11.log', 2)
-      ];
-
-      const { kept, left } = pickLatestLogs(files);
-
-      expect(kept.map(entry => entry.name)).toEqual(['combined12.log', 'error1.log']);
-      expect(left.map(entry => entry.name).sort()).toEqual(['combined.log', 'combined11.log', 'error.log']);
-    });
-
     it('bundles only the newest service logs but every Civ 5 log', async () => {
       const old = new Date(Date.UTC(2026, 0, 1));
       await fs.writeFile(path.join(paths.dirs.agents, 'combined1.log'), 'newer\n');
       await fs.utimes(path.join(paths.dirs.agents, 'combined.log'), old, old);
+      await fs.writeFile(path.join(paths.dirs.agents, 'error1.log'), 'newer error\n');
+      await fs.writeFile(path.join(paths.dirs.agents, 'error.log'), 'older error\n');
+      await fs.utimes(path.join(paths.dirs.agents, 'error.log'), old, old);
       await fs.writeFile(path.join(paths.dirs.civ5, 'xml.log'), 'xml\n');
       await fs.utimes(path.join(paths.dirs.civ5, 'xml.log'), old, old);
 
       const res = await request(makeApp()).get('/api/debug/bundle').buffer(true).parse(binaryParser);
 
-      const names = [...unzip(res.body as Buffer).keys()].sort();
-      expect(names).toEqual(['civ5/Lua.log', 'civ5/xml.log', 'setup.txt', 'vox-agents/combined1.log']);
+      const entries = unzip(res.body as Buffer);
+      expect([...entries.keys()].sort()).toEqual([
+        'civ5/Lua.log', 'civ5/xml.log', 'setup.txt', 'vox-agents/combined1.log', 'vox-agents/error1.log',
+      ]);
+      expect(entries.has('vox-agents/error.log')).toBe(false);
     });
 
     it('takes only the newest bytes of an oversized file', async () => {

@@ -5,7 +5,7 @@
  * and the `sqliteExporter` singleton is stubbed, so no real telemetry databases are touched.
  */
 
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, beforeAll, afterAll, vi } from 'vitest';
 import request from 'supertest';
 import express from 'express';
 import fs from 'fs/promises';
@@ -48,8 +48,8 @@ describe('telemetry routes', () => {
     it('lists .db files with parsed metadata, skipping .telepathist.db', async () => {
       vi.spyOn(fs, 'mkdir').mockResolvedValue(undefined as never);
       vi.spyOn(fs, 'readdir').mockResolvedValue([
-        { name: 'game1-player0.db', isDirectory: () => false, isFile: () => true },
-        { name: 'game1-player0.telepathist.db', isDirectory: () => false, isFile: () => true },
+        { name: 'g1-player-4.db', isDirectory: () => false, isFile: () => true },
+        { name: 'g1-player-4.telepathist.db', isDirectory: () => false, isFile: () => true },
         { name: 'notes.txt', isDirectory: () => false, isFile: () => true },
       ] as never);
       vi.spyOn(fs, 'stat').mockResolvedValue({
@@ -61,13 +61,19 @@ describe('telemetry routes', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.databases).toHaveLength(1);
-      expect(res.body.databases[0].filename).toBe('game1-player0.db');
-      expect(res.body.databases[0].size).toBe(4096);
+      expect(res.body.databases[0]).toMatchObject({
+        folder: '',
+        filename: 'g1-player-4.db',
+        gameID: 'g1',
+        playerID: '4',
+        size: 4096,
+        lastModified: '2026-01-01T00:00:00.000Z',
+      });
     });
 
     it('does not list .db files from agent workspaces', async () => {
       vi.spyOn(fs, 'mkdir').mockResolvedValue(undefined as never);
-      const readdir = vi.spyOn(fs, 'readdir').mockImplementation((async (dir: string) =>
+      vi.spyOn(fs, 'readdir').mockImplementation((async (dir: string) =>
         dir.endsWith('workspaces')
           ? [{ name: 'stats.db', isDirectory: () => false, isFile: () => true }]
           : [{ name: 'workspaces', isDirectory: () => true, isFile: () => false }]) as never);
@@ -76,7 +82,6 @@ describe('telemetry routes', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.databases).toEqual([]);
-      expect(readdir).toHaveBeenCalledTimes(1);
     });
 
     it('returns 500 when the directory scan fails', async () => {
@@ -117,27 +122,22 @@ describe('telemetry routes', () => {
       expect(res.body).toHaveProperty('error');
     });
 
-    it('returns 500 when the spans query fails for an active session', async () => {
-      const failingQuery: any = {
-        selectAll: () => failingQuery,
-        orderBy: () => failingQuery,
-        limit: () => failingQuery,
-        execute: () => Promise.reject(new Error('database is locked')),
-      };
-      vi.spyOn(sqliteExporter, 'getActiveConnections').mockReturnValue(['broken-fixture']);
-      vi.spyOn(sqliteExporter, 'getDatabase').mockReturnValue({ selectFrom: () => failingQuery } as never);
-
-      const res = await request(app).get('/api/telemetry/sessions/broken-fixture/spans');
-
-      expect(res.status).toBe(500);
-      expect(res.body).toHaveProperty('error');
-    });
-
-    it('returns 500 when opening the session database fails', async () => {
-      vi.spyOn(sqliteExporter, 'getActiveConnections').mockReturnValue(['broken-fixture']);
-      vi.spyOn(sqliteExporter, 'getDatabase').mockImplementation(() => {
+    it.each([
+      ['the query fails', () => {
+        const failingQuery: any = {
+          selectAll: () => failingQuery,
+          orderBy: () => failingQuery,
+          limit: () => failingQuery,
+          execute: () => Promise.reject(new Error('database is locked')),
+        };
+        return { selectFrom: () => failingQuery };
+      }],
+      ['opening the database fails', () => {
         throw new Error('Failed to open database');
-      });
+      }],
+    ])('should return 500 when %s', async (_failure, makeDatabase) => {
+      vi.spyOn(sqliteExporter, 'getActiveConnections').mockReturnValue(['broken-fixture']);
+      vi.spyOn(sqliteExporter, 'getDatabase').mockImplementation(makeDatabase as never);
 
       const res = await request(app).get('/api/telemetry/sessions/broken-fixture/spans');
 
@@ -170,12 +170,28 @@ describe('telemetry routes', () => {
     });
   });
 
+  describe('GET /api/telemetry/sessions/:id/stream', () => {
+    it('should return 404 for a stream on an unknown session', async () => {
+      vi.spyOn(sqliteExporter, 'getActiveConnections').mockReturnValue(['game1-player-0']);
+
+      const res = await request(app).get('/api/telemetry/sessions/ghost/stream');
+
+      expect(res.status).toBe(404);
+      expect(res.body).toHaveProperty('error');
+    });
+  });
+
   describe('GET /api/telemetry/db/:filename/traces', () => {
     it('returns 404 when the database file cannot be opened', async () => {
       vi.spyOn(sqliteExporter, 'openDatabaseFile').mockReturnValue(null as never);
-      const res = await request(app).get('/api/telemetry/db/missing.db/traces');
-      expect(res.status).toBe(404);
-      expect(res.body).toHaveProperty('error');
+
+      const traces = await request(app).get('/api/telemetry/db/missing.db/traces');
+      expect(traces.status).toBe(404);
+      expect(traces.body).toHaveProperty('error');
+
+      const trace = await request(app).get('/api/telemetry/db/missing.db/trace/unknown-trace/spans');
+      expect(trace.status).toBe(404);
+      expect(trace.body).toHaveProperty('error');
     });
 
     it('should list an old batch once even when its root never finished', async () => {
@@ -197,6 +213,9 @@ describe('telemetry routes', () => {
       expect(detail.body.spans).toEqual([
         expect.objectContaining({ spanId: 'first' }), expect.objectContaining({ spanId: 'second' }),
       ]);
+      const missingTrace = await request(app).get(`${desk}/trace/unknown-trace/spans`);
+      expect(missingTrace.status).toBe(404);
+      expect(missingTrace.body).toHaveProperty('error');
       const other = await request(app).get('/api/telemetry/db/other.db/traces').expect(200);
       expect(other.body.traces).toEqual([expect.objectContaining({ spanId: 'saved-root' })]);
     });
@@ -206,6 +225,8 @@ describe('telemetry routes', () => {
     const binary = new Uint8Array([0, 1, 2, 250, 255, 0]);
     /** The seat's telemetry database, relative to the telemetry root. */
     const seatDb = 'strat/g1-player-2.db';
+    /** A top-level database with no workspace store. */
+    const bareDb = 'g1-player-5.db';
     let dir: string;
     let first: number;
     let head: number;
@@ -217,7 +238,7 @@ describe('telemetry routes', () => {
       res.on('end', () => callback(null, Buffer.concat(chunks)));
     };
 
-    beforeEach(() => {
+    beforeAll(() => {
       dir = fsSync.mkdtempSync(path.join(os.tmpdir(), 'vox-telemetry-ws-'));
       const store = WorkspaceStore.open(path.join(dir, seatDb));
       first = store.commit({
@@ -233,11 +254,15 @@ describe('telemetry routes', () => {
         ],
       });
       store.close();
-      vi.spyOn(sqliteExporter, 'resolveDatabaseFile').mockImplementation((rel: string) => (rel.endsWith('.db') ? path.join(dir, rel) : undefined));
+      fsSync.writeFileSync(path.join(dir, bareDb), '');
     });
 
-    afterEach(() => {
+    afterAll(() => {
       fsSync.rmSync(dir, { recursive: true, force: true });
+    });
+
+    beforeEach(() => {
+      vi.spyOn(sqliteExporter, 'resolveDatabaseFile').mockImplementation((rel: string) => (rel.endsWith('.db') ? path.join(dir, rel) : undefined));
     });
 
     /** Download a seat zip and unpack it. */
@@ -252,21 +277,6 @@ describe('telemetry routes', () => {
       return commit === undefined ? base : `${base}?commit=${commit}`;
     }
 
-    it('flags databases whose seat has a store', async () => {
-      vi.spyOn(fs, 'mkdir').mockResolvedValue(undefined as never);
-      vi.spyOn(fs, 'readdir').mockResolvedValue([
-        { name: 'g1-player-2.db', isDirectory: () => false, isFile: () => true },
-        { name: 'g1-player-3.db', isDirectory: () => false, isFile: () => true },
-      ] as never);
-      vi.spyOn(fs, 'stat').mockResolvedValue({ size: 1, mtime: new Date(0) } as never);
-      vi.spyOn(WorkspaceStore, 'hasStore').mockImplementation((p: string) => p.endsWith('g1-player-2.db'));
-
-      const res = await request(app).get('/api/telemetry/databases');
-
-      const flags = Object.fromEntries(res.body.databases.map((db: any) => [db.playerID, db.hasWorkspace]));
-      expect(flags).toEqual({ '2': true, '3': false });
-    });
-
     it('lists from the configured telemetry folder and downloads a file listed at its top', async () => {
       const topFile = 'g1-player-4.db';
       WorkspaceStore.open(path.join(dir, topFile)).close();
@@ -277,6 +287,7 @@ describe('telemetry routes', () => {
       const listed = list.body.databases.map((db: any) => ({ folder: db.folder, filename: db.filename, hasWorkspace: db.hasWorkspace }));
       expect(listed).toEqual(expect.arrayContaining([
         { folder: '', filename: topFile, hasWorkspace: true },
+        { folder: '', filename: bareDb, hasWorkspace: false },
         { folder: 'strat', filename: 'g1-player-2.db', hasWorkspace: true },
       ]));
 
@@ -306,6 +317,10 @@ describe('telemetry routes', () => {
       const missing = await request(app).get(`/api/telemetry/db/${encodeURIComponent('strat/g1-player-9.db')}/workspace`);
       expect(missing.status).toBe(404);
       expect(missing.body).toHaveProperty('error');
+
+      const noStore = await request(app).get(`/api/telemetry/db/${encodeURIComponent(bareDb)}/workspace`);
+      expect(noStore.status).toBe(404);
+      expect(noStore.body).toHaveProperty('error');
 
       const unknown = await request(app).get(workspaceUrl(9999));
       expect(unknown.status).toBe(404);
