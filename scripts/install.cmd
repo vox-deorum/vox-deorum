@@ -58,8 +58,6 @@ set "PREBUILT_PDB=%BUILD_DIR%\CvGameCore_Expansion2.pdb"
 set "LUA_DLL=%BUILD_DIR%\lua51_win32.dll"
 set "LUA_PDB=%BUILD_DIR%\lua51_win32.pdb"
 
-:: Color codes removed - not reliably supported
-
 :: Banner
 echo.
 echo =========================================
@@ -77,17 +75,10 @@ if not exist "%TEMP_DIR%" mkdir "%TEMP_DIR%"
 
 :: Download pre-built DLL if needed
 echo [1/9] Downloading pre-built DLL...
-if defined SELECTED_LINE (
-    if "%DEBUG_MODE%"=="1" (
-        call "%SCRIPT_DIR%\install\download-dll.cmd" --line "!SELECTED_LINE!" --debug
-    ) else (
-        call "%SCRIPT_DIR%\install\download-dll.cmd" --line "!SELECTED_LINE!"
-    )
-) else if "%DEBUG_MODE%"=="1" (
-    call "%SCRIPT_DIR%\install\download-dll.cmd" --debug
-) else (
-    call "%SCRIPT_DIR%\install\download-dll.cmd"
-)
+set "DLL_ARGS="
+if defined SELECTED_LINE set "DLL_ARGS=--line "!SELECTED_LINE!""
+if "%DEBUG_MODE%"=="1" set "DLL_ARGS=!DLL_ARGS! --debug"
+call "%SCRIPT_DIR%\install\download-dll.cmd" !DLL_ARGS!
 if !errorlevel! neq 0 (
     echo Error: Failed to download pre-built DLL
     echo.
@@ -355,7 +346,6 @@ if exist "%DLC_DIR%" (
 :: Check for existing Vox Populi installation
 echo.
 echo [7/10] Installing Vox Populi Community Patch...
-set "VP_INSTALLED=0"
 set "CP_PATH=%MODS_DIR%\(1) Community Patch"
 set "VD_PATH=%MODS_DIR%\(5) Vox Deorum"
 set "LEGACY_VD_PATH=%MODS_DIR%\(1b) Vox Deorum"
@@ -363,22 +353,13 @@ set "VP_PATH=%MODS_DIR%\(2) Vox Populi"
 set "EUI_PATH=%MODS_DIR%\(3a) VP - EUI Compatibility Files"
 set "MODPACK_MAKER_PATH=%MODS_DIR%\(5) Modpack Maker for VP"
 
-if exist "%CP_PATH%" (
-    if exist "%VP_PATH%" (
-        echo   [OK] Vox Populi already installed
-        set "VP_INSTALLED=1"
-    )
-)
-
-if "%VP_INSTALLED%"=="1" (
-    :: Always override existing installation
+if exist "%CP_PATH%" if exist "%VP_PATH%" (
+    echo   [OK] Vox Populi already installed
     echo   Existing Vox Populi installation detected.
     echo   Overriding with fresh installation...
-    set "VP_INSTALLED=0"
 )
 
-if "%VP_INSTALLED%"=="0" (
-    :: Copy the Vox Populi mods and Vox Deorum together.
+:: Copy the Vox Populi mods and Vox Deorum together.
     echo   Installing Community Patch, Vox Deorum, Vox Populi, EUI Compatibility Files, and Modpack Maker...
 
     :: Check if source folders exist
@@ -466,9 +447,7 @@ if "%VP_INSTALLED%"=="0" (
         echo     - ^(5^) Modpack Maker for VP folder to !MODPACK_MAKER_PATH!
         echo     - CvGameCore_Expansion2.dll to !CP_PATH!\
     )
-)
 
-:skip_vp_override
 :: Copy config.ini and UserSettings.ini if not present in game settings folder
 echo.
 echo [8/10] Checking Vox Deorum configuration files...
@@ -526,16 +505,13 @@ if !errorlevel! neq 0 (
     :: Check for admin rights
     net session >nul 2>&1
     if !errorlevel! equ 0 (
-        set "HAS_ADMIN=1"
         echo   Administrator rights detected. Attempting MSI installation...
     ) else (
-        set "HAS_ADMIN=0"
         echo   No administrator rights. Using portable installation...
         goto :install_portable_node
     )
 
     :: Download and install Node.js MSI installer (only if admin)
-    if "!HAS_ADMIN!"=="1" (
         echo   Downloading Node.js 22.23.3 installer...
         set "NODE_INSTALLER=%TEMP_DIR%\node-v22.23.3-x64.msi"
         curl -L -o "!NODE_INSTALLER!" "https://nodejs.org/dist/v22.23.3/node-v22.23.3-x64.msi" >nul 2>&1
@@ -587,7 +563,6 @@ if !errorlevel! neq 0 (
             echo   Attempting portable Node.js installation...
             goto :install_portable_node
         )
-    )
 
     :: Skip portable installation if previous method succeeded
     goto :check_node_installed
