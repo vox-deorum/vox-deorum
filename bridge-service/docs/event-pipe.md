@@ -120,7 +120,7 @@ ipc.connectTo(pipeName, () => {
 
 `node-ipc` reconnects by itself after a drop, and the first message on each connection is the `connected` welcome.
 
-[examples/event-pipe-client.js](../examples/event-pipe-client.js) is a fuller client with statistics and shutdown handling. It still uses CommonJS and does not run under this package's `"type": "module"` until it is converted.
+[examples/event-pipe-client.js](../examples/event-pipe-client.js) is a fuller client with statistics and shutdown handling. It is an ES module with the same imports as the snippet above. Run it from `bridge-service/` with `node examples/event-pipe-client.js` while the bridge has the pipe enabled.
 
 ## Monitoring
 

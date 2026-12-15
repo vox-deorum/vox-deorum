@@ -7,10 +7,12 @@
  * The client handles batched events using the !@#$%^! delimiter format.
  */
 
-const ipc = require('node-ipc');
+import { StringDecoder } from 'node:string_decoder';
+import ipc from 'node-ipc';
 
 // Configuration
 const eventPipeName = 'vox-deorum-events'; // Must match the server's eventpipe.name config
+const delimiter = '!@#$%^!';
 
 // Configure IPC client
 ipc.config.id = 'event-pipe-client';
@@ -22,29 +24,40 @@ ipc.config.encoding = 'utf8';
 // Statistics
 let totalEventsReceived = 0;
 let batchesReceived = 0;
+let decoder = new StringDecoder('utf8');
 let messageBuffer = '';
+
+// Drop any unfinished message and partial character from the previous connection
+function reset() {
+  decoder = new StringDecoder('utf8');
+  messageBuffer = '';
+}
 
 console.log(`🔌 Connecting to event pipe: ${eventPipeName}`);
 
 // Connect to the event pipe server
 ipc.connectTo(eventPipeName, () => {
-  ipc.of[eventPipeName].on('connect', () => {
+  const pipe = ipc.of[eventPipeName];
+
+  pipe.on('connect', () => {
+    reset();
     console.log('🎉 Connected to event pipe');
   });
 
-  ipc.of[eventPipeName].on('disconnect', () => {
+  pipe.on('disconnect', () => {
+    reset();
     console.log('🔌 Disconnected from event pipe');
     console.log(`📊 Statistics: ${totalEventsReceived} events in ${batchesReceived} batches`);
     process.exit(0);
   });
 
   // Handle raw buffer data with delimiter
-  ipc.of[eventPipeName].on('data', (data) => {
+  pipe.on('data', (data) => {
     // Append to buffer
-    messageBuffer += data.toString();
+    messageBuffer += decoder.write(data);
 
     // Process all complete messages (delimited by !@#$%^!)
-    const messages = messageBuffer.split('!@#$%^!');
+    const messages = messageBuffer.split(delimiter);
 
     // Keep the last incomplete message in buffer (if any)
     messageBuffer = messages.pop() || '';
@@ -76,9 +89,9 @@ ipc.connectTo(eventPipeName, () => {
     });
   });
 
-  ipc.of[eventPipeName].on('error', (error) => {
+  pipe.on('error', (error) => {
     console.error('❌ Connection error:', error);
-    if (!ipc.of[eventPipeName].socket.readable) {
+    if (!pipe.socket.readable) {
       console.error('❌ Cannot connect to event pipe. Is the bridge service running with eventpipe enabled?');
       console.error('   Set eventpipe.enabled to true in config.json');
       process.exit(1);
