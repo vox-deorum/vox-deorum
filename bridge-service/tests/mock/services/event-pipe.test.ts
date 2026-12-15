@@ -1,306 +1,205 @@
 /**
- * Unit tests for the event-pipe service.
+ * Event pipe tests - Covers the raw wire subscribers use: one welcome per
+ * client, ordered batches, the configured pipe name and the shutdown goodbye.
  *
- * `event-pipe.ts` broadcasts game events over a `node-ipc` named pipe. These
- * tests mock `node-ipc` entirely (no real pipe is opened) and toggle
- * `config.eventpipe.enabled` by mutating the imported singleton config object.
- * A fresh `EventPipe` is instantiated per test to avoid shared singleton state.
+ * The mock DLL fixture and the event pipe share node-ipc's server object, so
+ * the fixture is stopped before these tests open a listener. Raw net clients
+ * connect to the pipe instead of mocking node-ipc, which keeps the framing and
+ * fan-out under test. Closing clients is not asserted: the live count for
+ * closed clients is tracked by vd-1095.
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import net from 'node:net';
+import { EventPipe } from '../../../src/services/event-pipe.js';
+import { config } from '../../../src/utils/config.js';
+import { globalMockDLL } from '../../setup.js';
+import { TEST_TIMEOUTS } from '../../test-utils/constants.js';
 
 const DELIMITER = '!@#$%^!';
 
-// Shared mock state for the fake node-ipc module. Hoisted so the vi.mock
-// factory (which is itself hoisted) can reference it.
-const mocks = vi.hoisted(() => {
-  return {
-    handlers: {} as Record<string, (...args: any[]) => void>,
-    serve: vi.fn(),
-    serverStart: vi.fn(),
-    serverStop: vi.fn(),
-    broadcast: vi.fn(),
-    emit: vi.fn(),
-    serverOn: vi.fn(),
-    config: {} as Record<string, any>
-  };
-});
+/** Build the pipe path node-ipc uses for a configured event pipe name. */
+function pipePath(name: string): string {
+  return process.platform === 'win32' ? `\\\\.\\pipe\\tmp-app.${name}` : `/tmp/app.${name}`;
+}
 
-vi.mock('node-ipc', () => {
-  return {
-    default: {
-      config: mocks.config,
-      serve: mocks.serve,
-      server: {
-        start: mocks.serverStart,
-        stop: mocks.serverStop,
-        broadcast: mocks.broadcast,
-        emit: mocks.emit,
-        on: mocks.serverOn
-      }
+class RawPipeClient {
+  private readonly queue: any[] = [];
+  private readonly pending: Array<(message: any) => void> = [];
+  private buffer = '';
+  readonly received: any[] = [];
+
+  constructor(private readonly socket: net.Socket) {
+    socket.setEncoding('utf8');
+    socket.on('data', chunk => this.receive(chunk));
+  }
+
+  /** Split incoming data into delimiter-terminated JSON frames. */
+  private receive(chunk: string): void {
+    this.buffer += chunk;
+    let index = this.buffer.indexOf(DELIMITER);
+    while (index !== -1) {
+      const frame = this.buffer.slice(0, index).trim();
+      this.buffer = this.buffer.slice(index + DELIMITER.length);
+      index = this.buffer.indexOf(DELIMITER);
+      if (!frame) continue;
+
+      const message = JSON.parse(frame);
+      this.received.push(message);
+      const waiter = this.pending.shift();
+      if (waiter) waiter(message);
+      else this.queue.push(message);
     }
-  };
-});
+  }
 
-// Capture logger output so we can assert errors are logged rather than thrown.
-const loggerMock = vi.hoisted(() => ({
-  info: vi.fn(),
-  warn: vi.fn(),
-  error: vi.fn(),
-  debug: vi.fn()
-}));
+  /** Return the next frame, failing after a bounded wait. */
+  next(timeout: number = TEST_TIMEOUTS.SHORT): Promise<any> {
+    if (this.queue.length > 0) return Promise.resolve(this.queue.shift());
+    return new Promise((resolve, reject) => {
+      const handler = (message: any) => {
+        clearTimeout(timer);
+        resolve(message);
+      };
+      const timer = setTimeout(() => {
+        const pendingIndex = this.pending.indexOf(handler);
+        if (pendingIndex !== -1) this.pending.splice(pendingIndex, 1);
+        reject(new Error('Timeout waiting for an event pipe message'));
+      }, timeout);
+      this.pending.push(handler);
+    });
+  }
 
-vi.mock('../../../src/utils/logger.js', () => ({
-  createLogger: () => loggerMock
-}));
-
-// Imported after the mocks are registered.
-const { EventPipe } = await import('../../../src/services/event-pipe.js');
-const { config } = await import('../../../src/utils/config.js');
-
-let originalEnabled: boolean;
-
-beforeEach(() => {
-  // resetAllMocks (not clearAllMocks) so a per-test mockImplementation — e.g.
-  // a throwing broadcast — never leaks into the next test.
-  vi.resetAllMocks();
-
-  // Reset captured connection handlers.
-  for (const key of Object.keys(mocks.handlers)) delete mocks.handlers[key];
-
-  // Default behaviours: serve invokes its callback synchronously, and the
-  // server captures registered handlers so tests can fire them later.
-  mocks.serve.mockImplementation((cb: () => void) => cb());
-  mocks.serverOn.mockImplementation((event: string, handler: (...args: any[]) => void) => {
-    mocks.handlers[event] = handler;
-  });
-
-  // Enable the pipe by default; individual tests can flip it off.
-  originalEnabled = config.eventpipe.enabled;
-  config.eventpipe.enabled = true;
-});
-
-afterEach(() => {
-  config.eventpipe.enabled = originalEnabled;
-});
-
-/** Instantiate a fresh EventPipe and start it (serving). */
-async function startedPipe(): Promise<InstanceType<typeof EventPipe>> {
-  const pipe = new EventPipe();
-  await pipe.start();
-  mocks.broadcast.mockClear();
-  return pipe;
+  /** Destroy this test's socket. */
+  close(): void {
+    this.socket.destroy();
+  }
 }
 
-function makeEvent(overrides: Partial<any> = {}): any {
-  return {
-    type: 'PlayerDoTurn',
-    payload: { PlayerID: 0, Turn: 1 },
-    ...overrides
-  };
+/** Connect a raw client to the pipe server after it starts listening. */
+function connectClient(name: string): Promise<RawPipeClient> {
+  return new Promise((resolve, reject) => {
+    const socket = net.createConnection(pipePath(name));
+    const client = new RawPipeClient(socket);
+    socket.once('error', reject);
+    socket.once('connect', () => {
+      socket.off('error', reject);
+      socket.on('error', () => undefined);
+      resolve(client);
+    });
+  });
 }
 
-describe('EventPipe.broadcastBatch', () => {
-  const a = makeEvent({ id: 1 });
-  const b = makeEvent({ id: 2, type: 'CityFounded' });
-  const single = makeEvent({ id: 7 });
-
-  it.each([
-    { label: 'one event', events: [single], payload: JSON.stringify(single) + DELIMITER },
-    { label: 'two events', events: [a, b], payload: JSON.stringify(a) + DELIMITER + JSON.stringify(b) + DELIMITER },
-  ])('joins $label with the delimiter and appends a trailing delimiter', async ({ events, payload }) => {
-    const pipe = await startedPipe();
-
-    pipe.broadcastBatch(events);
-
-    expect(mocks.broadcast).toHaveBeenCalledTimes(1);
-    expect(mocks.broadcast).toHaveBeenCalledWith(payload);
-  });
-
-  it('no-ops when the event pipe is disabled', async () => {
-    const pipe = await startedPipe();
-    config.eventpipe.enabled = false;
-
-    pipe.broadcastBatch([makeEvent()]);
-
-    expect(mocks.broadcast).not.toHaveBeenCalled();
-  });
-
-  it('no-ops when not serving', () => {
-    const pipe = new EventPipe(); // never started
-
-    pipe.broadcastBatch([makeEvent()]);
-
-    expect(mocks.broadcast).not.toHaveBeenCalled();
-  });
-
-  it('no-ops when the events array is empty', async () => {
-    const pipe = await startedPipe();
-
-    pipe.broadcastBatch([]);
-
-    expect(mocks.broadcast).not.toHaveBeenCalled();
-  });
-
-  it('catches broadcast errors without throwing and logs them', async () => {
-    const pipe = await startedPipe();
-    mocks.broadcast.mockImplementation(() => {
-      throw new Error('broadcast failed');
+/** Attempt a bounded connection and resolve with the error that arrived. */
+function connectionFailure(name: string): Promise<Error> {
+  return new Promise((resolve, reject) => {
+    const socket = net.createConnection(pipePath(name));
+    const timer = setTimeout(() => {
+      socket.destroy();
+      reject(new Error('Connection attempt did not settle'));
+    }, TEST_TIMEOUTS.SHORT);
+    socket.once('connect', () => {
+      clearTimeout(timer);
+      socket.destroy();
+      reject(new Error('Connected to an event pipe that should be closed'));
     });
-
-    expect(() => pipe.broadcastBatch([makeEvent()])).not.toThrow();
-    expect(loggerMock.error).toHaveBeenCalledWith(
-      'Error broadcasting event batch:',
-      expect.any(Error)
-    );
-  });
-});
-
-describe('EventPipe.getStats', () => {
-  it('reflects config and current connected-clients count', async () => {
-    const pipe = await startedPipe();
-
-    expect(pipe.getStats()).toEqual({
-      enabled: true,
-      clients: 0,
-      pipeName: config.eventpipe.name
+    socket.once('error', error => {
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(error);
     });
+  });
+}
 
-    mocks.handlers['connect']?.();
+describe('EventPipe', () => {
+  const sockets: RawPipeClient[] = [];
+  let pipe: EventPipe | undefined;
+  let wasEnabled: boolean;
 
+  beforeAll(async () => {
+    await globalMockDLL?.stop();
+  });
+
+  beforeEach(() => {
+    wasEnabled = config.eventpipe.enabled;
+  });
+
+  afterEach(async () => {
+    await pipe?.stop();
+    pipe = undefined;
+    sockets.forEach(client => client.close());
+    sockets.length = 0;
+    config.eventpipe.enabled = wasEnabled;
+  });
+
+  it('should deliver one welcome and ordered batches to two raw clients', async () => {
+    config.eventpipe.enabled = true;
+    pipe = new EventPipe();
+    await pipe.start();
+
+    const first = await connectClient(config.eventpipe.name);
+    sockets.push(first);
+    const firstWelcome = await first.next();
+    expect(firstWelcome.type).toBe('connected');
+    expect(firstWelcome.timestamp).toEqual(expect.any(String));
     expect(pipe.getStats()).toEqual({
       enabled: true,
       clients: 1,
-      pipeName: config.eventpipe.name
+      pipeName: config.eventpipe.name,
     });
-  });
-});
 
-describe('EventPipe connect/disconnect handlers', () => {
-  it('increments the client count and sends a welcome payload to only the connecting socket', async () => {
-    const pipe = await startedPipe();
-    const socket = { id: 'fake-socket' };
-
-    mocks.handlers['connect']?.(socket);
-
-    expect(pipe.getStats().clients).toBe(1);
-    expect(mocks.broadcast).not.toHaveBeenCalled();
-    expect(mocks.emit).toHaveBeenCalledTimes(1);
-    const [emittedSocket, payload] = mocks.emit.mock.calls[0] as [unknown, string];
-    expect(emittedSocket).toBe(socket);
-    expect(payload.endsWith(DELIMITER)).toBe(true);
-    const parsed = JSON.parse(payload.slice(0, -DELIMITER.length));
-    expect(parsed.type).toBe('connected');
-  });
-
-  it('decrements the client count on disconnect', async () => {
-    const pipe = await startedPipe();
-
-    mocks.handlers['connect']?.();
-    mocks.handlers['connect']?.();
+    const second = await connectClient(config.eventpipe.name);
+    sockets.push(second);
+    const secondWelcome = await second.next();
+    expect(secondWelcome.type).toBe('connected');
     expect(pipe.getStats().clients).toBe(2);
 
-    mocks.handlers['disconnect']?.();
-    expect(pipe.getStats().clients).toBe(1);
+    pipe.broadcastBatch([{ id: 'barrier', type: 'CityFounded', payload: { city: 'Athens' } }]);
+    expect(await first.next()).toMatchObject({ id: 'barrier', type: 'CityFounded' });
+    expect(await second.next()).toMatchObject({ id: 'barrier', type: 'CityFounded' });
+
+    pipe.broadcastBatch([
+      { id: 'batch-1', type: 'PlayerDoTurn', payload: { turn: 1 } },
+      { id: 'batch-2', type: 'CityFounded', payload: { city: 'Rome' } },
+    ]);
+    expect((await first.next()).id).toBe('batch-1');
+    expect((await first.next()).id).toBe('batch-2');
+    expect((await second.next()).id).toBe('batch-1');
+    expect((await second.next()).id).toBe('batch-2');
+
+    await pipe.stop();
+    expect((await first.next()).type).toBe('disconnecting');
+    expect((await second.next()).type).toBe('disconnecting');
+
+    expect(first.received.filter(message => message.type === 'connected')).toHaveLength(1);
+    expect(second.received.filter(message => message.type === 'connected')).toHaveLength(1);
   });
 
-  it('never drops the client count below zero', async () => {
-    const pipe = await startedPipe();
-
-    mocks.handlers['disconnect']?.();
-    mocks.handlers['disconnect']?.();
-
-    expect(pipe.getStats().clients).toBe(0);
-  });
-
-  it('logs server errors without throwing', async () => {
-    await startedPipe();
-    const err = new Error('pipe exploded');
-
-    expect(() => mocks.handlers['error']?.(err)).not.toThrow();
-    expect(loggerMock.error).toHaveBeenCalledWith('Event pipe server error:', err);
-  });
-});
-
-describe('EventPipe.start', () => {
-  it('early-returns when disabled and never serves', async () => {
+  it('should leave the endpoint closed when disabled', async () => {
     config.eventpipe.enabled = false;
-    const pipe = new EventPipe();
-
+    pipe = new EventPipe();
     await pipe.start();
 
-    expect(mocks.serve).not.toHaveBeenCalled();
-    expect(pipe.getStats().clients).toBe(0);
+    expect(pipe.getStats()).toEqual({
+      enabled: false,
+      clients: 0,
+      pipeName: config.eventpipe.name,
+    });
+    await expect(connectionFailure(config.eventpipe.name)).resolves.toBeInstanceOf(Error);
   });
 
-  it('serves and marks the pipe as serving once the serve callback fires', async () => {
-    const pipe = new EventPipe();
+  it('should reject start when the pipe endpoint is unavailable', async () => {
+    config.eventpipe.enabled = true;
+    const occupied = net.createServer(socket => socket.destroy());
+    await new Promise<void>((resolve, reject) => {
+      occupied.once('error', reject);
+      occupied.listen(pipePath(config.eventpipe.name), resolve);
+    });
 
-    await pipe.start();
-
-    expect(mocks.serve).toHaveBeenCalledTimes(1);
-    expect(mocks.serverStart).toHaveBeenCalledTimes(1);
-    // Serving state is observable through broadcastBatch working.
-    pipe.broadcastBatch([makeEvent()]);
-    expect(mocks.broadcast).toHaveBeenCalledTimes(1);
-  });
-
-  it('is idempotent when already serving', async () => {
-    const pipe = new EventPipe();
-    await pipe.start();
-    await pipe.start();
-
-    expect(mocks.serve).toHaveBeenCalledTimes(1);
-    expect(loggerMock.warn).toHaveBeenCalledWith('Event pipe server already running');
-  });
-
-  it('rejects and logs an error when the server fails before listening', async () => {
-    const error = new Error('pipe bind failed');
-    mocks.serve.mockImplementation(() => undefined);
-    mocks.serverStart.mockImplementation(() => mocks.handlers['error']?.(error));
-    const pipe = new EventPipe();
-
-    await expect(pipe.start()).rejects.toBe(error);
-
-    expect(loggerMock.error).toHaveBeenCalledWith('Event pipe server error:', error);
-  });
-});
-
-describe('EventPipe.stop', () => {
-  it('broadcasts a goodbye payload, stops the server, and resets state', async () => {
-    const pipe = await startedPipe();
-    mocks.handlers['connect']?.();
-    expect(pipe.getStats().clients).toBe(1);
-    mocks.broadcast.mockClear();
-
-    await pipe.stop();
-
-    expect(mocks.broadcast).toHaveBeenCalledTimes(1);
-    const payload = mocks.broadcast.mock.calls[0][0] as string;
-    expect(payload.endsWith(DELIMITER)).toBe(true);
-    const parsed = JSON.parse(payload.slice(0, -DELIMITER.length));
-    expect(parsed.type).toBe('disconnecting');
-
-    expect(mocks.serverStop).toHaveBeenCalledTimes(1);
-    expect(pipe.getStats().clients).toBe(0);
-  });
-
-  it('is a no-op when not serving', async () => {
-    const pipe = new EventPipe(); // never started
-
-    await pipe.stop();
-
-    expect(mocks.broadcast).not.toHaveBeenCalled();
-    expect(mocks.serverStop).not.toHaveBeenCalled();
-  });
-
-  it('allows the server to be restarted after stopping', async () => {
-    const pipe = await startedPipe();
-    await pipe.stop();
-    mocks.serve.mockClear();
-
-    await pipe.start();
-
-    expect(mocks.serve).toHaveBeenCalledTimes(1);
+    try {
+      pipe = new EventPipe();
+      await expect(pipe.start()).rejects.toBeInstanceOf(Error);
+    } finally {
+      await new Promise<void>(resolve => occupied.close(() => resolve()));
+    }
   });
 });

@@ -1,188 +1,240 @@
 /**
- * SSE connection management test - Tests for Server-Sent Events client tracking and event broadcasting
+ * SSE event stream test - Covers the connected welcome, fan-out, batching,
+ * keep-alives and client accounting of GET /events.
  */
 
-import { describe, it, expect, afterAll, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EventSource } from 'eventsource';
+import { Agent, fetch as undiciFetch } from 'undici';
 import request from 'supertest';
 import { app } from '../../../src/index.js';
-import { getSSEStats } from '../../../src/routes/events.js';
 import { dllConnector } from '../../../src/services/dll-connector.js';
+import { pauseManager } from '../../../src/services/pause-manager.js';
 import config from '../../../src/utils/config.js';
-import { logSuccess, delay, TestServer, expectSuccessResponse } from '../../test-utils/helpers.js';
+import { globalMockDLL } from '../../setup.js';
+import { TestServer } from '../../test-utils/helpers.js';
 import { TEST_TIMEOUTS } from '../../test-utils/constants.js';
 
-/**
- * Helper to wait for an SSE event with timeout
- */
+const DELIMITER = '!@#$%^!';
+
+// A closed EventSource leaves the request body open until undici's default
+// keep-alive timeout expires, which holds the test listener open for 4s.
+const sseAgent = new Agent({ keepAliveTimeout: 1 });
+const sseFetch = ((input: string | URL, init: RequestInit) =>
+  undiciFetch(input, { ...init, dispatcher: sseAgent } as any)) as typeof globalThis.fetch;
+
+/** Wait for one named SSE event and return its parsed payload. */
 function waitForSSEEvent(
-  eventSource: EventSource, 
-  eventType: string, 
-  timeout: number = TEST_TIMEOUTS.DEFAULT
+  source: EventSource,
+  eventType: string,
+  timeout: number = TEST_TIMEOUTS.SHORT
 ): Promise<any> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new Error(`Timeout waiting for event: ${eventType}`));
+      source.removeEventListener(eventType, handler);
+      reject(new Error(`Timeout waiting for SSE event: ${eventType}`));
     }, timeout);
 
     const handler = (event: MessageEvent) => {
       clearTimeout(timer);
       try {
-        const data = JSON.parse(event.data);
-        resolve(data);
-      } catch (error) {
-        resolve(event.data);
+        resolve(JSON.parse(event.data));
+      } catch {
+        reject(new Error(`SSE event ${eventType} did not contain JSON`));
       }
     };
 
-    eventSource.addEventListener(eventType, handler, { once: true });
+    source.addEventListener(eventType, handler, { once: true });
   });
 }
 
-/**
- * Helper to create an SSE client connection
- */
+/** Attach a collector for the next `count` message events, preserving order. */
+function collectMessages(
+  source: EventSource,
+  count: number,
+  timeout: number = TEST_TIMEOUTS.SHORT
+): Promise<any[]> {
+  return new Promise((resolve, reject) => {
+    const messages: any[] = [];
+    const timer = setTimeout(() => {
+      source.removeEventListener('message', handler);
+      reject(new Error(`Timeout waiting for ${count} SSE messages, got ${messages.length}`));
+    }, timeout);
+
+    const handler = (event: MessageEvent) => {
+      messages.push(JSON.parse(event.data));
+      if (messages.length === count) {
+        clearTimeout(timer);
+        source.removeEventListener('message', handler);
+        resolve(messages);
+      }
+    };
+
+    source.addEventListener('message', handler);
+  });
+}
+
+/** Open an SSE client against the running test listener. */
 function createSSEClient(baseUrl: string): EventSource {
-  return new EventSource(`${baseUrl}/events`, {
-    withCredentials: false
+  return new EventSource(`${baseUrl}/events`, { fetch: sseFetch });
+}
+
+/** Read the public stats endpoint's connected client count. */
+async function fetchActiveClients(baseUrl: string): Promise<number> {
+  const response = await request(baseUrl).get('/stats').expect(200);
+  return response.body.result.sse.activeClients;
+}
+
+/** Wait until the public stats endpoint reports the expected client count. */
+async function waitForActiveClients(baseUrl: string, expected: number): Promise<void> {
+  await vi.waitFor(async () => {
+    expect(await fetchActiveClients(baseUrl)).toBe(expected);
+  }, { timeout: TEST_TIMEOUTS.SHORT, interval: 20 });
+}
+
+/** Send game events to the bridge over the mock DLL pipe. */
+function sendGameEvents(events: Array<{ id: string; event: string; payload?: unknown }>): void {
+  if (!globalMockDLL) throw new Error('The mock DLL server is not running');
+  const frames = events.map(event => JSON.stringify({ type: 'game_event', ...event }) + DELIMITER);
+  globalMockDLL.sendRawData(frames.join(''));
+}
+
+/** Resolve once the bridge has received `count` game events from the DLL. */
+function waitForDllGameEvents(count: number, timeout: number = TEST_TIMEOUTS.SHORT): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let remaining = count;
+    const timer = setTimeout(() => {
+      dllConnector.off('game_event', handler);
+      reject(new Error(`Timeout waiting for ${count} DLL game events, got ${count - remaining}`));
+    }, timeout);
+
+    const handler = () => {
+      remaining -= 1;
+      if (remaining === 0) {
+        clearTimeout(timer);
+        dllConnector.off('game_event', handler);
+        resolve();
+      }
+    };
+    dllConnector.on('game_event', handler);
   });
 }
 
-// SSE service functionality tests
 describe('SSE Service', () => {
   const testServer = new TestServer();
+  const clients: EventSource[] = [];
   let baseUrl: string;
 
-  // Setup and teardown
+  /** Open and track a client so every test leaves no connection behind. */
+  function openClient(): EventSource {
+    const client = createSSEClient(baseUrl);
+    clients.push(client);
+    return client;
+  }
+
   beforeAll(async () => {
-    // Start the test server
     baseUrl = await testServer.start(app, config.rest.port, config.rest.host);
   });
 
+  afterEach(() => {
+    clients.forEach(client => client.close());
+    clients.length = 0;
+  });
+
   afterAll(async () => {
-    // Close the test server
+    await sseAgent.close();
     await testServer.stop();
   });
 
-  // Single SSE client connection
-  describe('Single SSE Client Connection', () => {
-    let client: EventSource;
+  it('should stream a welcome and ordered game events to two clients', async () => {
+    const first = openClient();
+    const firstWelcome = await waitForSSEEvent(first, 'connected');
+    expect(firstWelcome.clientId).toEqual(expect.any(String));
+    expect(firstWelcome.timestamp).toEqual(expect.any(String));
 
-    it('should establish SSE connection and receive connected event', async () => {
-      client = createSSEClient(baseUrl);
-      
-      const connectedEvent = await waitForSSEEvent(client, 'connected');
-      
-      expect(connectedEvent).toHaveProperty('clientId');
-      expect(connectedEvent).toHaveProperty('timestamp');
-      expect(connectedEvent).toHaveProperty('message');
-      expect(connectedEvent.message).toBe('Successfully connected to event stream');
-      
-      logSuccess('SSE connection established with connected event');
-    });
+    const second = openClient();
+    const secondWelcome = await waitForSSEEvent(second, 'connected');
+    expect(secondWelcome.clientId).not.toBe(firstWelcome.clientId);
 
-    it('should handle client-initiated disconnection gracefully', async () => {
-      const connectedStats = getSSEStats();
-      
-      // Close the connection
-      client.close();
-      
-      // Wait for server to process disconnection
-      await delay(TEST_TIMEOUTS.VERY_SHORT);
-      
-      const finalStats = getSSEStats();
-      expect(finalStats.activeClients).toBe(connectedStats.activeClients - 1);
-      
-      logSuccess('Client disconnection handled properly');
-    });
+    await waitForActiveClients(baseUrl, 2);
+
+    const pausedBefore = pauseManager.isGamePaused();
+    const firstMessages = collectMessages(first, 2);
+    const secondMessages = collectMessages(second, 2);
+    sendGameEvents([
+      { id: 'evt-1', event: 'PlayerDoTurn', payload: { playerId: 0, turn: 7 } },
+      { id: 'evt-2', event: 'CityFounded', payload: { cityName: 'Rome' } },
+    ]);
+
+    for (const received of await Promise.all([firstMessages, secondMessages])) {
+      expect(received.map(message => message.id)).toEqual(['evt-1', 'evt-2']);
+      expect(received.map(message => message.type)).toEqual(['PlayerDoTurn', 'CityFounded']);
+      expect(received[0].payload).toEqual({ playerId: 0, turn: 7 });
+      expect(received[1].payload).toEqual({ cityName: 'Rome' });
+    }
+    expect(pauseManager.isGamePaused()).toBe(pausedBefore);
+
+    first.close();
+    await waitForActiveClients(baseUrl, 1);
   });
 
-  // Multiple concurrent SSE clients
-  describe('Multiple SSE Client Connections', () => {
-    let clients: EventSource[] = [];
-    const clientCount = 5;
+  it('should ping an idle client on the keep-alive interval', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const client = openClient();
+      await waitForSSEEvent(client, 'connected');
 
-    afterAll(() => {
-      // Clean up all clients
+      const firstPing = waitForSSEEvent(client, 'ping');
+      vi.advanceTimersByTime(5000);
+      expect(await firstPing).toHaveProperty('timestamp');
+
+      const secondPing = waitForSSEEvent(client, 'ping');
+      vi.advanceTimersByTime(5000);
+      expect(await secondPing).toHaveProperty('timestamp');
+    } finally {
       clients.forEach(client => client.close());
-      clients = [];
-    });
-
-    it('should handle multiple concurrent SSE connections', async () => {
-      // Create multiple clients sequentially to avoid race conditions
-      for (let i = 0; i < clientCount; i++) {
-        const client = createSSEClient(baseUrl);
-        clients.push(client);
-        await waitForSSEEvent(client, 'connected');
-      }
-      
-      // Check client count
-      const stats = getSSEStats();
-      expect(stats.activeClients).toBeGreaterThanOrEqual(clientCount);
-      
-      logSuccess(`Multiple SSE connections handled (${clientCount} clients)`);
-    });
-
-    it('should broadcast events to all connected clients', async () => {
-      const eventPromises: Promise<any>[] = [];
-      
-      // Create multiple clients
-      for (let i = 0; i < clientCount; i++) {
-        // Set up listener for game event
-        eventPromises.push(waitForSSEEvent(clients[i], 'message'));
-      }
-      
-      // Emit a game event from DLL connector with id
-      dllConnector.emit('game_event', {
-        id: 1000001,
-        event: 'test_event',
-        payload: { test: 'data', value: 123 }
-      });
-
-      // All clients should receive the event
-      const receivedEvents = await Promise.all(eventPromises);
-
-      expect(receivedEvents).toHaveLength(clientCount);
-      receivedEvents.forEach(event => {
-        expect(event.id).toBe(1000001);
-        expect(event.type).toBe('test_event');
-        expect(event.payload).toEqual({ test: 'data', value: 123 });
-      });
-      
-      logSuccess(`Event broadcast to all ${clientCount} clients`);
-    });
+      vi.useRealTimers();
+    }
   });
 
-  // Integration with REST endpoints
-  describe('Integration with REST Endpoints', () => {
-    // Connect some SSE clients
-    const clients: EventSource[] = [];
-    
-    beforeAll(async () => {
-      for (let i = 0; i < 2; i++) {
-        const client = createSSEClient(baseUrl);
-        clients.push(client);
-        await waitForSSEEvent(client, 'connected');
-      }
-    });
+  it('should flush at the size limit and on a DLL status change', async () => {
+    const client = openClient();
+    await waitForSSEEvent(client, 'connected');
 
-    afterAll(() => {
-      // Close all SSE clients
-      clients.forEach(client => client.close());
-    });
+    const bulk = Array.from({ length: 100 }, (_, index) => ({
+      id: `bulk-${index}`,
+      event: 'PlayerDoTurn',
+      payload: { index },
+    }));
+    const bulkMessages = collectMessages(client, bulk.length);
+    const bulkReceived = waitForDllGameEvents(bulk.length);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      sendGameEvents(bulk);
+      await bulkReceived;
+    } finally {
+      vi.useRealTimers();
+    }
+    expect((await bulkMessages).map(message => message.id)).toEqual(bulk.map(message => message.id));
 
-    it('should report SSE stats via /stats endpoint', async () => {
-      // Get stats via REST endpoint
-      const response = await request(app)
-        .get('/stats')
-        .expect(200);
-      
-      expectSuccessResponse(response, (res) => {
-        expect(res.body.result).toHaveProperty('sse');
-        expect(res.body.result.sse.activeClients).toBe(2);
-      });
-      
-      logSuccess('SSE stats available via REST endpoint');
-    });
+    const queuedEvents = waitForDllGameEvents(3);
+    const flushedMessages = collectMessages(client, 4);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      sendGameEvents([
+        { id: 'queued-1', event: 'PlayerDoTurn', payload: { turn: 1 } },
+        { id: 'queued-2', event: 'PlayerDoTurn', payload: { turn: 2 } },
+        { id: 'queued-3', event: 'PlayerDoTurn', payload: { turn: 3 } },
+      ]);
+      await queuedEvents;
+      dllConnector.emit('connected');
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const received = await flushedMessages;
+    expect(received.slice(0, 3).map(message => message.id)).toEqual(['queued-1', 'queued-2', 'queued-3']);
+    expect(received[3].type).toBe('dll_status');
+    expect(received[3].payload).toEqual({ connected: true });
   });
 });
