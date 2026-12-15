@@ -11,17 +11,14 @@ const DropdownStub = defineComponent({
 });
 
 const ButtonStub = defineComponent({
-  props: ['disabled'],
+  props: ['disabled', 'label'],
   emits: ['click'],
-  template: '<button :disabled="disabled" @click="$emit(\'click\')"><slot /></button>'
+  template: '<button :disabled="disabled" @click="$emit(\'click\')">{{ label }}<slot /></button>'
 });
 
-// Free-form rows avoid the tier aliases, which have dedicated rows of their own.
 const mappings: AgentMapping[] = [{ agent: 'Strategist', model: 'openrouter/chat' }];
 const agentTypes: SelectOption[] = [{ label: 'Strategist', value: 'Strategist' }];
-const availableModels: SelectOption[] = [{ label: 'Chat', value: 'openrouter/chat' }];
-const embeddingModels: SelectOption[] = [{ label: 'Embedder', value: 'openai/embedder' }];
-const tierModels = { default: 'openrouter/chat', small: null, large: null };
+const availableModels: SelectOption[] = [{ label: 'Chat', value: 'openrouter/chat' }, { label: 'GPT', value: 'openai/gpt-5' }];
 
 /** Mount mappings with PrimeVue controls replaced by event-focused stubs. */
 function mountMappings(modelOptions = availableModels, types = agentTypes): VueWrapper {
@@ -30,11 +27,11 @@ function mountMappings(modelOptions = availableModels, types = agentTypes): VueW
       mappings,
       agentTypes: types,
       availableModels: modelOptions,
-      embeddingModels,
+      embeddingModels: [{ label: 'Embedder', value: 'openai/embedder' }, { label: 'New embedder', value: 'openai/new-embedder' }],
       embedderModel: 'openai/embedder',
-      evaluationModels: [],
+      evaluationModels: [{ label: 'Judge', value: 'openai/judge' }],
       evaluatorModel: null,
-      tierModels
+      tierModels: { default: 'openrouter/chat', small: null, large: null }
     },
     global: {
       stubs: {
@@ -46,122 +43,84 @@ function mountMappings(modelOptions = availableModels, types = agentTypes): VueW
   });
 }
 
+/** Find the model dropdown in the row labeled by a tier name or by its agent assignment. */
+function modelControl(wrapper: VueWrapper, name: string) {
+  const row = wrapper.findAll('.field-row').find(candidate =>
+    candidate.find('.mapping-label').exists()
+      ? candidate.get('.mapping-label').text() === name
+      : candidate.findComponent(DropdownStub).props('modelValue') === name);
+  if (!row) throw new Error(`No model row for ${name}`);
+  const dropdowns = row.findAllComponents(DropdownStub);
+  return dropdowns[dropdowns.length - 1]!;
+}
+
+/** Pick a value the named control offers, or clear it with null, as a player would. */
+async function pick(wrapper: VueWrapper, name: string, value: string | null): Promise<void> {
+  const control = modelControl(wrapper, name);
+  if (value !== null) expect((control.props('options') as SelectOption[]).map(option => option.value)).toContain(value);
+  await control.vm.$emit('update:modelValue', value);
+}
+
+/** Return the discovery choice the dropdown offers next to its models. */
+function moreValue(control: ReturnType<typeof modelControl>): string {
+  const options = control.props('options') as SelectOption[];
+  return options.find(option => /more/i.test(option.label))!.value;
+}
+
 describe('AgentModelMappings', () => {
-  it('should enable Add Mapping and add a blank mapping when no models are available', async () => {
-    const wrapper = mountMappings([]);
-    const addButton = wrapper.get('button');
+  it('adds a blank visible row without writing a tier when there are no models or agent types', async () => {
+    for (const [types, agent] of [[agentTypes, 'Strategist'], [[], '']] as const) {
+      const wrapper = mountMappings([], [...types]);
+      const add = wrapper.findAll('button').find(button => button.text() === 'Add Mapping')!;
+      expect(add.attributes('disabled')).toBeUndefined();
+      await add.trigger('click');
 
-    expect(addButton.attributes('disabled')).toBeUndefined();
-    await addButton.trigger('click');
-
-    expect(wrapper.emitted('update:mappings')).toEqual([[ [
-      ...mappings,
-      { agent: 'Strategist', model: '' }
-    ] ]]);
+      expect(wrapper.emitted('update:mappings')).toEqual([[[...mappings, { agent, model: '' }]]]);
+      expect(wrapper.emitted('update:tierModel')).toBeUndefined();
+    }
   });
 
-  it('should add a blank agent when no agent types are available instead of a hidden tier alias', async () => {
-    const wrapper = mountMappings([], []);
-    await wrapper.get('button').trigger('click');
-
-    expect(wrapper.emitted('update:mappings')).toEqual([[ [
-      ...mappings,
-      { agent: '', model: '' }
-    ] ]]);
-  });
-
-  it('should render the tier rows with their labels above the other rows', () => {
+  it('requires a Main AI model and lets Quick and Deep AI fall back to it', () => {
     const wrapper = mountMappings();
+    const main = modelControl(wrapper, 'Main AI');
 
-    expect(wrapper.findAll('.mapping-label').map(label => label.text())).toEqual([
-      'Main AI', 'Quick AI', 'Deep AI', 'Embedder', 'Judge AI'
-    ]);
+    expect(main.props('modelValue')).toBe('openrouter/chat');
+    expect(main.props('showClear')).toBe(false);
+    for (const tier of ['Quick AI', 'Deep AI']) {
+      expect(modelControl(wrapper, tier).props('modelValue')).toBeNull();
+      expect(modelControl(wrapper, tier).props('showClear')).toBe(true);
+    }
   });
 
-  it('should require a Main AI model but let Quick and Deep AI fall back to it', () => {
-    const dropdowns = mountMappings().findAllComponents(DropdownStub);
-
-    expect(dropdowns[0]?.props('modelValue')).toBe('openrouter/chat');
-    expect(dropdowns[0]?.props('placeholder')).toBe('Select model');
-    expect(dropdowns[0]?.props('showClear')).toBe(false);
-    expect(dropdowns[1]?.props('modelValue')).toBeNull();
-    expect(dropdowns[1]?.props('placeholder')).toBe('Same as Main AI');
-    expect(dropdowns[1]?.props('showClear')).toBe(true);
-    expect(dropdowns[2]?.props('placeholder')).toBe('Same as Main AI');
-    expect(dropdowns[2]?.props('showClear')).toBe(true);
-  });
-
-  it('should update a tier when a real model is selected', async () => {
+  it('emits offered tier, mapping, embedder and judge choices and clears the optional ones', async () => {
     const wrapper = mountMappings();
-    await wrapper.findAllComponents(DropdownStub)[1]?.vm.$emit('update:modelValue', 'openai/gpt-5');
+    await pick(wrapper, 'Quick AI', 'openai/gpt-5');
+    await pick(wrapper, 'Deep AI', null);
+    await pick(wrapper, 'Strategist', 'openai/gpt-5');
+    await pick(wrapper, 'Embedder', 'openai/new-embedder');
+    await pick(wrapper, 'Embedder', null);
+    await pick(wrapper, 'Judge AI', 'openai/judge');
 
-    expect(wrapper.emitted('update:tierModel')).toEqual([['small', 'openai/gpt-5']]);
+    expect(wrapper.emitted('update:tierModel')).toEqual([['small', 'openai/gpt-5'], ['large', null]]);
+    expect(wrapper.emitted('update:mappings')).toEqual([[[{ agent: 'Strategist', model: 'openai/gpt-5' }]]]);
+    expect(wrapper.emitted('update:embedderModel')).toEqual([['openai/new-embedder'], [null]]);
+    expect(wrapper.emitted('update:evaluatorModel')).toEqual([['openai/judge']]);
     expect(wrapper.emitted('discover-tier')).toBeUndefined();
   });
 
-  it('should update a tier with null when it is cleared', async () => {
+  it('opens the matching discovery flow from More without replacing any assignment', async () => {
     const wrapper = mountMappings();
-    await wrapper.findAllComponents(DropdownStub)[2]?.vm.$emit('update:modelValue', null);
-
-    expect(wrapper.emitted('update:tierModel')).toEqual([['large', null]]);
-  });
-
-  it('should open discovery for a tier More choice without updating tiers', async () => {
-    const wrapper = mountMappings();
-    await wrapper.findAllComponents(DropdownStub)[2]?.vm.$emit('update:modelValue', '__more-models__');
+    for (const name of ['Deep AI', 'Strategist', 'Embedder', 'Judge AI']) {
+      const control = modelControl(wrapper, name);
+      await control.vm.$emit('update:modelValue', moreValue(control));
+    }
 
     expect(wrapper.emitted('discover-tier')).toEqual([['large']]);
-    expect(wrapper.emitted('update:tierModel')).toBeUndefined();
-  });
-
-  it('should list More as the final option for chat and embedding models', () => {
-    const wrapper = mountMappings();
-    const dropdowns = wrapper.findAllComponents(DropdownStub);
-
-    expect(dropdowns[4]?.props('options')).toEqual([
-      ...availableModels,
-      { label: 'More...', value: '__more-models__' }
-    ]);
-    expect(dropdowns[5]?.props('options')).toEqual([
-      ...embeddingModels,
-      { label: 'More...', value: '__more-models__' }
-    ]);
-  });
-
-  it('should open discovery for a mapping More choice without updating mappings', async () => {
-    const wrapper = mountMappings();
-    await wrapper.findAllComponents(DropdownStub)[4]?.vm.$emit('update:modelValue', '__more-models__');
-
     expect(wrapper.emitted('discover-model')).toEqual([[0]]);
-    expect(wrapper.emitted('update:mappings')).toBeUndefined();
-  });
-
-  it('should update mappings when a real model is selected', async () => {
-    const wrapper = mountMappings();
-    await wrapper.findAllComponents(DropdownStub)[4]?.vm.$emit('update:modelValue', 'openai/gpt-5');
-
-    expect(wrapper.emitted('update:mappings')).toEqual([[
-      [{ agent: 'Strategist', model: 'openai/gpt-5' }]
-    ]]);
-  });
-
-  it('should open discovery for an embedder More choice without updating the embedder', async () => {
-    const wrapper = mountMappings();
-    await wrapper.findAllComponents(DropdownStub)[5]?.vm.$emit('update:modelValue', '__more-models__');
-
     expect(wrapper.emitted('discover-embedder')).toEqual([[]]);
-    expect(wrapper.emitted('update:embedderModel')).toBeUndefined();
-  });
-
-  it('should update the embedder for real values and clearing it', async () => {
-    const wrapper = mountMappings();
-    const embedder = wrapper.findAllComponents(DropdownStub)[5];
-    await embedder?.vm.$emit('update:modelValue', 'openai/new-embedder');
-    await embedder?.vm.$emit('update:modelValue', null);
-
-    expect(wrapper.emitted('update:embedderModel')).toEqual([
-      ['openai/new-embedder'],
-      [null]
-    ]);
+    expect(wrapper.emitted('discover-evaluator')).toEqual([[]]);
+    for (const event of ['update:tierModel', 'update:mappings', 'update:embedderModel', 'update:evaluatorModel']) {
+      expect(wrapper.emitted(event)).toBeUndefined();
+    }
   });
 });

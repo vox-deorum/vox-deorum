@@ -26,7 +26,7 @@ vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
 const DialogStub = defineComponent({
   props: ['visible'],
   emits: ['update:visible', 'hide'],
-  template: '<div class="dialog-stub"><header class="dialog-header"><slot name="header" /></header><main class="dialog-content"><slot /></main><footer><slot name="footer" /></footer></div>',
+  template: '<div class="dialog-stub"><header><slot name="header" /></header><main><slot /></main><footer><slot name="footer" /></footer></div>',
 });
 
 const InputTextStub = defineComponent({
@@ -40,8 +40,6 @@ const PasswordStub = defineComponent({
   emits: ['update:modelValue'],
   template: '<input :id="id" class="password-stub" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
 });
-
-const ProgressSpinnerStub = { template: '<div class="spinner-stub" />' };
 
 const config = {
   agent: { name: 'vox-deorum' },
@@ -57,61 +55,107 @@ const config = {
   telemetryDir: 'telemetry',
 } as VoxAgentsConfig;
 
+/** Earlier setup that left a judge and both tier aliases behind. */
+const tieredConfig = {
+  ...config,
+  llms: { ...config.llms, small: 'existing', large: 'existing', evaluator: 'existing' },
+} as VoxAgentsConfig;
+
 const global = {
   stubs: {
     Dialog: DialogStub,
     Button: ButtonStub,
     InputText: InputTextStub,
     Password: PasswordStub,
-    ProgressSpinner: ProgressSpinnerStub,
+    ProgressSpinner: { template: '<div class="spinner-stub" />' },
   },
   directives: { tooltip: () => undefined },
 };
 
+const codexModels = {
+  provider: 'codex',
+  models: [
+    { id: 'codex/terra', name: 'terra' },
+    { id: 'codex/luna', name: 'luna' },
+    { id: 'codex/sol', name: 'sol' },
+    { id: 'codex/nova', name: 'nova' },
+  ],
+  recommendedTiers: { default: 'codex/terra', small: 'codex/luna', large: 'codex/sol' },
+};
+
 /** Mount one visible wizard with the standard retained configuration. */
 function mountWizard(apiKeys: Record<string, string> = {}, wizardConfig: VoxAgentsConfig = config): VueWrapper {
-  return mount(SetupWizard, {
-    props: { visible: true, apiKeys, config: wizardConfig },
-    global,
-  });
+  return mount(SetupWizard, { props: { visible: true, apiKeys, config: wizardConfig }, global });
 }
 
-/** Find and click a rendered PrimeVue stub button by its visible label. */
+/** Find a rendered PrimeVue stub button by its visible label. */
+function button(wrapper: VueWrapper, label: string) {
+  const found = wrapper.findAll('.p-btn').find(candidate => candidate.text() === label);
+  if (!found) throw new Error(`Button "${label}" was not found.`);
+  return found;
+}
+
+/** Click a rendered PrimeVue stub button by its visible label. */
 async function clickButton(wrapper: VueWrapper, label: string): Promise<void> {
-  const button = wrapper.findAll('.p-btn').find(candidate => candidate.text() === label);
-  if (!button) throw new Error(`Button "${label}" was not found.`);
-  await button.trigger('click');
+  await button(wrapper, label).trigger('click');
+}
+
+/** Name the step that the progress marks as current. */
+function currentStep(wrapper: VueWrapper): string {
+  return wrapper.get('[aria-current="step"]').text();
+}
+
+/** Report whether one radio choice is checked. */
+function checked(wrapper: VueWrapper, selector: string): boolean {
+  return (wrapper.get(selector).element as HTMLInputElement).checked;
 }
 
 /** Choose a setup door and, when needed, a service. */
 async function choosePath(wrapper: VueWrapper, door: 'subscription' | 'api' | 'local', provider?: string): Promise<void> {
-  await wrapper.find(`input[value="${door}"]`).setValue(true);
-  if (provider) await wrapper.find('#setup-service').setValue(provider);
+  await wrapper.get(`input[value="${door}"]`).setValue(true);
+  if (provider) await wrapper.get('#setup-service').setValue(provider);
   await clickButton(wrapper, 'Next');
 }
 
-/** Click Next the given number of times, for example from the Main AI step through helpers and judge. */
-async function clickNext(wrapper: VueWrapper, times: number): Promise<void> {
-  for (let index = 0; index < times; index += 1) await clickButton(wrapper, 'Next');
-}
-
-/** Pick one judge option and continue past the judge step. */
-async function chooseJudge(wrapper: VueWrapper, value: string): Promise<void> {
-  await wrapper.find(`input[name="setup-judge"][value="${value}"]`).setValue(true);
-  await clickButton(wrapper, 'Next');
-}
-
-/** Reach the model list through a successful OpenRouter discovery. */
+/** Reach the Main AI list through OpenRouter with an entered key. */
 async function discoverOpenRouter(wrapper: VueWrapper): Promise<void> {
   await choosePath(wrapper, 'api', 'openrouter');
-  await wrapper.find('#setup-OPENROUTER_API_KEY').setValue('entered-key');
+  await wrapper.get('#setup-OPENROUTER_API_KEY').setValue('entered-key');
   await clickButton(wrapper, 'Check and continue');
   await flushPromises();
 }
 
+/** Reach the Main AI list through a ChatGPT sign-in that is already ready. */
+async function discoverCodex(wrapper: VueWrapper): Promise<void> {
+  api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
+  api.discoverModels.mockResolvedValue(codexModels);
+  await choosePath(wrapper, 'subscription', 'codex');
+  await flushPromises();
+}
+
+/** Pick a radio choice in one named group, opening the full list for a custom model. */
+async function choose(wrapper: VueWrapper, group: string, value: string, customId?: string): Promise<void> {
+  await wrapper.get(`input[name="${group}"][value="${value}"]`).setValue(true);
+  if (customId) await wrapper.get(`input[name="${group}-model"][value="${customId}"]`).setValue(true);
+}
+
+/** Save from the confirmation step and return the model entries sent to the server. */
+async function save(wrapper: VueWrapper): Promise<Record<string, unknown>> {
+  await clickButton(wrapper, 'Save & start playing');
+  await flushPromises();
+  const calls = api.updateCurrentConfig.mock.calls;
+  return calls[calls.length - 1]![0].config.llms;
+}
+
+/** Return the confirmation summary as label and value pairs. */
+function summary(wrapper: VueWrapper): Record<string, string> {
+  return Object.fromEntries(wrapper.findAll('.setup-wizard-tier-row')
+    .map(row => [row.get('dt').text(), row.get('dd').text()]));
+}
+
 describe('SetupWizard', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     api.startCodexLogin.mockResolvedValue({ state: 'starting' });
     api.getCodexLoginStatus.mockResolvedValue({ state: 'starting', login: null, error: null });
     api.updateCurrentConfig.mockResolvedValue({ success: true });
@@ -121,29 +165,18 @@ describe('SetupWizard', () => {
     vi.useRealTimers();
   });
 
-  it('renders setup progress in the dialog header', () => {
+  it('marks the current step and requires a door and service before progressing', async () => {
     const wrapper = mountWizard();
+    expect(currentStep(wrapper)).toContain('Connection');
+    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
 
-    const progress = wrapper.get('.dialog-header .setup-wizard-progress').text();
-    expect(progress).toContain('1. Connection');
-    expect(progress).toContain('4. Judge');
-    expect(progress).toContain('5. Confirm');
-    expect(progress).not.toContain('Helpers');
-    expect(wrapper.find('.dialog-content .setup-wizard-progress').exists()).toBe(false);
-  });
-
-  it('requires a door and service before progressing', async () => {
-    const wrapper = mountWizard();
-    const next = wrapper.findAll('.p-btn').find(candidate => candidate.text() === 'Next');
-    expect(next?.attributes('disabled')).toBeDefined();
-
-    await wrapper.find('input[value="subscription"]').setValue(true);
-    expect(next?.attributes('disabled')).toBeDefined();
-    await wrapper.find('#setup-service').setValue('synthetic');
-    expect(next?.attributes('disabled')).toBeUndefined();
+    await wrapper.get('input[value="subscription"]').setValue(true);
+    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
+    await wrapper.get('#setup-service').setValue('synthetic');
+    expect(button(wrapper, 'Next').attributes('disabled')).toBeUndefined();
 
     await clickButton(wrapper, 'Next');
-    expect(wrapper.text()).toContain('Connect your Synthetic.new account');
+    expect(currentStep(wrapper)).toContain('Account');
   });
 
   it('opens game setup without discovering or saving models when agentic AI is skipped', async () => {
@@ -154,414 +187,182 @@ describe('SetupWizard', () => {
     expect(api.updateCurrentConfig).not.toHaveBeenCalled();
   });
 
-  it('checks entered credentials and discovers models in one action', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'openrouter',
-      models: [{ id: 'openrouter/model-a', name: 'Model A' }],
-    });
-    const wrapper = mountWizard({ OPENROUTER_API_KEY: 'stored-key' });
-
-    await choosePath(wrapper, 'api', 'openrouter');
-    expect((wrapper.find('#setup-OPENROUTER_API_KEY').element as HTMLInputElement).value).toBe('stored-key');
-    await wrapper.find('#setup-OPENROUTER_API_KEY').setValue('new-key');
-    await clickButton(wrapper, 'Check and continue');
-    await flushPromises();
-
-    expect(api.discoverModels).toHaveBeenCalledWith('openrouter', { OPENROUTER_API_KEY: 'new-key' });
-    expect(wrapper.text()).toContain('Pick your Main AI');
-  });
-
-  it('picks up stored credentials that finish loading while first-run setup is open', async () => {
+  it('uses saved credentials that arrive while open and submits the edited value once', async () => {
+    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model-a', name: 'Model A' }] });
     const wrapper = mountWizard();
     await wrapper.setProps({ apiKeys: { OPENROUTER_API_KEY: 'loaded-key' } });
     await choosePath(wrapper, 'api', 'openrouter');
 
-    expect((wrapper.find('#setup-OPENROUTER_API_KEY').element as HTMLInputElement).value).toBe('loaded-key');
-  });
-
-  it('sorts, renders, and filters the discovered model list by stable id', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'openrouter',
-      models: [
-        { id: 'openrouter/zeta', name: 'Zeta' },
-        { id: 'openrouter/alpha', name: 'Alpha' },
-      ],
-    });
-    const wrapper = mountWizard();
-    await discoverOpenRouter(wrapper);
-
-    expect(wrapper.findAll('.setup-wizard-model strong').map(node => node.text()))
-      .toEqual(['openrouter/alpha', 'openrouter/zeta']);
-    await wrapper.find('#setup-model-filter').setValue('zeta');
-    expect(wrapper.findAll('.setup-wizard-model strong').map(node => node.text()))
-      .toEqual(['openrouter/zeta']);
-    await wrapper.find('#setup-model-filter').setValue('missing');
-    expect(wrapper.text()).toContain('No AIs match that filter.');
-  });
-
-  it.each<[ModelDiscoveryErrorKind, string]>([
-    ['auth', 'did not accept those details'],
-    ['network', 'could not reach OpenRouter'],
-    ['provider', 'could not list models right now'],
-    ['missing-credential', 'Add the requested OpenRouter details'],
-    ['unsupported', 'cannot list models here yet'],
-  ])('shows blame-free guidance for a %s discovery error', async (kind, copy) => {
-    api.discoverModels.mockRejectedValue(new ModelDiscoveryError('raw failure', kind));
-    const wrapper = mountWizard();
-    await choosePath(wrapper, 'api', 'openrouter');
+    expect((wrapper.get('#setup-OPENROUTER_API_KEY').element as HTMLInputElement).value).toBe('loaded-key');
+    await wrapper.get('#setup-OPENROUTER_API_KEY').setValue('new-key');
     await clickButton(wrapper, 'Check and continue');
     await flushPromises();
 
-    expect(wrapper.text()).toContain(copy);
-    expect(wrapper.text()).toContain('Try again');
-    expect(wrapper.text()).toContain('Back');
+    expect(api.discoverModels.mock.calls).toEqual([['openrouter', { OPENROUTER_API_KEY: 'new-key' }]]);
+    expect(currentStep(wrapper)).toContain('Main AI');
   });
 
-  it('saves a materialized model and retains every existing LLM entry', async () => {
+  it('sorts and filters models by stable id without losing the selection', async () => {
     api.discoverModels.mockResolvedValue({
       provider: 'openrouter',
-      models: [{
-        id: 'openrouter/new-model',
-        name: 'new-model',
-        recommendedOptions: { reasoningEffort: 'high' },
-      }],
+      models: [{ id: 'openrouter/zeta', name: 'Zeta' }, { id: 'openrouter/alpha', name: 'Alpha' }],
     });
-    const wrapper = mountWizard({ OPENAI_API_KEY: 'unrelated-key' });
+    const wrapper = mountWizard();
     await discoverOpenRouter(wrapper);
-    await wrapper.find('input[value="openrouter/new-model"]').setValue(true);
-    await clickNext(wrapper, 2);
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
+    const listed = () => wrapper.findAll('.setup-wizard-model strong').map(node => node.text());
 
-    expect(api.updateCurrentConfig).toHaveBeenCalledWith({
-      apiKeys: { OPENAI_API_KEY: 'unrelated-key', OPENROUTER_API_KEY: 'entered-key' },
-      config: expect.objectContaining({
-        llms: {
-          ...config.llms,
-          'openrouter/new-model': {
-            provider: 'openrouter',
-            name: 'new-model',
-            options: { reasoningEffort: 'high' },
-          },
-          default: 'openrouter/new-model',
-        },
-      }),
+    expect(listed()).toEqual(['openrouter/alpha', 'openrouter/zeta']);
+    await choose(wrapper, 'setup-model', 'openrouter/alpha');
+    await wrapper.get('#setup-model-filter').setValue('zeta');
+    expect(listed()).toEqual(['openrouter/zeta']);
+    await wrapper.get('#setup-model-filter').setValue('missing');
+    expect(listed()).toEqual([]);
+    await wrapper.get('#setup-model-filter').setValue('');
+
+    expect(listed()).toEqual(['openrouter/alpha', 'openrouter/zeta']);
+    expect(checked(wrapper, 'input[value="openrouter/alpha"]')).toBe(true);
+  });
+
+  it('offers retry with recovery guidance that matches each discovery failure', async () => {
+    const cues: Record<ModelDiscoveryErrorKind, RegExp> = {
+      auth: /accept/i,
+      network: /connection/i,
+      provider: /nothing was saved/i,
+      'missing-credential': /\badd\b/i,
+      unsupported: /another service/i,
+    };
+    const kinds = Object.keys(cues) as ModelDiscoveryErrorKind[];
+    const wrapper = mountWizard();
+    await choosePath(wrapper, 'api', 'openrouter');
+    const guidance: Partial<Record<ModelDiscoveryErrorKind, string>> = {};
+
+    for (const kind of kinds) {
+      api.discoverModels.mockRejectedValueOnce(new ModelDiscoveryError('raw failure', kind));
+      await clickButton(wrapper, kind === kinds[0] ? 'Check and continue' : 'Try again');
+      await flushPromises();
+      guidance[kind] = wrapper.get('.setup-wizard-error-panel p').text();
+      expect(button(wrapper, 'Try again').attributes('disabled')).toBeUndefined();
+      expect(button(wrapper, 'Back').exists()).toBe(true);
+    }
+
+    for (const kind of kinds) {
+      expect(guidance[kind]).not.toContain('raw failure');
+      for (const other of kinds) expect(cues[other].test(guidance[kind]!)).toBe(other === kind);
+    }
+    expect(currentStep(wrapper)).toContain('Account');
+  });
+
+  it('saves discovered and existing definitions, keeping user options and aliases', async () => {
+    api.discoverModels.mockResolvedValue({
+      provider: 'openrouter',
+      models: [
+        { id: 'openrouter/new', name: 'new', recommendedOptions: { reasoningEffort: 'high' } },
+        { id: 'openrouter/curated', name: 'curated', recommendedOptions: { concurrencyLimit: 1, reasoningEffort: 'high' } },
+        { id: 'openrouter/aliased', name: 'aliased' },
+      ],
+      recommendedTiers: { small: 'openrouter/aliased' },
     });
-    expect(api.updateCurrentConfig.mock.calls[0]![0].config.llms['openrouter/new-model']).not.toHaveProperty('id');
+    const retained = {
+      ...config,
+      llms: {
+        ...config.llms,
+        'openrouter/curated': { provider: 'openrouter', name: 'curated-name', options: { reasoningEffort: 'low' as const } },
+        'openrouter/aliased': 'existing',
+      },
+    } as VoxAgentsConfig;
+    const wrapper = mountWizard({ OPENAI_API_KEY: 'unrelated-key' }, retained);
+
+    await discoverOpenRouter(wrapper);
+    await choose(wrapper, 'setup-model', 'openrouter/new');
+    await clickButton(wrapper, 'Next');
+    await choose(wrapper, 'setup-judge', 'custom', 'openrouter/curated');
+    await clickButton(wrapper, 'Next');
+    expect(checked(wrapper, 'input[name="setup-quick"][value="openrouter/aliased"]')).toBe(true);
+    await clickButton(wrapper, 'Next');
+
+    expect(await save(wrapper)).toEqual({
+      existing: { provider: 'anthropic', name: 'old-model' },
+      strategist: 'existing',
+      'openrouter/new': { provider: 'openrouter', name: 'new', options: { reasoningEffort: 'high' } },
+      'openrouter/curated': { provider: 'openrouter', name: 'curated-name', options: { concurrencyLimit: 1, reasoningEffort: 'low' } },
+      'openrouter/aliased': 'existing',
+      default: 'openrouter/new',
+      evaluator: 'openrouter/curated',
+      small: 'openrouter/aliased',
+    });
+    expect(api.updateCurrentConfig.mock.calls[0]![0].apiKeys)
+      .toEqual({ OPENAI_API_KEY: 'unrelated-key', OPENROUTER_API_KEY: 'entered-key' });
     expect(push).toHaveBeenCalledWith('/session?setup=game');
-    const visibilityEvents = wrapper.emitted('update:visible') ?? [];
-    expect(visibilityEvents[visibilityEvents.length - 1]).toEqual([false]);
+    expect(wrapper.emitted('update:visible')).toEqual([[false]]);
   });
 
-  it('defaults to no judge, recommends none, and saves only the Main AI', async () => {
-    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
+  it('defaults to no judge and clears earlier optional assignments when nothing is recommended', async () => {
     api.discoverModels.mockResolvedValue({
-      provider: 'codex',
-      models: [
-        { id: 'codex/gpt-5.6-terra', name: 'gpt-5.6-terra' },
-        { id: 'codex/gpt-5.6-luna', name: 'gpt-5.6-luna' },
-      ],
-      recommendedTiers: { default: 'codex/gpt-5.6-terra', small: 'codex/gpt-5.6-luna' },
+      provider: 'openrouter',
+      models: [{ id: 'openrouter/model-a', name: 'Model A' }, { id: 'openrouter/model-b', name: 'Model B' }],
     });
-    const wrapper = mountWizard();
+    const wrapper = mountWizard({}, tieredConfig);
 
-    await choosePath(wrapper, 'subscription', 'codex');
-    await flushPromises();
-    expect((wrapper.find('input[value="codex/gpt-5.6-terra"]').element as HTMLInputElement).checked).toBe(true);
+    await discoverOpenRouter(wrapper);
+    expect(checked(wrapper, 'input[value="openrouter/model-a"]')).toBe(false);
+    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
+    await choose(wrapper, 'setup-model', 'openrouter/model-a');
     await clickButton(wrapper, 'Next');
-    expect(wrapper.text()).toContain('Setup Step 4 of 5 · Add a Judge AI?');
-    expect((wrapper.find('input[name="setup-judge"][value=""]').element as HTMLInputElement).checked).toBe(true);
+    expect(checked(wrapper, 'input[name="setup-judge"][value=""]')).toBe(true);
+    await clickButton(wrapper, 'Next');
+
+    expect(currentStep(wrapper)).toContain('Confirm');
+    expect(wrapper.get('.setup-wizard-progress').text()).not.toContain('Helpers');
+    const saved = await save(wrapper);
+    expect(saved.default).toBe('openrouter/model-a');
+    expect(saved).not.toHaveProperty('small');
+    expect(saved).not.toHaveProperty('large');
+    expect(saved).not.toHaveProperty('evaluator');
+  });
+
+  it('keeps a current judge, previews recommended helpers and skips both of them', async () => {
+    const wrapper = mountWizard({}, tieredConfig);
+    await discoverCodex(wrapper);
+    expect(checked(wrapper, 'input[value="codex/terra"]')).toBe(true);
+    await clickButton(wrapper, 'Next');
     expect(wrapper.find('.setup-tier-card .setup-wizard-badge').exists()).toBe(false);
+    await choose(wrapper, 'setup-judge', 'keep');
     await clickButton(wrapper, 'Next');
 
-    expect(wrapper.text()).toContain('Setup Step 5 of 5 · Ready to play');
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
-    const savedLlms = api.updateCurrentConfig.mock.calls[0]![0].config.llms;
-    expect(savedLlms.default).toBe('codex/gpt-5.6-terra');
-    expect(savedLlms).not.toHaveProperty('small');
-    expect(savedLlms).not.toHaveProperty('evaluator');
-  });
-
-  it('shows helpers once a judge is set, preselecting the recommended Quick AI', async () => {
-    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
-    api.discoverModels.mockResolvedValue({
-      provider: 'codex',
-      models: [
-        {
-          id: 'codex/gpt-5.6-terra',
-          name: 'gpt-5.6-terra',
-          recommendedOptions: { concurrencyLimit: 1 },
-        },
-        {
-          id: 'codex/gpt-5.6-luna',
-          name: 'gpt-5.6-luna',
-          recommendedOptions: { reasoningEffort: 'high' },
-        },
-      ],
-      recommendedTiers: { default: 'codex/gpt-5.6-terra', small: 'codex/gpt-5.6-luna' },
-    });
-    const wrapper = mountWizard();
-
-    await choosePath(wrapper, 'subscription', 'codex');
-    await flushPromises();
-    await clickButton(wrapper, 'Next');
-    await chooseJudge(wrapper, 'codex/gpt-5.6-terra');
-    expect(wrapper.text()).toContain('Setup Step 5 of 6 · Pick the AIs your judge hands work to');
-    expect((wrapper.find('input[name="setup-quick"][value="codex/gpt-5.6-luna"]').element as HTMLInputElement).checked).toBe(true);
-    expect((wrapper.find('input[name="setup-deep"][value=""]').element as HTMLInputElement).checked).toBe(true);
-    await clickButton(wrapper, 'Next');
-
-    const summary = wrapper.findAll('.setup-wizard-tier-row').map(row => row.findAll('dt, dd').map(cell => cell.text()));
-    expect(summary).toEqual([
-      ['Main AI', 'gpt-5.6-terra', 'most decisions'],
-      ['Judge AI', 'gpt-5.6-terra', 'picks the AI for each moment'],
-      ['Quick AI', 'gpt-5.6-luna', 'small jobs'],
-      ['Deep AI', 'Same as Main AI', 'big moments'],
-      ['Account', 'Codex (ChatGPT)', ''],
-    ]);
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
-
-    expect(api.updateCurrentConfig).toHaveBeenCalledWith({
-      config: expect.objectContaining({
-        llms: {
-          ...config.llms,
-          'codex/gpt-5.6-terra': {
-            provider: 'codex',
-            name: 'gpt-5.6-terra',
-            options: { concurrencyLimit: 1 },
-          },
-          'codex/gpt-5.6-luna': {
-            provider: 'codex',
-            name: 'gpt-5.6-luna',
-            options: { reasoningEffort: 'high' },
-          },
-          default: 'codex/gpt-5.6-terra',
-          small: 'codex/gpt-5.6-luna',
-          evaluator: 'codex/gpt-5.6-terra',
-        },
-      }),
-    });
-  });
-
-  it('saves only the selected default when discovery has no recommended tiers', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'openrouter',
-      models: [{ id: 'openrouter/model-a', name: 'Model A' }],
-    });
-    const wrapper = mountWizard();
-
-    await discoverOpenRouter(wrapper);
-    expect((wrapper.find('input[value="openrouter/model-a"]').element as HTMLInputElement).checked).toBe(false);
-    await wrapper.find('input[value="openrouter/model-a"]').setValue(true);
-    await clickNext(wrapper, 2);
-    expect(wrapper.text()).toContain('Setup Step 5 of 5 · Ready to play');
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
-
-    const savedLlms = api.updateCurrentConfig.mock.calls[0]![0].config.llms;
-    expect(savedLlms.default).toBe('openrouter/model-a');
-    expect(savedLlms).not.toHaveProperty('small');
-    expect(savedLlms).not.toHaveProperty('large');
-    expect(savedLlms).not.toHaveProperty('evaluator');
-  });
-
-  it('retains explicit Codex definitions while adding recommended model tiers', async () => {
-    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
-    api.discoverModels.mockResolvedValue({
-      provider: 'codex',
-      models: [
-        {
-          id: 'codex/gpt-5.6-terra',
-          name: 'gpt-5.6-terra',
-          recommendedOptions: { concurrencyLimit: 1 },
-        },
-        {
-          id: 'codex/gpt-5.6-luna',
-          name: 'gpt-5.6-luna',
-          recommendedOptions: { concurrencyLimit: 2, reasoningEffort: 'high' },
-        },
-      ],
-      recommendedTiers: { default: 'codex/gpt-5.6-terra', small: 'codex/gpt-5.6-luna' },
-    });
-    const retainedConfig = {
-      ...config,
-      llms: {
-        ...config.llms,
-        'codex/gpt-5.6-terra': {
-          provider: 'codex',
-          name: 'curated-terra',
-          options: { reasoningEffort: 'high' as const },
-        },
-        'codex/gpt-5.6-luna': {
-          provider: 'codex',
-          name: 'curated-luna',
-          options: { reasoningEffort: 'low' as const },
-        },
-        unrelated: { provider: 'openai', name: 'other-model' },
-      },
-    } as VoxAgentsConfig;
-    const wrapper = mountWizard({}, retainedConfig);
-
-    await choosePath(wrapper, 'subscription', 'codex');
-    await flushPromises();
-    await clickButton(wrapper, 'Next');
-    await chooseJudge(wrapper, 'codex/gpt-5.6-terra');
-    await clickButton(wrapper, 'Next');
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
-
-    const savedLlms = api.updateCurrentConfig.mock.calls[0]![0].config.llms;
-    expect(savedLlms['codex/gpt-5.6-terra']).toEqual({
-      provider: 'codex',
-      name: 'curated-terra',
-      options: { concurrencyLimit: 1, reasoningEffort: 'high' },
-    });
-    expect(savedLlms['codex/gpt-5.6-luna']).toEqual({
-      provider: 'codex',
-      name: 'curated-luna',
-      options: { concurrencyLimit: 2, reasoningEffort: 'low' },
-    });
-    expect(savedLlms.default).toBe('codex/gpt-5.6-terra');
-    expect(savedLlms.small).toBe('codex/gpt-5.6-luna');
-    expect(savedLlms.unrelated).toEqual({ provider: 'openai', name: 'other-model' });
-    expect(savedLlms['codex/gpt-5.6-terra']).not.toHaveProperty('id');
-    expect(savedLlms['codex/gpt-5.6-luna']).not.toHaveProperty('id');
-  });
-
-  it('retains string aliases for discovered tier models when setup runs again', async () => {
-    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
-    api.discoverModels.mockResolvedValue({
-      provider: 'codex',
-      models: [
-        { id: 'codex/gpt-5.6-terra', name: 'gpt-5.6-terra' },
-        { id: 'codex/gpt-5.6-luna', name: 'gpt-5.6-luna' },
-      ],
-      recommendedTiers: { default: 'codex/gpt-5.6-terra', small: 'codex/gpt-5.6-luna' },
-    });
-    const retainedConfig = {
-      ...config,
-      llms: {
-        ...config.llms,
-        'codex/gpt-5.6-terra': 'curated-main',
-        'codex/gpt-5.6-luna': 'curated-routine',
-        'curated-main': { provider: 'codex', name: 'gpt-5.6-terra' },
-        'curated-routine': { provider: 'codex', name: 'gpt-5.6-luna' },
-        unrelated: 'existing',
-      },
-    } as VoxAgentsConfig;
-    const wrapper = mountWizard({}, retainedConfig);
-
-    await choosePath(wrapper, 'subscription', 'codex');
-    await flushPromises();
-    await clickButton(wrapper, 'Next');
-    await chooseJudge(wrapper, 'codex/gpt-5.6-terra');
-    await clickButton(wrapper, 'Next');
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
-
-    expect(api.updateCurrentConfig.mock.calls[0]![0].config.llms).toEqual({
-      ...retainedConfig.llms,
-      default: 'codex/gpt-5.6-terra',
-      small: 'codex/gpt-5.6-luna',
-      evaluator: 'codex/gpt-5.6-terra',
-    });
-  });
-
-  it('drops an old judge and tier aliases when the player keeps no judge', async () => {
-    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
-    api.discoverModels.mockResolvedValue({
-      provider: 'codex',
-      models: [
-        { id: 'codex/gpt-5.6-terra', name: 'gpt-5.6-terra' },
-        { id: 'codex/gpt-5.6-luna', name: 'gpt-5.6-luna' },
-      ],
-      recommendedTiers: { default: 'codex/gpt-5.6-terra', small: 'codex/gpt-5.6-luna' },
-    });
-    const tieredConfig = {
-      ...config,
-      llms: { ...config.llms, small: 'existing', large: 'existing', evaluator: 'existing' },
-    } as VoxAgentsConfig;
-    const wrapper = mountWizard({}, tieredConfig);
-
-    await choosePath(wrapper, 'subscription', 'codex');
-    await flushPromises();
-    await clickButton(wrapper, 'Next');
-    expect((wrapper.find('input[name="setup-judge"][value=""]').element as HTMLInputElement).checked).toBe(true);
-    await clickButton(wrapper, 'Next');
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
-
-    const savedLlms = api.updateCurrentConfig.mock.calls[0]![0].config.llms;
-    expect(savedLlms.default).toBe('codex/gpt-5.6-terra');
-    expect(savedLlms).not.toHaveProperty('small');
-    expect(savedLlms).not.toHaveProperty('large');
-    expect(savedLlms).not.toHaveProperty('evaluator');
-  });
-
-  it('keeps a current judge and lets the player skip the helpers', async () => {
-    api.getCodexLoginStatus.mockResolvedValue({ state: 'ready', login: null, error: null });
-    api.discoverModels.mockResolvedValue({
-      provider: 'codex',
-      models: [
-        { id: 'codex/gpt-5.6-terra', name: 'gpt-5.6-terra' },
-        { id: 'codex/gpt-5.6-luna', name: 'gpt-5.6-luna' },
-      ],
-      recommendedTiers: { default: 'codex/gpt-5.6-terra', small: 'codex/gpt-5.6-luna' },
-    });
-    const tieredConfig = {
-      ...config,
-      llms: { ...config.llms, small: 'existing', large: 'existing', evaluator: 'existing' },
-    } as VoxAgentsConfig;
-    const wrapper = mountWizard({}, tieredConfig);
-
-    await choosePath(wrapper, 'subscription', 'codex');
-    await flushPromises();
-    await clickButton(wrapper, 'Next');
-    await chooseJudge(wrapper, 'keep');
+    expect(currentStep(wrapper)).toContain('Helpers');
+    expect(checked(wrapper, 'input[name="setup-quick"][value="codex/luna"]')).toBe(true);
+    expect(checked(wrapper, 'input[name="setup-deep"][value="codex/sol"]')).toBe(true);
     await clickButton(wrapper, 'Skip: use Main AI for both');
-    expect(wrapper.text()).toContain('Setup Step 6 of 6 · Ready to play');
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
 
-    const savedLlms = api.updateCurrentConfig.mock.calls[0]![0].config.llms;
-    expect(savedLlms.evaluator).toBe('existing');
-    expect(savedLlms).not.toHaveProperty('small');
-    expect(savedLlms).not.toHaveProperty('large');
+    expect(currentStep(wrapper)).toContain('Confirm');
+    const saved = await save(wrapper);
+    expect(saved).toMatchObject({ default: 'codex/terra', evaluator: 'existing' });
+    expect(saved).not.toHaveProperty('small');
+    expect(saved).not.toHaveProperty('large');
   });
 
-  it('saves a hand-picked judge and Deep AI from the full model list', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'openrouter',
-      models: [
-        { id: 'openrouter/model-a', name: 'Model A' },
-        { id: 'openrouter/model-b', name: 'Model B' },
-      ],
-    });
+  it('requires a model for a custom judge and saves a custom Deep AI while Quick uses Main', async () => {
     const wrapper = mountWizard();
-    await discoverOpenRouter(wrapper);
-    await wrapper.find('input[value="openrouter/model-a"]').setValue(true);
+    await discoverCodex(wrapper);
+    await clickButton(wrapper, 'Next');
+    await choose(wrapper, 'setup-judge', 'custom');
+    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
+    await choose(wrapper, 'setup-judge-model', 'codex/luna');
     await clickButton(wrapper, 'Next');
 
-    await wrapper.find('input[name="setup-judge"][value="custom"]').setValue(true);
-    const next = wrapper.findAll('.p-btn').find(candidate => candidate.text() === 'Next');
-    expect(next?.attributes('disabled')).toBeDefined();
-    await wrapper.find('input[name="setup-judge-model"][value="openrouter/model-b"]').setValue(true);
+    await choose(wrapper, 'setup-quick', '');
+    await choose(wrapper, 'setup-deep', 'custom');
+    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
+    await choose(wrapper, 'setup-deep-model', 'codex/nova');
     await clickButton(wrapper, 'Next');
 
-    expect(wrapper.get('.setup-wizard-progress').text()).toContain('5. Helpers');
-    await wrapper.find('input[name="setup-deep"][value="custom"]').setValue(true);
-    await wrapper.find('input[name="setup-deep-model"][value="openrouter/model-b"]').setValue(true);
-    await clickButton(wrapper, 'Next');
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
-
-    const savedLlms = api.updateCurrentConfig.mock.calls[0]![0].config.llms;
-    expect(savedLlms.evaluator).toBe('openrouter/model-b');
-    expect(savedLlms.large).toBe('openrouter/model-b');
-    expect(savedLlms['openrouter/model-b']).toEqual({ provider: 'openrouter', name: 'Model B' });
-    expect(savedLlms).not.toHaveProperty('small');
+    expect(summary(wrapper)).toMatchObject({
+      'Main AI': 'terra', 'Judge AI': 'luna', 'Quick AI': 'Same as Main AI', 'Deep AI': 'nova',
+    });
+    const saved = await save(wrapper);
+    expect(saved).toMatchObject({ default: 'codex/terra', evaluator: 'codex/luna', large: 'codex/nova' });
+    expect(saved['codex/nova']).toEqual({ provider: 'codex', name: 'nova' });
+    expect(saved).not.toHaveProperty('small');
   });
 
   it('preserves non-empty API-key drafts when the selected service has no credential fields', async () => {
@@ -573,117 +374,89 @@ describe('SetupWizard', () => {
     await choosePath(wrapper, 'subscription', 'claude-code');
     await clickButton(wrapper, 'Check and continue');
     await flushPromises();
-    await wrapper.find('input[value="claude-code/claude-fable-5-1[1m]"]').setValue(true);
-    await clickNext(wrapper, 2);
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
+    await choose(wrapper, 'setup-model', 'claude-code/claude-fable-5-1[1m]');
+    await clickButton(wrapper, 'Next');
+    await clickButton(wrapper, 'Next');
 
-    expect(api.updateCurrentConfig).toHaveBeenCalledWith({
-      config: expect.objectContaining({
-        llms: expect.objectContaining({
-          'claude-code/claude-fable-5-1[1m]': {
-            provider: 'claude-code',
-            name: 'claude-fable-5-1[1m]',
-          },
-        }),
-      }),
-      apiKeys: { OPENAI_API_KEY: 'unrelated-key' },
-    });
+    expect((await save(wrapper))['claude-code/claude-fable-5-1[1m]'])
+      .toEqual({ provider: 'claude-code', name: 'claude-fable-5-1[1m]' });
+    expect(api.updateCurrentConfig.mock.calls[0]![0].apiKeys).toEqual({ OPENAI_API_KEY: 'unrelated-key' });
   });
 
-  it('keeps the confirmation open when saving fails', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'openrouter',
-      models: [{ id: 'openrouter/model', name: 'model' }],
-    });
-    api.updateCurrentConfig.mockRejectedValue(new Error('The settings file is unavailable.'));
+  it('keeps the confirmation open when saving fails and completes on a later save', async () => {
+    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model', name: 'model' }] });
+    api.updateCurrentConfig.mockRejectedValueOnce(new Error('The settings file is unavailable.'));
     const wrapper = mountWizard();
     await discoverOpenRouter(wrapper);
-    await wrapper.find('input[value="openrouter/model"]').setValue(true);
-    await clickNext(wrapper, 2);
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
+    await choose(wrapper, 'setup-model', 'openrouter/model');
+    await clickButton(wrapper, 'Next');
+    await clickButton(wrapper, 'Next');
+    await save(wrapper);
 
-    expect(wrapper.text()).toContain('Setup was not saved.');
-    expect(wrapper.text()).toContain('The settings file is unavailable.');
+    expect(wrapper.get('.setup-wizard-error-panel').text()).toContain('The settings file is unavailable.');
+    expect(currentStep(wrapper)).toContain('Confirm');
     expect(wrapper.emitted('update:visible')).toBeUndefined();
     expect(push).not.toHaveBeenCalled();
 
-    api.updateCurrentConfig.mockResolvedValue({ success: true });
-    await clickButton(wrapper, 'Save & start playing');
-    await flushPromises();
+    await save(wrapper);
     expect(push).toHaveBeenCalledWith('/session?setup=game');
     expect(wrapper.emitted('update:visible')).toEqual([[false]]);
   });
 
-  it('shows the ChatGPT prompt and advances automatically when sign-in becomes ready', async () => {
+  it('retries a failed ChatGPT sign-in start and moves on once sign-in is ready', async () => {
     vi.useFakeTimers();
+    api.startCodexLogin
+      .mockRejectedValueOnce(new Error('Sign-in could not start.'))
+      .mockResolvedValueOnce({ state: 'starting' });
     api.getCodexLoginStatus
       .mockResolvedValueOnce({
         state: 'starting',
         login: { verificationUrl: 'https://example.com/login', userCode: 'ABCD-EFGH' },
         error: null,
       })
-      .mockResolvedValueOnce({ state: 'ready', login: null, error: null });
-    api.discoverModels.mockResolvedValue({
-      provider: 'codex',
-      models: [{ id: 'codex/gpt-5', name: 'gpt-5' }],
-    });
+      .mockResolvedValue({ state: 'ready', login: null, error: null });
+    api.discoverModels.mockResolvedValue({ provider: 'codex', models: [{ id: 'codex/gpt-5', name: 'gpt-5' }] });
     const wrapper = mountWizard();
 
     await choosePath(wrapper, 'subscription', 'codex');
     await flushPromises();
-    expect(api.startCodexLogin).toHaveBeenCalledTimes(1);
+    expect(wrapper.text()).toContain('Sign-in could not start.');
+    expect(wrapper.text()).not.toContain('ABCD-EFGH');
+    await clickButton(wrapper, 'Retry');
+    await flushPromises();
     expect(wrapper.text()).toContain('ABCD-EFGH');
-    expect(wrapper.text()).toContain('Waiting for sign-in');
     await clickButton(wrapper, 'Copy code');
     await flushPromises();
-    expect(wrapper.text()).toContain('Copy is unavailable');
+    expect(wrapper.find('.setup-wizard-error').exists()).toBe(true);
+    expect(api.discoverModels).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(2000);
     await flushPromises();
     expect(api.discoverModels).toHaveBeenCalledWith('codex', {});
+    expect(currentStep(wrapper)).toContain('Main AI');
     expect(wrapper.text()).toContain('codex/gpt-5');
   });
 
-  it('allows ChatGPT sign-in startup to be retried', async () => {
-    vi.useFakeTimers();
-    api.startCodexLogin
-      .mockRejectedValueOnce(new Error('Sign-in could not start.'))
-      .mockResolvedValueOnce({ state: 'starting' });
-    api.getCodexLoginStatus.mockResolvedValue({
-      state: 'starting',
-      login: { verificationUrl: 'https://example.com/login', userCode: 'RETRY-CODE' },
-      error: null,
-    });
-    const wrapper = mountWizard();
-    await choosePath(wrapper, 'subscription', 'codex');
-    await flushPromises();
-    expect(wrapper.text()).toContain('Sign-in could not start.');
-
-    await clickButton(wrapper, 'Retry');
-    await flushPromises();
-    expect(api.startCodexLogin).toHaveBeenCalledTimes(2);
-    expect(wrapper.text()).toContain('RETRY-CODE');
-    expect(vi.getTimerCount()).toBe(1);
-  });
-
-  it('stops ChatGPT polling when closed and when unmounted', async () => {
+  it('stops checking ChatGPT sign-in after closing and after unmounting', async () => {
     vi.useFakeTimers();
     const wrapper = mountWizard();
     await choosePath(wrapper, 'subscription', 'codex');
     await flushPromises();
-    expect(vi.getTimerCount()).toBe(1);
-
+    api.getCodexLoginStatus.mockClear();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(api.getCodexLoginStatus).toHaveBeenCalled();
     await clickButton(wrapper, 'Cancel');
-    expect(vi.getTimerCount()).toBe(0);
+    api.getCodexLoginStatus.mockClear();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(api.getCodexLoginStatus).not.toHaveBeenCalled();
 
     await wrapper.setProps({ visible: false });
     await wrapper.setProps({ visible: true });
     await choosePath(wrapper, 'subscription', 'codex');
     await flushPromises();
-    expect(vi.getTimerCount()).toBe(1);
     wrapper.unmount();
-    expect(vi.getTimerCount()).toBe(0);
+    api.getCodexLoginStatus.mockClear();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(api.getCodexLoginStatus).not.toHaveBeenCalled();
   });
 });

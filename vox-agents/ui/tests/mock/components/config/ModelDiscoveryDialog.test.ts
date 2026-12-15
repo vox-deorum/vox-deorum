@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent } from 'vue';
 import ModelDiscoveryDialog from '@/components/config/ModelDiscoveryDialog.vue';
@@ -49,6 +49,8 @@ const global = {
   directives: { tooltip: () => undefined },
 };
 
+const openrouterKey = '#model-discovery-OPENROUTER_API_KEY';
+
 /** Mount one open model-discovery dialog with optional stored credentials. */
 function mountDialog(apiKeys: Record<string, string> = {}): VueWrapper {
   return mount(ModelDiscoveryDialog, { props: { visible: true, apiKeys }, global });
@@ -73,42 +75,49 @@ async function discoverProvider(wrapper: VueWrapper, provider = 'openrouter'): P
   await flushPromises();
 }
 
+/** Read the current value of one credential input. */
+function inputValue(wrapper: VueWrapper, selector: string): string {
+  return (wrapper.get(selector).element as HTMLInputElement).value;
+}
+
+/** Return the model IDs offered in the picking step. */
+function listedModels(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('.setup-wizard-model strong').map(node => node.text());
+}
+
+/** Return the most recent payload of one emitted event. */
+function lastEmitted(wrapper: VueWrapper, event: string): unknown[] | undefined {
+  const events = wrapper.emitted(event) ?? [];
+  return events[events.length - 1];
+}
+
 describe('ModelDiscoveryDialog', () => {
+  beforeEach(() => {
+    api.discoverModels.mockReset();
+  });
+
   it('excludes AWS from the available services', () => {
     const wrapper = mountDialog();
 
     expect(wrapper.find('#model-discovery-provider').text()).not.toContain('AWS Bedrock');
   });
 
-  it('prefills credentials and sends edited values to model discovery', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'openrouter',
-      models: [{ id: 'openrouter/model-a', name: 'Model A' }],
-    });
+  it('sends an edited saved key and the default local server address to discovery', async () => {
+    api.discoverModels.mockResolvedValue({ provider: 'openrouter', models: [{ id: 'openrouter/model-a', name: 'Model A' }] });
     const wrapper = mountDialog({ OPENROUTER_API_KEY: 'stored-key' });
 
     await chooseProvider(wrapper, 'openrouter');
-    expect((wrapper.find('#model-discovery-OPENROUTER_API_KEY').element as HTMLInputElement).value).toBe('stored-key');
-    await wrapper.find('#model-discovery-OPENROUTER_API_KEY').setValue('edited-key');
+    expect(inputValue(wrapper, openrouterKey)).toBe('stored-key');
+    await wrapper.get(openrouterKey).setValue('edited-key');
     await clickButton(wrapper, 'Check and continue');
     await flushPromises();
-
-    expect(api.discoverModels).toHaveBeenCalledWith('openrouter', { OPENROUTER_API_KEY: 'edited-key' });
-  });
-
-  it('uses the local server default URL for model discovery', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'openai-compatible',
-      models: [{ id: 'openai-compatible/model-a', name: 'Model A' }],
-    });
-    const wrapper = mountDialog();
-
+    await clickButton(wrapper, 'Back');
     await discoverProvider(wrapper, 'openai-compatible');
 
-    expect(api.discoverModels).toHaveBeenCalledWith('openai-compatible', {
-      OPENAI_COMPATIBLE_URL: 'http://127.0.0.1:11434',
-      OPENAI_COMPATIBLE_API_KEY: '',
-    });
+    expect(api.discoverModels.mock.calls).toEqual([
+      ['openrouter', { OPENROUTER_API_KEY: 'edited-key' }],
+      ['openai-compatible', { OPENAI_COMPATIBLE_URL: 'http://127.0.0.1:11434', OPENAI_COMPATIBLE_API_KEY: '' }],
+    ]);
   });
 
   it('uses saved service connections from the desk and offers only chat models', async () => {
@@ -119,12 +128,13 @@ describe('ModelDiscoveryDialog', () => {
     });
     const wrapper = mount(ModelDiscoveryDialog, { props: { visible: true, savedConnection: true }, global });
 
+    expect(wrapper.get('#model-discovery-provider').text()).not.toContain('TypeSafe');
     await chooseProvider(wrapper, 'openai');
     expect(wrapper.find('#model-discovery-OPENAI_API_KEY').exists()).toBe(false);
     await clickButton(wrapper, 'List models');
     await flushPromises();
     expect(api.discoverModels).toHaveBeenLastCalledWith('openai', {});
-    expect(wrapper.findAll('.setup-wizard-model strong').map(node => node.text())).toEqual([chat.id]);
+    expect(listedModels(wrapper)).toEqual([chat.id]);
     await wrapper.get(`input[value="${chat.id}"]`).setValue(true);
     await clickButton(wrapper, 'Add model');
     expect(wrapper.emitted('select')).toEqual([[chat]]);
@@ -144,124 +154,86 @@ describe('ModelDiscoveryDialog', () => {
 
     await discoverProvider(wrapper);
 
-    expect(wrapper.findAll('.setup-wizard-model strong').map(node => node.text()))
-      .toEqual(['openrouter/alpha', 'openrouter/zeta']);
-    expect((wrapper.find('input[value="openrouter/zeta"]').element as HTMLInputElement).checked).toBe(true);
+    expect(listedModels(wrapper)).toEqual(['openrouter/alpha', 'openrouter/zeta']);
+    expect((wrapper.get('input[value="openrouter/zeta"]').element as HTMLInputElement).checked).toBe(true);
   });
 
-  it('suggests Setup wizard after a Codex discovery failure', async () => {
+  it('points a failed Codex sign-in to the Setup wizard, unlike other services', async () => {
     api.discoverModels.mockRejectedValue(new ModelDiscoveryError('raw failure', 'auth'));
     const wrapper = mountDialog();
 
+    await discoverProvider(wrapper, 'openrouter');
+    expect(wrapper.find('.setup-wizard-error-panel').exists()).toBe(true);
+    expect(wrapper.get('.setup-wizard-error-panel').text()).not.toContain('Setup wizard');
     await discoverProvider(wrapper, 'codex');
 
-    expect(wrapper.text()).toContain('Run Setup wizard first');
+    expect(wrapper.get('.setup-wizard-error-panel').text()).toContain('Setup wizard');
+    expect(listedModels(wrapper)).toEqual([]);
   });
 
-  it('adds the chosen model, saves entered selected credentials, and closes', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'openrouter',
-      models: [{ id: 'openrouter/model-a', name: 'Model A' }],
-    });
+  it('adds the chosen model and saves only credentials entered for its service', async () => {
+    const bracketed = { id: 'claude-code/claude-fable-5-1[1m]', name: 'claude-fable-5-1[1m]' };
+    const routed = { id: 'openrouter/model-a', name: 'Model A' };
+    api.discoverModels
+      .mockResolvedValueOnce({ provider: 'claude-code', models: [bracketed] })
+      .mockResolvedValueOnce({ provider: 'openrouter', models: [routed] });
     const wrapper = mountDialog({ OPENAI_API_KEY: 'unrelated-key' });
 
+    await discoverProvider(wrapper, 'claude-code');
+    await wrapper.get(`input[value="${bracketed.id}"]`).setValue(true);
+    await clickButton(wrapper, 'Add model');
+    expect(lastEmitted(wrapper, 'select')).toEqual([bracketed]);
+    expect(wrapper.emitted('update:apiKeys')).toBeUndefined();
+
+    await wrapper.setProps({ visible: false });
+    await wrapper.setProps({ visible: true });
     await chooseProvider(wrapper, 'openrouter');
-    await wrapper.find('#model-discovery-OPENROUTER_API_KEY').setValue('entered-key');
+    await wrapper.get(openrouterKey).setValue('entered-key');
     await clickButton(wrapper, 'Check and continue');
     await flushPromises();
-    await wrapper.find('input[value="openrouter/model-a"]').setValue(true);
+    await wrapper.get(`input[value="${routed.id}"]`).setValue(true);
     await clickButton(wrapper, 'Add model');
 
-    const apiKeyEvents = wrapper.emitted('update:apiKeys') ?? [];
-    const selectionEvents = wrapper.emitted('select') ?? [];
-    const visibilityEvents = wrapper.emitted('update:visible') ?? [];
-    expect(apiKeyEvents[apiKeyEvents.length - 1]).toEqual([{
-      OPENAI_API_KEY: 'unrelated-key',
-      OPENROUTER_API_KEY: 'entered-key',
-    }]);
-    expect(selectionEvents[selectionEvents.length - 1]).toEqual([{
-      id: 'openrouter/model-a',
-      name: 'Model A',
-    }]);
-    expect(visibilityEvents[visibilityEvents.length - 1]).toEqual([false]);
-  });
-
-  it('does not emit a credential update when none were entered', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'claude-code',
-      models: [{ id: 'claude-code/model-a', name: 'Model A' }],
-    });
-    const wrapper = mountDialog({ OPENAI_API_KEY: 'unrelated-key' });
-
-    await discoverProvider(wrapper, 'claude-code');
-    await wrapper.find('input[value="claude-code/model-a"]').setValue(true);
-    await clickButton(wrapper, 'Add model');
-
-    expect(wrapper.emitted('update:apiKeys')).toBeUndefined();
-  });
-
-  it('selects a bracketed Claude Code model id without emitting credentials', async () => {
-    api.discoverModels.mockResolvedValue({
-      provider: 'claude-code',
-      models: [{ id: 'claude-code/claude-fable-5-1[1m]', name: 'claude-fable-5-1[1m]' }],
-    });
-    const wrapper = mountDialog();
-
-    await discoverProvider(wrapper, 'claude-code');
-    await wrapper.find('input[value="claude-code/claude-fable-5-1[1m]"]').setValue(true);
-    await clickButton(wrapper, 'Add model');
-
-    const selectionEvents = wrapper.emitted('select') ?? [];
-    expect(selectionEvents[selectionEvents.length - 1]).toEqual([{
-      id: 'claude-code/claude-fable-5-1[1m]',
-      name: 'claude-fable-5-1[1m]',
-    }]);
-    expect(wrapper.emitted('update:apiKeys')).toBeUndefined();
+    expect(wrapper.emitted('update:apiKeys')).toEqual([[{ OPENAI_API_KEY: 'unrelated-key', OPENROUTER_API_KEY: 'entered-key' }]]);
+    expect(lastEmitted(wrapper, 'select')).toEqual([routed]);
+    expect(lastEmitted(wrapper, 'update:visible')).toEqual([false]);
   });
 
   it('resets the selected provider and credential draft when reopened', async () => {
     const wrapper = mountDialog({ OPENROUTER_API_KEY: 'stored-key' });
 
     await chooseProvider(wrapper, 'openrouter');
-    await wrapper.find('#model-discovery-OPENROUTER_API_KEY').setValue('edited-key');
+    await wrapper.get(openrouterKey).setValue('edited-key');
     await wrapper.setProps({ visible: false });
     await wrapper.setProps({ visible: true });
     await chooseProvider(wrapper, 'openrouter');
 
-    expect((wrapper.find('#model-discovery-OPENROUTER_API_KEY').element as HTMLInputElement).value).toBe('stored-key');
+    expect(inputValue(wrapper, openrouterKey)).toBe('stored-key');
   });
 
-  it('does not switch to model picking after closing during discovery', async () => {
-    let resolveDiscovery: (value: { provider: string; models: Array<{ id: string; name: string }> }) => void;
-    api.discoverModels.mockReturnValue(new Promise(resolve => {
-      resolveDiscovery = resolve;
-    }));
+  it('ignores discovery results that arrive after closing or switching service', async () => {
+    const pending: Array<(value: { provider: string; models: Array<{ id: string; name: string }> }) => void> = [];
+    api.discoverModels.mockImplementation(() => new Promise(resolve => pending.push(resolve)));
+    const result = { provider: 'openrouter', models: [{ id: 'openrouter/model-a', name: 'Model A' }] };
     const wrapper = mountDialog();
 
     await chooseProvider(wrapper, 'openrouter');
     await clickButton(wrapper, 'Check and continue');
     await wrapper.setProps({ visible: false });
-    resolveDiscovery!({ provider: 'openrouter', models: [{ id: 'openrouter/model-a', name: 'Model A' }] });
+    pending[0]!(result);
     await flushPromises();
-
-    expect(wrapper.text()).toContain('Connect a service');
-    expect(wrapper.text()).not.toContain('Pick a model');
-  });
-
-  it('does not switch to model picking after changing provider during discovery', async () => {
-    let resolveDiscovery: (value: { provider: string; models: Array<{ id: string; name: string }> }) => void;
-    api.discoverModels.mockReturnValue(new Promise(resolve => {
-      resolveDiscovery = resolve;
-    }));
-    const wrapper = mountDialog();
+    expect(listedModels(wrapper)).toEqual([]);
+    await wrapper.setProps({ visible: true });
+    expect(wrapper.find('#model-discovery-provider').exists()).toBe(true);
+    expect(listedModels(wrapper)).toEqual([]);
 
     await chooseProvider(wrapper, 'openrouter');
     await clickButton(wrapper, 'Check and continue');
     await chooseProvider(wrapper, 'openai');
-    resolveDiscovery!({ provider: 'openrouter', models: [{ id: 'openrouter/model-a', name: 'Model A' }] });
+    pending[1]!(result);
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Connect a service');
-    expect(wrapper.text()).not.toContain('Pick a model');
+    expect(wrapper.find('#model-discovery-provider').exists()).toBe(true);
+    expect(listedModels(wrapper)).toEqual([]);
   });
 });
