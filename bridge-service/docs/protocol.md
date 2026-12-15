@@ -1,351 +1,162 @@
 # Communication Protocol
 
-This document describes the communication protocol flows between the Community Patch DLL, Bridge Service, and external AI services in the Vox Deorum system.
+This page follows each message flow end to end across an external service, the bridge and the DLL. The HTTP shapes are owned by [api-reference.md](api-reference.md) and the JSON messages on the pipes by [message-types.md](message-types.md).
 
-## Overview
-
-The Bridge Service acts as a communication hub using three primary channels:
-
-- **Named Pipe**: IPC connection to the Community Patch DLL (using node-ipc)
-- **HTTP REST API**: Endpoints for external services to call Lua functions and manage registrations
-- **Server-Sent Events (SSE)**: Real-time event streaming to external clients
-
-### Named Pipe Communication Details
-
-- **Pipe Name**: `\\.\pipe\tmp-app.vox-deorum-bridge` (node-ipc adds `tmp-app.` prefix to configured ID)
-- **Message Format**: JSON messages delimited by `!@#$%^!`
-- **Batching**: Multiple messages can be sent in a single pipe write, separated by the delimiter
-
-For complete message type reference, see [message-types.md](message-types.md).
+The bridge is the only client of the game's named pipe, and it serves HTTP routes and two event streams. The pipe name, framing and batching live in [connection.md](../../docs/developers/bridge-service/connection.md).
 
 ## Protocol Flows
 
-### 1. External Service → Lua Function Call
+Calls run both ways through the bridge, and game events and pause control run alongside them.
 
-#### Single Function Call Flow
+### Lua Call
 
-```
-External Service                Bridge Service                  Community Patch DLL
-       |                              |                                  |
-       |  POST /lua/call             |                                  |
-       |  {"function":"GetGameTurn"} |                                  |
-       |----------------------------->|                                  |
-       |                              |  lua_call message                |
-       |                              |--------------------------------->|
-       |                              |                                  |
-       |                              |         Executes GetGameTurn()   |
-       |                              |                                  |
-       |                              |  lua_response message            |
-       |                              |<---------------------------------|
-       |  HTTP 200                    |                                  |
-       |  {"success":true,"result":42}|                                  |
-       |<-----------------------------|                                  |
+The external service asks the bridge to run Lua in the game. The bridge forwards the call on the pipe and returns the DLL's answer as the HTTP reply.
+
+#### Single Function Call
+
+```mermaid
+sequenceDiagram
+    participant E as External service
+    participant B as Bridge
+    participant D as DLL
+    E->>B: POST /lua/call
+    B->>D: lua_call
+    Note over D: runs the function
+    D-->>B: lua_response
+    B-->>E: HTTP 200, result
 ```
 
-**Message Details:**
+- The bridge assigns the message id and settles the HTTP reply when the matching `lua_response` arrives. A call the game never answers ends as `CALL_TIMEOUT` ([error-handling.md](../../docs/developers/bridge-service/error-handling.md)).
+- An unknown function answers `INVALID_FUNCTION`, and a Lua error answers `LUA_EXECUTION_ERROR`. Either one still sends HTTP 200 with `success: false` ([api-reference.md](api-reference.md#response-format)).
+- A request without `function` answers `INVALID_ARGUMENTS`.
+- The request body is in [api-reference.md](api-reference.md#execute-single-function), and the `lua_call` message is in [message-types.md](message-types.md#lua-operations).
 
-- Request format: See [api-reference.md](api-reference.md#execute-single-function)
-- IPC messages: See [message-types.md](message-types.md#lua-operations)
-- Error codes: See [error-handling.md](../../docs/developers/bridge-service/error-handling.md)
+#### Batch Function Calls
 
-#### Batch Function Calls Flow
-
-```
-External Service                Bridge Service                  Community Patch DLL
-       |                              |                                  |
-       |  POST /lua/batch             |                                  |
-       |  [{func1}, {func2}]          |                                  |
-       |----------------------------->|                                  |
-       |                              |  lua_call (func1)                |
-       |                              |--------------------------------->|
-       |                              |  lua_call (func2)                |
-       |                              |--------------------------------->|
-       |                              |                                  |
-       |                              |  lua_response (func1)            |
-       |                              |<---------------------------------|
-       |                              |  lua_response (func2)            |
-       |                              |<---------------------------------|
-       |  HTTP 200                    |                                  |
-       |  [{result1}, {result2}]      |                                  |
-       |<-----------------------------|                                  |
+```mermaid
+sequenceDiagram
+    participant E as External service
+    participant B as Bridge
+    participant D as DLL
+    E->>B: POST /lua/batch
+    B->>D: lua_call, lua_call (one write)
+    Note over D: runs each call
+    D-->>B: lua_response per call
+    B-->>E: HTTP 200, result.results
 ```
 
-**Performance:**
+- The calls go out together in one pipe write, and the reply holds one envelope per call in request order, under `result.results` ([api-reference.md](api-reference.md)).
+- A body that is empty or not an array answers `INVALID_ARGUMENTS`.
 
-- Batch API reduces IPC overhead by up to 10x
-- Recommended for bulk operations
-- Results maintain request order
+#### Raw Lua Script
 
-#### Raw Lua Script Execution Flow
-
-```
-External Service                Bridge Service                  Community Patch DLL
-       |                              |                                  |
-       |  POST /lua/execute           |                                  |
-       |  {"script":"return 42"}      |                                  |
-       |----------------------------->|                                  |
-       |                              |  lua_execute message             |
-       |                              |--------------------------------->|
-       |                              |                                  |
-       |                              |  Evaluates script directly       |
-       |                              |                                  |
-       |                              |  lua_response message            |
-       |                              |<---------------------------------|
-       |  HTTP 200                    |                                  |
-       |  {"success":true,"result":42}|                                  |
-       |<-----------------------------|                                  |
+```mermaid
+sequenceDiagram
+    participant E as External service
+    participant B as Bridge
+    participant D as DLL
+    E->>B: POST /lua/execute
+    B->>D: lua_execute
+    Note over D: evaluates the script
+    D-->>B: lua_response
+    B-->>E: HTTP 200, result
 ```
 
-### 2. Lua → External Service Function Call
+A missing or non-string `script` answers `INVALID_SCRIPT`.
 
-#### Function Registration Flow
+### External Function
 
-```
-External Service                Bridge Service                  Community Patch DLL
-       |                              |                                  |
-       |  POST /external/register     |                                  |
-       |  {name, url, async}          |                                  |
-       |----------------------------->|                                  |
-       |                              | Stores registration              |
-       |  HTTP 200 {"success":true}   |                                  |
-       |<-----------------------------|                                  |
-       |                              |  external_register message       |
-       |                              |--------------------------------->|
-       |                              |                                  |
-       |                              |  Creates Lua binding             |
-       |                              |  (Game.CallExternal available)   |
-```
+Game Lua calls an HTTP endpoint through the bridge. The external service registers the function first.
 
-**Post-Registration:**
+#### Registration
 
-- DLL creates Lua bindings for `Game.CallExternal(name, args)`
-- Function persists until explicitly unregistered or DLL disconnects
-- Automatically re-registered on Bridge→DLL reconnection
-- A URL whose scheme is not HTTP or HTTPS is refused with `INVALID_ARGUMENTS` before the DLL is notified
-
-#### Function Invocation Flow
-
-```
-Game Lua Code                   Community Patch DLL              Bridge Service                  External Service
-      |                                |                                  |                               |
-      | Game.CallExternal(name, args)  |                                  |                               |
-      |------------------------------->|                                  |                               |
-      |                                |  external_call message           |                               |
-      |                                |--------------------------------->|                               |
-      |                                |                                  |  HTTP POST to registered URL  |
-      |                                |                                  |------------------------------>|
-      |                                |                                  |                               |
-      |                                |                                  |  Processes request            |
-      |                                |                                  |                               |
-      |                                |                                  |  HTTP 200 {success, result}   |
-      |                                |                                  |<------------------------------|
-      |                                |  external_response message       |                               |
-      |                                |<---------------------------------|                               |
-      | Returns (result, error)        |                                  |                               |
-      |<-------------------------------|                                  |                               |
+```mermaid
+sequenceDiagram
+    participant E as External service
+    participant B as Bridge
+    participant D as DLL
+    E->>B: POST /external/register
+    B->>B: validates the registration
+    B->>D: external_register (no reply)
+    B->>B: stores the registration
+    B-->>E: HTTP 200, send result
 ```
 
-**Execution Modes:**
+- The reply is the result of notifying the DLL: `success` when the DLL is connected, a `DLL_DISCONNECTED` envelope when it is not. The bridge keeps the registration either way and replays it when the DLL reconnects.
+- A name that already exists, a URL that is not HTTP or HTTPS, or a missing `async` answers `INVALID_ARGUMENTS` before the DLL is contacted.
+- The DLL registers the name for `Game.CallExternal(name, args)`.
 
-- **Sync** (`async: false`): Lua code blocks until response received
-- **Async** (`async: true`): Lua code continues, callback invoked on response
+#### Invocation
 
-**Timeout Handling:**
-
-- Default: 5 seconds (configurable per function)
-- On timeout: Returns `CALL_TIMEOUT` to Lua, function remains registered
-- See [error-handling.md](../../docs/developers/bridge-service/error-handling.md)
-
-**Failure Handling:**
-
-- A callback that answers with a non-2xx status, such as 503, or cannot be reached returns `NETWORK_ERROR`
-- A 2xx response body reaches Lua unchanged, including an application error such as `CALL_FAILED`
-- No automatic retry; the registration stays in place for later calls
-
-### 3. Game Event Streaming
-
-#### Event Broadcasting Flow
-
-```
-Game Event Handler              Community Patch DLL              Bridge Service                  SSE Clients / Event Pipe
-      |                                |                                  |                               |
-      | Game.SendEvent(type, payload)  |                                  |                               |
-      |------------------------------->|                                  |                               |
-      |                                |  game_event message              |                               |
-      |                                |--------------------------------->|                               |
-      |                                |                                  |  Broadcasts to all clients    |
-      |                                |                                  |------------------------------>|
-      |                                |                                  |  SSE: event stream            |
-      |                                |                                  |  Pipe: JSON + delimiter       |
+```mermaid
+sequenceDiagram
+    participant G as Game Lua
+    participant D as DLL
+    participant B as Bridge
+    participant E as External service
+    G->>D: Game.CallExternal(name, args)
+    D->>B: external_call
+    B->>E: POST registered url
+    E-->>B: 2xx body
+    B->>D: external_response
+    D-->>G: result, or an error code
 ```
 
-**Event Batching:**
+- Sync (`async: false`): Lua waits at most 1 second for the answer and then receives `CALL_TIMEOUT`, even when the registration allows a longer timeout. Async (`async: true`): Lua continues and the callback runs when the answer arrives.
+- A non-2xx answer or an unreachable endpoint becomes `NETWORK_ERROR`, with no retry. A 2xx body reaches Lua unchanged, including an application error such as `CALL_FAILED`. The registration stays in place.
+- The registration fields and the callback request are in [api-reference.md](api-reference.md).
 
-- Events buffered for 50ms or until 100 events accumulated
-- Critical events (e.g., dll_status) flush immediately
-- Improves throughput for high-frequency events
+### Game Events
 
-**Event ID Format:**
+The game pushes events through the DLL. The bridge renames the DLL's `event` field to `type` and fans the event out.
 
-- Structure: `(turn * 1000000) + eventSequence`
-- Example: Turn 1, Event 1 = `1000001`
-- Example: Turn 123, Event 4567 = `123004567`
-- Sequence resets each turn, persists across saves
-
-**Blacklisted Events:** High-frequency or low-value events are filtered. See [message-types.md](message-types.md#game-event) for complete list.
-
-### 4. Game Pause Control
-
-#### Auto-Pause Flow
-
-```
-External Service                Bridge Service                  Community Patch DLL              Game Core
-       |                              |                                  |                               |
-       |  POST /external/pause-player/0                               |                               |
-       |----------------------------->|                                  |                               |
-       |                              |  pause_player message            |                               |
-       |                              |--------------------------------->|                               |
-       |  HTTP 200                    |                                  | Adds player to pause set      |
-       |  {result:{pausedPlayers:[0]}} |                                  |                               |
-       |<-----------------------------|                                  |                               |
-       |                              |                                  |                               |
-       |                              |  ... PlayerDoTurn event ...      |                               |
-       |                              |<---------------------------------|                               |
-       |                              | Checks active player ID          |                               |
-       |                              | Player 0 in pause set            |                               |
-       |                              |                                  | ProcessMessages() blocks      |
-       |                              |                                  | Game paused (20ms sleep loop) |
+```mermaid
+sequenceDiagram
+    participant G as Game Lua
+    participant D as DLL
+    participant B as Bridge
+    participant S as SSE clients
+    participant P as Event pipe
+    G->>D: event hook, or Game.BroadcastEvent(name, payload, generateId)
+    D->>B: game_event
+    B->>B: renames event to type
+    B-->>S: message
+    B-->>P: event JSON
 ```
 
-**Auto-Pause Behavior:**
+- A forwarded game hook always carries a numeric `id` and a `payload`, and a Lua post-processor may add `extraPayload` and `visibility`. A `Game.BroadcastEvent` event carries `id` only when `generateId` is truthy and `payload` only when the second argument is a table. Such an event skips the schema and the blacklist.
+- The DLL drops blacklisted events and events whose JSON overflows its buffer. The raw message shape, the event id format and the blacklist are in [message-types.md](message-types.md#game-event); the consumer-side fields are in [event-pipe.md](event-pipe.md).
+- The bridge adds a `dll_status` event (`payload.connected`, no `id`) when the DLL connects or disconnects. It batches events for 50 ms or until 100 events are queued, and flushes `dll_status` at once.
 
-- Bridge tracks which players should trigger pause
-- DLL blocks message processing when paused player is active
-- `PlayerDoTurn` event triggers pause check
-- `PlayerDoneTurn` event can trigger resume (if next player not paused)
+### Pausing
 
-**Manual Pause:**
+An external service can hold a player's turn so that an agent can decide for it.
 
-- `POST /external/pause`: Manual pause (prevents auto-resume)
-- `POST /external/resume`: Manual resume
-- Manual pause takes precedence over auto-pause
-
-**Pause Syncing:**
-
-- Bridge syncs pause state with DLL via IPC messages
-- DLL auto-clears paused players on disconnect (prevents stuck game)
-- Bridge clears paused players on DLL disconnect
-
-See [protocol.md](#auto-pause-on-player-turn-events) for detailed pause logic.
-
-### Auto-Pause on Player Turn Events
-
-The DLL performs the pause check internally using the paused player set synced from the Bridge Service:
-
-1. **Player Turn Events (`PlayerDoTurn` / `PlayerDoneTurn`)**
-   - The DLL checks the active player against its internal paused set during `ProcessMessages()`
-   - If the active player is in the paused set, the game auto-pauses; otherwise it proceeds
-   - The Bridge Service forwards these events to SSE clients but does not drive the pause decision
-
-2. **DLL Disconnection**
-   - On disconnect, Bridge clears all paused players
-   - Prevents stuck pauses when game restarts
-
-### DLL Message Processing Pause Behavior
-
-When the DLL receives pause/unpause messages, it maintains an internal set of paused player IDs:
-
-1. **Message Processing Loop**
-   - The DLL's `ProcessMessages()` function checks if any active player is in the paused set
-   - If paused: Blocks the game core thread, sleeping 20ms between checks, but still processes messages
-
-2. **Pause Check Logic**
-   - For regular turns: Checks if current player (GetActivePlayer) is paused
-   - For simultaneous turns: Checks if ANY turn-active player is paused
-   - Uses `ShouldPauseGameCore()` utility function for centralized logic
-
-3. **Auto-Clear on Disconnect**
-   - When Named Pipe disconnects, DLL automatically clears m_pausedPlayers set
-   - Ensures game doesn't remain paused if Bridge Service crashes
-
-## HTTP API Responses
-
-All API endpoints use standardized response format. See [api-reference.md](api-reference.md#response-format) for details.
-
-### Success Response
-
-```json
-{
-  "success": true,
-  "result": "<any-value>"
-}
+```mermaid
+sequenceDiagram
+    participant E as External service
+    participant B as Bridge
+    participant D as DLL
+    participant G as Game
+    E->>B: POST /external/pause-player/3
+    B->>D: pause_player
+    D->>D: adds the id to the paused set
+    B-->>E: HTTP 200, result.pausedPlayers
+    G->>D: update() calls ShouldPauseGameCore()
+    D-->>G: true while a paused player is turn-active
+    Note over G: turn advancement and automoves wait, the UI keeps running
 ```
 
-### Error Response
+- The bridge keeps the paused set and forwards each change. The DLL holds the turn while any alive, turn-active major civ is in it ([civ5-dll/connection.md](../../docs/developers/civ5-dll/connection.md#flow-control-and-game-pacing)).
+- `DELETE /external/pause-player/:id` or a pipe drop lifts that player's hold, so the turn continues unless another paused player or a manual pause still holds it. A manual pause (`POST /external/pause`) holds the `TurnByTurn` Windows mutex instead and is independent of the set; it lasts until `POST /external/resume`.
+- Lua calls are still answered while the turn is held, because `update()` drains messages before the pause check.
 
-```json
-{
-  "success": false,
-  "error": {
-    "code": "ERROR_CODE",
-    "message": "Human readable message",
-    "details": "Additional error details"
-  }
-}
-```
+### Related Pages
 
-## Error Handling
-
-### Error Codes
-
-Complete error code documentation: [error-handling.md](../../docs/developers/bridge-service/error-handling.md)
-
-Quick reference:
-
-- **DLL_DISCONNECTED**: Bridge lost connection to game DLL
-- **LUA_EXECUTION_ERROR**: Lua script or function execution failed
-- **CALL_TIMEOUT**: Function call exceeded its timeout limit
-- **CALL_FAILED**: Error code an external endpoint returns inside its own 2xx response
-- **INVALID_FUNCTION**: Requested function not registered
-- **INVALID_SCRIPT**: Malformed Lua script
-- **INVALID_ARGUMENTS**: Wrong arguments provided, including a registration URL that is not HTTP or HTTPS
-- **NETWORK_ERROR**: External callback answered with a non-2xx status, could not be reached, or a game-pipe write failed
-- **SERIALIZATION_ERROR**: JSON parsing failed
-- **INTERNAL_ERROR**: Internal bridge service error
-- **NOT_FOUND**: Endpoint or resource not found
-
-### Timeout Behavior
-
-- **Lua Function Calls**: Default 300 second timeout
-- **External Function Calls**: Configurable per function (default 5 seconds)
-- **DLL Communication**: 300 second timeout for IPC operations
-- **SSE Connections**: Keep-alive every 5 seconds
-
-### Connection Recovery
-
-#### DLL Connection Loss
-
-1. Bridge detects named pipe/IPC disconnection
-2. Bridge enters retry mode with exponential backoff (200ms → 5000ms max)
-3. All pending requests fail with DLL_DISCONNECTED
-4. Health check endpoint reports `dll_connected: false`
-5. Upon reconnection, Bridge re-registers all external functions
-6. Paused players list is cleared
-
-#### External Service Unavailable
-
-1. HTTP call to external service fails
-2. Bridge returns error to Lua via DLL
-3. Service remains registered for future calls
-4. No automatic retry (handled by calling Lua code)
-
-For detailed recovery strategies, see [error-handling.md](../../docs/developers/bridge-service/error-handling.md).
-
-## Additional Documentation
-
-- **API Endpoints**: [api-reference.md](api-reference.md)
-- **Message Formats**: [message-types.md](message-types.md)
-- **Configuration**: [configuration.md](../../docs/developers/bridge-service/configuration.md)
-- **Error Handling**: [error-handling.md](../../docs/developers/bridge-service/error-handling.md)
-- **Development**: [bridge-service overview](../../docs/developers/bridge-service/overview.md)
-- **Event Pipe**: [event-pipe.md](event-pipe.md)
+- [api-reference.md](api-reference.md#response-format): the response envelope and the routes that return it.
+- [message-types.md](message-types.md): every JSON message on the pipe.
+- [event-pipe.md](event-pipe.md): the event-pipe wire format and a client.
+- [error-handling.md](../../docs/developers/bridge-service/error-handling.md): error codes, timeouts and what each one means.
+- [connection.md](../../docs/developers/bridge-service/connection.md#reconnection): framing, batching, reconnection and the event pipe.
+- [configuration.md](../../docs/developers/bridge-service/configuration.md): settings and fixed values.
+- [overview.md](../../docs/developers/bridge-service/overview.md): where the bridge sits and where the code lives.
