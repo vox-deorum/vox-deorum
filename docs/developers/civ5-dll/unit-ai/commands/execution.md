@@ -149,7 +149,7 @@ Offensive recruitment can include a [held garrison](recruitment.md#candidates-an
 
 - Apply [admission](#participant-admission) to the combined recruits, then search with those admitted; endangered recruits receive [dispositions](#search-dispositions).
 - The engagement uses its [command offset](#command-offset) and no counterpart, since native gives no civ modifier in our own zone.
-- `bTargetDistanceRelevant` is false in both search and geometry gathering. This removes the penalty for ending farther from the city: a healthy spearman can hold while a wounded archer retreats. Enemy fights keep it on.
+- `bTargetDistanceRelevant` is false in both search and geometry gathering. This removes the penalty for ending farther from the city: a healthy spearman can hold while a wounded archer retreats. Enemy fights keep it on. Reducing the combined danger penalty counts as [progress](../simulation/overview.md) even when the threat lies beyond the search area.
 - City fire, the spotter move, a separate air attack and the capture follow-up stay out of this engagement; native high-priority fire, enemy-unit commands and the end-of-turn review handle those strikes.
 
 ## Reinforce readiness
