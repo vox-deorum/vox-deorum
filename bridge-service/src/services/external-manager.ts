@@ -6,14 +6,12 @@ import { v4 as uuidv4 } from 'uuid';
 import axios, { AxiosError } from 'axios';
 import { createLogger } from '../utils/logger.js';
 import { dllConnector } from './dll-connector.js';
-import {
+import type {
   ExternalFunctionRegistration,
   ExternalFunction,
   ExternalCallRequest,
   ExternalFunctionList,
   ExternalCallResponse,
-} from '../types/external.js';
-import type {
   ExternalCallMessage,
   ExternalRegisterMessage,
   ExternalUnregisterMessage
@@ -40,6 +38,15 @@ export class ExternalManager {
     });
   }
 
+  /** Send an external function registration to the DLL. */
+  private sendRegister(func: ExternalFunctionRegistration): APIResponse {
+    return dllConnector.sendNoWait({
+      type: 'external_register',
+      name: func.name,
+      async: func.async
+    } as ExternalRegisterMessage);
+  }
+
   /**
    * Register an external function
    */
@@ -62,12 +69,8 @@ export class ExternalManager {
     };
 
     // Notify DLL about the registration
-    const response = dllConnector.sendNoWait({
-      type: 'external_register',
-      name: registration.name,
-      async: registration.async
-    } as ExternalRegisterMessage);
-    
+    const response = this.sendRegister(registration);
+
     // Store function registration
     this.registeredFunctions.set(registration.name, externalFunction);
 
@@ -113,7 +116,6 @@ export class ExternalManager {
   private async handleExternalCall(data: ExternalCallMessage): Promise<void> {
     const { function: functionName, args, id, async: isAsync } = data;
     logger.info(`Handling external call: ${functionName} (${isAsync ? 'async' : 'sync'})`);
-    // Check if function is registered
     const externalFunction = this.registeredFunctions.get(functionName);
     if (!externalFunction) {
       this.sendExternalResponse(id, respondError(
@@ -123,10 +125,8 @@ export class ExternalManager {
       return;
     }
 
-    // Execute the external function call
     const result = await this.executeExternalCall(externalFunction, args);
 
-    // Send success response back to DLL
     this.sendExternalResponse(id, result);
   }
 
@@ -233,11 +233,7 @@ export class ExternalManager {
   public reregisterAll(): void {
     logger.info('Re-registering all external functions with DLL');
     for (const func of this.registeredFunctions.values()) {
-      dllConnector.sendNoWait({
-        type: 'external_register',
-        name: func.name,
-        async: func.async
-      } as ExternalRegisterMessage);
+      this.sendRegister(func);
       logger.debug(`Re-registered function: ${func.name}`);
     }
   }
@@ -245,10 +241,7 @@ export class ExternalManager {
   /**
    * Get manager statistics
    */
-  public getStats(): {
-    registeredFunctions: number;
-    functionNames: string[];
-  } {
+  public getStats() {
     return {
       registeredFunctions: this.registeredFunctions.size,
       functionNames: Array.from(this.registeredFunctions.keys())

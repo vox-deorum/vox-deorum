@@ -13,6 +13,12 @@ import { pauseManager, MaxCivs } from '../services/pause-manager.js';
 const logger = createLogger('ExternalRoutes');
 const router = Router();
 
+/** Parse a player ID from a route parameter, returning undefined when it is invalid. */
+function parsePlayerId(raw: string): number | undefined {
+  const playerId = parseInt(raw);
+  return !isNaN(playerId) && playerId >= 0 && playerId < MaxCivs ? playerId : undefined;
+}
+
 /**
  * POST /external/register - Register an external function
  */
@@ -20,11 +26,8 @@ router.post('/register', async (req: Request, res: Response) => {
   await handleAPIError(res, '/external/register', async () => {
     const registration: ExternalFunctionRegistration = req.body;
     logger.info(`Registering external function: ${registration.name}`);
-    
-    // Let the manager handle all validation and error responses
-    const result = await externalManager.registerFunction(registration);
-    
-    return result;
+
+    return externalManager.registerFunction(registration);
   });
 });
 
@@ -35,9 +38,8 @@ router.delete('/register/:name', async (req: Request, res: Response) => {
   await handleAPIError(res, '/external/register/:name', async () => {
     const functionName = req.params.name;
     logger.info(`Unregistering external function: ${functionName}`);
-    
-    const result = await externalManager.unregisterFunction(functionName);
-    return result;
+
+    return externalManager.unregisterFunction(functionName);
   });
 });
 
@@ -47,8 +49,7 @@ router.delete('/register/:name', async (req: Request, res: Response) => {
 router.get('/functions', async (_req: Request, res: Response) => {
   await handleAPIError(res, '/external/functions', async () => {
     logger.info('Fetching registered external functions');
-    const result = externalManager.getFunctions();
-    return result;
+    return externalManager.getFunctions();
   });
 });
 
@@ -81,8 +82,8 @@ router.post('/resume', async (_req: Request, res: Response) => {
  */
 router.post('/pause-player/:id', async (req: Request, res: Response) => {
   await handleAPIError(res, '/external/pause-player/:id', async () => {
-    const playerId = parseInt(req.params.id);
-    if (isNaN(playerId) || playerId < 0 || playerId >= MaxCivs) {
+    const playerId = parsePlayerId(req.params.id);
+    if (playerId === undefined) {
       return respondError(ErrorCode.INVALID_ARGUMENTS, 'Invalid player ID');
     }
 
@@ -101,8 +102,8 @@ router.post('/pause-player/:id', async (req: Request, res: Response) => {
  */
 router.delete('/pause-player/:id', async (req: Request, res: Response) => {
   await handleAPIError(res, '/external/pause-player/:id', async () => {
-    const playerId = parseInt(req.params.id);
-    if (isNaN(playerId) || playerId < 0 || playerId >= MaxCivs) {
+    const playerId = parsePlayerId(req.params.id);
+    if (playerId === undefined) {
       return respondError(ErrorCode.INVALID_ARGUMENTS, 'Invalid player ID');
     }
 

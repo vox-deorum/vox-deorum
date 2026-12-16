@@ -148,18 +148,15 @@ class PauseManager {
       return false;
     }
 
-    // Remove from local state
     this.pausedPlayerIds.delete(playerId);
     logger.info(`Player ${playerId} removed from paused players list`);
 
-    // Send to DLL
     const message: PauseMessage = {
       type: 'unpause_player',
       playerID: playerId
     };
-    const result = dllConnector.sendNoWait(message);
 
-    return result.success;
+    return dllConnector.sendNoWait(message).success;
   }
 
   /**
@@ -179,7 +176,6 @@ class PauseManager {
     if (hadPlayers) {
       logger.info('Cleared all paused players');
 
-      // Send to DLL
       const message: IPCMessage = {
         type: 'clear_paused_players'
       };
