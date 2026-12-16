@@ -33,12 +33,12 @@ Reading game state means running Lua inside the game. The manager offers two pat
 
 | Path | Method | How it travels | Used by |
 | --- | --- | --- | --- |
-| **Raw script** | `executeLuaScript` | One request to the bridge's execute endpoint on the **fast path** (5 sockets); the result comes back with the call. | The `lua-executor` tool and any one-off script. |
+| **Raw script** | `executeLuaScript` | One request to the bridge's execute endpoint on the **fast path** (5 sockets); the result comes back with the call. An optional target selects `gameplay` (default) or `client`. | The `lua-executor` tool and any one-off script. |
 | **Named function call** | `callLuaFunction` | Queued; the call returns a promise, and a background loop drains the queue in **batches of up to 50 calls** to the bridge's batch endpoint, with each result matched back to its waiting caller. | The getters that refresh knowledge, and the `call-lua-function` tool. |
 
 The queued path is the important one: knowledge getters fire many small Lua calls per turn, and bundling them cuts the per-message overhead of crossing into the game. When the DLL (the C++ game core) is disconnected, a queued call returns a `DLL_DISCONNECTED` failure at once, so callers fail fast instead of hanging.
 
-`LuaFunction` logs registration failures and warns on call failures, except for `DLL_DISCONNECTED` during reloads. The game identity and pregame seed getters return without a second warning on a failed call. A successful reply with no game identity still raises an error, and a successful reply with invalid seed data still produces a warning.
+`LuaFunction` stores the script target chosen at construction or through `fromFile` (default `gameplay`) and sends it when registering and again when re-registering after `INVALID_FUNCTION`, so a failed registration is not retried on another target. It logs registration failures and warns on call failures, except for `DLL_DISCONNECTED` during reloads. The game identity and pregame seed getters return without a second warning on a failed call. A successful reply with no game identity still raises an error, and a successful reply with invalid seed data still produces a warning.
 
 ## Pacing the game under load
 

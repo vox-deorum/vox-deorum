@@ -36,7 +36,10 @@ async function main(): Promise<void> {
     'return 2^8': 256,
     'return (10 + 5) * 2': 30,
   };
-  mockDLL.addLuaFunction('ExecuteScript', (script: string) => {
+  mockDLL.addLuaFunction('ExecuteScript', (script: string, target?: string) => {
+    // Both real targets still share one Lua state, so the fixture echoes the
+    // requested target to prove the bridge passed it through.
+    if (script === 'return __target') return target ?? 'gameplay';
     if (script in scriptResults) return scriptResults[script];
     throw new Error('script is not included in the deterministic test fixture');
   });

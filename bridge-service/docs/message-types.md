@@ -64,7 +64,7 @@ Runs a Lua script string. The reply is a `lua_response`, the same as for a funct
 }
 ```
 
-`target` names the Lua context the script runs in: `gameplay` when omitted, or `client`. Any other value, including null, is answered with `INVALID_TARGET`. The current bridge sends no `target` field, and both accepted targets currently run on the engine's existing Lua state.
+`target` names the Lua context the script runs in: `gameplay` when omitted, or `client`. The bridge checks the field before forwarding and answers any other value with `INVALID_TARGET`, including an explicit null or a non-string value. Only the exact lowercase strings `gameplay` and `client` pass. The DLL applies the same check. Both accepted targets currently run on the engine's existing Lua state.
 
 ### Lua Response
 

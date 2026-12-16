@@ -66,6 +66,7 @@ export class NewspaperGameDelivery {
     const registered = unwrapMcpResponse(await this.client.callTool('lua-executor', {
       Script: 'LuaEvents.VoxDeorumNewspaperRegister(); return true',
       Description: 'Register the Vox Deorum newspaper reader',
+      Target: 'client',
     }, { retry: false }), 'Newspaper reader registration');
     if (registered.Success !== true || registered.Result !== true) {
       throw new Error(rejection(registered.Error, 'The Vox Deorum mod could not register its newspaper reader.'));

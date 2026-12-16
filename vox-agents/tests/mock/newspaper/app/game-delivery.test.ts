@@ -38,6 +38,7 @@ describe('newspaper game delivery', () => {
     expect(prepared).toEqual({ requestId, receiver: 4, view: { width: 1140, height: 558, zoom: 1.25 } });
     expect(client.callTool).toHaveBeenCalledWith('lua-executor', expect.objectContaining({
       Script: expect.stringMatching(/VoxDeorumNewspaperRegister\s*\(/),
+      Target: 'client',
     }), { retry: false });
     const registration = client.callTool.mock.calls.find(([tool]) => tool === 'lua-executor');
     expect(registration?.[1].Script).not.toContain('press-request');

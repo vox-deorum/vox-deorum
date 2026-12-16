@@ -35,11 +35,24 @@ import {
   LuaBatchRequest,
   LuaRegisterMessage,
   LuaCallMessage,
-  LuaExecuteMessage 
+  LuaExecuteMessage,
+  LuaTarget
 } from '../types/lua.js';
 import { ErrorCode, respondError } from '../types/api.js';
 
 const logger = createLogger('LuaManager');
+
+/**
+ * Check that a script target is absent or a context the DLL accepts.
+ *
+ * @description
+ * Absent means the DLL's gameplay default. An explicit null or any other value
+ * is refused before a message leaves the bridge, so a request cannot be read as
+ * absent and silently run on gameplay.
+ */
+function isValidLuaTarget(target: unknown): target is LuaTarget | undefined {
+  return target === undefined || target === 'gameplay' || target === 'client';
+}
 
 /**
  * Lua Manager class for handling Lua operations
@@ -147,9 +160,14 @@ export class LuaManager {
       return respondError(ErrorCode.INVALID_SCRIPT);
     }
 
+    if (!isValidLuaTarget(request.target)) {
+      return respondError(ErrorCode.INVALID_TARGET);
+    }
+
     const message: LuaExecuteMessage = {
       type: 'lua_execute',
-      script: request.script
+      script: request.script,
+      ...(request.target !== undefined ? { target: request.target } : {})
     };
 
     return dllConnector.send<T>(message);

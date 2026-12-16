@@ -71,7 +71,7 @@ PlayerID constraints vary by tool. Most major-civ tools accept 0-21 (`MaxMajorCi
 
 | Tool | Description | Key Input |
 | --- | --- | --- |
-| `lua-executor` | Executes raw Lua scripts in game context via Bridge Service | `Script`: string, `Description?`: string |
+| `lua-executor` | Executes raw Lua scripts in game context via Bridge Service | `Script`: string, `Description?`: string, `Target?`: `"gameplay"` or `"client"` (default `"gameplay"`) |
 | `call-lua-function` | Calls a Lua function registered by the game mod with structured arguments | `Name`: string, `Args`: array, `ExpectedGameID?` |
 
 ## Action tools

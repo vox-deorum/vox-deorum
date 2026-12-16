@@ -39,4 +39,29 @@ describe("Lua executor results through MCP", () => {
       Message: 'script is not included in the deterministic test fixture',
     });
   });
+
+  it("forwards the requested target and defaults to gameplay", async () => {
+    const calls = [
+      { Script: "return __target", Target: "client", expected: "client" },
+      { Script: "return __target", Target: "gameplay", expected: "gameplay" },
+      { Script: "return __target", expected: "gameplay" }
+    ];
+
+    for (const { expected, ...arguments_ } of calls) {
+      const result = await mcpClient.callTool({ name: "lua-executor", arguments: arguments_ });
+
+      const content = (result.content as any)[0];
+      expect(content.type).toBe("text");
+      expect(JSON.parse(content.text).Result).toBe(expected);
+    }
+  });
+
+  it("rejects an unsupported target before running the script", async () => {
+    const result = await mcpClient.callTool({
+      name: "lua-executor",
+      arguments: { Script: "return __target", Target: "ui" }
+    });
+
+    expect(result.isError).toBe(true);
+  });
 });

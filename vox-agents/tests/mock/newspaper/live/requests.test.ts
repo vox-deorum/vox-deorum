@@ -39,7 +39,10 @@ describe('live newspaper reader requests', () => {
   function expectReaderRegistration() {
     expect(mcp.calls('lua-executor')).toContainEqual({
       name: 'lua-executor',
-      args: expect.objectContaining({ Script: expect.stringContaining('LuaEvents.VoxDeorumNewspaperRegister()') }),
+      args: expect.objectContaining({
+        Script: expect.stringContaining('LuaEvents.VoxDeorumNewspaperRegister()'),
+        Target: 'client',
+      }),
     });
   }
 

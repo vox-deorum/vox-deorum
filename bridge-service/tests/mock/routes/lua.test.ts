@@ -6,9 +6,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { app } from '../../../src/index.js';
 import { dllConnector } from '../../../src/services/dll-connector.js';
+import { luaManager } from '../../../src/services/lua-manager.js';
 import { ErrorCode } from '../../../src/types/api.js';
 import { IPCMessage } from '../../../src/types/event.js';
-import { LuaCallMessage, LuaExecuteMessage } from '../../../src/types/lua.js';
+import { LuaCallMessage, LuaExecuteMessage, LuaTarget } from '../../../src/types/lua.js';
 import { globalMockDLL } from '../../setup.js';
 import { MockDLLServer } from '../../test-utils/mock-dll-server.js';
 import { expectErrorResponse, TestServer } from '../../test-utils/helpers.js';
@@ -75,6 +76,7 @@ describe('Lua routes', () => {
       .expect(200).then((response) => response);
     const [scriptFrame] = await sentScript;
     expect(scriptFrame.script).toBe(script);
+    expect(scriptFrame).not.toHaveProperty('target');
     sendFrame({ type: 'lua_response', id: scriptFrame.id, success: true, result: 123 });
     expect((await scriptRequest).body).toMatchObject({ success: true, result: 123 });
 
@@ -109,6 +111,72 @@ describe('Lua routes', () => {
   ])('rejects $name with INVALID_SCRIPT', async ({ payload }) => {
     const response = await request(baseUrl).post('/lua/execute').send(payload).expect(200);
     expectErrorResponse(response, ErrorCode.INVALID_SCRIPT);
+  });
+
+  it.each(['gameplay', 'client'] as LuaTarget[])('forwards an explicit %s target to the DLL', async (target) => {
+    const sentScript = nextFrames<LuaExecuteMessage>('lua_execute');
+    const scriptRequest = request(baseUrl).post('/lua/execute')
+      .send({ script: 'return 7', target }).expect(200).then((response) => response);
+    const [scriptFrame] = await sentScript;
+    expect(scriptFrame.target).toBe(target);
+    expect(scriptFrame.script).toBe('return 7');
+    sendFrame({ type: 'lua_response', id: scriptFrame.id, success: true, result: 7 });
+    expect((await scriptRequest).body).toMatchObject({ success: true, result: 7 });
+  });
+
+  it.each([
+    { target: null, name: 'a null target' },
+    { target: 42, name: 'a numeric target' },
+    { target: true, name: 'a boolean target' },
+    { target: { context: 'client' }, name: 'an object target' },
+    { target: ['client'], name: 'an array target' },
+    { target: 'Client', name: 'a differently cased target' },
+    { target: 'ui', name: 'an unknown target' }
+  ])('rejects $name with INVALID_TARGET before dispatch', async ({ target }) => {
+    const sendSpy = vi.spyOn(dllConnector, 'send');
+    try {
+      const response = await request(baseUrl).post('/lua/execute')
+        .send({ script: 'return 1', target }).expect(200);
+      expectErrorResponse(response, ErrorCode.INVALID_TARGET);
+      expect(sendSpy).not.toHaveBeenCalled();
+    } finally {
+      sendSpy.mockRestore();
+    }
+  });
+
+  it('correlates a failure and a success to the request that owns each id', async () => {
+    const sentScripts = nextFrames<LuaExecuteMessage>('lua_execute', 2);
+    const gameplayRequest = request(baseUrl).post('/lua/execute')
+      .send({ script: 'return "gameplay"', target: 'gameplay' }).expect(200)
+      .then((response) => response);
+    const clientRequest = request(baseUrl).post('/lua/execute')
+      .send({ script: 'return "client"', target: 'client' }).expect(200)
+      .then((response) => response);
+    const frames = await sentScripts;
+    const gameplayFrame = frames.find((frame) => frame.script === 'return "gameplay"')!;
+    const clientFrame = frames.find((frame) => frame.script === 'return "client"')!;
+    const clientError = { code: 'LUA_EXECUTION_ERROR', message: 'the client script failed' };
+    sendFrame({ type: 'lua_response', id: clientFrame.id, success: false, error: clientError });
+    sendFrame({ type: 'lua_response', id: gameplayFrame.id, success: true, result: 'gameplay' });
+    const [gameplayResponse, clientResponse] = await Promise.all([gameplayRequest, clientRequest]);
+    expect(gameplayFrame.target).toBe('gameplay');
+    expect(clientFrame.target).toBe('client');
+    expect(gameplayResponse.body).toMatchObject({ success: true, result: 'gameplay' });
+    expect(clientResponse.body).toMatchObject({ success: false, error: clientError });
+  });
+
+  it('rejects an invalid target in the manager before dispatch', async () => {
+    const sendSpy = vi.spyOn(dllConnector, 'send');
+    try {
+      const response = await luaManager.executeScript({
+        script: 'return 1',
+        target: null as unknown as LuaTarget
+      });
+      expect(response).toMatchObject({ success: false, error: { code: ErrorCode.INVALID_TARGET } });
+      expect(sendSpy).not.toHaveBeenCalled();
+    } finally {
+      sendSpy.mockRestore();
+    }
   });
 
   it('mirrors register, unregister, and clear events through GET /lua/functions', async () => {

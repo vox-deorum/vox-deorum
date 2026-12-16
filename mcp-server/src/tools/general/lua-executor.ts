@@ -1,5 +1,6 @@
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { bridgeManager } from "../../server.js";
+import { LuaTargetSchema } from "../../bridge/protocol.js";
 import { ToolBase } from "../base.js";
 import * as z from "zod";
 
@@ -22,7 +23,8 @@ class LuaExecutorTool extends ToolBase {
    */
   readonly inputSchema = z.object({
     Script: z.string().describe("Raw Lua script to execute in the game context (e.g., 'return Game.GetActivePlayer()', 'print(\"Hello from Lua\")')"),
-    Description: z.string().optional().describe("Description of what this script does")
+    Description: z.string().optional().describe("Description of what this script does"),
+    Target: LuaTargetSchema.optional().describe("Lua context to run the script in: 'gameplay' (default) or 'client'. Use 'client' for scripts that must run in the client context, such as the newspaper reader.")
   });
 
   /**
@@ -50,7 +52,7 @@ class LuaExecutorTool extends ToolBase {
    * Execute the Lua script using BridgeManager
    */
   async execute(args: z.infer<typeof this.inputSchema>): Promise<z.infer<typeof this.outputSchema>> {
-    const response = await bridgeManager.executeLuaScript(args.Script);
+    const response = await bridgeManager.executeLuaScript(args.Script, args.Target);
     
     return {
       Success: response.success,

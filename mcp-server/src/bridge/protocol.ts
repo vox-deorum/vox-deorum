@@ -4,6 +4,15 @@ import * as z from "zod";
 export const eventPipeDelimiter = "!@#$%^!";
 
 /**
+ * Lua context that runs an executed script. An absent target means the DLL's
+ * gameplay default, so `gameplay` and `undefined` behave the same.
+ */
+export const LuaTargetSchema = z.enum(["gameplay", "client"]);
+
+/** Script target accepted by `lua-executor` and `BridgeManager.executeLuaScript`. */
+export type LuaTarget = z.infer<typeof LuaTargetSchema>;
+
+/**
  * Response shape of Bridge Service Lua calls. The single source of truth for both the
  * `LuaResponse` type used by BridgeManager and the output schema of tools that expose
  * Lua calls verbatim (call-lua-function).

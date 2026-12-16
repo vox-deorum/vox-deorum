@@ -10,7 +10,7 @@ import { createLogger } from '../utils/logger.js';
 import { config } from '../utils/config.js';
 import { LuaFunction } from './lua-function.js';
 import { HttpClient, HttpError } from './http-client.js';
-import { eventPipeDelimiter, LuaResponseSchema } from './protocol.js';
+import { eventPipeDelimiter, LuaResponseSchema, type LuaTarget } from './protocol.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fetch } from 'undici';
 import type * as z from 'zod';
@@ -97,10 +97,14 @@ export class BridgeManager extends EventEmitter {
 
   /**
    * Execute raw Lua script through Bridge Service
+   *
+   * @param script - Lua source to run
+   * @param target - Lua context to run it in; omit for the gameplay default
    */
-  public async executeLuaScript(script: string): Promise<LuaResponse> {
+  public async executeLuaScript(script: string, target?: LuaTarget): Promise<LuaResponse> {
     try {
-      const data = await this.httpClient.post<LuaResponse>('/lua/execute', { script }, { fast: true });
+      const body = target === undefined ? { script } : { script, target };
+      const data = await this.httpClient.post<LuaResponse>('/lua/execute', body, { fast: true });
 
       if (!data.success) {
         logger.error('Lua script execution failed: ' + (JSON.stringify(data)), data.error);

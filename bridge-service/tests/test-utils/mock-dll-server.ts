@@ -16,7 +16,8 @@ import {
 import {
   LuaCallMessage,
   LuaResponseMessage,
-  LuaRegisterMessage
+  LuaRegisterMessage,
+  LuaTarget
 } from '../../src/types/lua.js';
 import {
   ExternalRegisterMessage,
@@ -43,7 +44,7 @@ export interface MockDLLConfig {
  */
 export interface MockFunction {
   name: string;
-  handler: (args: any) => any;
+  handler: (args: any, target?: LuaTarget) => any;
   shouldSucceed?: boolean;
 }
 
@@ -203,7 +204,7 @@ export class MockDLLServer extends EventEmitter {
   /**
    * Add a lua function for testing
    */
-  public addLuaFunction(name: string, handler: (args: any) => any, shouldSucceed: boolean = true): void {
+  public addLuaFunction(name: string, handler: (args: any, target?: LuaTarget) => any, shouldSucceed: boolean = true): void {
     this.luaFunctions.set(name, {
       name,
       handler,
@@ -346,7 +347,7 @@ export class MockDLLServer extends EventEmitter {
       
       if (mockFunction.shouldSucceed !== false) {
         try {
-          const result = mockFunction.handler(data.script);
+          const result = mockFunction.handler(data.script, data.target);
           response = {
             type: 'lua_response',
             id: data.id!,
@@ -366,7 +367,7 @@ export class MockDLLServer extends EventEmitter {
         }
       } else {
         // Mock function configured to fail
-        const errorMessage = mockFunction.handler(data.script);
+        const errorMessage = mockFunction.handler(data.script, data.target);
         response = {
           type: 'lua_response',
           id: data.id!,

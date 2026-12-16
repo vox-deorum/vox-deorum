@@ -228,11 +228,13 @@ curl -X POST http://127.0.0.1:5000/lua/batch \
 
 Execute arbitrary Lua code and return the result.
 
-**Request Body:** `{ "script": string }` (non-empty Lua code)
+**Request Body:** `{ "script": string, "target"?: "gameplay" | "client" }` (non-empty Lua code)
+
+`target` picks the Lua context: `gameplay` when omitted, or `client`.
 
 **Success Response:** `{ "type": "lua_response", "id": string, "success": true, "result": any }` (script return value; see [Lua Responses](#lua-responses))
 
-A missing, empty, or non-string `script` returns HTTP 200 with `success: false` and `error.code: "INVALID_SCRIPT"`. For example, `{"script": 42}` is rejected before any script is logged or sent to the game.
+A missing, empty, or non-string `script` returns HTTP 200 with `success: false` and `error.code: "INVALID_SCRIPT"`. For example, `{"script": 42}` is rejected before any script is logged or sent to the game. A `target` other than `gameplay` or `client`, including an explicit null or a non-string value, returns `error.code: "INVALID_TARGET"` before dispatch.
 
 **Example:**
 

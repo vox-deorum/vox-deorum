@@ -50,6 +50,24 @@ describe('syncGameIdentity', () => {
 });
 
 describe('getRandomSeeds', () => {
+  it('should register the seed getter on the default gameplay target', async () => {
+    bridge.callLuaFunction.mockResolvedValue({
+      success: true,
+      result: { SyncRandSeed: 42, MapRandSeed: 813 },
+    });
+
+    await getRandomSeeds();
+
+    const registered = bridge.addFunction.mock.calls
+      .map(([luaFunction]) => luaFunction)
+      .find((luaFunction) => luaFunction.name === 'getRandomSeeds');
+    expect(registered?.target).toBe('gameplay');
+    expect(bridge.executeLuaScript).toHaveBeenCalledWith(
+      expect.stringContaining('getRandomSeeds'),
+      'gameplay',
+    );
+  });
+
   it('should return no seeds when the live read fails', async () => {
     await expectUnavailable(getRandomSeeds);
   });

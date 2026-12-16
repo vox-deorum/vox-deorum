@@ -22,7 +22,7 @@ The mod sends a list or open request with the reading seat, game turn, and a gen
 
 The initial reply has 15 seconds. Preparation resets the budget to 90 seconds for rendering and delivery, while the displayed elapsed time keeps counting. The list press strip shows the stage and elapsed seconds; the pending row shows only the stage, and elapsed text starts after the first whole second. The stage labels, elapsed suffix, and timeout text are in [VoxDeorum_Text.xml](../../../../../civ5-mod/Text/VoxDeorum_Text.xml) under `TXT_KEY_VD_NEWSPAPER_STAGE_*`, `TXT_KEY_VD_NEWSPAPER_ELAPSED`, and `TXT_KEY_VD_NEWSPAPER_TIMEOUT`.
 
-Bridge callbacks arrive from DLL game-core pumps, outside the UI frame. They must not touch controls or call `syncSeat`; each validates its input, replies, and queues its drawing. Vox Agents raises `LuaEvents.VoxDeorumNewspaperRegister` before its first delivery or publication call, and the mod then registers `VoxDeorumNewspaperList`, `VoxDeorumNewspaperPrepare`, `VoxDeorumNewspaperDeliver`, `VoxDeorumNewspaperOpenFailed`, and `VoxDeorumNewspaperPublished`.
+Bridge callbacks arrive from DLL game-core pumps, outside the UI frame. They must not touch controls or call `syncSeat`; each validates its input, replies, and queues its drawing. Vox Agents raises `LuaEvents.VoxDeorumNewspaperRegister` with the `client` script target before its first delivery or publication call, so the registration reaches the client context, and the mod then registers `VoxDeorumNewspaperList`, `VoxDeorumNewspaperPrepare`, `VoxDeorumNewspaperDeliver`, `VoxDeorumNewspaperOpenFailed`, and `VoxDeorumNewspaperPublished`. Prepare, deliver, and notices stay named `call-lua-function` calls.
 
 ## UI hooks
 

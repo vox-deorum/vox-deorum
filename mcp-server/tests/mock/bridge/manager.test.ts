@@ -165,6 +165,22 @@ describe('BridgeManager HTTP caller outcomes', () => {
     expect(res).toEqual({ success: true, result: script });
   });
 
+  it('forwards an explicit script target and leaves an absent one off the request', async () => {
+    const scriptBodies = () => postSpy.mock.calls
+      .filter(([route]) => route === '/lua/execute')
+      .map(([, body]) => body);
+
+    await manager.executeLuaScript('return 1');
+    await manager.executeLuaScript('return 2', 'client');
+    await manager.executeLuaScript('return 3', 'gameplay');
+
+    expect(scriptBodies()).toEqual([
+      { script: 'return 1' },
+      { script: 'return 2', target: 'client' },
+      { script: 'return 3', target: 'gameplay' },
+    ]);
+  });
+
   it('executeLuaScript maps an HttpError into a NETWORK/HTTP error LuaResponse', async () => {
     postSpy.mockRejectedValueOnce(new HttpError('fixture script failure', 500, 'HTTP_REQUEST_FAILED'));
 

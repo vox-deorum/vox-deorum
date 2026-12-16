@@ -63,7 +63,7 @@ sequenceDiagram
     B-->>E: HTTP 200, result
 ```
 
-A missing or non-string `script` answers `INVALID_SCRIPT`.
+A missing or non-string `script` answers `INVALID_SCRIPT`. An absent `target` defaults to `gameplay`; `gameplay` and `client` are forwarded to the DLL unchanged. Any other `target`, including an explicit null or a non-string value, answers `INVALID_TARGET` before dispatch.
 
 ### External Function
 

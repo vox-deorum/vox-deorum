@@ -6,6 +6,7 @@
 import { createLogger } from '../utils/logger.js';
 import { MCPServer } from '../server.js';
 import type { LuaResponse } from './manager.js';
+import type { LuaTarget } from './protocol.js';
 import { readFileSync } from 'fs';
 import { basename } from 'path';
 
@@ -18,16 +19,20 @@ export class LuaFunction {
   public readonly name: string;
   public readonly arguments: string[];
   public readonly script: string;
+  public readonly target: LuaTarget;
   private _registered: boolean = false;
   private _registrationPromise: Promise<boolean> | null = null;
 
   /**
    * Create a new LuaFunction
+   *
+   * @param target - Lua context for registration; defaults to gameplay
    */
-  constructor(name: string, args: string[], script: string) {
+  constructor(name: string, args: string[], script: string, target: LuaTarget = 'gameplay') {
     this.name = name;
     this.arguments = args;
     this.script = script;
+    this.target = target;
   }
 
   /**
@@ -36,13 +41,15 @@ export class LuaFunction {
    * @param functionName Name for the function (defaults to filename without extension)
    * @param args Array of argument names for the function
    * @param replacements Optional replacements to apply to the script (e.g., template variables)
+   * @param target Lua context for registration (defaults to gameplay)
    * @returns New LuaFunction instance
    */
   public static fromFile(
     filepath: string,
     functionName?: string,
     args: string[] = [],
-    replacements?: Record<string, string>
+    replacements?: Record<string, string>,
+    target: LuaTarget = 'gameplay'
   ): LuaFunction {
     // Read the Lua script from file
     let script = readFileSync(`lua/${filepath}`, 'utf-8');
@@ -58,7 +65,7 @@ export class LuaFunction {
     // Use filename without extension as default function name
     const name = functionName || basename(filepath, '.lua');
 
-    return new LuaFunction(name, args, script);
+    return new LuaFunction(name, args, script, target);
   }
 
   /**
@@ -107,7 +114,7 @@ export class LuaFunction {
     ` : this.script.replace("${Name}", this.name).replace("${Arguments}", this.arguments.join(", "))).trim();
 
     await MCPServer.getInstance().getBridgeManager().addFunction(this);
-    const response = await MCPServer.getInstance().getBridgeManager().executeLuaScript(registrationScript);
+    const response = await MCPServer.getInstance().getBridgeManager().executeLuaScript(registrationScript, this.target);
     
     if (response.success) {
       this._registered = true;

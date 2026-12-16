@@ -42,10 +42,20 @@ export interface LuaCallMessage extends IPCMessage {
 }
 
 /**
+ * Lua context that runs an executed script.
+ *
+ * @description
+ * `gameplay` is the default when no target is sent. `client` runs the script in
+ * the client context. The DLL rejects any other value with `INVALID_TARGET`.
+ */
+export type LuaTarget = 'gameplay' | 'client';
+
+/**
  * Request to execute raw Lua script
  */
 export interface LuaExecuteRequest {
   script: string;
+  target?: LuaTarget;
 }
 
 /**
@@ -59,6 +69,7 @@ export type LuaBatchRequest = LuaCallRequest[];
 export interface LuaExecuteMessage extends IPCMessage {
   type: 'lua_execute';
   script: string;
+  target?: LuaTarget;
 }
 
 /**
