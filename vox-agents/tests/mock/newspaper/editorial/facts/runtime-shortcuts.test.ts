@@ -29,6 +29,25 @@ describe('newspaper fact runtime: shortcuts', () => {
       ]);
     });
 
+    it('should keep earlier citations and discard nested reads when an optional shortcut fails', async () => {
+      const away = city(2, 20, foreign.source.id, { OwnerID: 1 });
+      const runner = await compile([
+        'city.population && city.get("is.incomplete") === undefined',
+        'city.population && city.get("is.complete") && city.population',
+      ], { city: {
+        incomplete: 'city.get("owner.population") && city.currentProduction',
+        complete: 'city.get("owner.population") > 0',
+      } });
+      const [[results]] = await runner.evaluate({
+        facts: buildNewspaperFacts(evidence([away]), identity),
+        groups: [{ expressions: [0, 1], subjects: [{ city: reference('city', 2) }] }],
+      });
+      expect(results).toEqual([
+        { value: true, sources: [away.source] },
+        { value: 3, sources: [away.source, foreign.source] },
+      ]);
+    });
+
     it('should bind each shortcut to its city, owner or list entry and cite the facts read', async () => {
       const home = city(1, 20, 11, { IsCapital: true });
       const away = city(2, 20, 12, { OwnerID: 1, X: 8 });

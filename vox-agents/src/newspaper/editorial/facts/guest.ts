@@ -36,7 +36,8 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     if (!internalFields.has(name)) definitions.get(kind).set(name, evaluate);
   }
   let hidden;
-  let sources = new Map();
+  let sources;
+  const sourceKeys = new WeakMap();
 
   // Copy prior issue memory once and freeze it so expressions cannot alter later checks.
   const press = Object.freeze({
@@ -71,9 +72,16 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     return Object.hasOwn(printedSubjects, key) ? printedSubjects[key] : null;
   }
 
-  // Record a readable fact's permitted supporting rows once in order of first use.
+  // Cite each table and ID once in first-use order. Reuse row keys across expressions.
   function cite(rows) {
-    if (rows) for (const row of rows) sources.set(row.table + '/' + row.id, row);
+    if (!rows?.length) return;
+    sources ??= new Map();
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      let key = sourceKeys.get(row);
+      if (!key) sourceKeys.set(row, key = row.table + '/' + row.id);
+      sources.set(key, row);
+    }
   }
 
   // A rule cannot recover from a hidden read by catching the error. It can use knows().
@@ -82,16 +90,18 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     throw new Error('Hidden or missing fact: ' + path);
   }
 
-  // Run a read without poisoning the enclosing expression. A hidden read gives unread and cites nothing.
+  // As a Reflect.get receiver, this asks the proxy to return unread for a missing key.
   const unread = Symbol('unread');
+  // A failed probe discards its citations and leaves the enclosing expression's hidden state intact.
   function tolerantRead(read) {
-    const previousHidden = hidden, previousSources = sources;
-    hidden = undefined;
-    sources = new Map();
+    const previousHidden = hidden;
+    let previousSources = sources;
+    hidden = sources = undefined;
     try {
       const value = read();
       if (hidden || value === unread) return unread;
-      for (const [key, row] of sources) previousSources.set(key, row);
+      if (!previousSources) previousSources = sources;
+      else if (sources) for (const [key, row] of sources) previousSources.set(key, row);
       return value;
     } catch (error) {
       if (hidden) return unread;
@@ -247,8 +257,9 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         let current = view;
         for (const key of dotted.split('.')) {
           if (current === null || typeof current !== 'object') return unread;
-          if (typeof current.knows !== 'function' && !has(current, key)) return unread;
-          current = current[key];
+          if (Array.isArray(current) && !has(current, key)) return unread;
+          // Only this lookup is optional. Reads inside shortcut bodies stay strict.
+          current = Reflect.get(current, key, unread);
         }
         return typeof current === 'function' ? unread : current;
       });
@@ -454,12 +465,12 @@ function factRuntime(model, wrap, constants, factDefinitions) {
     const shortcutHandler = {
       __proto__: lazyReflection,
       // Resolve a shortcut without building getters for any of its neighbors.
-      get(object, key) {
+      get(object, key, receiver) {
         const test = this.definitions.get(key);
         if (test) return readShortcut(this, key, test);
         if (key === 'knows' || key === 'get') return viewHelper(this, key);
         if (key === 'toJSON' || typeof key === 'symbol') return undefined;
-        return missing(this.kind + '.' + this.namespace + '.' + key);
+        return receiver === unread ? unread : missing(this.kind + '.' + this.namespace + '.' + key);
       },
       // Existence checks do not evaluate definitions or cite facts.
       has(object, key) {
@@ -499,6 +510,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         const field = this.field(key);
         if (readableField(field, this.date)) return this.readField(key, field);
         if (key === 'toJSON') return undefined;
+        if (receiver === unread) return unread;
         this.citeField(key, field);
         return missing(this.path + '.' + key);
       },
@@ -791,7 +803,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
         const eligible = [], counts = new Map(), buckets = new Map();
         // The comparison decides placement. Each rule group cites its own members.
         const previousSources = sources;
-        sources = new Map();
+        sources = undefined;
         try {
           for (const type of types) for (const index of eventIndicesByType.get(type) ?? []) {
             const item = selectedEvents[index];
@@ -915,12 +927,12 @@ function factRuntime(model, wrap, constants, factDefinitions) {
   return {
     view,
     // A fresh tracker for each expression survives caught hidden reads inside authored code.
-    reset() { hidden = undefined; sources.clear(); expressionSubjects.clear(); },
+    reset() { hidden = sources = undefined; expressionSubjects.clear(); },
     // Return only public references and the name of the unavailable fact.
     result(value) {
       return {
         ...(hidden ? { error: 'Hidden or missing fact: ' + hidden, hidden } : value),
-        ...(sources.size ? { sources: [...sources.values()] } : {}),
+        ...(sources ? { sources: [...sources.values()] } : {}),
       };
     },
   };
