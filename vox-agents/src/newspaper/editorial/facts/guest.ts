@@ -255,43 +255,6 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       return value === unread ? undefined : value;
     }
 
-    // Hide unavailable fields from introspection and still fail a direct property read.
-    function record(fields, path, date, methods = {}) {
-      const object = Object.create(null);
-      for (const key of Object.keys(fields)) {
-        if (internalFields.has(key) || key === 'knows' || key === 'get' || has(methods, key)) continue;
-        if (!knownField(key, false)) continue;
-        Object.defineProperty(object, key, {
-          enumerable: true, get: Object.freeze(() => read(fields[key], path + '.' + key, date)),
-        });
-      }
-      for (const key of Object.keys(methods))
-        if (knownField(key, false)) Object.defineProperty(object, key, { get: Object.freeze(methods[key].get) });
-      Object.defineProperty(object, 'knows', { value: Object.freeze(field => knownField(field, true)) });
-      Object.defineProperty(object, 'get', { value: Object.freeze(dotted => optionalPath(proxy, dotted)) });
-      // This also lets standard JSON serialization inspect only available public fields.
-      if (!has(object, 'toJSON')) Object.defineProperty(object, 'toJSON', { value: undefined });
-      Object.freeze(object);
-      const proxy = new Proxy(object, {
-        get(object, key, receiver) {
-          if (typeof key === 'symbol' || has(object, key)) return Reflect.get(object, key, receiver);
-          if (has(fields, key) && !internalFields.has(key)) cite(fields[key].sources);
-          return missing(path + '.' + key);
-        },
-      });
-      return proxy;
-
-      // Existence checks avoid reading hidden values and cite a positive resolution.
-      function knownField(key, track) {
-        if (typeof key !== 'string' || internalFields.has(key)) return false;
-        if (has(methods, key)) return methods[key].known(track);
-        const field = has(fields, key) ? fields[key] : undefined;
-        if (!readableField(field, date)) return false;
-        if (track) cite(field.sources);
-        return true;
-      }
-    }
-
     // Date a snapshot and reject a row from a different city that reused the same ID.
     function snapshot(kind, id, date, segment) {
       const entry = observation(series(kind, id), date);
@@ -305,13 +268,6 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       if (cache.has(key)) return cache.get(key);
       const methods = Object.create(null);
       const segment = entry?.segment;
-      const subjectShortcuts = definitionsByKind.shortcuts.get(kind);
-      const subjectStakes = definitionsByKind.stakes.get(kind);
-      let shortcutsView, stakesView;
-      if (subjectShortcuts)
-        method('is', undefined, () => shortcutsView ??= shortcutView(kind, result, subjectShortcuts, 'is'));
-      if (subjectStakes)
-        method('stake', undefined, () => stakesView ??= shortcutView(kind, result, subjectStakes, 'stake'));
       if (kind === 'player') {
         method('rank', Object.freeze(field => rank(id, date, fields, current, field)));
         method('relation', Object.freeze(other => relation(id, date, fields, other)));
@@ -393,7 +349,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
           });
         });
       }
-      const result = record(fields, kind, date, methods);
+      const result = record(fields, kind, date, { kind, methods });
       if (kind === 'pair') agreementFields.set(result, fields);
       cache.set(key, result);
       subjectInfo.set(result, { kind, id, date, segment, anchored });
@@ -530,27 +486,29 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       return state.proxy = new Proxy(state.object, state);
     }
 
-    // Only dated subjects use this path. Scans can visit thousands of rows for a few fields.
-    const datedHandler = {
+    // All fact records read individual fields directly. Only reflection builds the full set of getters.
+    const recordHandler = {
       __proto__: lazyReflection,
       // Read fields on demand without building a getter for every field of every scanned row.
       get(object, key, receiver) {
         if (typeof key === 'symbol' || has(object, key)) return Reflect.get(object, key, receiver);
         if (key === 'knows' || key === 'get') return viewHelper(this, key);
+        if (has(this.methods, key)) return this.methods[key].get();
         const definitions = this.definitions(key);
         if (definitions) return this.namespace(key, definitions);
         const field = this.field(key);
-        if (readableField(field, model.turn)) return this.readField(key, field);
+        if (readableField(field, this.date)) return this.readField(key, field);
         if (key === 'toJSON') return undefined;
         this.citeField(key, field);
-        return missing(this.kind + '.' + key);
+        return missing(this.path + '.' + key);
       },
       // Check the public field without reading its value and cite a positive result.
       known(key) {
         if (typeof key !== 'string') return false;
+        if (has(this.methods, key)) return this.methods[key].known(true);
         if (this.definitions(key)) return true;
         const field = this.field(key);
-        if (!readableField(field, model.turn)) return false;
+        if (!readableField(field, this.date)) return false;
         this.citeField(key, field);
         return true;
       },
@@ -565,17 +523,13 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       // Expose the same value for direct and reflected reads.
       readField(key, field) {
         this.citeField(key, field);
-        return expose(field.value, this.kind + '.' + key, model.turn);
+        return expose(field.value, this.path + '.' + key, this.date);
       },
       // Keep private metadata out of the public view.
       field(key) {
         if (internalFields.has(key)) return undefined;
-        const fields = this.rowFields();
+        const fields = this.fields;
         return has(fields, key) ? fields[key] : undefined;
-      },
-      // Keep the same row for repeated reads through this view.
-      rowFields() {
-        return this.fields ??= this.item.fields;
       },
       // Look up shared definitions without touching the row.
       definitions(key) {
@@ -588,12 +542,12 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       },
       // Expose the same keys and bound getters as a regular record when reflected on.
       populate() {
-        const fields = this.rowFields();
+        const fields = this.fields;
         for (const key of Object.keys(fields)) {
-          if (internalFields.has(key) || key === 'knows' || key === 'get' || this.definitions(key)) continue;
+          if (internalFields.has(key) || key === 'knows' || key === 'get' || has(this.methods, key) || this.definitions(key)) continue;
           if (has(this.object, key)) continue;
           const field = fields[key];
-          if (!readableField(field, model.turn)) continue;
+          if (!readableField(field, this.date)) continue;
           Object.defineProperty(this.object, key, {
             enumerable: true, get: Object.freeze(() => this.readField(key, field)),
           });
@@ -604,16 +558,25 @@ function factRuntime(model, wrap, constants, factDefinitions) {
             get: Object.freeze(() => this.namespace(key, definitions)),
           });
         }
+        for (const [key, method] of Object.entries(this.methods))
+          if (!has(this.object, key) && method.known(false))
+            Object.defineProperty(this.object, key, { get: Object.freeze(method.get) });
       },
     };
+
+    const noMethods = Object.freeze(Object.create(null));
+    // Build a lazy record with optional subject helpers and event provenance.
+    function record(fields, path, date, { methods = noMethods, kind, item } = {}) {
+      const state = { __proto__: recordHandler, fields, path, date, methods, kind, item, object: Object.create(null) };
+      return state.proxy = new Proxy(state.object, state);
+    }
 
     // Reuse each dated subject within the expression and read its row only when needed.
     function datedSubject(kind, item) {
       const key = kind + '/' + item.id + '/' + model.turn;
       const cached = expressionSubjects.get(key);
       if (cached) return cached;
-      const state = { __proto__: datedHandler, kind, item, object: Object.create(null) };
-      const proxy = state.proxy = new Proxy(state.object, state);
+      const proxy = record(item.fields, kind, model.turn, { kind, item });
       expressionSubjects.set(key, proxy);
       subjectInfo.set(proxy, { kind, id: item.id, date: model.turn });
       return proxy;
@@ -723,7 +686,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
           }
         }),
       } };
-      const result = record(available, 'player.relation', date, methods);
+      const result = record(available, 'player.relation', date, { methods });
       agreementFields.set(result, available);
       return result;
     }
@@ -800,6 +763,14 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       return position ? [position] : [];
     }
 
+    // Stop at the first match without citing rows the predicate never reads.
+    const findEvent = Object.freeze((type, test) => {
+      for (const index of eventIndicesByType.get(type) ?? []) {
+        const event = datedSubject('event', selectedEvents[index]);
+        if (test(event)) return event;
+      }
+    });
+
     // Return only the requested types in window order and cite every selected row.
     const eventsOf = Object.freeze((...types) => {
       const indices = types.length === 1 ? eventIndicesByType.get(types[0]) ?? [] :
@@ -850,6 +821,7 @@ function factRuntime(model, wrap, constants, factDefinitions) {
       cities: { value: currentSubjects('city') },
       events: { value: list(selectedEvents, event => datedSubject('event', event)) },
       eventsOf: { value: eventsOf },
+      findEvent: { value: findEvent },
       unitReportBucket: { value: Object.freeze(unitReportBucket) },
       turn: { value: model.turn },
       press: { value: press },

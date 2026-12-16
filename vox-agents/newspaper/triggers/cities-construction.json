@@ -60,7 +60,7 @@
       "event.is.ourCity",
       "event.building",
       "event.invested",
-      "!events.some(e => e.type === 'CityConstructed' && e.get('player.id') === event.player.id && e.get('building') === event.building && e.get('city.id') === event.city.id && e.get('isGoldPurchase') === false && e.get('isFaithPurchase') === false)"
+      "!findEvent('CityConstructed', e => e.get('player.id') === event.player.id && e.get('building') === event.building && e.get('city.id') === event.city.id && e.get('isGoldPurchase') === false && e.get('isFaithPurchase') === false)"
     ],
     "values": {
       "building": "event.building"
@@ -145,7 +145,7 @@
       "event.is.theirCity",
       "event.building",
       "event.invested",
-      "!events.some(e => e.type === 'CityConstructed' && (e.turn > event.turn || (e.turn === event.turn && e.id > event.id)) && e.get('player.id') === event.player.id && e.get('city.id') === event.city.id && e.get('building') === event.building)"
+      "!findEvent('CityConstructed', e => (e.turn > event.turn || (e.turn === event.turn && e.id > event.id)) && e.get('player.id') === event.player.id && e.get('city.id') === event.city.id && e.get('building') === event.building)"
     ],
     "values": {
       "building": "event.building",

@@ -294,10 +294,10 @@
     "subject": "city",
     "when": [
       "city.own && city.knows('name')",
-      "events.some(e => e.type === 'CityConstructed' && e.get('worldWonder') === true && (e.get('player.self') === false || e.get('player.anonymous') === true) && e.turn > 0 && turn - e.turn < long && city.at(turn - e.turn + 1).get('owner.self') === true && city.at(turn - e.turn + 1).get('currentProduction') === e.building)"
+      "!!findEvent('CityConstructed', e => e.get('worldWonder') === true && (e.get('player.self') === false || e.get('player.anonymous') === true) && e.turn > 0 && turn - e.turn < long && city.at(turn - e.turn + 1).get('owner.self') === true && city.at(turn - e.turn + 1).get('currentProduction') === e.building)"
     ],
     "values": {
-      "completionId": "events.find(e => e.type === 'CityConstructed' && e.get('worldWonder') === true && (e.get('player.self') === false || e.get('player.anonymous') === true) && e.turn > 0 && turn - e.turn < long && city.at(turn - e.turn + 1).get('owner.self') === true && city.at(turn - e.turn + 1).get('currentProduction') === e.building).id",
+      "completionId": "findEvent('CityConstructed', e => e.get('worldWonder') === true && (e.get('player.self') === false || e.get('player.anonymous') === true) && e.turn > 0 && turn - e.turn < long && city.at(turn - e.turn + 1).get('owner.self') === true && city.at(turn - e.turn + 1).get('currentProduction') === e.building).id",
       "wonder": "events.find(e => e.id === completionId).building",
       "builder": "nameOf(events.find(e => e.id === completionId).player)",
       "observedTurn": "events.find(e => e.id === completionId).turn"

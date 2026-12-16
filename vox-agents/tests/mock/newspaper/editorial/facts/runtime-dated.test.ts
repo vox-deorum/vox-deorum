@@ -98,6 +98,22 @@ describe('newspaper fact runtime: dated reads', () => {
       expect(results).toEqual([{ value: true, sources: [earlier, agreement, player] }]);
     });
 
+    it('should keep historical reads and citations stable after reflection', async () => {
+      const runner = await compile([
+        'Object.isFrozen(self.at(3)) && Object.keys(self.at(3)).includes("score") && self.at(3).score === 20',
+        '!("previous" in self) && !self.knows("previous") && !("relations" in self)',
+        'Object.keys(self).length && self.previous.score',
+      ]);
+      const [[results]] = await runner.evaluate({
+        facts: model(), groups: [{ subjects: [{}], expressions: [0, 1, 2] }],
+      });
+      expect(results).toEqual([
+        { value: true, sources: [earlier] },
+        { value: true },
+        { error: expect.objectContaining({ hidden: 'player.previous' }) },
+      ]);
+    });
+
     it('should keep recorded field names, source order and hidden gaps through lazy reads', async () => {
       const expressions = [
         'self.sources[1].sources', 'self.events[0].type', 'self.previous.score',
@@ -171,15 +187,19 @@ describe('newspaper fact runtime: dated reads', () => {
         'events[1].get("plot.x")',
         'events[1].knows("plot")',
         'event.turn',
+        'findEvent("GreatPersonExpended", e => true) === events[0]',
+        '!!findEvent("GreatPersonExpended", e => e.knows("plot"))',
+        '!!findEvent("Unknown", e => e.hidden)',
       ], { event: { expended: 'event.type === "GreatPersonExpended"' } });
       const [[results]] = await runner.evaluate({
         facts: buildNewspaperFacts(evidence([], [first, second])),
-        groups: [{ subjects: [{ event: reference('event', first.source.id) }], expressions: [0, 1, 2, 3, 4, 5, 6] }],
+        groups: [{ subjects: [{ event: reference('event', first.source.id) }], expressions: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }],
       });
       expect(results).toEqual([
         { value: false }, { value: 2 }, { value: true }, { value: true },
         { value: 7, sources: [second.source] }, { value: true, sources: [second.source] },
         { value: 17, sources: [first.source] },
+        { value: true }, { value: true, sources: [first.source] }, { value: false },
       ]);
     });
 

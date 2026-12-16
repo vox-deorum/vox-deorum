@@ -78,6 +78,7 @@ Every expression can read these. City, player, pair and event facts also expose 
 | `players` | Every known player, including `self` |
 | `cities` | Every city the receiver can see |
 | `events` | Permitted events in the trigger's window in [event order](#event) |
+| `findEvent(type, test)` | Returns the first matching event of one type in window order, or `undefined`. For example, `findEvent('CityConstructed', e => e.get('worldWonder') === true)`. |
 | `eventsOf(...types)` | Permitted events of the named types in the same window and order. Repeated names add no duplicates. Unknown types contribute no rows. |
 | `unitReportBucket(event, pool)` | Report category for an admitted event in one window's stock production, own loss or enemy loss pool, or `null` if it has no bucket. Classification adds no citation. See [unit reports](war-and-peace.md#unit-reports). |
 | `turn` | The **cutoff**, the check's last eligible game turn |
@@ -248,7 +249,7 @@ An `event` is one permitted `GameEvents` row. Use the subject for one report per
 | Read | What it cites |
 | --- | --- |
 | Bound `event` or an entry from `player.events` or `city.events` | Resolving the entry cites its row and related sources. Reading only the list's `length` does not cite its entries. |
-| Global `events` | Taking an entry or reading only `type`, `turn` or `id` adds no citation, even with `get`, `knows` or reflection. Reading other facts can cite the row and related evidence. |
+| Global `events` and `findEvent(type, test)` | Taking an entry or reading only `type`, `turn` or `id` adds no citation, even with `get`, `knows` or reflection. Reading other facts can cite the row and related evidence. |
 | `eventsOf(...types)` | Cites every matching row when called, in window order (report turn, then row ID). The argument order, a repeated type or an early exit from `.some()` does not change the citations. |
 
 Use `eventsOf('PlayerCityFounded').length` to cite the founding rows it counts. A count or positive match on `events` that reads only event identity needs another source to support the story.
