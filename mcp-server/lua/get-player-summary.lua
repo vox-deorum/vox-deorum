@@ -829,15 +829,14 @@ Game.RegisterFunction("${Name}", function(${Arguments})
         summary.Spies = spies
       end
 
-      -- Get diplomatic deals with other major civilizations
+      -- Get diplomatic deals with other major civilizations from copied deal snapshots,
+      -- apart from the human trade screen's deal.
       local diplomaticDeals = nil
-      local numDeals = UI.GetNumCurrentDeals(playerID)
+      local currentDeals = Game.GetCurrentDeals(playerID)
 
-      if numDeals > 0 then
-        for i = 0, numDeals - 1 do
-          UI.LoadCurrentDeal(playerID, i)
-          local deal = UI.GetScratchDeal()
-          local otherPlayerID = deal:GetOtherPlayer(playerID)
+      if currentDeals and #currentDeals > 0 then
+        for _, current in ipairs(currentDeals) do
+          local otherPlayerID = current.otherPlayerID
           local otherPlayer = Players[otherPlayerID]
 
           if otherPlayer and not otherPlayer:IsMinorCiv() then
@@ -845,26 +844,22 @@ Game.RegisterFunction("${Name}", function(${Arguments})
             local theyGive = {}
             local dealFinalTurn = nil
 
-            deal:ResetIterator()
-            local itemType, duration, finalTurn, data1, data2, data3, flag1, fromPlayer = deal:GetNextItem()
-
-            while itemType ~= nil do
+            for _, item in ipairs(current.items or {}) do
               -- Capture finalTurn from any item that has it. Permanent items (e.g. an
               -- Embassy) report finalTurn 0, which Lua treats as true, so only a positive
               -- final turn counts; permanent deals fall through to the -1 sentinel below.
+              local finalTurn = item.finalTurn
               if finalTurn and finalTurn > 0 and not dealFinalTurn then
                 dealFinalTurn = finalTurn
               end
 
-              local itemStr = formatDealItem(itemType, data1, data2, playerID, otherPlayerID)
+              local itemStr = formatDealItem(item.itemType, item.data1, item.data2, playerID, otherPlayerID)
 
-              if fromPlayer == playerID then
+              if item.fromPlayerID == playerID then
                 table.insert(weGive, itemStr)
               else
                 table.insert(theyGive, itemStr)
               end
-
-              itemType, duration, finalTurn, data1, data2, data3, flag1, fromPlayer = deal:GetNextItem()
             end
 
             if #weGive > 0 or #theyGive > 0 then
@@ -886,10 +881,6 @@ Game.RegisterFunction("${Name}", function(${Arguments})
                 TheyGive = theyGive
               })
             end
-          end
-
-          if deal ~= nil then
-            deal:ClearItems()
           end
         end
       end

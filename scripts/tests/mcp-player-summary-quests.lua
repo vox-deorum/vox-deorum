@@ -171,20 +171,20 @@ local env = {
 		Policies = function() return function() return nil end end,
 	},
 	Map = { GetPlot = function() return nil end },
-	UI = { GetNumCurrentDeals = function() return 0 end },
 	Locale = { ConvertTextKey = lookup, Lookup = lookup },
 	Game = {
 		RegisterFunction = function(name, fn) registered[name] = fn end,
 		GetActiveLeague = function() return nil end,
 		GetNumReligionsStillToFound = function() return 0 end,
 		GetGameTurn = function() return gameTurn end,
+		GetCurrentDeals = function() return {} end,
 	},
 	DomainTypes = { DOMAIN_LAND = 0 },
 	TradeableItems = {},
 	include = function(name) error("the script must not include " .. tostring(name)) end,
 }
 setmetatable(env, { __index = _G })
-assert(env.Mouse == nil and env.EUI == nil)
+assert(env.Mouse == nil and env.EUI == nil and env.UI == nil, "the script must not need UI globals")
 
 -- Load a script the way the bridge registers it, with its placeholders replaced.
 local function load(path, name, arguments)

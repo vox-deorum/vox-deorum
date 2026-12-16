@@ -199,7 +199,7 @@ Each item carries `itemType` (a `TradeableItems` value), `duration`, `finalTurn`
 
 The read uses a local iterator over `m_CurrentDeals` and leaves `CvLuaDeal::m_iterator`, which `Deal:ResetIterator` and `Deal:GetNextItem` share, untouched.
 
-`mcp-server/lua/inspect-deal.lua` and `mcp-server/lua/get-player-summary.lua` still call the UI functions; migrating them to these entry points is separate follow-up work.
+`mcp-server/lua/inspect-deal.lua` and `mcp-server/lua/get-player-summary.lua` use these entry points. A hypothetical offer acquires a fresh scratch deal for each phase and releases it before returning, and a deal report reads the copied current-deal snapshots, so neither script reads or clears the human trade editor's deal.
 
 ## The data model
 

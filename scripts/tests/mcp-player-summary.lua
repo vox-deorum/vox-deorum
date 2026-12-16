@@ -95,18 +95,19 @@ local env = {
 	Map = {
 		GetPlot = function(x, y) return plots[x .. "," .. y] end,
 	},
-	UI = { GetNumCurrentDeals = function() return 0 end },
 	Locale = { ConvertTextKey = tostring, Lookup = tostring },
 	Game = {
 		RegisterFunction = function(_, fn) registered = fn end,
 		GetActiveLeague = function() return nil end,
 		GetNumReligionsStillToFound = function() return 0 end,
 		GetGameTurn = function() return 0 end,
+		GetCurrentDeals = function() return {} end,
 	},
 	DomainTypes = { DOMAIN_LAND = 0 },
 	TradeableItems = {},
 }
 setmetatable(env, { __index = _G })
+assert(env.UI == nil, "the script must not need the UI global")
 
 -- The bridge replaces these placeholders before it sends the script to the game.
 local file = assert(io.open("mcp-server/lua/get-player-summary.lua", "r"))

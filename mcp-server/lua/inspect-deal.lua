@@ -1,8 +1,8 @@
 -- Inspect (or, opt-in, ENACT) a (possibly empty) proposed deal between two major civs.
 --
--- Builds a TRANSIENT scratch deal (UI.GetScratchDeal, exactly as the in-game trade
--- screen does), reads back per-term legality + reasons + both-direction AI value for
--- the proposed items, and enumerates the full tradable range each side could put on
+-- Builds a TRANSIENT gameplay scratch deal (Game.GetScratchDeal), apart from the human
+-- trade screen's deal, reads back per-term legality + reasons + both-direction AI value
+-- for the proposed items, and enumerates the full tradable range each side could put on
 -- the table. Per-term legality/reasons use the human-to-human override directly;
 -- scratch-deal context is best-effort for terms the stock Add* helpers accept.
 --
@@ -469,11 +469,42 @@ local function hasUnresolvedCityCoordinates(item, resolved)
   return item.itemType == "CITIES" and (resolved.v1 == nil or resolved.v1 < 0 or resolved.v2 == nil or resolved.v2 < 0)
 end
 
-local deal = UI.GetScratchDeal()
-if deal == nil then
-  return { error = "no scratch deal available" }
+-- The gameplay scratch deal holds one operation at a time. Clearing it destroys the
+-- native deal and releases the slot, so each fresh phase acquires again.
+local deal
+local function releaseDeal()
+  if deal ~= nil then
+    local held = deal
+    deal = nil
+    held:ClearItems()
+  end
+end
+local function freshDeal()
+  releaseDeal()
+  local nextDeal, reason = Game.GetScratchDeal()
+  if nextDeal == nil then
+    return nil, reason or "no scratch deal available"
+  end
+  deal = nextDeal
+  local ok, err = pcall(function()
+    deal:SetFromPlayer(playerAID)
+    deal:SetToPlayer(playerBID)
+  end)
+  if not ok then
+    releaseDeal()
+    return nil, tostring(err)
+  end
+  return deal
 end
 
+local firstDeal, firstDealReason = freshDeal()
+if firstDeal == nil then
+  return { error = firstDealReason }
+end
+
+-- Everything after acquisition runs inside one pcall so a raised step still releases the
+-- scratch deal before the error leaves this invocation. The release runs outside the pcall.
+local function inspectBody()
 proposedItems = proposedItems or {}
 proposedPromises = proposedPromises or {}
 
@@ -646,20 +677,18 @@ local function runEnact(resolved, items)
     end
   end
 
-  -- Refuse before any write if anything is structurally invalid: nothing has touched game state yet
-  -- (only the transient scratch deal, cleared here).
+  -- Refuse before any write if anything is structurally invalid: nothing has touched game state yet.
+  -- The caller releases the transient scratch deal after this returns.
   if #reasons > 0 then
-    deal:ClearItems()
     return { enacted = false, reasons = reasons, items = items }
   end
 
   -- (c) Enact the trade items FIRST, the fallible and irreversible step. Their legality was checked in
   --     this same invocation so a false return is not expected, but if it does fail we refuse here,
   --     BEFORE applying any promise, so a failed enactment leaves game state untouched. Deal:Enact
-  --     takes a copy of the deal, so the scratch deal is cleared right after.
-  local ok = deal:Enact()
-  deal:ClearItems()
-  if not ok then
+  --     takes a copy of the deal, so the caller can release the scratch deal afterwards.
+  local ok, enacted = pcall(function() return deal:Enact() end)
+  if not ok or not enacted then
     return { enacted = false, reasons = { "The deal's trade items could not be enacted." }, items = items }
   end
 
@@ -676,14 +705,12 @@ local function runEnact(resolved, items)
   return { enacted = true, items = items }
 end
 
--- Populate the scratch deal first so ordinary terms get the same cross-item context the game uses,
--- then evaluate every term directly with human-to-human legality. Read-only inspection uses stock
--- Add* (override off), so an override-only term is inspected but does not join the scratch context;
--- enact mode passes the override so it is actually added, and records the GetNumItems delta (`added`)
--- to catch a silent constructor refusal the legality read alone would miss.
-deal:ClearItems()
-deal:SetFromPlayer(playerAID)
-deal:SetToPlayer(playerBID)
+-- The freshly acquired scratch deal starts empty with both parties already set. Populate it so
+-- ordinary terms get the same cross-item context the game uses, then evaluate every term directly
+-- with human-to-human legality. Read-only inspection uses stock Add* (override off), so an
+-- override-only term is inspected but does not join the scratch context; enact mode passes the
+-- override so it is actually added, and records the GetNumItems delta (`added`) to catch a silent
+-- constructor refusal the legality read alone would miss.
 
 -- War state for the pair. Stock trade screens make every deal between warring civs a peace deal,
 -- and the VD write path mirrors that by auto-adding a Peace Treaty (appendDealProposal), so the
@@ -712,7 +739,7 @@ for i, item in ipairs(proposedItems) do
   local giver = item.fromPlayerID
   local d1, d2, d3, f1, v1, v2, v3, vf1, vdur, addfn = resolveItem(item, giver)
   local before = deal:GetNumItems()
-  if d1 ~= nil and addfn then addfn(deal, enactMode) end
+  if d1 ~= nil and addfn then pcall(addfn, deal, enactMode) end
   resolved[i] = {
     item = item, giver = giver,
     d1 = d1, d2 = d2, d3 = d3, f1 = f1,
@@ -752,26 +779,40 @@ for i, r in ipairs(resolved) do
 end
 
 -- Enact mode short-circuits here: validate, write, and return without enumerating the range.
+-- The scratch deal is released whichever way enactment ends.
 if enactMode then
-  return runEnact(resolved, items)
+  local result = runEnact(resolved, items)
+  releaseDeal()
+  return result
 end
 
--- Enumerate the tradable range for each side against an empty deal context (so the
--- proposed items don't pollute it), then leave the scratch deal clean.
-deal:ClearItems()
-deal:SetFromPlayer(playerAID)
-deal:SetToPlayer(playerBID)
+-- Enumerate the tradable range for each side against a fresh empty deal context (so the
+-- proposed items don't pollute it), then release the scratch deal.
+local rangeDeal, rangeDealReason = freshDeal()
+if rangeDeal == nil then
+  return { error = rangeDealReason }
+end
 
 local range = {}
-range[tostring(playerAID)] = enumerateSide(deal, playerAID, playerBID)
-range[tostring(playerBID)] = enumerateSide(deal, playerBID, playerAID)
+local okA, sideA = pcall(enumerateSide, rangeDeal, playerAID, playerBID)
+if not okA then
+  releaseDeal()
+  return { error = tostring(sideA) }
+end
+local okB, sideB = pcall(enumerateSide, rangeDeal, playerBID, playerAID)
+if not okB then
+  releaseDeal()
+  return { error = tostring(sideB) }
+end
+range[tostring(playerAID)] = sideA
+range[tostring(playerBID)] = sideB
 for _, side in pairs(range) do
   if side.peaceTreaty then
     side.peaceTreaty.reason = peaceReason(side.peaceTreaty.legal, side.peaceTreaty.reason)
   end
 end
 
-deal:ClearItems()
+releaseDeal()
 
 -- Eligible promise targets: every other living MAJOR civ (third parties), with display name and
 -- structural Coop-War eligibility (via coopWarEligible above), so the board offers only valid coop-war
@@ -826,3 +867,12 @@ return {
   atWar = atWar,
   warLockTurns = warLockTurns,
 }
+
+end
+
+local ok, result = pcall(inspectBody)
+releaseDeal()
+if not ok then
+  error(result, 0)
+end
+return result
