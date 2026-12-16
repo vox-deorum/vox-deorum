@@ -101,7 +101,7 @@ Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 ; Portable Node.js (required - downloaded by build-installer.cmd)
 Source: "..\node\*"; DestDir: "{app}\node"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Node modules installed at root level with workspaces
-Source: "..\node_modules\*"; DestDir: "{app}\node_modules"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "bridge-services\*,mcp-server\*,vox-agents\*"
+Source: "..\node_modules\*"; DestDir: "{app}\node_modules"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "bridge-service\*,mcp-server\*,vox-agents\*"
 
 ; Default .env file for vox-agents
 Source: "..\vox-agents\.env.default"; DestDir: "{app}\vox-agents"; Flags: ignoreversion

@@ -74,7 +74,7 @@ echo.
 if not exist "%TEMP_DIR%" mkdir "%TEMP_DIR%"
 
 :: Download pre-built DLL if needed
-echo [1/9] Downloading pre-built DLL...
+echo [1/10] Downloading pre-built DLL...
 if defined SELECTED_LINE (
     if "%DEBUG_MODE%"=="1" (
         call "%SCRIPT_DIR%\install\download-dll.cmd" --line "!SELECTED_LINE!" --debug
@@ -152,7 +152,7 @@ if exist "%LUA_PDB%" (
 
 :: Check/Install Steam
 echo.
-echo [2/9] Checking for Steam...
+echo [2/10] Checking for Steam...
 set "STEAM_FOUND=0"
 
 :: Check registry for Steam path
@@ -207,7 +207,7 @@ if "%STEAM_FOUND%"=="1" (
 
 :: Download and setup SteamCMD
 echo.
-echo [3/9] Setting up SteamCMD...
+echo [3/10] Setting up SteamCMD...
 set "STEAMCMD_DIR=%TEMP_DIR%\steamcmd"
 set "STEAMCMD_EXE=%STEAMCMD_DIR%\steamcmd.exe"
 
@@ -232,7 +232,7 @@ if not exist "%STEAMCMD_EXE%" (
 echo   [OK] SteamCMD ready
 :: Check for Civ 5 installation using SteamCMD
 echo.
-echo [4/9] Checking for Civilization V installation...
+echo [4/10] Checking for Civilization V installation...
 echo   Running SteamCMD to check app %CIV5_APP_ID%...
 
 :: Create SteamCMD script to check installation
@@ -294,7 +294,7 @@ if "%CIV5_FOUND%"=="1" (
 
 :: Setup MODS directory
 echo.
-echo [5/9] Setting up MODS directory...
+echo [5/10] Setting up MODS directory...
 :: Get the actual Documents folder path using PowerShell (handles OneDrive/redirected folders)
 for /f "usebackq tokens=*" %%i in (`powershell -Command "[Environment]::GetFolderPath('MyDocuments')"`) do set "DOCUMENTS=%%i"
 set "MODS_DIR=%DOCUMENTS%\My Games\Sid Meier's Civilization 5\MODS"
@@ -306,7 +306,7 @@ echo   [OK] MODS directory: !MODS_DIR!
 
 :: Setup DLC directory for UI mods
 echo.
-echo [6/9] Installing UI mods to DLC directory...
+echo [6/10] Installing UI mods to DLC directory...
 set "DLC_DIR=%CIV5_PATH%\Assets\DLC"
 set "SOURCE_VPUI=%SCRIPT_DIR%\..\civ5-dll\VPUI"
 set "SOURCE_UI_BC1=%SCRIPT_DIR%\..\civ5-dll\UI_bc1"
@@ -517,131 +517,16 @@ echo   Project root: !PROJECT_ROOT!
 
 :: Check if Node.js is installed
 where node >nul 2>&1
-if !errorlevel! neq 0 (
-    echo   Node.js not found. Installing Node.js 22.23.3...
+if !errorlevel! neq 0 goto :node_missing
+:: Node.js found, check version
+for /f "tokens=*" %%v in ('node --version 2^>nul') do set "NODE_VERSION=%%v"
+echo   [OK] Node.js found ^(!NODE_VERSION!^)
+goto :node_ready
 
-    :: Check for admin rights
-    net session >nul 2>&1
-    if !errorlevel! equ 0 (
-        set "HAS_ADMIN=1"
-        echo   Administrator rights detected. Attempting MSI installation...
-    ) else (
-        set "HAS_ADMIN=0"
-        echo   No administrator rights. Using portable installation...
-        goto :install_portable_node
-    )
+:node_missing
+call :install_node
 
-    :: Download and install Node.js MSI installer (only if admin)
-    if "!HAS_ADMIN!"=="1" (
-        echo   Downloading Node.js 22.23.3 installer...
-        set "NODE_INSTALLER=%TEMP_DIR%\node-v22.23.3-x64.msi"
-        curl -L -o "!NODE_INSTALLER!" "https://nodejs.org/dist/v22.23.3/node-v22.23.3-x64.msi" >nul 2>&1
-        if not exist "!NODE_INSTALLER!" (
-            echo   curl failed, trying PowerShell...
-            powershell -Command "try { Invoke-WebRequest -Uri 'https://nodejs.org/dist/v22.23.3/node-v22.23.3-x64.msi' -OutFile '!NODE_INSTALLER!' } catch { exit 1 }"
-        )
-
-        if exist "!NODE_INSTALLER!" (
-            echo   Installing Node.js 22.23.3...
-            msiexec /i "!NODE_INSTALLER!" /qn /norestart
-            if !errorlevel! equ 0 (
-                echo   [OK] Node.js 22.23.3 installed successfully
-                :: Add Node.js to PATH for current session
-                set "PATH=%ProgramFiles%\nodejs;!PATH!"
-                :: Also try the default install location
-                if exist "%ProgramFiles%\nodejs\node.exe" (
-                    set "NODE_PATH=%ProgramFiles%\nodejs"
-                ) else if exist "%ProgramFiles(x86)%\nodejs\node.exe" (
-                    set "NODE_PATH=%ProgramFiles(x86)%\nodejs"
-                ) else if exist "%LocalAppData%\Programs\nodejs\node.exe" (
-                    set "NODE_PATH=%LocalAppData%\Programs\nodejs"
-                )
-                if defined NODE_PATH (
-                    set "PATH=!NODE_PATH!;!PATH!"
-                    echo   Added Node.js to PATH: !NODE_PATH!
-                )
-                
-                :: Refresh environment variables
-                if exist "%SCRIPT_DIR%\install\refreshenv.cmd" (
-                    call "%SCRIPT_DIR%\install\refreshenv.cmd" >nul 2>&1
-                ) else if exist "%ProgramData%\chocolatey\bin\refreshenv.cmd" (
-                    call "%ProgramData%\chocolatey\bin\refreshenv.cmd" >nul 2>&1
-                ) else (
-                    :: Try to refresh PATH from registry if refreshenv.cmd not available
-                    for /f "tokens=2*" %%A in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment" /v Path 2^>nul') do set "SYSTEM_PATH=%%B"
-                    for /f "tokens=2*" %%A in ('reg query "HKCU\Environment" /v Path 2^>nul') do set "USER_PATH=%%B"
-                    if defined SYSTEM_PATH if defined USER_PATH (
-                        set "PATH=!SYSTEM_PATH!;!USER_PATH!"
-                    )
-                )
-            ) else (
-                echo   [WARN] Failed to install Node.js via MSI installer
-                echo   Attempting portable Node.js installation...
-                goto :install_portable_node
-            )
-        ) else (
-            echo   [WARN] Failed to download Node.js installer
-            echo   Attempting portable Node.js installation...
-            goto :install_portable_node
-        )
-    )
-
-    :: Skip portable installation if previous method succeeded
-    goto :check_node_installed
-
-:install_portable_node
-    echo   Installing portable Node.js to local node/ folder...
-    set "PORTABLE_NODE_DIR=!PROJECT_ROOT!\node"
-    set "NODE_ZIP=%TEMP_DIR%\node-v22.23.3-win-x64.zip"
-
-    :: Download portable Node.js
-    echo   Downloading portable Node.js 22.23.3...
-    curl -L -o "!NODE_ZIP!" "https://nodejs.org/dist/v22.23.3/node-v22.23.3-win-x64.zip" >nul 2>&1
-    if not exist "!NODE_ZIP!" (
-        echo   curl failed, trying PowerShell...
-        powershell -Command "try { Invoke-WebRequest -Uri 'https://nodejs.org/dist/v22.23.3/node-v22.23.3-win-x64.zip' -OutFile '!NODE_ZIP!' } catch { exit 1 }"
-    )
-
-    if exist "!NODE_ZIP!" (
-        echo   Extracting portable Node.js...
-        :: Create node directory if it doesn't exist
-        if not exist "!PORTABLE_NODE_DIR!" mkdir "!PORTABLE_NODE_DIR!"
-
-        :: Extract the zip file
-        powershell -Command "Expand-Archive -Path '!NODE_ZIP!' -DestinationPath '!TEMP_DIR!\node-extract' -Force"
-
-        :: Move files from extracted folder to node/ directory
-        if exist "!TEMP_DIR!\node-extract\node-v22.23.3-win-x64" (
-            xcopy /E /I /Y "!TEMP_DIR!\node-extract\node-v22.23.3-win-x64\*" "!PORTABLE_NODE_DIR!" >nul 2>&1
-            echo   [OK] Portable Node.js extracted to: !PORTABLE_NODE_DIR!
-
-            :: Add to PATH for current session
-            set "PATH=!PORTABLE_NODE_DIR!;!PATH!"
-            echo   Added portable Node.js to PATH
-
-            :: Clean up extraction folder
-            if exist "!TEMP_DIR!\node-extract" rmdir /S /Q "!TEMP_DIR!\node-extract" >nul 2>&1
-        ) else (
-            echo   [ERROR] Failed to extract portable Node.js
-        )
-    ) else (
-        echo   [ERROR] Failed to download portable Node.js
-        echo   Please install Node.js manually from https://nodejs.org/
-    )
-
-:check_node_installed
-    :: Re-check if Node.js is now available
-    where node >nul 2>&1
-    if !errorlevel! neq 0 (
-        echo   [WARN] Node.js still not found. Skipping dependency installation...
-    ) else (
-        echo   [OK] Node.js is now available
-    )
-) else (
-    :: Node.js found, check version
-    for /f "tokens=*" %%v in ('node --version 2^>nul') do set "NODE_VERSION=%%v"
-    echo   [OK] Node.js found ^(!NODE_VERSION!^)
-)
+:node_ready
 
 :: Final check before installing dependencies
 where node >nul 2>&1
@@ -831,3 +716,126 @@ if exist "%TEMP_DIR%\node-v22.23.3-win-x64.zip" del "%TEMP_DIR%\node-v22.23.3-wi
 
 echo.
 exit /b 0
+
+:: Installs Node.js when it is missing and reports whether it became available.
+:install_node
+echo   Node.js not found. Installing Node.js 22.23.3...
+
+:: Check for admin rights
+net session >nul 2>&1
+if !errorlevel! equ 0 (
+    set "HAS_ADMIN=1"
+    echo   Administrator rights detected. Attempting MSI installation...
+) else (
+    set "HAS_ADMIN=0"
+    echo   No administrator rights. Using portable installation...
+    call :install_portable_node
+    goto :check_node_installed
+)
+
+:: Download and install Node.js MSI installer (only if admin)
+if "!HAS_ADMIN!"=="1" (
+    echo   Downloading Node.js 22.23.3 installer...
+    set "NODE_INSTALLER=%TEMP_DIR%\node-v22.23.3-x64.msi"
+    curl -L -o "!NODE_INSTALLER!" "https://nodejs.org/dist/v22.23.3/node-v22.23.3-x64.msi" >nul 2>&1
+    if not exist "!NODE_INSTALLER!" (
+        echo   curl failed, trying PowerShell...
+        powershell -Command "try { Invoke-WebRequest -Uri 'https://nodejs.org/dist/v22.23.3/node-v22.23.3-x64.msi' -OutFile '!NODE_INSTALLER!' } catch { exit 1 }"
+    )
+
+    if exist "!NODE_INSTALLER!" (
+        echo   Installing Node.js 22.23.3...
+        msiexec /i "!NODE_INSTALLER!" /qn /norestart
+        if !errorlevel! equ 0 (
+            echo   [OK] Node.js 22.23.3 installed successfully
+            :: Add Node.js to PATH for current session
+            set "PATH=%ProgramFiles%\nodejs;!PATH!"
+            :: Also try the default install location
+            if exist "%ProgramFiles%\nodejs\node.exe" (
+                set "NODE_DIR=%ProgramFiles%\nodejs"
+            ) else if exist "%ProgramFiles(x86)%\nodejs\node.exe" (
+                set "NODE_DIR=%ProgramFiles(x86)%\nodejs"
+            ) else if exist "%LocalAppData%\Programs\nodejs\node.exe" (
+                set "NODE_DIR=%LocalAppData%\Programs\nodejs"
+            )
+            if defined NODE_DIR (
+                set "PATH=!NODE_DIR!;!PATH!"
+                echo   Added Node.js to PATH: !NODE_DIR!
+            )
+
+            :: Refresh environment variables
+            if exist "%SCRIPT_DIR%\install\refreshenv.cmd" (
+                call "%SCRIPT_DIR%\install\refreshenv.cmd" >nul 2>&1
+            ) else if exist "%ProgramData%\chocolatey\bin\refreshenv.cmd" (
+                call "%ProgramData%\chocolatey\bin\refreshenv.cmd" >nul 2>&1
+            ) else (
+                :: Try to refresh PATH from registry if refreshenv.cmd not available
+                for /f "tokens=2*" %%A in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment" /v Path 2^>nul') do set "SYSTEM_PATH=%%B"
+                for /f "tokens=2*" %%A in ('reg query "HKCU\Environment" /v Path 2^>nul') do set "USER_PATH=%%B"
+                if defined SYSTEM_PATH if defined USER_PATH (
+                    set "PATH=!SYSTEM_PATH!;!USER_PATH!"
+                )
+            )
+        ) else (
+            echo   [WARN] Failed to install Node.js via MSI installer
+            echo   Attempting portable Node.js installation...
+            call :install_portable_node
+        )
+    ) else (
+        echo   [WARN] Failed to download Node.js installer
+        echo   Attempting portable Node.js installation...
+        call :install_portable_node
+    )
+)
+
+:check_node_installed
+:: Re-check if Node.js is now available
+where node >nul 2>&1
+if !errorlevel! neq 0 (
+    echo   [WARN] Node.js still not found. Skipping dependency installation...
+) else (
+    echo   [OK] Node.js is now available
+)
+exit /b
+
+:: Installs a portable Node.js copy into the project node/ folder.
+:install_portable_node
+echo   Installing portable Node.js to local node/ folder...
+set "PORTABLE_NODE_DIR=!PROJECT_ROOT!\node"
+set "NODE_ZIP=%TEMP_DIR%\node-v22.23.3-win-x64.zip"
+
+:: Download portable Node.js
+echo   Downloading portable Node.js 22.23.3...
+curl -L -o "!NODE_ZIP!" "https://nodejs.org/dist/v22.23.3/node-v22.23.3-win-x64.zip" >nul 2>&1
+if not exist "!NODE_ZIP!" (
+    echo   curl failed, trying PowerShell...
+    powershell -Command "try { Invoke-WebRequest -Uri 'https://nodejs.org/dist/v22.23.3/node-v22.23.3-win-x64.zip' -OutFile '!NODE_ZIP!' } catch { exit 1 }"
+)
+
+if exist "!NODE_ZIP!" (
+    echo   Extracting portable Node.js...
+    :: Create node directory if it doesn't exist
+    if not exist "!PORTABLE_NODE_DIR!" mkdir "!PORTABLE_NODE_DIR!"
+
+    :: Extract the zip file
+    powershell -Command "Expand-Archive -Path '!NODE_ZIP!' -DestinationPath '!TEMP_DIR!\node-extract' -Force"
+
+    :: Move files from extracted folder to node/ directory
+    if exist "!TEMP_DIR!\node-extract\node-v22.23.3-win-x64" (
+        xcopy /E /I /Y "!TEMP_DIR!\node-extract\node-v22.23.3-win-x64\*" "!PORTABLE_NODE_DIR!" >nul 2>&1
+        echo   [OK] Portable Node.js extracted to: !PORTABLE_NODE_DIR!
+
+        :: Add to PATH for current session
+        set "PATH=!PORTABLE_NODE_DIR!;!PATH!"
+        echo   Added portable Node.js to PATH
+
+        :: Clean up extraction folder
+        if exist "!TEMP_DIR!\node-extract" rmdir /S /Q "!TEMP_DIR!\node-extract" >nul 2>&1
+    ) else (
+        echo   [ERROR] Failed to extract portable Node.js
+    )
+) else (
+    echo   [ERROR] Failed to download portable Node.js
+    echo   Please install Node.js manually from https://nodejs.org/
+)
+exit /b
