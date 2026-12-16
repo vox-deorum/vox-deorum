@@ -1,5 +1,7 @@
 import { gameDatabase } from "../../server.js";
 import { DatabaseQueryTool } from "../abstract/database-query.js";
+import type { Kysely } from "kysely";
+import type { DB } from "../../database/database.js";
 import * as z from "zod";
 import * as changeCase from "change-case";
 
@@ -16,7 +18,7 @@ export const CivilizationSummarySchema = z.object({
 /**
  * Schema for full civilization information including relations
  */
-export const CivilizationReportSchema = CivilizationSummarySchema.extend({
+const CivilizationReportSchema = CivilizationSummarySchema.extend({
   Abilities: z.array(z.object({
     Type: z.string(),
     Name: z.string(),
@@ -83,19 +85,12 @@ class GetCivilizationTool extends DatabaseQueryTool<CivilizationSummary, Civiliz
       const abilities: string[] = [];
       
       // Get unique units
-      const uniqueUnits = await db
-        .selectFrom("Civilization_UnitClassOverrides")
-        .innerJoin("Units", "Civilization_UnitClassOverrides.UnitType", "Units.Type")
-        .innerJoin("UnitClasses", "Civilization_UnitClassOverrides.UnitClassType", "UnitClasses.Type")
-        .innerJoin("Units as DefaultUnit", "UnitClasses.DefaultUnit", "DefaultUnit.Type")
-        .leftJoin("Technologies as t", "Units.PrereqTech", "t.Type")
+      const uniqueUnits = await uniqueUnitRows(db, civ.Type)
         .select([
           'Units.Description as UniqueName',
           'DefaultUnit.Description as ReplacesName',
           't.Description as PrereqTechName'
         ])
-        .where('Civilization_UnitClassOverrides.CivilizationType', '=', civ.Type)
-        .where('Civilization_UnitClassOverrides.UnitType', 'is not', null)
         .execute();
 
       for (const unit of uniqueUnits) {
@@ -105,19 +100,12 @@ class GetCivilizationTool extends DatabaseQueryTool<CivilizationSummary, Civiliz
       }
       
       // Get unique buildings
-      const uniqueBuildings = await db
-        .selectFrom("Civilization_BuildingClassOverrides")
-        .innerJoin("Buildings", "Civilization_BuildingClassOverrides.BuildingType", "Buildings.Type")
-        .innerJoin("BuildingClasses", "Civilization_BuildingClassOverrides.BuildingClassType", "BuildingClasses.Type")
-        .innerJoin("Buildings as DefaultBuilding", "BuildingClasses.DefaultBuilding", "DefaultBuilding.Type")
-        .leftJoin("Technologies as t", "Buildings.PrereqTech", "t.Type")
+      const uniqueBuildings = await uniqueBuildingRows(db, civ.Type)
         .select([
           'Buildings.Description as UniqueName',
           'DefaultBuilding.Description as ReplacesName',
           't.Description as PrereqTechName'
         ])
-        .where('Civilization_BuildingClassOverrides.CivilizationType', '=', civ.Type)
-        .where('Civilization_BuildingClassOverrides.BuildingType', 'is not', null)
         .execute();
 
       for (const building of uniqueBuildings) {
@@ -127,17 +115,12 @@ class GetCivilizationTool extends DatabaseQueryTool<CivilizationSummary, Civiliz
       }
 
       // Get unique improvements
-      const uniqueImprovements = await db
-        .selectFrom("Improvements")
-        .leftJoin("Builds", "Improvements.Type", "Builds.ImprovementType")
-        .leftJoin("Technologies as t", "Builds.PrereqTech", "t.Type")
+      const uniqueImprovements = await uniqueImprovementRows(db, civ.Type)
         .select([
           'Improvements.Description as UniqueName',
           'Improvements.Help as UniqueHelp',
           't.Description as PrereqTechName'
         ])
-        .where('Improvements.CivilizationType', '=', civ.Type)
-        .where('Improvements.SpecificCivRequired', '=', 1)
         .execute();
 
       for (const improvement of uniqueImprovements) {
@@ -173,9 +156,47 @@ export default function createGetCivilizationTool() {
 }
 
 /**
+ * Query a civilization's unique units with their replaced unit and prerequisite technology
+ */
+function uniqueUnitRows(db: Kysely<DB>, civType: string) {
+  return db
+    .selectFrom("Civilization_UnitClassOverrides")
+    .innerJoin("Units", "Civilization_UnitClassOverrides.UnitType", "Units.Type")
+    .innerJoin("UnitClasses", "Civilization_UnitClassOverrides.UnitClassType", "UnitClasses.Type")
+    .innerJoin("Units as DefaultUnit", "UnitClasses.DefaultUnit", "DefaultUnit.Type")
+    .leftJoin("Technologies as t", "Units.PrereqTech", "t.Type")
+    .where('Civilization_UnitClassOverrides.CivilizationType', '=', civType);
+}
+
+/**
+ * Query a civilization's unique buildings with their replaced building and prerequisite technology
+ */
+function uniqueBuildingRows(db: Kysely<DB>, civType: string) {
+  return db
+    .selectFrom("Civilization_BuildingClassOverrides")
+    .innerJoin("Buildings", "Civilization_BuildingClassOverrides.BuildingType", "Buildings.Type")
+    .innerJoin("BuildingClasses", "Civilization_BuildingClassOverrides.BuildingClassType", "BuildingClasses.Type")
+    .innerJoin("Buildings as DefaultBuilding", "BuildingClasses.DefaultBuilding", "DefaultBuilding.Type")
+    .leftJoin("Technologies as t", "Buildings.PrereqTech", "t.Type")
+    .where('Civilization_BuildingClassOverrides.CivilizationType', '=', civType);
+}
+
+/**
+ * Query a civilization's unique improvements with their build and prerequisite technology
+ */
+function uniqueImprovementRows(db: Kysely<DB>, civType: string) {
+  return db
+    .selectFrom("Improvements")
+    .leftJoin("Builds", "Improvements.Type", "Builds.ImprovementType")
+    .leftJoin("Technologies as t", "Builds.PrereqTech", "t.Type")
+    .where('Improvements.CivilizationType', '=', civType)
+    .where('Improvements.SpecificCivRequired', '=', 1);
+}
+
+/**
  * Fetch full civilization information for a specific civilization
  */
-export async function getCivilization(civType: string) {
+async function getCivilization(civType: string) {
   const db = gameDatabase.getDatabase();
   
   // Fetch base civilization info with leader and trait (each leader has exactly one trait)
@@ -188,11 +209,8 @@ export async function getCivilization(civType: string) {
     .select([
       'Civilizations.Type',
       'Civilizations.ShortDescription',
-      'Civilizations.Strategy',
-      'Leaders.Type as LeaderType',
       'Leaders.Description as LeaderName',
       'Leaders.PrimaryVictoryPursuit',
-      'Traits.Type as TraitType',
       'Traits.ShortDescription as TraitShortDescription',
       'Traits.Description as TraitDescription'
     ])
@@ -207,21 +225,14 @@ export async function getCivilization(civType: string) {
   const abilities: Array<{Type: string, Name: string, Help: string, Replacing?: string, PrereqTech?: string}> = [];
 
   // Get unique units with details
-  const uniqueUnits = await db
-    .selectFrom("Civilization_UnitClassOverrides as o")
-    .innerJoin("Units", "o.UnitType", "Units.Type")
-    .innerJoin("UnitClasses", "o.UnitClassType", "UnitClasses.Type")
-    .innerJoin("Units as DefaultUnit", "UnitClasses.DefaultUnit", "DefaultUnit.Type")
-    .leftJoin("Technologies as prereqTech", "Units.PrereqTech", "prereqTech.Type")
+  const uniqueUnits = await uniqueUnitRows(db, civType)
     .select([
       'Units.Description as UniqueName',
       'Units.Help as UniqueHelp',
       'Units.Strategy as UniqueStrategy',
       'DefaultUnit.Description as ReplacesName',
-      'prereqTech.Description as PrereqTechName'
+      't.Description as PrereqTechName'
     ])
-    .where('o.CivilizationType', '=', civType)
-    .where('o.UnitType', 'is not', null)
     .execute();
 
   for (const unit of uniqueUnits) {
@@ -237,12 +248,7 @@ export async function getCivilization(civType: string) {
   }
   
   // Get unique buildings with details
-  const uniqueBuildings = await db
-    .selectFrom("Civilization_BuildingClassOverrides")
-    .innerJoin("Buildings", "Civilization_BuildingClassOverrides.BuildingType", "Buildings.Type")
-    .innerJoin("BuildingClasses", "Civilization_BuildingClassOverrides.BuildingClassType", "BuildingClasses.Type")
-    .innerJoin("Buildings as DefaultBuilding", "BuildingClasses.DefaultBuilding", "DefaultBuilding.Type")
-    .leftJoin("Technologies as t", "Buildings.PrereqTech", "t.Type")
+  const uniqueBuildings = await uniqueBuildingRows(db, civType)
     .select([
       'Buildings.Description as UniqueName',
       'Buildings.Help as UniqueHelp',
@@ -250,8 +256,6 @@ export async function getCivilization(civType: string) {
       'DefaultBuilding.Description as ReplacesName',
       't.Description as PrereqTechName'
     ])
-    .where('Civilization_BuildingClassOverrides.CivilizationType', '=', civType)
-    .where('Civilization_BuildingClassOverrides.BuildingType', 'is not', null)
     .execute();
 
   for (const building of uniqueBuildings) {
@@ -267,17 +271,12 @@ export async function getCivilization(civType: string) {
   }
 
   // Get unique improvements with details
-  const uniqueImprovements = await db
-    .selectFrom("Improvements")
-    .leftJoin("Builds", "Improvements.Type", "Builds.ImprovementType")
-    .leftJoin("Technologies as t", "Builds.PrereqTech", "t.Type")
+  const uniqueImprovements = await uniqueImprovementRows(db, civType)
     .select([
       'Improvements.Description as UniqueName',
       'Improvements.Help as UniqueHelp',
       't.Description as PrereqTechName'
     ])
-    .where('Improvements.CivilizationType', '=', civType)
-    .where('Improvements.SpecificCivRequired', '=', 1)
     .execute();
 
   for (const improvement of uniqueImprovements) {

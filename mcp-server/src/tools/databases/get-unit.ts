@@ -4,10 +4,6 @@ import * as z from "zod";
 import * as changeCase from "change-case";
 import { getEraName } from "../../database/helpers/enums.js";
 
-// =============================================================================
-// Schemas & Types
-// =============================================================================
-
 /**
  * Schema for unit summary information
  */
@@ -65,10 +61,6 @@ type UnitReport = z.infer<typeof UnitReportSchema>;
 
 /** The civilization type whose unique units only barbarians field. */
 const barbarianCivilization = "CIVILIZATION_BARBARIAN";
-
-// =============================================================================
-// Tool Implementation
-// =============================================================================
 
 /**
  * Tool for querying unit information from the game database
@@ -137,20 +129,17 @@ class GetUnitTool extends DatabaseQueryTool<UnitSummary, UnitReport> {
   protected fetchFullInfo = getUnit;
 }
 
-// =============================================================================
-// Database Query Functions
-// =============================================================================
-
 /**
  * Fetch full unit information for a specific unit
  */
-export async function getUnit(unitType: string) {
+async function getUnit(unitType: string) {
   const db = gameDatabase.getDatabase();
   
   // Fetch base unit info with technology names, unique civilization, and its class's standard unit
   const unit = await db
     .selectFrom('Units as u')
     .leftJoin('Technologies as prereqTech', 'u.PrereqTech', 'prereqTech.Type')
+    .leftJoin('Eras as e', 'prereqTech.Era', 'e.Type')
     .leftJoin('Technologies as obsoleteTech', 'u.ObsoleteTech', 'obsoleteTech.Type')
     .leftJoin('Civilization_UnitClassOverrides as cuo', 'cuo.UnitType', 'u.Type')
     .leftJoin('Civilizations as c', 'c.Type', 'cuo.CivilizationType')
@@ -159,6 +148,7 @@ export async function getUnit(unitType: string) {
     .selectAll('u')
     .select([
       'prereqTech.Description as PrereqTechName',
+      'e.Type as EraType',
       'obsoleteTech.Description as ObsoleteTechName',
       'c.ShortDescription as UniqueCivName',
       'baseUnit.Type as DefaultUnitType',
@@ -218,14 +208,6 @@ export async function getUnit(unitType: string) {
     .where('ufp.UnitType', '=', unitType)
     .execute();
   
-  // Get Era from PrereqTech
-  const era = unit.PrereqTech ? await db
-    .selectFrom('Technologies as t')
-    .leftJoin('Eras as e', 't.Era', 'e.Type')
-    .select('e.Type as Era')
-    .where('t.Type', '=', unit.PrereqTech)
-    .executeTakeFirst() : null;
-  
   // Construct the full unit object
   return {
     Type: unit.Type,
@@ -237,7 +219,7 @@ export async function getUnit(unitType: string) {
     Cost: unit.Cost || 0,
     PrereqTech: unit.PrereqTechName || null,
     UniqueOf: unit.UniqueCivName || null,
-    Era: era?.Era ? getEraName(era.Era) ?? null : null,
+    Era: unit.EraType ? getEraName(unit.EraType) ?? null : null,
     Replaces: unit.UniqueCivName && unit.DefaultUnitType !== unit.Type ? unit.DefaultUnitName || null : null,
     AIType: changeCase.pascalCase(unit.DefaultUnitAI?.substring(7) ?? ""),
     Range: unit.Range || 0,
@@ -249,10 +231,6 @@ export async function getUnit(unitType: string) {
     FreePromotions: promotions.map((p) => p.Description || '')
   };
 }
-
-// =============================================================================
-// Exports
-// =============================================================================
 
 /**
  * Creates a new instance of the get unit tool

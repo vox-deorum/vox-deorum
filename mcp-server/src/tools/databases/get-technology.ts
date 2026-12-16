@@ -101,7 +101,7 @@ export default function createGetTechnologyTool() {
 /**
  * Fetch full technology information for a specific technology
  */
-export async function getTechnology(techType: string) {
+async function getTechnology(techType: string) {
   // Fetch base technology info with Era
   const db = gameDatabase.getDatabase();
   const tech = await db
@@ -119,7 +119,6 @@ export async function getTechnology(techType: string) {
   // Get prerequisite technologies
   const prereqTechs = await db
     .selectFrom('Technology_PrereqTechs')
-    .select('PrereqTech')
     .innerJoin('Technologies as t', 't.Type', 'PrereqTech')
     .select(['t.Description'])
     .where('TechType', '=', techType)
@@ -143,7 +142,6 @@ export async function getTechnology(techType: string) {
   // Get unlocked improvements
   const improvementsUnlocked = await db
     .selectFrom('Builds')
-    .select('ImprovementType')
     .innerJoin('Improvements as i', 'i.Type', 'Builds.ImprovementType')
     .select(['i.Description'])
     .where('PrereqTech', '=', techType)
@@ -167,7 +165,6 @@ export async function getTechnology(techType: string) {
   // Get technologies unlocked by this technology
   const techsUnlocked = await db
     .selectFrom('Technology_PrereqTechs')
-    .select('TechType')
     .innerJoin('Technologies as t', 't.Type', 'TechType')
     .select(['t.Description'])
     .where('PrereqTech', '=', techType)
@@ -179,7 +176,7 @@ export async function getTechnology(techType: string) {
     Name: tech.Description!,
     Help: tech.Help!,
     Cost: tech.Cost!,
-    Era: getEraName(tech?.EraType),
+    Era: getEraName(tech.EraType),
     TechsPrereq: prereqTechs.map(p => p.Description!),
     TechsUnlocked: techsUnlocked.map(t => t.Description!),
     UnitsUnlocked: unitsUnlocked.map(u => u.Description!),

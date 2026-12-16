@@ -118,7 +118,7 @@ function projectEra(eraType: string | null | undefined): string | null {
 /**
  * Fetch full project information for a specific project
  */
-export async function getProject(projectType: string) {
+async function getProject(projectType: string) {
   // Fetch base project info with technology name, era, unique civilization, victory, and policy
   const db = gameDatabase.getDatabase();
   const project = await db

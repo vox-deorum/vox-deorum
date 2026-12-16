@@ -2,6 +2,8 @@ import { gameDatabase } from "../../server.js";
 import { DatabaseQueryTool } from "../abstract/database-query.js";
 import { getEraName } from "../../database/helpers/enums.js";
 import { formatPolicyHelp } from "../../database/helpers/format.js";
+import type { Kysely } from "kysely";
+import type { DB } from "../../database/database.js";
 import * as z from "zod";
 
 /**
@@ -20,7 +22,6 @@ const PolicySummarySchema = z.object({
  * Schema for full policy information including relations
  */
 const PolicyReportSchema = PolicySummarySchema.extend({
-  Level: z.number().nullable(),
   PrereqPolicies: z.array(z.string()),
   // Buildable projects that require this policy, usually none
   ProjectsUnlocked: z.array(z.string())
@@ -54,7 +55,7 @@ class GetPolicyTool extends DatabaseQueryTool<PolicySummary, PolicyReport> {
   protected readonly fullSchema = PolicyReportSchema;
 
   /**
-   * Default implementation searches common fields
+   * Adds the policy branch to the common searched fields
    */
   protected getSearchFields(): string[] {
     return [...super.getSearchFields(), "Branch"]
@@ -64,22 +65,8 @@ class GetPolicyTool extends DatabaseQueryTool<PolicySummary, PolicyReport> {
    * Fetch policy summaries from database
    */
   protected async fetchSummaries(): Promise<PolicySummary[]> {
-    const Summaries = await gameDatabase.getDatabase()
-      .selectFrom("Policies")
+    const Summaries = await policyRows(gameDatabase.getDatabase())
       .where('Policies.Help', '!=', 'NULL')
-      .leftJoin('PolicyBranchTypes as b', 'b.Type', 'PolicyBranchType')
-      .leftJoin('PolicyBranchTypes as c', 'c.FreePolicy', 'Policies.Type')
-      .select([
-        'Policies.Type',
-        'Policies.Description as Name',
-        'Policies.Help',
-        'Policies.Level',
-        'b.EraPrereq as Era',
-        'c.EraPrereq as Era2',
-        'b.Description as Branch',
-        'c.Description as Branch2',
-        'c.Help as Help2'
-      ])
       .execute();
     Summaries.forEach(p => {
       p.Era = getEraName(p.Era ?? p.Era2) ?? null;
@@ -110,27 +97,34 @@ export default function createGetPolicyTool() {
 }
 
 /**
- * Fetch full policy information for a specific policy
+ * Query policies with their branch and free-policy branch columns
  */
-export async function getPolicy(policyType: string) {
-  // Fetch base policy info
-  const db = gameDatabase.getDatabase();
-  const policy = await db
-    .selectFrom('Policies')
-    .where('Policies.Type', '=', policyType)
+function policyRows(db: Kysely<DB>) {
+  return db
+    .selectFrom("Policies")
     .leftJoin('PolicyBranchTypes as b', 'b.Type', 'PolicyBranchType')
     .leftJoin('PolicyBranchTypes as c', 'c.FreePolicy', 'Policies.Type')
     .select([
-      'Policies.Type', 
-      'Policies.Description as Name', 
-      'Policies.Help', 
+      'Policies.Type',
+      'Policies.Description as Name',
+      'Policies.Help',
       'Policies.Level',
       'b.EraPrereq as Era',
       'c.EraPrereq as Era2',
       'b.Description as Branch',
       'c.Description as Branch2',
       'c.Help as Help2'
-    ])
+    ]);
+}
+
+/**
+ * Fetch full policy information for a specific policy
+ */
+async function getPolicy(policyType: string) {
+  // Fetch base policy info
+  const db = gameDatabase.getDatabase();
+  const policy = await policyRows(db)
+    .where('Policies.Type', '=', policyType)
     .executeTakeFirst();
   
   if (!policy) {
@@ -158,7 +152,7 @@ export async function getPolicy(policyType: string) {
     Type: policy.Type,
     Name: policy.Name!,
     Help: policy.Help2 ?? policy.Help!,
-    Era: getEraName(policy.Era ?? policy.Era2 ?? "ERA_ANCIENT"),
+    Era: getEraName(policy.Era ?? policy.Era2),
     Branch: policy.Branch ?? policy.Branch2,
     Level: policy.Level,
     PrereqPolicies: prereqPolicies.map(p => p.Description!),

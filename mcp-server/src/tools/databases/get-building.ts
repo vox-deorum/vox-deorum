@@ -108,7 +108,7 @@ export default function createGetBuildingTool() {
 /**
  * Fetch full building information for a specific building
  */
-export async function getBuilding(buildingType: string) {
+async function getBuilding(buildingType: string) {
   // Fetch base building info with technology name, era, unique civilization, and its class's standard building
   const db = gameDatabase.getDatabase();
   const building = await db
@@ -169,10 +169,6 @@ export async function getBuilding(buildingType: string) {
     .where('f.BuildingClassType', '=', building.BuildingClass)
     .execute();
 
-  // Determine if it's a wonder
-  const isNationalWonder = buildingClass?.MaxPlayerInstances === 1;
-  const isWorldWonder = buildingClass?.MaxGlobalInstances === 1;
-  
   // Construct the full building object
   return {
     Type: building.Type,
@@ -180,12 +176,12 @@ export async function getBuilding(buildingType: string) {
     Help: building.Help || '',
     Cost: building.Cost || 0,
     PrereqTech: building.PrereqTechName || null,
-    Era: getEraName(building?.EraType) || null,
+    Era: getEraName(building.EraType) || null,
     Strategy: building.Strategy,
     Replaces: building.UniqueCivName && building.DefaultBuildingType !== building.Type ? building.DefaultBuildingName || null : null,
     PrereqBuildings: prereqBuildings.map(p => p.Description || ''),
-    IsNationalWonder: isNationalWonder || false,
-    IsWorldWonder: isWorldWonder || false,
+    IsNationalWonder: buildingClass?.MaxPlayerInstances === 1,
+    IsWorldWonder: buildingClass?.MaxGlobalInstances === 1,
     Happiness: building.Happiness || 0,
     Defense: building.Defense || 0,
     HP: building.ExtraCityHitPoints || 0,
