@@ -90,7 +90,7 @@ All three services log through the same Winston setup (each service's own `src/u
 
 Each service writes `error.log` (errors only) and `combined.log` alongside its console output. Both rotate at 10 MB per file; `error.log` keeps up to 5 files and `combined.log` up to 10, including the active file.
 
-`LOG_LEVEL` sets console verbosity for a service and defaults to `info`. The `combined.log` file transport is fixed at `debug`, so it records debug output regardless of `LOG_LEVEL`. Both logging settings live in the service's `src/utils/logger.ts`.
+`LOG_LEVEL` sets console verbosity for a service and defaults to `info`. The `combined.log` file transport is fixed at `debug`, so it records debug output regardless of `LOG_LEVEL`. These logging settings live in the service's `src/utils/logger.ts`; the Bridge Service also reads `logging.level` from its `config.json`, which `LOG_LEVEL` overrides ([bridge configuration](../bridge-service/configuration.md)).
 
 Vox Agents also streams logs to its web dashboard over SSE. For tracing and the live log view, see [observability](../vox-agents/framework/observability.md).
 

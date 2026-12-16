@@ -139,6 +139,28 @@ export const logger = winston.createLogger({
 });
 
 /**
+ * Set the level of the shared logger
+ *
+ * @function setLogLevel
+ *
+ * @description
+ * Applies a level to the shared logger after it has been created, once the
+ * configuration loader has resolved `logging.level`. Every logger from
+ * `createLogger` writes through this logger, so they all follow the new level.
+ * Transports with a level of their own, the two log files, keep it.
+ *
+ * @param level - Level name, such as `error`, `warn`, `info` or `debug`
+ *
+ * @example
+ * ```typescript
+ * setLogLevel('debug');
+ * ```
+ */
+export function setLogLevel(level: string): void {
+  logger.level = level;
+}
+
+/**
  * Create a child logger with context
  *
  * @function createLogger

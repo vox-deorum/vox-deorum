@@ -22,7 +22,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { createLogger } from './logger.js';
+import { createLogger, setLogLevel } from './logger.js';
 
 /**
  * Service configuration structure
@@ -182,8 +182,8 @@ export function loadConfig(configPath: string = path.join(process.cwd(), 'config
     }
   };
 
-  // Update logger level based on configuration
-  logger.level = config.logging.level;
+  // Apply the resolved level to the shared logger, which every context logger writes through
+  setLogLevel(config.logging.level);
 
   logger.info('Configuration loaded:', config);
 
