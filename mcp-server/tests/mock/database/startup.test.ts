@@ -6,9 +6,20 @@ import os from 'node:os';
 import path from 'node:path';
 import { enumMappings } from '../../../src/knowledge/helpers/enum.js';
 
-const { deadline, probe } = vi.hoisted(() => ({ deadline: vi.fn(), probe: vi.fn() }));
+const { deadline, probe, managerError } = vi.hoisted(() => ({ deadline: vi.fn(), probe: vi.fn(), managerError: vi.fn() }));
 vi.mock('node:timers/promises', () => ({ setTimeout: deadline }));
 vi.mock('child_process', () => ({ exec: probe }));
+// Capture the errors DatabaseManager logs between retries.
+vi.mock('../../../src/utils/logger.js', async importOriginal => {
+  const actual = await importOriginal<typeof import('../../../src/utils/logger.js')>();
+  return {
+    ...actual,
+    createLogger: (context: string) => {
+      const child = actual.createLogger(context);
+      return context === 'DatabaseManager' ? Object.assign(child, { error: managerError }) : child;
+    },
+  };
+});
 
 it('should wait for readable caches under Documents before allowing read-only queries', async () => {
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'mcp-db-startup-'));
@@ -35,6 +46,8 @@ it('should wait for readable caches under Documents before allowing read-only qu
     await vi.waitFor(() => expect(deadline.mock.calls).toEqual([[5000]]), { interval: 1 });
     expect(manager.isInitialized()).toBe(false);
     expect(() => manager.getDatabase()).toThrow();
+    // A missing cache file is reported by SQLite when it opens the file.
+    expect(managerError).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ code: 'SQLITE_CANTOPEN' }));
 
     // An existing file is still unusable if SQLite cannot read it.
     await fs.writeFile(textPath, 'Incomplete SQLite cache');

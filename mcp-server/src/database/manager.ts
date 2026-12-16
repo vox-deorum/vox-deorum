@@ -163,8 +163,6 @@ export class DatabaseManager {
    */
   private async openConnections(): Promise<void> {
     const { mainDbPath, localizationDbPath } = await this.getDatabasePaths();
-    await fs.access(mainDbPath);
-    await fs.access(localizationDbPath);
 
     // Kysely opens the files through these factories on first use, and only closes handles it opened itself
     const mainDb = new Kysely<MainDB>({

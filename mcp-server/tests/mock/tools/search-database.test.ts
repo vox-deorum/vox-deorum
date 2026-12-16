@@ -142,6 +142,11 @@ describe('search-database', () => {
     expect(Object.keys(await client.call({ Keywords: ['Pottery'] }))).toEqual(['Technology: Pottery']);
   });
 
+  it('reports a fault outside any one catalog as an error instead of no results', async () => {
+    vi.mocked(getTool).mockImplementation(() => { throw new Error('Tool registry broken'); });
+    await expect(client.call({ Keywords: ['Pottery'] })).rejects.toThrow();
+  });
+
   it('uses Type to label an entry with no display name', async () => {
     supplyCatalogs({ getTechnology: [{ Type: 'TECH_POTTERY', Cost: 35 }] });
     const result = await client.call({ Keywords: ['TECH_POTTERY'] });

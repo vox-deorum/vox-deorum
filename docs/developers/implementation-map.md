@@ -52,7 +52,7 @@ No module owns the paths below. Leave them alone:
 
 - **Docs:** `docs/developers/mcp-server/database/`.
 - **Tests and fixtures:** `mcp-server/tests/mock/database/`, `mcp-server/tests/mock/databases/`, `mcp-server/tests/mock/tools/`, `mcp-server/tests/real/database/`, `mcp-server/tests/real/tools/databases/`, `mcp-server/tests/fixtures/game-database.ts`.
-- **Code and configuration:** `mcp-server/src/database/`, `mcp-server/src/tools/databases/`, `mcp-server/src/tools/abstract/database-query.ts`, `mcp-server/src/tools/general/search-database.ts`, `mcp-server/docs/database/export-schemas.js`, `mcp-server/docs/enums/transform-enums.js`, `mcp-server/lua/get-table-checksums.lua`, `mcp-server/docs/strategies/` except `event-categories.json`.
+- **Code and configuration:** `mcp-server/src/database/`, `mcp-server/src/tools/databases/`, `mcp-server/src/tools/abstract/database-query.ts`, `mcp-server/src/tools/general/search-database.ts`, `mcp-server/docs/database/export-schemas.js`, `mcp-server/lua/get-table-checksums.lua`, `mcp-server/docs/strategies/` except `event-categories.json`.
 
 ## newspaper editorial
 

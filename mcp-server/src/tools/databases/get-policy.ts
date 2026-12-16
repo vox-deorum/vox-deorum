@@ -66,7 +66,7 @@ class GetPolicyTool extends DatabaseQueryTool<PolicySummary, PolicyReport> {
    */
   protected async fetchSummaries(): Promise<PolicySummary[]> {
     const Summaries = await policyRows(gameDatabase.getDatabase())
-      .where('Policies.Help', '!=', 'NULL')
+      .where('Policies.Help', 'is not', null)
       .execute();
     Summaries.forEach(p => {
       p.Era = getEraName(p.Era ?? p.Era2) ?? null;

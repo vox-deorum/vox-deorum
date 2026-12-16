@@ -79,7 +79,7 @@ Use the developer guides for tool behavior and `mcp-server/docs/` for component 
 - `docs/flavors/`: per-flavor deep dives into which AI subsystems each flavor steers.
 - `docs/strategies/`: the economic, military, grand, and flavor strategy reference data.
 - `docs/diplomacy/` and `docs/influence/`: diplomacy mechanics and the tactical-AI influence analysis.
-- `docs/enums/` and `docs/database/`: game-database enum mappings and exported schema.
+- `docs/database/`: exported game-database schema.
 - `docs/api/`: generated TypeDoc API reference.
 
 For building, running, and debugging the server, see the [build and setup guide](../distribution/setup.md) and [testing.md](../testing.md). For the environment variables and `config.json` keys it reads, see [configuration.md](configuration.md).

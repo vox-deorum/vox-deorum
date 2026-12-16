@@ -161,79 +161,74 @@ class SearchDatabaseTool extends ToolBase {
    * Execute the search across all database tools
    */
   async execute(args: z.infer<typeof SearchDatabaseInputSchema>): Promise<z.infer<typeof SearchDatabaseOutputSchema>> {
-    try {
-      // Collect all ranked lists for RRF and the first copy of each key's data
-      const rankedLists: Array<Array<{ key: string; data: any }>> = [];
-      const itemDataByKey = new Map<string, Record<string, unknown>>();
+    // Collect all ranked lists for RRF and the first copy of each key's data
+    const rankedLists: Array<Array<{ key: string; data: any }>> = [];
+    const itemDataByKey = new Map<string, Record<string, unknown>>();
 
-      // Search each tool with each keyword
-      for (const keyword of args.Keywords) {
-        for (const toolName of searchableTools) {
-          const tool = getTool(toolName);
-          if (!tool) {
-            logger.warn(`Tool ${toolName} not found`);
-            continue;
+    // Search each tool with each keyword
+    for (const keyword of args.Keywords) {
+      for (const toolName of searchableTools) {
+        const tool = getTool(toolName);
+        if (!tool) {
+          logger.warn(`Tool ${toolName} not found`);
+          continue;
+        }
+
+        try {
+          // Get cached summaries
+          const summaries = await (tool as unknown as { getSummaries(): Promise<Record<string, unknown>[]> }).getSummaries();
+
+          // Perform weighted fuzzy search
+          const matches = weightedFuzzySearch(keyword, summaries);
+
+          // Convert matches to ranked list with unique keys
+          const typeName = toolTypeNames[toolName];
+          const rankedList = matches.map(item => {
+            const itemName = (item.Name || item.Type || 'Unknown') as string;
+            const key = `${typeName}: ${itemName}`;
+
+            // Copy the result without Type, as the summaries are the tool's shared cache
+            const { Type: _type, ...data } = item;
+
+            // Keep the first item found for a key, which is the one the search returned
+            if (!itemDataByKey.has(key)) itemDataByKey.set(key, data);
+
+            return {
+              key,
+              data
+            };
+          });
+
+          if (rankedList.length > 0) {
+            rankedLists.push(rankedList);
           }
-
-          try {
-            // Get cached summaries
-            const summaries = await (tool as unknown as { getSummaries(): Promise<Record<string, unknown>[]> }).getSummaries();
-
-            // Perform weighted fuzzy search
-            const matches = weightedFuzzySearch(keyword, summaries);
-
-            // Convert matches to ranked list with unique keys
-            const typeName = toolTypeNames[toolName];
-            const rankedList = matches.map(item => {
-              const itemName = (item.Name || item.Type || 'Unknown') as string;
-              const key = `${typeName}: ${itemName}`;
-
-              // Copy the result without Type, as the summaries are the tool's shared cache
-              const { Type: _type, ...data } = item;
-
-              // Keep the first item found for a key, which is the one the search returned
-              if (!itemDataByKey.has(key)) itemDataByKey.set(key, data);
-
-              return {
-                key,
-                data
-              };
-            });
-
-            if (rankedList.length > 0) {
-              rankedLists.push(rankedList);
-            }
-          } catch (error) {
-            logger.error(`Error searching tool ${toolName}:`, error);
-          }
+        } catch (error) {
+          logger.error(`Error searching tool ${toolName}:`, error);
         }
       }
-
-      // Use Reciprocal Rank Fusion to combine all ranked lists
-      const fusedKeys = reciprocalRankFusion(rankedLists);
-
-      // Build result record with relevance scores
-      const results: Record<string, any> = {};
-      const maxResults = Math.min(args.MaxResults, fusedKeys.length);
-
-      for (let i = 0; i < maxResults; i++) {
-        const key = fusedKeys[i];
-        const itemData = itemDataByKey.get(key)!;
-
-        // Calculate relevance as inverse of rank (1.0 for first, decreasing)
-        const relevance = 1.0 - (i / fusedKeys.length);
-
-        results[key] = {
-          Relevance: relevance,
-          ...itemData
-        };
-      }
-
-      return results;
-    } catch (error) {
-      logger.error("Search database error:", error);
-      return {};
     }
+
+    // Use Reciprocal Rank Fusion to combine all ranked lists
+    const fusedKeys = reciprocalRankFusion(rankedLists);
+
+    // Build result record with relevance scores
+    const results: Record<string, any> = {};
+    const maxResults = Math.min(args.MaxResults, fusedKeys.length);
+
+    for (let i = 0; i < maxResults; i++) {
+      const key = fusedKeys[i];
+      const itemData = itemDataByKey.get(key)!;
+
+      // Calculate relevance as inverse of rank (1.0 for first, decreasing)
+      const relevance = 1.0 - (i / fusedKeys.length);
+
+      results[key] = {
+        Relevance: relevance,
+        ...itemData
+      };
+    }
+
+    return results;
   }
 }
 

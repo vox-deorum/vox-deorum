@@ -38,7 +38,9 @@ const schema = `
   INSERT INTO PolicyBranchTypes VALUES ('BRANCH_ORDER', 'Order', 'Develop industry.', 'ERA_MODERN', NULL);
   INSERT INTO Policies VALUES
     ('POLICY_CIVIL_ENGINEERS', 'Civil Engineers', 'Civil Engineers\n\n  Faster improvements.  ', 1, 'BRANCH_ORDER'),
-    ('POLICY_SOCIALISM', 'Socialism', 'Support industry.', 0, 'BRANCH_ORDER');
+    ('POLICY_SOCIALISM', 'Socialism', 'Support industry.', 0, 'BRANCH_ORDER'),
+    ('POLICY_NO_HELP', 'No Help', NULL, 0, 'BRANCH_ORDER'),
+    ('POLICY_LITERAL_NULL', 'Literal Null', 'NULL', 0, 'BRANCH_ORDER');
   INSERT INTO Policy_PrereqPolicies VALUES ('POLICY_CIVIL_ENGINEERS', 'POLICY_SOCIALISM');
   INSERT INTO Technologies VALUES
     ('TECH_ROCKETRY', 'Rocketry', 'ERA_MODERN', 'Build rockets.', 1800),
@@ -147,6 +149,14 @@ describe('get-project and project unlocks', () => {
         ProjectsUnlocked: ['Public Works'],
       });
       expect(await report(policy, 'Socialism')).toMatchObject({ ProjectsUnlocked: [] });
+    });
+  });
+
+  describe('policy list', () => {
+    it('should skip policies with no help but keep help that reads NULL', async () => {
+      const types = (await policy.call({})).Items.map((item: { Type: string }) => item.Type);
+      expect(types).toContain('POLICY_LITERAL_NULL');
+      expect(types).not.toContain('POLICY_NO_HELP');
     });
   });
 });
