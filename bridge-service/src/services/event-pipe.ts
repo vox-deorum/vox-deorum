@@ -17,13 +17,7 @@ export class EventPipe {
   private connectedClientsCount: number = 0;
 
   constructor() {
-    this.setupIPC();
-  }
-
-  /**
-   * Configure IPC settings for the event pipe server
-   */
-  private setupIPC(): void {
+    // Configure IPC settings for the event pipe server
     ipc.config.id = config.eventpipe.name;
     ipc.config.silent = true; // We'll handle our own logging
     ipc.config.rawBuffer = true; // Use raw buffer like dll-connector

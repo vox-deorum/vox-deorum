@@ -44,12 +44,8 @@ const logger = createLogger('BridgeService');
  * ```
  */
 export class BridgeService {
-  private startTime: Date;
+  private readonly startTime = Date.now();
   private isRunning: boolean = false;
-
-  constructor() {
-    this.startTime = new Date();
-  }
 
   /**
    * Start the bridge service
@@ -127,7 +123,7 @@ export class BridgeService {
    * ```
    */
   public getHealthStatus(): HealthCheckResponse {
-    const uptime = Math.floor((Date.now() - this.startTime.getTime()) / 1000);
+    const uptime = Math.floor((Date.now() - this.startTime) / 1000);
     const dllConnected = dllConnector.isConnected();
     
     return {
@@ -155,31 +151,8 @@ export class BridgeService {
    * console.log('Memory usage:', stats.memory.used, 'MB');
    * ```
    */
-  public getServiceStats(): {
-    uptime: number;
-    dll: {
-      connected: boolean;
-      pendingRequests: number;
-      reconnectAttempts: number;
-    };
-    lua: {
-      registeredFunctions: number;
-    };
-    external: {
-      registeredFunctions: number;
-      functionNames: string[];
-    };
-    eventPipe: {
-      enabled: boolean;
-      clients: number;
-      pipeName: string;
-    };
-    memory: {
-      used: number;
-      total: number;
-    };
-  } {
-    const uptime = Math.floor((Date.now() - this.startTime.getTime()) / 1000);
+  public getServiceStats() {
+    const uptime = Math.floor((Date.now() - this.startTime) / 1000);
     const memUsage = process.memoryUsage();
     
     return {

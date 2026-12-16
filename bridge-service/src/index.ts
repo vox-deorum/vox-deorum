@@ -36,12 +36,8 @@ const logger = createLogger('Index');
 const shutdownUrlFile = process.env.BRIDGE_SHUTDOWN_URL_FILE;
 let requestShutdown: (() => void) | null = null;
 
-// Create Express application
 const app = express();
 
-/**
- * Middleware setup
- */
 app.use(function(req, _res, next) {
   req.socket.setNoDelay(true);
   next();
@@ -54,7 +50,6 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'Cache-Control']
 }));
 
-// Request parsing
 app.use(express.json({ limit: '10mb' })); // Increase limit for large Lua scripts
 app.use(express.urlencoded({ extended: true }));
 
@@ -125,9 +120,6 @@ app.post('/shutdown', (_req: Request, res: Response) => {
   });
 });
 
-/**
- * Route handlers
- */
 app.use('/lua', luaRoutes);
 app.use('/external', externalRoutes);
 app.use('/events', eventsRoutes);
@@ -308,10 +300,7 @@ async function startServer(): Promise<void> {
 
 // Start the server if this file is run directly
 if (process.argv[1].endsWith("index.js")) {
-  startServer().catch((error) => {
-    logger.error('Failed to start Bridge Service:', error);
-    process.exit(1);
-  });
+  void startServer();
 }
 
 export { app, startServer };

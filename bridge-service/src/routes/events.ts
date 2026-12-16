@@ -3,7 +3,7 @@
  */
 
 import { Router, Request, Response } from 'express';
-import { createSession, createChannel, createEventBuffer, EventBuffer } from 'better-sse';
+import { createSession, createChannel, createEventBuffer } from 'better-sse';
 import { v4 as uuidv4 } from 'uuid';
 import { createLogger } from '../utils/logger.js';
 import { dllConnector } from '../services/dll-connector.js';
@@ -23,10 +23,9 @@ const BATCH_TIMEOUT_MS = 50; // Flush buffer every 50ms
 const BATCH_SIZE_LIMIT = 100;  // Flush buffer when reaching 100 events
 
 // Event buffer management
-let eventBuffer: EventBuffer | null = null;
+let eventBuffer = createEventBuffer();
 let eventArrayForPipe: GameEvent[] = []; // Track events for event pipe
 let flushTimer: NodeJS.Timeout | null = null;
-let eventCount = 0;
 
 /**
  * GET /events - Server-Sent Events endpoint for game events
@@ -90,19 +89,14 @@ router.get('/', async (req: Request, res: Response) => {
  * Flush the event buffer to all connected clients (SSE and event pipe)
  */
 function flushEventBuffer(): void {
-  if (!eventBuffer || eventCount === 0) return;
+  if (eventArrayForPipe.length === 0) return;
 
-  // Get buffers to send
   const buffer = eventBuffer;
   const eventsForPipe = eventArrayForPipe;
-  const currentEventCount = eventCount;
 
-  // Reset buffers and counter
   eventBuffer = createEventBuffer();
   eventArrayForPipe = [];
-  eventCount = 0;
 
-  // Clear the flush timer
   if (flushTimer) {
     clearTimeout(flushTimer);
     flushTimer = null;
@@ -112,16 +106,14 @@ function flushEventBuffer(): void {
   if (eventChannel.activeSessions.length > 0) {
     try {
       eventChannel.activeSessions.map(session => session.batch(buffer));
-      logger.debug(`Flushed ${currentEventCount} events to ${eventChannel.sessionCount} SSE clients`);
+      logger.debug(`Flushed ${eventsForPipe.length} events to ${eventChannel.sessionCount} SSE clients`);
     } catch (error) {
       logger.error('Error flushing SSE event buffer:', error);
     }
   }
 
   // Send to event pipe clients as a batch
-  if (eventsForPipe.length > 0) {
-    eventPipe.broadcastBatch(eventsForPipe);
-  }
+  eventPipe.broadcastBatch(eventsForPipe);
 }
 
 /**
@@ -141,11 +133,6 @@ function scheduleFlush(): void {
  * @param critical If true, flush the buffer immediately after adding this event
  */
 function broadcastEvent(gameEvent: GameEvent, critical: boolean = false): void {
-  // Initialize buffer if needed
-  if (!eventBuffer) {
-    eventBuffer = createEventBuffer();
-  }
-
   // Add event to SSE buffer
   eventBuffer.push({
     id: gameEvent.id,
@@ -158,10 +145,8 @@ function broadcastEvent(gameEvent: GameEvent, critical: boolean = false): void {
   // Add event to pipe buffer
   eventArrayForPipe.push(gameEvent);
 
-  eventCount++;
-
   // Determine if we should flush
-  if (critical || eventCount >= BATCH_SIZE_LIMIT) {
+  if (critical || eventArrayForPipe.length >= BATCH_SIZE_LIMIT) {
     flushEventBuffer();
   } else {
     scheduleFlush();
