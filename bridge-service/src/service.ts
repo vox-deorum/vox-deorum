@@ -44,8 +44,12 @@ const logger = createLogger('BridgeService');
  * ```
  */
 export class BridgeService {
-  private readonly startTime = Date.now();
+  private startTime: Date;
   private isRunning: boolean = false;
+
+  constructor() {
+    this.startTime = new Date();
+  }
 
   /**
    * Start the bridge service
@@ -123,7 +127,7 @@ export class BridgeService {
    * ```
    */
   public getHealthStatus(): HealthCheckResponse {
-    const uptime = Math.floor((Date.now() - this.startTime) / 1000);
+    const uptime = Math.floor((Date.now() - this.startTime.getTime()) / 1000);
     const dllConnected = dllConnector.isConnected();
     
     return {
@@ -152,7 +156,7 @@ export class BridgeService {
    * ```
    */
   public getServiceStats() {
-    const uptime = Math.floor((Date.now() - this.startTime) / 1000);
+    const uptime = Math.floor((Date.now() - this.startTime.getTime()) / 1000);
     const memUsage = process.memoryUsage();
     
     return {

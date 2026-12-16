@@ -73,10 +73,8 @@ ipc.connectTo(eventPipeName, () => {
 
         // Check if this is a batch (multiple events sent together)
         if (messages.length > 1) {
-          if (batchesReceived === 0 || messages.length > 1) {
-            batchesReceived++;
-            console.log(`📦 Batch received: ${messages.length} events`);
-          }
+          batchesReceived++;
+          console.log(`📦 Batch received: ${messages.length} events`);
         } else {
           console.log('📨 Single event received:', event.type || 'unknown');
         }

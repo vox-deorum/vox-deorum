@@ -3,7 +3,6 @@
   "entryPointStrategy": "expand",
   "out": "docs/api",
   "plugin": ["typedoc-plugin-markdown"],
-  "exclude": ["**/*.test.ts", "**/tests/**"],
   "excludePrivate": true,
   "excludeProtected": false,
   "excludeExternals": true,

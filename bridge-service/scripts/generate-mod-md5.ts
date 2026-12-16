@@ -6,8 +6,7 @@ import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // Path to the modinfo file
 const modinfoPath = resolve(__dirname, '../../civ5-mod/VoxDeorum.modinfo');
@@ -26,14 +25,7 @@ async function calculateMd5(filePath: string): Promise<string> {
  */
 function extractFilePaths(xmlContent: string): string[] {
   const fileRegex = /<File[^>]*>([^<]+)<\/File>/g;
-  const paths: string[] = [];
-  let match;
-
-  while ((match = fileRegex.exec(xmlContent)) !== null) {
-    paths.push(match[1]);
-  }
-
-  return paths;
+  return Array.from(xmlContent.matchAll(fileRegex), (match) => match[1]);
 }
 
 /**
