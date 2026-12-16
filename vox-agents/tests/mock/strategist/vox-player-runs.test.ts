@@ -62,7 +62,6 @@ describe('VoxPlayer strategist mark', () => {
   it.each([
     { strategist: 'simple-strategist', failFirstMark: false },
     { strategist: 'simple-strategist', failFirstMark: true },
-    { strategist: 'none-strategist', failFirstMark: false },
   ])('should finish two turns for $strategist (first mark fails: $failFirstMark)', async ({ strategist, failFirstMark }) => {
     const player = new VoxPlayer({
       playerID: 1,
@@ -111,7 +110,7 @@ describe('VoxPlayer strategist mark', () => {
     player.notifyTurn(1);
     await player.execute();
 
-    const marks = strategist === 'simple-strategist' ? ['set-strategist'] : [];
+    const marks = ['set-strategist'];
     expect(turnErrors).toEqual([]);
     expect(calls).toEqual([
       ...marks, 'resume-game',
@@ -121,6 +120,46 @@ describe('VoxPlayer strategist mark', () => {
     expect(mcp.calls('set-strategist').map(call => call.args)).toEqual(
       [...marks, ...marks].map(() => ({ PlayerID: 1, Active: true })),
     );
+  });
+});
+
+describe('VoxPlayer none-strategist seat', () => {
+  it('passes turns without holding the game, refreshing, marking or deciding, and labels the seat once', async () => {
+    const player = new VoxPlayer({
+      playerID: 1,
+      slot: '1',
+      playerConfig: { ...playerConfig, strategist: 'none-strategist' },
+      gameID: 'game-none',
+      initialTurn: 0,
+      humanDecisionBus: new HumanDecisionBus(),
+    });
+    const tools: string[] = [];
+    vi.spyOn(player.context, 'callTool').mockImplementation(async (name) => {
+      tools.push(name);
+      return {} as never;
+    });
+    const execute = vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
+    // Queue the next turn each time the loop goes idle, then stop after turn 3.
+    let turn = 1;
+    sleepHook.onSleep = (ms) => {
+      if (ms !== 10) return;
+      if (turn < 3) player.notifyTurn(++turn);
+      else player.abort();
+    };
+
+    player.notifyTurn(1);
+    await player.execute();
+
+    // Only the startup resume reaches the game.
+    expect(tools).toEqual(['resume-game']);
+    expect(execute).not.toHaveBeenCalled();
+    expect(mcp.calls('set-strategist')).toEqual([]);
+    const labels = mcp.calls('set-metadata').map(call => call.args as { Key: string; Value: string })
+      .filter(args => /^(strategist|model)-/.test(args.Key));
+    expect(labels).toEqual([
+      { Key: 'strategist-1', Value: 'none-strategist' },
+      { Key: 'model-1', Value: 'VPAI' },
+    ]);
   });
 });
 

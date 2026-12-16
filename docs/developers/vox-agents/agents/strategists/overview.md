@@ -26,7 +26,7 @@ All strategists extend `Strategist` (`src/strategist/strategist.ts`) and registe
 
 | Strategist | Role |
 | --- | --- |
-| `none-strategist` | Leaves the seat unmarked and makes no strategic decisions. It measures what the game's own AI achieves. |
+| `none-strategist` | Leaves the seat unmarked, makes no strategic decisions and never holds the game. It measures what the game's own AI achieves, and its diplomat still answers Converse. |
 | `null-strategist` | Resets the in-game AI to a neutral baseline every decision: clears strategies or balances flavors, sets persona values to the midpoint, and fills empty research, policy, and first tenet slots with independent random picks. This separates the effect of steering at all from the effect of good steering. |
 | `simple-strategist` | The main strategist. It reads the game state and decides directly. |
 | `simple-strategist-briefed` | Adds a [briefer](support-agents.md#briefers) that condenses the reports first, so the strategist's context stays small when the event history is long. |

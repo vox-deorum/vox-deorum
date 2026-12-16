@@ -67,7 +67,7 @@ Turn events that pass the ordinary checks can refresh game state. These are the 
 | --- | --- | --- |
 | `PlayerDoTurn` | Any player | Set the active player to `PlayerID`. |
 | `PlayerDoneTurn` | A major civ (`PlayerID < 22`) | Refresh that civ's opinions, strategy, persona, and military report. |
-| `PlayerDoneTurn` | Barbarian slot (`PlayerID = 63`) | Take the round snapshot by convention: national summaries for living majors and city-states, cities for living players with cities, and victory progress. |
+| `PlayerDoneTurn` | Barbarian slot (`PlayerID = 63`) | Take the round snapshot by convention: national summaries for living majors and city-states, cities for living players with cities, every player's options, and victory progress. |
 | `PlayerDoneTurn` | Any player | After any refresh, set the active player to `NextPlayerID` and notify clients. |
 
 The handler waits for the refresh reads, logs individual rejections, and continues to the notification.

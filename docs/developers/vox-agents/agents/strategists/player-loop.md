@@ -2,6 +2,8 @@
 
 Each configured seat has a `VoxPlayer` (`src/strategist/seats/vox-player.ts`) with its own [context](../../framework/runs.md). The loop sets the seat's [strategist mark](overview.md#the-roster) before its first turn, except for `none-strategist`. When the game reports a finished turn, the loop refreshes the game state and uses pacing to decide whether to run the strategist.
 
+A `none-strategist` seat skips all of this. It accepts each turn without holding the game, refreshing or deciding, and labels its model `VPAI` for the game and the narrators. The seat stays so its diplomat can answer Converse, and a chat fetches game state when it needs it. The server saves the newspaper's game data at turn end without any seat.
+
 ```
 PlayerDoneTurn
    │

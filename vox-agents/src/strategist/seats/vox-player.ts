@@ -372,6 +372,13 @@ export class VoxPlayer {
           const turn = turnData;
           const reloadTurn = this.pendingReload === undefined ? undefined : Math.min(this.pendingReload, turn);
           this.lastProcessedTurn = turn;
+
+          // A none-strategist seat makes no decisions, so the game never waits on it. Its diplomat
+          // fetches game state when a chat needs it.
+          if (this.playerConfig.strategist === "none-strategist") {
+            await this.passTurn(turn, reloadTurn);
+            continue;
+          }
           this.running = true;
 
           // Start a new trace for each turn (no parent)
@@ -594,6 +601,30 @@ export class VoxPlayer {
   }
 
   /**
+   * Accept a none-strategist turn without pausing the game, refreshing or deciding. Applies a
+   * pending reload and sends the "VPAI" model label once per game identity, which a strategist
+   * run would otherwise send.
+   */
+  private async passTurn(turn: number, reloadTurn: number | undefined): Promise<void> {
+    if (reloadTurn !== undefined) {
+      try {
+        this.beginTimeline(reloadTurn);
+        this.lastProcessedTurn = turn;
+      } catch (error) {
+        // The reload stays pending, so the next turn retries it.
+        this.logger.error(`Player ${this.playerID} (${this.parameters.gameID}) failed to reload from turn ${reloadTurn}:`, error);
+      }
+    }
+    if (this.context.lastModelName === "VPAI") return;
+    this.context.lastModelName = "VPAI";
+    try {
+      await setMetadata(`model-${this.playerID}`, "VPAI");
+    } catch (error) {
+      this.logger.error(`Failed to update model label for player ${this.playerID}:`, error);
+    }
+  }
+
+  /**
    * Abort the player's execution.
    * Sets the abort flag and notifies the context to stop any running generation.
    *
@@ -705,7 +736,6 @@ export class VoxPlayer {
   /**
    * Execute an inline-event decision, dropping lower importance events across the pending window
    * on overflow, then older turns' turning points as a last resort. Return false if nothing fits.
-   * The no-op "none" strategist counts as success.
    */
   private async executeDecisionWithEventFallback(
     parameters: StrategistParameters,
