@@ -21,7 +21,7 @@ First-run setup for a source checkout. It accepts `--line X.Y` and `--debug` in 
 1. Validates the selected line and its committed `scripts/dll-release-info-<line>.txt` pin.
 2. Downloads the matching prebuilt DLL without switching the `civ5-dll` submodule.
 3. Prints repair commands for the matching `vox-deorum-<line>` branch when the source checkout differs from the pin.
-4. Finds Steam and Civilization V, installing Steam first if needed, and uses SteamCMD to check the game installation.
+4. Finds Steam and Civilization V, installing Steam first if needed.
 5. Replaces the installed Community Patch, Vox Populi, and Vox Deorum mod folders, the EUI compatibility folder, the VPUI and UI_bc1 DLC folders, and the DLL.
 6. Installs Node.js if it is missing, falling back to a portable copy under `node/` when there are no admin rights or the installer fails.
 7. Runs `npm install` from the root and in `vox-agents/ui`, then creates `vox-agents/.env` from `.env.default` if it does not exist.

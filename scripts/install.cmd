@@ -74,7 +74,7 @@ echo.
 if not exist "%TEMP_DIR%" mkdir "%TEMP_DIR%"
 
 :: Download pre-built DLL if needed
-echo [1/10] Downloading pre-built DLL...
+echo [1/9] Downloading pre-built DLL...
 if defined SELECTED_LINE (
     if "%DEBUG_MODE%"=="1" (
         call "%SCRIPT_DIR%\install\download-dll.cmd" --line "!SELECTED_LINE!" --debug
@@ -125,7 +125,6 @@ if not exist "%PREBUILT_DLL%" (
     echo Error: Pre-built DLL not found at:
     echo   !PREBUILT_DLL!
     echo.
-    echo   Error: CvGameCore_Expansion2.dll not found in !BUILD_DIR!
     pause
     exit /b 1
 )
@@ -152,7 +151,7 @@ if exist "%LUA_PDB%" (
 
 :: Check/Install Steam
 echo.
-echo [2/10] Checking for Steam...
+echo [2/9] Checking for Steam...
 set "STEAM_FOUND=0"
 
 :: Check registry for Steam path
@@ -205,44 +204,9 @@ if "%STEAM_FOUND%"=="1" (
     )
 )
 
-:: Download and setup SteamCMD
+:: Check for Civilization V installation
 echo.
-echo [3/10] Setting up SteamCMD...
-set "STEAMCMD_DIR=%TEMP_DIR%\steamcmd"
-set "STEAMCMD_EXE=%STEAMCMD_DIR%\steamcmd.exe"
-
-if not exist "%STEAMCMD_EXE%" (
-    echo   Downloading SteamCMD...
-    if not exist "%STEAMCMD_DIR%" mkdir "%STEAMCMD_DIR%"
-    curl -L -o "%TEMP_DIR%\steamcmd.zip" "https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip" >nul 2>&1
-    if not exist "%TEMP_DIR%\steamcmd.zip" (
-        echo   curl failed, trying PowerShell...
-        powershell -Command "try { Invoke-WebRequest -Uri 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip' -OutFile '%TEMP_DIR%\steamcmd.zip' } catch { exit 1 }"
-    )
-
-    if exist "%TEMP_DIR%\steamcmd.zip" (
-        echo   Extracting SteamCMD...
-        powershell -Command "Expand-Archive -Path '%TEMP_DIR%\steamcmd.zip' -DestinationPath '%STEAMCMD_DIR%' -Force"
-    ) else (
-        echo   Failed to download SteamCMD
-        pause
-        exit /b 1
-    )
-)
-echo   [OK] SteamCMD ready
-:: Check for Civ 5 installation using SteamCMD
-echo.
-echo [4/10] Checking for Civilization V installation...
-echo   Running SteamCMD to check app %CIV5_APP_ID%...
-
-:: Create SteamCMD script to check installation
-echo @ShutdownOnFailedCommand 0 > "%TEMP_DIR%\check_civ5.txt"
-echo @NoPromptForPassword 1 >> "%TEMP_DIR%\check_civ5.txt"
-echo login anonymous >> "%TEMP_DIR%\check_civ5.txt"
-echo app_info_print %CIV5_APP_ID% >> "%TEMP_DIR%\check_civ5.txt"
-echo quit >> "%TEMP_DIR%\check_civ5.txt"
-
-"%STEAMCMD_EXE%" +runscript "%TEMP_DIR%\check_civ5.txt" > "%TEMP_DIR%\steamcmd_output.txt" 2>&1
+echo [3/9] Checking for Civilization V installation...
 
 :: Check common installation paths
 set "CIV5_FOUND=0"
@@ -294,7 +258,7 @@ if "%CIV5_FOUND%"=="1" (
 
 :: Setup MODS directory
 echo.
-echo [5/10] Setting up MODS directory...
+echo [4/9] Setting up MODS directory...
 :: Get the actual Documents folder path using PowerShell (handles OneDrive/redirected folders)
 for /f "usebackq tokens=*" %%i in (`powershell -Command "[Environment]::GetFolderPath('MyDocuments')"`) do set "DOCUMENTS=%%i"
 set "MODS_DIR=%DOCUMENTS%\My Games\Sid Meier's Civilization 5\MODS"
@@ -306,7 +270,7 @@ echo   [OK] MODS directory: !MODS_DIR!
 
 :: Setup DLC directory for UI mods
 echo.
-echo [6/10] Installing UI mods to DLC directory...
+echo [5/9] Installing UI mods to DLC directory...
 set "DLC_DIR=%CIV5_PATH%\Assets\DLC"
 set "SOURCE_VPUI=%SCRIPT_DIR%\..\civ5-dll\VPUI"
 set "SOURCE_UI_BC1=%SCRIPT_DIR%\..\civ5-dll\UI_bc1"
@@ -352,7 +316,7 @@ if exist "%DLC_DIR%" (
 )
 :: Check for existing Vox Populi installation
 echo.
-echo [7/10] Installing Vox Populi Community Patch...
+echo [6/9] Installing Vox Populi Community Patch...
 set "VP_INSTALLED=0"
 set "CP_PATH=%MODS_DIR%\(1) Community Patch"
 set "VD_PATH=%MODS_DIR%\(5) Vox Deorum"
@@ -468,7 +432,7 @@ if "%VP_INSTALLED%"=="0" (
 
 :: Copy config.ini and UserSettings.ini if not present in game settings folder
 echo.
-echo [8/10] Checking Vox Deorum configuration files...
+echo [7/9] Checking Vox Deorum configuration files...
 set "SETTINGS_DIR=%DOCUMENTS%\My Games\Sid Meier's Civilization 5"
 set "CONFIG_SOURCE=%SCRIPT_DIR%\configs\config.ini"
 set "CONFIG_DEST=%SETTINGS_DIR%\config.ini"
@@ -511,7 +475,7 @@ if exist "%USERSETTINGS_SOURCE%" (
 
 :: Install Node.js dependencies
 echo.
-echo [9/10] Installing Node.js dependencies...
+echo [8/9] Installing Node.js dependencies...
 set "PROJECT_ROOT=%SCRIPT_DIR%\.."
 echo   Project root: !PROJECT_ROOT!
 
@@ -579,7 +543,7 @@ if !errorlevel! equ 0 (
 
 :: Verification
 echo.
-echo [10/10] Verification...
+echo [9/9] Verification...
 set "SUCCESS=1"
 
 :: Check Steam
@@ -707,10 +671,7 @@ echo =========================================
 :: Cleanup
 echo.
 echo Cleaning up...
-if exist "%TEMP_DIR%\steamcmd.zip" del "%TEMP_DIR%\steamcmd.zip"
 if exist "%TEMP_DIR%\SteamSetup.exe" del "%TEMP_DIR%\SteamSetup.exe"
-if exist "%TEMP_DIR%\check_civ5.txt" del "%TEMP_DIR%\check_civ5.txt"
-if exist "%TEMP_DIR%\steamcmd_output.txt" del "%TEMP_DIR%\steamcmd_output.txt"
 if exist "%TEMP_DIR%\node-v22.23.3-x64.msi" del "%TEMP_DIR%\node-v22.23.3-x64.msi"
 if exist "%TEMP_DIR%\node-v22.23.3-win-x64.zip" del "%TEMP_DIR%\node-v22.23.3-win-x64.zip"
 
