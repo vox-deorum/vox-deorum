@@ -111,8 +111,8 @@ No module owns the paths below. Leave them alone:
 ## distribution and release
 
 - **Docs:** `docs/developers/distribution/`.
-- **Tests and fixtures:** `scripts/upstream/update-dll-pin.test.mjs`, `mcp-server/tests/mock/maintenance/`.
-- **Code and configuration:** `scripts/` except `scripts/tests/`, `scripts/upstream/update-dll-pin.test.mjs` and the newspaper scripts in `scripts/utilities/`; `.github/workflows/`, `.vscode/`, `patches/`, `package.json`, `version.json`, `release.txt`, `.gitattributes`, `.gitignore`, `.gitmodules`.
+- **Tests and fixtures:** `mcp-server/tests/mock/maintenance/`.
+- **Code and configuration:** `scripts/` except `scripts/tests/` and the newspaper scripts in `scripts/utilities/`; `.github/workflows/`, `.vscode/`, `patches/`, `package.json`, `version.json`, `release.txt`, `.gitattributes`, `.gitignore`, `.gitmodules`.
 
 ## civ5-dll unit ai
 

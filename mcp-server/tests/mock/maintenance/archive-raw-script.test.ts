@@ -25,15 +25,25 @@ function runArchive(source: string, output: string): ReturnType<typeof execFileA
   return execFileAsync(process.execPath, [scriptPath, source, output], { cwd: repositoryRoot });
 }
 
-/** Read a ZIP package once: each member's UTF-8 text and whether it is stored. */
-async function readZip(archive: string): Promise<{
-  members: Record<string, { text: string; stored: boolean }>;
-}> {
+/** Read every entry of a ZIP package with one Python launch, keeping duplicates: name, UTF-8 text and stored flag. */
+async function readZip(archive: string): Promise<{ name: string; text: string; stored: boolean }[]> {
   const { stdout } = await execFileAsync('python', ['-c',
-    'import json, sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); print(json.dumps({"members": {'
-    + 'i.filename: {"text": z.read(i.filename).decode("utf-8"), "stored": i.compress_type == zipfile.ZIP_STORED}'
-    + ' for i in z.infolist()}}))', archive]);
+    'import json, sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); print(json.dumps(['
+    + '{"name": i.filename, "text": z.read(i).decode("utf-8"), "stored": i.compress_type == zipfile.ZIP_STORED}'
+    + ' for i in z.infolist()]))', archive]);
   return JSON.parse(stdout);
+}
+
+/**
+ * Check without Python that a finished archive holds the stored recording: it starts with a local file
+ * header, contains the member name and the stored bytes, and ends with an end-of-central-directory record.
+ */
+async function expectStoredRecording(archive: string, member: string, content: string): Promise<void> {
+  const bytes = await readFile(archive);
+  expect(bytes.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+  expect(bytes.includes(member)).toBe(true);
+  expect(bytes.includes(content)).toBe(true);
+  expect(bytes.subarray(-22, -18)).toEqual(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
 }
 
 /** Pause a real CLI process after it acquires the partial ZIP handle, before it writes. */
@@ -106,13 +116,11 @@ describe('archive-raw script', () => {
 
     const archive = join(output, `${gameId}.zip`);
     expect(stdout.trim()).toBe(archive);
-    const { members } = await readZip(archive);
-    expect(Object.keys(members).sort()).toEqual([
-      `${gameId}/baselines/one.bin`,
-      `${gameId}/segments/player-0/stream.bin`,
-    ].sort());
-    expect(members[`${gameId}/baselines/one.bin`].text).toBe('one');
-    expect(members[`${gameId}/segments/player-0/stream.bin`]).toEqual({ text: 'stream', stored: true });
+    const entries = await readZip(archive);
+    expect(entries.sort((left, right) => left.name.localeCompare(right.name))).toEqual([
+      { name: `${gameId}/baselines/one.bin`, text: 'one', stored: expect.any(Boolean) },
+      { name: `${gameId}/segments/player-0/stream.bin`, text: 'stream', stored: true },
+    ]);
     expect(await readdir(output)).toEqual([`${gameId}.zip`]);
     expect(await readFile(join(source, 'tactical-training', 'derived.bin'), 'utf8')).toBe('derived');
     expect(await readFile(join(source, 'segments', 'player-0', 'stream.bin'), 'utf8')).toBe('stream');
@@ -131,9 +139,7 @@ describe('archive-raw script', () => {
     await runArchive(source, output);
 
     expect(await readdir(output)).toEqual(['game-retry.zip']);
-    const bytes = await readFile(archive);
-    expect(bytes.toString('utf8')).not.toBe('previous archive');
-    expect(bytes.subarray(0, 2).toString('latin1')).toBe('PK');
+    await expectStoredRecording(archive, 'game-retry/stream.bin', 'recording');
   });
 
   it.skipIf(process.platform !== 'win32')('should keep the old ZIP copyable and block copies of the partial ZIP', async () => {
@@ -161,7 +167,7 @@ describe('archive-raw script', () => {
     child.send('continue');
     expect(await completed).toMatchObject({ code: 0 });
     expect(await readdir(output)).toEqual(['game-locked.zip']);
-    expect(await readFile(archive, 'utf8')).not.toBe('previous archive');
+    await expectStoredRecording(archive, 'game-locked/stream.bin', 'recording');
   });
 
   it.each([
