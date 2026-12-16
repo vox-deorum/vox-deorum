@@ -1190,7 +1190,7 @@
       "type": "object",
       "properties": {
         "PlayerID": {
-          "type": "number",
+          "type": "integer",
           "minimum": 0,
           "maximum": 21,
           "description": "Player ID to retrieve strategic options for"
