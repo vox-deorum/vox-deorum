@@ -117,13 +117,6 @@ export class DLLConnector extends EventEmitter {
 
   constructor() {
     super();
-    this.setupIPC();
-  }
-
-  /**
-   * Configure IPC settings
-   */
-  private setupIPC(): void {
     ipc.config.id = 'bridge-service';
     ipc.config.maxRetries = false; // Infinite retries
     ipc.config.silent = true; // We'll handle our own logging
@@ -140,7 +133,7 @@ export class DLLConnector extends EventEmitter {
     this.shuttingDown = false;
     if (this.connected) {
       logger.info('Already connected to DLL');
-      return Promise.resolve(true);
+      return true;
     }
     if (config.gamepipe.tcpPort !== undefined) return this.connectTcp(config.gamepipe.tcpPort);
     return new Promise((resolve) => {
@@ -330,7 +323,6 @@ export class DLLConnector extends EventEmitter {
    */
   private handleMessage(message: string): void {
     try {
-      // Parse message if it's a string
       let data: IPCMessage & Record<string, unknown>;
       try {
         // Sanitize control characters that may not be properly escaped by the DLL
@@ -340,20 +332,14 @@ export class DLLConnector extends EventEmitter {
         const sanitized = message.trim().replace(/[\x00-\x1f]/g, (char) => {
           return '\\u' + ('0000' + char.charCodeAt(0).toString(16)).slice(-4);
         });
-        if (sanitized === "") return;
         data = JSON.parse(sanitized);
       } catch (parseError) {
         logger.error('Failed to parse JSON message from DLL:' + parseError, message);
         return;
       }
       // Route based on message type
-      switch (data.type) {
-        case 'lua_response':
-          this.handleResponse(data as unknown as APIResponse & { id: string });
-          break;
-        default:
-          this.emit(data.type, data);
-      }
+      if (data.type === 'lua_response') this.handleResponse(data as unknown as APIResponse & { id: string });
+      else this.emit(data.type, data);
     } catch (error) {
       logger.error('Failed to handle message:', error);
     }
@@ -383,6 +369,17 @@ export class DLLConnector extends EventEmitter {
   }
 
   /**
+   * Settle every pending request with DLL_DISCONNECTED and clear the map.
+   */
+  private settlePending(message: string): void {
+    for (const [, request] of this.pendingRequests) {
+      clearTimeout(request.timeout);
+      request.settle(respondError(ErrorCode.DLL_DISCONNECTED, message));
+    }
+    this.pendingRequests.clear();
+  }
+
+  /**
    * Handle disconnection and attempt reconnection
    */
   private handleDisconnection(): void {
@@ -391,17 +388,7 @@ export class DLLConnector extends EventEmitter {
     // Clear the message buffer on disconnection
     this.resetMessageState();
 
-    // Reject all pending requests immediately when the DLL goes away.
-    // Note: disconnect() also clears pending requests before triggering this handler,
-    // so this loop is a no-op during graceful shutdown but handles unexpected disconnects.
-    for (const [, request] of this.pendingRequests) {
-      clearTimeout(request.timeout);
-      request.settle(respondError(
-        ErrorCode.DLL_DISCONNECTED,
-        'Lost connection to DLL while waiting for a response'
-      ));
-    }
-    this.pendingRequests.clear();
+    this.settlePending('Lost connection to DLL while waiting for a response');
 
     if (this.shuttingDown) return;
     // Prevent parallel reconnection attempts
@@ -565,14 +552,7 @@ export class DLLConnector extends EventEmitter {
     this.resetMessageState();
 
     // Clear pending requests
-    for (const [, request] of this.pendingRequests) {
-      clearTimeout(request.timeout);
-      request.settle(respondError(
-        ErrorCode.DLL_DISCONNECTED,
-        'The service was shutting down'
-      ));
-    }
-    this.pendingRequests.clear();
+    this.settlePending('The service was shutting down');
 
     // Avoid reconnection attempts during shutdown
     if (this.reconnectTimer) {
@@ -616,9 +596,7 @@ export class DLLConnector extends EventEmitter {
     });
 
     // Disconnect IPC
-    if (ipc.of[config.gamepipe.id]) {
-      ipc.disconnect(config.gamepipe.id);
-    }
+    ipc.disconnect(config.gamepipe.id);
 
     // Wait for disconnected event or timeout
     await disconnectedPromise;
@@ -628,11 +606,7 @@ export class DLLConnector extends EventEmitter {
   /**
    * Get connection statistics
    */
-  public getStats(): {
-    connected: boolean;
-    pendingRequests: number;
-    reconnectAttempts: number;
-  } {
+  public getStats() {
     return {
       connected: this.connected,
       pendingRequests: this.pendingRequests.size,
