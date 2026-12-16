@@ -44,8 +44,8 @@ local function firstTenetWindowIsOpen(player, ideology)
   return false
 end
 
--- Iterate through all major players
-for playerID = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+-- A live request ranks one major's choices. The turn recorder needs every living major.
+for playerID = requestedPlayerID or 0, requestedPlayerID or (GameDefines.MAX_MAJOR_CIVS - 1) do
   local player = Players[playerID]
 
   -- Only include players that are alive
@@ -72,7 +72,7 @@ for playerID = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
     end
 
     -- Get possible policies and policy branches
-    local possiblePolicies, possibleBranches = player:GetPossiblePolicies(true)
+    local possiblePolicies, possibleBranches = player:GetPossiblePolicies(true, requestedPlayerID ~= nil)
     playerOptions.Policies = possiblePolicies
     playerOptions.PolicyBranches = possibleBranches
 

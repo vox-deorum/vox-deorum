@@ -82,6 +82,7 @@ describe('get-options: live strategist status', () => {
       IsStrategist: true,
       Waiting: ['Research', 'Policy', 'Ideology'],
     });
+    expect(LuaFunction.prototype.execute).toHaveBeenCalledWith(0);
     const after = await client.call({ PlayerID: 0 });
     expect(after.IsStrategist).toBe(false);
     expect(after).not.toHaveProperty('Waiting');

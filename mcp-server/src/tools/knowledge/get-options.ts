@@ -26,7 +26,7 @@ import { filterTacticalFlavors, isTacticalFlavorsEnabled } from "../../utils/str
  * Input schema for the GetOptions tool
  */
 const GetOptionsInputSchema = z.object({
-  PlayerID: z.number().min(0).max(MaxMajorCivs - 1).describe("Player ID to retrieve strategic options for"),
+  PlayerID: z.number().int().min(0).max(MaxMajorCivs - 1).describe("Player ID to retrieve strategic options for"),
   Mode: z.enum(["Flavor", "Strategy"]).optional().default("Strategy").describe("Mode for retrieving options - 'Flavor' for tactical AI preferences, 'Strategy' for high-level strategies")
 });
 
@@ -133,7 +133,7 @@ class GetOptionsTool extends ToolBase {
     const tacticalFlavorsEnabled = isFlavorMode ? await isTacticalFlavorsEnabled() : false;
 
     const [
-      allOptions,
+      liveOptions,
       persona,
       technologies,
       policies,
@@ -147,7 +147,7 @@ class GetOptionsTool extends ToolBase {
       flavorDescriptions,
       relationships
     ] = await Promise.all([
-      getPlayerOptions(),
+      getPlayerOptions(true, args.PlayerID),
       readPlayerKnowledge(args.PlayerID, "PersonaChanges", getPlayerPersona),
       getTool("getTechnology")?.getSummaries(),
       getTool("getPolicy")?.getSummaries(),
@@ -167,7 +167,7 @@ class GetOptionsTool extends ToolBase {
     ]);
 
     // Find options for the requested player
-    const playerOptions = allOptions.find((options) => options.PlayerID === args.PlayerID);
+    const playerOptions = liveOptions.find((options) => options.PlayerID === args.PlayerID);
     if (!playerOptions)
       throw new Error(`No options found for player ${args.PlayerID}. Player may not be alive or does not exist.`);
 

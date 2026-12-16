@@ -102,7 +102,7 @@ Events say that something happened. **Collectors**, also called getters, pull th
 | `player-information` | Civilization, leader, team, human or AI status. | `PlayerInformations` (Public), upserted by key. |
 | `player-summary` | Score, economy, military, diplomacy, relationships, quests. | `PlayerSummaries` (Mutable). |
 | `city-information` | Population, production, buildings, wonders, happiness. | `CityInformations` (Mutable). |
-| `player-options` | Available technologies, policies, first tenets, strategist state. | `PlayerOptions` (Timed), without the live strategist and window flags. |
+| `player-options` | Technologies, policies, first tenets and strategist state. Turn snapshots list eligible policies and branches in ID order for every living major. Live `getOptions` ranks them for the requested player only. | Both reads save `PlayerOptions` (Timed) without live strategist and window flags. Stored order alone does not indicate AI preference. |
 
 [`knowledge/getters/`](../../../../mcp-server/src/knowledge/getters/) also holds opinions, strategy, persona, flavors, military report, victory progress and relationship reads. `military-report` stores `TacticalZones` and returns units to the caller; `player-relationships` reads existing relationship rows and may refresh public identities, while `diplomatic-messages` only reads existing rows. `knowledge/schema/setup.ts` lists every table.
 

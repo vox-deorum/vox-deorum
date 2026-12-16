@@ -28,7 +28,7 @@ let luaFuncInstance: LuaFunction | undefined;
 const luaFunc = () => (luaFuncInstance ??= LuaFunction.fromFile(
   'get-player-options.lua',
   'getPlayerOptions',
-  []
+  ['requestedPlayerID']
 ));
 
 /**
@@ -53,13 +53,10 @@ function convertToName(id: number | null | undefined, enumType: string): string 
 }
 
 /**
- * Get all player options from the current game
- * Returns strategic options for all active players (technologies, policies, strategies)
- * Note: Each player can only see their own options due to visibility constraints
- * @returns Live options for all active players
+ * Read ranked choices for one player, or record eligible choices for every living major.
  */
-export async function getPlayerOptions(saving: boolean = true): Promise<LivePlayerOptions[]> {
-  const response = await luaFunc().execute();
+export async function getPlayerOptions(saving = true, playerID?: number): Promise<LivePlayerOptions[]> {
+  const response = playerID === undefined ? await luaFunc().execute() : await luaFunc().execute(playerID);
   if (!response.success)
     return [];
   // Process and convert numeric IDs to names for all options
