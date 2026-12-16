@@ -148,6 +148,59 @@ Rejection is the mirror. `rejectDealAction` calls `reject-agent-deal`, which own
 
 The DLL also offers `Game.CallExternal`, which lets game Lua invoke a registered external endpoint and block on the answer. Diplomacy uses broadcast events and registered push functions instead, so the game never blocks on a model run.
 
+## Gameplay deal entry points
+
+Gameplay Lua reaches deals through two native `Game` entry points instead of the UI-only `UI.GetScratchDeal`, `UI.LoadCurrentDeal` and `UI.GetNumCurrentDeals`. The human trade editor and the diplomacy AI keep their own deals, so gameplay code no longer reads or clears either one. The bindings live in `CvLuaGame`, `CvLuaDeal` and `CvDealClasses`.
+
+### Hypothetical offers
+
+`Game.GetScratchDeal()` returns the game's own clean `CvDeal`, or `nil` and a reason while another operation holds it. Each successful acquisition starts with no items, no parties and no stored values. Use the existing `Deal` bindings to set parties, add terms, check legality and value, and enact.
+
+| Moment | Result |
+| --- | --- |
+| Successful acquisition | A clean native deal; the slot is now held. |
+| Second acquisition while held | `nil` and the reason `scratch deal is already in use`; the held offer is unchanged. |
+| `Deal:ClearItems()` | The deal empties, is destroyed, and its Lua handle stops resolving. Acquire again to continue. |
+| Missed cleanup | Further acquisitions return the same reason until the next turn, unless a caller clears the deal sooner or the game resets or ends. |
+| Turn start, new game or load, DLL teardown | Any held deal is destroyed. |
+
+The deal is never serialized, so saves do not change. One operation holds it at a time and finishes in one continuous piece of Lua work. A held offer never crosses a turn, save/load, bridge round trip or other external wait.
+
+A caller that may fail should clear outside `pcall`:
+
+```lua
+local deal, reason = Game.GetScratchDeal()
+if not deal then
+    return nil, reason
+end
+
+local ok, err = pcall(function()
+    -- set parties, add items, inspect legality and value, enact
+end)
+
+deal:ClearItems()
+if not ok then
+    error(err)
+end
+```
+
+Clearing after the call, not inside it, frees the slot even when the work raises. `deal:ClearItems()` destroys the native deal, so never use the handle after it.
+
+### Current deals as data
+
+`Game.GetCurrentDeals(playerID)` returns a Lua array indexed from 1, one entry per current deal involving the player, in native current-deal order:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `otherPlayerID` | integer | The other party. |
+| `items` | array | The deal's items, indexed from 1 in stored order. |
+
+Each item carries `itemType` (a `TradeableItems` value), `duration`, `finalTurn`, `data1`, `data2`, `data3`, `flag1` (boolean) and `fromPlayerID`. The fields are copied unchanged from the native item; changing the result never changes the game's deals. A player with no deals gets an empty table. A `playerID` that is not an integer in `0 .. GameDefines.MAX_CIV_PLAYERS - 1` returns `nil` and the reason `invalid player ID`.
+
+The read uses a local iterator over `m_CurrentDeals` and leaves `CvLuaDeal::m_iterator`, which `Deal:ResetIterator` and `Deal:GetNextItem` share, untouched.
+
+`mcp-server/lua/inspect-deal.lua` and `mcp-server/lua/get-player-summary.lua` still call the UI functions; migrating them to these entry points is separate follow-up work.
+
 ## The data model
 
 The **transcript** is an append-only record of a conversation. **Deal state is derived** from its rows, so the store carries no status column.
