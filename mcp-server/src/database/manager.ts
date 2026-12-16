@@ -131,25 +131,19 @@ export class DatabaseManager {
 
     logger.info('Initializing DatabaseManager');
 
-    await this.loadDatabaseWithRetry();
-
-    this.initialized = true;
-  }
-
-  /**
-   * Open the database files, retrying every 5 seconds until both exist.
-   * Enum mappings are built later, once a game connects (see initializeMappings).
-   */
-  private async loadDatabaseWithRetry(): Promise<void> {
+    // Open the database files, retrying every 5 seconds until both exist.
+    // Enum mappings are built later, once a game connects (see initializeMappings).
     for (;;) {
       try {
         await this.openConnections();
-        return;
+        break;
       } catch (error) {
         logger.error('Failed to load database, retrying in 5 seconds...', error);
         await setTimeout(5000);
       }
     }
+
+    this.initialized = true;
   }
 
   /**
@@ -243,31 +237,17 @@ export class DatabaseManager {
     // Recursively collect TXT_KEY_* values
     const collectTxtKeys = (obj: any, keys: Set<string>): void => {
       if (obj == null) return;
-      
-      if (Array.isArray(obj)) {
-        obj.forEach(item => {
-          if (typeof item === 'string') {
-            let match;
-            while ((match = TXT_KEY_PATTERN.exec(item)) !== null) {
-              const txtKey = match[1] || match[0];
-              keys.add(txtKey);
-            }
-          } else {
-            collectTxtKeys(item, keys);
+
+      for (const value of Array.isArray(obj) ? obj : Object.values(obj)) {
+        if (typeof value === 'string') {
+          let match;
+          while ((match = TXT_KEY_PATTERN.exec(value)) !== null) {
+            const txtKey = match[1] || match[0];
+            keys.add(txtKey);
           }
-        });
-      } else if (typeof obj === 'object') {
-        Object.entries(obj).forEach(([_key, value]) => {
-          if (typeof value === 'string') {
-            let match;
-            while ((match = TXT_KEY_PATTERN.exec(value)) !== null) {
-              const txtKey = match[1] || match[0];
-              keys.add(txtKey);
-            }
-          } else if (typeof value === 'object') {
-            collectTxtKeys(value, keys);
-          }
-        });
+        } else if (typeof value === 'object') {
+          collectTxtKeys(value, keys);
+        }
       }
     };
 
@@ -284,9 +264,7 @@ export class DatabaseManager {
         .selectFrom('LocalizedText')
         .select(['Tag', 'Text'])
         .where('Language', '=', language)
-        .where('Tag', 'in', Array.from(txtKeys).map(k => 
-          k.startsWith("TXT_KEY_") ? k : `TXT_KEY_${k}`
-        ))
+        .where('Tag', 'in', Array.from(txtKeys))
         .execute();
       
       // Build localization map with fallbacks
@@ -436,8 +414,7 @@ export class DatabaseManager {
    * Publish database-backed mappings together after every checksum and localization check passes.
    * @throws MappingMismatchError if a table or the Vox Populi text does not match the live game
    */
-  async initializeMappings(gameChecksums: Record<string, TableChecksum>, language = this.language): Promise<void> {
-    if (language === 'auto') language = 'en_US';
+  private async initializeMappings(gameChecksums: Record<string, TableChecksum>, language: string): Promise<void> {
     const mappings: Record<string, Record<number, string>> = {};
     const mismatches: string[] = [];
 
