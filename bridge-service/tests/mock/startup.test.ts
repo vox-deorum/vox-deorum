@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
+import { spawn } from 'node:child_process';
 import { globalMockDLL } from '../setup.js';
 import { configureMockBindings } from '../test-utils/mock-bindings.js';
 import { createTestMockDLL } from '../test-utils/mock-dll-server.js';
@@ -41,8 +42,9 @@ function createDeferred(): { promise: Promise<void>; resolve: () => void } {
 }
 
 /** Read the shutdown URL after the listener publishes its dynamic port. */
-async function readPublishedShutdownUrl(filePath: string): Promise<string> {
-  for (let attempt = 0; attempt < 100; attempt++) {
+async function readPublishedShutdownUrl(filePath: string, timeoutMs = 1000): Promise<string> {
+  const attempts = Math.ceil(timeoutMs / 10);
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const url = (await readFile(filePath, 'utf8')).trim();
       if (url) return url;
@@ -121,6 +123,47 @@ describe('Bridge HTTP startup lifecycle', () => {
       }
       ipcStart.resolve();
       await startPromise.catch(() => undefined);
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('should serve /health when the source entry point is run directly', async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'bridge-entrypoint-'));
+    const shutdownFile = join(directory, 'shutdown-url.txt');
+    const child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
+      cwd: new URL('../../', import.meta.url),
+      env: {
+        ...process.env,
+        HOST: '127.0.0.1',
+        PORT: '0',
+        BRIDGE_SHUTDOWN_URL_FILE: shutdownFile,
+      },
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    let stderr = '';
+    child.stderr?.on('data', (chunk: Buffer) => {
+      stderr += chunk.toString();
+    });
+    const exited = new Promise<void>((resolve) => {
+      child.once('exit', () => resolve());
+      child.once('error', () => resolve());
+    });
+
+    let shutdownUrl: string | undefined;
+    try {
+      try {
+        shutdownUrl = await readPublishedShutdownUrl(shutdownFile, 10000);
+      } catch (error) {
+        throw new Error(`${String(error)}\n${stderr}`);
+      }
+      const health = await fetch(`${new URL(shutdownUrl).origin}/health`);
+      expect(health.status).toBe(200);
+    } finally {
+      if (shutdownUrl) {
+        await fetch(shutdownUrl, { method: 'POST' }).catch(() => undefined);
+      }
+      child.kill();
+      await exited;
       await rm(directory, { recursive: true, force: true });
     }
   });

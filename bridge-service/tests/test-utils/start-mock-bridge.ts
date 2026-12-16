@@ -37,8 +37,8 @@ async function main(): Promise<void> {
   });
   logger.info('Mock DLL ready; booting real Bridge Service...');
 
-  // Importing index.js does not auto-start (argv[1] is this launcher, not
-  // index.js), so we drive startServer() explicitly after the mock is listening.
+  // Importing index.js does not auto-start (argv[1] is this launcher, not the
+  // index entry point), so we drive startServer() explicitly after the mock is listening.
   const { startServer } = await import('../../src/index.js');
   await startServer();
 

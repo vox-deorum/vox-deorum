@@ -29,6 +29,8 @@ import eventsRoutes from './routes/events.js';
 import { respondError, respondSuccess, ErrorCode } from './types/api.js';
 import { handleAPIError, internalErrorResponse } from './utils/api.js';
 import { createServer } from "http";
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import { pauseManager } from './services/pause-manager.js';
 import * as fs from 'fs/promises';
 
@@ -298,8 +300,8 @@ async function startServer(): Promise<void> {
   }
 }
 
-// Start the server if this file is run directly
-if (process.argv[1].endsWith("index.js")) {
+// Start the server if this file is run directly: node dist/index.js or tsx src/index.ts
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   void startServer();
 }
 
