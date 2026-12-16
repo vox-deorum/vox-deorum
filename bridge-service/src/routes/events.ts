@@ -154,15 +154,11 @@ function broadcastEvent(gameEvent: GameEvent, critical: boolean = false): void {
 }
 
 /**
- * Get SSE and event pipe statistics
+ * Get SSE statistics
  */
-export function getSSEStats(): {
-  activeClients: number;
-  eventPipeStats?: { enabled: boolean; clients: number; pipeName: string };
-} {
+export function getSSEStats(): { activeClients: number } {
   return {
-    activeClients: eventChannel.sessionCount,
-    eventPipeStats: eventPipe.getStats()
+    activeClients: eventChannel.sessionCount
   };
 }
 

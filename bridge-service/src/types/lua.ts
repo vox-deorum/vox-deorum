@@ -72,29 +72,12 @@ export type LuaResponse<T = any> = APIResponse<T>;
 export interface LuaResponseMessage<T = any> extends IPCMessage, LuaResponse<T> {
   type: 'lua_response';
 }
-/**
- * Batch response for multiple Lua operations
- */
-export type LuaBatchResponse = LuaResponse[];
-
-/**
- * Registered Lua function metadata
- */
-export interface LuaFunction extends LuaFunctionMetadata{
-  registeredAt: Date;
-}
-
-/**
- * Metadata for a registering Lua function
- */
-export interface LuaFunctionMetadata {
-  function: string;
-  description?: string;
-}
 
 /**
  * IPC message for Lua function registration
  */
-export interface LuaRegisterMessage extends IPCMessage, LuaFunctionMetadata {
+export interface LuaRegisterMessage extends IPCMessage {
   type: 'lua_register';
+  function: string;
+  description?: string;
 }

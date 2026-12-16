@@ -10,7 +10,6 @@ import type {
   ExternalFunctionRegistration,
   ExternalFunction,
   ExternalCallRequest,
-  ExternalFunctionList,
   ExternalCallResponse,
   ExternalCallMessage,
   ExternalRegisterMessage,
@@ -104,7 +103,7 @@ export class ExternalManager {
   /**
    * Get list of registered external functions
    */
-  public getFunctions(): APIResponse<ExternalFunctionList> {
+  public getFunctions(): APIResponse<{ functions: ExternalFunction[] }> {
     return respondSuccess({
       functions: Array.from(this.registeredFunctions.values())
     });
@@ -251,4 +250,3 @@ export class ExternalManager {
 
 // Export singleton instance
 export const externalManager = new ExternalManager();
-export default externalManager;

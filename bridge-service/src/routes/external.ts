@@ -25,8 +25,6 @@ function parsePlayerId(raw: string): number | undefined {
 router.post('/register', async (req: Request, res: Response) => {
   await handleAPIError(res, '/external/register', async () => {
     const registration: ExternalFunctionRegistration = req.body;
-    logger.info(`Registering external function: ${registration.name}`);
-
     return externalManager.registerFunction(registration);
   });
 });
@@ -36,10 +34,7 @@ router.post('/register', async (req: Request, res: Response) => {
  */
 router.delete('/register/:name', async (req: Request, res: Response) => {
   await handleAPIError(res, '/external/register/:name', async () => {
-    const functionName = req.params.name;
-    logger.info(`Unregistering external function: ${functionName}`);
-
-    return externalManager.unregisterFunction(functionName);
+    return externalManager.unregisterFunction(req.params.name);
   });
 });
 

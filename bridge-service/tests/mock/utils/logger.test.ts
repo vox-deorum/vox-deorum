@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createLogger, logger } from '../../../src/utils/logger.js';
+import { createLogger } from '../../../src/utils/logger.js';
 import { loadConfig } from '../../../src/utils/config.js';
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'vd-logger-'));
@@ -21,7 +21,8 @@ function writeConfig(level?: string): void {
 /** Collect the messages that reach the console transport while running the given log calls. */
 async function consoleMessages(run: () => void): Promise<string[]> {
   const messages: string[] = [];
-  const consoleTransport = logger.transports.find((transport) => transport.name === 'console');
+  // Child loggers write through the shared logger's transports
+  const consoleTransport = createLogger('LoggerTest').transports.find((transport) => transport.name === 'console');
   if (!consoleTransport) throw new Error('Console transport not found');
   const record = (info: { message?: unknown }) => messages.push(String(info.message));
 

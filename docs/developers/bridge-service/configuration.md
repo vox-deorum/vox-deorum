@@ -35,6 +35,8 @@ Loading happens once at startup in `bridge-service/src/utils/config.ts`, and apa
 
 The resolved `logging.level` sets the level of every Bridge Service logger, so `"level": "debug"` in `config.json` shows debug lines on the console with `LOG_LEVEL` unset, while `LOG_LEVEL=warn` overrides the file and hides them. The two log files keep their own levels: `error.log` records errors only, and `combined.log` records debug and more severe lines whatever the setting.
 
+Both log files write one JSON record per line with an ISO UTC `timestamp`, such as `2026-12-16T18:49:45.474Z`, in development and production alike. The development console still shows local time, such as `2026-12-16 12:49:45.474`.
+
 `EVENTPIPE_ENABLED` is read strictly: only the exact string `true` turns the event pipe on. Any other value, such as `1`, turns it off and overrides `config.json`.
 
 `gamepipe.tcpPort` and `gamepipe_TCP_PORT` are the exception. Leaving `tcpPort` out of `config.json`, and leaving `gamepipe_TCP_PORT` unset or empty, selects the named pipe. Any value that is present but malformed stops startup with an error naming the setting, so a typo never silently picks a transport:

@@ -88,24 +88,18 @@ export class BridgeService {
    * 2. Stops the event pipe
    *
    * @returns Promise that resolves when all components are stopped
-   * @throws Error if shutdown encounters errors
+   * @throws Error if shutdown encounters errors; the caller logs it
    */
   public async shutdown(): Promise<void> {
     if (!this.isRunning) return;
     logger.info('Shutting down Bridge Service...');
+    this.isRunning = false;
+    // Disconnect from DLL (this will also clear any reconnection timers)
+    await dllConnector.disconnect();
 
-    try {
-      this.isRunning = false;
-      // Disconnect from DLL (this will also clear any reconnection timers)
-      await dllConnector.disconnect();
-
-      // Stop event pipe
-      await eventPipe.stop();
-      logger.info('Bridge Service shut down successfully');
-    } catch (error) {
-      logger.error('Error during shutdown:', error);
-      throw error;
-    }
+    // Stop event pipe
+    await eventPipe.stop();
+    logger.info('Bridge Service shut down successfully');
   }
 
   /**

@@ -124,7 +124,7 @@ ipc.connectTo(pipeName, () => {
 
 ## Monitoring
 
-`GET /stats` reports the pipe inside the response envelope at `result.eventPipe`, with a copy at `result.sse.eventPipeStats`:
+`GET /stats` reports the pipe inside the response envelope at `result.eventPipe`:
 
 ```bash
 curl http://127.0.0.1:5000/stats

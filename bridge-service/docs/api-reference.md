@@ -117,7 +117,7 @@ Get detailed service statistics including connection info, function counts, even
     "external": { "registeredFunctions": number, "functionNames": string[] },
     "eventPipe": { "enabled": boolean, "clients": number, "pipeName": string },
     "memory": { "used": number, "total": number },  // Heap used and total in MB
-    "sse": { "activeClients": number, "eventPipeStats": { "enabled": boolean, "clients": number, "pipeName": string } }
+    "sse": { "activeClients": number }
   }
 }
 ```

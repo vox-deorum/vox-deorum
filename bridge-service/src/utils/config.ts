@@ -44,7 +44,7 @@ import { createLogger, setLogLevel } from './logger.js';
  * @property logging - Logging configuration
  * @property logging.level - Log level (error, warn, info, debug)
  */
-export interface ServiceConfig {
+interface ServiceConfig {
   rest: {
     port: number;
     host: string;
@@ -110,7 +110,7 @@ const portText = /^[1-9][0-9]{0,4}$/;
  * @param fileGamepipe - The `gamepipe` object from config.json, if any
  * @returns The port, or undefined for the named pipe
  */
-export function resolveTcpPort(envValue: string | undefined, fileGamepipe: unknown): number | undefined {
+function resolveTcpPort(envValue: string | undefined, fileGamepipe: unknown): number | undefined {
   let filePort: number | undefined;
   if (fileGamepipe !== null && typeof fileGamepipe === 'object' && Object.hasOwn(fileGamepipe, 'tcpPort')) {
     const raw = (fileGamepipe as { tcpPort: unknown }).tcpPort;

@@ -39,7 +39,6 @@ if (!fs.existsSync(logsDir)) {
  */
 const colors = {
   reset: '\x1b[0m',
-  bright: '\x1b[1m',
   dim: '\x1b[2m',
   red: '\x1b[31m',
   yellow: '\x1b[33m',
@@ -80,7 +79,6 @@ const customFormat = winston.format.combine(
     
     // Enhanced format for development
     const coloredTimestamp = `${colors.dim}${timestamp}${colors.reset}`;
-    const coloredLevel = `${colors.bright}${style.color}${colors.reset}`;
     const contextStr = context ? ` ${colors.cyan}[${context}]${colors.reset}` : '';
     const coloredMessage = `${style.color}${message}${colors.reset}`;
     
@@ -94,7 +92,7 @@ const customFormat = winston.format.combine(
       metaStr = `\n  ${colors.gray}${formattedMeta}${colors.reset}`;
     }
     
-    return `${coloredTimestamp} ${coloredLevel}${style.icon}${contextStr} ${coloredMessage}${metaStr}`;
+    return `${coloredTimestamp} ${style.icon}${contextStr} ${coloredMessage}${metaStr}`;
   })
 );
 
@@ -110,9 +108,8 @@ const jsonFormat = winston.format.combine(
 /**
  * Create and configure the logger instance
  */
-export const logger = winston.createLogger({
+const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
-  format: process.env.NODE_ENV === 'production' ? jsonFormat : customFormat,
   transports: [
     // Console transport with enhanced formatting
     new winston.transports.Console({
@@ -187,5 +184,3 @@ export function createLogger(context: string): winston.Logger {
 // lifecycle and runs a graceful shutdown on uncaughtException). The logger,
 // a leaf utility imported by everything, deliberately registers no process
 // handlers so it cannot pre-empt that graceful path with an early exit.
-
-export default logger;

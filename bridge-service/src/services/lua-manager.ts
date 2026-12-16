@@ -33,8 +33,6 @@ import {
   LuaExecuteRequest, 
   LuaResponse, 
   LuaBatchRequest,
-  LuaBatchResponse,
-  LuaFunction,
   LuaRegisterMessage,
   LuaCallMessage,
   LuaExecuteMessage 
@@ -54,20 +52,23 @@ const logger = createLogger('LuaManager');
  * Listens to DLL events for registry updates.
  */
 export class LuaManager {
-  private registeredFunctions: Map<string, LuaFunction> = new Map();
+  private registeredFunctions = new Set<string>();
 
   constructor() {
-    // Listen for function registry updates from DLL
+    // Mirror the DLL's function registry, which the DLL owns
     dllConnector.on('lua_register', (message: LuaRegisterMessage) => {
-      this.registerFunction(message.function, message.description);
+      logger.info(`Registering Lua function: ${message.function}`);
+      this.registeredFunctions.add(message.function);
     });
-    
+
     dllConnector.on('lua_unregister', (message: { function: string }) => {
-      this.unregisterFunction(message.function);
+      logger.info(`Unregistering Lua function: ${message.function}`);
+      this.registeredFunctions.delete(message.function);
     });
-    
+
     dllConnector.on('lua_clear', () => {
-      this.clearRegistry();
+      logger.info('Clearing all registered functions');
+      this.registeredFunctions.clear();
     });
   }
 
@@ -120,7 +121,7 @@ export class LuaManager {
    * ]);
    * ```
    */
-  public async callBatch(requests: LuaBatchRequest): Promise<LuaBatchResponse> {
+  public async callBatch(requests: LuaBatchRequest): Promise<LuaResponse[]> {
     logger.info(`Executing batch of ${requests.length} Lua calls`);
 
     // Prepare all messages for batch sending
@@ -158,40 +159,7 @@ export class LuaManager {
    * Get list of available Lua functions
    */
   public getFunctions(): string[] {
-    return Array.from(this.registeredFunctions.keys());
-  }
-
-  /**
-   * Register a Lua function locally (called by DLL)
-   */
-  public registerFunction(functionName: string, description?: string): void {
-    logger.info(`Registering Lua function: ${functionName}`);
-    
-    this.registeredFunctions.set(functionName, {
-      function: functionName,
-      description,
-      registeredAt: new Date()
-    });
-  }
-
-  /**
-   * Unregister a Lua function locally
-   */
-  public unregisterFunction(functionName: string): boolean {
-    logger.info(`Unregistering Lua function: ${functionName}`);
-    
-    const existed = this.registeredFunctions.has(functionName);
-    this.registeredFunctions.delete(functionName);
-    
-    return existed;
-  }
-
-  /**
-   * Clear function registry
-   */
-  public clearRegistry(): void {
-    logger.info('Clearing all registered functions');
-    this.registeredFunctions.clear();
+    return Array.from(this.registeredFunctions);
   }
 
   /**
@@ -206,4 +174,3 @@ export class LuaManager {
 
 // Export singleton instance
 export const luaManager = new LuaManager();
-export default luaManager;

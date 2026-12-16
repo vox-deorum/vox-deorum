@@ -6,8 +6,5 @@
   "excludePrivate": true,
   "excludeProtected": false,
   "excludeExternals": true,
-  "readme": "none",
-  "navigationLinks": {
-    "Bridge Service": "https://github.com"
-  }
+  "readme": "none"
 }

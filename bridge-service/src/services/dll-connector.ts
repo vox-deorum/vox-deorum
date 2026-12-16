@@ -33,7 +33,7 @@ const logger = createLogger('DLLConnector');
 /** Frame delimiter shared by both transports. */
 const delimiter = '!@#$%^!';
 /** Loopback address the game listens on in TCP mode. */
-export const tcpHost = '127.0.0.1';
+const tcpHost = '127.0.0.1';
 /** How long a TCP attempt waits for the game's connection_ready. */
 export const pairingTimeoutMs = 5000;
 
@@ -617,4 +617,3 @@ export class DLLConnector extends EventEmitter {
 
 // Export singleton instance
 export const dllConnector = new DLLConnector();
-export default dllConnector;

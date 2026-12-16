@@ -58,8 +58,8 @@ describe('Service monitoring routes', () => {
       expect(idle.body.result).toMatchObject({
         dll: { connected: true, pendingRequests: 0, reconnectAttempts: 0 },
         eventPipe: { enabled: false, clients: 0 },
-        sse: { activeClients: 0, eventPipeStats: { enabled: false, clients: 0 } }
       });
+      expect(idle.body.result.sse).toEqual({ activeClients: 0 });
       expect(idle.body.result.memory.used).toBeGreaterThan(0);
       expect(typeof idle.body.result.uptime).toBe('number');
 
