@@ -272,7 +272,7 @@ describe('ordinary event intake', () => {
     expect(await store.getMetadata('lastID')).toBe('10000002');
   });
 
-  it('refreshes player and city snapshots at barbarian turn end only', async () => {
+  it('refreshes player, city and victory snapshots at barbarian turn end only', async () => {
     let population = 5;
     vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction) {
       if (this.name === 'getPlayerSummary') {
@@ -291,20 +291,28 @@ describe('ordinary event intake', () => {
           Wonders: [], ImportantBuildings: [], GreatWorkCount: 0, ProductionTurnsLeft: 0,
         }] };
       }
+      if (this.name === 'getVictoryProgress') {
+        return { success: true, result: [{
+          DominationVictory: {}, ScienceVictory: { Contender: population }, CulturalVictory: {}, DiplomaticVictory: {},
+        }] };
+      }
       return { success: false };
     });
 
     await store.handleGameEvent(10_000_025, 'PlayerDoneTurn', { PlayerID: 63, NextPlayerID: 1 });
     expect(await store.getMutableKnowledge('PlayerSummaries', 1)).toMatchObject({ Population: 5 });
     expect(await store.getMutableKnowledge('CityInformations', 10)).toMatchObject({ Name: 'Rome', Population: 5 });
+    expect(await store.getMutableKnowledge('VictoryProgress', 0)).toMatchObject({ ScienceVictory: { Contender: 5 } });
 
     population = 6;
     await store.handleGameEvent(10_000_026, 'PlayerDoneTurn', { PlayerID: 1, NextPlayerID: 2 });
     expect(await store.getMutableKnowledge('PlayerSummaries', 1)).toMatchObject({ Population: 5 });
     expect(await store.getMutableKnowledge('CityInformations', 10)).toMatchObject({ Population: 5 });
+    expect(await store.getMutableKnowledge('VictoryProgress', 0)).toMatchObject({ ScienceVictory: { Contender: 5 } });
 
     await store.handleGameEvent(10_000_027, 'PlayerDoneTurn', { PlayerID: 63, NextPlayerID: 1 });
     expect(await store.getMutableKnowledge('PlayerSummaries', 1)).toMatchObject({ Population: 6 });
     expect(await store.getMutableKnowledge('CityInformations', 10)).toMatchObject({ Population: 6 });
+    expect(await store.getMutableKnowledge('VictoryProgress', 0)).toMatchObject({ ScienceVictory: { Contender: 6 } });
   });
 });

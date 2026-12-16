@@ -29,6 +29,7 @@ import { getPlayerPersona } from './getters/player-persona.js';
 import { getPlayerOpinions } from './getters/player-opinions.js';
 import { getPlayerSummaries } from './getters/player-summary.js';
 import { getCityInformations } from './getters/city-information.js';
+import { getVictoryProgress } from './getters/victory-progress.js';
 import { getMilitaryReport } from './getters/military-report.js';
 import { getRandomSeeds } from './getters/random-seeds.js';
 import { setTimeout } from 'node:timers/promises';
@@ -335,12 +336,13 @@ export class KnowledgeStore {
           if (type === "PlayerDoTurn") {
             knowledgeManager.updateActivePlayer(data.PlayerID);
           } else if (type === "PlayerDoneTurn") {
-            // Store all players' summary info
+            // Store all players' summary info and victory progress, so the newspaper has them without any seat
             // Settle every read so one failure can't drop the notification below
             if (data.PlayerID === 63) {
               await settleReads(data.PlayerID, {
                 getPlayerSummaries: getPlayerSummaries(),
-                getCityInformations: getCityInformations()
+                getCityInformations: getCityInformations(),
+                getVictoryProgress: getVictoryProgress()
               });
             }
             // Store game data for examination
