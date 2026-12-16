@@ -163,28 +163,23 @@ export class VoxCivilization {
     }
   }
 
-  /**
-   * Starts polling to monitor an external process.
-   * Checks every 5 seconds if the process is still running.
-   *
-   * @private
-   */
+  /** Require three consecutive misses so a transient tasklist failure doesn't trigger recovery. */
   private startProcessMonitoring(): void {
-    if (this.pollInterval) {
-      clearInterval(this.pollInterval);
-    }
+    this.stopProcessMonitoring();
+    let misses = 0;
+    const poll = setInterval(async () => {
+      const pid = this.externalProcessPid;
+      if (!pid) return;
+      const running = await isWindowsProcessRunning(pid);
+      if (this.pollInterval !== poll) return;
 
-    // Poll every 5 seconds to check if process still exists
-    this.pollInterval = setInterval(async () => {
-      if (this.externalProcessPid) {
-        const stillRunning = await isWindowsProcessRunning(this.externalProcessPid);
-        if (!stillRunning) {
-          logger.info(`Process ${this.externalProcessPid} is no longer running`);
-          this.handleGameExit(0);
-          this.stopProcessMonitoring();
-        }
+      misses = running ? 0 : misses + 1;
+      if (misses === 3) {
+        logger.info(`Process ${pid} was missing from three consecutive checks`);
+        this.handleGameExit(0);
       }
-    }, 5000);
+    }, 3000);
+    this.pollInterval = poll;
   }
 
   /**

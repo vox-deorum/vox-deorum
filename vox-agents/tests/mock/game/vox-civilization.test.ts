@@ -344,7 +344,7 @@ describe('VoxCivilization (mock tier)', () => {
       vi.useRealTimers();
     });
 
-    it('fires the exit callback once the poll sees the process is gone', async () => {
+    it('resets the miss count on success and reports exit after three consecutive misses', async () => {
       mFindProcess.mockResolvedValue(909);
       const civ = new VoxCivilization();
       await civ.startGame('LoadMods.lua');
@@ -353,15 +353,15 @@ describe('VoxCivilization (mock tier)', () => {
       civ.onGameExit(onExit);
       expect(civ.isGameRunning()).toBe(true);
 
-      // Process is still alive on the first poll, then disappears.
-      mIsRunning.mockResolvedValueOnce(true).mockResolvedValue(false);
+      mIsRunning.mockResolvedValueOnce(false).mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(true).mockResolvedValue(false);
 
-      // First poll tick: still running.
-      await vi.advanceTimersByTimeAsync(5000);
+      // Two misses, a successful check, then two more misses.
+      await vi.advanceTimersByTimeAsync(25_000);
       expect(onExit).not.toHaveBeenCalled();
       expect(civ.isGameRunning()).toBe(true);
 
-      // Second poll tick: gone -> exit with code 0, monitoring stops.
+      // The third consecutive miss confirms the exit.
       await vi.advanceTimersByTimeAsync(5000);
       expect(mIsRunning).toHaveBeenCalledWith(909);
       expect(onExit).toHaveBeenCalledWith(0);

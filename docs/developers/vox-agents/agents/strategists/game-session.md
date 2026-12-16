@@ -65,6 +65,8 @@ Other flags: `--config`/`-c`, `--players`/`-p`, `--strategist`/`-s`, `--autoPlay
 
 ## Crash recovery
 
+`VoxCivilization` checks the Civ V process ID every five seconds. It reports an exit after three consecutive checks fail to find the process. A successful check resets the count.
+
 When the DLL disconnects, the session gives the game three minutes (`reconnectTimeoutMs`) to come back. Only `DLLConnected` ends the deadline. A bridge reconnect or `GameSwitched` alone does not, since MCP still has setup to finish. A newer disconnect replaces the deadline, and a process exit or shutdown cancels it.
 
 If the game is still not ready when the deadline ends, the session kills it. The process-exit handler then relaunches it, with up to three attempts, and play resumes where the strategists left off. A relaunch that loads the same game keeps the existing `VoxPlayer`s: each one treats a repeated turn as a reload and restarts its timeline from there. Players are only recreated when `GameSwitched` reports a different game ID. The relaunch loads the latest save, except in wait mode (`--wait`), where Civ V starts and the user loads the game manually.
