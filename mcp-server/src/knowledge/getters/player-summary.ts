@@ -7,7 +7,10 @@ import { LuaFunction } from '../../bridge/lua-function.js';
 import { PlayerSummary, DiplomaticDealDetails } from '../schema/timed.js';
 import { getEraName } from '../../database/helpers/enums.js';
 import { knowledgeManager } from '../../server.js';
-import { stripTags } from '../../database/helpers/localized.js';
+import { normalizeQuestSeats } from '../helpers/city-state-quests.js';
+import { createLogger } from '../../utils/logger.js';
+
+const logger = createLogger('PlayerSummary');
 
 /**
  * Lua function that extracts player summary information from the game
@@ -20,42 +23,41 @@ const luaFunc = () => (luaFuncInstance ??= LuaFunction.fromFile(
   []
 ));
 
-/** Section headings printed above the quest entries. */
-const questHeadings = /^(Global Quests:|Personal Quests:|Other Information:)\s*/i;
+/** Lua function that reads one city-state's quest records for every living major. */
+let questFuncInstance: LuaFunction | undefined;
+const questFunc = () => (questFuncInstance ??= LuaFunction.fromFile(
+  'get-city-state-quests.lua',
+  'getCityStateQuests',
+  ['minorID']
+));
+
+/** Quest capability gaps already logged, so each one is reported once per server run. */
+const reportedQuestProblems = new Set<string>();
 
 /**
- * Group each city-state quest with the reward lines that follow it.
+ * Read one city-state's stored quest map: `{ Version: 1, Player<N>: records }`.
  *
- * The tooltip starts a quest entry with a bullet or a type icon such as `[ICON_WONDER]`, and
- * keeps a reward's heading and bullets on the lines after it. A quest starts from the raw line,
- * because stripping tags removes that icon and with it the boundary between two quests.
+ * Each city-state is its own Lua call so a large late game stays within the DLL's JSON
+ * response buffer. Returns undefined when the read fails; seats the game could not establish
+ * are already absent. Capability gaps the script reports are logged once each.
  */
-function groupQuests(tooltip: string): string[] {
-  const quests: string[] = [];
-  let group: string[] = [];
-  /** Push the collected lines as one quest entry and start the next. */
-  const flush = () => {
-    if (group.length)
-      quests.push(group.join('\n'));
-    group = [];
-  };
-  for (const line of tooltip.split('[NEWLINE]')) {
-    const startsQuest = /^\s*(\*|\[ICON_)/.test(line);
-    let text = stripTags(line)?.replace(questHeadings, '').trim();
-    if (!text)
-      continue;
-    if (startsQuest) {
-      flush();
-      // The reported tooltip and the non-EUI helper prefix entries with a bullet, which is not
-      // part of the quest text.
-      text = text.replace(/^\*\s*/, '');
-      if (!text)
-        continue;
+async function readCityStateQuests(minorID: number): Promise<unknown> {
+  const response = await questFunc().execute(minorID);
+  const result = response.success ? response.result : undefined;
+  if (typeof result !== 'object' || result === null || Array.isArray(result)) return undefined;
+  const { Quests, Problems } = result as { Quests?: unknown; Problems?: unknown };
+  // An empty Lua list arrives as {}, so read the problems from either shape.
+  if (typeof Problems === 'object' && Problems !== null) {
+    for (const problem of Object.values(Problems)) {
+      const message = String(problem);
+      if (reportedQuestProblems.has(message)) continue;
+      reportedQuestProblems.add(message);
+      logger.warn(`City-state quests unavailable on this build: ${message}`);
     }
-    group.push(text);
   }
-  flush();
-  return quests;
+  if (typeof Quests !== 'object' || Quests === null || Array.isArray(Quests)) return undefined;
+  normalizeQuestSeats(Quests);
+  return Quests;
 }
 
 /**
@@ -69,15 +71,17 @@ export async function getPlayerSummaries(saving: boolean = true): Promise<Select
     return [];
   const summaries = response.result;
 
+  // City-state quests: one call per player, sent to the game together by the bridge. The
+  // script answers nothing for major civilizations, so only city-states gain a Quests map.
+  const quests = await Promise.all(summaries.map(summary => readCityStateQuests(summary.Key)));
+  summaries.forEach((summary, index) => {
+    if (quests[index] !== undefined) summary.Quests = quests[index];
+  });
+
   // Process all summaries
   for (const summary of summaries) {
     // Era names
     summary.Era = getEraName(summary.Era);
-    // Quests
-    if (summary.Quests) {
-      for (const key of Object.keys(summary.Quests))
-        summary.Quests[key] = groupQuests(summary.Quests[key] as string);
-    }
 
     // Diplomatic deals: permanent deals arrive from Lua with the -1 sentinel (and an
     // already-expired term can compute to 0 or less). Drop TurnsRemaining unless it is a

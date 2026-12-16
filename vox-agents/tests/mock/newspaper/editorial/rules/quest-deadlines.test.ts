@@ -30,6 +30,8 @@ interface RunInput {
   priorDeadlines?: number[];
   terms?: ReceiverQuestTerm[];
   priorTerms?: ReceiverQuestTerm[];
+  /** Keep a prior reading with no quest facts, as an older recording row gives. */
+  priorUnknown?: boolean;
   observedTurn?: number;
   cityStateNamed?: boolean;
   repeatState?: CheckResult['repeatState'];
@@ -49,7 +51,8 @@ function questEvidence(input: RunInput): NewspaperEvidence {
   const turn = input.turn ?? 20;
   const previous = input.previous ?? 18;
   const current = snapshot(cityState, input.observedTurn ?? turn, input.deadlines, input.terms);
-  const prior = input.priorDeadlines === undefined ? undefined : snapshot(cityState, previous, input.priorDeadlines, input.priorTerms);
+  const prior = input.priorDeadlines === undefined && !input.priorUnknown
+    ? undefined : snapshot(cityState, previous, input.priorDeadlines, input.priorTerms);
   return {
     request: { receiverPlayerID: 0, previousCheckTurn: previous, cutoffTurn: turn, historyFromTurn: -1 },
     players: [snapshot(0, turn), current],
@@ -176,6 +179,12 @@ describe('stock city-state quest deadlines', () => {
     expect(development(result, observed)?.values).toMatchObject({
       questDeadline: 30, questCondition: wonderQuest.condition,
     });
+  });
+
+  it('should report no new or vanished quest when the prior row is an older one without quest facts', async () => {
+    const result = await run({ deadlines: [30], terms: [{ ...resourceQuest, deadline: 30 }], priorUnknown: true });
+    expect(fired(result, observed)).toEqual([]);
+    expect(fired(result, disappeared)).toEqual([]);
   });
 
   it('should reject a deadline report from a stale observation', async () => {

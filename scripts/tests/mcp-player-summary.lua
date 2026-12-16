@@ -105,8 +105,6 @@ local env = {
 	},
 	DomainTypes = { DOMAIN_LAND = 0 },
 	TradeableItems = {},
-	include = function() end,
-	GetActiveQuestToolTip = function() return "" end,
 }
 setmetatable(env, { __index = _G })
 

@@ -54,7 +54,7 @@ describe('get-players', () => {
       vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
         { Key: 0, Player0: 2, DiplomatPoints: { Player1: points } }, foreign,
         { Key: 2, Player0: 0 },
-        { Key: 22, Player0: 1, Gold: 100, CulturePerTurn: 7, Era: 'Classical', Quests: { Player0: [' Quest '] } }
+        { Key: 22, Player0: 1, Gold: 100, CulturePerTurn: 7, Era: 'Classical', Quests: { Version: 1, Player0: [{ Type: 'MINOR_CIV_QUEST_ROUTE', Scope: 'Personal', Description: 'Quest', Text: 'Quest' }] } }
       ] as any);
       const result = await client.call({ PlayerID: 0 });
       const rival = result['1'];
@@ -146,5 +146,52 @@ describe('get-players', () => {
 
     const egyptView = await client.call({ PlayerID: 1 });
     expect(egyptView['2']).toMatchObject({ Civilization: 'Greece', Leader: 'Alexander', Era: 'Ancient', Score: 132 });
+  });
+
+  it('shows each viewer only their own city-state quests, read through the getter and storage', async () => {
+    await seedPlayer(store, 22, { civilization: 'Geneva', teamID: 24, isMajor: 0 });
+    vi.mocked(playerSummary.getPlayerSummaries).mockRestore();
+    const wonder = {
+      Type: 'MINOR_CIV_QUEST_CONSTRUCT_WONDER', Scope: 'Personal', Target: { Kind: 'Building', ID: 7, Name: 'Pyramids' },
+      TurnsRemaining: 6, EndTurn: 105, Rewards: ['44 Influence', '220 Gold'], Description: 'They want you to build Pyramids.',
+      Text: 'They want you to build Pyramids. (Turns remaining: 6)\nPotential Quest Reward:\n44 Influence\n220 Gold',
+    };
+    const married = { Type: 'NOTICE_MARRIED', Scope: 'Event', Description: 'You are married.', Text: 'You are married.' };
+    const required = { Cities: 1, Population: 1, Gold: 0, GoldPerTurn: 0, Technologies: 0 };
+    const geneva = { ...required, Key: 22, Player0: 1, Player1: 1, Player2: 1, Player3: 1 };
+    // Viewer 2's seat mixes a valid quest with a wonder quest whose target is a player.
+    const misnamed = { ...wonder, Target: { Kind: 'Player', ID: 1, Name: 'Egypt' } };
+    // The DLL serializes an empty Lua table, such as viewer 0's seat, as {}.
+    const quests = { Version: 1, Player0: {}, Player1: [wonder, married], Player2: [wonder, misnamed] };
+    const summaries = [
+      { ...required, Key: 0, Player0: 2, Player1: 1, Player2: 1 }, { ...required, Key: 1, Player0: 1, Player1: 2, Player2: 1 },
+      { ...required, Key: 2, Player0: 1, Player1: 1, Player2: 2 }, geneva,
+    ];
+    vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction, ...args: any[]) {
+      if (this.name === 'getCityStateQuests')
+        return { success: true, result: args[0] === 22 ? structuredClone({ Quests: quests, Problems: {} }) : null };
+      return { success: true, result: structuredClone(summaries) };
+    });
+
+    // Viewer 1 sees their quest with its reward and their notice; nothing from another seat.
+    expect((await client.call({ PlayerID: 1 }))['22'].Quests).toEqual([wonder.Text, married.Text]);
+    // Viewer 0 has a confirmed empty list.
+    expect((await client.call({ PlayerID: 0 }))['22'].Quests).toEqual([]);
+    // A seat with a malformed record shows nothing, not even its valid quest.
+    expect((await client.call({ PlayerID: 2 }))['22']).not.toHaveProperty('Quests');
+    // Viewer 3 has no recorded seat, and a call without a viewer omits quests.
+    expect((await client.call({ PlayerID: 3 }))['22']).not.toHaveProperty('Quests');
+    expect((await client.call({}))['22']).not.toHaveProperty('Quests');
+    expect((await store.getMutableKnowledge('PlayerSummaries', 22))?.Quests)
+      .toEqual({ Version: 1, Player0: [], Player1: [wonder, married], Player2: [wonder, misnamed] });
+  });
+
+  it('omits quests from older rows that hold tooltip text', async () => {
+    await seedPlayer(store, 22, { civilization: 'Geneva', teamID: 24, isMajor: 0 });
+    vi.mocked(playerSummary.getPlayerSummaries).mockResolvedValue([
+      { Key: 0, Player0: 2 }, { Key: 1, Player0: 1 }, { Key: 2, Player0: 1 },
+      { Key: 22, Player0: 1, Quests: { Player0: ['They want you to build Pyramids.'], Player1: [] } },
+    ] as any);
+    expect((await client.call({ PlayerID: 0 }))['22']).not.toHaveProperty('Quests');
   });
 });

@@ -194,7 +194,7 @@ Diplomat facts apply to known foreign majors; see [roster readings](#covert-pres
 
 ### Quest deadlines and cultural influence
 
-On a city-state, `questDeadlines` estimates expiry from English countdowns in the receiver's tooltip; `questObservationTurn` dates that reading. For recognized quests, `questTerms` gives `type`, `condition`, `deadline` and any recorded potential `reward`. Other quests can still have a countdown. Copies that cannot be attributed to the receiver are omitted. A missing countdown in a later reading leaves the outcome open.
+On a city-state, `questDeadlines` lists the engine end turns of the receiver's timed quests, read from the receiver's own [quest records](../../../../mcp-server/knowledge/overview.md); `questObservationTurn` dates that reading. For recognized quests (trade route, diplomatic mission bonus, barbarian horde, connect a resource, build a wonder or national wonder, generate a Great Person), `questTerms` gives `type`, `condition`, `deadline` and any potential `reward` joined from the record's reward lines. Other quests still count toward the deadlines. Quests that target a player, city, spy mission or religion stay out of the terms. Rows recorded before quest records existed give neither fact, so quest stories stay quiet for those turns. So does a reading whose receiver seat is missing or holds a malformed record, while a confirmed empty seat gives an empty `questDeadlines`. A missing countdown in a later reading leaves the outcome open.
 
 On a known foreign major, `culturalInfluenceChanges` reads dated `VictoryProgress` observations. `outgoing` compares our tourism with their culture; `incoming` compares their tourism with ours. Either direction can be unknown.
 

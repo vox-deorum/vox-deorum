@@ -97,7 +97,7 @@ A **shortcut** is a named expression attached to a fact view. `city.before.is.co
 | `city.is.besieged`, `city.is.conquered` | Damaged while its owner is at war; occupied or a puppet, respectively. |
 | `city.is.convertedToMajority`, `city.is.followsAnotherReligion` | A conversion to the city's current majority religion; for an own city, a named majority religion other than the one we founded. |
 | `player.is.foreignMajor`, `player.is.rival` | Another major; the rival test also requires that it be neither a friend nor ally. |
-| `player.is.recentQuest` | A named city-state with a readable quest deadlines list and an observation dated this turn or the previous turn. |
+| `player.is.recentQuest` | A named city-state with a readable quest deadlines list and an observation dated this turn or the previous turn. The list comes from the receiver's quest records; older rows and unknown seats leave it unreadable (see [quest deadlines](facts.md#quest-deadlines-and-cultural-influence)). |
 | `player.is.alliedCityState`, `player.is.friendlyCityState` | The first checks that the recorded major ally is us. The second requires a city-state friend with known alliance status that is not allied to us. |
 | `event.is.ourCity`, `event.is.theirCity` | A named own city linked to the receiver, or a named foreign city linked to the event's named player as owner. |
 | `event.is.wonderClassified` | At least one wonder flag is readable, even if false. |

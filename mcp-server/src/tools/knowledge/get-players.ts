@@ -25,6 +25,7 @@ import { Selectable } from "kysely";
 import { sortBySchema } from "../../utils/schema.js";
 import { stripTags } from "../../database/helpers/localized.js";
 import { annotateSubjects } from "./get-opinions.js";
+import { readViewerQuests } from "../../knowledge/helpers/city-state-quests.js";
 
 /**
  * Input schema for the GetPlayers tool
@@ -247,7 +248,14 @@ class GetPlayersTool extends ToolBase {
       // Postprocess to remove things you shouldn't see
       if (visibility !== 2) playerData = postProcessData(playerData, playerInfos, playerSummaries, args.PlayerID, diplomatPoints);
 
-      playersDict[playerID.toString()] = sortBySchema(cleanEventData(playerData, false)!, PlayerDataSchema);
+      // City-state quests: only the viewer's own, as readable lines. They are set after the
+      // shared cleanup, which drops empty lists, so a confirmed empty seat still reads as [].
+      const quests = viewerQuestLines(playerData, args.PlayerID);
+      delete playerData.Quests;
+      const cleaned = cleanEventData(playerData, false)!;
+      if (quests) cleaned.Quests = quests;
+
+      playersDict[playerID.toString()] = sortBySchema(cleaned, PlayerDataSchema);
     }
     
     return playersDict;
@@ -313,13 +321,18 @@ function postProcessData(
     }
   }
 
-  // Keep only the viewing player's city-state quests.
-  if (!summary.IsMajor && viewingPlayerID !== -1 && summary.Quests) {
-    summary.Quests = ((summary.Quests as unknown as Record<string, string[]>)[`Player${viewingPlayerID}`]).map((Quest: string) => Quest.trim());
-  } else {
-    delete summary.Quests;
-  }
   return summary;
+}
+
+/**
+ * Return the viewer's own quests from a summary's stored quest map as readable lines.
+ * An empty list means the game confirmed the viewer has no quests there. Returns undefined
+ * for majors, without a viewer, and when the viewer's seat is unknown (including rows
+ * recorded before quest records existed), so the caller omits Quests.
+ */
+function viewerQuestLines(summary: z.infer<typeof PlayerDataSchema>, viewingPlayerID?: number): string[] | undefined {
+  if (summary.IsMajor || viewingPlayerID === undefined) return undefined;
+  return readViewerQuests(summary.Quests, viewingPlayerID)?.map(quest => quest.Text);
 }
 
 /** Read the available count from a stored resource display value. */

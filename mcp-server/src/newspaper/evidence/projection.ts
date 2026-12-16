@@ -100,7 +100,7 @@ export function projectNewspaperPlayer(row: Selectable<PlayerSummary>, context: 
     Number.POSITIVE_INFINITY, info?.IsMajor === 1);
   if ('DiplomaticDeals' in values) values.DiplomaticDeals = knownDeals(values.DiplomaticDeals, context);
   if (info?.IsMajor === 0) {
-    const quests = projectReceiverQuests(row.Quests, context.receiverPlayerID, row.Turn);
+    const quests = projectReceiverQuests(row.Quests, context.receiverPlayerID);
     if (quests) {
       values.QuestDeadlines = quests.deadlines;
       if (quests.terms.length) values.QuestTerms = quests.terms;

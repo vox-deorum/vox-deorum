@@ -53,16 +53,22 @@ describe('national snapshots', () => {
   it('exposes the receiver’s quest terms for a visible city-state', () => {
     const ctx = context();
     ctx.players[2].IsMajor = 0;
+    const pyramids = { Type: 'MINOR_CIV_QUEST_CONSTRUCT_WONDER', Scope: 'Personal',
+      Target: { Kind: 'Building', ID: 7, Name: 'Pyramids' }, TurnsRemaining: 3, EndTurn: 12, Rewards: ['44 Influence'],
+      Description: 'They want you to build Pyramids.', Text: 'They want you to build Pyramids. (Turns remaining: 3)' };
+    const porcelain = { Type: 'MINOR_CIV_QUEST_CONNECT_RESOURCE', Scope: 'Personal',
+      Target: { Kind: 'Resource', ID: 4, Name: 'Porcelain' }, TurnsRemaining: 1, EndTurn: 10, Rewards: ['100 Gold'],
+      Description: 'They want you to connect Porcelain.', Text: 'They want you to connect Porcelain.' };
     const summary = { ID: 12, Turn: 10, CreatedAt: 3010, Key: 2, Player0: 1,
-      Quests: { Player0: ['They want you to build Pyramids. (Turns remaining: 3) Potential Quest Reward: * 44 Influence'],
-        Player1: ['They want you to connect Porcelain to your trade network. (Turns remaining: 1) Potential Quest Reward: * 100 Gold'] } };
+      Quests: { Version: 1, Player0: [pyramids], Player1: [porcelain] } };
     expect(projectNewspaperPlayer(summary as any, ctx)?.values).toEqual({
-      QuestDeadlines: [13],
-      QuestTerms: [expect.objectContaining({
-        deadline: 13, type: 'Build a wonder', condition: expect.stringContaining('Pyramids'), reward: '44 Influence',
-      })],
+      QuestDeadlines: [12],
+      QuestTerms: [{ deadline: 12, type: 'Build a wonder', condition: 'Build Pyramids.', reward: '44 Influence' }],
     });
-    expect(projectNewspaperPlayer({ ...summary, Quests: { ...summary.Quests, Player1: summary.Quests.Player0 } } as any, ctx)?.values)
+    expect(projectNewspaperPlayer({ ...summary, Quests: { ...summary.Quests, Player0: [] } } as any, ctx)?.values)
+      .toEqual({ QuestDeadlines: [] });
+    // Older rows hold tooltip text with no reliable owner, so they give no quest facts.
+    expect(projectNewspaperPlayer({ ...summary, Quests: { Player0: [pyramids.Text], Player1: [porcelain.Text] } } as any, ctx)?.values)
       .toEqual({});
     expect(projectNewspaperPlayer({ ...summary, Key: 1 } as any, ctx)?.values).toEqual({});
   });
