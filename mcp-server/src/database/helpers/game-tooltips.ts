@@ -11,7 +11,7 @@ import { stripTags } from './localized.js';
 export type TooltipKind = 'unit' | 'building' | 'technology' | 'project';
 
 /** Name of the function the mod registers with the DLL. */
-export const gameTooltipFunction = 'VoxDeorumReferenceTooltips';
+const gameTooltipFunction = 'VoxDeorumReferenceTooltips';
 
 /** Script that asks the mod to register the function; the mod waits for it because registering at load crashes the game. */
 const registerScript = 'LuaEvents.VoxDeorumReferenceRegister()\nreturn true';
@@ -62,7 +62,7 @@ async function loadIconNames(): Promise<Map<string, string>> {
  * Replace icons that stand for a yield or resource with its name, so text such as "+1 [ICON_PRODUCTION]
  * +1 [ICON_GOLD]" keeps which amount is which. An icon whose next word already names it is dropped.
  */
-export function nameIcons(text: string, iconNames: Map<string, string>): string {
+function nameIcons(text: string, iconNames: Map<string, string>): string {
   return text.replace(/(\[ICON_[A-Z0-9_]+\])([^[\]\n]*)/g, (match, icon: string, after: string, offset: number) => {
     const name = iconNames.get(icon);
     if (!name) return match;

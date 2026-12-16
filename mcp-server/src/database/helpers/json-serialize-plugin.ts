@@ -69,41 +69,36 @@ export class JsonSerializePlugin implements KyselyPlugin {
   }
 
   /**
+   * Serialize arrays and non-Date objects to JSON; other values pass through unchanged.
+   */
+  private serialize(value: unknown): unknown {
+    if (value !== null && value !== undefined) {
+      if (Array.isArray(value) || (typeof value === 'object' && !(value instanceof Date))) {
+        return JSON.stringify(value);
+      }
+    }
+    return value;
+  }
+
+  /**
    * Transform a value node, serializing arrays/objects to JSON
    */
   private transformValueNode(node: ValueNode): ValueNode {
-    const value = node.value;
-    
-    // Serialize arrays and objects (but not null/undefined)
-    if (value !== null && value !== undefined) {
-      if (Array.isArray(value) || (typeof value === 'object' && !(value instanceof Date))) {
-        return {
-          ...node,
-          value: JSON.stringify(value)
-        };
-      }
-    }
-    
-    return node;
+    const value = this.serialize(node.value);
+    if (value === node.value) return node;
+    return {
+      ...node,
+      value
+    };
   }
 
   /**
    * Transform a primitive value list node
    */
   private transformPrimitiveValueListNode(node: PrimitiveValueListNode): PrimitiveValueListNode {
-    const values = node.values.map(value => {
-      // Serialize arrays and objects (but not null/undefined/dates)
-      if (value !== null && value !== undefined) {
-        if (Array.isArray(value) || (typeof value === 'object' && !(value instanceof Date))) {
-          return JSON.stringify(value);
-        }
-      }
-      return value;
-    });
-
     return {
       ...node,
-      values
+      values: node.values.map(value => this.serialize(value))
     };
   }
 }
