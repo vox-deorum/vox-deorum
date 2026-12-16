@@ -8,9 +8,6 @@ import { PlayerSummary, DiplomaticDealDetails } from '../schema/timed.js';
 import { getEraName } from '../../database/helpers/enums.js';
 import { knowledgeManager } from '../../server.js';
 import { normalizeQuestSeats } from '../helpers/city-state-quests.js';
-import { createLogger } from '../../utils/logger.js';
-
-const logger = createLogger('PlayerSummary');
 
 /**
  * Lua function that extracts player summary information from the game
@@ -23,43 +20,6 @@ const luaFunc = () => (luaFuncInstance ??= LuaFunction.fromFile(
   []
 ));
 
-/** Lua function that reads one city-state's quest records for every living major. */
-let questFuncInstance: LuaFunction | undefined;
-const questFunc = () => (questFuncInstance ??= LuaFunction.fromFile(
-  'get-city-state-quests.lua',
-  'getCityStateQuests',
-  ['minorID']
-));
-
-/** Quest capability gaps already logged, so each one is reported once per server run. */
-const reportedQuestProblems = new Set<string>();
-
-/**
- * Read one city-state's stored quest map: `{ Version: 1, Player<N>: records }`.
- *
- * Each city-state is its own Lua call so a large late game stays within the DLL's JSON
- * response buffer. Returns undefined when the read fails; seats the game could not establish
- * are already absent. Capability gaps the script reports are logged once each.
- */
-async function readCityStateQuests(minorID: number): Promise<unknown> {
-  const response = await questFunc().execute(minorID);
-  const result = response.success ? response.result : undefined;
-  if (typeof result !== 'object' || result === null || Array.isArray(result)) return undefined;
-  const { Quests, Problems } = result as { Quests?: unknown; Problems?: unknown };
-  // An empty Lua list arrives as {}, so read the problems from either shape.
-  if (typeof Problems === 'object' && Problems !== null) {
-    for (const problem of Object.values(Problems)) {
-      const message = String(problem);
-      if (reportedQuestProblems.has(message)) continue;
-      reportedQuestProblems.add(message);
-      logger.warn(`City-state quests unavailable on this build: ${message}`);
-    }
-  }
-  if (typeof Quests !== 'object' || Quests === null || Array.isArray(Quests)) return undefined;
-  normalizeQuestSeats(Quests);
-  return Quests;
-}
-
 /**
  * Get all player summary information from the current game
  * Returns summary data for all active players (major civs, minor civs)
@@ -71,17 +31,13 @@ export async function getPlayerSummaries(saving: boolean = true): Promise<Select
     return [];
   const summaries = response.result;
 
-  // City-state quests: one call per player, sent to the game together by the bridge. The
-  // script answers nothing for major civilizations, so only city-states gain a Quests map.
-  const quests = await Promise.all(summaries.map(summary => readCityStateQuests(summary.Key)));
-  summaries.forEach((summary, index) => {
-    if (quests[index] !== undefined) summary.Quests = quests[index];
-  });
-
   // Process all summaries
   for (const summary of summaries) {
     // Era names
     summary.Era = getEraName(summary.Era);
+
+    // City-state quests: an empty Lua table arrives as {}, so turn empty seats into lists
+    normalizeQuestSeats(summary.Quests);
 
     // Diplomatic deals: permanent deals arrive from Lua with the -1 sentinel (and an
     // already-expired term can compute to 0 or less). Drop TurnsRemaining unless it is a

@@ -70,17 +70,26 @@ City projections differ by level. `get-cities` at basic access already returns w
 
 National projections apply the field rules and diplomat points. At basic access, `get-players` requires 200 diplomat points for policy names, 500 for military units and 800 for deal lists. The collector resolves each diplomat's host from the city at the spy's coordinates and keys the network points by that host's major player, so a diplomat stationed in a vassal's capital counts for the vassal. Each viewer's gates use that viewer's own diplomat points. Basic access also strips war weariness from each relationship while keeping the score, so `War (Our Score: -38%; Our War Weariness: 71%)` becomes `War (Our Score: -38%)`. The older bare `; War Weariness: 10%` form is stripped too. A player's own and team's detailed views retain the weariness.
 
-City-state quests are read straight from the game's player bindings by [`get-city-state-quests.lua`](../../../../mcp-server/lua/get-city-state-quests.lua), with no UI helper, so the script no longer needs EUI's `Mouse` or `EUI` globals. The bindings and quest text keys were checked against the desktop DLL source only; a standalone Vox Populi 64-bit build has not been checked in a live game. The player summary collector calls the script once per city-state, alongside its own read, because one map of records per viewer for every city-state could overflow the DLL's 512 KB JSON response buffer in a large late game. A city-state's `Quests` column holds `{ Version: 1, Player<N>: [...] }`, with one record list per living viewing major and only the quests that viewer's city-state screen shows, in screen order. Each record has `Type` (the `MinorCivQuestTypes` name, or an `EVENT_`/`NOTICE_` entry), `Scope` (`Global`, `Personal` or `Event`), and, where the type has them, `Target` (`Kind`, `ID`, `Name`), `Progress`, `TurnsRemaining`, `EndTurn` (the engine turn the quest ends), `Rewards` (one localized line each, such as `44 Influence`) and `MinimumXP`. `Description` is the localized objective and `Text` is the full readable entry with countdown and rewards. For example:
+City-state quests are read by [`get-player-summary.lua`](../../../../mcp-server/lua/get-player-summary.lua) in the same call as the summaries, straight from the game's player bindings and with no UI helper, so the script needs neither EUI's `Mouse` nor `EUI` globals. The bindings and quest text keys were checked against the desktop DLL source only; a standalone Vox Populi 64-bit build has not been checked in a live game. A city-state's `Quests` column holds `{ Player<N>: [...] }`, one entry list per living viewing major with only the entries that viewer's city-state screen shows, in screen order: global quests, personal quests, then events and notices. Each entry has:
+
+| Field | When present |
+| --- | --- |
+| `Type` | Always: the `MinorCivQuestTypes` name, or an `EVENT_`/`NOTICE_` entry. |
+| `Text` | Always: the readable entry with countdown and rewards. |
+| `EndTurn` | Timed quests: the engine turn the quest ends. |
+| `Rewards` | Quests with rewards: one localized line each, such as `44 Influence`. |
+| `Target` | Targeted quests: `Kind` (such as `Building` or `Player`) and `Name`. |
+
+For example:
 
 ```json
-{ "Type": "MINOR_CIV_QUEST_CONSTRUCT_WONDER", "Scope": "Personal",
-  "Target": { "Kind": "Building", "ID": 12, "Name": "Pyramids" },
-  "TurnsRemaining": 6, "EndTurn": 105, "Rewards": ["44 Influence", "220 Gold"],
-  "Description": "They want you to build Pyramids.",
+{ "Type": "MINOR_CIV_QUEST_CONSTRUCT_WONDER",
+  "Target": { "Kind": "Building", "Name": "Pyramids" },
+  "EndTurn": 105, "Rewards": ["44 Influence", "220 Gold"],
   "Text": "They want you to build Pyramids. (Turns remaining: 6)\nPotential Quest Reward:\n44 Influence\n220 Gold" }
 ```
 
-`get-players` shows a viewer only their own seat, as the list of `Text` lines, and omits quests without a viewer. An empty seat means the game confirmed no quests, and `get-players` returns `Quests: []`. A missing seat means the quest list could not be read for that viewer, and `get-players` omits `Quests`. When the build lacks a quest binding, answers a visibility check with something other than true or false, or defines none of the known quest types, the script leaves the affected seats out and the collector logs the gap once as a warning. A seat with any malformed record, such as a wonder quest whose target is a player, is treated as unknown as a whole. [`city-state-quests.ts`](../../../../mcp-server/src/knowledge/helpers/city-state-quests.ts) is the shared reader. Rows recorded before the records existed hold unversioned tooltip text per seat. They still open and keep that text, but the text has no reliable owner (older helpers could copy the active player's tooltip into every seat), so `get-players` and the newspaper treat those quests as unknown.
+`get-players` shows a viewer only their own seat, as the list of `Text` lines, and omits quests without a viewer. An empty seat means the game confirmed no quests, and `get-players` returns `Quests: []`. A missing seat means the quest list could not be read for that viewer, and `get-players` omits `Quests`. When the build lacks a required quest binding or answers a visibility check with something other than true or false, the script leaves that seat out; when `MinorCivQuestTypes` is missing or defines none of the known quest types, it leaves out the whole `Quests` map. A seat with any malformed entry, such as a wonder quest whose target is a player, is treated as unknown as a whole. [`city-state-quests.ts`](../../../../mcp-server/src/knowledge/helpers/city-state-quests.ts) is the shared reader. Rows recorded before the entries existed hold tooltip text per seat. They still open and keep that text, but the text has no reliable owner (older helpers could copy the active player's tooltip into every seat), so `get-players` and the newspaper treat those quests as unknown. An older empty list has the same shape as a confirmed empty seat and reads as no quests.
 
 ## Collectors
 

@@ -191,10 +191,271 @@ local function addTradeRoutes(destination, routes)
   end
 end
 
+-- City-state quests, read straight from the game's player bindings so the script loads no UI
+-- library (the EUI status helper needs EUI globals, and the VP one reads the active player
+-- instead of the viewer it is given).
+
+-- Quest types in the order the city-state screen lists them. Copied from CityStateStatusHelper.
+local questDisplayOrder = {
+  "CONTEST_CULTURE", "CONTEST_ARTSY_UNITS", "CONTEST_SCIENCEY_UNITS", "CONTEST_FAITH", "CONTEST_TECHS",
+  "INVEST", "CONTEST_TOURISM", "INFLUENCE", "KILL_CAMP", "HORDE", "REBELLION",
+  "GIVE_GOLD", "PLEDGE_TO_PROTECT", "DENOUNCE_MAJOR", "WAR", "LIBERATION",
+  "EXPLORE_AREA", "BUILD_X_BUILDINGS", "SPY_MISSION", "SPY_ON_MAJOR", "COUP", "ACQUIRE_CITY",
+  "TRADE_ROUTE", "SPREAD_RELIGION", "BULLY_CITY_STATE", "FIND_NATURAL_WONDER", "FIND_PLAYER",
+  "FIND_CITY", "KILL_CITY_STATE", "FIND_CITY_STATE", "GREAT_PERSON", "CONSTRUCT_WONDER",
+  "CONNECT_RESOURCE", "ROUTE", "CONSTRUCT_NATIONAL_WONDER", "GIFT_SPECIFIC_UNIT",
+  "ARCHAEOLOGY", "CIRCUMNAVIGATION",
+}
+
+-- Remove UI markup ([ICON_*], [COLOR_*], [NEWLINE] and so on) and extra spaces from one line.
+local function plainText(text)
+  if type(text) ~= "string" then return nil end
+  text = text:gsub("%[[^%]]*%]", " "):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+  if text == "" then return nil end
+  return text
+end
+
+-- Call an optional player binding; returns nil when the binding is missing or fails.
+local function tryCall(object, method, ...)
+  local fn = object[method]
+  if type(fn) ~= "function" then return nil end
+  local ok, result = pcall(fn, object, ...)
+  if ok then return result end
+  return nil
+end
+
+-- Target resolvers: each returns the quest's Target and the argument its formal text expects.
+-- Resolve a database row (building, resource or unit) by ID.
+local function databaseTarget(kind, rows, id)
+  local row = rows[id]
+  return { Kind = kind, Name = Locale.Lookup(row.Description) }, row.Description
+end
+-- Resolve a player by its own name, as city-state quests name other city-states.
+local function playerNameTarget(id)
+  local key = Players[id]:GetNameKey()
+  return { Kind = "Player", Name = Locale.Lookup(key) }, key
+end
+-- Resolve a major player by its civilization's short name, such as "Egypt".
+local function civilizationTarget(id)
+  local key = Players[id]:GetCivilizationShortDescriptionKey()
+  return { Kind = "Player", Name = Locale.Lookup(key) }, key
+end
+-- Resolve the city a quest names, as the city-state reports it to this viewer.
+local function cityTarget(q)
+  local key = q.minor:GetTargetCityString(q.major, q.type)
+  return { Kind = "City", Name = Locale.Lookup(key) }, key
+end
+
+-- Contest quests describe the viewer's score, and the leader's score when the viewer trails.
+local function contestQuest(suffix)
+  return function(q)
+    local score = q.minor:GetMinorCivContestValueForPlayer(q.major, q.type)
+    if q.minor:IsMinorCivContestLeader(q.major, q.type) then
+      return Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_CONTEST_" .. suffix .. "_WINNING_FORMAL", score)
+    end
+    local leaderScore = q.minor:GetMinorCivContestValueForLeader(q.type)
+    return Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_CONTEST_" .. suffix .. "_LOSING_FORMAL", leaderScore, score)
+  end
+end
+
+-- A quest whose formal text takes one resolved target.
+local function targetQuest(resolve)
+  return function(q, suffix)
+    local target, argument = resolve(q)
+    q.target = target
+    return Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_" .. suffix .. "_FORMAL", argument)
+  end
+end
+
+-- A quest whose formal text takes no argument.
+local function plainQuest(q, suffix)
+  return Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_" .. suffix .. "_FORMAL")
+end
+
+-- Each quest type's description, filling q.target where the type has one.
+-- Mirrors QuestString in the VP EUI CityStateStatusHelper.
+local questDescriptions = {
+  CONSTRUCT_WONDER = targetQuest(function(q) return databaseTarget("Building", GameInfo.Buildings, q.data1) end),
+  CONSTRUCT_NATIONAL_WONDER = targetQuest(function(q) return databaseTarget("Building", GameInfo.Buildings, q.data1) end),
+  CONNECT_RESOURCE = targetQuest(function(q) return databaseTarget("Resource", GameInfo.Resources, q.data1) end),
+  GREAT_PERSON = targetQuest(function(q) return databaseTarget("Unit", GameInfo.Units, q.data1) end),
+  KILL_CITY_STATE = targetQuest(function(q) return playerNameTarget(q.data1) end),
+  FIND_CITY_STATE = targetQuest(function(q) return playerNameTarget(q.data1) end),
+  COUP = targetQuest(function(q) return playerNameTarget(q.data1) end),
+  FIND_PLAYER = targetQuest(function(q) return civilizationTarget(q.data1) end),
+  GIVE_GOLD = targetQuest(function(q) return civilizationTarget(q.data1) end),
+  PLEDGE_TO_PROTECT = targetQuest(function(q) return civilizationTarget(q.data1) end),
+  BULLY_CITY_STATE = targetQuest(function(q) return civilizationTarget(q.data1) end),
+  DENOUNCE_MAJOR = targetQuest(function(q) return civilizationTarget(q.data1) end),
+  WAR = targetQuest(function(q) return civilizationTarget(q.data1) end),
+  FIND_CITY = targetQuest(cityTarget),
+  LIBERATION = targetQuest(cityTarget),
+  ACQUIRE_CITY = targetQuest(cityTarget),
+  SPREAD_RELIGION = targetQuest(function(q)
+    local name = Game.GetReligionName(q.data1)
+    return { Kind = "Religion", Name = plainText(name) }, name
+  end),
+  SPY_MISSION = targetQuest(function(q)
+    local mission = q.minor:GetQuestSpyMissionString(q.major, q.type)
+    return { Kind = "SpyMission", Name = plainText(Locale.Lookup(mission)) }, mission
+  end),
+  GIFT_SPECIFIC_UNIT = function(q)
+    local target, argument = databaseTarget("Unit", GameInfo.Units, q.data1)
+    q.target = target
+    return Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_GIFT_SPECIFIC_UNIT_FORMAL", argument, q.data2)
+  end,
+  BUILD_X_BUILDINGS = function(q)
+    local target, argument = databaseTarget("Building", GameInfo.Buildings, q.data1)
+    q.target = target
+    local remaining = q.minor:GetXQuestBuildingRemaining(q.major, q.type, q.data1)
+    return Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_BUILD_X_BUILDINGS_FORMAL", argument, remaining)
+  end,
+  SPY_ON_MAJOR = function(q)
+    local target, argument = playerNameTarget(q.data1)
+    q.target = target
+    local remaining = q.minor:QuestSpyActionsRemaining(q.major, q.type)
+    return Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_SPY_ON_MAJOR_FORMAL", argument, remaining)
+  end,
+  EXPLORE_AREA = function(q)
+    local percent = q.minor:GetExplorePercent(q.major, q.type)
+    return Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_EXPLORE_AREA_FORMAL", percent)
+  end,
+  CONTEST_CULTURE = contestQuest("CULTURE"),
+  CONTEST_FAITH = contestQuest("FAITH"),
+  CONTEST_TECHS = contestQuest("TECHS"),
+  CONTEST_TOURISM = contestQuest("TOURISM"),
+  CONTEST_ARTSY_UNITS = contestQuest("ARTSY_UNITS"),
+  CONTEST_SCIENCEY_UNITS = contestQuest("SCIENCEY_UNITS"),
+  ROUTE = plainQuest, KILL_CAMP = plainQuest, FIND_NATURAL_WONDER = plainQuest, INVEST = plainQuest,
+  TRADE_ROUTE = plainQuest, INFLUENCE = plainQuest, ARCHAEOLOGY = plainQuest,
+  CIRCUMNAVIGATION = plainQuest, HORDE = plainQuest, REBELLION = plainQuest,
+}
+
+-- Split the DLL's reward string into its heading and one plain line per reward.
+local function questRewards(rewardString)
+  if type(rewardString) ~= "string" or rewardString == "" then return nil, nil end
+  local heading, rewards = nil, {}
+  for segment in (rewardString .. "[NEWLINE]"):gmatch("(.-)%[NEWLINE%]") do
+    local line = plainText(segment)
+    if heading == nil then
+      heading = line or false
+    elseif line then
+      table.insert(rewards, line)
+    end
+  end
+  if #rewards == 0 then return nil, nil end
+  return rewards, heading or nil
+end
+
+-- Build one displayed quest's entry: Type, Text, and EndTurn, Rewards and Target when present.
+-- Raises an error when a required input is missing.
+local function questEntry(minor, majorID, questType, suffix, turn)
+  local q = {
+    minor = minor, major = majorID, type = questType,
+    data1 = minor:GetQuestData1(majorID, questType),
+    data2 = minor:GetQuestData2(majorID, questType),
+  }
+  local text = plainText(questDescriptions[suffix](q, suffix))
+  assert(text, "quest description missing")
+  local entry = { Type = "MINOR_CIV_QUEST_" .. suffix, Target = q.target }
+
+  -- The status helper asks with the turn before the current one, since quests begin on the
+  -- city-state's turn; the quest's engine end turn is that turn plus the countdown.
+  local remaining = minor:GetQuestTurnsRemaining(majorID, questType, turn - 1)
+  assert(type(remaining) == "number", "quest timer missing")
+  if remaining >= 0 then
+    entry.EndTurn = turn - 1 + remaining
+    local countdown = plainText(Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_TURNS_REMAINING_FORMAL", remaining))
+    if countdown then text = text .. " " .. countdown end
+  end
+
+  -- Rewards are optional: a missing binding leaves them out.
+  local rewards, heading = questRewards(tryCall(minor, "GetRewardString", majorID, questType))
+  if rewards then
+    entry.Rewards = rewards
+    if heading then text = text .. "\n" .. heading end
+    text = text .. "\n" .. table.concat(rewards, "\n")
+  end
+
+  entry.Text = text
+  return entry
+end
+
+-- Add an untimed event or notice entry, as the city-state screen lists under other information.
+local function addEvent(entries, eventType, text)
+  text = plainText(text)
+  if text then table.insert(entries, { Type = eventType, Text = text }) end
+end
+
+-- Call a required binding that must answer true or false; raise an error otherwise, so a
+-- build that lacks it leaves the seat unknown instead of reading as "no quest".
+local function askBoolean(object, method, ...)
+  local fn = object[method]
+  if type(fn) ~= "function" then error(method .. " is not available", 0) end
+  local answer = fn(object, ...)
+  if type(answer) ~= "boolean" then error(method .. " returned " .. tostring(answer), 0) end
+  return answer
+end
+
+-- Resolve the quest types this build defines, in display order; nil when none are known, so
+-- every seat stays unknown instead of reading as "no quests".
+local function questTypeList()
+  if type(MinorCivQuestTypes) ~= "table" then return nil end
+  local list = {}
+  for _, suffix in ipairs(questDisplayOrder) do
+    local questType = MinorCivQuestTypes["MINOR_CIV_QUEST_" .. suffix]
+    if type(questType) == "number" then
+      table.insert(list, { suffix = suffix, type = questType })
+    end
+  end
+  if #list == 0 then return nil end
+  return list
+end
+
+-- List the entries one major's city-state screen shows for this city-state: global quests,
+-- then personal quests, then events and notices. Returns nil when the list cannot be read,
+-- so the seat stays absent (unknown).
+local function readQuests(minor, majorID, questTypes, turn)
+  local ok, result = pcall(function()
+    local entries, personal = {}, {}
+    for _, quest in ipairs(questTypes) do
+      if askBoolean(minor, "IsMinorCivDisplayedQuestForPlayer", majorID, quest.type) then
+        local entry = questEntry(minor, majorID, quest.type, quest.suffix, turn)
+        if askBoolean(minor, "IsGlobalQuest", quest.type) then
+          table.insert(entries, entry)
+        else
+          table.insert(personal, entry)
+        end
+      end
+    end
+    for _, entry in ipairs(personal) do table.insert(entries, entry) end
+
+    -- Events and notices are optional: a missing binding leaves that entry out.
+    if tryCall(minor, "IsThreateningBarbariansEventActiveForPlayer", majorID) then
+      addEvent(entries, "EVENT_THREATENING_BARBARIANS", Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_INVADING_BARBS_FORMAL"))
+    end
+    if tryCall(minor, "IsProxyWarActiveForMajor", majorID) then
+      addEvent(entries, "EVENT_PROXY_WAR", Locale.Lookup("TXT_KEY_CITY_STATE_QUEST_GIFT_UNIT_FORMAL"))
+    end
+    if tryCall(minor, "IsQuestInfluenceDisabled", majorID) then
+      addEvent(entries, "NOTICE_INFLUENCE_DISABLED", Locale.Lookup("TXT_KEY_CITY_STATE_DISABLED_QUEST_INFLUENCE_YES_TT", minor:GetName()))
+    end
+    if tryCall(minor, "IsMarried", majorID) then
+      addEvent(entries, "NOTICE_MARRIED", Locale.Lookup("TXT_KEY_DIPLO_MAJOR_CIV_DIPLO_STATE_MARRIED_TT"))
+    end
+    return entries
+  end)
+  if ok then return result end
+  return nil
+end
+
 Game.RegisterFunction("${Name}", function(${Arguments})
   local summaries = {}
   -- Get the active league once at the beginning
   local league = Game.GetActiveLeague()
+  -- Read the quest types and turn once, so every quest countdown uses the same reference turn
+  local questTypes = questTypeList()
+  local turn = Game.GetGameTurn()
 
   -- Iterate through all major players
   for playerID = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
@@ -755,8 +1016,18 @@ Game.RegisterFunction("${Name}", function(${Arguments})
       end
       summary.Resources = availableResources
 
-      -- City-state quests are read by get-city-state-quests.lua, one city-state per call,
-      -- so the per-viewer records never crowd this response out of the DLL's JSON buffer.
+      -- Quests each living major sees from this city-state, one entry list per seat.
+      -- Without the quest types every seat stays unknown.
+      if questTypes then
+        local quests = {}
+        for majorID = 0, GameDefines.MAX_MAJOR_CIVS - 1 do
+          local major = Players[majorID]
+          if major and major:IsAlive() then
+            quests["Player" .. majorID] = readQuests(player, majorID, questTypes, turn)
+          end
+        end
+        summary.Quests = quests
+      end
       
       -- Add relative visibility to all other players
       for otherPlayerID = 0, GameDefines.MAX_MAJOR_CIVS - 1 do

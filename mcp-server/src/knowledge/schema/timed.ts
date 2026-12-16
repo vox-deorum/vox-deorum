@@ -89,29 +89,22 @@ export interface SpyDetails {
 }
 
 /**
- * One city-state quest as one viewing major's city-state screen shows it.
+ * One city-state quest, event or notice as one viewing major's city-state screen shows it.
  * Optional fields appear only for quest types that have them.
  */
 export interface CityStateQuest {
   Type: string; // MinorCivQuestTypes name (e.g. "MINOR_CIV_QUEST_CONSTRUCT_WONDER"), EVENT_* or NOTICE_*
-  Scope: 'Global' | 'Personal' | 'Event';
-  Target?: { Kind: 'Resource' | 'Building' | 'Unit' | 'Player' | 'City' | 'SpyMission' | 'Religion'; ID?: number; Name?: string };
-  Progress?: { Score?: number; LeaderScore?: number; IsLeader?: boolean; Percent?: number; Remaining?: number };
-  TurnsRemaining?: number; // Countdown the screen shows
+  Text: string; // Readable entry with countdown and rewards
   EndTurn?: number; // Engine turn the quest ends on
   Rewards?: string[]; // One localized line per reward, such as "44 Influence"
-  MinimumXP?: number; // Gift a specific unit: minimum experience
-  Description: string; // Localized objective without countdown or rewards
-  Text: string; // Full readable entry with countdown and rewards
+  Target?: { Kind: 'Resource' | 'Building' | 'Unit' | 'Player' | 'City' | 'SpyMission' | 'Religion'; Name?: string };
 }
 
 /**
- * Stored city-state quests. Current rows are versioned with one record list per viewer;
- * rows recorded before the records existed hold unversioned tooltip text per seat.
+ * Stored city-state quests: one entry list per viewing seat (`Player<N>`). Rows recorded
+ * before the entries existed hold tooltip text per seat instead.
  */
-export type CityStateQuests =
-  | ({ Version: 1 } & { [seat: `Player${number}`]: CityStateQuest[] })
-  | Record<string, string[] | string>;
+export type CityStateQuests = Record<string, CityStateQuest[] | string[] | string>;
 
 /**
  * Diplomatic deal details for a specific deal

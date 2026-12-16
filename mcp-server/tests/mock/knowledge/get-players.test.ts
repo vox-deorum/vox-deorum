@@ -152,26 +152,24 @@ describe('get-players', () => {
     await seedPlayer(store, 22, { civilization: 'Geneva', teamID: 24, isMajor: 0 });
     vi.mocked(playerSummary.getPlayerSummaries).mockRestore();
     const wonder = {
-      Type: 'MINOR_CIV_QUEST_CONSTRUCT_WONDER', Scope: 'Personal', Target: { Kind: 'Building', ID: 7, Name: 'Pyramids' },
-      TurnsRemaining: 6, EndTurn: 105, Rewards: ['44 Influence', '220 Gold'], Description: 'They want you to build Pyramids.',
+      Type: 'MINOR_CIV_QUEST_CONSTRUCT_WONDER', Target: { Kind: 'Building', Name: 'Pyramids' },
+      EndTurn: 105, Rewards: ['44 Influence', '220 Gold'],
       Text: 'They want you to build Pyramids. (Turns remaining: 6)\nPotential Quest Reward:\n44 Influence\n220 Gold',
     };
+    // An entry recorded in the fuller earlier format still reads.
     const married = { Type: 'NOTICE_MARRIED', Scope: 'Event', Description: 'You are married.', Text: 'You are married.' };
     const required = { Cities: 1, Population: 1, Gold: 0, GoldPerTurn: 0, Technologies: 0 };
-    const geneva = { ...required, Key: 22, Player0: 1, Player1: 1, Player2: 1, Player3: 1 };
     // Viewer 2's seat mixes a valid quest with a wonder quest whose target is a player.
-    const misnamed = { ...wonder, Target: { Kind: 'Player', ID: 1, Name: 'Egypt' } };
+    const misnamed = { ...wonder, Target: { Kind: 'Player', Name: 'Egypt' } };
     // The DLL serializes an empty Lua table, such as viewer 0's seat, as {}.
-    const quests = { Version: 1, Player0: {}, Player1: [wonder, married], Player2: [wonder, misnamed] };
+    const quests = { Player0: {}, Player1: [wonder, married], Player2: [wonder, misnamed] };
+    const geneva = { ...required, Key: 22, Player0: 1, Player1: 1, Player2: 1, Player3: 1, Quests: quests };
     const summaries = [
       { ...required, Key: 0, Player0: 2, Player1: 1, Player2: 1 }, { ...required, Key: 1, Player0: 1, Player1: 2, Player2: 1 },
       { ...required, Key: 2, Player0: 1, Player1: 1, Player2: 2 }, geneva,
     ];
-    vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction, ...args: any[]) {
-      if (this.name === 'getCityStateQuests')
-        return { success: true, result: args[0] === 22 ? structuredClone({ Quests: quests, Problems: {} }) : null };
-      return { success: true, result: structuredClone(summaries) };
-    });
+    vi.mocked(LuaFunction.prototype.execute).mockImplementation(async () =>
+      ({ success: true, result: structuredClone(summaries) }));
 
     // Viewer 1 sees their quest with its reward and their notice; nothing from another seat.
     expect((await client.call({ PlayerID: 1 }))['22'].Quests).toEqual([wonder.Text, married.Text]);
@@ -183,7 +181,7 @@ describe('get-players', () => {
     expect((await client.call({ PlayerID: 3 }))['22']).not.toHaveProperty('Quests');
     expect((await client.call({}))['22']).not.toHaveProperty('Quests');
     expect((await store.getMutableKnowledge('PlayerSummaries', 22))?.Quests)
-      .toEqual({ Version: 1, Player0: [], Player1: [wonder, married], Player2: [wonder, misnamed] });
+      .toEqual({ Player0: [], Player1: [wonder, married], Player2: [wonder, misnamed] });
   });
 
   it('omits quests from older rows that hold tooltip text', async () => {

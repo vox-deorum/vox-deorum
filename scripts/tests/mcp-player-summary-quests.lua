@@ -1,7 +1,6 @@
--- Run the MCP city-state quest script, and the player summary script beside it, on a standalone
--- VP setup (no EUI, no Mouse, no UI includes) and check the quest records built for each
--- viewing major, the reported capability gaps, and the size of one response against the DLL's
--- JSON buffer.
+-- Run the MCP player summary script on a standalone VP setup (no EUI, no Mouse, no UI includes)
+-- and check the city-state quest entries it builds for each viewing major, and the size of one
+-- response against the DLL's JSON buffer.
 -- Run from the repository root: lua51 scripts/tests/mcp-player-summary-quests.lua
 
 -- Give every game object a default answer: predicates read as false, counters as zero.
@@ -199,52 +198,43 @@ local function load(path, name, arguments)
 	assert(chunk())
 	return assert(registered[name], path .. " did not register its function")
 end
-local readQuests = load("mcp-server/lua/get-city-state-quests.lua", "getCityStateQuests", "minorID")
 local readSummaries = load("mcp-server/lua/get-player-summary.lua", "getPlayerSummary", "")
 
--- Return the problems a reply reports, joined for matching.
-local function problems(reply)
-	return table.concat(reply.Problems, "\n")
+-- Return the Quests map of one player's summary row.
+local function readQuests(id)
+	for _, summary in ipairs(readSummaries()) do
+		if summary.Key == id then return summary.Quests end
+	end
+	error("no summary row for player " .. id)
 end
 
--- The summary no longer carries quests; they come from one call per city-state.
-for _, summary in ipairs(readSummaries()) do
-	assert(summary.Quests == nil, "the summary should not carry quests")
-end
 assert(readQuests(0) == nil, "a major civilization has no city-state quests")
-
-local reply = assert(readQuests(3))
-assert(#reply.Problems == 0, problems(reply))
-local quests = reply.Quests
-assert(quests.Version == 1)
+local quests = assert(readQuests(3))
 
 -- Viewer 0: the global contest comes first, then the wonder; the hidden quest is left out.
 local first = assert(quests.Player0)
 assert(#first == 3, "viewer 0 should see two quests and one notice, got " .. #first)
 local contest, build, married = first[1], first[2], first[3]
-assert(contest.Type == "MINOR_CIV_QUEST_CONTEST_CULTURE" and contest.Scope == "Global")
-assert(contest.Progress.Score == 120 and contest.Progress.LeaderScore == 150 and contest.Progress.IsLeader == false)
-assert(contest.Description == "Leader has 150 Culture; you have 120.", contest.Description)
-assert(contest.TurnsRemaining == 21 and contest.EndTurn == 120)
-assert(contest.Rewards == nil)
+assert(contest.Type == "MINOR_CIV_QUEST_CONTEST_CULTURE" and contest.EndTurn == 120)
+assert(contest.Text == "Leader has 150 Culture; you have 120. (Turns remaining: 21)", contest.Text)
+assert(contest.Rewards == nil and contest.Target == nil)
 
-assert(build.Type == "MINOR_CIV_QUEST_CONSTRUCT_WONDER" and build.Scope == "Personal")
-assert(build.Target.Kind == "Building" and build.Target.ID == 7 and build.Target.Name == "Pyramids")
-assert(build.TurnsRemaining == 6 and build.EndTurn == 105, "countdown uses the turn before the current one")
+assert(build.Type == "MINOR_CIV_QUEST_CONSTRUCT_WONDER")
+assert(build.Target.Kind == "Building" and build.Target.Name == "Pyramids")
+assert(build.EndTurn == 105, "countdown uses the turn before the current one")
 assert(build.Rewards[1] == "44 Influence" and build.Rewards[2] == "220 Gold" and #build.Rewards == 2)
-assert(build.Description == "They want you to build Pyramids.")
 assert(build.Text == "They want you to build Pyramids. (Turns remaining: 6)\nPotential Quest Reward:\n44 Influence\n220 Gold", build.Text)
 
-assert(married.Type == "NOTICE_MARRIED" and married.Scope == "Event" and married.TurnsRemaining == nil)
+assert(married.Type == "NOTICE_MARRIED" and married.EndTurn == nil)
 assert(married.Text == "You are married to this City-State.")
 
 -- Viewer 1 sees the same city-state differently: leads the contest, has an untimed resource quest.
 local second = assert(quests.Player1)
 assert(#second == 2)
-assert(second[1].Progress.IsLeader == true and second[1].Description == "You lead with 150 Culture.")
+assert(second[1].Text == "You lead with 150 Culture. (Turns remaining: 21)", second[1].Text)
 local connect = second[2]
 assert(connect.Type == "MINOR_CIV_QUEST_CONNECT_RESOURCE" and connect.Target.Name == "Porcelain")
-assert(connect.TurnsRemaining == nil and connect.EndTurn == nil and connect.Rewards == nil)
+assert(connect.EndTurn == nil and connect.Rewards == nil)
 assert(connect.Text == "They want you to connect Porcelain to your trade network.")
 
 -- Viewer 2 has no quests here: an empty list, not a missing seat.
@@ -252,19 +242,18 @@ assert(type(quests.Player2) == "table" and next(quests.Player2) == nil)
 
 -- The next turn the same quest counts down from 6 to 5 and keeps its engine end turn.
 gameTurn = 101
-local nextBuild = readQuests(3).Quests.Player0[2]
-assert(nextBuild.Type == "MINOR_CIV_QUEST_CONSTRUCT_WONDER")
-assert(nextBuild.TurnsRemaining == 5 and nextBuild.EndTurn == 105, "the end turn stays put as the countdown ticks")
+local nextBuild = readQuests(3).Player0[2]
+assert(nextBuild.Type == "MINOR_CIV_QUEST_CONSTRUCT_WONDER" and nextBuild.EndTurn == 105)
 assert(nextBuild.Text:find("(Turns remaining: 5)", 1, true))
 gameTurn = 100
 
 -- Missing optional bindings drop only the reward and notice information.
-local other = assert(readQuests(4)).Quests
+local other = assert(readQuests(4))
 assert(next(other.Player0) == nil and next(other.Player1) == nil)
 assert(#other.Player2 == 1 and other.Player2[1].EndTurn == 103 and other.Player2[1].Rewards == nil)
 assert(other.Player2[1].Text == "They want you to build Pyramids. (Turns remaining: 4)")
 
--- Every quest type builds a record with the expected target kind and a description.
+-- Every quest type builds an entry with the expected target kind and readable text.
 local targetKinds = {
 	CONSTRUCT_WONDER = "Building", CONSTRUCT_NATIONAL_WONDER = "Building", BUILD_X_BUILDINGS = "Building",
 	CONNECT_RESOURCE = "Resource", GREAT_PERSON = "Unit", GIFT_SPECIFIC_UNIT = "Unit",
@@ -290,67 +279,56 @@ end
 for _, suffix in ipairs(questSuffixes) do
 	local questType = Q["MINOR_CIV_QUEST_" .. suffix]
 	players[4] = probeCityState(4, { [0] = { [questType] = { endTurn = 130, data1 = 1 } } })
-	local seat = readQuests(4).Quests.Player0
-	assert(seat and #seat == 1, suffix .. " should build one record")
-	local record = seat[1]
-	assert(record.Type == "MINOR_CIV_QUEST_" .. suffix and record.EndTurn == 130, suffix)
-	assert(type(record.Description) == "string" and record.Description ~= "", suffix .. " needs a description")
-	assert((record.Target and record.Target.Kind) == targetKinds[suffix], suffix .. " target kind")
+	local seat = readQuests(4).Player0
+	assert(seat and #seat == 1, suffix .. " should build one entry")
+	local entry = seat[1]
+	assert(entry.Type == "MINOR_CIV_QUEST_" .. suffix and entry.EndTurn == 130, suffix)
+	assert(type(entry.Text) == "string" and entry.Text ~= "", suffix .. " needs text")
+	assert((entry.Target and entry.Target.Kind) == targetKinds[suffix], suffix .. " target kind")
 end
 players[4] = zurich
 
--- A failing required binding omits only the seats that need it, and says why.
+-- A failing required binding omits only the seats that need it.
 local isGlobalQuest = geneva.IsGlobalQuest
 geneva.IsGlobalQuest = function() error("IsGlobalQuest is not registered", 0) end
-reply = readQuests(3)
-assert(reply.Quests.Version == 1 and reply.Quests.Player0 == nil and reply.Quests.Player1 == nil)
-assert(type(reply.Quests.Player2) == "table" and next(reply.Quests.Player2) == nil)
-assert(problems(reply):find("Player0: IsGlobalQuest is not registered", 1, true), problems(reply))
+quests = readQuests(3)
+assert(quests.Player0 == nil and quests.Player1 == nil)
+assert(type(quests.Player2) == "table" and next(quests.Player2) == nil)
 geneva.IsGlobalQuest = isGlobalQuest
 
 -- A visibility answer that is not true or false leaves every seat unknown, not empty.
 local isDisplayed = geneva.IsMinorCivDisplayedQuestForPlayer
 geneva.IsMinorCivDisplayedQuestForPlayer = function() return nil end
-reply = readQuests(3)
-assert(reply.Quests.Player0 == nil and reply.Quests.Player1 == nil and reply.Quests.Player2 == nil)
-assert(problems(reply):find("Player2: IsMinorCivDisplayedQuestForPlayer returned nil", 1, true), problems(reply))
+quests = readQuests(3)
+assert(quests.Player0 == nil and quests.Player1 == nil and quests.Player2 == nil)
 -- (The stub would answer a nil field with a default, so false stands in for a missing binding.)
 geneva.IsMinorCivDisplayedQuestForPlayer = false
-reply = readQuests(3)
-assert(reply.Quests.Player2 == nil)
-assert(problems(reply):find("IsMinorCivDisplayedQuestForPlayer is not available", 1, true), problems(reply))
+assert(readQuests(3).Player2 == nil)
 geneva.IsMinorCivDisplayedQuestForPlayer = isDisplayed
 
--- Without a usable quest enumeration no seat can be established, and the gap is reported.
+-- Without the quest enumeration no seat can be established, and the other fields still arrive.
 env.MinorCivQuestTypes = nil
-reply = readQuests(3)
-assert(reply.Quests.Version == 1 and next(reply.Quests, next(reply.Quests)) == nil and reply.Quests.Player2 == nil)
-assert(problems(reply) == "MinorCivQuestTypes is not available", problems(reply))
+local summaryKeys = {}
+for _, summary in ipairs(readSummaries()) do
+	assert(summary.Quests == nil)
+	summaryKeys[summary.Key] = summary.Population
+end
+assert(summaryKeys[0] == 0 and summaryKeys[3] == 0 and summaryKeys[4] == 0)
+-- An enumeration with none of the known quest types leaves seats unknown, not empty.
 env.MinorCivQuestTypes = { MINOR_CIV_QUEST_SOMETHING_ELSE = 1 }
-reply = readQuests(3)
-assert(reply.Quests.Player0 == nil and reply.Quests.Player2 == nil)
-assert(problems(reply) == "MinorCivQuestTypes defines none of the known quest types", problems(reply))
--- A build missing some quest types still reads the others and names the missing ones.
+assert(readQuests(3) == nil)
+-- A build missing some quest types still reads the others.
 local partial = {}
 for name, value in pairs(Q) do partial[name] = value end
 partial.MINOR_CIV_QUEST_COUP = nil
 env.MinorCivQuestTypes = partial
-reply = readQuests(3)
-assert(#reply.Quests.Player0 == 3 and type(reply.Quests.Player2) == "table")
-assert(problems(reply) == "MinorCivQuestTypes lacks COUP", problems(reply))
-env.MinorCivQuestTypes = Q
-
--- The summary's other fields still come back while quests are unavailable.
-env.MinorCivQuestTypes = nil
-local summaryKeys = {}
-for _, summary in ipairs(readSummaries()) do summaryKeys[summary.Key] = summary.Population end
-assert(summaryKeys[0] == 0 and summaryKeys[3] == 0 and summaryKeys[4] == 0)
+assert(#readQuests(3).Player0 == 3)
 env.MinorCivQuestTypes = Q
 
 -- Size: one reply must fit the DLL's 524,288-byte ArduinoJson response buffer, which drops
 -- members silently once full. ArduinoJson 6.20 spends one slot per value and links Lua's
 -- strings and string keys instead of copying them, so the memory used is the slot count times
--- the slot size: 16 bytes in the 32-bit desktop DLL, 24 in a 64-bit build. Check the larger.
+-- the slot size: 16 bytes in the 32-bit desktop DLL, 32 in a 64-bit build. Check the larger.
 local capacity = 524288
 local function jsonSlots(value)
 	if type(value) ~= "table" then return 1 end
@@ -359,36 +337,44 @@ local function jsonSlots(value)
 	return slots
 end
 
--- The largest roster: 22 majors and the last city-state slot (ID 62). Every viewer sees
--- every quest type at once with rewards, plus every event and notice, far beyond a real game.
+-- A large late game: 11 majors and 25 city-states. Every viewer holds the most quests the DLL
+-- allows from every city-state (one global and two personal, all targeted and with rewards)
+-- and a notice, more than a real game shows.
 env.GameDefines = { MAX_MAJOR_CIVS = 22, MAX_CIV_PLAYERS = 63 }
-local everything = {}
-for _, questType in pairs(Q) do
-	everything[questType] = { endTurn = 400, data1 = 1, global = questType % 3 == 0, reward = rewardString }
+-- Empty slots hold players that never lived, as in the game.
+for id = 0, 62 do
+	players[id] = unit({ IsAlive = function() return false end, IsEverAlive = function() return false end })
 end
-local all = {}
-for id = 0, 21 do
-	players[id] = players[id] or major(id)
-	players[id].GetNameKey = players[1].GetNameKey
-	players[id].GetCivilizationShortDescriptionKey = players[1].GetCivilizationShortDescriptionKey
-	all[id] = everything
+local busy = {
+	[Q.MINOR_CIV_QUEST_CONTEST_CULTURE] = { global = true, endTurn = 320, reward = rewardString },
+	[Q.MINOR_CIV_QUEST_CONSTRUCT_WONDER] = { endTurn = 330, data1 = 1, reward = rewardString },
+	[Q.MINOR_CIV_QUEST_CONNECT_RESOURCE] = { endTurn = 330, data1 = 1, reward = rewardString },
+}
+local byMajor = {}
+for id = 0, 10 do
+	players[id] = major(id)
+	players[id].GetNameKey = function() return "TXT_KEY_CIV1_NAME" end
+	players[id].GetCivilizationShortDescriptionKey = function() return "TXT_KEY_CIV1_SHORT" end
+	byMajor[id] = busy
 end
-local last = probeCityState(62, all)
-last.IsMarried = function() return true end
-last.IsQuestInfluenceDisabled = function() return true end
-last.IsThreateningBarbariansEventActiveForPlayer = function() return true end
-last.IsProxyWarActiveForMajor = function() return true end
-players[62] = last
+for id = 22, 46 do
+	players[id] = probeCityState(id, byMajor)
+	players[id].IsMarried = function() return true end
+end
 gameTurn = 300
-reply = readQuests(62)
-assert(#reply.Problems == 0, problems(reply))
-assert(#reply.Quests.Player21 == 42 and reply.Quests.Player21[1].Rewards[2] == "220 Gold")
+local summaries = readSummaries()
+local questSlots = 0
+for _, summary in ipairs(summaries) do
+	if summary.Key >= 22 then
+		assert(#summary.Quests.Player10 == 4 and summary.Quests.Player10[3].Rewards[2] == "220 Gold")
+		questSlots = questSlots + jsonSlots(summary.Quests)
+	end
+end
 -- The response wraps the result with its type, id and success fields.
-local response = { type = "lua_response", id = "00000000-0000-0000-0000-000000000000", success = true, result = reply }
+local response = { type = "lua_response", id = "00000000-0000-0000-0000-000000000000", success = true, result = summaries }
 local slots = jsonSlots(response)
-print(string.format("Largest quest reply: %d slots, %d bytes at 16 per slot, %d bytes at 24 (buffer %d)",
-	slots, slots * 16, slots * 24, capacity))
-local used = slots * 24
-assert(used < capacity, "one city-state's quest reply must fit the DLL's JSON buffer")
+print(string.format("Large game summary reply: %d slots (%d for quests), %d bytes at 16 per slot, %d bytes at 32 (buffer %d)",
+	slots, questSlots, slots * 16, slots * 32, capacity))
+assert(slots * 32 < capacity, "the summary reply must fit the DLL's JSON buffer")
 
-print("MCP city-state quest records built without UI helpers")
+print("MCP city-state quest entries built without UI helpers")

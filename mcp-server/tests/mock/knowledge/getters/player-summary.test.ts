@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupStore } from '../../helpers.js';
 import { LuaFunction } from '../../../../src/bridge/lua-function.js';
 import { getPlayerSummaries } from '../../../../src/knowledge/getters/player-summary.js';
-import { logger } from '../../../../src/utils/logger.js';
 
 let store: Awaited<ReturnType<typeof setupStore>>;
 
@@ -16,17 +15,10 @@ afterEach(async () => {
   await store.close();
 });
 
-/**
- * Model fresh Lua replies for each call, including when the collector normalizes nested data.
- * The summary call returns the rows; the per-player quest call returns that player's entry
- * from questReplies, or nothing as the script does for majors.
- */
-function mockSummaries(rows: unknown[], questReplies: Record<number, unknown> = {}) {
-  vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction, ...args: any[]) {
-    if (this.name === 'getCityStateQuests')
-      return { success: true, result: structuredClone(questReplies[args[0]] ?? null) };
-    return { success: true, result: structuredClone(rows) };
-  });
+/** Model a fresh Lua reply for each call, since the collector normalizes nested data in place. */
+function mockSummaries(rows: unknown[]) {
+  vi.mocked(LuaFunction.prototype.execute).mockImplementation(async () =>
+    ({ success: true, result: structuredClone(rows) }));
 }
 
 const rome = {
@@ -69,63 +61,35 @@ describe('getPlayerSummaries', () => {
     expect(await store.getMutableKnowledge('PlayerSummaries', 22, 1)).toBeUndefined();
   });
 
-  it('reads quests with one call per city-state and stores empty seats as empty lists', async () => {
-    const record = {
-      Type: 'MINOR_CIV_QUEST_CONSTRUCT_WONDER', Scope: 'Personal', Target: { Kind: 'Building', ID: 7, Name: 'Pyramids' },
-      TurnsRemaining: 6, EndTurn: 105, Rewards: ['44 Influence'], Description: 'They want you to build Pyramids.',
+  it('reads quests from the summary call and stores empty seats as empty lists', async () => {
+    const entry = {
+      Type: 'MINOR_CIV_QUEST_CONSTRUCT_WONDER', Target: { Kind: 'Building', Name: 'Pyramids' },
+      EndTurn: 105, Rewards: ['44 Influence'],
       Text: 'They want you to build Pyramids. (Turns remaining: 6)\nPotential Quest Reward:\n44 Influence',
     };
-    const bern = { ...geneva, Key: 23 };
     // The DLL serializes an empty Lua table as {}; Player2 stays absent (unknown).
-    mockSummaries([rome, geneva, bern], {
-      22: { Quests: { Version: 1, Player0: {}, Player1: [record] }, Problems: {} },
-      23: { Quests: { Version: 1, Player1: {} }, Problems: {} },
-    });
-    const expected = { Version: 1, Player0: [], Player1: [record] };
+    mockSummaries([rome, { ...geneva, Quests: { Player0: {}, Player1: [entry] } }]);
+    const expected = { Player0: [], Player1: [entry] };
 
     const summaries = await getPlayerSummaries();
-    expect(summaries.map(summary => summary.Quests)).toEqual([undefined, expected, { Version: 1, Player1: [] }]);
+    expect(summaries.map(summary => summary.Quests)).toEqual([undefined, expected]);
     expect((await store.getMutableKnowledge('PlayerSummaries', 22))?.Quests).toEqual(expected);
-    const questCalls = vi.mocked(LuaFunction.prototype.execute).mock.calls.filter(call => call.length === 1);
-    expect(questCalls.map(call => call[0]).sort()).toEqual([0, 22, 23]);
+    const calls = vi.mocked(LuaFunction.prototype.execute).mock.contexts.map(context => (context as LuaFunction).name);
+    expect(calls.filter(name => name === 'getPlayerSummary')).toHaveLength(1);
+    expect(calls).not.toContain('getCityStateQuests');
   });
 
-  it('leaves quests unknown when the quest read fails and reports each capability gap once', async () => {
-    const records = vi.spyOn(logger, 'write');
-    const problem = 'MinorCivQuestTypes is not available';
-    mockSummaries([geneva], { 22: { Quests: { Version: 1 }, Problems: [problem] } });
-    const [first] = await getPlayerSummaries();
-    expect(first.Quests).toEqual({ Version: 1 });
-    await getPlayerSummaries();
-    const warnings = records.mock.calls.filter(([entry]: any[]) =>
-      entry.level === 'warn' && entry.context === 'PlayerSummary' && String(entry.message).includes(problem));
-    expect(warnings).toHaveLength(1);
-
-    vi.mocked(LuaFunction.prototype.execute).mockImplementation(async function (this: LuaFunction) {
-      if (this.name === 'getCityStateQuests') return { success: false };
-      return { success: true, result: [structuredClone(geneva)] };
-    });
-    const [failed] = await getPlayerSummaries();
-    expect(failed).not.toHaveProperty('Quests');
-  });
-
-  it('adds record rows after older text rows in a resumed game and reads both back', async () => {
-    const legacy = { Player0: ['They want you to build Pyramids. (Turns remaining: 3)'], Player1: [] };
+  it('adds entry rows after older text rows in a resumed game and reads both back', async () => {
+    const legacy = { Player0: ['They want you to build Pyramids. (Turns remaining: 3)'], Player1: 'tooltip' };
     mockSummaries([{ ...geneva, Quests: legacy }]);
     await getPlayerSummaries();
-    const record = { Type: 'MINOR_CIV_QUEST_ROUTE', Scope: 'Personal', Description: 'Route', Text: 'Route' };
-    mockSummaries([geneva], { 22: { Quests: { Version: 1, Player0: [record], Player1: {} }, Problems: {} } });
+    const entry = { Type: 'MINOR_CIV_QUEST_ROUTE', Text: 'Route' };
+    mockSummaries([{ ...geneva, Quests: { Player0: [entry], Player1: {} } }]);
     await getPlayerSummaries();
 
     const rows = await store.getDatabase().selectFrom('PlayerSummaries').select('Quests')
       .where('Key', '=', 22).orderBy('ID').execute();
-    expect(rows.map(row => row.Quests)).toEqual([legacy, { Version: 1, Player0: [record], Player1: [] }]);
-  });
-
-  it('leaves unversioned quest maps untouched', async () => {
-    mockSummaries([geneva], { 22: { Quests: { Player0: {}, Player1: 'tooltip' }, Problems: {} } });
-    const [summary] = await getPlayerSummaries();
-    expect(summary.Quests).toEqual({ Player0: {}, Player1: 'tooltip' });
+    expect(rows.map(row => row.Quests)).toEqual([legacy, { Player0: [entry], Player1: [] }]);
   });
 
   it('drops TurnsRemaining for permanent or already-expired deals and keeps finite terms', async () => {
