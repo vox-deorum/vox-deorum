@@ -90,6 +90,8 @@ npm run update:codex-proxy -- rc.12
 
 The script checks the version with npm, reads the bundled `@openai/codex` version, and updates the source pin, the exact-command test, this page, and the manual start command in the [operations guide](../../distribution/operations.md). It does not install the proxy or touch the lockfile. If it is interrupted, run it again to fix any remaining references.
 
+An rc shorthand expands against the source pin when the command starts. For example, `rc.12` on a `0.1.0-rc.11` pin means `0.1.0-rc.12`. Don't switch branches while the command waits on npm: the expanded version is written even if the pin has changed in the meantime. Check the printed `old -> new` line and the diff.
+
 If a contract changed, also update `codex.ts`, `codex-response.ts`, and their tests in `vox-agents/tests/mock/agents/models/providers/`. Search for version-specific text that needs a manual update:
 
 ```bash

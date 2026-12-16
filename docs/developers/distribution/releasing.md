@@ -68,7 +68,7 @@ For a themed release that deserves a page under `docs/versions/`, commit `docs/v
 
 ## Building the installer locally
 
-`scripts/packaging/build-installer.cmd` is the same script the workflow calls, and you can run it directly to test packaging without publishing anything. It needs **Inno Setup 6** installed. In order, it:
+`scripts/packaging/build-installer.cmd` is the same script the workflow calls, and you can run it directly to test packaging without publishing anything. It needs **Inno Setup 6** installed in `%ProgramFiles(x86)%\Inno Setup 6` or `%ProgramFiles%\Inno Setup 6`, the default install folders. In order, it:
 
 1. **Fetches a portable Node.js** (v22.23.3) into `node/` if it is missing or holds a different version, so the installer can ship a self-contained runtime and no player needs system Node.
 2. **Installs all dependencies** from the root via npm workspaces, including dev dependencies needed to compile, plus the `vox-agents/ui` dependencies separately.

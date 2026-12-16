@@ -219,10 +219,10 @@ jobs:
           Write-Host $env:RELEASE_MESSAGE
           Write-Host ""
           Write-Host "The following changes would be made (but were skipped):"
-          Write-Host "- Update version.json, release.txt, README.md, scripts/bootstrap.cmd, and scripts/installer.iss"
+          Write-Host "- Update version.json, release.txt, README.md, and scripts/installer.iss"
           Write-Host "- Commit version updates to main branch"
           Write-Host "- Create and push tag: ${{ steps.version.outputs.VERSION }}"
-          Write-Host "- Create GitHub release with installer and bootstrap.cmd"
+          Write-Host "- Create GitHub release with the installer"
           Write-Host ""
           Write-Host "Files that would be modified:"
           git diff --name-only

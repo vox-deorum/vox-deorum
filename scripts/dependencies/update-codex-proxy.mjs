@@ -81,21 +81,19 @@ async function main() {
   const operationsPattern = /npx --yes codex-openai-proxy@(\S+) serve/;
   const guidePattern = /The current pin is `codex-openai-proxy@([^`]+)`, which bundles `@openai\/codex@([^`]+)`\./;
 
+  // Resolve rc shorthand against the pin as it is when the command starts.
   const sourcePath = targetPaths.source;
   const initialSource = await readFile(resolve(repositoryRoot, sourcePath), 'utf8');
-  const initialVersion = captureVersion(initialSource, sourcePattern, sourcePath);
-  const targetVersion = normalizeTargetVersion(input, initialVersion);
+  const currentVersion = captureVersion(initialSource, sourcePattern, sourcePath);
+  const targetVersion = normalizeTargetVersion(input, currentVersion);
   const bundledCodexVersion = await fetchBundledCodexVersion(targetVersion);
 
+  // Read the files after the registry reply so edits saved meanwhile are kept.
   const entries = await Promise.all(Object.entries(targetPaths).map(async ([key, path]) => {
     const absolutePath = resolve(repositoryRoot, path);
     return [key, { path, absolutePath, content: await readFile(absolutePath, 'utf8') }];
   }));
   const files = Object.fromEntries(entries);
-  const currentVersion = captureVersion(files.source.content, sourcePattern, files.source.path);
-  if (normalizeTargetVersion(input, currentVersion) !== targetVersion) {
-    throw new Error('The current proxy version changed while reading the npm registry. Run the update again.');
-  }
 
   const updates = {
     source: replaceVersion(

@@ -45,7 +45,7 @@ Stop Vox Agents, any standalone Codex proxies, and Claude Code before using `--c
 
 | Tool | What is cleared |
 | --- | --- |
-| Codex proxy | Continuation state, session transcripts, logs, shell snapshots, and model caches under `%USERPROFILE%\.codex-openai-proxy`. |
+| Codex proxy | Continuation state, session transcripts, logs, shell snapshots, and model caches in each proxy instance under `%USERPROFILE%\.codex-openai-proxy`: the per-root folders (`<16 hex digits>`) and their per-port folders (`ipv4-<port>` or `ipv6-<port>`). The `state` and `codex-home` folders directly under `.codex-openai-proxy`, left by older proxy versions, are not cleared; delete them by hand if present. |
 | Claude Code | Caches, pasted text and images saved with prompt history, and debug logs under `%USERPROFILE%\.claude` (or `CLAUDE_CONFIG_DIR`), plus `%USERPROFILE%\.cache\claude` (or `XDG_CACHE_HOME\claude`) and `%LOCALAPPDATA%\claude-cli-nodejs\Cache`. |
 
 Credentials, configuration, and memory are kept. Proxy state or Codex homes stored elsewhere need separate cleanup. If a link (junction or symbolic link) sits inside one of these folders, the script stops and asks you to clear that path manually. A cleanup error stops the update.

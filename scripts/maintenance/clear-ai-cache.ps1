@@ -33,9 +33,9 @@ function Remove-CacheEntry {
 try {
     Write-Host 'Stop Vox Agents, Codex proxies, and Claude Code before clearing caches.'
 
-    # Support both the former shared home and the proxy's per-root, per-port instances.
+    # Clear the proxy's per-root, per-port instances.
     $proxyRoot = Join-Path $env:USERPROFILE '.codex-openai-proxy'
-    $instances = @($proxyRoot)
+    $instances = @()
     if (Test-Path -LiteralPath $proxyRoot) {
         foreach ($root in Get-ChildItem -LiteralPath $proxyRoot -Directory -Force) {
             if ($root.Name -notmatch '^[0-9a-f]{16}$') { continue }
