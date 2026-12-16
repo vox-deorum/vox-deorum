@@ -25,8 +25,7 @@ class GetMilitaryStrategyTool extends AiStrategyTool {
     strategyColumn: "AIMilitaryStrategyType",
     typePrefix: "MILITARYAISTRATEGY_",
     jsonFile: "military.json",
-    loadExisting: loadMilitaryStrategies,
-    loggerName: "GetMilitaryStrategyTool"
+    loadExisting: loadMilitaryStrategies
   };
 }
 

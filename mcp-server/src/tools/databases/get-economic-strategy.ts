@@ -25,8 +25,7 @@ class GetEconomicStrategyTool extends AiStrategyTool {
     strategyColumn: "AIEconomicStrategyType",
     typePrefix: "ECONOMICAISTRATEGY_",
     jsonFile: "economic.json",
-    loadExisting: loadEconomicStrategies,
-    loggerName: "GetEconomicStrategyTool"
+    loadExisting: loadEconomicStrategies
   };
 }
 

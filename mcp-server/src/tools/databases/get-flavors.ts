@@ -71,18 +71,9 @@ class GetFlavorsTool extends DatabaseQueryTool<Flavor, Flavor> {
     const flavorDescriptions = await loadFlavorDescriptions();
     const tacticalFlavorsEnabled = this.cachedTacticalFlavors ?? false;
 
-    const results: Flavor[] = [];
-
-    // Create flavor entries from descriptions
-    for (const [name, description] of Object.entries(flavorDescriptions)) {
-      if (!tacticalFlavorsEnabled && tacticalFlavorNameSet.has(name)) continue;
-      results.push({
-        Name: name,
-        Description: description as string
-      });
-    }
-
-    return results;
+    return Object.entries(flavorDescriptions)
+      .filter(([name]) => tacticalFlavorsEnabled || !tacticalFlavorNameSet.has(name))
+      .map(([Name, Description]) => ({ Name, Description }));
   }
 
   /**

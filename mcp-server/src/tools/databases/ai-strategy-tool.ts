@@ -7,25 +7,20 @@ import { createLogger } from "../../utils/logger.js";
 import { writeJsonIfChanged } from "../../utils/file-utils.js";
 
 /**
- * Shared shape for AI strategy information (economic and military strategies
- * are structurally identical: type, city flavors, player flavors, description)
- */
-export interface AiStrategy {
-  Type: string;
-  Production: Record<string, number>;
-  Overall: Record<string, number>;
-  Description?: string;
-}
-
-/**
  * Schema for AI strategy information (summary and full are the same)
  */
-export const aiStrategySchema = z.object({
+const aiStrategySchema = z.object({
   Type: z.string(),
   Production: z.record(z.string(), z.number()),
   Overall: z.record(z.string(), z.number()),
   Description: z.string().optional()
 });
+
+/**
+ * Shared shape for AI strategy information (economic and military strategies
+ * are structurally identical: type, city flavors, player flavors, description)
+ */
+type AiStrategy = z.infer<typeof aiStrategySchema>;
 
 /**
  * Per-tool configuration: the table/column/prefix/file specifics that differ
@@ -46,8 +41,6 @@ export interface AiStrategyToolConfig {
   jsonFile: string;
   /** Loader for existing strategy descriptions from the JSON file */
   loadExisting: () => Promise<AiStrategy[]>;
-  /** Logger context name, e.g. "GetEconomicStrategyTool" */
-  loggerName: string;
 }
 
 /**
@@ -75,7 +68,7 @@ export abstract class AiStrategyTool extends DatabaseQueryTool<AiStrategy, AiStr
    * Fetch strategy summaries from database and sync with JSON file
    */
   protected async fetchSummaries(): Promise<AiStrategy[]> {
-    const logger = createLogger(this.config.loggerName);
+    const logger = createLogger(this.constructor.name);
     // Kysely dynamic queries: table/column names come from config, so the
     // statically-typed schema can't be used here
     const db = gameDatabase.getDatabase() as any;
@@ -125,16 +118,8 @@ export abstract class AiStrategyTool extends DatabaseQueryTool<AiStrategy, AiStr
 
       results.push({
         Type: strategyType,
-        Production: Object.fromEntries(
-          ProductionWeights.map((f: any) => [
-            changeCase.pascalCase(f.FlavorType!.replace('FLAVOR_', '')),
-            f.Flavor!
-          ])),
-        Overall: Object.fromEntries(
-          OverallWeights.map((f: any) => [
-            changeCase.pascalCase(f.FlavorType!.replace('FLAVOR_', '')),
-            f.Flavor!
-          ])),
+        Production: this.flavorRecord(ProductionWeights),
+        Overall: this.flavorRecord(OverallWeights),
         Description: existingDescriptions.get(strategyType) || ""
       });
     }
@@ -147,6 +132,17 @@ export abstract class AiStrategyTool extends DatabaseQueryTool<AiStrategy, AiStr
     }
 
     return results;
+  }
+
+  /**
+   * Map flavor rows to a flavor name keyed weight record
+   */
+  private flavorRecord(rows: any[]): Record<string, number> {
+    return Object.fromEntries(
+      rows.map((f: any) => [
+        changeCase.pascalCase(f.FlavorType!.replace('FLAVOR_', '')),
+        f.Flavor!
+      ]));
   }
 
   /**
