@@ -4,12 +4,26 @@
 
 import { ToolBase } from "../base.js";
 import * as z from "zod";
+import { search } from "fast-fuzzy";
 import { getTool } from "../index.js";
 import { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { createLogger } from "../../utils/logger.js";
-import { weightedFuzzySearch, defaultFieldWeights } from "../../database/helpers/search-weights.js";
 
 const logger = createLogger('SearchDatabaseTool');
+
+// Field weights for database searches, where higher values count more towards relevance
+const fieldWeights: Record<string, number> = {
+  Name: 3.0,
+  Type: 2.0,
+  Help: 1.0,
+  Description: 1.0,
+  Strategy: 1.0,
+  Branch: 1.0,
+  Era: 1.0
+};
+
+// Minimum weighted score for a search result to be included
+const searchThreshold = 0.6;
 
 /**
  * Fuse ranked lists with Reciprocal Rank Fusion and return the keys, best first.
@@ -23,6 +37,53 @@ function reciprocalRankFusion(rankedLists: { key: string }[][]): string[] {
     });
   }
   return Array.from(scores).sort((a, b) => b[1] - a[1]).map(([key]) => key);
+}
+
+/**
+ * Rank items by a weighted fuzzy score across common summary fields, best first. A complete name
+ * or stable type always scores 1, so sparse catalogs can still identify an item.
+ */
+function weightedFuzzySearch(keyword: string, items: Record<string, unknown>[]): Record<string, unknown>[] {
+  const normalizedKeyword = keyword.toLowerCase();
+  const totalWeight = Object.values(fieldWeights).reduce((sum, weight) => sum + weight, 0);
+
+  const scoredItems = items.map(item => {
+    let weightedScore = 0;
+
+    // Search each field on its own and accumulate its weighted score
+    for (const [field, weight] of Object.entries(fieldWeights)) {
+      const fieldValue = item[field];
+      if (fieldValue) {
+        // Search just this field without threshold
+        const matches = search(keyword, [fieldValue], {
+          threshold: 0,
+          returnMatchData: true
+        });
+
+        if (matches.length > 0) {
+          // fast-fuzzy returns scores where higher is better (0-1 range)
+          const fieldScore = matches[0].score;
+          weightedScore += fieldScore * weight;
+        }
+      }
+    }
+
+    // A complete name or stable type identifies an item even when secondary fields are sparse.
+    const exactIdentity = (typeof item.Name === 'string' && item.Name.toLowerCase() === normalizedKeyword)
+      || (typeof item.Type === 'string' && item.Type.toLowerCase() === normalizedKeyword);
+    const normalizedScore = exactIdentity ? 1 : weightedScore / totalWeight;
+
+    return {
+      item,
+      score: normalizedScore
+    };
+  });
+
+  // Filter by threshold and sort by score descending
+  return scoredItems
+    .filter(result => result.score >= searchThreshold)
+    .sort((a, b) => b.score - a.score)
+    .map(result => result.item);
 }
 
 // List of database tools to search (excluding strategy tools)
@@ -101,15 +162,16 @@ class SearchDatabaseTool extends ToolBase {
    */
   async execute(args: z.infer<typeof SearchDatabaseInputSchema>): Promise<z.infer<typeof SearchDatabaseOutputSchema>> {
     try {
-      // Collect all ranked lists for RRF
+      // Collect all ranked lists for RRF and the first copy of each key's data
       const rankedLists: Array<Array<{ key: string; data: any }>> = [];
+      const itemDataByKey = new Map<string, Record<string, unknown>>();
 
       // Search each tool with each keyword
       for (const keyword of args.Keywords) {
         for (const toolName of searchableTools) {
           const tool = getTool(toolName);
-          if (!tool || !('getSummaries' in tool)) {
-            logger.warn(`Tool ${toolName} not found or doesn't support getSummaries`);
+          if (!tool) {
+            logger.warn(`Tool ${toolName} not found`);
             continue;
           }
 
@@ -118,16 +180,19 @@ class SearchDatabaseTool extends ToolBase {
             const summaries = await (tool as unknown as { getSummaries(): Promise<Record<string, unknown>[]> }).getSummaries();
 
             // Perform weighted fuzzy search
-            const matches = weightedFuzzySearch(keyword, summaries, defaultFieldWeights, 0.6);
+            const matches = weightedFuzzySearch(keyword, summaries);
 
             // Convert matches to ranked list with unique keys
+            const typeName = toolTypeNames[toolName];
             const rankedList = matches.map(item => {
-              const typeName = toolTypeNames[toolName];
               const itemName = (item.Name || item.Type || 'Unknown') as string;
               const key = `${typeName}: ${itemName}`;
 
               // Copy the result without Type, as the summaries are the tool's shared cache
               const { Type: _type, ...data } = item;
+
+              // Keep the first item found for a key, which is the one the search returned
+              if (!itemDataByKey.has(key)) itemDataByKey.set(key, data);
 
               return {
                 key,
@@ -144,10 +209,6 @@ class SearchDatabaseTool extends ToolBase {
         }
       }
 
-      if (rankedLists.length === 0) {
-        return {};
-      }
-
       // Use Reciprocal Rank Fusion to combine all ranked lists
       const fusedKeys = reciprocalRankFusion(rankedLists);
 
@@ -157,26 +218,15 @@ class SearchDatabaseTool extends ToolBase {
 
       for (let i = 0; i < maxResults; i++) {
         const key = fusedKeys[i];
+        const itemData = itemDataByKey.get(key)!;
 
-        // Find the original data for this key
-        let itemData: Record<string, unknown> | null = null;
-        for (const rankedList of rankedLists) {
-          const found = rankedList.find(item => item.key === key);
-          if (found) {
-            itemData = found.data;
-            break;
-          }
-        }
+        // Calculate relevance as inverse of rank (1.0 for first, decreasing)
+        const relevance = 1.0 - (i / fusedKeys.length);
 
-        if (itemData) {
-          // Calculate relevance as inverse of rank (1.0 for first, decreasing)
-          const relevance = 1.0 - (i / fusedKeys.length);
-
-          results[key] = {
-            Relevance: relevance,
-            ...itemData
-          };
-        }
+        results[key] = {
+          Relevance: relevance,
+          ...itemData
+        };
       }
 
       return results;

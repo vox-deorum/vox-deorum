@@ -95,24 +95,6 @@ export abstract class DatabaseQueryTool<
   }
 
   /**
-   * Get the key selector function for fuzzy search
-   * Override this to customize search fields
-   */
-  protected getSearchKeys(item: TSummary): string[] {
-    return this.getSearchFields()
-      .map(field => item[field])
-      .filter(Boolean);
-  }
-
-  /**
-   * Get the fuzzy search threshold
-   * Override to adjust search sensitivity
-   */
-  protected getSearchThreshold(): number {
-    return 0.6;
-  }
-
-  /**
    * Abstract method to fetch summary data from the database
    */
   protected abstract fetchSummaries(): Promise<TSummary[]>;
@@ -155,8 +137,8 @@ export abstract class DatabaseQueryTool<
       // Apply fuzzy search if search term provided
       if (args.Search) {
         const matches = search(args.Search, summaries, {
-          keySelector: (item: TSummary) => this.getSearchKeys(item),
-          threshold: this.getSearchThreshold(),
+          keySelector: (item: TSummary) => this.getSearchFields().map(field => item[field]).filter(Boolean),
+          threshold: 0.6,
           returnMatchData: true
         });
         if (matches.length > 0 && matches[0].score == 1 && 
@@ -209,7 +191,7 @@ export abstract class DatabaseQueryTool<
     for (const result of results) {
       try {
         const fullInfo = await this.fetchFullInfo(result[identifierField] as string);
-        expanded.push((fullInfo ?? result) as TSummary);
+        expanded.push(fullInfo);
       } catch (error) {
         if (required) throw error;
         logger.error("Failed to fetch full info:", error);
