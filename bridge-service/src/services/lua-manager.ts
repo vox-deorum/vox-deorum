@@ -151,8 +151,7 @@ export class LuaManager {
       script: request.script
     };
 
-    const result = await dllConnector.send<T>(message);
-    return result;
+    return dllConnector.send<T>(message);
   }
 
   /**
@@ -198,9 +197,7 @@ export class LuaManager {
   /**
    * Get manager statistics
    */
-  public getStats(): {
-    registeredFunctions: number;
-  } {
+  public getStats() {
     return {
       registeredFunctions: this.registeredFunctions.size
     };

@@ -35,7 +35,6 @@ router.post('/call', async (req: Request, res: Response) => {
   await handleAPIError(res, '/lua/call', async () => {
     const request: LuaCallRequest = req.body;
     
-    // Basic validation - let manager handle detailed validation
     if (!request.function) {
       return respondError(
         ErrorCode.INVALID_ARGUMENTS,
@@ -43,14 +42,11 @@ router.post('/call', async (req: Request, res: Response) => {
       );
     }
 
-    // Default args if not provided
     if (request.args === undefined) {
       request.args = {};
     }
 
-    const result = await luaManager.callFunction(request);
-    
-    return result;
+    return luaManager.callFunction(request);
   });
 });
 
@@ -99,8 +95,7 @@ router.post('/execute', async (req: Request, res: Response) => {
 
     logger.info(`Lua script execution: ${request.script.substring(0, 200)}${request.script.length > 200 ? '...' : ''}`);
 
-    const result = await luaManager.executeScript(request);
-    return result;
+    return luaManager.executeScript(request);
   });
 });
 
