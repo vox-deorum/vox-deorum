@@ -177,7 +177,7 @@ Incoming, bridge to game:
 
 | `type` | Purpose |
 | --- | --- |
-| `lua_execute` | Runs a Lua script string inside the game. Answered with a `lua_response` carrying the caller's `id`. |
+| `lua_execute` | Runs a Lua script string inside the game. An optional `target` names the Lua context: `gameplay` when omitted, or `client`; any other value, including null, is answered with `INVALID_TARGET`. Answered with a `lua_response` carrying the caller's `id`. |
 | `lua_call` | Calls a game-registered Lua function by name with a JSON array of `args`. Answered with a `lua_response`. |
 | `external_register` / `external_unregister` | Adds or drops a name in the registry of functions the **bridge** implements. `external_register` carries an `async` flag that the DLL records for the function. |
 | `external_response` | The bridge's answer to an `external_call`, matched by `id`. |
