@@ -9,28 +9,33 @@ browser (Vue app, vox-agents/ui/)
 Express backend (src/web/)  ── same Node process ──  agents, registries, telemetry exporter
 ```
 
-The backend runs **in the same Node process as the agents**. It reads the same in-memory registries and telemetry exporter they use, so there is no network hop between the dashboard and the agents.
+The backend reads the agents' in-memory registries and telemetry exporter directly, so there is no network hop between the dashboard and the agents.
 
 ## The backend
 
 `src/web/server.ts` starts Express on the configured port (5555 by default, or 5556 if that is taken), serves the built UI from `dist-ui/`, and registers with the process manager for a clean shutdown.
 
-For launchers:
+The server listens on `127.0.0.1` only, and its CORS policy allows only loopback browser origins. The guard in `src/web/loopback.ts` answers 403 on `/api`, `/shutdown` and the newspaper routes unless the Host is `localhost`, `127.0.0.1` or `::1` and the Origin, when the request has one, is a loopback origin. A launcher can call `POST /shutdown` without an Origin header, but its Host must still be one of those loopback names.
 
+Server-level endpoints:
+
+- `GET /api/health` reports the service version, uptime, number of log stream clients, and the bound port.
+- `GET /api/logs/stream` streams log messages over Server-Sent Events.
 - `POST /shutdown` goes through the normal shutdown flow.
-- When `VOX_SHUTDOWN_URL_FILE` is set, the server writes its real shutdown URL to that file after it starts, so a launcher knows the port even after a fallback.
+- When `VOX_SHUTDOWN_URL_FILE` is set, the server writes its real shutdown URL to that file after it starts, so a launcher knows the port even after a fallback. If both ports are taken, it writes `unavailable`.
 
-Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`) tracks connected clients and sends heartbeats so proxies do not close idle streams.
+Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`) carries the log stream and sends a heartbeat every 5 seconds so proxies do not close it. Chat replies and telemetry spans open their own streams.
 
 ### API groups
 
 | Group | Code | What it does |
 | --- | --- | --- |
-| Session control | `src/web/routes/session.ts` | List, save, and delete session configs; start a [game session](agents/strategists/game-session.md) in the background; report its status; stop it; list the players and their AI assignments. |
+| Session control | `src/web/routes/session.ts` | List, save, and delete session configs; start a [game session](agents/strategists/game-session.md) in the background (start, load, or wait for a game); report its status; pause, resume, or stop it; list the players and their AI assignments. |
 | Agent chat | `src/web/chat/` | List agents, create threads, and run `POST /api/agents/message`, which streams the agent's reply over SSE. |
 | Telemetry | `src/web/routes/telemetry.ts` | Find telemetry databases, accept uploads, list live contexts, stream new spans, page through stored traces, and [export a seat's workspace](workspace/store.md#reading-the-store-from-outside). |
-| Config | `src/web/routes/config.ts` | Read and write `config.json` and the API keys in `.env`, compare against the defaults, and reload the environment on save. |
-| Debug | `src/web/routes/debug.ts` | Log files and the log bundle. See [Debug page](ui.md#debug-page). |
+| Config | `src/web/routes/config.ts` | Read and write `config.json` (saved as the difference from the defaults) and the API keys in `.env`, and reload both on save. Also reports whether setup is done, discovers models from providers, and starts Codex sign-in. |
+| Debug | `src/web/routes/debug.ts` | Log files, the Civ 5 logging switch, and the log bundle. See [Debug routes](#debug-routes) and [Debug page](ui.md#debug-page). |
+| Newspaper | `src/newspaper/` | Mounted by `server.ts`: the reader at `/newspaper` and `POST /api/newspaper/export` ([reader and renderer](newspaper/reader/renderer.md#service-and-cache)), `/api/newspaper/replay` ([replay](newspaper/editorial/replay.md#source-storage-and-api)), `/api/newspaper/desk` ([Writing Desk](newspaper/editorial/writing-desk.md)), and `POST /api/debug/newspaper/show`. |
 
 ### Agent chat
 
@@ -38,14 +43,14 @@ Live data flows over Server-Sent Events. `SSEManager` (`src/web/sse-manager.ts`)
 
 | File | Role |
 | --- | --- |
-| `factory.ts` | Opens a thread against either a live context (an in-game [envoy](agents/diplomacy/envoys.md) chat) or a database path (a [telepathist](agents/diplomacy/telepathist.md) session, with a read-only source connection and its own context). |
-| `turn.ts` | Runs one chat turn end to end, and guarantees exactly one final event per saved turn. It does not depend on the transport. |
+| `factory.ts` | Opens two kinds of thread. A **diplomacy thread** is an [envoy](agents/diplomacy/envoys.md) conversation, one per pair of players within a game: opening the same pair again in the same game returns the same thread. Its voice is the agent named in the request's `agentName`, else the target seat's assigned diplomat, else the default diplomat. Whichever agent is chosen must speak only through the send-message tool, or opening the thread fails with HTTP 400. An **ordinary chat** runs against exactly one of a live context or a telemetry database path. The database case is a [telepathist](agents/diplomacy/telepathist.md) session, with a read-only source connection and its own context. |
+| `turn.ts` | Runs one chat turn end to end, and guarantees exactly one closing event, `done` or `error`, for each committed turn. It does not depend on the transport. |
 | `message.ts` | Connects `turn.ts` to SSE. |
 | `discovery.ts` | Lists agents and manages thread lifecycle. |
 | `deal.ts` | Closing conversations, and deal inspection and actions. |
-| `store.ts` | The in-memory thread cache. |
+| `store.ts` | The in-memory thread cache. Reading a diplomacy thread refreshes its messages from the saved transcript; ordinary chats exist only in the cache. |
 | `enrichment.ts` | Fills in participant identity: civilization, leader, human seat, current turn. |
 
 ### Debug routes
 
-Log routes live under `/api/debug` in `src/web/routes/debug.ts` and accept only filenames from the folder listing. Discovery and zip creation live in `src/utils/debug/log-sources.ts` and `log-bundle.ts`, and ini updates in `src/game/civ5-ini.ts`.
+The routes under `/api/debug` in `src/web/routes/debug.ts` report the log files of each source and whether Civ 5 logging is on, turn Civ 5 logging on or off in its `config.ini`, return the last 512 KB of one log file, and stream the log bundle as a zip. A log file request accepts only filenames from the folder listing. Discovery and zip creation live in `src/utils/debug/log-sources.ts` and `log-bundle.ts`, and the `config.ini` updates in `src/game/civ5-ini.ts`.
