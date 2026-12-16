@@ -89,8 +89,6 @@ const defaultConfig: ServiceConfig = {
  * unparseable so callers can fall through with ?? instead of ||. Unlike ||, this keeps
  * an explicitly configured 0, which for a listening port means "any free port".
  *
- * @function parseNumericEnv
- *
  * @param value - Raw environment variable value
  * @returns The parsed number, or undefined when there is nothing usable to parse
  */
@@ -187,12 +185,7 @@ export function loadConfig(configPath: string = path.join(process.cwd(), 'config
   // Update logger level based on configuration
   logger.level = config.logging.level;
 
-  logger.info('Configuration loaded:', {
-    rest: config.rest,
-    gamepipe: config.gamepipe,
-    eventpipe: config.eventpipe,
-    logging: { level: config.logging.level }
-  });
+  logger.info('Configuration loaded:', config);
 
   return config;
 }

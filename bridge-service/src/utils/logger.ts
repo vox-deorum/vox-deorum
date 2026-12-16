@@ -42,56 +42,21 @@ const colors = {
   bright: '\x1b[1m',
   dim: '\x1b[2m',
   red: '\x1b[31m',
-  green: '\x1b[32m',
   yellow: '\x1b[33m',
   blue: '\x1b[34m',
-  magenta: '\x1b[35m',
   cyan: '\x1b[36m',
   white: '\x1b[37m',
-  gray: '\x1b[90m',
-  bgRed: '\x1b[41m',
-  bgYellow: '\x1b[43m',
-  bgBlue: '\x1b[44m',
-  bgGreen: '\x1b[42m'
+  gray: '\x1b[90m'
 };
 
 /**
- * Get level-specific styling
+ * Level-specific styling
  */
-const getLevelStyle = (level: string) => {
-  const upperLevel = level.toUpperCase();
-  switch (upperLevel) {
-    case 'ERROR':
-      return {
-        color: colors.red,
-        bg: colors.bgRed,
-        icon: '❌',
-      };
-    case 'WARN':
-      return {
-        color: colors.yellow,
-        bg: colors.bgYellow,
-        icon: '⚠️ ',
-      };
-    case 'INFO':
-      return {
-        color: colors.blue,
-        bg: colors.bgBlue,
-        icon: 'ℹ️ ',
-      };
-    case 'DEBUG':
-      return {
-        color: colors.gray,
-        bg: colors.gray,
-        icon: '🔍',
-      };
-    default:
-      return {
-        color: colors.white,
-        bg: colors.white,
-        icon: '📝',
-      };
-  }
+const levelStyles: Record<string, { color: string; icon: string }> = {
+  ERROR: { color: colors.red, icon: '❌' },
+  WARN: { color: colors.yellow, icon: '⚠️ ' },
+  INFO: { color: colors.blue, icon: 'ℹ️ ' },
+  DEBUG: { color: colors.gray, icon: '🔍' }
 };
 
 /**
@@ -103,7 +68,7 @@ const customFormat = winston.format.combine(
   }),
   winston.format.errors({ stack: true }),
   winston.format.printf(({ timestamp, level, message, context, ...meta }) => {
-    const style = getLevelStyle(level);
+    const style = levelStyles[level.toUpperCase()] ?? { color: colors.white, icon: '📝' };
     const isProduction = process.env.NODE_ENV === 'production';
     
     // Simplified format for production
