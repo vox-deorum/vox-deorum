@@ -6,7 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Parse enum from .h file content
-function parseEnum(content, fileName) {
+function parseEnum(content) {
   const enumRegex = /enum\s+(?:CLOSED_ENUM\s+)?(\w+Types)\s*\{([^}]+)\}/gs;
   const enums = [];
   
@@ -31,7 +31,7 @@ function parseEnum(content, fileName) {
         .replace(/\/\*.*?\*\//g, '') // Remove /* */ comments
         .trim();
       
-      if (!cleanLine || cleanLine === '') continue;
+      if (!cleanLine) continue;
       
       // Skip meta values
       if (cleanLine.includes('ENUM_META_VALUE')) continue;
@@ -41,10 +41,7 @@ function parseEnum(content, fileName) {
       const entryMatch = cleanLine.match(/^(\w+)(?:\s*=\s*(-?\d+))?\s*,?\s*$/);
       if (entryMatch) {
         const name = entryMatch[1];
-        
-        // Skip NUM_*_TYPES entries
-        if (name.match(/^NUM_\w+_TYPES$/)) continue;
-        
+
         if (entryMatch[2] !== undefined) {
           // Explicit value provided
           currentValue = parseInt(entryMatch[2]);
@@ -148,68 +145,44 @@ async function transformEnums() {
   const cvEnumsPath = path.join(projectRoot, 'civ5-dll', 'CvGameCoreDLLUtil', 'include', 'CvEnums.h');
   const outputDir = path.join(projectRoot, 'mcp-server', 'src', 'database', 'enums');
   
-  // Create output directory if it doesn't exist
-  if (!fs.existsSync(outputDir)) {
-    fs.mkdirSync(outputDir, { recursive: true });
-  }
-  
-  const enumFiles = [];
-  const allEnums = [];
-  
-  // Process .h files from docs/enums
-  if (fs.existsSync(inputDir)) {
-    const files = fs.readdirSync(inputDir).filter(f => f.endsWith('.h'));
-    
-    for (const file of files) {
-      const filePath = path.join(inputDir, file);
-      const content = fs.readFileSync(filePath, 'utf-8');
-      const enums = parseEnum(content, file);
-      
-      for (const enumData of enums) {
-        const tsContent = generateTypeScript(enumData);
-        const outputFile = `${enumData.name}.ts`;
-        const outputPath = path.join(outputDir, outputFile);
-        
-        fs.writeFileSync(outputPath, tsContent);
-        enumFiles.push({ name: enumData.name, file: outputFile });
-        allEnums.push(enumData.name);
-        
-        console.log(`Generated ${outputFile} from ${file}`);
-      }
-    }
-  }
-  
-  // Process CvEnums.h
-  if (fs.existsSync(cvEnumsPath)) {
-    console.log('\nProcessing CvEnums.h...');
-    const content = fs.readFileSync(cvEnumsPath, 'utf-8');
-    const enums = parseEnum(content, 'CvEnums.h');
-    
-    for (const enumData of enums) {
-      // Skip if already processed
-      if (allEnums.includes(enumData.name)) {
+  fs.mkdirSync(outputDir, { recursive: true });
+
+  const generated = [];
+
+  // Write one TypeScript file per enum in content, optionally skipping names already generated
+  function writeEnums(content, source, skipExisting) {
+    for (const enumData of parseEnum(content)) {
+      if (skipExisting && generated.includes(enumData.name)) {
         console.log(`Skipping ${enumData.name} (already exists)`);
         continue;
       }
-      
-      const tsContent = generateTypeScript(enumData);
+
       const outputFile = `${enumData.name}.ts`;
-      const outputPath = path.join(outputDir, outputFile);
-      
-      fs.writeFileSync(outputPath, tsContent);
-      enumFiles.push({ name: enumData.name, file: outputFile });
-      allEnums.push(enumData.name);
-      
-      console.log(`Generated ${outputFile} from CvEnums.h`);
+      fs.writeFileSync(path.join(outputDir, outputFile), generateTypeScript(enumData));
+      generated.push(enumData.name);
+      console.log(`Generated ${outputFile} from ${source}`);
     }
   }
-  
+
+  // Process .h files from docs/enums
+  if (fs.existsSync(inputDir)) {
+    for (const file of fs.readdirSync(inputDir).filter(f => f.endsWith('.h'))) {
+      writeEnums(fs.readFileSync(path.join(inputDir, file), 'utf-8'), file, false);
+    }
+  }
+
+  // Process CvEnums.h
+  if (fs.existsSync(cvEnumsPath)) {
+    console.log('\nProcessing CvEnums.h...');
+    writeEnums(fs.readFileSync(cvEnumsPath, 'utf-8'), 'CvEnums.h', true);
+  }
+
   // Generate summary
   console.log('\n=== Summary ===');
-  console.log(`Total enums processed: ${enumFiles.length}`);
+  console.log(`Total enums processed: ${generated.length}`);
   console.log(`Output directory: ${outputDir}`);
   console.log('\nEnum files generated:');
-  enumFiles.forEach(({ name }) => console.log(`  - ${name}`));
+  generated.forEach(name => console.log(`  - ${name}`));
 }
 
 // Run the transformation
