@@ -12,6 +12,14 @@
         "Description": {
           "description": "Description of what this script does",
           "type": "string"
+        },
+        "Target": {
+          "description": "Lua context to run the script in: 'gameplay' (default) or 'client'. Use 'client' for scripts that must run in the client context, such as the newspaper reader.",
+          "type": "string",
+          "enum": [
+            "gameplay",
+            "client"
+          ]
         }
       },
       "required": [
