@@ -1,6 +1,8 @@
 # civ5-dll: Upstream contributions
 
-The default handoff is a local `pr/<slug>` branch in `civ5-dll`, based on `upstream/master`, with selected edits left unstaged and uncommitted for manual review. The branch pushes to the Vox Deorum fork, `CIVITAS-John/vox-populi`; the eventual pull request targets `LoneGazebo/Community-Patch-DLL`. Do not commit the outer repository’s temporary `civ5-dll` gitlink change.
+The `vp-pr` commands below target VP32 (`LoneGazebo/Community-Patch-DLL`). The default handoff is a local `pr/<slug>` branch based on `upstream/master`, with the selected edits unstaged and uncommitted for review. Never commit the outer repository's temporary gitlink change.
+
+For VP64-specific changes, fetch `master` from [VP64](https://github.com/VoxPopuliTeam/VP64) into a separate worktree and target that repository. Keep the VD checkout on `vox-deorum-vp64`. If a shared change already has an open VP32 PR, wait for the upstream sync instead of filing a duplicate.
 
 ## 1. Scope
 
@@ -66,7 +68,7 @@ $env:Path = "$(Get-Location);$env:Path"
 python build_vp_clang_sdk.py --config debug
 ```
 
-The VD-only `build-and-copy.bat` is absent in this checkout. Test the affected behavior where possible. Report missing MSVC v90 tooling, `MSB8020`, warnings that cannot be attributed, and unperformed in-game checks separately in the handoff. Do not install tools or claim runtime validation that was not run.
+Test the affected behavior where possible. Report missing tooling, unexplained warnings and unperformed in-game checks in the handoff.
 
 ## 4. Handoff
 

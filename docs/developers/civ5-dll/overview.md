@@ -1,23 +1,27 @@
 # civ5-dll: Overview
 
-`civ5-dll` is the game layer at the bottom of the [Vox Deorum stack](../architecture.md). It is a modified build of the [Community Patch and Vox Populi](https://github.com/LoneGazebo/Community-Patch-DLL) gamecore for Civilization V, carrying Vox Deorum's changes, including the channel that lets external services observe and steer a running game. This page orients a C++ developer new to the component and points to the guide for each part.
+`civ5-dll` builds the Vox Deorum gamecore on [VP64](https://github.com/VoxPopuliTeam/VP64). In live play, the Civ V client loads a 32-bit proxy and the x64 server runs the rules, AI and connection service. The standalone server runs the gamecore without the client or proxy.
 
 ```mermaid
 flowchart TB
     Bridge["Bridge Service<br/>sole pipe client"]
-    subgraph Game["Civilization V process"]
+    subgraph Client["Civilization V (Win32)"]
+        UI["UI Lua"]
+        Proxy["VP64 proxy"]
+        UI -->|"Game.ProcessConnectionMessages"| Proxy
+    end
+    subgraph Game["VP64Server.exe (x64)"]
         Core["Gamecore<br/>rules, players, built-in AI"]
         Service["Connection service<br/>CvConnectionService"]
         Queues["Message queues<br/>JSON in both directions"]
         PipeThread["Pipe thread<br/>blocking pipe I/O"]
-        UI["UI Lua context<br/>Game.ProcessConnectionMessages"]
         Core -->|"ProcessMessages at safe points"| Service
         Core -->|"ForwardGameEvent"| Service
         Service -->|"Lua, commands, pause"| Core
         Service <--> Queues
         Queues <--> PipeThread
-        UI -->|"separate drain"| Service
     end
+    Proxy <-->|"gamecore calls"| Core
     PipeThread <-->|"named pipe"| Bridge
 ```
 

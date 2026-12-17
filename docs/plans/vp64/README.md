@@ -1,6 +1,6 @@
 # Rebase Vox Deorum on VP64
 
-Use [VP64](https://github.com/VoxPopuliTeam/VP64) as the new base for `civ5-dll`. Bring the base up to date with the merged [VP32](https://github.com/LoneGazebo/Community-Patch-DLL) changes VD relies on, then replay only the changes specific to Vox Deorum. The next step is to refresh the base and identify that remaining VD diff.
+`civ5-dll` now uses [VP64](https://github.com/VoxPopuliTeam/VP64) as its base on `vox-deorum-vp64`. For each refresh, bring the base up to date with merged [VP32](https://github.com/LoneGazebo/Community-Patch-DLL) changes, then replay the remaining Vox Deorum patches. Keep our VP64 submissions in VD until the base includes them.
 
 ```mermaid
 flowchart LR
@@ -26,26 +26,22 @@ For example, [VP32 #13776](https://github.com/LoneGazebo/Community-Patch-DLL/pul
 
 ## Migration status
 
-Snapshot: 2026-12-16. The scratch checkout at `temp/vp64/integration/civ5-dll` on `investigation/vp64-integration` tested VP64 `69b91ca87` with VD `c079bd84a`. It is an uncommitted trial merge with the conflicts resolved on disk. The index still records conflicts. Preserve it as a reference and use a fresh worktree for the rebase.
+Snapshot: 2026-12-17, DLL `3243ec579`. The current checkout supersedes the trial merge.
 
-| Area | Evidence | Remaining work |
+| Area | Verified | Remaining work |
 | --- | --- | --- |
-| Tactical AI, pathfinding, economy and other gameplay changes | The trial resolved all 108 conflict regions across 40 files. | Reuse decisions where they still apply. Recheck the diff after upstream catch-up. |
-| x64 DLL | Debug and Release each compiled 192 units, passed the narrowing check with no new diagnostics and passed 18 smoke steps. | Repeat on the rebased DLL, including the two newer DLL commits below. |
-| DLL shutdown | Both trial builds took about 5 seconds to unload. The VP64 Debug baseline took about 20 ms. | Reproduce on the new base. Check whether shutdown waits for the stack overflow worker. |
-| Simulator and capture | Extraction, schema generation, recording layout and syntax checks passed on the trial. | Mirror the capture helper width change in the simulator source if still needed. Check P4 and SMALLHEAP settings, run the full harness and compare recordings. |
-| Gameplay deals | vd-1592 and vd-1593 completed. DLL `e62a72926` adds scratch deals and current-deal snapshots. MCP fixtures passed without UI. | Verify that inspecting and reporting deals leaves a pending human draft intact. |
-| Lua routing | vd-1588 and vd-1589 completed. DLL `14bd6f912`, bridge and MCP carry the target. Both targets still use the same state. vd-1596 inventoried callers. | Review vd-1645, in progress at this snapshot, then verify registration and callbacks across proxy channels. |
-| Standalone persistence | [VP64 #93](https://github.com/VoxPopuliTeam/VP64/pull/93) is queued for upstream integration. Its standalone probes passed for a new game, a fresh-process reload and a second independent game. | Use the upstream export when available, or apply `954cd73b9` locally for testing. Verify the full VD stack. |
-
-The local trial notes are in `temp/vp64/tactical-ai.md`. The patches `combined-resolution.patch` and `integration/x64-build.patch` under `temp/vp64/` depend on the trial revisions. Use the recorded decisions when the base changes. Reproduce the DLL checks with `64bit/tools/x64-dll/build_all.py` in Debug and Release using Clang 20.1.8 and a private game database.
+| Rebase | VP64 `a545ce0fb` plus VP32 through `1301e9ec5` in `0dbf39aeb`, then VD gameplay and Lua support in `10210f5ed`. | Drop equivalent backports as VP64 catches up. |
+| [Build and deployment](../../developers/civ5-dll/building.md) | [Hosted Debug and Release](https://github.com/CIVITAS-John/vox-populi/actions/runs/50162985121) passed. Local DLL smoke checks passed. Code and asset deployment passed in isolated installs. Win32 Debug still links for diagnosis. | Verify the live proxy and bridge. Update GitHub release packaging separately. |
+| Simulator and capture | All 975 native tests passed on RL `21abf5ca`. Promotion replay retained 90 known assertions. The RL capture helper now accepts 64-bit inputs without changing the recording format. | Check a recording from a live VP64 session. |
+| Standalone | Debug and Release reached turn 120, reloaded in a fresh process and reached 122 with save data and current deals. The official server also loaded the VD DLL headlessly. | Exercise the full VD stack and verify game identity across sessions. |
+| Lua and deals | Gameplay deal snapshots and Lua target routing are present. | Verify both targets through the proxy, including a pending human draft. |
 
 ## Runtime decisions and verification
 
 Gameplay scripts must work without UI. Client scripts can use gameplay bindings too. Keep observer actions with replay and startup or resume transitions together so they preserve order and cost one call each. Named functions run in their registering state. Use VP64's existing host and skip the separate VP32 Lua host experiment.
 
-1. **Refresh and replay.** Record the VP64 revision, the VP32 changes it lacks and any temporary backports. Rebase the remaining VD changes, including the [connection service](../../developers/civ5-dll/connection.md) and capture hooks. Repeat the build and simulator checks above.
+1. **Refresh and replay.** On each upstream refresh, record the base and temporary backports, then repeat the build and simulator checks.
 2. **Live game.** Check named calls across UI and game threads, reconnects, paused diplomacy, and event visibility for a deal and a city capture. Compare shutdown against the same VP64 revision without VD.
 3. **Standalone.** Check table checksums, game identity, agent startup, autoplay, reports and negotiations. Save and resume in a fresh process. Verify that `GameID` persists, `LastSync` updates and `EventSequence` resumes without duplicate events. A separate new game must receive a different ID.
 
-Keep the existing save format. The client currently supplies `Modding.OpenSaveData()` for identity even on a fresh game. Once the gameplay host supplies it, verify identity there before removing the temporary client dependency.
+Keep the existing save format. The standalone server provides `Modding.OpenSaveData()`. Verify that live gameplay Lua can read and update the same identity before removing any client dependency.

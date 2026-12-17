@@ -111,7 +111,7 @@ Nothing checks this for you, so run it yourself:
 1. `npm run build:all` from the repo root. This also builds `vox-agents/ui`, since the vox-agents build recurses into it.
 2. `npm run test:all` from the repo root. For changes to newspaper layout, browser interactions, or export, also run the newspaper browser suite.
 3. `npm run lint:all` from the repo root. Each of `bridge-service`, `mcp-server`, and `vox-agents` defines its own `lint` script over `src`. The UI has no lint script; use its `type-check` instead.
-4. **For C++ changes only:** build the DLL under both MSVC and clang and confirm no new warnings. That mirrors the submodule's own CI in `civ5-dll/.github/workflows/build_vp.yml`, which compiles the gamecore both ways. `civ5-dll/.github/workflows/cppcheck.yml` adds a static-analysis pass, triggered manually. If a DLL CI run fails, those two files are where to look.
+4. **For C++ changes:** from `civ5-dll`, run `.\build_vd.cmd` and `.\build_vd.cmd --release`. The [VD workflow](../../civ5-dll/.github/workflows/build_vd.yml) checks narrowing conversions, builds the x64 gamecore and standalone server, and verifies that the standalone server rejects live connections. For gameplay smoke tests, [supply a private database copy](civ5-dll/building.md).
 
 Each workspace also has a `type-check` script if you want the TypeScript check without a full build.
 

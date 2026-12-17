@@ -8,6 +8,8 @@ All paths are relative to the repository root.
 
 ### Getting a working checkout
 
+For VP64 development, follow [Setup](setup.md#building-the-dll). The bootstrap, install and manual update scripts below install the Win32 release and can replace the VP64 proxy.
+
 #### `scripts/bootstrap.cmd`
 
 A source installer for a machine without a checkout. It installs Git for Windows if needed, shallow-clones the repository into a `vox-deorum` folder next to the script, initializes submodules, and runs `install.cmd`.

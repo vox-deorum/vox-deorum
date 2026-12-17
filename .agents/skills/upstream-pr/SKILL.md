@@ -24,7 +24,7 @@ Edit only the selected hunks in upstream context, using the source branch or exp
 
 Review the complete delta with `git -C civ5-dll diff upstream/master --` and inspect status for untracked files. Run `git diff --check` on the relevant delta and scan changed files directly for VD residue. **The marker census in `vp-pr status` checks committed HEAD only**, so a zero count does not validate uncommitted edits.
 
-For C++ changes, build the upstream checkout using `build_vp_clang_sdk.py`; the VD-only `build-and-copy.bat` is absent there. Follow the documented process-local PATH setup. Check the affected behavior where possible. Compare against a baseline if warnings need attribution. Report missing toolchains and unperformed in-game checks accurately, without expanding the task into toolchain installation. Keep validation out of the PR body.
+For VP32 C++ changes, build the upstream checkout using `build_vp_clang_sdk.py`. Follow the documented process-local PATH setup. Check the affected behavior where possible. Compare against a baseline if warnings need attribution. Report missing toolchains and unperformed in-game checks accurately, without expanding the task into toolchain installation. Keep validation out of the PR body.
 
 ## Draft and hand over
 

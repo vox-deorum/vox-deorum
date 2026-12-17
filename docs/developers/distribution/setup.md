@@ -11,11 +11,11 @@ The stack is five components ([architecture.md](../architecture.md)): a C++ game
 | Requirement | Why |
 | --- | --- |
 | **Windows 10 or 11** | The game, the named-pipe IPC, and the launch scripts are Windows-only. |
-| **Civilization V** with both expansions, plus **Community Patch + Vox Populi** | The modified gamecore the DLL replaces. |
+| **Civilization V** with both expansions, standard 22-civ VP 5.5.1 and VP64 0.1b9 | Required for live deployment and play. |
 | **Node.js ≥ 22.23.3** and npm | Runs the three services. The installer bundles a portable Node; for development use a system install. Older Node 22 releases break workspace file writes on Windows. |
 | **Git** | Cloning the repository and its submodules. |
-| **Python 3.x** | Used by the DLL build scripts and a few mod tooling scripts. |
-| **A Visual C++ toolchain (v90 / VS2008 toolset)** | Only if you build the DLL. See [Building the DLL](#building-the-dll). |
+| **Python 3.11+** | DLL builds and mod tools. |
+| **Visual Studio 2022 Community, CMake, Ninja and LLVM 20.1.8** | For native builds. See [Building the DLL](#building-the-dll). |
 | **At least one LLM provider credential** | Use an API key for API-backed providers, a local endpoint, or ChatGPT device login for Codex. |
 
 ## Clone and install
@@ -57,16 +57,9 @@ lua51 scripts/tests/newspaper-reader.lua
 
 ## Building the DLL
 
-You only need this when you change the C++ gamecore, which for Vox Deorum mainly means the connection service. The DLL is a separate submodule with its own upstream history and its own detailed build documentation, so this page stays brief and defers to [civ5-dll/building.md](../civ5-dll/building.md).
+From `civ5-dll`, run `.\build_vd.cmd` to build the x64 gamecore and standalone server. The build leaves your installed game alone.
 
-The gamecore is a 32-bit C++ DLL built with the **v90 (Visual C++ 2008) platform toolset**. There are two supported build paths:
-
-- **Visual Studio + v90 toolset.** Requires both Visual C++ 2008 SP1 (the actual compiler) and Visual C++ 2010 SP1 (the MSBuild integration), hosted in a modern VS2019/2022. The convenience wrapper `build-and-copy` (run from `civ5-dll/`) builds the DLL and copies it into place.
-- **Clang scripts.** Python-driven clang builds, the same ones the submodule's CI uses.
-
-The submodule compiles with both toolchains in `civ5-dll/.github/workflows/build_vp.yml`, and runs cppcheck static analysis from `civ5-dll/.github/workflows/cppcheck.yml`. Verify that a C++ change builds cleanly under both compilers, without new warnings, before submitting. Those two files are also where to look when a DLL CI run fails.
-
-Exact installer links, install order, common errors, the deploy step, and the debug-attach workflow are all in [civ5-dll/building.md](../civ5-dll/building.md) and the submodule's own `docs/`.
+For the first live deployment, close Civ V and run `.\build_vd.cmd --deploy --assets` against an existing VP64 installation. This installs the live code package and refreshes VP and Vox Deorum assets. For later C++ changes, use `.\build_vd.cmd --deploy`. See [Building and deploying](../civ5-dll/building.md) for tool paths, Release builds and debugging.
 
 ## Configuring the services
 
@@ -112,7 +105,7 @@ To run a single service by hand during development, use its own scripts in `brid
 
 The vox-agents module also exposes purpose-built entry points: `npm run strategist`, `npm run telepathist`, `npm run oracle`, `npm run archivist`, and `npm run narrator`. A running MCP server and bridge service are prerequisites for the agents to connect.
 
-`scripts/` holds more than the launcher: `bootstrap.cmd` clones the repository at a release tag from nothing, `install.cmd` sets up a source checkout, `manual-update.cmd` resets a checkout back to `main` and reinstalls, and there are cleanup scripts for logs and game data. Some of them discard local changes. [Operations](operations.md) documents what each one does, where the services write their logs, and how to attach a Node debugger.
+For logs, cleanup and Node debugging, see [Operations](operations.md). The release installation scripts still target Win32 and can overwrite the VP64 proxy. Use [the VP64 build command](#building-the-dll) for local deployment.
 
 ## Next steps
 

@@ -58,7 +58,7 @@ The pipe name comes from a setting on each side:
 
 | Setting | Default | Read by | Where set |
 | --- | --- | --- | --- |
-| `VOX_DEORUM_PIPE_NAME` | `vox-deorum-bridge` | The DLL, in `NamedPipeServerThread` | The game process environment |
+| `VOX_DEORUM_PIPE_NAME` | `vox-deorum-bridge` | The DLL, in `NamedPipeServerThread` | `VP64Server.exe` inherits it from the client in live play. Set it before starting Civ V or the standalone server. |
 | `gamepipe.id` | `vox-deorum-bridge` | The bridge, in `dll-connector.ts` | Bridge `config.json`, or the `gamepipe_ID` environment variable |
 
 The default full name is `\\.\pipe\tmp-app.vox-deorum-bridge`. The two settings are independent and meet only when both name the same value. Change one alone, and the bridge keeps retrying a name that no game is serving.
@@ -101,7 +101,7 @@ flowchart TD
 - **Bytes after the hello** in the same read go straight into the normal framing buffer.
 - **One client.** While a bridge is paired, any other connection is accepted and closed at once.
 - **Shutdown.** Every wait in the TCP thread polls at most 50 ms, so it sees the shutdown flag and closes its own sockets well inside `Shutdown`'s 5-second wait.
-- **Winsock.** The DLL links `ws2_32`, which ships with Windows and with Wine. The MSVC projects, both clang build scripts and the CI import check list it.
+- **Winsock.** The [x64 gamecore build](../../../civ5-dll/64bit/tools/x64-dll/build.py) links `ws2_32`, which ships with Windows and Wine.
 
 The name check catches a wrong port or a stale bridge, but any local process can read or copy the name, so TCP mode assumes trusted local processes.
 

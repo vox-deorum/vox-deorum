@@ -26,7 +26,14 @@ Deployment verifies and extracts the cached official installer with innoextract.
 
 ## Manual Win32 diagnosis
 
-Run `python build_vp_clang_sdk.py --config debug` for a comparison build with Windows SDK 7.0, VC9, clang-cl and lld-link. Keep the result separate from the installed proxy.
+For a comparison build, use Windows SDK 7.0 or 7.0A, VC9, clang-cl and lld-link. Run from `civ5-dll` in PowerShell:
+
+```powershell
+$env:Path = "$(Get-Location);$env:Path"
+python build_vp_clang_sdk.py --config debug
+```
+
+Keep `clang-output/Debug/CvGameCore_Expansion2.dll` in the build folder. The same filename in the installed Community Patch belongs to the VP64 proxy. For the optional v90 IDE build, see the [Win32 toolchain guide](../../../civ5-dll/docs/build-toolchain.md).
 
 ## RL capture and header compatibility
 
@@ -35,17 +42,6 @@ Run `python build_vp_clang_sdk.py --config debug` for a comparison build with Wi
 The DLL must match the game's **application binary interface (ABI)**, including the memory layout of C++ standard-library (STL) objects. When compiling the game DLL (`CVGAMECOREDLL_EXPORTS`), the header supplies `_SECURE_SCL=0` and `_HAS_ITERATOR_DEBUGGING=0` if they are undefined. RL sources built without the game precompiled header must include it before system or STL headers so these settings take effect in time.
 
 Rebuild all objects after changing these settings. Mixed layouts can crash mod loading even when RL capture is disabled.
-
-## Building from Visual Studio
-
-The submodule also supports building from the IDE with the v90 toolset. That path needs a modern Visual Studio (2019 or 2022) as the host, plus two older compilers for different reasons:
-
-- **Visual C++ 2008 SP1** supplies the actual compiler, CRT, and headers.
-- **Visual C++ 2010 SP1** supplies the MSBuild integration that lets a modern Visual Studio discover and drive the v90 toolset.
-
-The submodule's **[Build Toolchain Guide](../../../civ5-dll/docs/build-toolchain.md)** explains why both are required, links the archived installers, gives the install order, and covers the common errors (`MSB8020`, missing `<array>`, whole-program-optimization pauses).
-
-Use this IDE path for Win32 diagnosis.
 
 ## Running a full session
 
