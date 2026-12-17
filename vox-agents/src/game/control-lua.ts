@@ -7,7 +7,9 @@
  * entering strategic view. They return strings rather than issuing the calls
  * themselves because call sites compose them into single scripts where
  * statement ordering matters (e.g. the override must precede
- * `Events.LoadScreenClose()`).
+ * `Events.LoadScreenClose()`). Callers send the scripts with the `client`
+ * target because the load-screen event and strategic-view toggle need the
+ * client context.
  */
 
 /** Number of turns used whenever Vox Deorum activates AI autoplay. */

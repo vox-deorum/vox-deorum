@@ -1,6 +1,6 @@
 # Game session
 
-A game session runs one game of Civilization V from launch to victory. If the player restarts or starts a new game in the same Civ V process, the session follows that game instead (see [New game inside Civ V](#new-game-inside-civ-v)). It starts the game, creates a player loop for each AI seat, reacts to game events, and shuts everything down at the end.
+A game session runs one game of Civilization V from launch to victory. If the player restarts or starts a new game in the same Civ V process, the session follows that game instead (see [New game inside Civ V](#new-game-inside-civ-v)). It starts the game, creates a player loop for each AI seat, reacts to game events, and shuts everything down at the end. Its engine-control Lua, including load-screen transitions, voluntary game close and strategic view, uses the `client` script target and keeps each transition in one script.
 
 `StrategistSession` (`src/strategist/session/strategist-session.ts`) is the class. It starts from the console (`npm run strategist`, `src/strategist/console.ts`) or from the dashboard's Session view.
 

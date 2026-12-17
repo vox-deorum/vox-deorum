@@ -475,7 +475,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     mcpClient.callTool("lua-executor", { Script: `Game.SetAIAutoPlay(-1);` }).catch(() => null);
     await setTimeout(5000);
     logger.info(`Requesting voluntary shutdown of the game...`);
-    mcpClient.callTool("lua-executor", { Script: `Events.UserRequestClose();` }).catch(() => null);
+    mcpClient.callTool("lua-executor", { Script: `Events.UserRequestClose();`, Target: "client" }).catch(() => null);
     await setTimeout(5000);
     const killed = await voxCivilization.killGame();
     logger.info(`Sent killing signals to the game: ${killed}`);
@@ -758,7 +758,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         Script: `
 Events.LoadScreenClose();
 Game.SetPausePlayer(-1);
-${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
+${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`,
+        Target: "client"
       });
     } else {
       // Resumed save, live-game takeover, or non-autoplay. The shared builder
@@ -771,7 +772,8 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
           this.config.autoPlay,
           controlSeats.observerOverridePlayerID,
           controlSeats.autoPlayReturnPlayerID,
-        )
+        ),
+        Target: "client"
       });
     }
     if (this.config.autoPlay && !isVisualMode(this.config.production)) {
@@ -1078,7 +1080,8 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
           this.config.autoPlay,
           controlSeats.observerOverridePlayerID,
           controlSeats.autoPlayReturnPlayerID,
-        )
+        ),
+        Target: "client"
       });
       if (this.config.autoPlay && !isVisualMode(this.config.production)) {
         void this.tryEnterStrategicView(false);
@@ -1096,7 +1099,7 @@ ${overrideLine}Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`
     try {
       await setTimeout(3000);
       const result = unwrapMcpResponse(
-        await mcpClient.callTool("lua-executor", { Script: buildStrategicViewLua(isFreshGame) }),
+        await mcpClient.callTool("lua-executor", { Script: buildStrategicViewLua(isFreshGame), Target: "client" }),
         "lua-executor"
       );
       if (result.Success === false) throw new Error(JSON.stringify(result.Error ?? {}));

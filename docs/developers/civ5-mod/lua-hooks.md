@@ -39,9 +39,9 @@ When an agent decides something (a strategy shift, a research pick, a relationsh
 | `LuaEvents.VoxDeorumPlayerInfo(playerID, aiLabel)` | The model and strategist running a player, for example `"deepseek-r1 / simple-strategist"`. | `setPlayerInfo` |
 | `LuaEvents.VoxDeorumAction(playerID, turn, actionType, summary, rationale)` | One strategic action, tagged with the turn it happened on and a category: `strategy`, `research`, `policy`, `relationship`, `persona`, `flavors`, `unset-flavors`, or `status-quo`. | `registerAction` |
 
-These two events are the **observer API**: any in-game mod can subscribe to them to watch the AI think. `VoxDeorumTest.lua` subscribes to both and prints them to `Lua.log`, the game's Lua log. It is a deliberately minimal reference listener that demonstrates the contract richer observer mods build on.
+These two events are the **observer API**: any in-game mod can subscribe to them to watch the AI think. `VoxDeorumTest.lua` subscribes to both and prints them to `Lua.log`, the game's Lua log. It is a deliberately minimal reference listener that demonstrates the contract richer observer mods build on. Both functions are registered with the `client` script target because UI addins listen for their events.
 
-A `registerAction` call can also write the summary and rationale to the game's replay log, so the decision shows up when reviewing a session. The MCP server decides per action whether to write the replay message.
+A `registerAction` call can also write the summary and rationale to the game's replay log, so the decision shows up when reviewing a session. The MCP server decides per action whether to write the replay message, and the write stays in the same call.
 
 The exact event signatures, parameter ranges, action-type meanings, and a fuller example listener are documented in the mod's reference, `civ5-mod/docs/observer-api.md`.
 
@@ -82,7 +82,7 @@ Registration happens when the MCP server asks for it:
 | --- | --- |
 | Load time | The addin does not call `Game.RegisterFunction` when it loads. UI contexts load before the DLL's connection service starts; registering that early crashes the game. |
 | Trigger | The addin listens for `LuaEvents.VoxDeorumReferenceRegister` and registers the function when that event fires. |
-| MCP retry | When a call returns `INVALID_FUNCTION`, the MCP server fires the event and retries the call once. The error can also appear after a save is loaded. |
+| MCP retry | When a call returns `INVALID_FUNCTION`, the MCP server fires the event with the `client` script target and retries the call once. The error can also appear after a save is loaded. |
 | Repeat calls | A repeat registration replaces the earlier one. |
 
 ### Calling contract

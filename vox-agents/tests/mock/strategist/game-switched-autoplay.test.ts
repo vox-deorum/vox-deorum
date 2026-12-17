@@ -110,6 +110,8 @@ const gameSwitched = (s: StrategistSession, turn: number, gameID = 'G1') =>
   (s as any).handleGameSwitched({ gameID, turn }) as Promise<void>;
 
 const luaScripts = () => mcp.calls('lua-executor').map((c) => String(c.args.Script));
+/** The full argument objects for every lua-executor call, including target. */
+const luaCalls = () => mcp.calls('lua-executor').map((c) => c.args);
 
 describe('strategist session startup', () => {
   it('should join an already loaded game after production setup when MCP is already connected', async () => {
@@ -159,6 +161,8 @@ describe('handleGameSwitched autoplay reconciliation', () => {
 
     const scripts = luaScripts();
     expect(scripts).toHaveLength(1);
+    // The mixed override, LoadScreenClose and autoplay script stays one client call.
+    expect(luaCalls()[0].Target).toBe('client');
     const script = scripts[0];
     // Override (cleared — no human-strategist seat) must precede LoadScreenClose.
     expect(script.indexOf('Game.SetObserverUIOverridePlayer(-1)')).toBeGreaterThanOrEqual(0);
@@ -182,6 +186,7 @@ describe('handleGameSwitched autoplay reconciliation', () => {
     expect(scripts[0]).toContain('if Game.GetAIAutoPlay() == 0 then');
     expect(scripts[0]).toContain(`Game.SetAIAutoPlay(${autoPlayTurnLimit}, -1);`);
     expect(scripts[1]).toBe(buildStrategicViewLua(false));
+    expect(luaCalls().map((call) => call.Target)).toEqual(['client', 'client']);
   });
 
   it('autoplay fresh start (turn 0): activates autoplay and enters strategic view', async () => {
@@ -194,6 +199,7 @@ describe('handleGameSwitched autoplay reconciliation', () => {
     // The turn-0 branch activates unconditionally — no reconcile guard.
     expect(scripts[0]).not.toContain('if Game.GetAIAutoPlay()');
     expect(scripts[1]).toBe(buildStrategicViewLua(true));
+    expect(luaCalls().map((call) => call.Target)).toEqual(['client', 'client']);
   });
 
   it('should finish the game switch when the strategic-view call never answers', async () => {
@@ -473,6 +479,20 @@ describe('map script launch configuration', () => {
   });
 });
 
+describe('requestVoluntaryGameShutdown', () => {
+  it('stops autoplay on the gameplay default and closes the game on client', async () => {
+    const s = session(true);
+
+    await (s as any).requestVoluntaryGameShutdown();
+
+    expect(luaCalls()).toEqual([
+      { Script: 'Game.SetAIAutoPlay(-1);' },
+      { Script: 'Events.UserRequestClose();', Target: 'client' },
+    ]);
+    expect(voxCivilization.killGame).toHaveBeenCalled();
+  });
+});
+
 describe('recoverGame', () => {
   it('re-issues the unified non-fresh transition after a crash relaunch', async () => {
     const s = session(false);
@@ -481,6 +501,7 @@ describe('recoverGame', () => {
 
     const scripts = luaScripts();
     expect(scripts).toHaveLength(1);
+    expect(luaCalls()[0].Target).toBe('client');
     const script = scripts[0];
     // Same ordering invariant as handleGameSwitched: override before
     // LoadScreenClose (the mod's screen-bar gate re-evaluates on that event),

@@ -39,6 +39,28 @@ describe('syncGameIdentity', () => {
     expect(await syncGameIdentity()).toMatchObject({
       gameId: 'abc-123', turn: 42, activePlayerId: 3, timestamp: 1700000000,
     });
+    const registered = bridge.addFunction.mock.calls
+      .map(([luaFunction]) => luaFunction)
+      .find((luaFunction) => luaFunction.name === 'syncGameIdentity');
+    expect(registered?.target).toBe('client');
+    expect(bridge.executeLuaScript).toHaveBeenCalledWith(
+      expect.stringContaining('syncGameIdentity'),
+      'client',
+    );
+
+    bridge.executeLuaScript.mockClear();
+    bridge.callLuaFunction
+      .mockResolvedValueOnce({ success: false, error: { code: 'INVALID_FUNCTION', message: 'not registered' } })
+      .mockResolvedValueOnce({ success: true, result: { gameId: 'abc-123', turn: 43 } });
+
+    expect(await syncGameIdentity()).toMatchObject({ gameId: 'abc-123', turn: 43 });
+
+    expect(bridge.callLuaFunction).toHaveBeenCalledTimes(3);
+    expect(bridge.executeLuaScript).toHaveBeenCalledTimes(1);
+    expect(bridge.executeLuaScript).toHaveBeenCalledWith(
+      expect.stringContaining('syncGameIdentity'),
+      'client',
+    );
   });
 
   it('should return no identity on a failed read but reject a successful reply missing its identity', async () => {

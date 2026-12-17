@@ -46,7 +46,8 @@ const actionFunction = () => (actionFunctionInstance ??= new LuaFunction(
     end
 
     return true
-  `
+  `,
+  "client"
 ));
 
 /**
@@ -60,7 +61,8 @@ const playerInfoFunction = () => (playerInfoFunctionInstance ??= new LuaFunction
   `
     LuaEvents.VoxDeorumPlayerInfo(playerID, label)
     return true
-  `
+  `,
+  "client"
 ));
 
 /**

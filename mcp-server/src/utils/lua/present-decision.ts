@@ -29,7 +29,8 @@ const presentDecisionFunction = () => (presentDecisionFunctionInstance ??= new L
   `
     LuaEvents.VoxDeorumHumanDecision(playerID, turn, options)
     return true
-  `
+  `,
+  "client"
 ));
 
 /**

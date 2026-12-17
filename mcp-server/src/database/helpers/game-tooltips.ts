@@ -89,7 +89,7 @@ function sameWord(a: string, b: string): boolean {
 async function callTooltips(kind: TooltipKind, types: string[]): Promise<Record<string, unknown>> {
   let response = await bridgeManager.callLuaFunction(gameTooltipFunction, [kind, types]);
   if (!response.success && response.error?.code === 'INVALID_FUNCTION') {
-    const registered = await bridgeManager.executeLuaScript(registerScript);
+    const registered = await bridgeManager.executeLuaScript(registerScript, 'client');
     if (!registered.success) {
       throw new Error(`Could not ask the game to register ${gameTooltipFunction}: ${registered.error?.message ?? 'unknown error'}.`);
     }

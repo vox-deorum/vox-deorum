@@ -40,6 +40,20 @@ The queued path is the important one: knowledge getters fire many small Lua call
 
 `LuaFunction` stores the script target chosen at construction or through `fromFile` (default `gameplay`) and sends it when registering and again when re-registering after `INVALID_FUNCTION`, so a failed registration is not retried on another target. It logs registration failures and warns on call failures, except for `DLL_DISCONNECTED` during reloads. The game identity and pregame seed getters return without a second warning on a failed call. A successful reply with no game identity still raises an error, and a successful reply with invalid seed data still produces a warning.
 
+### Choosing a target
+
+Pick the smallest context the script needs. Use `client` when it calls UI or engine services that the client exposes, or when it registers a function those calls must reach. Use the `gameplay` default for scripts that only read or write gameplay state. A script that mixes both takes `client` as a whole, so one operation stays one call.
+
+| Client-targeted script | Reason |
+| --- | --- |
+| `registerAction`, `setPlayerInfo` and `presentHumanDecision` | The functions fire `LuaEvents` for UI addins. |
+| `syncGameIdentity` | The function reads `Modding.OpenSaveData`. |
+| `LuaEvents.VoxDeorumReferenceRegister` and `LuaEvents.VoxDeorumNewspaperRegister` | The mod registers UI-side functions from those events. |
+| Game transitions and shutdown events, including `Events.LoadScreenClose` and `Events.UserRequestClose` | The scripts reach engine and UI services. |
+| Strategic-view entry with `ToggleStrategicView` | The toggle belongs to the client. |
+
+Notifications that only write gameplay state, reports, deals, random seeds, event visibility and `Game.SaveReplay` keep the `gameplay` default.
+
 ## Pacing the game under load
 
 The queue also protects the server from getting overwhelmed through **back-pressure**: when the AI side is busy, the game waits for it, so the server never has to drop work or grow memory without bound.

@@ -23,7 +23,9 @@ let luaFuncInstance: LuaFunction | undefined;
 const luaFunc = () => (luaFuncInstance ??= LuaFunction.fromFile(
   'game-identity.lua',
   'syncGameIdentity',
-  ['time', 'uuid']
+  ['time', 'uuid'],
+  undefined,
+  'client'
 ));
 
 /**

@@ -49,6 +49,16 @@ describe('post-notification', () => {
     expect(message).toBe('We should talk.');
   });
 
+  it('keeps the notification function on the gameplay default', async () => {
+    const spy = mockLua(true);
+
+    await client.call({
+      PlayerID: 2, Summary: 'Notice', Message: 'The council has news.',
+    } as any);
+
+    expect((spy.mock.contexts[0] as LuaFunction).target).toBe('gameplay');
+  });
+
   it('defaults CounterpartID to -1 when omitted (general message path)', async () => {
     const spy = mockLua(true);
 
