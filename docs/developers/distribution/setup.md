@@ -15,7 +15,7 @@ The stack is five components ([architecture.md](../architecture.md)): a C++ game
 | **Node.js ≥ 22.23.3** and npm | Runs the three services. The installer bundles a portable Node; for development use a system install. Older Node 22 releases break workspace file writes on Windows. |
 | **Git** | Cloning the repository and its submodules. |
 | **Python 3.11+** | DLL builds and mod tools. |
-| **Visual Studio 2022 Community, CMake, Ninja and LLVM 20.1.8** | For native builds. See [Building the DLL](#building-the-dll). |
+| **Visual Studio 2022 Community, CMake, Ninja and LLVM 20.1.8** | Only for local C++ builds. Run `scripts/install.cmd` to deploy the pinned Release DLL without a compiler. See [Building the DLL](#building-the-dll). |
 | **At least one LLM provider credential** | Use an API key for API-backed providers, a local endpoint, or ChatGPT device login for Codex. |
 
 ## Clone and install
@@ -105,7 +105,7 @@ To run a single service by hand during development, use its own scripts in `brid
 
 The vox-agents module also exposes purpose-built entry points: `npm run strategist`, `npm run telepathist`, `npm run oracle`, `npm run archivist`, and `npm run narrator`. A running MCP server and bridge service are prerequisites for the agents to connect.
 
-For logs, cleanup and Node debugging, see [Operations](operations.md). The release installation scripts still target Win32 and can overwrite the VP64 proxy. Use [the VP64 build command](#building-the-dll) for local deployment.
+For logs, cleanup and Node debugging, see [Operations](operations.md). Use [the VP64 build command](#building-the-dll) for local deployment.
 
 ## Next steps
 

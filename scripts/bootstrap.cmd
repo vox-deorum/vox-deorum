@@ -222,6 +222,13 @@ if errorlevel 1 (
     echo   [OK] Submodules initialized
 )
 
+:: Legacy tags would replace the VP64 proxy with a Win32 gamecore.
+if not exist "%INSTALL_DIR%\scripts\dll-release-info.json" (
+    echo This tag has no VP64 build. Choose a VP64 release or use its Windows installer.
+    pause
+    exit /b 1
+)
+
 :: Run installation script
 echo.
 echo [4/4] Running installation script...

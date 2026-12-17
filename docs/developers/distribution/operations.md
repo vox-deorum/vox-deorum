@@ -1,6 +1,6 @@
 # Operations
 
-This page is for a checkout that already builds and runs ([Setup](setup.md) covers getting there). It documents the maintenance scripts under `scripts/`, where each service's logs land, and how to attach a debugger. One script below discards local changes, so read its entry before running it.
+This page is for a checkout that already builds and runs ([Setup](setup.md) covers getting there). It documents the maintenance scripts under `scripts/`, where each service's logs land, and how to attach a debugger. Read the cleanup options before running a manual update.
 
 ## Maintenance scripts
 
@@ -8,40 +8,23 @@ All paths are relative to the repository root.
 
 ### Getting a working checkout
 
-For VP64 development, follow [Setup](setup.md#building-the-dll). The bootstrap, install and manual update scripts below install the Win32 release and can replace the VP64 proxy.
+Install Python 3.11+ and standard 22-civ VP 5.5.1 with VP64 0.1b9 and EUI first. Close Civilization V. For a bundled installation without build tools, use the [Windows installer](../../players/getting-started.md).
 
 #### `scripts/bootstrap.cmd`
 
-A source installer for a machine without a checkout. It installs Git for Windows if needed, shallow-clones the repository into a `vox-deorum` folder next to the script, initializes submodules, and runs `install.cmd`.
-
-Pass an optional release tag first, then `--line X.Y` and `--debug` in either order. The script uses the latest release tag by default. For an older tag that uses Git LFS, download its Windows installer from the [release page](https://github.com/CIVITAS-John/vox-deorum/releases). If you already have a current checkout, run `install.cmd` directly.
+Installs Git for Windows if needed, shallow-clones the repository into a `vox-deorum` folder next to the script, initializes submodules and runs `install.cmd`. Pass an optional VP64-based release tag followed by `--debug` if needed. The default is the latest release tag.
 
 #### `scripts/install.cmd`
 
-First-run setup for a source checkout. It accepts `--line X.Y` and `--debug` in either order, using the default line from `scripts/vp-lines.txt` when none is given. It:
-
-1. Validates the selected line and its committed `scripts/dll-release-info-<line>.txt` pin.
-2. Downloads the matching prebuilt DLL without switching the `civ5-dll` submodule.
-3. Prints repair commands for the matching `vox-deorum-<line>` branch when the source checkout differs from the pin.
-4. Finds Steam and Civilization V, installing Steam first if needed.
-5. Replaces the installed Community Patch, Vox Populi, and Vox Deorum mod folders, the EUI compatibility folder, the VPUI and UI_bc1 DLC folders, and the DLL.
-6. Installs Node.js if it is missing, falling back to a portable copy under `node/` when there are no admin rights or the installer fails.
-7. Runs `npm install` from the root and in `vox-agents/ui`, then creates `vox-agents/.env` from `.env.default` if it does not exist.
-
-| Option | Effect |
-| --- | --- |
-| `--line X.Y` | Selects a Vox Populi line. The default comes from `scripts/vp-lines.txt`. |
-| `--debug` | Uses the debug DLL build instead of the release build. |
-
-The packaged installer that [Getting Started](../../players/getting-started.md) walks a player through ships a compiled build. `install.cmd` sets up a working Civilization V install for someone building from source.
+From a source checkout, downloads the [pinned x64 DLL](releasing.md#the-pre-built-dll), verifies its SHA-256 and refreshes live code and assets. Use `--debug` for a local Debug build with the [native toolchain](../civ5-dll/building.md). See [deployment](../civ5-dll/building.md) for folder overrides. It then installs Node if missing, installs workspace and dashboard dependencies, builds MCP and creates `vox-agents/.env` if needed.
 
 ### Updating an existing checkout
 
 #### `scripts/manual-update.cmd`
 
-**Warning:** this script deletes raw DLL captures and service logs, and it runs `git checkout main --force` before updating. That discards uncommitted local changes and switches to `main`, whatever branch you were on. Use it only to reset to a clean `main`, for example to reproduce an issue against upstream.
+**Warning:** this script deletes raw DLL captures and service logs, switches to `main` and pulls with fast-forward only. Save local changes before updating.
 
-Run it from the `scripts/` directory so it can find its cleanup commands. It accepts `--line X.Y` and `--debug` for the installer, plus `--clear-cache` for optional AI cache cleanup. For example, `manual-update.cmd --clear-cache --line 5.5` clears the caches before updating and installing VP 5.5.
+Run it from the `scripts/` directory so it can find its cleanup commands. It accepts `--debug` for the installer and `--clear-cache` for optional AI cache cleanup.
 
 Stop Vox Agents, any standalone Codex proxies, and Claude Code before using `--clear-cache`. The option runs `scripts/maintenance/clear-ai-cache.ps1`, which clears data across all projects:
 
@@ -60,7 +43,7 @@ After optional cache cleanup, it runs these steps in order:
 4. `git pull` updates `main`.
 5. `git submodule update` updates the submodules.
 
-It then reads the Node.js minimum from the updated root `package.json`, preferring the portable copy under `node/`. If Node is missing or outdated, the script downloads a compatible portable copy there without requiring administrator rights. A failed runtime update stops the script. Finally, it calls `install.cmd` with the line and debug selection.
+It then reads the Node.js minimum from the updated root `package.json`, preferring the portable copy under `node/`. If Node is missing or outdated, the script downloads a compatible portable copy there without requiring administrator rights. A failed runtime update stops the script. Finally, it calls `install.cmd` with the selected build mode.
 
 For routine updates, run `git pull` and `npm install` on your current branch.
 
@@ -76,9 +59,9 @@ Deletes every file directly under `bridge-service/logs`, `mcp-server/logs`, and 
 
 #### `scripts/uninstall-mods.cmd`
 
-Removes the Community Patch, Vox Populi, and Vox Deorum mod folders from your Civilization V install. The script also removes the VPUI and UI_bc1 DLC folders from common Steam library paths. The packaged uninstaller runs this script automatically and uses the same game discovery as the installer to find those DLC folders in custom Steam libraries. Your repository checkout and other mods are not changed.
+Older installer logs may call this script, so it now directs players to Windows Settings. Use the Vox Deorum uninstaller there to restore VP64 settings before removing the mods.
 
-Other scripts in `scripts/` are covered elsewhere: `vox-deorum.cmd` and building the three services in [Setup](setup.md), and `packaging/build-installer.cmd`, `install/download-dll.cmd`, and `maintenance/generate-docs.cmd` in [Releasing](releasing.md).
+Other scripts in `scripts/` are covered elsewhere: `vox-deorum.cmd` and building the three services in [Setup](setup.md), and `packaging/build-installer.cmd` and `maintenance/generate-docs.cmd` in [Releasing](releasing.md).
 
 ## Logs
 

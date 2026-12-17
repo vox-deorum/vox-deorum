@@ -17,17 +17,7 @@ if /i "%~1"=="--debug" (
     shift
     goto :parse_arguments
 )
-if /i "%~1"=="--line" goto :parse_line
 goto :usage
-
-:parse_line
-set "LINE_VALUE=%~2"
-if not defined LINE_VALUE goto :usage
-if "%LINE_VALUE:~0,2%"=="--" goto :usage
-set "INSTALL_ARGS=%INSTALL_ARGS% --line "%LINE_VALUE%""
-shift
-shift
-goto :parse_arguments
 
 :arguments_parsed
 if "%CLEAR_CACHE%"=="1" (
@@ -44,11 +34,13 @@ set "PATH=%VD_PROJECT_ROOT%\node;%PATH%"
 
 :: Checkout and pull can rewrite this file, so cmd must parse every remaining step first.
 (
-    git checkout main --force
+    cd /d "%VD_PROJECT_ROOT%"
+    git checkout main
+    if errorlevel 1 exit /b 1
+    git pull --ff-only
+    if errorlevel 1 exit /b 1
 
-    git pull
-
-    rem Stop if the mod source could not be updated to match the DLL pin.
+    rem Stop if the mod source could not be updated to match the submodule commit.
     git submodule update
     if errorlevel 1 (
         echo Error: Could not update the civ5-dll submodule.
@@ -97,5 +89,5 @@ set "PATH=%VD_PROJECT_ROOT%\node;%PATH%"
 )
 
 :usage
-echo Usage: manual-update.cmd [--clear-cache] [--line X.Y] [--debug]
+echo Usage: manual-update.cmd [--clear-cache] [--debug]
 exit /b 1

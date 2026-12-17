@@ -3,10 +3,10 @@
 
 #define MyAppVersion "0.15.0"
 
-; build-installer.cmd supplies the version from the pinned Release DLL's version.txt.
-#ifndef VoxPopuliVersion
-  #error "Run packaging\build-installer.cmd to verify and supply the Vox Populi version."
-#endif
+#define Bundle "..\temp\installer-vp64"
+#include "..\temp\installer-vp64\version.iss"
+#define CivHome "{userdocs}\My Games\Sid Meier's Civilization 5"
+#define CP CivHome + "\MODS\(1) Community Patch"
 
 #define MyAppName "Vox Deorum"
 #define MyAppPublisher "John Chen"
@@ -74,27 +74,21 @@ Source: "..\vox-agents\newspaper\designs\*.json"; DestDir: "{app}\vox-agents\new
 Source: "..\vox-agents\newspaper\templates\*.json"; DestDir: "{app}\vox-agents\newspaper\templates"; Flags: ignoreversion
 Source: "..\vox-agents\newspaper\triggers\*.json"; DestDir: "{app}\vox-agents\newspaper\triggers"; Flags: ignoreversion
 
-; Civ5 mod files
-Source: "..\civ5-mod\*"; DestDir: "{app}\civ5-mod"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\civ5-dll\(1) Community Patch\*"; DestDir: "{app}\civ5-dll\(1) Community Patch"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "CvGameCore_Expansion2.*,(1) Community Patch (v 149).modinfo"
-Source: "..\civ5-dll\(2) Vox Populi\*"; DestDir: "{app}\civ5-dll\(2) Vox Populi"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\civ5-dll\(3a) VP - EUI Compatibility Files\*"; DestDir: "{app}\civ5-dll\(3a) VP - EUI Compatibility Files"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\civ5-dll\(5) Modpack Maker for VP\*"; DestDir: "{app}\civ5-dll\(5) Modpack Maker for VP"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.civ5proj,*.civ5sln,*.civ5suo"
-Source: "..\civ5-dll\VPUI\*"; DestDir: "{app}\civ5-dll\VPUI"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\civ5-dll\UI_bc1\*"; DestDir: "{app}\civ5-dll\UI_bc1"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Use VP64's own installer to register the proxy, original VP fallback and game settings.
+Source: "{#Bundle}\patch\*"; DestDir: "{tmp}\patch"; Flags: ignoreversion recursesubdirs deleteafterinstall
+Source: "{#Bundle}\CvGameCore_Expansion2.dll"; DestDir: "{#CP}"; Flags: ignoreversion
+Source: "{#Bundle}\MODS\*"; DestDir: "{#CivHome}\MODS"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#Bundle}\Text\*"; DestDir: "{#CivHome}\Text"; Flags: ignoreversion
+Source: "{#Bundle}\game\Assets\DLC\*"; DestDir: "{code:SelectedGameDir}\Assets\DLC"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "Expansion2.Civ5Pkg"
+Source: "{#Bundle}\game\Assets\DLC\Expansion2\Expansion2.Civ5Pkg"; DestDir: "{code:SelectedGameDir}\Assets\DLC\Expansion2"; Flags: ignoreversion uninsneveruninstall
+Source: "..\civ5-dll\Expansion2_Base.Civ5Pkg"; DestDir: "{app}\scripts\install"; Flags: ignoreversion
+Source: "configs\config.ini"; DestDir: "{#CivHome}"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "configs\UserSettings.ini"; DestDir: "{#CivHome}"; Flags: onlyifdoesntexist uninsneveruninstall
 
-; Pinned Release DLL and bundled Lua runtime, with symbols if present
-Source: "release\CvGameCore_Expansion2.dll"; DestDir: "{app}\scripts\release"; Flags: ignoreversion
-Source: "release\CvGameCore_Expansion2.pdb"; DestDir: "{app}\scripts\release"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "release\lua51_win32.dll"; DestDir: "{app}\scripts\release"; Flags: ignoreversion
-Source: "release\lua51_win32.pdb"; DestDir: "{app}\scripts\release"; Flags: ignoreversion skipifsourcedoesntexist
-
-; Keep the bundled DLL's version and tag without including cached builds.
-Source: ".dll-cache\version.txt"; DestDir: "{app}\scripts\.dll-cache"; Flags: ignoreversion
-Source: ".dll-cache\release-tag.txt"; DestDir: "{app}\scripts\.dll-cache"; Flags: ignoreversion
+Source: "{#Bundle}\metadata\*.txt"; DestDir: "{app}\scripts\.dll-cache"; Flags: ignoreversion
 
 ; Scripts and configuration (excluding installer files and local build caches)
-Source: "*"; DestDir: "{app}\scripts"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "installer.iss,packaging\build-installer.cmd,post-install.cmd,\dist\*,\release\*,\debug\*,\.dll-cache,\.dll-cache\*"
+Source: "*"; DestDir: "{app}\scripts"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "installer.iss,\packaging\*,\setup\*,\tests\*,\upstream\*,\dist\*,\release\*,\debug\*,\.dll-cache,\.dll-cache\*"
 Source: "..\release.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -112,32 +106,66 @@ Type: filesandordirs; Name: "{app}\node_modules"
 ; Delete civ5-dll directory on reinstall to ensure clean installation
 Type: filesandordirs; Name: "{app}\civ5-dll"
 
+Type: filesandordirs; Name: "{app}\civ5-mod"
+Type: filesandordirs; Name: "{app}\scripts\release"
+; PrepareToInstall has already removed any previous VP64 patch.
+Type: filesandordirs; Name: "{#CP}"
+Type: filesandordirs; Name: "{#CivHome}\MODS\(1b) Vox Deorum"
+Type: filesandordirs; Name: "{#CivHome}\MODS\(5) Vox Deorum"
+Type: filesandordirs; Name: "{#CivHome}\MODS\(2) Vox Populi"
+Type: filesandordirs; Name: "{#CivHome}\MODS\(3a) VP - EUI Compatibility Files"
+Type: filesandordirs; Name: "{#CivHome}\MODS\(4a) Squads for VP"
+Type: filesandordirs; Name: "{#CivHome}\MODS\(5) Modpack Maker for VP"
+Type: filesandordirs; Name: "{code:SelectedGameDir}\Assets\DLC\VPUI"
+Type: filesandordirs; Name: "{code:SelectedGameDir}\Assets\DLC\UI_bc1"
+Type: files; Name: "{#CivHome}\cache\Localization-Merged.db"
+
+[Registry]
+Root: HKCU; Subkey: "Software\Vox Deorum"; ValueType: string; ValueName: "GameDir"; ValueData: "{code:SelectedGameDir}"; Flags: uninsdeletevalue uninsdeletekeyifempty
+
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\scripts\vox-deorum.cmd"; IconFilename: "{app}\scripts\install\vox-deorum.ico"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\scripts\vox-deorum.cmd"; IconFilename: "{app}\scripts\install\vox-deorum.ico"; Tasks: desktopicon
 
 [Run]
 ; Launch Vox Deorum after installation if selected
-Filename: "{app}\scripts\vox-deorum.cmd"; Description: "Launch Vox Deorum"; Flags: postinstall nowait skipifsilent; Tasks: launchvoxdeorum
-
-[UninstallRun]
-; Clean up mods on uninstall
-Filename: "{app}\scripts\uninstall-mods.cmd"; Flags: runhidden; RunOnceId: "UninstallMods"
+Filename: "{app}\scripts\vox-deorum.cmd"; Description: "Launch Vox Deorum"; Flags: postinstall nowait skipifsilent; Tasks: launchvoxdeorum; Check: PatchInstalled
 
 [Code]
+#include "..\civ5-dll\64bit\tools\installer\install.iss"
+
 const
   civ5SteamFolder = 'steamapps\common\Sid Meier''s Civilization V';
 
 var
   InfoPage: TOutputMsgWizardPage;
   Civ5DirPage: TInputDirWizardPage;
-  Civ5Path: String;
-  ModsPath: String;
+  KeepOff, Installed: Boolean;
+  InstallError: String;
+
+// Resolve the game folders from the same constants used by [Files].
+function UserFolder: String;
+begin
+  Result := ExpandConstant('{#StringChange(CivHome, "'", "''")}');
+end;
+
+// Locate the mod that holds both the proxy and the fallback.
+function PatchFolder: String;
+begin
+  Result := UserFolder + '\MODS\(1) Community Patch';
+end;
+
+// Resolve the selected Steam library for both normal and silent installs.
+function SelectedGameDir(Param: String): String;
+begin
+  Result := RemoveBackslashUnlessRoot(Trim(Civ5DirPage.Values[0]));
+end;
 
 // Check that a directory contains the game executable required by Setup.
 function IsCiv5Installation(Dir: String): Boolean;
 begin
-  Result := (Dir <> '') and FileExists(AddBackslash(Dir) + 'CivilizationV.exe');
+  Result := (Dir <> '') and FileExists(AddBackslash(Dir) + 'CivilizationV.exe') and
+    DirExists(AddBackslash(Dir) + 'Assets\DLC\Expansion2\Sounds\XML');
 end;
 
 // Look for Civilization V in the additional library folders listed by Steam.
@@ -174,13 +202,19 @@ begin
 end;
 
 // Find the last working game folder or search Steam roots and their listed libraries.
-function FindCiv5Installation(ForUninstall: Boolean): String;
+function FindCiv5Installation: String;
 var
   SteamDirs: array[0..13] of String;
-  SteamDir, GameDir, ManifestPath: String;
+  SteamDir, GameDir: String;
   I: Integer;
 begin
   Result := '';
+  if RegQueryStringValue(HKCU, 'Software\Vox Deorum', 'GameDir', GameDir) and
+     IsCiv5Installation(GameDir) then
+  begin
+    Result := RemoveBackslashUnlessRoot(GameDir);
+    Exit;
+  end;
   if RegQueryStringValue(HKCU, 'Software\Firaxis\Civilization5', 'LastKnownPath', GameDir) then
   begin
     StringChangeEx(GameDir, '/', '\', True);
@@ -225,13 +259,8 @@ begin
       if Result <> '' then
         Exit;
 
-      // The uninstaller can clean up leftover DLC after the game executable is gone.
-      if ForUninstall and (ManifestPath = '') and DirExists(GameDir) and
-         FileExists(AddBackslash(SteamDir) + 'steamapps\appmanifest_8930.acf') then
-        ManifestPath := GameDir;
     end;
   end;
-  Result := ManifestPath;
 end;
 
 // Set up the introduction and game folder selection.
@@ -253,8 +282,8 @@ begin
                  '• Supports both interactive play and AI-only observation' + #13#10#13#10 +
 
                  'REQUIREMENTS:' + #13#10 +
-                 '• Civilization V (Complete Edition recommended)' + #13#10 +
-                 '• Vox Populi version {#VoxPopuliVersion} (Bundled)' + #13#10 +
+                 '• Civilization V with both expansions (close it before installing)' + #13#10 +
+                 '• Vox Populi {#VoxPopuliVersion} with VP64 {#VP64Version} and EUI (bundled)' + #13#10 +
                  '• API key from OpenRouter, OpenAI, or Google AI' + #13#10#13#10 +
 
                  'Built upon the Community Patch / Vox Populi.' + #13#10 +
@@ -269,7 +298,7 @@ begin
     ProjectInfo);
 
   // Try to auto-detect Civilization V installation
-  DetectedPath := FindCiv5Installation(False);
+  DetectedPath := FindCiv5Installation;
 
   // Choose the detection note and the initial value for the page.
   if DetectedPath <> '' then
@@ -294,167 +323,246 @@ begin
   Civ5DirPage.Values[0] := DetectedPath;
 end;
 
-// Validate the game folder before leaving the selection page.
-function NextButtonClick(CurPageID: Integer): Boolean;
+// Read the DX11 executable using VP64 patch64.iss's build checks.
+function Le32(const S: AnsiString; I: Integer): Cardinal;
+var
+  B0, B1, B2, B3: Cardinal;
+begin
+  B0 := Ord(S[I]); B1 := Ord(S[I + 1]); B2 := Ord(S[I + 2]); B3 := Ord(S[I + 3]);
+  Result := B0 or (B1 shl 8) or (B2 shl 16) or (B3 shl 24);
+end;
+
+// Read the timestamp and image size from a 32-bit PE header.
+function ExeHeader(const Path: String; var Stamp, SizeOfImage: Cardinal): Boolean;
+var
+  H: AnsiString;
+  E: Integer;
+begin
+  Result := False;
+  Stamp := 0;
+  SizeOfImage := 0;
+  if not LoadStringFromFile(Path, H) then
+    Exit;
+  if Length(H) < $40 then
+    Exit;
+  if (H[1] <> 'M') or (H[2] <> 'Z') then
+    Exit;
+  if Le32(H, $3C + 1) > 4096 then
+    Exit;
+  E := Le32(H, $3C + 1);
+  { PE signature (4) + IMAGE_FILE_HEADER (20) + IMAGE_OPTIONAL_HEADER32 up to SizeOfImage (56 + 4) }
+  if (E < $40) or (E + 84 > Length(H)) then
+    Exit;
+  if (H[E + 1] <> 'P') or (H[E + 2] <> 'E') or (Ord(H[E + 3]) <> 0) or (Ord(H[E + 4]) <> 0) then
+    Exit;
+  if (Ord(H[E + 25]) <> $0B) or (Ord(H[E + 26]) <> $01) then
+    Exit;
+  Stamp := Le32(H, E + 8 + 1);
+  SizeOfImage := Le32(H, E + 24 + 56 + 1);
+  Result := True;
+end;
+
+{ The Steam build of a DX11 EXE by stamp and SizeOfImage together, or '' when it is not one the patch knows. The list
+  is exebuild/include/vp_exe_build.h's VPEXE_KNOWN_BUILDS (and tools/exebuild/builds.py); keep the three equal. }
+function KnownExeBuild(Stamp, SizeOfImage: Cardinal): String;
+begin
+  Result := '';
+  if (Stamp = $546CD0A8) and (SizeOfImage = $06519000) then
+    Result := '4390913'
+  else if (Stamp = $6AF3837D) and (SizeOfImage = $063A2000) then
+    Result := '26577625';
+end;
+
+{ A known build the product may run the 64-bit path on: vp_exe_build.h VpExeBuildProductReady (and
+  tools/exebuild/builds.py PRODUCT_READY); the lead of epic 0590 flips a build there and here together. }
+function ProductReadyExeBuild(const Build: String): Boolean;
+begin
+  Result := (Build = '4390913') or (Build = '26577625');
+end;
+
+// Avoid replacing game files that Civ V or its live VP64 server is using.
+function RunningGame: Boolean;
+var
+  Locator, Service, Processes, Item: Variant;
+  Name, Path: String;
+  I: Integer;
 begin
   Result := True;
-
-  if CurPageID = Civ5DirPage.ID then
-  begin
-    // Validate the selected Civilization V path
-    Civ5Path := Trim(Civ5DirPage.Values[0]);
-
-    // Path cannot be empty
-    if Civ5Path = '' then
+  try
+    Locator := CreateOleObject('WbemScripting.SWbemLocator');
+    Service := Locator.ConnectServer('.', 'root\CIMV2');
+    Processes := Service.ExecQuery('SELECT Name, ExecutablePath FROM Win32_Process WHERE Name = ''CivilizationV.exe'' OR Name = ''CivilizationV_DX11.exe'' OR Name = ''CivilizationV_Tablet.exe'' OR Name = ''VP64Server.exe'' OR Name = ''server.exe''');
+    for I := 0 to Processes.Count - 1 do
     begin
-      SuppressibleMsgBox('Please select the Civilization V installation folder.' + #13#10#13#10 +
-             'Vox Deorum requires Civilization V to function properly.',
-             mbError, MB_OK, IDOK);
-      Result := False;
-      Exit;
-    end;
-
-    // Check if path exists
-    if not DirExists(Civ5Path) then
-    begin
-      SuppressibleMsgBox('The selected folder does not exist:' + #13#10 +
-             Civ5Path + #13#10#13#10 +
-             'Please select a valid folder.',
-             mbError, MB_OK, IDOK);
-      Result := False;
-      Exit;
-    end;
-
-    // Check for CivilizationV.exe
-    if not IsCiv5Installation(Civ5Path) then
-    begin
-      SuppressibleMsgBox('CivilizationV.exe was not found in the selected folder.' + #13#10#13#10 +
-             'This does not appear to be a valid Civilization V installation.' + #13#10 +
-             'Please select the correct folder (usually in Steam\steamapps\common\).',
-             mbError, MB_OK, IDOK);
-      Result := False;
-    end;
-  end;
-end;
-
-// Install game settings, mods and runtime files after extracting the bundle.
-procedure CurStepChanged(CurStep: TSetupStep);
-var
-  ResultCode: Integer;
-  DocsPath: String;
-  GameSettingsPath: String;
-begin
-  if CurStep = ssPostInstall then
-  begin
-    // Copy game configuration files
-    DocsPath := ExpandConstant('{userdocs}');
-    GameSettingsPath := DocsPath + '\My Games\Sid Meier''s Civilization 5';
-
-    if DirExists(GameSettingsPath) then
-    begin
-      // Copy the bundled game settings when the game has not created them yet.
-      if not FileExists(GameSettingsPath + '\config.ini') then
-        CopyFile(ExpandConstant('{app}\scripts\configs\config.ini'),
-                 GameSettingsPath + '\config.ini', False);
-
-      if not FileExists(GameSettingsPath + '\UserSettings.ini') then
-        CopyFile(ExpandConstant('{app}\scripts\configs\UserSettings.ini'),
-                 GameSettingsPath + '\UserSettings.ini', False);
-    end;
-
-    // Always install mods since we have a valid Civ5 path
-    if (Civ5Path <> '') and DirExists(Civ5Path) then
-    begin
-      // Get Documents folder path for mods
-      ModsPath := DocsPath + '\My Games\Sid Meier''s Civilization 5\MODS';
-
-      // Create MODS directory if it doesn't exist
-      if not DirExists(ModsPath) then
-        CreateDir(ModsPath);
-
-      // Remove old mod folders and any 5.2 modinfo left behind by folder removal.
-      DelTree(ModsPath + '\(1) Community Patch', True, True, True);
-      DeleteFile(ModsPath + '\(1) Community Patch\(1) Community Patch (v 149).modinfo');
-      DelTree(ModsPath + '\(1b) Vox Deorum', True, True, True);
-      DelTree(ModsPath + '\(5) Vox Deorum', True, True, True);
-      DelTree(ModsPath + '\(2) Vox Populi', True, True, True);
-      DelTree(ModsPath + '\(3a) VP - EUI Compatibility Files', True, True, True);
-      DelTree(ModsPath + '\(5) Modpack Maker for VP', True, True, True);
-
-      // Copy the Vox Populi mods and Vox Deorum together.
-      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(1) Community Patch') + '" "' + ModsPath + '\(1) Community Patch"',
-           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-mod') + '" "' + ModsPath + '\(5) Vox Deorum"',
-           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(2) Vox Populi') + '" "' + ModsPath + '\(2) Vox Populi"',
-           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(3a) VP - EUI Compatibility Files') + '" "' + ModsPath + '\(3a) VP - EUI Compatibility Files"',
-           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\(5) Modpack Maker for VP') + '" "' + ModsPath + '\(5) Modpack Maker for VP"',
-           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-
-      // Install the pinned DLL and its debug symbols if available.
-      CopyFile(ExpandConstant('{app}\scripts\release\CvGameCore_Expansion2.dll'),
-               ModsPath + '\(1) Community Patch\CvGameCore_Expansion2.dll', False);
-      if FileExists(ExpandConstant('{app}\scripts\release\CvGameCore_Expansion2.pdb')) then
-        CopyFile(ExpandConstant('{app}\scripts\release\CvGameCore_Expansion2.pdb'),
-                 ModsPath + '\(1) Community Patch\CvGameCore_Expansion2.pdb', False);
-
-      // Replace the UI mods in the game's DLC folder.
-      DelTree(Civ5Path + '\Assets\DLC\VPUI', True, True, True);
-      DelTree(Civ5Path + '\Assets\DLC\UI_bc1', True, True, True);
-      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\VPUI') + '" "' + Civ5Path + '\Assets\DLC\VPUI"',
-           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-      Exec('xcopy', '/E /I /Y "' + ExpandConstant('{app}\civ5-dll\UI_bc1') + '" "' + Civ5Path + '\Assets\DLC\UI_bc1"',
-           '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-
-      // Delete cached localization database to force regeneration
-      DeleteFile(GameSettingsPath + '\cache\Localization-Merged.db');
-
-      // Always copy Lua DLL - it's required for Vox Deorum. Overwrite (FailIfExists = False)
-      // because Civ V ships its own lua51_win32.dll, which would otherwise be kept.
-      if FileExists(ExpandConstant('{app}\scripts\release\lua51_win32.dll')) then
+      Item := Processes.ItemIndex(I);
+      Name := Item.Name;
+      if Pos('civilizationv', Lowercase(Name)) = 1 then Exit;
+      if not VarIsNull(Item.ExecutablePath) then
       begin
-        CopyFile(ExpandConstant('{app}\scripts\release\lua51_win32.dll'),
-                 Civ5Path + '\lua51_win32.dll', False);
-        // Also copy debug symbols if present
-        if FileExists(ExpandConstant('{app}\scripts\release\lua51_win32.pdb')) then
-          CopyFile(ExpandConstant('{app}\scripts\release\lua51_win32.pdb'),
-                   Civ5Path + '\lua51_win32.pdb', False);
+        Path := Item.ExecutablePath;
+        if Pos('\vp64\', Lowercase(Path)) > 0 then Exit;
       end;
     end;
+  except
+    Log('Could not check running processes: ' + GetExceptionMessage);
+  end;
+  Result := False;
+end;
+
+// The VS 2022 x64 Release build uses the v14.44 runtime.
+function HasRuntime: Boolean;
+var
+  Key: String;
+  Enabled, Major, Minor: Cardinal;
+begin
+  Key := 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64';
+  Result := RegQueryDWordValue(HKLM64, Key, 'Installed', Enabled) and (Enabled = 1) and
+    RegQueryDWordValue(HKLM64, Key, 'Major', Major) and
+    RegQueryDWordValue(HKLM64, Key, 'Minor', Minor) and
+    ((Major > 14) or ((Major = 14) and (Minor >= 44)));
+end;
+
+// VP64 keeps the record and backups if a replaced file has since changed.
+function ChangedReplacement(const Entries: TP64Entries): String;
+var
+  I: Integer;
+  Digest: String;
+begin
+  Result := '';
+  for I := 0 to GetArrayLength(Entries) - 1 do
+    if (Entries[I].Kind = 'replaced') and FileExists(Entries[I].Path) then
+    begin
+      Digest := P64Sha(Entries[I].Path);
+      if (Digest <> Entries[I].H1) and (Digest <> Entries[I].H2) then
+      begin
+        Result := 'Restore the changed file before updating VP64: ' + Entries[I].Path;
+        Exit;
+      end;
+    end;
+end;
+
+// Check prerequisites before [InstallDelete] runs, including in silent mode.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  GameDir, Reason: String;
+  Stamp, Size: Cardinal;
+  Head: TP64Head;
+  Entries: TP64Entries;
+begin
+  Result := '';
+  GameDir := SelectedGameDir('');
+  if not IsCiv5Installation(GameDir) then
+    Result := 'Select the Civilization V folder containing CivilizationV.exe and Brave New World.'
+  else if RunningGame then
+    Result := 'Close Civilization V and its VP64 server before installing.'
+  else if not ExeHeader(AddBackslash(GameDir) + 'CivilizationV_DX11.exe', Stamp, Size) or
+          not ProductReadyExeBuild(KnownExeBuild(Stamp, Size)) then
+    Result := 'VP64 requires a supported Steam DirectX 11 build of Civilization V.'
+  else if not HasRuntime then
+    Result := 'Install the Microsoft Visual C++ x64 runtime 14.44 or newer: https://aka.ms/vs/17/release/vc_redist.x64.exe'
+  else if FileExists(UserFolder + '\config.ini') then
+    Result := P64ConfigIniProblem(UserFolder);
+  if Result <> '' then Exit;
+
+  if P64RecordExists(UserFolder) then
+  begin
+    if not P64ReadRecord(UserFolder, Head, Entries, Reason) or not Head.Complete then
+      Result := 'Repair or remove the incomplete VP64 installation first. ' + Reason
+    else if (CompareText(Head.CpDir, PatchFolder) <> 0) or (Head.Variant <> 'std') then
+      Result := 'Remove the existing VP64 modpack or 43-civ patch before installing Vox Deorum.'
+    else if not P64RecordLive(Head, Entries) then
+      Result := 'Remove the stale VP64 installation record with the VP64 installer first.'
+    else
+      Result := ChangedReplacement(Entries);
+    if Result <> '' then Exit;
+  end;
+
+  if (P64KeptDll(PatchFolder) = '') and
+     (FileExists(PatchFolder + '\' + P64KeptName) or FileExists(PatchFolder + '\' + P64IniName)) then
+  begin
+    Result := 'Repair or remove the incomplete VP64 patch before installing Vox Deorum.';
+    Exit;
+  end;
+
+  // Split VP64's update around [Files]. Its removal restores the OLD stock DLL;
+  // our bundle supplies the new one. Carry options and mode across that boundary.
+  if P64RecordExists(UserFolder) or (P64KeptDll(PatchFolder) <> '') then
+  begin
+    KeepOff := P64IniMode(PatchFolder + '\' + P64IniName) = 'off';
+    P64ForUpdate := True;
+    if not P64RemoveAt(UserFolder, PatchFolder, False, Reason) or
+       P64RecordExists(UserFolder) then
+    begin
+      P64ForUpdate := False;
+      Result := 'Could not remove the previous VP64 patch: ' + Reason;
+    end;
   end;
 end;
 
-// Offer to remove the game mods when uninstalling Vox Deorum.
+// Suppress the launch action when VP64 setup failed.
+function PatchInstalled: Boolean;
+begin
+  Result := Installed;
+end;
+
+// Inno ignores exceptions from ssPostInstall when deciding its exit status.
+function GetCustomSetupExitCode: Integer;
+begin
+  Result := 0;
+  if not Installed then Result := 20;
+end;
+
+// Finish the patch after installing the matching stock DLL and assets.
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep <> ssPostInstall then Exit;
+  try
+    Installed := P64InstallCore(UserFolder, PatchFolder,
+      ExpandConstant('{tmp}\patch'), 'std', 'i3', '{#VP64Version}', KeepOff, InstallError);
+  except
+    InstallError := GetExceptionMessage;
+  end;
+  if not Installed then
+  begin
+    Log('VP64 installation failed: ' + InstallError);
+    SuppressibleMsgBox('VP64 installation failed: ' + InstallError, mbCriticalError, MB_OK, IDOK);
+  end;
+end;
+
+// Show the actual outcome instead of the standard success page.
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpFinished) and not Installed then
+  begin
+    WizardForm.FinishedHeadingLabel.Caption := 'VP64 installation failed';
+    WizardForm.FinishedLabel.Caption := InstallError;
+  end;
+end;
+
+// Refuse removal before Inno starts deleting files in use.
+function InitializeUninstall: Boolean;
+begin
+  Result := not RunningGame;
+  if not Result then
+    SuppressibleMsgBox('Close Civilization V and its VP64 server before uninstalling.', mbError, MB_OK, IDOK);
+end;
+
+// Restore VP64 settings before Inno removes the mod files.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
-  DocsPath: String;
-  ModsPath: String;
+  Reason, Folder, PackagePath: String;
 begin
   if CurUninstallStep = usUninstall then
   begin
-    // Optionally remove mods
-    if MsgBox('Do you want to remove Vox Deorum mods from Civilization V?', mbConfirmation, MB_YESNO) = IDYES then
+    if ((P64KeptDll(PatchFolder) <> '') or P64RecordExists(UserFolder)) and
+       not P64RemoveAt(UserFolder,
+        PatchFolder, False, Reason) then
+      RaiseException('VP64 removal failed: ' + Reason);
+    if RegQueryStringValue(HKCU, 'Software\Vox Deorum', 'GameDir', Folder) then
     begin
-      DocsPath := ExpandConstant('{userdocs}');
-      ModsPath := DocsPath + '\My Games\Sid Meier''s Civilization 5\MODS';
-
-      // Remove mod folders
-      DelTree(ModsPath + '\(1) Community Patch', True, True, True);
-      DelTree(ModsPath + '\(1b) Vox Deorum', True, True, True);
-      DelTree(ModsPath + '\(5) Vox Deorum', True, True, True);
-      DelTree(ModsPath + '\(2) Vox Populi', True, True, True);
-      DelTree(ModsPath + '\(3a) VP - EUI Compatibility Files', True, True, True);
-      DelTree(ModsPath + '\(5) Modpack Maker for VP', True, True, True);
-
-      // Try to find Civ5 installation to remove UI mods
-      Civ5Path := FindCiv5Installation(True);
-      if (Civ5Path <> '') and DirExists(Civ5Path) then
-      begin
-        DelTree(Civ5Path + '\Assets\DLC\VPUI', True, True, True);
-        DelTree(Civ5Path + '\Assets\DLC\UI_bc1', True, True, True);
-      end;
+      PackagePath := Folder + '\Assets\DLC\Expansion2\Expansion2.Civ5Pkg';
+      if FileExists(PackagePath) and (CompareText(GetSHA256OfFile(PackagePath), '{#GetSHA256OfFile(Bundle + "\game\Assets\DLC\Expansion2\Expansion2.Civ5Pkg")}') = 0) then
+        FileCopy(ExpandConstant('{app}\scripts\install\Expansion2_Base.Civ5Pkg'), PackagePath, False);
     end;
   end;
 end;

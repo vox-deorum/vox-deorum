@@ -14,7 +14,7 @@ Releases are made by a GitHub Actions workflow, not by hand. This page explains 
 | `dry_run` | When true, the job builds and verifies the installer but makes no commit, tag, or release. |
 | `release_notes` | Optional Markdown used as the release message. When empty, the last commit message is used instead. |
 
-The job runs on `windows-latest` and checks out the repository and its submodules. From there it:
+The job runs on `windows-2022` and checks out the repository and its submodules. From there it:
 
 1. **Bumps the version** in `version.json`, then updates `release.txt`, the `MyAppVersion` define in `scripts/installer.iss`, and the version line in `README.md`.
 2. **Commits the version updates** locally as `Release v<version>`, without pushing yet.
@@ -32,11 +32,28 @@ The message is the `release_notes` input when one is given. Otherwise the workfl
 
 ### The pre-built DLL
 
-Players never compile the gamecore, so a release ships a binary DLL. `scripts/vp-lines.txt` lists the supported lines and their default. Each committed `scripts/dll-release-info-<line>.txt` pin identifies the release tag and source commit for one line. `scripts/install/download-dll.cmd` retrieves that pinned release from `CIVITAS-John/vox-populi`. Updating `civ5-dll` alone does not update the installed binary, including through `manual-update.cmd`.
+The installer and source setup share `scripts/dll-release-info.json`. It pins the full `civ5-dll` commit and the SHA-256 of its x64 Release gamecore. Setup verifies the checkout and binary, including cache hits. MCP reads the VP version and DLL release tag from `scripts/.dll-cache/`.
 
-After pushing a DLL commit to `vox-deorum-<line>` and waiting for its published build, run `npm run update:dll` from the repository root. It uses the current `civ5-dll` HEAD and the default VP line. Use `-- --line X.Y` for another supported line or `-- --dry-run` to preview. The command requires Git and GitHub CLI, verifies the build's recorded full commit, branch, and required assets, and leaves the pin unchanged if no matching build is ready. It does not build or download the DLL.
+To promote a successful **Build Vox Deorum x64** push on `vox-deorum-vp64`, check out its exact commit in `civ5-dll`. From the parent checkout, run the following in PowerShell. Use a fresh output folder. The `gh release create` step publishes the DLL and matching symbols on GitHub.
 
-Review and commit the updated pin together with the default line's submodule gitlink. For another line, restore the default checkout before committing. Run `scripts/install.cmd` to install the new pin locally; other checkouts receive it through `manual-update.cmd` after the outer commit is pushed. Building the DLL from source is a developer task; see the [build and setup guide](setup.md) and [DLL build instructions](../civ5-dll/building.md).
+```powershell
+$repo = 'CIVITAS-John/vox-populi'
+$sha = git -C civ5-dll rev-parse HEAD
+$run = gh run list -R $repo --workflow build_vd.yml --branch vox-deorum-vp64 --event push --commit $sha --status success --limit 1 --json databaseId --jq '.[0].databaseId'
+if (!$run) { throw 'Missing successful x64 build' }
+$dir = "temp/pin-$run"
+gh run download $run -R $repo -n vd-x64-release -D $dir
+if ($LASTEXITCODE) { throw 'Download failed' }
+gh release create "vd-x64-$sha" -R $repo --target $sha --latest=false --notes "VD x64 Release from run $run" "$dir/CvGameCore_Expansion2.dll" "$dir/CvGameCore_Expansion2.pdb"
+if ($LASTEXITCODE) { throw 'Publication failed' }
+npm run update:dll
+```
+
+Use `npm run update:dll -- --dry-run` to inspect a published release without writing the pin. Commit the pin and the submodule pointer together. Ordinary CI runs do not publish releases.
+
+`scripts/packaging/prepare-vp64.py` uses the submodule deployment helpers to stage the official live server, proxy, helper and supporting files with the VD x64 gamecore. It updates the manifest and purity hashes, checks the live libraries and stages EUI assets and the mod. The standard 22-civ VP DLL from the submodule supplies the verified x86 fallback. The standalone server cannot serve a live client.
+
+Inno Setup calls VP64's own `P64InstallCore` and removal routines for the proxy, fallback, renderer settings and install record. On a fresh installation the proxy takes the original DLL path. On update VP64 retains the player's selected mode and options.
 
 ## Versioning
 
@@ -68,13 +85,13 @@ For a themed release that deserves a page under `docs/versions/`, commit `docs/v
 
 ## Building the installer locally
 
-`scripts/packaging/build-installer.cmd` is the same script the workflow calls, and you can run it directly to test packaging without publishing anything. It needs **Inno Setup 6** installed in `%ProgramFiles(x86)%\Inno Setup 6` or `%ProgramFiles%\Inno Setup 6`, the default install folders. In order, it:
+`scripts/packaging/build-installer.cmd` is the same script the workflow calls, and you can run it directly to test packaging without publishing anything. Use a clean checkout because packaging prunes development dependencies. It needs Python 3.11+ and **Inno Setup 6.3+** installed in `%ProgramFiles(x86)%\Inno Setup 6` or `%ProgramFiles%\Inno Setup 6`, the default install folders. In order, it:
 
-1. **Fetches a portable Node.js** (v22.23.3) into `node/` if it is missing or holds a different version, so the installer can ship a self-contained runtime and no player needs system Node.
-2. **Installs all dependencies** from the root via npm workspaces, including dev dependencies needed to compile, plus the `vox-agents/ui` dependencies separately.
-3. **Builds everything** with `npm run build:all`, then **prunes to production dependencies** so only what's needed to run is bundled.
-4. **Prepares the pinned game DLL** under `scripts/release/` using `scripts/install/download-dll.cmd` and verifies its version against the release pin.
-5. **Compiles the installer** from `scripts/installer.iss` with Inno Setup. The installer bundles the Lua DLL and symbols from the checkout.
+1. **Downloads and verifies the pinned Release DLL** and stages the live game files in `temp/installer-vp64/`.
+2. **Fetches a portable Node.js** (v22.23.3) into `node/` if it is missing or holds a different version, so the installer can ship a self-contained runtime and no player needs system Node.
+3. **Installs all dependencies** from the root via npm workspaces, including dev dependencies needed to compile, plus the `vox-agents/ui` dependencies separately.
+4. **Builds the services** with `npm run build:all`, then **prunes to production dependencies** so only what's needed to run is bundled.
+5. **Compiles the installer** from `scripts/installer.iss` with Inno Setup.
 
 The result is `scripts/dist/VoxDeorum-<version>.exe`, versioned from `release.txt`. That single file is what gets attached to a GitHub release. Inno Setup resolves its output directory relative to the `.iss` file, which is why an `OutputDir=dist` in `scripts/installer.iss` means `scripts/dist/` rather than a repo-root folder.
 

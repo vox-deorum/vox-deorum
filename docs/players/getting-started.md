@@ -5,15 +5,15 @@ Vox Deorum adds opponents powered by language models like GPT, Claude, and Gemin
 ## What you need
 
 - Windows 10 or 11.
-- [Civilization V](https://store.steampowered.com/app/8930/) installed through Steam, ideally with the _Gods & Kings_ and _Brave New World_ expansions. Vox Deorum builds on [Community Patch and Vox Populi](https://github.com/LoneGazebo/Community-Patch-DLL) and is tested with the full game.
+- [Civilization V](https://store.steampowered.com/app/8930/) installed through Steam, with the _Gods & Kings_ and _Brave New World_ expansions. Vox Deorum builds on [Community Patch and Vox Populi](https://github.com/LoneGazebo/Community-Patch-DLL) and is tested with the full game.
 - For language-model features such as agentic opponents and diplomacy chat, an AI service account or a local model. Hosted providers may charge for usage; see [Configuration](configuration.md).
 
 ## Install
 
 1. Download the installer from the [releases page](https://github.com/CIVITAS-John/vox-deorum/releases).
-2. Run the installer and confirm your Civilization V folder when asked. It sets up the mods and AI services for you.
+2. Close Civilization V. Run the installer and confirm your Civilization V folder when asked. It sets up the mods and AI services for you.
 
-The installer includes Vox Populi 5.5.1 and fixes published after its release. Start a new game after installing, since saves from earlier releases won't load. To finish a 5.2 campaign, use [Vox Deorum v0.15.0](https://github.com/vox-deorum/vox-deorum/releases/tag/v0.15.0), the last release to support Vox Populi 5.2.
+The installer includes standard 22-civ Vox Populi 5.5.1, EUI and the VP64 0.1b9 patch. Use the DirectX 11 game with the [Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) 14.44 or later. The stock 32-bit fallback runs Vox Populi without the Vox Deorum AI connection. Remove a 43-civ or modpack installation of VP64 first. If you previously switched VP64 off, run `vp64helper.exe on` from `MODS\(1) Community Patch` before playing. Start a new game after installing, since saves from earlier releases won't load. To finish a 5.2 campaign, use [Vox Deorum v0.15.0](https://github.com/vox-deorum/vox-deorum/releases/tag/v0.15.0), the last release to support Vox Populi 5.2.
 
 If the installer cannot find your game, see [Troubleshooting](troubleshooting.md).
 

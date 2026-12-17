@@ -25,7 +25,7 @@ on:
 jobs:
   # Build installer and create release
   build-and-release:
-    runs-on: windows-latest
+    runs-on: windows-2022
     permissions:
       contents: write
 
@@ -123,6 +123,10 @@ jobs:
           git add version.json release.txt README.md scripts/installer.iss
           git commit -m "Release ${{ steps.version.outputs.VERSION }}"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Ensure Inno Setup is available
         shell: pwsh
         run: |
@@ -132,7 +136,7 @@ jobs:
           )
           $compilerPath = $compilerPaths | Where-Object { Test-Path $_ } | Select-Object -First 1
 
-          if (-not $compilerPath) {
+          if (-not $compilerPath -or (Get-Item $compilerPath).VersionInfo.FileVersionRaw -lt [version]'6.3') {
             Write-Host "Installing Inno Setup 6 with Chocolatey..."
             choco install innosetup --version=6.7.1 --yes --no-progress
             if ($LASTEXITCODE -ne 0) {
@@ -149,13 +153,10 @@ jobs:
 
       - name: Build installer
         shell: cmd
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo Running scripts\packaging\build-installer.cmd script...
           cd scripts\packaging
           call build-installer.cmd
-          echo Build script completed with exit code: %ERRORLEVEL%
           exit /b %ERRORLEVEL%
 
       - name: Verify installer
@@ -184,7 +185,7 @@ jobs:
 
       - name: Create GitHub Release
         if: ${{ github.event.inputs.dry_run != 'true' }}
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.VERSION }}
           name: ${{ steps.version.outputs.VERSION }}
