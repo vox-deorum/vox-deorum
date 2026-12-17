@@ -1,38 +1,32 @@
 # civ5-dll: Building and Deploying
 
-You only need to build the DLL when you change the C++ gamecore, which for Vox Deorum mainly means the [connection service](connection.md). Day-to-day mod work is Lua, SQL, and XML, which you can edit and test without rebuilding.
+Run `.\build_vd.cmd` from `civ5-dll` to build the Debug x64 gamecore and standalone server together. The Python entry point `python build_vd.py` takes the same arguments. Building leaves the installed game alone.
 
-`civ5-dll` is a submodule with its own upstream history (Community Patch and Vox Populi) and its own build and debugging documentation. This page covers when and why you build, and the one command you will normally run. The submodule's `docs/` and `DEVELOPMENT.md` carry the exact toolchain steps, which track upstream.
+Use Windows x64, Python 3.11+, Visual Studio 2022 Community with Desktop development with C++, CMake and Ninja, and LLVM 20.1.8 at the [VP64 build paths](../../../civ5-dll/64bit/BUILDING.md). The standalone build skips the Win32 proxy and live EXE address tables.
 
-## What gets built
+| Command | Result |
+| --- | --- |
+| `.\build_vd.cmd --release` | Build both targets with the upstream profile for the DLL. |
+| `.\build_vd.cmd --dll` | Rebuild just the DLL and support libraries. |
+| `.\build_vd.cmd --server` | Reuse the matching DLL build and refresh the standalone binaries. |
+| `.\build_vd.cmd --deploy` | Build both and replace the installed live code package. |
+| `.\build_vd.cmd --deploy --assets` | Also copy VP gameplay and UI files and the sibling `civ5-mod` when present. |
 
-The gamecore is a 32-bit (Win32/x86) C++ DLL compatible with Visual C++ 2008 (VC9/v90). A build produces `CvGameCore_Expansion2.dll` and a matching `.pdb`. The normal build uses clang; the Visual Studio path uses the v90 compiler.
+Add `--release` to any of these commands. Look under `../temp/vp64/debug` or `../temp/vp64/release`: `deps/dll` holds the DLL and symbols, `deps/logs` records build steps, and `bin` holds the standalone bundle after a server build. Set `VD_BUILD_DIR` to change the output and cache root. Keep it outside the submodule.
 
-## The normal loop: build-and-copy.bat
+Set `C5_RELEASE_TEST_DB` to a private **copy** of the matching Civ5DebugDatabase.db to run gameplay smoke tests. Without it, the build checks narrowing conversions and links the binaries, skipping gameplay. Release verifies the cached profile against `64bit/deps/dll.lock`. Expect a retraining warning because VD differs from the training commit. See `deps/build_all.json` for profile diagnostics. CI checks both configurations and uploads only Release binaries and symbols on pushes and manual runs.
 
-From the `civ5-dll` folder:
+## Live deployment
 
-```powershell
-powershell -Command "& .\build-and-copy.bat"
-```
+Close the game and start with VP64 0.1b9 installed over standard 22-civ VP 5.5.1 in MODS. The command uses the VP64 installer's remembered folders. Override them with `CIV5_MY_GAMES` (the folder containing MODS) and `CIV5_GAME_DIR` (the folder containing Assets).
 
-That script is the local build-and-deploy loop. It compiles with clang through `build_vp_clang_sdk.py`, then copies the resulting DLL and `.pdb` into your Civilization V mods directory, so a successful run leaves the game ready to launch.
+Deployment verifies and extracts the cached official installer with innoextract. It replaces the proxy, live server, helper, compositor, libraries and package defaults. It preserves the original x86 fallback DLL and the proxy setting in `vpproxy.ini`. If you switched VP64 off, enable it with `vp64helper` before testing. Your gamecore goes under `(1) Community Patch/VP64` with local hashes and an empty purity list. The standalone server rejects live connections. Check `vpproxy.log` for `DLL build local` and confirm the game runs in x64 mode.
 
-| Flag        | Effect                                                    |
-| ----------- | --------------------------------------------------------- |
-| _(none)_    | Build Debug only.                                         |
-| `--release` | Build Release only.                                       |
-| `--both`    | Build Debug, then Release, stopping at the first failure. |
+`--assets` refreshes gameplay, Squads and the installed UI variant. It removes obsolete mod manifests and loose UI scripts. The game cache stays in place. The presence of `(3a) VP - EUI Compatibility Files` selects EUI, including UI_bc1 and excluding the two top-level non-EUI Lua folders. Use the VP installer to switch variants.
 
-Where things land:
+## Manual Win32 diagnosis
 
-- Build output: `clang-output\Debug\` or `clang-output\Release\`, alongside a `build.log`.
-- Deploy destination: the **`(1) Community Patch`** folder under `Documents\My Games\Sid Meier's Civilization 5\MODS`, replacing the DLL already there.
-- With `--both`, the DLL and `.pdb` are also copied into `..\scripts\debug` and `..\scripts\release` for the launch scripts.
-
-The script stops on a failed compile and prints the tail of `build.log` plus its last few `error:` lines, so start there when a build breaks. It also fails loudly if the built DLL is missing or the copy is refused; a missing `.pdb` is only a warning.
-
-`build_vp_clang_sdk.py` needs Windows SDK 7.0 with its VC9 components, plus `clang-cl` and `lld-link` on `PATH`. It takes one option of its own, `--config release|debug`, which is what the batch file sets.
+Run `python build_vp_clang_sdk.py --config debug` for a comparison build with Windows SDK 7.0, VC9, clang-cl and lld-link. Keep the result separate from the installed proxy.
 
 ## RL capture and header compatibility
 
@@ -51,7 +45,7 @@ The submodule also supports building from the IDE with the v90 toolset. That pat
 
 The submodule's **[Build Toolchain Guide](../../../civ5-dll/docs/build-toolchain.md)** explains why both are required, links the archived installers, gives the install order, and covers the common errors (`MSB8020`, missing `<array>`, whole-program-optimization pauses).
 
-CI builds with both compilers. Verify your changes compile cleanly, without new warnings, under MSVC and clang before submitting.
+Use this IDE path for Win32 diagnosis.
 
 ## Running a full session
 
@@ -59,9 +53,9 @@ The DLL on its own has nothing to talk to. A real Vox Deorum session also needs 
 
 ## Debugging
 
-1. Build the Debug configuration (the default) and let the script deploy the DLL and its `.pdb`.
+1. Run `.\build_vd.cmd --deploy` and keep the matching PDB in `debug/deps/dll`.
 2. Start the game with the mod.
-3. Attach the Visual Studio debugger to the Civilization V process.
+3. Attach Visual Studio to `VP64Server.exe` for x64 gamecore breakpoints.
 
 From there you can set breakpoints in the gamecore and inspect crashes. The relevant submodule references:
 

@@ -27,7 +27,7 @@ Read a component's `AGENTS.md` when working in that directory, and the [document
 
 - npm workspaces: run `npm install` and `npm install <pkg>` from the repository root. Root commands for full validation are `npm run build:all` and `npm run test:all`.
 - For one mock test, use the workspace script from the repo root: `npm run test:mock -w vox-agents -- tests/mock/newspaper/editorial/rules/diplomacy.test.ts`. In Sloth use `sloth run vox-agents-mock-file --slot "file=<absolute path in this copy>"` (also `mcp-mock-file` and `bridge-mock-file`). See [Running the tests](docs/developers/testing.md#running-the-tests).
-- DLL build and deployment: run `powershell -Command "& .\build-and-copy.bat"` from `civ5-dll/` when the task calls for building and deploying the DLL.
+- From `civ5-dll/`, run `.\build_vd.cmd` for the Debug x64 gamecore and standalone server. For targeted checks use `--dll` for gamecore changes or `--server` for server changes with matching DLL outputs. Add `--release` for PGO. Deploy only when requested: `--deploy` replaces live code, `--deploy --assets` also copies gameplay and UI. See [building](docs/developers/civ5-dll/building.md).
 - Release notes: read `release.txt` for the last version tag, then run `git log <tag>..HEAD --oneline --no-merges` and `git diff --stat <tag>..HEAD`. Write short grouped bullets, without a top-level title, to `.tmp/release-notes.md` (gitignored) and don't commit anything. Then tell the human to edit that file and run `npm run release -- <patch|minor|major|none>` (add `--dry-run` to test). Don't run the release yourself unless asked.
 
 ## Rules
