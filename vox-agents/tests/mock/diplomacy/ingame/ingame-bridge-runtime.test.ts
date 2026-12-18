@@ -75,15 +75,15 @@ function dealRow(id: number, type: string, content = `deal ${id}`) {
 }
 
 /** Build a live counterpart context and reset the bridge to that game. */
-function bridgeFor(gameID = "game-a") {
+function bridgeFor(gameID = "game-a", seat = 3) {
   const context = {
     id: `context-${gameID}`,
     getBaseParameters: () => ({ gameID, turn: 7 }),
     session: { getTurn: () => 7 },
   };
   const bridge = new IngameBridge({
-    getCounterpartContext: (playerID) => playerID === 3 ? context as never : undefined,
-    getAssignments: () => ({ 3: { diplomat: "diplomat" } }),
+    getCounterpartContext: (playerID) => playerID === seat ? context as never : undefined,
+    getAssignments: () => ({ [seat]: { diplomat: "diplomat" } }),
   });
   bridge.resetForGame(gameID);
   return bridge;
@@ -142,6 +142,30 @@ describe("IngameBridge runtime transport", () => {
       "VoxDeorumDiploBegin",
       "VoxDeorumDiploMessages",
     ]));
+  });
+
+  it("lets an observer open an unassigned leader and then chat with the seated diplomat", async () => {
+    const bridge = bridgeFor("game-a", 7);
+    const observer = { PlayerID: 8, AsObserver: true };
+    bridge.handleNotification(event("DiplomacyPanelOpened", 1, { ...observer, CounterpartID: 4 }));
+
+    await vi.waitFor(() => expect(pushedNames()).toEqual(["VoxDeorumDiploBegin"]));
+    expect(mocks.callTool.mock.calls[0][1].Args).toEqual([
+      8, 4, 7, { hasEnvoy: false, unassigned: true, busy: false, hasMore: false },
+    ]);
+    expect(mocks.readPage).not.toHaveBeenCalled();
+
+    bridge.handleNotification(event("DiplomacyPanelOpened", 2, { ...observer, CounterpartID: 7 }));
+    await vi.waitFor(() => expect(pushedNames()).toEqual(["VoxDeorumDiploBegin", "VoxDeorumDiploBegin"]));
+    expect(mocks.callTool.mock.calls[1][1].Args).toEqual([
+      8, 7, 7, { hasEnvoy: true, busy: false, hasMore: false },
+    ]);
+
+    bridge.handleNotification(event("DiplomacyChatMessage", 3, { ...observer, CounterpartID: 7, Text: "Hello" }));
+    await vi.waitFor(() => expect(mocks.runChatTurn).toHaveBeenCalledOnce());
+    expect(mocks.openChat).toHaveBeenCalledWith(expect.objectContaining({
+      callerPlayerID: 8, callerRole: "Observer", targetPlayerID: 7,
+    }));
   });
 
   it("keeps a blocked action FIFO independent from the push FIFO", async () => {

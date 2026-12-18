@@ -81,6 +81,7 @@ local function layoutPanel()
 	Controls.HeaderLeftTitle:SetTruncateWidth(headerTitleW); Controls.HeaderRightTitle:SetTruncateWidth(headerTitleW)
 	Controls.HeaderBar:ReprocessAnchoring()
 	Controls.InputFrame:SetSizeX(inputW); Controls.InputFrameBorder:SetSizeVal(inputW + 4, 42); Controls.InputBox:SetSizeX(inputW - 20)
+	Controls.InputPlaceholder:SetWrapWidth(inputW - 20)
 	Controls.InputStatusSlot:SetSizeVal(inputStatusW, 38); Controls.InputReason:SetWrapWidth(math.max(320, inputStatusW - 160))
 	Controls.MainGrid:ReprocessAnchoring(); Controls.ContentColumn:ReprocessAnchoring(); Controls.TranscriptScroll:CalculateInternalSize()
 end
@@ -525,11 +526,13 @@ local function reflowActionStack()
 	Controls.ActionStack:CalculateSize(); Controls.ActionStack:ReprocessAnchoring()
 end
 
--- Apply visible input gating with an explanatory row.
+-- Keep the input frame for an unassigned leader, with a label in place of the editor.
 local function refreshInput()
+	local unassigned = m_phase == "no-envoy" and m_phaseArg == "unassigned"
 	local reason, animated = nil, false
 	if m_phase == "loading" then reason, animated = Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_LOADING"), true
-	elseif m_phase == "no-envoy" then reason = Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_NO_ENVOY")
+	elseif m_phase == "no-envoy" then
+		if not unassigned then reason = Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_NO_ENVOY") end
 	elseif isClosedThisTurn(m_rows, m_currentTurn) then reason = Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_CLOSED")
 	elseif m_phase == "ack-timeout" then reason = Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_NOT_DELIVERED")
 	elseif m_phase == "reply-timeout" then reason = Locale.ConvertTextKey("TXT_KEY_VD_DIPLO_ENVOY_UNAVAILABLE")
@@ -539,13 +542,16 @@ local function refreshInput()
 		local labelKey = m_phase == "thinking" and type(m_phaseArg) == "string" and m_phaseArg or "TXT_KEY_VD_DIPLO_THINKING"
 		reason, animated = Locale.ConvertTextKey(labelKey), true
 	end
-	Controls.InputFrame:SetHide(reason ~= nil); Controls.SendButton:SetHide(reason ~= nil); Controls.InputStatusSlot:SetHide(reason == nil); Controls.InputReason:SetHide(reason == nil)
+	Controls.InputFrame:SetHide(reason ~= nil); Controls.SendButton:SetHide(reason ~= nil)
+	Controls.InputBox:SetHide(unassigned); Controls.InputPlaceholder:SetHide(not unassigned)
+	Controls.SendButton:SetDisabled(unassigned)
+	Controls.InputStatusSlot:SetHide(reason == nil); Controls.InputReason:SetHide(reason == nil)
 	if animated then addAnimated(Controls.InputReason, reason .. " ") else Controls.InputReason:SetText(reason or "") end
 	local canRetry = (m_phase == "ack-timeout" or m_phase == "reply-timeout") and not m_loadingEarlier
 	Controls.InputRetryButton:SetHide(not canRetry)
 	local canInteractWithDeals = isBoundActorCurrent()
 	Controls.ProposeButton:SetHide(not canInteractWithDeals)
-	Controls.ProposeButton:SetDisabled(reason ~= nil or not canInteractWithDeals)
+	Controls.ProposeButton:SetDisabled(unassigned or reason ~= nil or not canInteractWithDeals)
 	reflowActionStack()
 end
 
@@ -655,7 +661,8 @@ local function reset(meta)
 	m_inlineError = nil
 	m_hasMore, m_loadingEarlier = meta and meta.hasMore == true or false, false
 	if meta == nil then m_phase = "loading" elseif meta.hasEnvoy == false then m_phase = "no-envoy" elseif meta.busy then m_phase = "thinking" else m_phase = "normal" end
-	m_phaseArg, m_dotSeconds, m_dotCount = nil, 0, 1
+	m_phaseArg = meta and meta.unassigned and "unassigned" or nil
+	m_dotSeconds, m_dotCount = 0, 1
 	Controls.TranscriptStack:DestroyAllChildren(); refreshState(true)
 end
 

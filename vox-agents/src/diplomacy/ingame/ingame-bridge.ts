@@ -566,19 +566,27 @@ export class IngameBridge {
     }
     const resolved = this.resolveCaller(event);
     if (!resolved) {
-      // Two very different refusals share this path, and conflating them made a live
-      // session unreadable: a self-addressed pair is a genuinely malformed caller, while
-      // a counterpart with no live context is an ordinary civilization this session
-      // simply assigns no envoy. Name both in the log — this drop was previously silent,
-      // so the bridge looked dead — and tell the player the truthful one on screen.
       const selfAddressed = event.PlayerID === event.CounterpartID;
+      const addressable = isAddressableSeat(event.PlayerID) && isAddressableSeat(event.CounterpartID);
+      // An unassigned leader has an empty, read-only panel. A configured seat
+      // can also lack a live context during startup, so keep its usual error.
+      if (params.event === "DiplomacyPanelOpened" && addressable && !selfAddressed
+        && !this.dependencies.getAssignments()[event.CounterpartID]) {
+        const guard = this.captureGeneration();
+        enqueue(this.pushQueue, pairKey(event.PlayerID, event.CounterpartID), async () => {
+          await this.push("VoxDeorumDiploBegin", [event.PlayerID, event.CounterpartID, params.turn, {
+            hasEnvoy: false, unassigned: true, busy: false, hasMore: false,
+          }], guard);
+        });
+        return;
+      }
       logger.warn("Refusing an in-game diplomacy event", {
         event: params.event,
         playerID: event.PlayerID,
         counterpartID: event.CounterpartID,
         reason: selfAddressed ? "self-addressed-pair" : "counterpart-context-missing",
       });
-      if (isAddressableSeat(event.PlayerID) && isAddressableSeat(event.CounterpartID)) {
+      if (addressable) {
         void this.enqueueStatus(
           event.PlayerID,
           event.CounterpartID,

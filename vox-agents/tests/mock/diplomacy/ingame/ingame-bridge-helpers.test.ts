@@ -150,12 +150,11 @@ describe("IngameBridge invalid-event handling", () => {
     await vi.waitFor(() => expect((transport as unknown as { pushQueue: Map<string, Promise<void>> }).pushQueue.size).toBe(0));
   });
 
-  // A counterpart with no live context is an ordinary civilization this session assigns no
-  // envoy, not a malformed caller. Reporting both as "Invalid diplomacy caller." made a live
-  // observer session read as a bare transport timeout with nothing in any log to explain it,
-  // so the two refusals must stay distinguishable on screen.
-  it("reports a counterpart with no live context as a pair with no envoy", async () => {
-    const transport = bridge();
+  it("keeps the error status for a configured counterpart without a live context", async () => {
+    const transport = new IngameBridge({
+      getCounterpartContext: () => undefined,
+      getAssignments: () => ({ 0: { diplomat: "diplomat" } }),
+    });
     const push = vi.spyOn(transport as never, "push" as never).mockResolvedValue(undefined as never);
 
     transport.handleNotification({

@@ -19,7 +19,9 @@ The strategist looks at its cities and military, its neighbors, the victory race
 3. Choose **Propose Deal**, set the terms, and choose **Propose** to send the offer. Click a pending offer's deal card to accept, reject, or edit the terms and counter. You can also retract your own pending offer.
 4. Choose **Goodbye** to hide the panel. You can return to the conversation on a later turn.
 
-If the panel says that the leader has no envoy available, that civilization cannot use interactive diplomacy in the current session.
+If the message box says **Chat is unavailable** and points you to the VD portal, that leader has no diplomat in this session. Open the [Vox Deorum dashboard](getting-started.md#first-launch) to review your game setup before starting the next session.
+
+If you edit the session file yourself, add the civilization under `llmPlayers` alongside the existing entries. For example, `"4": { "strategist": "none-strategist" }` gives player 4 a diplomat while the built-in AI handles strategy.
 
 ## Reading the newspaper
 

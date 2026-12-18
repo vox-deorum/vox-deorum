@@ -126,7 +126,8 @@ local function applyPhase()
 		VoxDeorumDiploUI.setCurrentTurn(m_mockTurn); VoxDeorumDiploUI.setPhase("normal")
 	else
 		VoxDeorumDiploUI.setCurrentTurn(m_mockTurn + 1)
-		if name == "sending" then VoxDeorumDiploUI.setPhase(name, m_optimisticText)
+		if name == "no-envoy" then VoxDeorumDiploUI.setPhase(name, "unassigned")
+		elseif name == "sending" then VoxDeorumDiploUI.setPhase(name, m_optimisticText)
 		elseif name == "streaming" then m_streamCommitted, m_lastStreamChunk = false, 0; VoxDeorumDiploUI.setPhase(name); VoxDeorumDiploUI.setStreamingText("")
 		elseif name == "deal-pending" then
 			if m_dealStep >= 4 then VoxDeorumDiploUI.setPhase("normal")

@@ -387,6 +387,7 @@
 		<Row Tag="TXT_KEY_VD_DIPLO_ENVOY_UNAVAILABLE"><Text>[COLOR_NEGATIVE_TEXT]The envoy seems unavailable.[ENDCOLOR]</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_CLOSED"><Text>Conversation closed this turn.</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_NO_ENVOY"><Text>This leader has no envoy available.</Text></Row>
+		<Row Tag="TXT_KEY_VD_DIPLO_UNASSIGNED"><Text>Chat is unavailable. Please visit the VD portal.</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_NOTIFICATION_SUMMARY"><Text>Diplomatic message</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_NOTIFICATION_MESSAGE"><Text>Your envoy has opened a correspondence. Click to return to the conversation.</Text></Row>
 		<Row Tag="TXT_KEY_VD_DIPLO_SPEAKER_TITLE"><Text>{1_Leader} of {2_Civ}</Text></Row>
