@@ -46,3 +46,10 @@ Gameplay scripts must work without UI. Client scripts can use gameplay bindings 
 3. **Standalone.** Check table checksums, game identity, agent startup, autoplay, reports and negotiations. Save and resume in a fresh process. Verify that `GameID` persists, `LastSync` updates and `EventSequence` resumes without duplicate events. A separate new game must receive a different ID.
 
 Keep the existing save format. The standalone server provides `Modding.OpenSaveData()`. Verify that live gameplay Lua can read and update the same identity before removing any client dependency.
+
+## Headless migration backlog
+
+Use [headless self-play](../../developers/vox-agents/agents/strategists/game-session.md#headless-self-play) to check victory archives and automatic repetition with the built-in AI. The experiment owner checks RL recordings separately. Two migration steps remain:
+
+1. **Full LLM gameplay.** Run strategist seats against the standalone server. Check turn decisions, reports, diplomacy and recovery from a checkpoint against desktop sessions.
+2. **End-to-end testing.** Automate bounded games through Bridge, MCP and Vox Agents, including a crash, reload, victory archive and next launch. Retire [mock tiers](../../developers/testing.md) only as the replacement tests reliably cover their contracts and failure cases.

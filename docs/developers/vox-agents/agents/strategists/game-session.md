@@ -6,7 +6,7 @@ A game session runs one game of Civilization V from launch to victory. If the pl
 
 ## Lifecycle
 
-1. **Launch.** The session validates model references and prompt folders before `VoxCivilization` starts the game. It waits up to 30 seconds for the process, then attaches (see [Sessions](../../framework/sessions.md#launching-the-game)). Launcher errors or a missing process fail startup.
+1. **Launch.** The session validates model references and prompt folders. On desktop, `VoxCivilization` starts the game and waits up to 30 seconds for the process, then attaches (see [Sessions](../../framework/sessions.md#launching-the-game)). In [headless mode](#headless-self-play), the session starts a paused VP64 server directly. Launcher errors or a missing process fail startup.
 2. **Prepare.** The session connects to MCP and creates one `VoxPlayer` per configured seat when the game is bound. It writes the per-game [reference files](../../workspace/store.md#game-reference) before starting the player loops. Each loop sets its [strategist mark](overview.md#the-roster) before processing its first turn, except for `none-strategist`. A setup failure stops the session before any loop starts.
 3. **Play.** The session reacts to MCP notifications:
 
@@ -64,11 +64,35 @@ How the game starts is chosen at launch and is not saved in a config:
 
 Other flags: `--config`/`-c`, `--players`/`-p`, `--strategist`/`-s`, `--autoPlay`/`-a`, `--repetition`/`-r`, and `--seed`.
 
-For example, run `scripts\vox-deorum.cmd strategist --config self-play.json --headless` after building the [Release server](../../../civ5-dll/building.md) and loading the Vox Deorum mods in desktop Civ V. Close Civ V first. The server uses the VP64 installer's game and user folders to copy the modded databases and Lua files into a private directory. It waits for game identity and seat setup before playing. After MCP archives victory, the session closes the server and the loop can start the next game.
+## Headless self-play
 
-Headless `--load` picks the latest save under `ModdedSaves\single`, skipping victory files and numbered slots from finished standalone games. Crash recovery uses the latest completed slot with this session's prefix in `single\auto`, falling back to the original load file if needed. The session checks the game ID again before resuming. A fresh game interrupted before the first checkpoint on turn one retries with the same seeds and a new game ID.
+Use `--headless` on Windows to run autoplay without rendering. Leave out `--wait`, human seats and visual production. The launcher starts Bridge and MCP as usual. Keep desktop Civ V closed during the run because MCP archives the newest autosave in the shared folder.
 
-Use ASCII paths for the Release build, temporary folder and saves because VP64 reads paths through the Windows code page. For a custom Bridge connection, set `gamepipe_ID` or `gamepipe_TCP_PORT` in the launch environment. Each game keeps up to five numbered saves and a victory save. After an unexpected exit the console reports where to find the server logs.
+1. Build the [Release server](../../../civ5-dll/building.md) with `.\build_vd.cmd --release` from `civ5-dll`. The host expects `temp\vp64\release\bin\VP64Server.exe` and its DLLs under the repository root. Use ASCII paths for the build, temporary folder and saves because VP64 reads paths through the Windows code page.
+2. Check `%LOCALAPPDATA%\Vox Populi 64-bit patch\installer-folders.txt`. The host reads the installed game from `gamedir` and the Civ V user folder from `mygames`.
+3. Load Community Patch, Vox Populi and Vox Deorum in desktop Civ V, then exit. Repeat after mod changes or if startup reports missing Vox Deorum data. Each launch copies `cache\Civ5DebugDatabase.db`, `cache\Localization-Merged.db` and the required Lua assets into a private folder. New games read the active mods from `cache\Civ5ModsDatabase.db`.
+
+From the repository root, check two games before running the configured batch of 1,000. For a custom Bridge connection, set `gamepipe_ID` or `gamepipe_TCP_PORT` in the launch environment.
+
+```cmd
+scripts\vox-deorum.cmd strategist --config self-play.json --headless --repetition 2
+```
+
+`self-play.json` assigns seat 7 to `none-strategist`. This runs the built-in AI with eight civilizations on Standard `Communitu_79a`, at Standard speed, starting in the Ancient era on Prince. For other configs the highest seat ID plus one rounds up to an even civilization count. A configured `mapScript` overrides the default. The host writes seeds and map settings to its own `server.cfg` and releases the pause after verifying game identity and initializing seats.
+
+At victory, check `mcp-server\archive\self-play` for a `.Civ5Save` and a `.db` with the first game's ID. Check that the server exits and the next game starts automatically with a different ID. Verify RL recordings separately. To use the full repetition count, omit `--repetition 2`.
+
+### Resume a headless game
+
+```cmd
+scripts\vox-deorum.cmd strategist --config self-play.json --headless --load --repetition 1
+```
+
+`--load` picks the newest nonempty save under `ModdedSaves\single` by modification time, including desktop saves. It skips victory files and numbered slots with a matching standalone victory file.
+
+Automatic [crash recovery](#crash-recovery) uses only the latest completed slot with this session's prefix in `single\auto`, falling back to the original load file if needed. The session checks the game ID again before resuming. A fresh game interrupted on turn zero or one before its first checkpoint retries with the same seeds and a new game ID. After an unexpected exit the console reports where to find the server logs.
+
+Each game keeps up to five numbered saves and a separate victory save. Rotation leaves older games intact, so allow space for six saves per game in addition to the archive.
 
 ## Crash recovery
 
