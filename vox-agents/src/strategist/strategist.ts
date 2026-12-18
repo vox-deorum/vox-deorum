@@ -15,6 +15,8 @@ import { StrategistParameters } from "./strategy-parameters.js";
  */
 export abstract class Strategist extends VoxAgent<StrategistParameters> {
   abstract readonly displayName: string;
+  /** Whether this strategist controls strategy for its seat. Passive strategists opt out. */
+  readonly controlsStrategy: boolean = true;
   /** Strategists run at the default reasoning tier. */
   protected reasoningTier = "default" as const;
 }

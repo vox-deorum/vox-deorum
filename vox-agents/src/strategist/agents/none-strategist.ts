@@ -23,6 +23,8 @@ export class NoneStrategist extends Strategist {
 
   readonly displayName = "Vox Populi AI";
 
+  readonly controlsStrategy = false;
+
   /**
    * Human-readable description of what this agent does
    */

@@ -1,8 +1,8 @@
 # Player loop
 
-Each configured seat has a `VoxPlayer` (`src/strategist/seats/vox-player.ts`) with its own [context](../../framework/runs.md). The loop sets the seat's [strategist mark](overview.md#the-roster) before its first turn, except for `none-strategist`. When the game reports a finished turn, the loop refreshes the game state and uses pacing to decide whether to run the strategist.
+Each configured seat has a `VoxPlayer` (`src/strategist/seats/vox-player.ts`) with its own [context](../../framework/runs.md). The loop sets the seat's [strategist mark](overview.md#the-roster) before its first turn when its strategist controls strategy. When the game reports a finished turn, the loop refreshes the game state and uses pacing to decide whether to run the strategist.
 
-A `none-strategist` seat skips all of this. It accepts each turn without holding the game, refreshing or deciding, logs the turn boundary like the other seats, and labels its model `VPAI` for the game and the narrators. The seat stays so its diplomat can answer Converse, and a chat fetches game state when it needs it. The server saves the newspaper's game data at turn end without any seat.
+A seat whose strategist declares that it does not control strategy, such as `none-strategist`, skips all of this. It uses `Strategy` mode, accepts each turn without holding the game, refreshing or deciding, keeps its timeline and reload handling, logs the turn with the player loop's normal `Skipping ... on Turn ...` line (`reason=passive`, without pacing fields), and labels its model `VPAI` for the game and the narrators. The seat stays so its diplomat can answer Converse, and a chat fetches game state when it needs it. An explicit session pause still holds the seat. The server saves the newspaper's game data at turn end without any seat.
 
 ```
 PlayerDoneTurn
@@ -92,6 +92,6 @@ Each turn's run adds its own turn and event bounds on top of this base. The roll
 
 ## Reloads
 
-Loading a save in the same game process clears the strategist marks, so a player's first turn after the reload may run unmarked. When the turn loop refreshes `get-options` and sees `IsStrategist: false`, it restores the mark before applying pacing. This works whether the save is from an earlier or later turn. The [session](game-session.md#lifecycle) handles marks on reconnect and shutdown.
+Loading a save in the same game process clears the strategist marks, so a player's first turn after the reload may run unmarked. When the turn loop refreshes `get-options` and sees `IsStrategist: false`, a seat whose strategist controls strategy restores the mark before applying pacing. This works whether the save is from an earlier or later turn. The [session](game-session.md#lifecycle) handles marks on reconnect and shutdown.
 
 When a reload returns to an earlier turn, the seat also starts a new timeline: it cancels runs, clears caches, and rewinds the workspace. See [Timeline and reloads](../../workspace/store.md#timeline-and-reloads).

@@ -19,6 +19,7 @@ import { runUsesFiles } from "../../knowledge/directions.js";
 import { resolveRunTools } from "../../agents/runtime/vox-execute.js";
 import type { ResolvedRunTools } from "../../agents/runtime/vox-run.js";
 import { VoxSpanExporter } from "../../agents/telemetry/vox-exporter.js";
+import { Strategist } from "../strategist.js";
 import type { FilesSetting, ModelSize, PlayerConfig, PromptsSetting, TriageSetting } from "../../types/config.js";
 import type { HumanDecisionBus } from "./human-decision-bus.js";
 import { resolveSeatFiles, resolveSeatPrompts, resolveSeatTriage } from "./seat-config.js";
@@ -104,10 +105,14 @@ export class VoxPlayer {
 
   public readonly playerID: number;
   private readonly playerConfig: PlayerConfig;
+  /** Whether the configured strategist controls strategy. Unknown agents keep the deciding path. */
+  private readonly controlsStrategy: boolean;
 
   constructor({ playerID, slot, playerConfig, gameID, initialTurn, humanDecisionBus, syncSeed, session, triage, files, prompts }: VoxPlayerOptions) {
     this.playerID = playerID;
     this.playerConfig = playerConfig;
+    const strategist = agentRegistry.get<StrategistParameters>(playerConfig.strategist);
+    this.controlsStrategy = strategist instanceof Strategist ? strategist.controlsStrategy : true;
     this.logger = createLogger(`VoxPlayer-${playerID}`);
     // Throws on an unknown interruption name so misconfiguration fails fast.
     this.pacing = normalizePacing(playerConfig.pacing);
@@ -149,7 +154,7 @@ export class VoxPlayer {
       workingMemory: {},
       gameStates: {},
       _decisionEventWindow: { fromTurn: initialTurn },
-      mode: playerConfig.strategist === "none-strategist" ? "Strategy" : (playerConfig.mode ?? "Flavor"),
+      mode: this.controlsStrategy ? (playerConfig.mode ?? "Flavor") : "Strategy",
       syncSeed,
       // Populated for every seat; only the human strategist reads it (to block
       // on and receive the in-game panel's submission).
@@ -290,7 +295,7 @@ export class VoxPlayer {
 
   /** Set or clear this seat's live mark, reporting failures without stopping play or teardown. */
   async setStrategistMark(active: boolean, signal?: AbortSignal): Promise<void> {
-    if (this.playerConfig.strategist === "none-strategist") return;
+    if (!this.controlsStrategy) return;
 
     this.strategistMarkWrite = this.strategistMarkWrite.then(async () => {
       // Skip queued sets after the seat stops and queued clears after the shutdown deadline.
@@ -382,9 +387,9 @@ export class VoxPlayer {
           const reloadTurn = this.pendingReload === undefined ? undefined : Math.min(this.pendingReload, turn);
           this.lastProcessedTurn = turn;
 
-          // A none-strategist seat makes no decisions, so the game never waits on it. Its diplomat
+          // A passive strategist makes no decisions, so the game never waits on it. Its diplomat
           // fetches game state when a chat needs it.
-          if (this.playerConfig.strategist === "none-strategist") {
+          if (!this.controlsStrategy) {
             await this.passTurn(turn, reloadTurn);
             continue;
           }
@@ -472,11 +477,10 @@ export class VoxPlayer {
                 turnSpan.setAttributes({ 'pacing.triage': triage ?? "", 'pacing.waiting': waiting });
 
                 if (!verdict.decide) {
-                  this.logger.info(
-                    `Skipping ${this.playerConfig.strategist} on Turn ${turn} ` +
-                    `(reason=${verdict.reason}, lastDecisionTurn=${lastDecisionTurn}, everyTurns=${this.pacing.everyTurns})`,
-                    { GameID: params.gameID, PlayerID: params.playerID }
-                  );
+                  this.logSkip(turn, verdict.reason, {
+                    lastDecisionTurn,
+                    everyTurns: this.pacing.everyTurns
+                  });
                   // Re-apply the current AI settings without recording a decision,
                   // preventing VPAI from retaking control during paced skips. The
                   // "[skipped]" sentinel tells keep-status-quo to refresh without
@@ -610,15 +614,30 @@ export class VoxPlayer {
   }
 
   /**
-   * Accept a none-strategist turn without pausing the game, refreshing or deciding. Logs the turn
-   * boundary, applies a pending reload and sends the "VPAI" model label once per game identity,
+   * Log a skipped turn in the player-loop format. Paced skips include their pacing values;
+   * passive skips name only their reason.
+   */
+  private logSkip(
+    turn: number,
+    reason: string,
+    pacing?: { lastDecisionTurn: number | undefined; everyTurns: number }
+  ): void {
+    const pacingText = pacing
+      ? `, lastDecisionTurn=${pacing.lastDecisionTurn}, everyTurns=${pacing.everyTurns}`
+      : '';
+    this.logger.info(
+      `Skipping ${this.playerConfig.strategist} on Turn ${turn} (reason=${reason}${pacingText})`,
+      { GameID: this.parameters.gameID, PlayerID: this.playerID }
+    );
+  }
+
+  /**
+   * Accept a passive strategist turn without pausing the game, refreshing or deciding. Logs the
+   * skipped turn, applies a pending reload and sends the "VPAI" model label once per game identity,
    * which a strategist run would otherwise send.
    */
   private async passTurn(turn: number, reloadTurn: number | undefined): Promise<void> {
-    this.logger.info(`Passing ${this.playerConfig.strategist} on Turn ${turn}`, {
-      GameID: this.parameters.gameID,
-      PlayerID: this.playerID
-    });
+    this.logSkip(turn, "passive");
     if (reloadTurn !== undefined) {
       try {
         this.beginTimeline(reloadTurn);

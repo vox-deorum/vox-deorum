@@ -22,11 +22,13 @@ StrategistSession (one game)
 
 ## The roster
 
-All strategists extend `Strategist` (`src/strategist/strategist.ts`) and register in `src/agents/runtime/agent-registry.ts`. The DLL's **strategist mark** identifies players with a strategist seat, including human and null strategists. Players without a seat and seats using `none-strategist` stay unmarked. See [Game session](game-session.md#lifecycle) for how the mark is maintained.
+All strategists extend `Strategist` (`src/strategist/strategist.ts`) and register in `src/agents/runtime/agent-registry.ts`. Each strategist declares whether it controls strategy through `controlsStrategy`, which defaults to `true`. The DLL's **strategist mark** identifies players with a strategist seat whose strategist controls strategy, including human and null strategists. Players without a seat and seats whose strategist does not control strategy stay unmarked. See [Game session](game-session.md#lifecycle) for how the mark is maintained.
+
+A seat whose strategist declares that it does not control strategy uses `Strategy` mode and passes each turn without pausing the game, refreshing game state or deciding. It keeps its seat context so its diplomat can answer Converse. See [Player loop](player-loop.md) for the turn path and its log.
 
 | Strategist | Role |
 | --- | --- |
-| `none-strategist` | Leaves the seat unmarked, makes no strategic decisions and never holds the game. It measures what the game's own AI achieves, and its diplomat still answers Converse. |
+| `none-strategist` | Declares `controlsStrategy = false`. Leaves the seat unmarked, makes no strategic decisions and never holds the game. It measures what the game's own AI achieves, and its diplomat still answers Converse. |
 | `null-strategist` | Resets the in-game AI to a neutral baseline every decision: clears strategies or balances flavors, sets persona values to the midpoint, and fills empty research, policy, and first tenet slots with independent random picks. This separates the effect of steering at all from the effect of good steering. |
 | `simple-strategist` | The main strategist. It reads the game state and decides directly. |
 | `simple-strategist-briefed` | Adds a [briefer](support-agents.md#briefers) that condenses the reports first, so the strategist's context stays small when the event history is long. |

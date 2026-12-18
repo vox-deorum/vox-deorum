@@ -7,18 +7,18 @@ A game session runs one game of Civilization V from launch to victory. If the pl
 ## Lifecycle
 
 1. **Launch.** The session validates model references and prompt folders. On desktop, `VoxCivilization` starts the game and waits up to 30 seconds for the process, then attaches (see [Sessions](../../framework/sessions.md#launching-the-game)). In [headless mode](#headless-self-play), the session starts a paused VP64 server directly. Launcher errors or a missing process fail startup.
-2. **Prepare.** The session connects to MCP and creates one `VoxPlayer` per configured seat when the game is bound. It writes the per-game [reference files](../../workspace/store.md#game-reference) before starting the player loops. Each loop sets its [strategist mark](overview.md#the-roster) before processing its first turn, except for `none-strategist`. A setup failure stops the session before any loop starts.
+2. **Prepare.** The session connects to MCP and creates one `VoxPlayer` per configured seat when the game is bound. It writes the per-game [reference files](../../workspace/store.md#game-reference) before starting the player loops. Each loop sets its [strategist mark](overview.md#the-roster) before processing its first turn when its strategist controls strategy. A setup failure stops the session before any loop starts.
 3. **Play.** The session reacts to MCP notifications:
 
    | Notification | Effect |
    | --- | --- |
-   | `PlayerDoneTurn` | Drives each player's [turn loop](player-loop.md). Loading a save in the same game process clears the marks. The turn loop restores a missing mark when it refreshes the player's options, so the player's first turn after the reload may run unmarked. |
+   | `PlayerDoneTurn` | Drives each player's [turn loop](player-loop.md). Loading a save in the same game process clears the marks. The turn loop restores a missing mark for a seat whose strategist controls strategy when it refreshes the player's options, so the player's first turn after the reload may run unmarked. |
    | `GameSwitched` | Rebinds to the new game ID and replaces the active seats. Outgoing seats stop without clearing marks. This also happens when the player restarts or starts a new game from inside Civ V. See [New game inside Civ V](#new-game-inside-civ-v). |
-   | `DLLConnected` | Means the game finished setting up. Ends the hang deadline and reapplies marks for active strategist seats on a new DLL connection. A mark only counts while the connection that set it is still active. |
+   | `DLLConnected` | Means the game finished setting up. Ends the hang deadline and reapplies marks for active strategist seats whose strategist controls strategy on a new DLL connection. A mark only counts while the connection that set it is still active. |
    | `DLLDisconnected` | Starts a three-minute hang deadline. See [Crash recovery](#crash-recovery). |
    | `PlayerVictory` | Shuts down gracefully once the game's archive is safely on disk. |
 
-4. **Stop.** The session aborts the active player loops and gives all mark clears up to three seconds before moving on. It logs any failures and continues teardown. Each loop closes its context and workspace store as it exits.
+4. **Stop.** The session aborts the active player loops and gives mark clears for seats whose strategist controls strategy up to three seconds before moving on. It logs any failures and continues teardown. Each loop closes its context and workspace store as it exits.
 
 ## Session configs
 

@@ -30,6 +30,9 @@ vi.mock('../../../src/strategist/pacing/triage.js', () => ({
 import { VoxPlayer } from '../../../src/strategist/seats/vox-player.js';
 import { HumanDecisionBus } from '../../../src/strategist/seats/human-decision-bus.js';
 import { VoxSpanExporter } from '../../../src/agents/telemetry/vox-exporter.js';
+import { agentRegistry } from '../../../src/agents/runtime/agent-registry.js';
+import { Strategist } from '../../../src/strategist/strategist.js';
+import type { VoxContext } from '../../../src/agents/runtime/vox-context.js';
 import { spanProcessor, sqliteExporter } from '../../../src/instrumentation.js';
 import type { PlayerConfig } from '../../../src/types/config.js';
 import type { StrategistParameters } from '../../../src/strategist/strategy-parameters.js';
@@ -44,6 +47,24 @@ vi.mock('../../../src/agents/mcp/mcp-client.js', async () => {
 
 const playerConfig: PlayerConfig = { strategist: 'simple-strategist', llms: {} } as PlayerConfig;
 let mcp: ReturnType<typeof installMockMcpClient>;
+
+/** A passive strategist under another name, to verify seats follow the declaration. */
+class OtherPassiveStrategist extends Strategist {
+  readonly name = 'other-passive-strategist';
+  readonly displayName = 'Other passive strategist';
+  readonly description = 'Passive strategist used by VoxPlayer tests';
+  readonly controlsStrategy = false;
+
+  public async getSystem(
+    _parameters: StrategistParameters,
+    _input: unknown,
+    _context: VoxContext<StrategistParameters>
+  ): Promise<string> {
+    return '';
+  }
+}
+
+agentRegistry.register(new OtherPassiveStrategist());
 
 beforeEach(() => {
   mcp = installMockMcpClient();
@@ -128,7 +149,7 @@ describe('VoxPlayer none-strategist seat', () => {
     const player = new VoxPlayer({
       playerID: 1,
       slot: '1',
-      playerConfig: { ...playerConfig, strategist: 'none-strategist' },
+      playerConfig: { ...playerConfig, strategist: 'none-strategist', mode: 'Flavor' },
       gameID: 'game-none',
       initialTurn: 0,
       humanDecisionBus: new HumanDecisionBus(),
@@ -139,10 +160,6 @@ describe('VoxPlayer none-strategist seat', () => {
       return {} as never;
     });
     const execute = vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
-    const logInfo = vi.spyOn(
-      (player as unknown as { logger: { info: (...args: unknown[]) => void } }).logger,
-      'info',
-    );
     // Queue the next turn each time the loop goes idle, then stop after turn 3.
     let turn = 1;
     sleepHook.onSleep = (ms) => {
@@ -154,6 +171,7 @@ describe('VoxPlayer none-strategist seat', () => {
     player.notifyTurn(1);
     await player.execute();
 
+    expect(player.context.getBaseParameters()?.mode).toBe('Strategy');
     // Only the startup resume reaches the game.
     expect(tools).toEqual(['resume-game']);
     expect(execute).not.toHaveBeenCalled();
@@ -164,14 +182,47 @@ describe('VoxPlayer none-strategist seat', () => {
       { Key: 'strategist-1', Value: 'none-strategist' },
       { Key: 'model-1', Value: 'VPAI' },
     ]);
-    // Each accepted turn prints its boundary with the game and player IDs.
-    for (const expectedTurn of [1, 2, 3]) {
-      expect(logInfo).toHaveBeenCalledWith(
-        expect.stringContaining(`Turn ${expectedTurn}`),
-        { GameID: 'game-none', PlayerID: 1 },
-      );
-    }
-    expect(logInfo.mock.calls.filter(([message]) => typeof message === 'string' && message.includes('Turn '))).toHaveLength(3);
+  });
+});
+
+describe('VoxPlayer passive strategist declared under another name', () => {
+  it('uses the passive path, Strategy mode, the VPAI label and no mark writes', async () => {
+    const player = new VoxPlayer({
+      playerID: 4,
+      slot: '4',
+      playerConfig: { ...playerConfig, strategist: 'other-passive-strategist', mode: 'Flavor' },
+      gameID: 'game-passive',
+      initialTurn: 0,
+      humanDecisionBus: new HumanDecisionBus(),
+    });
+    const tools: string[] = [];
+    vi.spyOn(player.context, 'callTool').mockImplementation(async (name) => {
+      tools.push(name);
+      return {} as never;
+    });
+    const execute = vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
+    let turn = 1;
+    sleepHook.onSleep = (ms) => {
+      if (ms !== 10) return;
+      if (turn < 3) player.notifyTurn(++turn);
+      else player.abort();
+    };
+
+    player.notifyTurn(1);
+    await player.execute();
+    await player.setStrategistMark(true);
+    await player.setStrategistMark(false);
+
+    expect(player.context.getBaseParameters()?.mode).toBe('Strategy');
+    expect(tools).toEqual(['resume-game']);
+    expect(execute).not.toHaveBeenCalled();
+    expect(mcp.calls('set-strategist')).toEqual([]);
+    const labels = mcp.calls('set-metadata').map(call => call.args as { Key: string; Value: string })
+      .filter(args => /^(strategist|model)-/.test(args.Key));
+    expect(labels).toEqual([
+      { Key: 'strategist-4', Value: 'other-passive-strategist' },
+      { Key: 'model-4', Value: 'VPAI' },
+    ]);
   });
 });
 
@@ -385,12 +436,12 @@ describe('VoxPlayer session pause gate', () => {
    * pause-game results (later calls succeed). The session is resumed externally after
    * `resumeAfterSleeps` polls, at which point the held state is snapshotted.
    */
-  async function runPausedTurn(pauseResults: unknown[], resumeAfterSleeps: number) {
+  async function runPausedTurn(pauseResults: unknown[], resumeAfterSleeps: number, seatConfig: PlayerConfig = playerConfig) {
     const session = { paused: true, isPaused() { return this.paused; } };
     const player = new VoxPlayer({
       playerID: 1,
       slot: '1',
-      playerConfig,
+      playerConfig: seatConfig,
       gameID: 'game-paused',
       initialTurn: 0,
       humanDecisionBus: new HumanDecisionBus(),
@@ -418,9 +469,13 @@ describe('VoxPlayer session pause gate', () => {
     let sleeps = 0;
     let whilePaused: { pauseCalls: number; turnsRun: number } | undefined;
     sleepHook.onSleep = () => {
-      if (++sleeps !== resumeAfterSleeps) return;
-      whilePaused = { pauseCalls: pauseCalls(), turnsRun: turnsRun.length };
-      session.paused = false;
+      if (++sleeps === resumeAfterSleeps) {
+        whilePaused = { pauseCalls: pauseCalls(), turnsRun: turnsRun.length };
+        session.paused = false;
+        return;
+      }
+      // A passive strategist opens no run to abort, so stop it when it idles after resuming.
+      if (sleeps > resumeAfterSleeps) player.abort(true);
     };
 
     player.notifyTurn(1);
@@ -443,6 +498,17 @@ describe('VoxPlayer session pause gate', () => {
 
     expect(whilePaused).toEqual({ pauseCalls: 3, turnsRun: 0 });
     expect(turnsRun).toEqual([1]);
+  });
+
+  it('should hold a passive strategist seat while the session is paused', async () => {
+    const { whilePaused, turnsRun } = await runPausedTurn(
+      [],
+      10,
+      { ...playerConfig, strategist: 'other-passive-strategist', mode: 'Flavor' },
+    );
+
+    expect(whilePaused).toEqual({ pauseCalls: 1, turnsRun: 0 });
+    expect(turnsRun).toEqual([]);
   });
 });
 
