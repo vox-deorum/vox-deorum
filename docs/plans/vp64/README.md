@@ -28,7 +28,7 @@ For example, [VP32 #13776](https://github.com/LoneGazebo/Community-Patch-DLL/pul
 
 Snapshot: 2026-12-17, DLL `5979a21ff`. [VP64 #109](https://github.com/VoxPopuliTeam/VP64/pull/109) merged at `074d7654d` over the previous base `a545ce0fb`. The refresh covers farm coastlines, model capture, memory reports and installer checks. Keep the two ring fixes (`d225a5a63`, `6829fb23e`) pending [VP64 #110](https://github.com/VoxPopuliTeam/VP64/pull/110).
 
-[Desktop and standalone Lua](lua-architecture.md) records the desktop checksum failure, the successful standalone checks and three options awaiting the owner's decision. This refresh leaves Lua routing unchanged.
+[Desktop and standalone Lua](lua-architecture.md) describes the single-service desktop trial, the earlier checksum failure and how to verify the paired Lua thread. The upstream refresh itself left Lua routing unchanged.
 
 | Area | Verified | Remaining work |
 | --- | --- | --- |

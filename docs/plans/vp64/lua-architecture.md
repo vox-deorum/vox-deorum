@@ -1,6 +1,14 @@
 # Desktop and standalone Lua
 
-**Decision open, 2026-12-17.** One ConnectionService may be enough. VP64 already lets a desktop script use Civ V's engine APIs and call back into the 64-bit gameplay DLL. The question for desktop self-play is whether that mapping survives a change of caller between setup, script registration and later calls.
+**Desktop trial, 2026-12-17.** Keep one ConnectionService. Run its scripts in Civ V's 32-bit engine Lua, with gameplay calls going to the 64-bit DLL. Standalone keeps its local bindings. The desktop checksum and UI flows still need a live run. Check for `lua: ConnectionService paired VM: enabled` in the new desktop run `server.log` before testing.
+
+## What changed for desktop
+
+- **Setup and handoff.** The [remote server](../../../civ5-dll/64bit/server/src/remote/srv_remote_lua.cpp) gives ConnectionService a private scratch VM. It indexes both the script coroutine and the callback stack, so the same pair follows a drain from UI to game core. Owner 14 is a private registry label, not an IPC channel. The proxy uses the calling channel. Scripts use the engine's native globals without copying the scratch library tables over them.
+- **Direct UI and Bridge callbacks.** The server borrows the live pair through [DllTryLockConnectionLua](../../../civ5-dll/CvGameCoreDLL_Expansion2/CvConnectionService.cpp) for `Game.RegisterFunction`, `Game.UnregisterFunction` and `Game.CallExternal`. The engine keeps the closure and its environment. The server keeps its reference with the paired thread ID. A conflicting drain causes registration to fail immediately so the UI can retry. Synchronous external calls return `nil, error`; unregister after shutdown is a no-op.
+- **Teardown.** Shutdown fences drains and clears retained handles before the server removes the pair and closes the private VM. Use a matching server and gamecore: the server selects this path only when the DLL exports the lock hook.
+
+The [Lua crossing tests](../../../civ5-dll/64bit/server/tests/remote/luacrossing/test_luacrossing_server.py) use real Lua and stand-ins for the engine and DLL lock. They cover a registration on one thread followed by execution on another, nested access, contention and teardown. They cannot verify that Civ UI and the paired thread share the engine registry or that the live engine exposes the expected globals.
 
 ## Where a new script runs
 
@@ -23,7 +31,7 @@ Follow one expression, `GameInfo.Units()`, through the three paths:
 - **Desktop, unrecognized.** The script runs on the cached scratch state. If `GameInfo` is missing locally, `GlobalIndex` asks the engine for that global. Scratch Lua then looks up `Units` on the decoded value. A remote function reference can call back into the engine, but an ordinary table copy loses its metatable. We have yet to verify how this session transferred `GameInfo`.
 - **Standalone.** [Server Lua](../../../civ5-dll/64bit/server/src/srv_lua.cpp) provides its own database-backed `GameInfo` and iterator, plus `DB.Query`, locale and save access. No desktop UI exists. A passing standalone checksum verifies these bindings only.
 
-## Why setup and later calls can differ
+## Why setup and later calls differed before the fix
 
 1. **Setup.** Desktop VP64 pairs a 32-bit engine Lua thread with a 64-bit scratch Lua thread. ConnectionService caches the scratch pointer. VP64 records the pair in the creating native service thread's registry.
 2. **Registration.** [MCP](../../../mcp-server/src/bridge/lua-function.ts) sends a script calling `Game.RegisterFunction`. If a different native thread loads it, `FindThread` can miss the same cached pointer in that caller's registry. That changes where the function is created.
@@ -44,7 +52,7 @@ Compare elapsed time from ConnectionService setup to the first Bridge script in 
 | 20:26 | 4.309 s | 4.309 s |
 | 20:35 | 5.077 s | 5.076 s |
 
-Each run logged one forwarded ConnectionService chunk at setup on channel 0. None logged forwarding the registration script. Timing suggests a change of caller, but the logs do not identify the calling channel for each request.
+Each run logged one forwarded ConnectionService chunk at setup on channel 0. None logged forwarding the registration script. The registration pointer in each connection log matched the original scratch coroutine. The logs do not identify the calling channel for each request. An isolated handoff reproduced the lookup miss. A separate callback experiment found that engine references decoded with thread ID 0 could not resolve.
 
 ## What to verify
 
@@ -52,7 +60,7 @@ Each run logged one forwarded ConnectionService chunk at setup on channel 0. Non
 2. Compare the same read-only probe in engine Lua, scratch Lua and [standalone Lua](../../../civ5-dll/64bit/server/src/srv_lua.cpp). Check indexed and iterated Units, DB queries, locale, save access, Players, Game and Map. The [checksum script](../../../mcp-server/lua/get-table-checksums.lua) can return zero for a missing subtable or an empty iterator. A nil GameInfo global would raise an error.
 3. Check whether the [proxy](../../../civ5-dll/64bit/proxy/src/proxy_lua.cpp) sends GameInfo by value. Ordinary table copies omit metatables, which could lose dynamic lookups. Verify that mechanism before attributing the zeros to it. Keep the checksum guard active.
 
-## Options for the owner
+## Options considered
 
 | Option | Execution and ownership | Main tradeoff to test |
 | --- | --- | --- |
@@ -62,7 +70,7 @@ Each run logged one forwarded ConnectionService chunk at setup on channel 0. Non
 
 For B and C, verify the standalone bindings can use the live database without duplicating event listeners. Confirm which engine calls VP64 permits from each channel. Never share Lua registry references across independent states.
 
-## Acceptance checks after a decision
+## Live acceptance checks
 
 - Compare desktop and standalone startup with the same mod data. Require 25 matching tables, the correct locale, game identity and ten advancing turns. A deliberate mismatch must still pause.
 - Exercise registration, reconnect, nested external calls, paused leader diplomacy and a pending human trade. UI work must complete while game updates stop, without waiting on a lock held by the caller.
