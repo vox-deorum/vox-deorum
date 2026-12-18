@@ -687,6 +687,8 @@ describe('handleGameSwitched player preparation', () => {
     execute = vi.spyOn(VoxPlayer.prototype, 'execute').mockImplementation(async function (this: VoxPlayer) {
       referenceAtStart.push(this.context.store !== undefined && hasGameReference(this.context.store));
     });
+    // The stubbed loops never close their seats, so report them closed.
+    vi.spyOn(VoxPlayer.prototype, 'whenClosed').mockResolvedValue(undefined);
     vi.mocked(voxCivilization.killGame).mockClear();
     for (const tool of referenceTools) {
       mcp.respondWith(tool, structuredResult({ Count: 2, Items: [{ Type: `${tool}-A`, Name: 'Alpha' }, { Type: `${tool}-B`, Name: 'Beta' }] }));

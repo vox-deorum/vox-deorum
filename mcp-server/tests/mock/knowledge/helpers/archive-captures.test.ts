@@ -29,13 +29,6 @@ vi.mock('../../../../src/utils/config.js', () => ({
   getDocumentsPath: vi.fn(async () => mockEnv.documentsPath),
 }));
 
-vi.mock('../../../../src/server.js', () => ({
-  knowledgeManager: {
-    getStore: () => ({ getMetadata: async () => undefined }),
-    getGameId: () => mockEnv.gameId,
-  },
-}));
-
 import Database from 'better-sqlite3';
 import fs from 'fs/promises';
 import { execFile, execFileSync } from 'node:child_process';
@@ -106,6 +99,11 @@ describe('archiveGameData capture wiring', () => {
     await writeFileUnder(savesDir, 'auto.Civ5Save', 'SAVE');
   });
 
+  /** Archive this test's game into an experiment folder. */
+  function archive(name = experiment) {
+    return archiveGameData({ gameId, experiment: name, databasePath: path.join(workDir, 'data', `${gameId}.db`) });
+  }
+
   afterEach(async () => {
     process.chdir(originalCwd);
     await fs.rm(root, { recursive: true, force: true });
@@ -113,7 +111,7 @@ describe('archiveGameData capture wiring', () => {
 
   it('publishes the recording as a ZIP of game files and deletes the source folder', async () => {
     await writeRecording(captureRoot);
-    const result = await archiveGameData(experiment);
+    const result = await archive();
 
     expect(result).not.toBeNull();
     const member = `${gameId}/${streamPath}`;
@@ -143,19 +141,19 @@ describe('archiveGameData capture wiring', () => {
     await writeDatabase(path.join(workDir, 'data', `${gameId}.db`), 'game');
     await writeDatabase(path.join(root, 'vox-agents', 'telemetry', `${gameId}-player-0.db`), 'telemetry');
 
-    const result = await archiveGameData(experiment);
+    const result = await archive();
 
     expect(result).not.toBeNull();
-    const { savePath, dbPath, telemetryPaths = [] } = result!;
-    expect([savePath, dbPath, ...telemetryPaths].map((file) => path.dirname(path.resolve(file))))
+    const { savePath, database, telemetry } = result!;
+    expect([savePath, database!.archive, telemetry[0]!.archive].map((file) => path.dirname(path.resolve(file))))
       .toEqual([archiveDir, archiveDir, archiveDir]);
     await expect(fs.readFile(savePath, 'utf8')).resolves.toBe('SAVE');
-    expect(readDatabase(dbPath)).toBe('game');
-    expect(readDatabase(telemetryPaths[0]!)).toBe('telemetry');
+    expect(readDatabase(database!.archive)).toBe('game');
+    expect(readDatabase(telemetry[0]!.archive)).toBe('telemetry');
     await expect(fs.access(zipPath)).rejects.toMatchObject({ code: 'ENOENT' });
 
     await fs.writeFile(path.join(workDir, 'archive', 'blocked'), 'not a directory');
-    expect(await archiveGameData('blocked')).toBeNull();
+    expect(await archive('blocked')).toBeNull();
   });
 
   it('keeps the finalized source and the prior ZIP when packaging fails', async () => {
@@ -163,7 +161,7 @@ describe('archiveGameData capture wiring', () => {
     await writeRecording(captureRoot);
     await writeFileUnder(archiveDir, `${gameId}.zip`, 'PRIOR ZIP');
 
-    const result = await archiveGameData(experiment);
+    const result = await archive();
 
     expect(result).not.toBeNull();
     expect(execFile).toHaveBeenCalledWith(process.execPath,

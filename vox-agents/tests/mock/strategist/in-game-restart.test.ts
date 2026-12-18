@@ -92,6 +92,9 @@ vi.mock('../../../src/strategist/seats/vox-player.js', () => ({
     }
     abort() { this.aborted = true; }
     async dispose() {}
+    whenClosed() { return Promise.resolve(); }
+    setArchivePermission() {}
+    revokeArchivePermission() {}
     notifyTurn(turn: number) { shared.events.push(`turn:${this.gameID}:${turn}`); }
     async setStrategistMark() {}
     clearStartupAcknowledgement() {}

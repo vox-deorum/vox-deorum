@@ -23,7 +23,12 @@ import { explainEnums } from './helpers/enum.js';
 import { detectChanges } from './helpers/changes.js';
 import { MCPServer } from '../server.js';
 import { getPlayerInformations } from './getters/player-information.js';
-import { archiveGameData } from './helpers/archive.js';
+import { archiveGameData, defaultTelemetryRoot, type ArchiveResult } from './helpers/archive.js';
+import {
+  supersedeArchiveAttempt, pathKey, refreshArchiveAndRemove, type ArchivedDatabase,
+} from './helpers/database-files.js';
+import { syncGameIdentity } from './getters/game-identity.js';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { getPlayerStrategy } from './getters/player-strategy.js';
 import { getPlayerPersona } from './getters/player-persona.js';
 import { getPlayerOpinions } from './getters/player-opinions.js';
@@ -65,6 +70,51 @@ async function settleReads(playerId: number, reads: Record<string, Promise<unkno
 }
 
 /**
+ * Game databases being closed and cleaned up, by path key. A store opening the same file waits for
+ * that to finish, so cleanup never deletes a database this process has just reopened.
+ */
+const releasingFiles = new Map<string, Promise<void>>();
+/** Store connections known to be open, including a connection whose close failed. */
+const openFiles = new Map<string, Set<Database.Database>>();
+
+/**
+ * The store an admitted operation belongs to. Code running inside {@link KnowledgeStore.admit}
+ * reaches that store through `knowledgeManager.getStore()`, even while a game switch is closing it,
+ * so one operation never splits its reads and writes across two games.
+ */
+export const storeScope = new AsyncLocalStorage<KnowledgeStore | null>();
+
+/** How long close waits for a write that outlived the queue's timeout to really end. */
+const writeSettleTimeoutMs = 30000;
+
+/** Whether a write failed only because its row conflicts with data the file already holds. */
+function isConstraintError(error: unknown): boolean {
+  return String((error as { code?: unknown })?.code ?? '').startsWith('SQLITE_CONSTRAINT');
+}
+
+/** Whether an error came from SQLite itself. */
+function isSqliteError(error: unknown): boolean {
+  return String((error as { code?: unknown })?.code ?? '').startsWith('SQLITE_');
+}
+
+/** Errors a caller raised inside one of its write transactions, which rolled back cleanly. */
+const rolledBackRejections = new WeakSet<object>();
+
+/**
+ * Run a caller's write and remember a non-SQLite error it raises as a refusal: the caller rejected
+ * the request, such as an unknown proposal or a check for another game, and its transaction rolled
+ * back, so no write is lost. An error from SQLite itself is a failed write.
+ */
+async function noteRefusals<T>(operation: () => T | Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (!isSqliteError(error) && error !== null && typeof error === 'object') rolledBackRejections.add(error);
+    throw error;
+  }
+}
+
+/**
  * Foundation for storing and managing AI player knowledge with SQLite persistence
  */
 export class KnowledgeStore {
@@ -76,6 +126,26 @@ export class KnowledgeStore {
   // Database operation bottleneck
   private writeQueue = new PQueue({ concurrency: 1, timeout: 1000 });
 
+  /** The game this store was opened for, and the absolute path of its database. */
+  private gameId?: string;
+  private databasePath?: string;
+  /** Set once close begins: events, render events and autosaves are no longer admitted. */
+  private closing = false;
+  /** Set once admitted work has finished during close: no more writes enter the queue. */
+  private sealed = false;
+  private closePromise?: Promise<void>;
+  /** Operations admitted through {@link admit} that have not finished yet. */
+  private admitted = 0;
+  private idleWaiters: Array<() => void> = [];
+  /** Victories on this store run one at a time. */
+  private victoryChain: Promise<void> = Promise.resolve();
+  /** The game database copy made by this store's last successful archive attempt, consumed on close. */
+  private archivedDatabase?: ArchivedDatabase;
+  /** Write tasks that have started and not yet ended, even when the queue already timed them out. */
+  private runningWrites = new Set<Promise<unknown>>();
+  /** Set when a write failed since the last victory began; the working database is then kept. */
+  private writeFailed = false;
+
   /**
    * Initialize or switch to a game-specific database
    */
@@ -84,15 +154,26 @@ export class KnowledgeStore {
     if (this.db) {
       await this.close();
     }
+    this.closing = false;
+    this.sealed = false;
+    this.closePromise = undefined;
 
     // Ensure the directory for the database file exists
     const dbDir = path.dirname(dbPath);
     await fs.mkdir(dbDir, { recursive: true });
 
+    // Wait for an earlier store of the same file to finish closing and cleaning up
+    await releasingFiles.get(pathKey(dbPath));
+    this.gameId = gameId;
+    this.databasePath = path.resolve(dbPath);
+
     logger.info(`Initializing KnowledgeStore for game: ${gameId} at path: ${dbPath}`);
 
     // Create Kysely instance with Better-SQLite3
     this.sqliteDb = new Database(dbPath);
+    const key = pathKey(dbPath);
+    if (!openFiles.has(key)) openFiles.set(key, new Set());
+    openFiles.get(key)!.add(this.sqliteDb);
     this.sqliteDb.pragma('journal_mode = WAL');
     
     this.db = new Kysely<KnowledgeDatabase>({
@@ -140,9 +221,9 @@ export class KnowledgeStore {
       // Continue initialization; unseeded sessions should still be observable.
     }
 
-    // Retrieve and store player information as public knowledge
+    // Retrieve and store player information as public knowledge, in this store even before it is current
     try {
-      await getPlayerInformations();
+      await storeScope.run(this, () => getPlayerInformations());
     } catch (error) {
       logger.error('Failed to retrieve or store player information:', error);
       // Continue initialization even if player info fails - it can be retrieved later
@@ -165,7 +246,7 @@ export class KnowledgeStore {
    * Set metadata value
    */
   async setMetadata(key: string, value: string): Promise<void> {
-    await this.writeQueue.add(() => this.getDatabase()
+    await this.enqueueWrite(() => this.getDatabase()
       .insertInto('GameMetadata')
       .values({ Key: key, Value: value })
       .onConflict((oc) => oc.column('Key').doUpdateSet({ Value: value }))
@@ -193,7 +274,7 @@ export class KnowledgeStore {
     const db = this.getDatabase();
 
     try {
-      const result = await this.writeQueue.add(() => db
+      const result = await this.enqueueWrite(() => db
         .deleteFrom('GameEvents')
         .where('ID', '>=', id)
         .executeTakeFirst());
@@ -217,20 +298,138 @@ export class KnowledgeStore {
    */
   async saveKnowledge() {
     if (this.db) {
-      await this.writeQueue.add(() => this.sqliteDb?.pragma('wal_checkpoint(RESTART)'));
+      await this.enqueueWrite(() => this.sqliteDb?.pragma('wal_checkpoint(RESTART)'));
     }
   }
 
   /**
-   * Close database connection
+   * Run one operation on this store unless it is closing. Close waits for every admitted operation
+   * to finish before it stops writes. An operation that fails does not by itself block cleanup:
+   * only its failed writes do, which the write queue records.
+   *
+   * @returns the operation's result, or undefined when the store no longer admits work
    */
-  async close(): Promise<void> {
-    if (this.db) {
-      await this.db.destroy();
-      this.db = undefined;
-      this.newspaperStore = undefined;
-      logger.info('KnowledgeStore closed');
+  async admit<T>(operation: () => Promise<T>): Promise<T | undefined> {
+    // Work nested in an operation already admitted here belongs to that operation.
+    if (storeScope.getStore() === this) return await operation();
+    if (this.closing || !this.db) return undefined;
+    this.admitted++;
+    try {
+      return await storeScope.run(this, operation);
+    } finally {
+      if (--this.admitted === 0) for (const resolve of this.idleWaiters.splice(0)) resolve();
     }
+  }
+
+  /** Whether close has begun on this store. */
+  isClosing(): boolean {
+    return this.closing;
+  }
+
+  /**
+   * Add a write to the single-writer queue, refusing it once close has sealed the store. The task is
+   * tracked until it really ends, since the queue's timeout only stops waiting for it. A failed or
+   * timed-out write marks the store, so a working database missing that write is not deleted. A
+   * constraint error or a caller's own rejection inside a rolled-back transaction loses nothing.
+   */
+  private enqueueWrite<T>(task: () => T | Promise<T>): Promise<T> {
+    if (this.sealed || !this.db || (this.closing && storeScope.getStore() !== this)) {
+      return Promise.reject(new Error('KnowledgeStore is closed to writes'));
+    }
+    const queued = this.writeQueue.add(() => {
+      const running = Promise.resolve().then(task);
+      this.runningWrites.add(running);
+      running.then(() => this.runningWrites.delete(running), () => this.runningWrites.delete(running));
+      return running;
+    }) as Promise<T>;
+    return queued.catch((error: unknown) => {
+      if (!isConstraintError(error) && !rolledBackRejections.has(error as object)) this.writeFailed = true;
+      throw error;
+    });
+  }
+
+  /** Wait until every started write has ended. Returns false when one is still running at the deadline. */
+  private async settleWrites(): Promise<boolean> {
+    await this.writeQueue.onIdle();
+    if (this.runningWrites.size === 0) return true;
+    let timer: NodeJS.Timeout | undefined;
+    const deadline = new Promise<false>(resolve => { timer = globalThis.setTimeout(() => resolve(false), writeSettleTimeoutMs); });
+    try {
+      return await Promise.race([Promise.allSettled([...this.runningWrites]).then(() => true), deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * Close the store. Stops admitting work at once, waits for admitted work to finish, runs
+   * `finalWrites`, drains the write queue and closes the connection. When this store's last archive
+   * attempt copied the game database and everything closed cleanly, the archive copy is refreshed
+   * and the working database deleted. Every caller shares one close.
+   */
+  close(finalWrites?: () => Promise<void>): Promise<void> {
+    this.closing = true;
+    this.closePromise ??= this.closeOnce(finalWrites);
+    return this.closePromise;
+  }
+
+  /** The body of {@link close}, run once. */
+  private async closeOnce(finalWrites?: () => Promise<void>): Promise<void> {
+    if (!this.db) return;
+    const key = this.databasePath ? pathKey(this.databasePath) : undefined;
+    const done = this.closeAndClean(finalWrites);
+    if (key) releasingFiles.set(key, done.catch(() => undefined));
+    try {
+      await done;
+    } finally {
+      if (key && releasingFiles.get(key)) releasingFiles.delete(key);
+    }
+  }
+
+  /** Drain, close and, when permitted, clean up the database. */
+  private async closeAndClean(finalWrites?: () => Promise<void>): Promise<void> {
+    if (this.admitted > 0) await new Promise<void>((resolve) => this.idleWaiters.push(resolve));
+
+    let clean = true;
+    try {
+      if (finalWrites) await storeScope.run(this, finalWrites);
+    } catch (error) {
+      clean = false;
+      logger.error('Final knowledge writes failed during close:', error);
+    }
+    this.sealed = true;
+    try {
+      if (!await this.settleWrites()) {
+        clean = false;
+        logger.error('A knowledge write was still running when the store closed');
+      }
+      await this.db!.destroy();
+    } catch (error) {
+      clean = false;
+      logger.error('KnowledgeStore did not close cleanly:', error);
+    }
+    if (this.sqliteDb && !this.sqliteDb.open && this.databasePath) {
+      const key = pathKey(this.databasePath);
+      openFiles.get(key)?.delete(this.sqliteDb);
+      if (!openFiles.get(key)?.size) openFiles.delete(key);
+    }
+    this.db = undefined;
+    this.sqliteDb = undefined;
+    this.newspaperStore = undefined;
+    logger.info('KnowledgeStore closed');
+
+    const archived = this.archivedDatabase;
+    this.archivedDatabase = undefined;
+    if (!archived) return;
+    if (!clean || this.writeFailed) {
+      logger.warn(`Keeping ${archived.source}: ${clean ? 'a write failed after the archive began' : 'the store did not close cleanly'}`);
+      return;
+    }
+    if (openFiles.has(pathKey(archived.source))) {
+      logger.warn(`Keeping ${archived.source}: another store still has it open`);
+      return;
+    }
+    await refreshArchiveAndRemove(archived, () => openFiles.has(pathKey(archived.source)) ? 'another store reopened it' : undefined);
   }
 
   /**
@@ -244,6 +443,15 @@ export class KnowledgeStore {
    * Handle incoming game events by validating against schemas
    */
   async handleGameEvent(id: number, type: string, payload: Record<string, any>, visibilityFlags?: number[], extraPayload?: Record<string, any>): Promise<void> {
+    const admitted = await this.admit(async () => {
+      await this.processGameEvent(id, type, payload, visibilityFlags, extraPayload);
+      return true;
+    });
+    if (!admitted) logger.debug(`Dropped ${type} event ${id}: the knowledge store is closing`);
+  }
+
+  /** Validate, store and forward one admitted game event. */
+  private async processGameEvent(id: number, type: string, payload: Record<string, any>, visibilityFlags?: number[], extraPayload?: Record<string, any>): Promise<void> {
     try {
       // Check if we have a schema for this event type
       if (!(type in eventSchemas)) {
@@ -299,38 +507,9 @@ export class KnowledgeStore {
           // heartbeat is sent first to reset undici's bodyTimeout on the
           // SSE channel before the (potentially 5+ minute) replay save.
           if (type == "PlayerVictory") {
-            MCPServer.getInstance().sendHeartbeat();
-            await this.setMetadata("victoryPlayerID", data.PlayerID);
-            await this.setMetadata("victoryType", data.VictoryType);
-            await this.saveKnowledge();
-            MCPServer.getInstance().sendHeartbeat();
-
-            // Save replay before archiving
-            logger.info('Victory detected - saving replay and archiving game data');
-            try {
-              const replayResponse = await bridgeManager.executeLuaScript('Game.SaveReplay()');
-              if (replayResponse.success) {
-                logger.info('Replay saved successfully');
-              } else {
-                logger.warn('Failed to save replay:', replayResponse.error);
-              }
-            } catch (error) {
-              logger.error('Error during victory archiving:', error);
-            }
-
-            // Wait for downstream to send last bit of things
-            await setTimeout(5000);
-            // Try saving again
-            await this.saveKnowledge();
-            MCPServer.getInstance().sendHeartbeat();
-            // Try waiting again
-            await setTimeout(10000);
-            MCPServer.getInstance().sendHeartbeat();
-            await archiveGameData();
-
-            // Send PlayerVictory only now that the archive is on disk; clients
-            // can treat this notification as "victory observed AND archived".
-            MCPServer.getInstance().sendNotification(type, data.PlayerID, knowledgeManager.getTurn(), id);
+            const victory = this.victoryChain.then(() => this.handleVictory(id, data));
+            this.victoryChain = victory.catch(() => undefined);
+            await victory;
             return;
           }
           // Track active player on turn events
@@ -371,6 +550,90 @@ export class KnowledgeStore {
     }
   }
 
+  /** Whether this store is still the manager's store for `gameId`. */
+  private isCurrent(gameId: string): boolean {
+    return knowledgeManager.isActiveStore(this) && this.gameId === gameId;
+  }
+
+  /**
+   * Victory: save the replay, wait for the last writes, archive this store's game and only then
+   * send PlayerVictory, so clients receive it after the archive attempt ends, even a failed one.
+   * The attempt belongs to this store: it archives this store's own database and grants cleanup
+   * only to this store. It holds the game's archive guard from the moment it supersedes the earlier
+   * attempt until it publishes its own, so no seat can act on old permission in between. A
+   * standalone heartbeat resets undici's bodyTimeout on the SSE channel before the (potentially
+   * 5+ minute) replay save.
+   */
+  private async handleVictory(id: number, data: any): Promise<void> {
+    const gameId = this.gameId!;
+    const databasePath = this.databasePath!;
+    const telemetryRoot = defaultTelemetryRoot();
+    // An earlier attempt's permission ends here, here and in Vox Agents.
+    this.archivedDatabase = undefined;
+    const guard = await supersedeArchiveAttempt(telemetryRoot, gameId);
+
+    let result: ArchiveResult | null = null;
+    try {
+      MCPServer.getInstance().sendHeartbeat();
+      await this.setMetadata("victoryPlayerID", data.PlayerID);
+      await this.setMetadata("victoryType", data.VictoryType);
+      await this.saveKnowledge();
+      MCPServer.getInstance().sendHeartbeat();
+
+      // Save replay before archiving
+      logger.info('Victory detected - saving replay and archiving game data');
+      try {
+        if ((await syncGameIdentity())?.gameId !== gameId) throw new Error('The completed game is no longer loaded');
+        const replayResponse = await bridgeManager.executeLuaScript('Game.SaveReplay()');
+        if (replayResponse.success) {
+          logger.info('Replay saved successfully');
+        } else {
+          logger.warn('Failed to save replay:', replayResponse.error);
+        }
+      } catch (error) {
+        logger.error('Error during victory archiving:', error);
+      }
+
+      // Wait for downstream to send last bit of things
+      await setTimeout(5000);
+      // Try saving again
+      await this.saveKnowledge();
+      MCPServer.getInstance().sendHeartbeat();
+      // Try waiting again
+      await setTimeout(10000);
+      MCPServer.getInstance().sendHeartbeat();
+
+      if (!this.isCurrent(gameId)) {
+        logger.warn(`Skipping the archive of game ${gameId}: its knowledge store was replaced`);
+        return;
+      }
+      const experiment = await this.getMetadata('experiment') ?? "none";
+      result = await archiveGameData({
+        gameId, experiment, databasePath, telemetryRoot,
+        guardHeld: guard.held,
+        // Civ V may have loaded another game during the waits; its autosave must not stand in for this one.
+        isLiveGame: async () => (await syncGameIdentity())?.gameId === gameId,
+      });
+    } catch (error) {
+      logger.error(`Victory archive of game ${gameId} failed:`, error);
+      result = null;
+    } finally {
+      await guard.release();
+    }
+
+    if (!this.isCurrent(gameId)) {
+      logger.warn(`Not sending PlayerVictory for game ${gameId}: its knowledge store was replaced`);
+      return;
+    }
+    this.archivedDatabase = result?.database;
+
+    MCPServer.getInstance().sendNotification("PlayerVictory", data.PlayerID, knowledgeManager.getTurn(), id, {
+      gameID: gameId,
+      attemptId: result?.attemptId ?? null,
+      archivedTelemetry: result?.telemetry ?? [],
+    });
+  }
+
   /**
    * Store a game event with automatic visibility determination
    */
@@ -393,7 +656,7 @@ export class KnowledgeStore {
     );
 
     try {
-      await this.writeQueue.add(() => this.getDatabase()
+      await this.enqueueWrite(() => this.getDatabase()
         .insertInto('GameEvents')
         .values(eventWithVisibility)
         .execute());
@@ -428,7 +691,7 @@ export class KnowledgeStore {
 
     try {
       // Process all items in a single transaction for efficiency
-      await this.writeQueue.add(() => db.transaction().execute(async (trx) => {
+      await this.enqueueWrite(() => db.transaction().execute(async (trx) => {
         for (const item of items) {
           const { extra, data, visibilityFlags, turn: itemTurn } = item;
           const turn = itemTurn !== undefined && itemTurn >= 0 ? itemTurn : defaultTurn;
@@ -500,7 +763,7 @@ export class KnowledgeStore {
     applyVisibility(newEntry, visibilityFlags);
 
     try {
-      const inserted = await this.writeQueue.add(() => db
+      const inserted = await this.enqueueWrite(() => db
         .insertInto(tableName)
         .values(newEntry)
         .returning('ID' as any)
@@ -524,7 +787,7 @@ export class KnowledgeStore {
     operation: (transaction: Transaction<KnowledgeDatabase>) => Promise<TResult>
   ): Promise<TResult> {
     const db = this.getDatabase();
-    const result = await this.writeQueue.add(() => db.transaction().execute(operation));
+    const result = await this.enqueueWrite(() => db.transaction().execute(transaction => noteRefusals(() => operation(transaction))));
     return result as TResult;
   }
 
@@ -535,10 +798,14 @@ export class KnowledgeStore {
     return store;
   }
 
-  /** Serialize a newspaper write with other game data writes. */
+  /**
+   * Serialize a newspaper write with other game data writes. The operation writes inside one SQLite
+   * transaction, as the live newspaper store does, so a refusal it raises, such as a check for
+   * another game or an already saved cutoff, rolls back and does not count as a failed write.
+   */
   async runNewspaperWrite<TResult>(operation: (store: LiveNewspaperStore) => TResult): Promise<TResult> {
     const store = this.getNewspaperStore();
-    return await this.writeQueue.add(() => operation(store)) as TResult;
+    return await this.enqueueWrite(() => noteRefusals(() => operation(store))) as TResult;
   }
 
   /**
@@ -567,7 +834,7 @@ export class KnowledgeStore {
 
     try {
       // Process all items in a single transaction for efficiency
-      await this.writeQueue.add(() => db.transaction().execute(async (trx) => {
+      await this.enqueueWrite(() => db.transaction().execute(async (trx) => {
         for (const item of items) {
           const { key, data, visibilityFlags, ignoreFields, turn: itemTurn } = item;
           const turn = itemTurn !== undefined && itemTurn >= 0 ? itemTurn : defaultTurn;
@@ -730,7 +997,7 @@ export class KnowledgeStore {
       };
       
       // Insert or update the entry
-      await this.writeQueue.add(() => db
+      await this.enqueueWrite(() => db
         .insertInto(tableName)
         .values(entry)
         .onConflict((oc) => oc
@@ -798,7 +1065,7 @@ export class KnowledgeStore {
    * like time/turn has been extracted into the top-level columns.
    */
   async insertRenderEvent(time: number, turn: number, event: string, payload: Record<string, unknown>): Promise<void> {
-    await this.writeQueue.add(() => this.getDatabase()
+    await this.admit(() => this.enqueueWrite(() => this.getDatabase()
       .insertInto('RenderEvents')
       .values({
         Time: time,
@@ -806,6 +1073,6 @@ export class KnowledgeStore {
         Event: event,
         Payload: JSON.stringify(payload),
       })
-      .execute());
+      .execute()));
   }
 }

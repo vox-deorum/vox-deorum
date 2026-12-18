@@ -74,9 +74,51 @@ The handler waits for the refresh reads, logs individual rejections, and continu
 
 ### Victory and archives
 
-On `PlayerVictory`, the handler saves victory metadata, attempts to save a replay, and waits for [archiving](../../../../mcp-server/src/knowledge/helpers/archive.ts) before sending the notification. In `archive/<experiment>/`, the server copies the latest modded single-player autosave and tries to add backups of the game database and the game's Vox Agents telemetry databases, plus the DLL capture package if available. SQLite backups work while Vox Agents still has telemetry databases open and include committed changes from the write-ahead log (WAL) in self-contained files.
+On `PlayerVictory`, the handler saves victory metadata, attempts to save a replay, waits about 15 seconds for the last writes, and then [archives](../../../../mcp-server/src/knowledge/helpers/archive.ts) the game. In `archive/<experiment>/`, the server copies the latest modded single-player autosave and tries to add backups of the game database (`<gameId>_<time>.db`) and the game's Vox Agents telemetry databases, plus the DLL capture package if available. SQLite backups work while the databases are still open and include committed changes from the write-ahead log (WAL) in self-contained files.
 
-Check the archive or logs for the outcome. A missing autosave stops archiving, and individual database, telemetry, or capture copies can fail.
+The `PlayerVictory` notification follows every archive attempt, including a failed one, so receiving it does not mean the archive succeeded. Its `data` says what Vox Agents may clean up:
+
+| Field | Meaning |
+| --- | --- |
+| `gameID` | The game the attempt archived. |
+| `archivedTelemetry` | `{ source, archive }` pairs of absolute paths, one per seat telemetry database (`<gameId>-player-<N>.db`) whose copy succeeded. Empty after a failed attempt. |
+| `attemptId` | The ID cleanup must match, or `null` when no seat copy succeeded. |
+
+Each victory belongs to the store that received it: it archives that store's own database and is never redirected to a game loaded later. Victories on one store run one at a time. If Civ V has loaded a different game before or during the autosave copy, the archive fails and the working databases are kept.
+
+Check the archive or logs for the outcome. A missing autosave stops archiving, and individual database, telemetry, or capture copies can fail. A seat telemetry database is not copied, and is kept, when its archive name already exists (for example, a seat that started fresh after an earlier cleanup) or when two strategist folders hold files with the same name. Other telemetry files of the game, such as a `<gameId>-player-<N>.telepathist.db` with generated summaries, replace their earlier archive copy and are never deleted.
+
+### Deleting working databases after the archive
+
+Each owner deletes its working database when it closes it, and only if the archive then holds everything in it:
+
+- **Game database** (`mcp-server/data/<gameId>.db`): the store closes on a game switch, after a mapping mismatch, or at server shutdown. Closing stops admitting tool calls, events, render events and autosaves, waits for work already admitted (including a victory still in progress), writes the final save, and closes the connection. If the store's last victory archived the database, the archive copy is rebuilt from the closed database, replacing the earlier copy, and the working database and its `-wal` and `-shm` files are deleted. A game reopened under the same ID waits for this and starts with a fresh database.
+- **Seat telemetry databases**: each seat deletes its own after it closes, as described in [the workspace store page](../../vox-agents/workspace/store.md#after-the-game-is-archived).
+
+| Situation | Working database |
+| --- | --- |
+| Archive and this database's copy succeeded, refresh at close succeeded | Deleted with its sidecars |
+| Archive failed or never ran (for example, no autosave), or a later victory's attempt failed | Kept |
+| This database's copy failed | Kept |
+| The refresh at close, or the close itself, fails | Kept with a logged reason; the victory-time copy stays in the archive |
+| A database write failed or timed out while the store was open | Kept with a logged reason. A tool that refuses a request, such as a newspaper query for the current turn, a newspaper check saved for another game or for a cutoff already saved, or a deal rejected inside its rolled-back transaction, does not count. |
+| Another Vox Deorum process has the file open, or opens it while the copy is rebuilt (for example, the newspaper's Recorded replay of `../mcp-server/data/<gameId>.db`) | Kept with a logged reason naming the lease |
+| The file cannot be deleted (for example, another program has it open on Windows) | Kept with a logged warning |
+| Game never reached victory, or a process stopped before closing the file | Kept |
+
+Turns played after victory, and other writes before the close, are part of the refreshed copy. The autosave and replay, the capture recording and other files the archive copies are not affected.
+
+The two processes coordinate through `vox-agents/telemetry/.archive-guard/`: the server holds `<gameId>.lock` from the start of the archive attempt until publication, and writes `<gameId>.attempt` with the current attempt ID. A `<gameId>.superseding` folder blocks seat cleanup while an attempt replaces an earlier ID, including a failed replacement. A guard left behind by a stopped service blocks telemetry archiving and cleanup for that game; the logs name the folder to delete once no service is running.
+
+Readers coordinate through files beside each database, so this works across any number of Vox Deorum processes, such as the Vox Agents service and `npm run telepathist`:
+
+- Every SQLite connection that Vox Agents opens through its SQLite helpers or workspace store first writes a lease, `<file>.vd-open-<pid>-<id>`, and removes it when the connection closes or the process exits. This covers the telemetry viewer, the newspaper's Recorded replay, the telepathist and seat telemetry itself.
+- Cleanup in either service keeps a database that has a lease, both before it rebuilds the archive copy and again just before it deletes the file. While it replaces the copy and deletes the file, which takes milliseconds, it holds `<file>.vd-removing`; a new open waits for that marker to go, so it either shows up as a lease or finds the file gone.
+- A lease written by a process on the same machine that has exited is removed by the next cleanup. A lease from another machine or container that shares the folder always counts; delete it by hand once that process has stopped.
+
+SQLite clients outside Vox Deorum, such as a database browser or the `sqlite3` shell, write no lease. On Windows the deletion then fails and the file is kept, but on Linux and WSL it can succeed, so close them before a game ends.
+
+To restore working databases after deletion, stop the services, set aside any newer working files of the same game (with their sidecars), then copy the chosen `<gameId>_<time>.db` to `mcp-server/data/<gameId>.db` and each `<gameId>-player-<N>.db` to `vox-agents/telemetry/<original strategist>/<gameId>-player-<N>.db`. This also restores the seats' workspace notes and records.
 
 ### Archiving the DLL recording
 

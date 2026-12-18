@@ -7,10 +7,13 @@ import path from 'path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import Database from 'better-sqlite3';
 import { getDocumentsPath } from '../../utils/config.js';
 import { createLogger } from '../../utils/logger.js';
-import { knowledgeManager } from '../../server.js';
+import {
+  pathKey, publishArchiveAttempt, replaceSnapshot, snapshotDatabase, supersedeArchiveAttempt, type ArchivedDatabase,
+} from './database-files.js';
+
+export { snapshotDatabase } from './database-files.js';
 
 const logger = createLogger('Archive');
 const execFileAsync = promisify(execFile);
@@ -84,27 +87,6 @@ async function pathExists(target: string): Promise<boolean> {
 }
 
 /**
- * Copy a SQLite database into one closed, self-contained file. The copy goes through SQLite's
- * backup, so rows still in the source's write-ahead log are included, and a process still writing
- * the source cannot leave a torn copy. The copy is then switched out of WAL mode and closed, so it
- * has no -wal or -shm companion files.
- */
-export async function snapshotDatabase(source: string, dest: string): Promise<void> {
-  const db = new Database(source, { fileMustExist: true });
-  try {
-    await db.backup(dest);
-  } finally {
-    db.close();
-  }
-  const copy = new Database(dest);
-  try {
-    copy.pragma('journal_mode = DELETE');
-  } finally {
-    copy.close();
-  }
-}
-
-/**
  * Publish one finalized DLL recording through the recording archive script.
  * On success the published package is the canonical copy, so the game's
  * source capture folder is deleted. Absent or failed archives leave the
@@ -148,25 +130,144 @@ async function archiveRawCaptureRecording(
   return { status: 'ok' };
 }
 
-/**
- * Archive the latest game save, database, telemetry, and capture recording to a strategist-specific folder
- */
-export async function archiveGameData(
-  experimentOverride?: string
-): Promise<{ savePath: string, dbPath: string, telemetryPaths?: string[] } | null> {
-  try {
-    // Get the strategist name from metadata or use override/default
-    const store = knowledgeManager.getStore();
-    const experiment = experimentOverride ?? await store.getMetadata('experiment') ?? "none";
+/** The game whose data an archive attempt copies, captured by the store that owns it. */
+export interface ArchiveAttempt {
+  gameId: string;
+  /** The archive folder name under `archive/`. */
+  experiment: string;
+  /** The absolute path of the open game database. */
+  databasePath: string;
+  /** The shared Vox Agents telemetry folder. Defaults to {@link defaultTelemetryRoot}. */
+  telemetryRoot?: string;
+  /** How long to wait for the telemetry archive guard. */
+  guardTimeoutMs?: number;
+  /**
+   * Whether the caller already took the game's archive guard and removed the earlier attempt ID
+   * (true), tried and could not (false), or leaves that to this attempt (unset).
+   */
+  guardHeld?: boolean;
+  /**
+   * Whether the game being archived is still the one loaded in Civ V. Checked before the latest
+   * autosave is chosen and again after it is copied; when it fails the attempt fails, so another
+   * game's autosave never stands in for this one.
+   */
+  isLiveGame?: () => Promise<boolean>;
+}
 
-    // Get the game ID
-    const gameId = knowledgeManager.getGameId();
-    if (!gameId) {
-      logger.error('No game ID available');
+/** What one successful archive attempt copied. Only copies that succeeded are listed. */
+export interface ArchiveResult {
+  savePath: string;
+  /** The game database and its copy, when the copy succeeded. */
+  database?: ArchivedDatabase;
+  /** Seat telemetry databases and their copies, for copies that succeeded and may be cleaned up. */
+  telemetry: ArchivedDatabase[];
+  /** The attempt ID that seat cleanup must match, published when `telemetry` is not empty. */
+  attemptId?: string;
+}
+
+/** The Vox Agents telemetry folder, next to the MCP server's working folder. */
+export function defaultTelemetryRoot(): string {
+  return path.resolve('..', 'vox-agents', 'telemetry');
+}
+
+/** Escape a string for use inside a regular expression. */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Seat telemetry database names, `<gameId>-player-<N>.db`, of any game. */
+const seatShaped = /-player-\d+\.db$/;
+
+/**
+ * Copy the game's telemetry databases into the archive folder. Seat databases are published
+ * exclusively: files from different strategist folders that would land on the same archive name are
+ * skipped and kept, and an existing archive copy is never overwritten. Returns the copies of this
+ * game's exact seat files, which their owners may clean up. Other files, such as a
+ * `.telepathist.db`, replace their earlier copy as before and are never cleaned up.
+ */
+async function archiveTelemetry(gameId: string, telemetryRoot: string, archivePath: string): Promise<ArchivedDatabase[]> {
+  const seats: ArchivedDatabase[] = [];
+  try {
+    await fs.access(telemetryRoot);
+  } catch {
+    logger.error(`Telemetry directory not found or inaccessible: ${telemetryRoot}`);
+    return seats;
+  }
+
+  const files = await fs.readdir(telemetryRoot, { recursive: true });
+  const seatName = new RegExp(`^${escapeRegExp(gameId)}-player-\\d+\\.db$`);
+  // Group by archive destination first, so two strategist folders cannot overwrite each other.
+  const byDestination = new Map<string, string[]>();
+  for (const file of files) {
+    const name = path.basename(file);
+    if (!name.startsWith(gameId) || !name.endsWith('.db')) continue;
+    const key = pathKey(path.join(archivePath, name));
+    byDestination.set(key, [...byDestination.get(key) ?? [], path.join(telemetryRoot, file)]);
+  }
+
+  let copied = 0;
+  for (const sources of byDestination.values()) {
+    if (!seatShaped.test(path.basename(sources[0]))) {
+      for (const file of sources) {
+        const source = path.resolve(file);
+        try {
+          await replaceSnapshot(source, path.resolve(archivePath, path.basename(source)));
+          copied++;
+          logger.info(`Archived telemetry file: ${source}`);
+        } catch (error) {
+          logger.warn(`Could not copy telemetry file: ${source}`, error);
+        }
+      }
+      continue;
+    }
+    if (sources.length > 1) {
+      logger.warn(`Skipping telemetry files that share one archive name; all are kept: ${sources.join(', ')}`);
+      continue;
+    }
+    const source = path.resolve(sources[0]);
+    const dest = path.resolve(archivePath, path.basename(source));
+    try {
+      await snapshotDatabase(source, dest);
+      copied++;
+      logger.info(`Archived telemetry file: ${source}`);
+      if (seatName.test(path.basename(source))) seats.push({ source, archive: dest });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        logger.warn(`Telemetry archive ${dest} already exists; it is kept and ${source} is not deleted`);
+      } else {
+        logger.warn(`Could not copy telemetry file: ${source}`, error);
+      }
+    }
+  }
+  if (copied > 0) logger.info(`Archived ${copied} telemetry files`);
+  else logger.warn(`No telemetry files archived for game ID: ${gameId}`);
+  return seats;
+}
+
+/**
+ * Archive the latest game save, game database, telemetry, and capture recording to an experiment
+ * folder. The attempt holds the game's archive guard in the shared telemetry folder throughout, so
+ * Vox Agents cannot clean up a seat while it is copied, and replaces the game's attempt ID: a new
+ * ID only when seat copies succeeded. Returns null when the attempt failed; then nothing may be
+ * deleted.
+ */
+export async function archiveGameData(attempt: ArchiveAttempt): Promise<ArchiveResult | null> {
+  const { gameId, experiment } = attempt;
+  const telemetryRoot = attempt.telemetryRoot ?? defaultTelemetryRoot();
+  if (!gameId) {
+    logger.error('No game ID available');
+    return null;
+  }
+  const guard = attempt.guardHeld === undefined
+    ? await supersedeArchiveAttempt(telemetryRoot, gameId, attempt.guardTimeoutMs)
+    : { held: attempt.guardHeld, release: async () => undefined };
+  let saveDest: string | undefined;
+  try {
+    // Find the latest save file, only while this game is still the live one
+    if (attempt.isLiveGame && !await attempt.isLiveGame()) {
+      logger.error(`Game ${gameId} is no longer loaded in Civ V; its autosave cannot be identified, so the archive fails`);
       return null;
     }
-
-    // Find the latest save file
     const latestSave = await findLatestSaveFile();
     if (!latestSave) {
       logger.error('No save file found to archive');
@@ -174,66 +275,43 @@ export async function archiveGameData(
     }
 
     // Create the archive directory
-    const archivePath = path.join('archive', experiment);
+    const archivePath = path.resolve('archive', experiment);
     await fs.mkdir(archivePath, { recursive: true });
     logger.info(`Created archive directory: ${archivePath}`);
 
     // Copy the save file
     const saveFileName = `${gameId}_${Date.now()}.Civ5Save`;
-    const saveDest = path.join(archivePath, saveFileName);
+    saveDest = path.join(archivePath, saveFileName);
     await fs.copyFile(latestSave.path, saveDest);
+    if (attempt.isLiveGame && !await attempt.isLiveGame()) {
+      logger.error(`Game ${gameId} stopped being the live game while its autosave was copied, so the archive fails`);
+      await fs.rm(saveDest, { force: true });
+      return null;
+    }
     logger.info(`Archived save file: ${saveFileName}`);
 
     // Copy the database file
-    const dbSource = path.join('data', `${gameId}.db`);
-    const dbFileName = `${gameId}_${Date.now()}.db`;
-    const dbDest = path.join(archivePath, dbFileName);
-
+    let database: ArchivedDatabase | undefined;
+    const dbSource = path.resolve(attempt.databasePath);
+    const dbDest = path.join(archivePath, `${gameId}_${Date.now()}.db`);
     try {
-      await fs.access(dbSource);
       await snapshotDatabase(dbSource, dbDest);
-      logger.info(`Archived database file: ${dbFileName}`);
+      database = { source: dbSource, archive: dbDest };
+      logger.info(`Archived database file: ${dbDest}`);
     } catch (error) {
-      logger.warn(`Database file not found or could not be copied: ${dbSource}`);
-      // Continue even if database doesn't exist
+      logger.warn(`Database file not found or could not be copied: ${dbSource}`, error);
     }
 
-    // Copy telemetry data files
-    const telemetryPaths: string[] = [];
-    const telemetrySourceDir = path.join('..', 'vox-agents', 'telemetry');
-
-    try {
-      await fs.access(telemetrySourceDir);
-      const telemetryFiles = await fs.readdir(telemetrySourceDir, { recursive: true });
-
-      // Filter for telemetry database files matching the game ID pattern
-      const gameIdTelemetryFiles = telemetryFiles.filter(file => {
-        // Match files like: {gameId}-player-{playerId}.db. The snapshot folds in their WAL files.
-        return path.basename(file).startsWith(gameId) && file.endsWith('.db');
-      });
-
-      // Copy each telemetry file
-      for (const telemetryFile of gameIdTelemetryFiles) {
-        const sourcePath = path.join(telemetrySourceDir, telemetryFile);
-        const destPath = path.join(archivePath, path.basename(telemetryFile));
-
-        try {
-          await snapshotDatabase(sourcePath, destPath);
-          telemetryPaths.push(destPath);
-          logger.info(`Archived telemetry file: ${telemetryFile}`);
-        } catch (error) {
-          logger.warn(`Could not copy telemetry file: ${telemetryFile}`, error);
-        }
+    // Copy telemetry only under the guard, so a seat cleanup never runs during the copy.
+    let telemetry: ArchivedDatabase[] = [];
+    if (guard.held) {
+      try {
+        telemetry = await archiveTelemetry(gameId, telemetryRoot, archivePath);
+      } catch (error) {
+        logger.error(`Could not archive telemetry for game ${gameId}:`, error);
       }
-
-      if (telemetryPaths.length > 0) {
-        logger.info(`Archived ${telemetryPaths.length} telemetry files`);
-      } else {
-        logger.warn(`No telemetry files found for game ID: ${gameId}`);
-      }
-    } catch (error) {
-      logger.error(`Telemetry directory not found or inaccessible: ${telemetrySourceDir}`);
-      // Continue even if telemetry doesn't exist
+    } else {
+      logger.warn(`Skipping telemetry archive for game ${gameId}: its archive guard is taken`);
     }
 
     // Publish the finalized DLL recording through the recording archive script,
@@ -251,15 +329,22 @@ export async function archiveGameData(
       logger.warn('Capture recording archival failed unexpectedly:', error);
     }
 
+    let attemptId: string | undefined;
+    if (telemetry.length > 0) {
+      try {
+        attemptId = await publishArchiveAttempt(telemetryRoot, gameId);
+      } catch (error) {
+        logger.warn(`Could not publish the archive attempt for game ${gameId}; telemetry files are kept: ${String(error)}`);
+        telemetry = [];
+      }
+    }
+
     logger.info(`Successfully archived game data for experiment: ${experiment}`);
-    return {
-      savePath: saveDest,
-      dbPath: dbDest,
-      telemetryPaths: telemetryPaths.length > 0 ? telemetryPaths : undefined
-    };
+    return { savePath: saveDest, database, telemetry, attemptId };
   } catch (error) {
     logger.error('Error archiving game data:', error);
     return null;
+  } finally {
+    await guard.release();
   }
 }
-

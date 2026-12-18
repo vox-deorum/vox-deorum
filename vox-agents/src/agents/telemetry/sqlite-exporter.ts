@@ -47,6 +47,25 @@ const customFolders = new Map<string, string>();
 export class SQLiteSpanExporter extends VoxSpanExporter {
   private dataDir: string;
   private eventEmitter: EventEmitter;
+  private pendingExports = new Map<string, Set<Promise<void>>>();
+  private failedContexts = new Set<string>();
+  private retainedFolders = new Map<string, string>();
+
+  /** Keep the original routing after a run fails to drain; later spans may still arrive. */
+  retainContextRouting(contextId: string): void {
+    this.retainedFolders.set(contextId, path.resolve(this.getDatabasePath(contextId)));
+    this.failedContexts.add(contextId);
+  }
+
+  /** Remember an export or flush failure for the lifetime of the context. */
+  markContextFailed(contextId: string): void {
+    this.failedContexts.add(contextId);
+  }
+
+  /** Whether every export for this context has succeeded. */
+  isContextClean(contextId: string): boolean {
+    return !this.failedContexts.has(contextId) && !this.pendingExports.has(contextId);
+  }
 
   constructor(dataDir: string = 'telemetry') {
     super();
@@ -92,6 +111,8 @@ export class SQLiteSpanExporter extends VoxSpanExporter {
    * Other stores, such as a seat's workspace store, keep their tables in the same file.
    */
   public getDatabasePath(contextId: string): string {
+    const retained = this.retainedFolders.get(contextId);
+    if (retained) return retained;
     const folder = customFolders.get(contextId) ?? contextId.split("-")[0];
     return path.join(this.dataDir, folder, `${contextId}.db`);
   }
@@ -173,6 +194,14 @@ export class SQLiteSpanExporter extends VoxSpanExporter {
    * Export spans to SQLite databases using Kysely
    */
   async export(spans: ReadableSpan[], resultCallback: (result: ExportResult) => void): Promise<void> {
+    // Register every context before the first await, including contexts later in this batch.
+    const ids = new Set(spans.map(span => String(span.attributes['vox.context.id'] ?? 'unknown')));
+    let finish!: () => void;
+    const done = new Promise<void>(resolve => { finish = resolve; });
+    for (const id of ids) {
+      if (!this.pendingExports.has(id)) this.pendingExports.set(id, new Set());
+      this.pendingExports.get(id)!.add(done);
+    }
     try {
       // Group spans by context ID for batch inserts
       const spansByContext = new Map<string, NewSpan[]>();
@@ -205,11 +234,19 @@ export class SQLiteSpanExporter extends VoxSpanExporter {
 
       resultCallback({ code: ExportResultCode.SUCCESS });
     } catch (error) {
+      for (const id of ids) this.markContextFailed(id);
       logger.error('Error exporting spans to SQLite', error);
       resultCallback({
         code: ExportResultCode.FAILED,
         error: error instanceof Error ? error : new Error(String(error))
       });
+    } finally {
+      for (const id of ids) {
+        const pending = this.pendingExports.get(id)!;
+        pending.delete(done);
+        if (!pending.size) this.pendingExports.delete(id);
+      }
+      finish();
     }
   }
 
@@ -235,8 +272,17 @@ export class SQLiteSpanExporter extends VoxSpanExporter {
   /**
    * Create a context with a specific folder for its telemetry data
    */
-  async createContext(contextId: string, folder: string): Promise<void> {
+  createContext(contextId: string, folder: string): void {
     try {
+      const retained = this.retainedFolders.get(contextId);
+      if (retained && path.resolve(retained) !== path.resolve(this.dataDir, folder, `${contextId}.db`)) {
+        throw new Error(`Context ${contextId} may still export to ${retained}; restart the service before changing its folder`);
+      }
+      if ((databases.has(contextId) || this.pendingExports.has(contextId)) &&
+          path.resolve(this.getDatabasePath(contextId)) !== path.resolve(this.dataDir, folder, `${contextId}.db`)) {
+        throw new Error(`Context ${contextId} still has an open database or pending exports`);
+      }
+      if (!retained && !databases.has(contextId) && !this.pendingExports.has(contextId)) this.failedContexts.delete(contextId);
       customFolders.set(contextId, folder);
       logger.info(`Registered custom folder for context ${contextId}: ${folder}`);
     } catch (error) {
@@ -246,10 +292,21 @@ export class SQLiteSpanExporter extends VoxSpanExporter {
   }
 
   /**
-   * Close the database for a specific context
+   * Close the database for a specific context. The context keeps its registered folder, so a span
+   * exported late by a run that was still unwinding lands in the same file rather than another one.
    */
   async closeContext(contextId: string): Promise<void> {
     try {
+      while (this.pendingExports.has(contextId)) {
+        let timer: NodeJS.Timeout | undefined;
+        try {
+          await Promise.race([Promise.all([...this.pendingExports.get(contextId)!]), new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error(`Pending exports for ${contextId} did not drain`)), 30000);
+          })]);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
       const connection = databases.get(contextId);
       if (connection) {
         // Checkpoint the SQLite database
@@ -263,10 +320,9 @@ export class SQLiteSpanExporter extends VoxSpanExporter {
         logger.info(`Closed Kysely database for context ${contextId}`);
       }
     } catch (error) {
+      this.retainContextRouting(contextId);
       logger.error(`Error closing database for context ${contextId}`, error);
       throw error;
-    } finally {
-      customFolders.delete(contextId);
     }
   }
 

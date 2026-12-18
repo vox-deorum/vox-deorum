@@ -81,13 +81,12 @@ class UnsetFlavorsTool extends ActionTool<UnsetFlavorsResultType> {
 
       // Mark any existing FlavorChanges for this player as not latest
       // (We don't actually delete, just mark as historical)
-      const db = await store.getDatabase();
-      await db
+      await store.runWriteTransaction(transaction => transaction
         .updateTable('FlavorChanges')
         .set({ IsLatest: 0 })
         .where('Key', '=', args.PlayerID)
         .where('IsLatest', '=', 1)
-        .execute();
+        .execute());
 
       // Fire action event and replay message
       await this.pushAction(args.PlayerID, "unset-flavors", "Cleared custom flavors, reverting to default AI preferences", "", "", turn);

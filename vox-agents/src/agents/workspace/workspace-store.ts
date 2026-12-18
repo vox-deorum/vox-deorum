@@ -18,6 +18,7 @@ import Database from 'better-sqlite3';
 import { isSpanContextValid, trace } from '@opentelemetry/api';
 import { createLogger } from '../../utils/logger.js';
 import { errorMessage } from '../../utils/errors.js';
+import { openTracked, trackPath } from '../telemetry/archive-cleanup.js';
 
 const logger = createLogger('WorkspaceStore');
 
@@ -169,7 +170,7 @@ function storeTime(dbPath: string): number | undefined {
   if (!fs.existsSync(dbPath)) return undefined;
   let db: Database.Database | undefined;
   try {
-    db = new Database(dbPath, { readonly: true, fileMustExist: true });
+    db = openTracked(dbPath, { readonly: true, fileMustExist: true });
     if (!hasRefsTable(db)) return undefined;
     const row = db.prepare('SELECT MAX(time) AS time FROM ws_commits').get() as { time: number | null };
     return row.time ?? 0;
@@ -243,6 +244,24 @@ function commitInfo(row: CommitRow): CommitInfo {
  */
 export class WorkspaceStore {
   private cache?: { id: CommitID; tree: Map<string, ManifestEntry> };
+  private writeFailed = false;
+
+  /** Whether the seat can rely on its workspace writes having finished cleanly. */
+  isClean(): boolean { return !this.writeFailed; }
+
+  /**
+   * Run a write transaction, recording a failure from SQLite itself so archive cleanup keeps the
+   * working file. A request refused before it changes anything, such as an aborted commit or an
+   * invalid path, rolls back without losing a write and leaves the store clean.
+   */
+  private writeTransaction<T>(operation: () => T): T {
+    try {
+      return this.db.transaction(operation).immediate();
+    } catch (error) {
+      if (String((error as { code?: unknown })?.code ?? '').startsWith('SQLITE_')) this.writeFailed = true;
+      throw error;
+    }
+  }
 
   /** Wrap an open connection; use {@link WorkspaceStore.open}. */
   private constructor(private readonly db: Database.Database) {}
@@ -293,16 +312,17 @@ export class WorkspaceStore {
    */
   static open(dbPath: string, options: { readonly?: boolean; seedFrom?: string } = {}): WorkspaceStore {
     if (options.readonly) {
-      return new WorkspaceStore(new Database(dbPath, { readonly: true, fileMustExist: true }));
+      return new WorkspaceStore(openTracked(dbPath, { readonly: true, fileMustExist: true }));
     }
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-    const db = new Database(dbPath);
+    const db = openTracked(dbPath);
     let copied: 'whole' | 'newer' | undefined;
     try {
       db.pragma('journal_mode = WAL');
       db.pragma('synchronous = NORMAL');
       // SQLite cannot attach inside a transaction, so the seed is attached before checking for head.
       const seed = options.seedFrom !== undefined;
+      const releaseSeed = seed ? trackPath(options.seedFrom!) : undefined;
       if (seed) db.prepare('ATTACH DATABASE ? AS seed').run(options.seedFrom);
       try {
         db.transaction(() => {
@@ -323,7 +343,11 @@ export class WorkspaceStore {
           db.prepare(`INSERT INTO ws_refs (name, commit_id) VALUES ('head', ?)`).run(init.lastInsertRowid);
         }).immediate();
       } finally {
-        if (seed) db.exec('DETACH DATABASE seed');
+        try {
+          if (seed) db.exec('DETACH DATABASE seed');
+        } finally {
+          releaseSeed?.();
+        }
       }
     } catch (error) {
       db.close();
@@ -385,7 +409,7 @@ export class WorkspaceStore {
   commit(request: CommitRequest): CommitID {
     const spanContext = trace.getActiveSpan()?.spanContext();
     const span = spanContext && isSpanContextValid(spanContext) ? spanContext : undefined;
-    const result = this.db.transaction(() => {
+    const result = this.writeTransaction(() => {
       request.signal?.throwIfAborted();
       const parent = this.head();
       const tree = new Map(this.manifest(parent));
@@ -402,7 +426,7 @@ export class WorkspaceStore {
       }
       this.db.prepare(`UPDATE ws_refs SET commit_id = ? WHERE name = 'head'`).run(id);
       return { id, tree };
-    }).immediate();
+    });
     this.cache = result;
     return result.id;
   }
@@ -425,7 +449,7 @@ export class WorkspaceStore {
    * @returns whether head moved
    */
   rewind(turn: number): boolean {
-    const moved = this.db.transaction(() => {
+    const moved = this.writeTransaction(() => {
       const last = this.lastRecordedTurn();
       if (last === undefined || last < turn) return false;
       const discarded = this.manifest();
@@ -447,7 +471,7 @@ export class WorkspaceStore {
       this.db.prepare(`UPDATE ws_refs SET commit_id = ? WHERE name = 'head'`).run(reload);
       logger.info(`Rewound workspace store to before turn ${turn} (last recorded turn ${last})`);
       return true;
-    }).immediate();
+    });
     if (moved) this.cache = undefined;
     return moved;
   }

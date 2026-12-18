@@ -24,6 +24,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { ToolBase } from "../tools/base.js";
 import type * as z from "zod";
 import { createLogger } from "./logger.js";
+import { knowledgeManager } from "../server.js";
 
 const logger = createLogger('MCP');
 
@@ -150,7 +151,8 @@ export function registerToolOnServer(server: McpServer, tool: ToolBase): void {
     (async (args: z.infer<typeof tool.inputSchema>) => {
       logger.debug(`Handling tool request ${tool.name}`, args);
       try {
-        const results = await tool.execute(args);
+        // Bind the call to the current game's store, so a game switch waits for it to finish
+        const results = await knowledgeManager.runAdmitted(() => tool.execute(args));
         logger.debug(`Finishing tool request ${tool.name}`);
         return wrapResults(results);
       } catch (error: unknown) {

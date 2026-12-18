@@ -32,6 +32,14 @@ import { setMetadata } from "../../game/metadata.js";
 import { WorkspaceStore } from "../../agents/workspace/workspace-store.js";
 import { mcpClient } from "../../agents/mcp/mcp-client.js";
 import { normalizeMCPToolResult } from "../../agents/tools/mcp-tools.js";
+import path from "node:path";
+import { cleanUpSeatDatabase, isFileOpen, pathKey, type ArchivedDatabase } from "../../agents/telemetry/archive-cleanup.js";
+
+/** Permission from one archive attempt to delete a seat's telemetry database after it closes. */
+interface ArchivePermission {
+  attemptId: string;
+  database: ArchivedDatabase;
+}
 
 /** Where a turn notification came from: a real `PlayerDoneTurn`, or the session's proactive human startup turn. */
 export type TurnSource = 'done' | 'startup';
@@ -77,6 +85,8 @@ function openSeatStore(dbPath: string | undefined): WorkspaceStore {
  * @class
  */
 export class VoxPlayer {
+  /** How long a closing seat waits for its runs, including detached ones, to unwind. */
+  static rootDrainTimeoutMs = 30000;
   public readonly context: VoxContext<StrategistParameters>;
   private parameters: StrategistParameters & { _decisionEventWindow: { fromTurn: number } };
   private logger;
@@ -103,6 +113,18 @@ export class VoxPlayer {
   /** Consecutive turns whose game-state refresh failed. Reset by any successful refresh. */
   private refreshFailures = 0;
 
+  /** The seat's telemetry database, resolved while its strategist folder is registered. */
+  private readonly databasePath?: string;
+  /** Set by the session when the game's archive holds this seat's database. */
+  private archivePermission?: ArchivePermission;
+  private closePromise?: Promise<void>;
+  private cleanupRevoked = false;
+  private resolveClosing!: () => void;
+  private readonly closingStarted = new Promise<void>(resolve => { this.resolveClosing = resolve; });
+  private resolveClosed!: () => void;
+  /** Settles once the seat has closed its telemetry and store, and any cleanup has ended. */
+  private readonly closed = new Promise<void>((resolve) => { this.resolveClosed = resolve; });
+
   public readonly playerID: number;
   private readonly playerConfig: PlayerConfig;
   /** Whether the configured strategist controls strategy. Unknown agents keep the deciding path. */
@@ -123,10 +145,12 @@ export class VoxPlayer {
     const id = `${gameID}-player-${playerID}`;
     const exporter = VoxSpanExporter.getInstance();
     exporter.createContext(id, this.playerConfig.strategist);
+    const databasePath = exporter.getDatabasePath?.(id);
+    this.databasePath = databasePath && path.resolve(databasePath);
     // A file-enabled seat opens its store now, because its first timeline start may rewind it. The
     // store lives in the seat's telemetry file and follows the seat's newest store in another
     // strategist's folder. An open failure throws, which the session treats as a setup failure.
-    const store = seatFiles ? openSeatStore(exporter.getDatabasePath?.(id)) : undefined;
+    const store = seatFiles ? openSeatStore(databasePath) : undefined;
 
     try {
       // Pass model overrides to VoxContext
@@ -262,8 +286,8 @@ export class VoxPlayer {
   }
 
   /**
-   * Close the seat store. The loop calls this after its context shuts down, and the session calls
-   * it for a player whose loop never started. Safe to call more than once.
+   * Close the seat store. The seat's close calls this after its context shuts down. Safe to call
+   * more than once.
    */
   closeStore(): void {
     const store = this.context.store;
@@ -278,18 +302,107 @@ export class VoxPlayer {
    */
   async dispose(): Promise<void> {
     this.aborted = true;
-    try {
-      await this.context.shutdown();
-    } finally {
-      this.closeStore();
+    await this.close();
+  }
+
+  /**
+   * Accept or replace the archive permission from a PlayerVictory notification. The seat keeps a
+   * permission only for the archive copy of its own telemetry database; every other entry, or an
+   * empty list, clears the earlier one.
+   */
+  setArchivePermission(attemptId: string | undefined, databases: ArchivedDatabase[]): void {
+    if (this.cleanupRevoked) return;
+    const own = this.databasePath && pathKey(this.databasePath);
+    const database = own ? databases.find((entry) => pathKey(entry.source) === own) : undefined;
+    this.archivePermission = attemptId && database ? { attemptId, database } : undefined;
+    if (this.archivePermission) {
+      this.logger.info(`Player ${this.playerID} may delete ${database!.source} after it closes; the archive holds ${database!.archive}`);
     }
   }
 
-  /** Drop a notification that arrived while busy, holding the seat until the current turn finishes. */
+  /** Drop any archive permission, so this seat's telemetry database is kept. */
+  revokeArchivePermission(): void {
+    this.archivePermission = undefined;
+  }
+
+  /** Settles when the seat has closed its telemetry and store and any cleanup has ended. */
+  async whenClosed(): Promise<void> {
+    // Bound the wait for the loop to reach its finally block, but never time out an
+    // archive refresh already in progress.
+    if (!this.closePromise) {
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([this.closingStarted, new Promise<void>(resolve => {
+          timer = globalThis.setTimeout(resolve, VoxPlayer.rootDrainTimeoutMs);
+        })]);
+      } finally {
+        clearTimeout(timer);
+      }
+      if (!this.closePromise) {
+        this.logger.warn('Keeping telemetry: the player loop did not stop before its deadline');
+        this.cleanupRevoked = true;
+        this.revokeArchivePermission();
+        sqliteExporter.retainContextRouting(this.context.id);
+        await this.close();
+      }
+    }
+    await this.closed;
+  }
+
+  /** Close the seat once, for both the loop's end and {@link dispose}. */
+  private close(): Promise<void> {
+    this.resolveClosing();
+    this.closePromise ??= this.closeOnce().finally(() => this.resolveClosed());
+    return this.closePromise;
+  }
+
+  /**
+   * Stop new runs, wait for active runs and detached tool calls to unwind, flush and close the
+   * telemetry database and the seat store, then delete the telemetry database if the game's archive
+   * holds it. Any failure, or work that does not unwind, keeps the database.
+   */
+  private async closeOnce(): Promise<void> {
+    let clean = false;
+    try {
+      clean = await this.context.shutdown({ rootTimeoutMs: VoxPlayer.rootDrainTimeoutMs });
+    } catch (error) {
+      this.logger.error(`Player ${this.playerID} did not close its telemetry cleanly:`, error);
+    }
+    try {
+      if (this.context.store && !this.context.store.isClean()) clean = false;
+      this.closeStore();
+    } catch (error) {
+      clean = false;
+      this.logger.error(`Player ${this.playerID} did not close its workspace store cleanly:`, error);
+    }
+
+    const permission = this.archivePermission;
+    this.archivePermission = undefined;
+    if (!permission) return;
+    const source = permission.database.source;
+    if (!clean || !sqliteExporter.isContextClean(this.context.id)) {
+      this.logger.warn(`Keeping ${source}: the seat did not close cleanly`);
+      return;
+    }
+    if (isFileOpen(source)) {
+      this.logger.warn(`Keeping ${source}: it is still open in this process`);
+      return;
+    }
+    await cleanUpSeatDatabase(sqliteExporter.rootDir, this.parameters.gameID, permission.attemptId, permission.database,
+      undefined, () => this.cleanupRevoked || !sqliteExporter.isContextClean(this.context.id)
+        ? 'seat cleanup was revoked or telemetry did not finish cleanly' : undefined);
+  }
+
+  /**
+   * Drop a notification that arrived while busy, holding the seat until the current turn finishes.
+   * The pause, and the resume when the turn ended meanwhile, run as detached context work, so the
+   * seat's close waits for them and their telemetry. A stopping seat starts neither.
+   */
   private holdWhileBusy(turn: number): void {
     this.logger.warn(`The ${this.playerConfig.strategist} is still working on turn ${this.parameters.turn}. Skipping turn ${turn}...`);
-    this.context.callTool("pause-game", { PlayerID: this.playerID }, this.parameters).then(() => {
-      if (!this.running) this.context.callTool("resume-game", { PlayerID: this.playerID }, this.parameters);
+    this.context.runDetached(async () => {
+      await this.context.callTool("pause-game", { PlayerID: this.playerID }, this.parameters);
+      if (!this.running) await this.context.callTool("resume-game", { PlayerID: this.playerID }, this.parameters);
     });
   }
 
@@ -439,6 +552,7 @@ export class VoxPlayer {
               await this.context.withRun({ overrides: { turn, before, after } }, async (run) => {
                 const params = run.parameters;
                 await this.context.callTool("pause-game", { PlayerID: this.playerID }, params);
+                run.signal.throwIfAborted();
                 // Refresh all strategy parameters
                 const cullLimit = Math.max(10, this.pacing.everyTurns + 1);
                 // Pending decision events never reach back past the normal cache, so repeated
@@ -561,10 +675,15 @@ export class VoxPlayer {
             // cursor is left as-is: if the refresh succeeded it already advanced;
             // if it failed the cursor stays put so the next turn re-fetches the gap.
             this.running = false;
-            await this.context.callTool("resume-game", { PlayerID: this.playerID }, this.parameters);
+            if (!this.cleanupRevoked) await this.context.callTool("resume-game", { PlayerID: this.playerID }, this.parameters);
           } finally {
             turnSpan.end();
-            await spanProcessor.forceFlush();
+            try {
+              await spanProcessor.forceFlush();
+            } catch (error) {
+              sqliteExporter.markContextFailed(this.context.id);
+              throw error;
+            }
           }
         }
 
@@ -591,24 +710,26 @@ export class VoxPlayer {
         // Best-effort metadata reporting - don't let failures prevent context shutdown.
         // Goes straight to MCP so the token bookkeeping writes stay out of telemetry spans.
         try {
-          await Promise.all([
-            setMetadata(`inputTokens-${this.playerID}`, this.context.inputTokens),
-            setMetadata(`reasoningTokens-${this.playerID}`, this.context.reasoningTokens),
-            setMetadata(`outputTokens-${this.playerID}`, this.context.outputTokens),
-            sqliteExporter.forceFlush()
-          ]);
+          if (!this.cleanupRevoked) {
+            await Promise.all([
+              setMetadata(`inputTokens-${this.playerID}`, this.context.inputTokens),
+              setMetadata(`reasoningTokens-${this.playerID}`, this.context.reasoningTokens),
+              setMetadata(`outputTokens-${this.playerID}`, this.context.outputTokens)
+            ]);
+          }
         } catch (error) {
           this.logger.warn(`Failed to report final metadata for player ${this.playerID}:`, error);
         }
-
-        // Shutdown the VoxContext to ensure all telemetry is flushed, then close the seat store,
-        // which the context's runs may use until they stop.
         try {
-          await this.context.shutdown();
-        } finally {
-          this.closeStore();
+          await sqliteExporter.forceFlush();
+        } catch (error) {
+          sqliteExporter.markContextFailed(this.context.id);
+          this.logger.warn('Final telemetry flush failed:', error);
         }
-        await setTimeout(5000);
+
+        // Shut down the VoxContext so all telemetry is flushed, then close the seat store, which
+        // the context's runs may use until they stop, and clean up an archived database.
+        await this.close();
       }
     });
   }
@@ -666,7 +787,7 @@ export class VoxPlayer {
     this.logger.info(`Aborting player ${this.playerID} (successful: ${successful})`);
     this.aborted = true;
     this.successful = successful;
-    this.context.abort(successful);
+    this.context.stopRoots(successful);
   }
 
   /**

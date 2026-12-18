@@ -146,6 +146,12 @@ export class VoxContext<TParameters extends AgentParameters> implements Executio
   /** Set once shutdown begins; new runs are rejected. */
   private closing = false;
 
+  /** Callbacks waiting for every active root and detached call to settle. */
+  private readonly idleWaiters = new Set<() => void>();
+
+  /** Manual work started by {@link runDetached} that has not settled yet. */
+  private readonly detachedWork = new Set<Promise<void>>();
+
   /**
    * Total input tokens (seat-wide, across all runs)
    */
@@ -507,6 +513,7 @@ export class VoxContext<TParameters extends AgentParameters> implements Executio
       unlinkParent?.();
       run.settled = true;
       this.activeRuns.delete(run.id);
+      this.notifyIfIdle();
     }
   }
 
@@ -543,7 +550,54 @@ export class VoxContext<TParameters extends AgentParameters> implements Executio
       .finally(() => {
         run.settled = true;
         this.activeRuns.delete(run.id);
+        this.notifyIfIdle();
       });
+  }
+
+  /** Wake the callers waiting for roots and detached calls once none is active. */
+  private notifyIfIdle(): void {
+    if (this.activeRuns.size > 0 || this.detachedWork.size > 0) return;
+    for (const resolve of [...this.idleWaiters]) resolve();
+  }
+
+  /**
+   * Run manual work that nobody awaits, such as tool calls outside any root, so shutdown waits for
+   * it and its telemetry like a root. Like roots, it is refused once the context stops admitting
+   * work; tool calls inside admitted work still run.
+   *
+   * @returns false when the context is closing and the work did not start
+   */
+  public runDetached(work: () => Promise<unknown>): boolean {
+    if (this.closing) return false;
+    const running: Promise<void> = Promise.resolve()
+      .then(work)
+      .then(() => undefined, (error) => { this.logger.error(`Detached work in ${this.id} failed:`, error); })
+      .finally(() => {
+        this.detachedWork.delete(running);
+        this.notifyIfIdle();
+      });
+    this.detachedWork.add(running);
+    return true;
+  }
+
+  /**
+   * Wait until every active root, including detached ones, and every detached call has settled.
+   *
+   * @param timeoutMs - How long to wait
+   * @returns true when nothing is active, false when the wait timed out
+   */
+  public waitForIdle(timeoutMs: number): Promise<boolean> {
+    if (this.activeRuns.size === 0 && this.detachedWork.size === 0) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const done = (settled: boolean) => {
+        clearTimeout(timer);
+        this.idleWaiters.delete(onIdle);
+        resolve(settled);
+      };
+      const onIdle = () => done(true);
+      const timer = setTimeout(() => done(false), timeoutMs);
+      this.idleWaiters.add(onIdle);
+    });
   }
 
   /**
@@ -601,6 +655,12 @@ export class VoxContext<TParameters extends AgentParameters> implements Executio
     for (const run of this.activeRuns.values()) {
       abortRun(run);
     }
+  }
+
+  /** Stop admitting roots and detached work as soon as the owning seat is stopped. */
+  public stopRoots(successful = false): void {
+    this.closing = true;
+    this.abort(successful);
   }
 
   /**
@@ -730,19 +790,27 @@ export class VoxContext<TParameters extends AgentParameters> implements Executio
    * telemetry, closes SQLite databases, closes the base parameters, and unregisters from the
    * registry.
    *
-   * Shutdown needs roots to stop, not to succeed: it does not wait for them to unwind. Shutdown
-   * closes only the context-owned baseParameters — run-supplied parameters stay caller-owned —
-   * so there is nothing run-scoped to wait on; aborted roots settle on their own afterwards.
+   * By default shutdown needs roots to stop, not to succeed, and does not wait for them to unwind.
+   * With `rootTimeoutMs` it first waits up to that long for every root and detached call to settle,
+   * so their last spans are in the flush. Telemetry flush and close failures throw.
+   *
+   * @returns true when all work settled before the flush and the base parameters closed cleanly
    */
-  public async shutdown(): Promise<void> {
+  public async shutdown(options: { rootTimeoutMs?: number } = {}): Promise<boolean> {
     this.logger.info(`Shutting down VoxContext ${this.id}`);
     this.closing = true;
+    let clean = true;
 
     try {
-      // Abort every active root (idempotent). We don't await them: shutdown closes only the
-      // context-owned baseParameters below, never run-supplied parameters, so there is no
-      // run-scoped resource to keep alive while a root unwinds.
+      // Abort every active root (idempotent). Shutdown closes only the context-owned
+      // baseParameters below, never run-supplied parameters.
       this.abort(true);
+      if (options.rootTimeoutMs !== undefined && !await this.waitForIdle(options.rootTimeoutMs)) {
+        clean = false;
+        this.logger.warn(`VoxContext ${this.id} still has ${this.activeRuns.size} active roots and ${this.detachedWork.size} detached calls after ${options.rootTimeoutMs} ms`);
+        const exporter = VoxSpanExporter.getInstance();
+        exporter.retainContextRouting?.(this.id);
+      }
 
       // Force flush telemetry data to ensure all spans are written
       await spanProcessor.forceFlush();
@@ -762,9 +830,11 @@ export class VoxContext<TParameters extends AgentParameters> implements Executio
       try {
         await this.baseParameters?.close?.();
       } catch (closeError) {
+        clean = false;
         this.logger.error(`Error closing base parameters for ${this.id}:`, closeError);
       }
       contextRegistry.unregister(this.id);
     }
+    return clean;
   }
 }

@@ -63,7 +63,7 @@ export abstract class VoxSpanExporter implements SpanExporter {
    * @param contextId - The ID of the context to create
    * @param folder - The folder path where the telemetry database should be created
    */
-  abstract createContext(contextId: string, folder: string): Promise<void>;
+  abstract createContext(contextId: string, folder: string): void | Promise<void>;
 
   /**
    * Close resources for a specific context.
@@ -73,6 +73,9 @@ export abstract class VoxSpanExporter implements SpanExporter {
    * @param contextId - The ID of the context to close
    */
   abstract closeContext(contextId: string): Promise<void>;
+
+  /** Preserve file routing while an aborted context can still emit spans. */
+  retainContextRouting?(contextId: string): void;
 
   /**
    * Get database or storage handle for a specific context.

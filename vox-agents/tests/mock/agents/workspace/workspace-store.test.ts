@@ -344,6 +344,28 @@ describe('WorkspaceStore', () => {
       expect(store.manifest().size).toBe(0);
     });
 
+    it('should stay clean after commits refused before they write', () => {
+      const controller = new AbortController();
+      controller.abort();
+      expect(() => store.commit({
+        kind: 'notes', turn: 1, author: 'agent', signal: controller.signal,
+        changes: [{ path: 'game/a.md', type: 'file', content: 'a' }],
+      })).toThrow();
+      expect(() => commit([{ path: 'game/../escape.md', type: 'file', content: 'x' }])).toThrow('Invalid workspace store path');
+      expect(() => store.commit({
+        kind: 'turn', turn: 1, author: 'host', changes: [], derive: () => { throw new Error('boom'); },
+      })).toThrow('boom');
+      expect(store.isClean()).toBe(true);
+    });
+
+    it('should stop being clean when SQLite refuses a write', () => {
+      const other = new Database(dbPath);
+      other.exec(`CREATE TRIGGER refuse_commit BEFORE INSERT ON ws_commits BEGIN SELECT RAISE(ABORT, 'refused'); END`);
+      other.close();
+      expect(() => commit([{ path: 'game/a.md', type: 'file', content: 'a' }])).toThrow('refused');
+      expect(store.isClean()).toBe(false);
+    });
+
     it('should record the active span and the author', () => {
       const traceId = 'a'.repeat(32);
       const spanId = 'b'.repeat(16);

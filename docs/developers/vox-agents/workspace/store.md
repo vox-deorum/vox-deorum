@@ -74,6 +74,21 @@ The rewind retains discarded commits and carries the current reference into a ne
 
 The lowest pending reload turn is applied before the next processed turn, even if the seat was busy when it arrived. A failed rewind leaves the reload pending for retry. The human seat's first real notification for its startup turn confirms startup; a DLL reconnection clears that confirmation so a recovered notification can trigger a reload.
 
+## After the game is archived
+
+When a game ends, the MCP server archives it and sends `PlayerVictory` with the seat telemetry databases it copied (see [victory and archives](../../mcp-server/knowledge/events.md#victory-and-archives)). Each seat keeps only its own entry, matched by full path, so a seat in a custom strategist folder matches the file it actually used. A later `PlayerVictory` replaces every seat's entry, and one for another game grants nothing.
+
+When the seat closes (autoplay shutdown, the end of an interactive session, a game switch, or disposal of an unstarted seat), it stops new runs, waits up to 30 seconds for its runs and its pending game pause and resume calls to finish, flushes its last spans, and closes its telemetry connection and workspace store. Then, under the game's archive guard and only if the attempt ID still matches, it rebuilds the archive copy from the closed file and deletes the file with its `-wal` and `-shm` sidecars. The session waits for all seats to finish before it closes the game or disconnects from MCP.
+
+The file is kept, with a logged reason, when:
+
+- the seat has no matching entry, or a later archive attempt replaced the one that granted it;
+- a run or a pause call did not finish, an export was still pending, a flush or close failed, or SQLite failed a workspace write. A commit refused before it writes, such as an invalid path or an aborted run, does not count;
+- any Vox Deorum process has the file open, such as the telemetry page, a chat or `npm run telepathist -- -d <file>`, including an open that starts while the copy is rebuilt (see [how readers are detected](../../mcp-server/knowledge/events.md#deleting-working-databases-after-the-archive));
+- the archive guard stays taken, or the rebuild, copy replacement or deletion fails.
+
+A turn notification that arrives while the seat is busy pauses the game, and resumes it if the turn has ended by then; a stopping seat sends neither. If a run does not stop by its deadline, cleanup permission is revoked before teardown. Late spans keep their original database path; changing that seat's telemetry folder requires restarting Vox Agents. A seat that later reopens a deleted file, for example after a reload, starts a fresh database. Restore from the archive as described in [victory and archives](../../mcp-server/knowledge/events.md#deleting-working-databases-after-the-archive).
+
 ## Reading the store from outside
 
 Export through the CLI or dashboard:

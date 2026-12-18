@@ -287,7 +287,14 @@ export class MCPServer {
     const verified = this.bridgeManager.dllConnected && await this.knowledgeManager.isGameVerified();
     const gameId = this.knowledgeManager.getGameId();
     if (verified && gameId !== "") {
-      const lastId = parseInt(await this.knowledgeManager.getStore().getMetadata("lastID") ?? "-1");
+      // A closing game is not announced; the next game's GameSwitched follows its switch
+      let lastId: number;
+      try {
+        lastId = parseInt(await this.knowledgeManager.getStore().getMetadata("lastID") ?? "-1");
+      } catch (error) {
+        logger.info(`Not announcing game ${gameId} to the new client: ${error instanceof Error ? error.message : String(error)}`);
+        return;
+      }
       setTimeout(1000).then(() => {
         logger.info(`Sending GameSwitched notification to newly connected client for game ${gameId}`);
         this.sendNotificationTo(server, "GameSwitched", -1, this.knowledgeManager.getTurn(), lastId, { gameID: gameId });

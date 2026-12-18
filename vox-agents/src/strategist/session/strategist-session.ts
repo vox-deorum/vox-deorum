@@ -9,6 +9,7 @@
 import { createLogger } from "../../utils/logger.js";
 import { errorMessage } from "../../utils/errors.js";
 import { mcpClient, type GameEventNotification } from "../../agents/mcp/mcp-client.js";
+import type { ArchivedDatabase } from "../../agents/telemetry/archive-cleanup.js";
 import { VoxPlayer } from "../seats/vox-player.js";
 import { HumanDecisionBus, type HumanDecisionSubmission } from "../seats/human-decision-bus.js";
 import { IngameBridge } from "../../diplomacy/ingame/ingame-bridge.js";
@@ -60,6 +61,8 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
   private readonly host: GameHost;
   private readonly standalone?: StandaloneHost;
   private activePlayers = new Map<number, VoxPlayer>();
+  private shutdownPromise?: Promise<void>;
+  private switchChain: Promise<void> = Promise.resolve();
   private finishPromise: Promise<void>;
   private victoryResolve?: () => void;
   private lastGameID?: string;
@@ -409,12 +412,17 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    *   - `handleGameExit` (max retries exceeded): crash, no archive expected.
    *   - `console.ts` post-`start()` and process-manager hooks: belt-and-braces.
    *
-   * The MCP server defers `PlayerVictory` until after the game archive is on
-   * disk, so by the time `victoryObserved` is set the archive has already
-   * succeeded — no separate wait is needed here.
+   * The MCP server sends `PlayerVictory` after its archive attempt ends, so no
+   * separate wait is needed here. Seats close before the game, MCP or the
+   * process goes away, deleting any telemetry database the archive holds.
    */
-  async shutdown(): Promise<void> {
-    if (this.state === 'stopping' || this.state === 'stopped') return;
+  shutdown(): Promise<void> {
+    return this.shutdownPromise ??= this.shutdownOnce();
+  }
+
+  /** Stop the session once and join any unfinished game transition before teardown. */
+  private async shutdownOnce(): Promise<void> {
+    if (this.state === 'stopped') return;
     logger.info('Shutting down strategist session...');
 
     const wasVictory = this.victoryObserved;
@@ -437,6 +445,10 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
     try {
       await this.clearStrategistMarks(players);
+      // Each seat flushes its last telemetry, closes its files and deletes an archived telemetry
+      // database. Wait for all of them before the game, MCP or the process goes away.
+      await this.waitForPlayersClosed(players);
+      await this.switchChain;
 
       // MCP sends PlayerVictory after archiving. Keep the child responsive until then.
       if (this.standalone) {
@@ -449,10 +461,6 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         });
       } else if (wasVictory && this.config.autoPlay) {
         await this.requestVoluntaryGameShutdown();
-      } else {
-        // No autoplay victory path — give in-flight player work a chance to flush
-        // (callTool metadata + context.shutdown happen in VoxPlayer.execute finally).
-        await setTimeout(8000);
       }
 
       await this.obsCall('stopProduction', () => this.production!.stop());
@@ -472,6 +480,11 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
       this.onStateChange('stopped');
       logger.info(`Strategist session shutdown complete (succeeded=${this.succeeded})`);
     }
+  }
+
+  /** Wait for stopped seats to finish closing, including any archive cleanup. */
+  private async waitForPlayersClosed(players: VoxPlayer[]): Promise<void> {
+    await Promise.all(players.map(player => player.whenClosed()));
   }
 
   /** Give all mark clears one deadline, including time spent waiting behind earlier writes. */
@@ -632,7 +645,19 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
    * every crash-recovery relaunch that loads a different game, and when the
    * player restarts or starts a new game from inside Civ V.
    */
-  private async handleGameSwitched(params: GameEventNotification): Promise<void> {
+  private handleGameSwitched(params: GameEventNotification): Promise<void> {
+    // Hold turns from the moment the notification arrives, including time queued behind a switch.
+    this.pendingSwitches++;
+    const run = this.switchChain.then(() => this.handleGameSwitchedOnce(params)).finally(() => {
+      this.pendingSwitches--;
+      this.releaseHeldTurns();
+    });
+    this.switchChain = run.catch(error => { logger.error('Game switch failed:', error); });
+    return run;
+  }
+
+  /** Process one switch after all earlier switches have finished. */
+  private async handleGameSwitchedOnce(params: GameEventNotification): Promise<void> {
     // If nothing is changing, ignore this
     if (!params.gameID || params.gameID === this.lastGameID) return;
     if (this.state === 'stopping' || this.state === 'stopped') return;
@@ -643,29 +668,20 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // restart inside a running Civ V process may roll different seeds; the first
     // launch, an attachment and crash recovery must reproduce the claim's seeds.
     const playerRestart = this.state === 'running' && this.lastGameID !== undefined && !this.recoveryPending;
-    // While the switch runs, crash recovery leaves the autoplay transition to it,
-    // so nothing resumes play before the new game's seeds are verified.
-    this.pendingSwitches++;
-    try {
-      if (this.standalone) {
-        // MCP can replay a previous client's GameSwitched while our child is still loading.
-        try {
-          await this.checkStandalone(params.gameID, false);
-        } catch (error) {
-          logger.warn(`Waiting for the standalone game: ${errorMessage(error)}`);
-          return;
-        }
-        if (this.lastGameID === params.gameID || this.abortController.signal.aborted) return;
-        // DLLConnected can arrive during the identity query, before lastGameID is bound.
-        this.dllConnected = true;
-        this.recoveryPending = false;
+    if (this.standalone) {
+      // MCP can replay a previous client's GameSwitched while our child is still loading.
+      try {
+        await this.checkStandalone(params.gameID, false);
+      } catch (error) {
+        logger.warn(`Waiting for the standalone game: ${errorMessage(error)}`);
+        return;
       }
-      await this.switchGame({ ...params, gameID: params.gameID }, playerRestart);
-    } finally {
-      this.pendingSwitches--;
+      if (this.lastGameID === params.gameID || this.abortController.signal.aborted) return;
+      // DLLConnected can arrive during the identity query, before lastGameID is bound.
+      this.dllConnected = true;
+      this.recoveryPending = false;
     }
-    // Turns that arrived during the switch belong to the new game and its new seats.
-    this.releaseHeldTurns();
+    await this.switchGame({ ...params, gameID: params.gameID }, playerRestart);
   }
 
   /** The body of {@link handleGameSwitched} for a new game ID, with the seed policy already decided. */
@@ -725,10 +741,14 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     // VoxPlayers no longer drive — the fresh human-strategist re-presents the
     // decision after recovery.
     this.humanDecisionBus.cancelAll(new Error("Game context switched; players recreated"));
-    for (const player of this.activePlayers.values()) {
+    const previousPlayers = [...this.activePlayers.values()];
+    for (const player of previousPlayers) {
       player.abort(false);
     }
     this.activePlayers.clear();
+    // The new seats may open the same telemetry files, so the old ones must close first.
+    await this.waitForPlayersClosed(previousPlayers);
+    if (this.abortController.signal.aborted) return;
 
     // The MCP store records Civ's authoritative pregame seed values before it
     // emits GameSwitched. Verify before creating players or starting autoplay so
@@ -756,6 +776,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     const players: VoxPlayer[] = [];
     try {
       for (const [configSlotStr, playerConfig] of Object.entries(this.config.llmPlayers)) {
+        if (this.abortController.signal.aborted) break;
         const actualPlayerID = seatingMap[configSlotStr] ?? parseInt(configSlotStr);
         const player = new VoxPlayer({
           playerID: actualPlayerID,
@@ -773,7 +794,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
         players.push(player);
         await player.context.registerTools();
       }
-      await writeGameReference(players.flatMap((player) => player.context.store ?? []));
+      if (!this.abortController.signal.aborted) await writeGameReference(players.flatMap((player) => player.context.store ?? []));
     } catch (err) {
       await this.disposePlayers(players);
       const message = `Failed to prepare the players: ${errorMessage(err)}`;
@@ -804,6 +825,7 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
     }
 
     await setTimeout(3000);
+    if (this.abortController.signal.aborted) return;
 
     // For human control, pin the observer UI to the human's civ. The override is
     // what every observer-aware UI surface keys off (EUI's top panel, the
@@ -1224,6 +1246,7 @@ return false`,
     logger.warn(`Player ${params.playerID} has won the game on turn ${params.turn}!`);
 
     this.victoryObserved = true;
+    this.grantArchivePermissions(params);
 
     if (this.config.autoPlay) {
       // Unified shutdown handles voluntary game close, MCP disconnect,
@@ -1236,6 +1259,27 @@ return false`,
       logger.info(`Finishing the run...`);
       this.victoryResolve?.();
     }
+  }
+
+  /**
+   * Pass the archive result in a PlayerVictory notification to the seats. MCP lists the telemetry
+   * databases whose archive copies succeeded and the attempt that made them; each seat keeps only
+   * its own entry, and a seat missing from the list loses any earlier permission. A notification
+   * for another game grants nothing.
+   */
+  private grantArchivePermissions(params: GameEventNotification): void {
+    const data = (params.data ?? {}) as { gameID?: unknown; attemptId?: unknown; archivedTelemetry?: unknown };
+    if (data.gameID !== this.gameID) {
+      logger.warn(`PlayerVictory names game ${String(data.gameID)}, not ${this.gameID}; telemetry databases are kept.`);
+      for (const player of this.activePlayers.values()) player.revokeArchivePermission();
+      return;
+    }
+    const attemptId = typeof data.attemptId === 'string' ? data.attemptId : undefined;
+    const databases = Array.isArray(data.archivedTelemetry)
+      ? data.archivedTelemetry.filter((entry): entry is ArchivedDatabase =>
+        typeof entry?.source === 'string' && typeof entry?.archive === 'string')
+      : [];
+    for (const player of this.activePlayers.values()) player.setArchivePermission(attemptId, databases);
   }
 
   /**
@@ -1361,7 +1405,9 @@ return false`,
     if (this.abortController.signal.aborted) return;
     if (retryFresh && this.standalone) {
       this.lastGameID = this.gameID = undefined;
-      for (const player of this.activePlayers.values()) player.abort(false);
+      const players = [...this.activePlayers.values()];
+      for (const player of players) player.abort(false);
+      await this.waitForPlayersClosed(players);
       this.activePlayers.clear();
     }
     const luaScript = retryFresh ? 'StartGame.lua' :

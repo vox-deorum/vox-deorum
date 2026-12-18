@@ -13,6 +13,7 @@
 
 import Database from 'better-sqlite3';
 import { Kysely, SqliteDialect, type KyselyPlugin } from 'kysely';
+import { openTracked } from './archive-cleanup.js';
 
 /** A better-sqlite3 database connection plus its Kysely wrapper over the same handle. */
 export interface OpenedSqlite<T> {
@@ -41,10 +42,11 @@ function wrap<T>(sqlite: InstanceType<typeof Database>, options?: OpenSqliteOpti
 
 /**
  * Open (or create) a read-write SQLite database wrapped in Kysely, with WAL journaling and
- * `synchronous = NORMAL` for safe concurrent access.
+ * `synchronous = NORMAL` for safe concurrent access. The file counts as open, in this and other Vox
+ * Deorum processes, until the connection closes, so archive cleanup never deletes it while in use.
  */
 export function openSqliteKysely<T>(dbPath: string, options?: OpenSqliteOptions): OpenedSqlite<T> {
-  const sqlite = new Database(dbPath);
+  const sqlite = openTracked(dbPath);
   sqlite.pragma('journal_mode = WAL');
   sqlite.pragma('synchronous = NORMAL');
   return wrap<T>(sqlite, options);
@@ -55,6 +57,6 @@ export function openSqliteKysely<T>(dbPath: string, options?: OpenSqliteOptions)
  * connection never writes the journal). Throws if the file does not exist.
  */
 export function openSqliteKyselyReadonly<T>(dbPath: string, options?: OpenSqliteOptions): OpenedSqlite<T> {
-  const sqlite = new Database(dbPath, { readonly: true });
+  const sqlite = openTracked(dbPath, { readonly: true });
   return wrap<T>(sqlite, options);
 }
