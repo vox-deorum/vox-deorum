@@ -8,8 +8,46 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { RandomSeedsConfig } from '../types/config.js';
 import { createLogger } from '../utils/logger.js';
 import { getStandaloneFolders, prepareStandalone } from './standalone-config.js';
+import { isPortable, launcherOwnershipKey, portableLayout } from '../portable/layout.js';
+import { stopWinePrefix, toWindowsPaths, wineCommandTimeoutMs, wineEnvironment } from '../portable/wine.js';
 
 const logger = createLogger('StandaloneHost');
+
+/**
+ * Wine games run one at a time across hosts and repetitions. A start holds this slot from
+ * before it prepares the game until that game's prefix is confirmed empty.
+ */
+let gameSlot: Promise<void> = Promise.resolve();
+
+/** Set when a Wine game could not be confirmed stopped; no host in this process may start another. */
+let stopFailure: Error | undefined;
+
+/** Wait for every earlier Wine game to stop, then return the release for this one. */
+function claimGameSlot(): Promise<() => void> {
+  const previous = gameSlot;
+  let release!: () => void;
+  gameSlot = new Promise(done => { release = done; });
+  return previous.then(() => release);
+}
+
+/** One Wine game and the single prefix stop that every caller shares. */
+interface WineGame {
+  env: NodeJS.ProcessEnv;
+  stopped?: Promise<void>;
+}
+
+/** Stop the game's prefix once; the watchdog, close request and wrapper exit all await this same operation. */
+function stopWineGame(game: WineGame): Promise<void> {
+  game.stopped ??= stopWinePrefix(game.env).catch((error: unknown) => {
+    stopFailure ??= new Error(`Cannot confirm that the Wine game stopped: ${error instanceof Error ? error.message : String(error)}`);
+    logger.error(stopFailure.message);
+    throw stopFailure;
+  });
+  return game.stopped;
+}
+
+/** Called when the game exits on its own or after a kill. An error means the session must stop. */
+export type GameExitCallback = (code: number | null, error?: Error) => void;
 
 /** VP64 publishes numbered slots atomically. Never resume a temporary file or frozen victory. */
 async function newestSave(directory: string, prefix?: string): Promise<string | undefined> {
@@ -57,15 +95,16 @@ async function cleanup(runDir: string, crashed = false): Promise<void> {
 }
 
 /** Keep model credentials out of the game and recordings outside the disposable run directory. */
-function gameEnvironment(userDir: string): NodeJS.ProcessEnv {
+function gameEnvironment(userDir: string, portable: boolean): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
+    ...(portable ? wineEnvironment() : {}),
     VOX_RL_CAPTURE_ROOT: process.env.VOX_RL_CAPTURE_ROOT
       ? resolve(process.env.VOX_RL_CAPTURE_ROOT) : join(userDir, 'VoxDeorumRL'),
     VOX_DEORUM_PIPE_NAME: process.env.gamepipe_ID || process.env.VOX_DEORUM_PIPE_NAME,
     VOX_DEORUM_TCP_PORT: process.env.gamepipe_TCP_PORT || process.env.VOX_DEORUM_TCP_PORT,
   };
-  for (const key of ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir',
-    'VOX_RL_CAPTURE', 'VOX_RL_CAPTURE_PLAYERS', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE']) {
+  const keys = portable ? [] : ['COMSPEC', 'PATHEXT', 'PATH', 'SystemDrive', 'SystemRoot', 'TEMP', 'TMP', 'windir'];
+  for (const key of [...keys, 'VOX_RL_CAPTURE', 'VOX_RL_CAPTURE_PLAYERS', 'VOX_RL_CAPTURE_TIMINGS', 'VOX_RL_DANGER_TRACE']) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
   return env;
@@ -74,17 +113,19 @@ function gameEnvironment(userDir: string): NodeJS.ProcessEnv {
 /** Own a single game across process restarts. Only an explicit --load may select another game's save. */
 export class StandaloneHost {
   readonly prefix = `VD-${randomUUID()}`;
+  private readonly portable = isPortable();
   private child?: ChildProcess;
+  private wine?: WineGame;
   private exited = Promise.resolve();
   private initialSave?: string;
   private gameSeeds?: Required<RandomSeedsConfig>;
   private autosaveDir?: string;
   private launched = false;
   private closing = false;
-  private readonly callbacks = new Set<(code: number | null) => void>();
+  private readonly callbacks = new Set<GameExitCallback>();
 
-  /** Notify the session of unexpected exits and watchdog kills. */
-  onGameExit(callback: (code: number | null) => void): void {
+  /** Notify the session of unexpected exits and watchdog kills, or of a game that could not be confirmed stopped. */
+  onGameExit(callback: GameExitCallback): void {
     this.callbacks.add(callback);
   }
 
@@ -93,11 +134,29 @@ export class StandaloneHost {
     return !!this.autosaveDir && !!await newestSave(this.autosaveDir, this.prefix);
   }
 
-  /** Launch VP64 directly; MCP handles game readiness once the server connects. */
+  /** Launch VP64 directly, through Wine on Linux; MCP handles game readiness once the server connects. */
   async startGame(luaName: string, playerCount?: number, _visualMode?: boolean,
     seeds?: RandomSeedsConfig, mapScript?: string): Promise<boolean> {
     if (this.child || this.closing) return false;
-    const { userDir } = await getStandaloneFolders();
+    if (this.portable && !process.env[launcherOwnershipKey]) {
+      throw new Error('Start headless games on Linux with scripts/vox-deorum.sh, which owns the Wine prefix');
+    }
+    const release = this.portable ? await claimGameSlot() : () => undefined;
+    let spawned = false;
+    try {
+      if (stopFailure) throw stopFailure;
+      if (this.child || this.closing) return false;
+      spawned = await this.launch(luaName, release, playerCount, seeds, mapScript);
+      return spawned;
+    } finally {
+      if (!spawned) release();
+    }
+  }
+
+  /** Prepare and spawn one game. The slot release passes to the game's exit once it spawns. */
+  private async launch(luaName: string, release: () => void, playerCount?: number,
+    seeds?: RandomSeedsConfig, mapScript?: string): Promise<boolean> {
+    const { userDir, gameDir } = await getStandaloneFolders();
     const saveDir = join(userDir, 'ModdedSaves', 'single');
     const autosaveDir = join(saveDir, 'auto');
     await mkdir(autosaveDir, { recursive: true });
@@ -118,27 +177,55 @@ export class StandaloneHost {
       };
     }
 
-    const runDir = await mkdtemp(join(tmpdir(), 'vd-'));
+    let runRoot = tmpdir();
+    if (this.portable) {
+      runRoot = portableLayout().runs;
+      await mkdir(runRoot, { recursive: true });
+    }
+    const runDir = await mkdtemp(join(runRoot, 'vd-'));
+    const env = gameEnvironment(userDir, this.portable);
     let spawned = false;
     try {
+      const toGamePaths = this.portable ? (paths: string[]) => toWindowsPaths(paths, env) : undefined;
       const { executable, configPath } = await prepareStandalone({
         runDir, playerCount, seeds: this.gameSeeds, mapScript, loadSave, autosaveDir, prefix: this.prefix,
+        preparedGame: this.portable ? gameDir : undefined, toGamePaths,
       });
       if (this.closing) return false;
+      let command = executable;
+      let args = ['--config', configPath];
+      if (toGamePaths) {
+        const [exe, config, capture] = await toGamePaths([executable, configPath, env.VOX_RL_CAPTURE_ROOT as string]);
+        command = 'wine';
+        args = [exe, '--config', config];
+        env.VOX_RL_CAPTURE_ROOT = capture;
+        if (this.closing) return false;
+      }
       logger.info(`Starting VP64 in ${runDir}`, { loadSave, prefix: this.prefix });
-      const child = spawn(executable, ['--config', configPath], {
-        cwd: runDir, env: gameEnvironment(userDir), windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'],
+      const child = spawn(command, args, {
+        cwd: runDir, env, windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'],
       });
       spawned = true;
       this.child = child;
+      const game: WineGame | undefined = this.portable ? { env } : undefined;
+      this.wine = game;
       this.exited = new Promise(done => {
         child.once('close', code => {
-          this.child = undefined;
-          done();
-          void cleanup(runDir, !this.closing || code !== 0);
-          if (!this.closing && child.pid !== undefined) {
-            for (const callback of this.callbacks) callback(code);
-          }
+          const finish = (error?: Error) => {
+            this.child = undefined;
+            this.wine = undefined;
+            done();
+            release();
+            // Wine may still hold the run files when its stop is unconfirmed, so keep them.
+            if (error) logger.error(`Keeping ${runDir}: the game may still be using it.`);
+            else void cleanup(runDir, !this.closing || code !== 0);
+            if (!this.closing && child.pid !== undefined) {
+              for (const callback of this.callbacks) error ? callback(code, error) : callback(code);
+            }
+          };
+          if (!game) return finish();
+          // Under Wine the wrapper can close before the game; the prefix is the authority.
+          stopWineGame(game).then(() => finish(), (error: Error) => finish(error));
         });
       });
       child.on('error', error => logger.error('VP64 child process error', error));
@@ -150,23 +237,34 @@ export class StandaloneHost {
     }
   }
 
-  /** Kill only the supervised process, keeping crash recovery enabled during play. */
+  /** Kill only the supervised game, keeping crash recovery enabled during play. */
   async killGame(): Promise<boolean> {
     const child = this.child;
-    if (!child) return true;
-    if (!child.kill()) return false;
-    await Promise.race([this.exited, delay(5000, undefined, { ref: false })]);
-    return this.child !== child;
+    if (!child) return !stopFailure;
+    if (this.wine) {
+      // Killing the Wine wrapper alone can leave the game running in the prefix.
+      child.kill('SIGKILL');
+      void stopWineGame(this.wine).catch(() => undefined);
+    } else if (!child.kill()) {
+      return false;
+    }
+    const bound = this.portable ? 3 * wineCommandTimeoutMs : 5000;
+    await Promise.race([this.exited, delay(bound, undefined, { ref: false })]);
+    return this.child !== child && !stopFailure;
   }
 
   /** A close request can lose its IPC reply. The child exit is authoritative. */
   async close(requestClose: () => Promise<unknown>): Promise<void> {
     this.closing = true;
     const child = this.child;
-    if (!child) return;
+    if (!child) {
+      if (stopFailure) throw stopFailure;
+      return;
+    }
     void Promise.resolve().then(requestClose).catch(error => logger.debug('VP64 close request disconnected', error));
     await Promise.race([this.exited, delay(10000, undefined, { ref: false })]);
-    if (this.child === child && !await this.killGame()) throw new Error('VP64 failed to exit');
+    if (this.child === child && !await this.killGame()) throw stopFailure ?? new Error('VP64 failed to exit');
+    if (stopFailure) throw stopFailure;
   }
 
   /** Detach session callbacks after shutdown. */

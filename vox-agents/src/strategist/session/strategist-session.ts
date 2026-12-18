@@ -141,7 +141,9 @@ export class StrategistSession extends VoxSession<StrategistSessionConfig> {
 
     if (headless) this.standalone = new StandaloneHost();
     this.host = this.standalone ?? voxCivilization;
-    this.host.onGameExit(code => this.handleGameExit(code).catch(error => this.failSession(error)));
+    // An exit error means the game could not be confirmed stopped, so recovery must not start another.
+    this.host.onGameExit((code: number | null, error?: Error) =>
+      (error ? Promise.reject(error) : this.handleGameExit(code)).catch(error => this.failSession(error)));
     if (!headless) voxCivilization.onGameBound(this.handleGameBound.bind(this));
   }
 

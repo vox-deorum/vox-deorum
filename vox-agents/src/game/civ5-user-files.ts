@@ -7,8 +7,9 @@ const execAsync = promisify(exec);
 
 export type DocumentsPathResolver = () => Promise<string>;
 
-/** Ask Windows for the real Documents folder, including OneDrive redirection. */
+/** Ask Windows for the real Documents folder, including OneDrive redirection. DB_DOCUMENTS_PATH, shared with MCP, wins. */
 export async function getWindowsDocumentsPath(): Promise<string> {
+  if (process.env.DB_DOCUMENTS_PATH) return process.env.DB_DOCUMENTS_PATH;
   const { stdout } = await execAsync(
     'powershell -Command "[Environment]::GetFolderPath(\'MyDocuments\')"'
   );

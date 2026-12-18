@@ -1,6 +1,6 @@
 import { homedir } from 'os';
 import { join } from 'path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getCiv5UserFilePath } from '../../../src/game/civ5-user-files.js';
 
 describe.skipIf(process.platform !== 'win32')('Civ5 user file paths', () => {
@@ -16,5 +16,17 @@ describe.skipIf(process.platform !== 'win32')('Civ5 user file paths', () => {
     });
 
     expect(path).toBe(join(homedir(), 'Documents', 'My Games', "Sid Meier's Civilization 5", 'UserSettings.ini'));
+  });
+});
+
+describe('Civ5 user file paths in the exported Linux folder', () => {
+  it('uses the Documents folder shared with MCP before asking Windows', async () => {
+    vi.stubEnv('DB_DOCUMENTS_PATH', join('vd root', 'Documents'));
+    try {
+      expect(await getCiv5UserFilePath('config.ini'))
+        .toBe(join('vd root', 'Documents', 'My Games', "Sid Meier's Civilization 5", 'config.ini'));
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

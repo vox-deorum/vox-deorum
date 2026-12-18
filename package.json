@@ -37,6 +37,7 @@
     "update:dll": "node scripts/upstream/update-dll-pin.mjs",
     "update:claude-agent-sdk": "node scripts/dependencies/update-claude-agent-sdk.mjs",
     "release": "node scripts/packaging/release.mjs",
+    "package:linux": "npm run build:all && node vox-agents/dist/portable/export.js",
     "clean:all": "npm run clean -ws --if-present",
     "postinstall": "patch-package"
   },
@@ -94,10 +95,12 @@
     "tiktoken": "^1.0.22",
     "undici": "^7.30.2",
     "uuid": "^13.0.0",
-    "windows-mutex-prebuilt": "^0.5.0",
     "winston": "^3.17.0",
     "yazl": "^3.3.1",
     "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "windows-mutex-prebuilt": "^0.5.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",

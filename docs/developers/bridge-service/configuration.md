@@ -52,7 +52,7 @@ The other failure the loader reports is a `config.json` that does not parse as J
 
 ## Pipe names, and how the two sides find each other
 
-Both `gamepipe.id` and `eventpipe.name` are _identifiers_, not full pipe paths. The bridge uses `node-ipc`, which prepends a `tmp-app.` prefix, so the configured id `vox-deorum-bridge` becomes the actual pipe `\\.\pipe\tmp-app.vox-deorum-bridge`. The [DLL connection page](connection.md#the-pipe) covers the wire details.
+Both `gamepipe.id` and `eventpipe.name` are _identifiers_, not full pipe paths. The bridge uses `node-ipc`, which prepends a `tmp-app.` prefix, so the configured id `vox-deorum-bridge` becomes the actual pipe `\\.\pipe\tmp-app.vox-deorum-bridge`. Off Windows, `node-ipc` uses a Unix socket instead, so the event pipe is `/tmp/app.vox-deorum-events`, where MCP connects. The [DLL connection page](connection.md#the-pipe) covers the wire details.
 
 The game DLL builds its pipe name with the same prefix rule, but it reads its own setting to do it: the `VOX_DEORUM_PIPE_NAME` environment variable, described in [civ5-dll/connection.md](../civ5-dll/connection.md). Nothing links the two. They agree out of the box only because both default to `vox-deorum-bridge`.
 

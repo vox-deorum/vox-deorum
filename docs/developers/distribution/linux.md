@@ -1,0 +1,271 @@
+# Headless play on Linux and WSL
+
+This walkthrough runs [headless self-play](../vox-agents/agents/strategists/game-session.md#headless-self-play) on Ubuntu 24.04 LTS x86-64 or WSL2. You export one folder on Windows, copy it over, run a one-time setup, and then start games with one command. After setup the Linux machine needs no checkout, Windows machine, Steam, Civ V install, GPU, display or Xvfb.
+
+```mermaid
+flowchart LR
+    Export["Windows: npm run package:linux"] --> Folder["scripts/dist/vox-deorum-linux"]
+    Folder -->|copy| Setup["Linux: bash setup.sh (once, online)"]
+    Setup --> Run["scripts/vox-deorum.sh strategist ... --headless"]
+```
+
+Only the game server runs under Wine. Bridge, MCP and Vox Agents run as native Linux Node processes and reach the game over loopback TCP. The launcher picks the port and instance name for each run. The folder runs one game at a time and supports built-in AI and LLM strategists. It does not support human seats, `--wait` or visual production.
+
+## Verification commands
+
+These are the checks to run in order. Each is explained in the numbered steps below.
+
+| Step | Where | Command | Expected |
+| --- | --- | --- | --- |
+| [1](#1-export-on-windows) | Windows, checkout root | `npm run package:linux` | `Wrote ...\scripts\dist\vox-deorum-linux` |
+| [3](#3-install-system-packages-and-run-setup) | Linux, folder root | `bash setup.sh` | `Setup finished.` |
+| [4](#4-built-in-ai-self-play-and-repetition) | Linux, folder root | `scripts/vox-deorum.sh strategist --config self-play.json --headless --repetition 2` | Two games finish and archive, then `All services stopped.` |
+| [5](#5-save-resume-and-recovery) | Linux, folder root | `scripts/vox-deorum.sh strategist --config self-play.json --headless --load --repetition 1` | The newest save resumes |
+| [5](#5-save-resume-and-recovery) | Second Linux terminal, folder root | `WINEPREFIX="$PWD/.wine" wineserver -k` | The game relaunches from its last checkpoint |
+| [6](#6-llm-strategist-play) | Linux, folder root | `scripts/vox-deorum.sh strategist --config llm-play.json --headless --repetition 1` | Seat 1 is played by the LLM strategist |
+
+## 1. Export on Windows
+
+You need a working Windows checkout ([Setup](setup.md)) and a game prepared for Windows headless play.
+
+1. Build the Release standalone server. From PowerShell in the checkout:
+
+   ```powershell
+   cd civ5-dll
+   .\build_vd.cmd --release
+   cd ..
+   ```
+
+   Expected: `temp\vp64\release\bin\VP64Server.exe` exists.
+
+2. Start Civ V once with Community Patch, Vox Populi and Vox Deorum enabled in **Mods**, reach the mod menu, then exit. This fills the Civ V cache the export copies. Repeat after mod changes.
+
+3. Export:
+
+   ```powershell
+   npm run package:linux
+   ```
+
+   Expected: the services build, then `[INFO] Wrote <checkout>\scripts\dist\vox-deorum-linux. Copy this whole folder to Linux or WSL and run: bash setup.sh`.
+
+   If something is missing, each `[ERROR]` line names it and the next line gives the fix, for example `Fix: cd civ5-dll; .\build_vd.cmd --release`. All missing inputs are listed in one run, including the Release build and compiled services when the VP64 install cannot be found. The previous export, if any, stays in place.
+
+The export takes compiled services with their prompts, Lua scripts and MCP strategy tables (`mcp-server/docs/strategies`), the Release server and its DLLs, the standalone game files, and three cache databases (`Civ5DebugDatabase.db`, `Localization-Merged.db`, `Civ5ModsDatabase.db`). It also adds a key-free built-in AI config as `vox-agents/configs/self-play.json`. Inside each copied folder it takes only the expected file types: `.exe` and `.dll` from the Release `bin`, `.js` from compiled services, `.md` prompts, `.lua` scripts and `.patch` files. It never copies `.env` files, local `config.json` overrides, other configs, seating progress, telemetry, logs, saves or `node_modules`.
+
+## 2. Copy the folder
+
+Keep the folder on the Linux filesystem, not under `/mnt/c`, and use a path with only ASCII characters. The examples use `~/vox-deorum`, which must not exist yet; otherwise `cp -r` puts the folder inside it.
+
+**WSL2.** Inside the WSL terminal, with the checkout on drive F: (change the path to yours):
+
+```bash
+cp -r "/mnt/f/vox-deorum/scripts/dist/vox-deorum-linux" ~/vox-deorum
+cd ~/vox-deorum
+```
+
+**Another Linux machine.** On Windows, pack the folder, then copy it with any tool you use, such as `scp`:
+
+```powershell
+tar -czf vox-deorum-linux.tar.gz -C scripts\dist vox-deorum-linux
+```
+
+On Linux:
+
+```bash
+mkdir -p ~/vox-deorum && tar -xzf vox-deorum-linux.tar.gz -C ~/vox-deorum --strip-components=1
+cd ~/vox-deorum
+```
+
+Expected: `ls` shows `setup.sh`, `scripts`, `game`, `Documents`, `temp` and the three service folders.
+
+## 3. Install system packages and run setup
+
+Install Node.js 22.23.3 or newer and Wine with its 32-bit loader. Ubuntu's own `nodejs` package is too old, so use NodeSource. Microsoft's x64 C++ runtime installer is itself a 32-bit program, so Wine needs the `i386` architecture and `wine32:i386` as well as `wine64`. The prefix setup creates is still 64-bit. On a fresh Ubuntu 24.04 or WSL install:
+
+```bash
+sudo apt update
+sudo apt install -y curl ca-certificates
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo dpkg --add-architecture i386
+sudo apt update
+sudo apt install -y nodejs wine wine64 wine32:i386
+node -v
+wine --version
+```
+
+Expected: `node -v` prints `v22.23.3` or later, and `wine --version` prints a version such as `wine-9.0`.
+
+Then run setup once, online, from the folder:
+
+```bash
+bash setup.sh
+```
+
+Setup prints five steps:
+
+| Step | What it does |
+| --- | --- |
+| `1/5` | Checks x86-64, Node, npm, `wine`, `wineserver`, `winepath` and `curl`. |
+| `2/5` | Runs `npm ci --omit=dev`. Native modules download Linux builds. The Windows-only `windows-mutex-prebuilt` is optional, so its failed install is skipped. |
+| `3/5` | Creates the folder's own 64-bit Wine prefix in `.wine`, without a display, and checks that Wine can run a 32-bit program. |
+| `4/5` | Downloads Microsoft's x64 Visual C++ runtime and installs it silently. It stops if the installer fails, then checks the runtime is 14.44 or newer. |
+| `5/5` | Checks path conversion, every file the game needs, the cache databases and active mods, and loads SQLite and DuckDB. |
+
+Expected last lines: `[setup] Setup finished.` followed by the command for step 4. Rerunning setup is safe. Later launches install and compile nothing.
+
+## 4. Built-in AI self-play and repetition
+
+```bash
+scripts/vox-deorum.sh strategist --config self-play.json --headless --repetition 2
+```
+
+The launcher accepts the same arguments as `scripts\vox-deorum.cmd` and works from any directory. Expected output, in order:
+
+1. `[INFO] Game link: loopback TCP port <port>, instance vd-<hex>`
+2. `Started Bridge Service`, `Started MCP Server`, `Started Vox Agents`, then `All services started. Press Ctrl+C to stop.`
+3. Vox Agents' console log: `Starting VP64 in .../temp/runs/vd-...`, then turns advancing.
+4. At the first victory, a new game starts with a different game ID. After the second game, `All services stopped.` and the shell prompt returns with exit code 0 (`echo $?`).
+
+Then check the archive:
+
+```bash
+ls mcp-server/archive/self-play
+```
+
+Expected: a `.Civ5Save` and a `.db` for each game ID. To run the configured batch of 1,000 games, leave out `--repetition 2`.
+
+Keys work as on Windows: **Ctrl+A** stops after the current game, **Ctrl+P** pauses or resumes, and **Ctrl+C** stops everything in order. A second Ctrl+C force-stops Vox Agents.
+
+## 5. Save, resume and recovery
+
+Each game keeps up to five numbered autosaves and a victory save in `Documents/My Games/Sid Meier's Civilization 5/ModdedSaves/single/auto`. Copy a save from another machine into `ModdedSaves/single` to load it.
+
+**Resume.** Start a run, stop it with Ctrl+C after a few turns, then:
+
+```bash
+scripts/vox-deorum.sh strategist --config self-play.json --headless --load --repetition 1
+```
+
+Expected: the log shows `Starting VP64` with a `loadSave` path, and play continues from that save's turn.
+
+**Crash recovery.** While a game runs, open a second terminal in the folder and kill the server inside this folder's Wine prefix only:
+
+```bash
+WINEPREFIX="$PWD/.wine" wineserver -k
+```
+
+Expected in the first terminal: `Game process crashed`, then `Attempting game recovery (attempt 1/3)`, and the game resumes from its newest checkpoint. A game killed on turn zero or one, before its first checkpoint, restarts fresh with the same seeds. After three failed recoveries the session stops.
+
+## 6. LLM strategist play
+
+1. Add your key. Copy the template and set the key for your provider, for example `OPENAI_API_KEY=...`:
+
+   ```bash
+   cp vox-agents/.env.default vox-agents/.env
+   nano vox-agents/.env
+   ```
+
+2. Choose the model in `vox-agents/config.json` ([model names](../vox-agents/models/configuration.md#the-config-file)):
+
+   ```bash
+   cat > vox-agents/config.json <<'EOF'
+   { "llms": { "default": "openai/gpt-5-mini" } }
+   EOF
+   ```
+
+3. Give seat 1 to an LLM strategist and leave the rest to the built-in AI:
+
+   ```bash
+   cat > vox-agents/configs/llm-play.json <<'EOF'
+   {
+     "name": "llm-play",
+     "type": "strategist",
+     "autoPlay": true,
+     "repetition": 1,
+     "llmPlayers": { "1": { "strategist": "simple-strategist" } }
+   }
+   EOF
+   scripts/vox-deorum.sh strategist --config llm-play.json --headless --repetition 1
+   ```
+
+Expected: the log shows the strategist for player 1 calling the model each turn. The key stays in Vox Agents; the game server never receives it.
+
+## 7. Archives, recordings, shutdown and updates
+
+| What | Where, relative to the folder |
+| --- | --- |
+| Archived games | `mcp-server/archive/<config name>` |
+| RL recordings, when started with `VOX_RL_CAPTURE=1` | `Documents/My Games/Sid Meier's Civilization 5/VoxDeorumRL` while a game runs, then packaged into the archive |
+| Saves | `Documents/My Games/Sid Meier's Civilization 5/ModdedSaves/single` |
+| Launcher log | `logs/launcher.log` |
+| Bridge and MCP console output | `logs/bridge-service.out.log`, `logs/mcp-server.out.log` |
+| Service logs | `bridge-service/logs`, `mcp-server/logs`, `vox-agents/logs` |
+| Telemetry | `vox-agents/telemetry` |
+| Crash diagnostics of the server | `temp/runs/vd-*` |
+
+To record for RL, start the launcher with the switch: `VOX_RL_CAPTURE=1 scripts/vox-deorum.sh strategist --config self-play.json --headless`.
+
+**Clean shutdown.** Press Ctrl+C once and wait for `All services stopped.` The launcher stops Vox Agents first, which closes the game. It then confirms that nothing is left in the folder's Wine prefix before it stops MCP and Bridge. It never stops Wine programs outside this folder.
+
+**Updating.** There is no updater. Stop the launcher, export a new folder on Windows and copy it to a new location such as `~/vox-deorum-new`. Then move your data across and run setup again:
+
+```bash
+cd ~/vox-deorum-new
+OLD=~/vox-deorum
+U="Documents/My Games/Sid Meier's Civilization 5"
+cp "$OLD"/vox-agents/configs/*.json vox-agents/configs/
+cp "$OLD"/vox-agents/.env "$OLD"/vox-agents/config.json vox-agents/ 2>/dev/null || true
+for path in mcp-server/data mcp-server/archive vox-agents/telemetry "$U/ModdedSaves" "$U/VoxDeorumRL"; do
+  if [ -e "$OLD/$path" ]; then mkdir -p "$(dirname "$path")" && cp -r "$OLD/$path" "$(dirname "$path")/"; fi
+done
+```
+
+If you changed Bridge or MCP settings in the old folder, such as their ports, compare them with the new defaults:
+
+```bash
+diff "$OLD"/bridge-service/config.json bridge-service/config.json
+diff "$OLD"/mcp-server/config.json mcp-server/config.json
+```
+
+When a `diff` shows your own changes, copy that file over the new one, for example `cp "$OLD"/mcp-server/config.json mcp-server/`. Then run setup:
+
+```bash
+bash setup.sh
+```
+
+This keeps your configs and seating progress (`vox-agents/configs/*.seating.json`, without the `.lock` files of a running launcher), credentials, MCP game knowledge, archives, telemetry, saves and recordings. It keeps the new cache, game files and binaries. When everything works, delete the old folder.
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `wine not found` or `winepath not found` during setup | Run the install commands in step 3. With WineHQ packages instead, add `/opt/wine-stable/bin` to `PATH`. |
+| `Wine cannot run 32-bit programs` or `has no 32-bit side` | Run `sudo dpkg --add-architecture i386 && sudo apt update && sudo apt install -y wine32:i386`, then `rm -rf .wine` and `bash setup.sh`. |
+| `The C++ runtime installer failed with exit code n` | Fix 32-bit Wine as in the row above, check the connection, then `rm -rf .wine` and `bash setup.sh`. |
+| `npm ci` fails while building `better-sqlite3` | Its Linux download failed and it tried to compile. Run `sudo apt install -y build-essential python3`, then `bash setup.sh` again. |
+| `The C++ runtime is missing or older than 14.44` | Check the connection, delete `.wine`, and rerun setup. |
+| `Setup has not finished` when launching | Run `bash setup.sh` in the folder. |
+| `Another launcher is using this folder` | Stop that launcher with Ctrl+C in its terminal. Only one launcher can use a folder at a time. |
+| `Stopping processes left by a launcher that did not shut down` | An earlier launcher was killed while its services ran. The new launcher stops them before it touches the game; nothing to do. |
+| `Processes from an earlier launch are still running` | Run the `kill -9` command the message names, then start again. |
+| `Vox Agents (PID n) could not be stopped` | The launcher left the game alone so Vox Agents cannot restart it. Start the launcher again; it stops both first. |
+| `Start headless games on Linux with scripts/vox-deorum.sh` | Vox Agents was started directly. Use the launcher, which owns the Wine prefix. |
+| `Missing ...` or `Fix: Export the folder again` | The copy is incomplete. Export again on Windows and copy the whole folder. |
+| `Bridge Service exited during startup` | Read `logs/bridge-service.out.log`. Another program may be using port 5000 (`ss -ltnp | grep 5000`). The same applies to MCP on port 4000. |
+| The game never connects | Read `vox-agents/logs` and the newest `temp/runs/vd-*` folder. Check that `.wine` was created by this folder's setup. |
+| `Cannot confirm that the game stopped` | Run `WINEPREFIX="$PWD/.wine" wineserver -k` in the folder, then start again. |
+
+## Assumptions only a Linux run confirms
+
+The Windows tests cover the launcher, host and exporter with fakes. These points depend on Wine and Linux and are confirmed by the steps above:
+
+- `npm ci --omit=dev` installs Linux builds of `better-sqlite3` and DuckDB from the Windows-generated lockfile, skips `windows-mutex-prebuilt`, and applies the `patch-package` patch (step 3).
+- Wine 9 initializes a 64-bit prefix and runs Microsoft's runtime installer silently without a display (step 3).
+- `wineserver -k` and `wineserver -w` stop and confirm an empty prefix, including after the Wine wrapper exits before the game (steps 4 and 5).
+- VP64 reads `Z:\...` paths from `winepath`, including the apostrophe and spaces in the Civ V folder name, and reads the shared `game` folder without writing to it (step 4).
+- The server needs no display and listens on the launcher's loopback TCP port, where Bridge connects (step 4).
+- Case-sensitive file names in the exported game files match what the server and map scripts request (step 4).
+- MCP reaches Bridge's event socket at `/tmp/app.vox-deorum-events` (step 4).
+- The launcher lock is an abstract Unix socket that Linux frees when the launcher dies. The `VOX_DEORUM_PACKAGE` marker in `/proc/<pid>/environ` identifies services an earlier launcher left running (steps 4 and 5).
+- `wine C:\windows\syswow64\cmd.exe` succeeds once `wine32:i386` is installed and fails without it, and the runtime installer's exit code reaches setup through `wine` (step 3).
+- The Release `bin` folder needs only its `.exe` and `.dll` files at run time (step 4).

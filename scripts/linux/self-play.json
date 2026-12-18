@@ -1,0 +1,10 @@
+{
+  "name": "self-play",
+  "description": "Built-in AI self-play with eight civilizations. Needs no model keys.",
+  "type": "strategist",
+  "autoPlay": true,
+  "repetition": 1000,
+  "llmPlayers": {
+    "7": { "strategist": "none-strategist" }
+  }
+}

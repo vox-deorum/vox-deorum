@@ -1,8 +1,9 @@
 import { access, copyFile, cp, lstat, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import type { RandomSeedsConfig } from '../types/config.js';
 import { validateRandomSeeds } from './random-seeds.js';
+import { isPortable, portableLayout, portableUserDir, serverFiles } from '../portable/layout.js';
 
 interface StandaloneOptions {
   runDir: string;
@@ -12,21 +13,26 @@ interface StandaloneOptions {
   seeds?: Required<RandomSeedsConfig>;
   mapScript?: string;
   loadSave?: string;
+  /** A VFS prepared once by the exporter. Without it, each launch copies one from the game. */
+  preparedGame?: string;
+  /** Convert native absolute paths to what the server reads. Windows passes them through. */
+  toGamePaths?: (paths: string[]) => Promise<string[]>;
 }
 
-/** Find the same installation used by the VP64 installer. */
+/** Find the same installation used by the VP64 installer, or the exported folder on Linux. */
 export async function getStandaloneFolders(): Promise<{ gameDir: string; userDir: string }> {
+  if (isPortable()) return { gameDir: portableLayout().game, userDir: portableUserDir() };
   if (!process.env.LOCALAPPDATA) throw new Error('VP64 requires the Windows LOCALAPPDATA folder');
   const settings = join(process.env.LOCALAPPDATA, 'Vox Populi 64-bit patch', 'installer-folders.txt');
   const contents = await readFile(settings, 'utf8');
-  const gameDir = contents.match(/^gamedir\t(.+)$/m)?.[1];
-  const userDir = contents.match(/^mygames\t(.+)$/m)?.[1];
+  const gameDir = contents.match(/^gamedir\t(.+)$/m)?.[1]?.trim();
+  const userDir = contents.match(/^mygames\t(.+)$/m)?.[1]?.trim();
   if (!gameDir || !userDir) throw new Error(`Missing gamedir or mygames in ${settings}`);
   return { gameDir, userDir };
 }
 
 /** Copy only files the standalone VFS needs, leaving desktop assets untouched. */
-async function copyAssets(game: string, mods: string, target: string): Promise<void> {
+export async function stageGameAssets(game: string, mods: string, target: string): Promise<void> {
   for (const folder of ['Assets', 'Locale']) {
     await cp(join(game, folder), join(target, folder), {
       recursive: true,
@@ -47,7 +53,7 @@ async function copyAssets(game: string, mods: string, target: string): Promise<v
 }
 
 /** Read activated gameplay mods in numbered folder order, excluding UI-only mods. */
-function saveMods(cache: string): string[] {
+export function saveMods(cache: string): string[] {
   const db = new Database(join(cache, 'Civ5ModsDatabase.db'), { readonly: true });
   try {
     const mods = db.prepare(`
@@ -76,12 +82,22 @@ function checkDatabase(file: string, query: string): void {
   }
 }
 
+/** Check the gameplay and localization databases the server will load. */
+export function checkGameDatabases(db: string, localization: string): void {
+  checkDatabase(db, "SELECT 1 FROM CustomModOptions WHERE Name = 'IPC_CHANNEL' AND Value = 1");
+  checkDatabase(localization, "SELECT 1 FROM Language_en_US WHERE Tag = 'TXT_KEY_SPECIFIC_DIPLO_STRING_1_SELF'");
+}
+
+/** Absolute server settings that the Wine boundary must convert. */
+const pathSettings = ['run_dir', 'game_dir', 'db', 'loc_db', 'dll', 'lua_dll', 'db_dll', 'loc_dll',
+  'autosave_dir', 'lua_probe', 'load_save'];
+
 /** Prepare one private Release server launch, including a fresh cache for recovery. */
 export async function prepareStandalone(options: StandaloneOptions): Promise<{ executable: string; configPath: string }> {
   const { runDir, loadSave, seeds } = options;
   if (!/^[a-zA-Z0-9_-]+$/.test(options.prefix)) throw new Error('Invalid standalone autosave prefix');
-  const bin = resolve(import.meta.dirname, '../../../temp/vp64/release/bin');
-  const executable = join(bin, 'VP64Server.exe');
+  const bin = portableLayout().bin;
+  const executable = join(bin, serverFiles.executable);
   await access(executable);
   const { gameDir, userDir } = await getStandaloneFolders();
   const cache = join(userDir, 'cache');
@@ -89,14 +105,13 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
   const localization = join(runDir, 'Localization-Merged.db');
   await copyFile(join(cache, 'Civ5DebugDatabase.db'), db);
   await copyFile(join(cache, 'Localization-Merged.db'), localization);
-  checkDatabase(db, "SELECT 1 FROM CustomModOptions WHERE Name = 'IPC_CHANNEL' AND Value = 1");
-  checkDatabase(localization, "SELECT 1 FROM Language_en_US WHERE Tag = 'TXT_KEY_SPECIFIC_DIPLO_STRING_1_SELF'");
+  checkGameDatabases(db, localization);
 
-  const game = join(runDir, 'game');
+  const game = options.preparedGame ?? join(runDir, 'game');
   const settings: Record<string, string | number> = {
     run_dir: runDir, game_dir: game, db, loc_db: localization,
-    dll: join(bin, 'CvGameCore_Expansion2.dll'), lua_dll: join(bin, 'lua51_x64.dll'),
-    db_dll: join(bin, 'CvGameDatabase_x64.dll'), loc_dll: join(bin, 'CvLocalization_x64.dll'),
+    dll: join(bin, serverFiles.dll), lua_dll: join(bin, serverFiles.lua_dll),
+    db_dll: join(bin, serverFiles.db_dll), loc_dll: join(bin, serverFiles.loc_dll),
     // turns is an absolute server exit threshold independent of Civ's victory rules.
     turns: 1000000, start_paused: 1, idle_updates: 0, turn_timeout_seconds: 300,
     autosave_dir: options.autosaveDir, autosave_prefix: options.prefix,
@@ -112,6 +127,7 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
     const majors = Math.ceil((options.playerCount || 8) / 2) * 2;
     const worldSize = Math.min(5, majors / 2 - 1);
     Object.assign(settings, {
+      // A VFS-relative name, never converted at the Wine boundary.
       map_script: (options.mapScript || 'Assets/Maps/Communitu_79a.lua').replaceAll('/', '\\'),
       world_size: worldSize, majors, city_states: 4 * (worldSize + 1),
       speed: 2, era: 0, handicap: 3, climate: 0, sea_level: 1, victories: '0,1,2,3,4',
@@ -119,10 +135,15 @@ export async function prepareStandalone(options: StandaloneOptions): Promise<{ e
     });
   }
 
+  if (options.toGamePaths) {
+    const keys = pathSettings.filter(key => settings[key] !== undefined);
+    const converted = await options.toGamePaths(keys.map(key => String(settings[key])));
+    keys.forEach((key, index) => { settings[key] = converted[index]; });
+  }
   const lines = Object.entries(settings).map(([key, value]) => `${key}=${value}`);
   lines.push(...mods.map(mod => `save_mod=${mod}`));
   if (lines.some(line => /[\r\n\0]/.test(line))) throw new Error('Invalid character in standalone configuration');
-  await copyAssets(gameDir, join(userDir, 'MODS'), game);
+  if (!options.preparedGame) await stageGameAssets(gameDir, join(userDir, 'MODS'), game);
   await writeFile(join(runDir, 'host.lua'), `VoxDeorumHost = "${options.prefix}"\n`);
   const configPath = join(runDir, 'server.cfg');
   await writeFile(configPath, lines.join('\n') + '\n');

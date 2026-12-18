@@ -21,6 +21,7 @@ Start with **[Architecture](developers/architecture.md)**: the components, how d
 - **[Diplomacy](developers/diplomacy.md)** follows one interactive negotiation across every component
 - **[Testing](developers/testing.md)** covers the test tiers, how to run and write tests, and the pre-submit checklist
 - **[Operations](developers/distribution/operations.md)** covers the maintenance scripts, log locations, and debugging a running stack
+- **[Linux and WSL](developers/distribution/linux.md)** covers exporting one folder for headless self-play on Ubuntu or WSL2 under Wine
 - **[Releasing](developers/distribution/releasing.md)** covers versioning, release notes, and the installer workflow
 - **[Implementation map](developers/implementation-map.md)** lists each module's documentation, tests and code
 

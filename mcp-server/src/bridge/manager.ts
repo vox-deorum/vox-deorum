@@ -10,7 +10,7 @@ import { createLogger } from '../utils/logger.js';
 import { config } from '../utils/config.js';
 import { LuaFunction } from './lua-function.js';
 import { HttpClient, HttpError } from './http-client.js';
-import { eventPipeDelimiter, LuaResponseSchema, type LuaTarget } from './protocol.js';
+import { eventPipeDelimiter, eventPipePath, LuaResponseSchema, type LuaTarget } from './protocol.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fetch } from 'undici';
 import type * as z from 'zod';
@@ -295,7 +295,7 @@ export class BridgeManager extends EventEmitter {
    */
   public connectEventPipe(): void {
     const pipeName = config.bridgeService.eventPipe!.name;
-    const pipePath = `\\\\.\\pipe\\tmp-app.${pipeName}`;
+    const pipePath = eventPipePath(pipeName);
     logger.info(`Attempting to connect to event pipe: ${pipePath}`);
 
     // Clean up existing socket if any. Drop its listeners first so a late 'close'

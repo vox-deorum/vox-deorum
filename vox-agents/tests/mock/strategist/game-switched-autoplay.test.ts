@@ -194,6 +194,16 @@ describe('strategist session startup', () => {
     if (!checkpoint) await started;
   });
 
+  it('fails the session without a recovery start when the game cannot be confirmed stopped', async () => {
+    const { s, started } = await launch();
+    await gameSwitched(s, 3);
+    standalone.startGame.mockClear();
+    standalone.onGameExit.mock.calls.at(-1)![0](null, new Error('Cannot confirm that the Wine game stopped'));
+    await expect(started).rejects.toThrow(/Cannot confirm/);
+    expect(standalone.startGame).not.toHaveBeenCalled();
+    expect(standalone.hasCheckpoint).not.toHaveBeenCalled();
+  });
+
   it('should join an already loaded game after production setup when MCP is already connected', async () => {
     vi.mocked(voxCivilization.startGame).mockResolvedValueOnce(true);
     const productionReady = deferred();

@@ -66,3 +66,32 @@ it('lets the checkpoint supply seeds and mod metadata on reload', async () => {
   expect(config).toContain(`load_save=${loadSave}`);
   expect(config).not.toMatch(/^(save_mod|seed_sync|seed_map)=/m);
 });
+
+it('converts every absolute server path at the Wine boundary and uses the prepared game in place', async () => {
+  createDatabase('Civ5ModsDatabase.db', `
+    CREATE TABLE Mods(ModID, Version, Activated, Title);
+    INSERT INTO Mods VALUES
+      ('04c67ca5-d408-4b9e-be1b-bbc00e67fd8e',1,1,'(5) VD'),
+      ('8411a7a8-dad3-4622-a18e-fcc18324c799',17,1,'(2) VP'),
+      ('d1b6328c-ff44-4b0d-aad7-c657f83610cd',152,1,'(1) CP');
+    CREATE TABLE ModProperties AS
+      SELECT ModID, Version, 'Name' Name, Title Value FROM Mods UNION ALL
+      SELECT ModID, Version, 'AffectsSavedGames', '1' FROM Mods;
+  `);
+  const runDir = join(root, 'run with spaces');
+  await mkdir(runDir);
+  const preparedGame = join(root, 'prepared game');
+  const { configPath } = await prepareStandalone({
+    runDir, autosaveDir: join(root, 'auto saves'), prefix: 'vd-id', seeds: { map: 1, sync: 2 }, preparedGame,
+    toGamePaths: async paths => paths.map(path => `Z:${path}`),
+  });
+  const settings = Object.fromEntries((await readFile(configPath, 'utf8')).trim().split('\n')
+    .filter(line => !line.startsWith('save_mod=')).map(line => line.split(/=(.*)/s).slice(0, 2)));
+  for (const key of ['run_dir', 'game_dir', 'db', 'loc_db', 'dll', 'lua_dll', 'db_dll', 'loc_dll', 'autosave_dir', 'lua_probe']) {
+    expect(settings[key], key).toMatch(/^Z:/);
+  }
+  expect(settings.game_dir).toBe(`Z:${preparedGame}`);
+  expect(settings.map_script).toBe('Assets\\Maps\\Communitu_79a.lua');
+  expect(settings.seed_map).toBe('1');
+  await expect(readFile(join(runDir, 'game/Assets/DLC/VoxDeorum/VD.Civ5Pkg'))).rejects.toThrow();
+});

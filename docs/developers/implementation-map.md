@@ -111,8 +111,8 @@ No module owns the paths below. Leave them alone:
 ## distribution and release
 
 - **Docs:** `docs/developers/distribution/`.
-- **Tests and fixtures:** `mcp-server/tests/mock/maintenance/`.
-- **Code and configuration:** `scripts/` except `scripts/tests/` and the newspaper scripts in `scripts/utilities/`; `.github/workflows/`, `.vscode/`, `patches/`, `package.json`, `version.json`, `release.txt`, `.gitattributes`, `.gitignore`, `.gitmodules`.
+- **Tests and fixtures:** `mcp-server/tests/mock/maintenance/`, `vox-agents/tests/mock/portable/`.
+- **Code and configuration:** `vox-agents/src/portable/` (Linux export, setup check and launcher), `scripts/` except `scripts/tests/` and the newspaper scripts in `scripts/utilities/`; `.github/workflows/`, `.vscode/`, `patches/`, `package.json`, `version.json`, `release.txt`, `.gitattributes`, `.gitignore`, `.gitmodules`.
 
 ## civ5-dll unit ai
 

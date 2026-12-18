@@ -4,6 +4,14 @@ import * as z from "zod";
 export const eventPipeDelimiter = "!@#$%^!";
 
 /**
+ * Socket path that the bridge's node-ipc event server listens on: a named pipe on Windows
+ * and a Unix socket under /tmp elsewhere, as node-ipc derives them from its default root.
+ */
+export function eventPipePath(name: string, platform: NodeJS.Platform = process.platform): string {
+  return platform === "win32" ? `\\\\.\\pipe\\tmp-app.${name}` : `/tmp/app.${name}`;
+}
+
+/**
  * Lua context that runs an executed script. An absent target means the DLL's
  * gameplay default, so `gameplay` and `undefined` behave the same.
  */
