@@ -26,7 +26,9 @@ For example, [VP32 #13776](https://github.com/LoneGazebo/Community-Patch-DLL/pul
 
 ## Migration status
 
-Snapshot: 2026-12-17, DLL `3243ec579`. The current checkout supersedes the trial merge.
+Snapshot: 2026-12-17, DLL `5979a21ff`. [VP64 #109](https://github.com/VoxPopuliTeam/VP64/pull/109) merged at `074d7654d` over the previous base `a545ce0fb`. The refresh covers farm coastlines, model capture, memory reports and installer checks. Keep the two ring fixes (`d225a5a63`, `6829fb23e`) pending [VP64 #110](https://github.com/VoxPopuliTeam/VP64/pull/110).
+
+[Desktop and standalone Lua](lua-architecture.md) records the desktop checksum failure, the successful standalone checks and three options awaiting the owner's decision. This refresh leaves Lua routing unchanged.
 
 | Area | Verified | Remaining work |
 | --- | --- | --- |
@@ -36,6 +38,17 @@ Snapshot: 2026-12-17, DLL `3243ec579`. The current checkout supersedes the trial
 | Simulator and capture | All 975 native tests passed on RL `21abf5ca`. Promotion replay retained 90 known assertions. The RL capture helper now accepts 64-bit inputs without changing the recording format. | Check a recording from a live VP64 session. |
 | Standalone | Debug and Release reached turn 120, reloaded in a fresh process and reached 122 with save data and current deals. The official server also loaded the VD DLL headlessly. | Exercise the full VD stack and verify game identity across sessions. |
 | Lua and deals | Gameplay deal snapshots and Lua target routing are present. | Verify both targets through the proxy, including a pending human draft. |
+
+## Local checks for VP64 #109
+
+At `5979a21ff` on 2026-12-17 the Debug x64 DLL smoke test and standalone build passed. With the mod Lua overlay, the managed probe closed on turn 1 and the save probe reloaded on turn 2 and reached turn 4 without Lua errors. The local compositor build covers Steam 4390913 only. No live deployment was tested.
+
+| Check | Result |
+| --- | --- |
+| Rendering | Both coastline tests passed. No-Present stand-ins delivered 24/24 exact frames each with CPU and fence synchronization. All seven new model-filter cases passed. Eleven older cases failed on both the merged build and the installed pre-merge compositor. Sloth request `vd-1711` tracks the intermittent gray world separately. |
+| Farm producer | All 20 native cases passed. The Python inventory omits `fields_under_routes` and `coast_source`. |
+| Installer | 15 of 16 release tests passed. Local tags produce different DLL hashes for the 22- and 43-civ builds of 4.6.2, 4.7, 4.7.1 and 4.7.2. The merge preserved all previous DLL hashes. The development-data suite requires the missing `test_installer` helper. |
+| Memory reports | Source and native output checks passed on x86 and x64 using a local runner. The export lacks `test_proxy_rt`, so the full harness including AddressSanitizer remains unverified. |
 
 ## Runtime decisions and verification
 
