@@ -73,6 +73,7 @@ const linuxFiles: Record<string, string> = {
   'Dockerfile': 'scripts/linux/Dockerfile',
   '.dockerignore': 'scripts/linux/.dockerignore',
   'batch.sh': 'scripts/linux/batch.sh',
+  'run-batch.sh': 'scripts/linux/run-batch.sh',
   'scripts/vox-deorum.sh': 'scripts/vox-deorum.sh',
   'setup.sh': 'scripts/linux/setup.sh',
 };

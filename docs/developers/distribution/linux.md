@@ -11,6 +11,8 @@ flowchart LR
 
 Only the game server runs under Wine. Bridge, MCP and Vox Agents run as native Linux Node processes and reach the game over loopback TCP. The launcher picks the port and instance name for each run. The folder runs one game at a time and supports built-in AI and LLM strategists. It does not support human seats, `--wait` or visual production.
 
+For automated games on Docker or Apptainer, complete steps 1 and 2 and go directly to [Container batches](#container-batches). The image includes Node, 64-bit Wine and the exported game.
+
 ## Verification commands
 
 These are the checks to run in order. Each is explained in the numbered steps below.
@@ -77,6 +79,38 @@ cd ~/vox-deorum
 ```
 
 Expected: `ls` shows `setup.sh`, `scripts`, `game`, `Documents`, `temp` and the three service folders.
+
+## Container batches
+
+Use a fresh export on x86-64 Linux or WSL. From the copied folder, build once with Docker while online. Keep the image private because it includes your local game files. Skip `setup.sh`.
+
+```bash
+docker build -t vd-auto:local .
+bash run-batch.sh docker 10
+```
+
+This runs ten built-in AI games in sequence with external networking disabled. Each invocation creates a separate `results/batch.*` folder, printed at startup. Look under `mcp-server/archive/self-play/` there for the save and database per completed game. Check `temp/runs/vd-*/turn-times.tsv` for progress. [Logs and autosaves](#7-archives-recordings-shutdown-and-updates) use the same paths relative to that batch folder. Stopping a worker keeps its results. A new invocation starts a fresh batch.
+
+For Apptainer, convert the same image on a machine with both tools:
+
+```bash
+apptainer build vd-auto.sif docker-daemon:vd-auto:local
+bash run-batch.sh apptainer 10
+```
+
+On a cluster, copy just `vd-auto.sif` and `run-batch.sh` into the job directory. Set `TMPDIR` to writable local scratch with at least 2 GiB free per worker. The launcher gives each worker a private temporary directory, Wine prefix and event socket. Linux assigns the service ports. For example, submit four Slurm tasks with five games each, up to two tasks at once:
+
+```bash
+sbatch --array=0-3%2 --wrap='bash run-batch.sh apptainer 5'
+```
+
+For four local Docker workers with five games each, run:
+
+```bash
+seq 4 | xargs -P 4 -I{} bash -c 'bash run-batch.sh docker 5 >worker-{}.log 2>&1'
+```
+
+Omit the seed for varied games. To reproduce one starting position, pass `sync:map` after the count, for example `bash run-batch.sh docker 1 2711673248:3991659078`. Prefix either launcher command with `VOX_RL_CAPTURE=1` to record training data.
 
 ## 3. Install system packages and run setup
 

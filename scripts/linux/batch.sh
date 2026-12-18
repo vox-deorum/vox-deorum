@@ -31,7 +31,7 @@ wine wineboot --init
 wineserver -w
 
 # Apptainer shares host TCP ports even with a private /tmp.
-export PORT=0 MCP_PORT=0 WEBUI_ENABLED=false
+export PORT=0 MCP_PORT=0 WEBUI_PORT=0 WEBUI_ENABLED=false
 args=(strategist --config self-play.json --headless --repetition "$1")
 if [[ $# == 2 ]]; then args+=(--seed "$2"); fi
 exec bash scripts/vox-deorum.sh "${args[@]}"
