@@ -110,7 +110,7 @@ beforeEach(() => {
 describe('VoxCivilization (mock tier)', () => {
   describe('seed save -> restore round-trip', () => {
     it('captures the original seeds, writes new ones, then restores the captured values', async () => {
-      mReadConfigSeeds.mockReturnValue({ sync: '777', map: '888', lastCiv: '29' });
+      mReadConfigSeeds.mockReturnValue({ sync: '777', map: '888', lastCiv: '29', threadedExecute: '1' });
       const civ = new VoxCivilization();
 
       // Save: applyLaunchSettings reads config.ini, captures original, writes new.
@@ -120,7 +120,7 @@ describe('VoxCivilization (mock tier)', () => {
       // Original values were read before overwriting.
       expect(mReadConfigSeeds).toHaveBeenCalledWith('[CONFIG]\n');
       // New seeds written as numbers, and the human slot's civ set to random.
-      expect(mUpdateConfigSeeds).toHaveBeenCalledWith('[CONFIG]\n', { sync: 5, map: 9, lastCiv: -1 });
+      expect(mUpdateConfigSeeds).toHaveBeenCalledWith('[CONFIG]\n', { sync: 5, map: 9, lastCiv: -1, threadedExecute: '0' });
       expect(mWriteFile).toHaveBeenCalledWith(CONFIG_PATH, 'UPDATED', 'utf-8');
 
       mUpdateConfigSeeds.mockClear();
@@ -129,7 +129,7 @@ describe('VoxCivilization (mock tier)', () => {
       // Restore: the captured original seed strings and LastCiv are written back.
       await civ.restoreLaunchSettings();
 
-      expect(mUpdateConfigSeeds).toHaveBeenCalledWith('[CONFIG]\n', { sync: '777', map: '888', lastCiv: '29' });
+      expect(mUpdateConfigSeeds).toHaveBeenCalledWith('[CONFIG]\n', { sync: '777', map: '888', lastCiv: '29', threadedExecute: '1' });
       expect(mWriteFile).toHaveBeenCalledWith(CONFIG_PATH, 'UPDATED', 'utf-8');
     });
 
@@ -197,7 +197,7 @@ describe('VoxCivilization (mock tier)', () => {
       await civ.applyLaunchSettings({ sync: 5, map: 9 });
 
       expect(mMkdir).toHaveBeenCalledWith(expect.any(String), { recursive: true });
-      expect(mUpdateConfigSeeds).toHaveBeenCalledWith('', { sync: 5, map: 9, lastCiv: -1 });
+      expect(mUpdateConfigSeeds).toHaveBeenCalledWith('', { sync: 5, map: 9, lastCiv: -1, threadedExecute: '0' });
       expect(mWriteFile).toHaveBeenCalledWith(CONFIG_PATH, 'UPDATED', 'utf-8');
 
       // Restore reads the file back, which exists by now.
@@ -586,7 +586,7 @@ describe('VoxCivilization (mock tier)', () => {
 
       expect(started).toBe(false);
       // Seeds were applied (saved as 0/0) before launching...
-      expect(mUpdateConfigSeeds).toHaveBeenCalledWith('[CONFIG]\n', { sync: 0, map: 0 });
+      expect(mUpdateConfigSeeds).toHaveBeenCalledWith('[CONFIG]\n', { sync: 0, map: 0, threadedExecute: '0' });
       // ...then recovery restored the captured originals after the failed launch.
       expect(mUpdateConfigSeeds).toHaveBeenLastCalledWith('[CONFIG]\n', {
         sync: 'origSync',

@@ -50,6 +50,7 @@ interface LaunchRestoreState {
   sync: string;
   map: string;
   lastCiv?: string;
+  threadedExecute?: string;
   // Present only when a launch overrode the saved map script selection.
   mapScript?: CivConfigMapScript;
 }
@@ -373,12 +374,14 @@ export class VoxCivilization {
       path: configPath,
       sync: original.sync ?? '0',
       map: original.map ?? '0',
+      threadedExecute: original.threadedExecute,
       lastCiv: original.lastCiv
     };
 
     let updated = updateCivConfigSeedsContent(content, {
       sync: seeds?.sync ?? 0,
       map: seeds?.map ?? 0,
+      threadedExecute: '0', // Keep scene submission from racing VP64's camera update.
       lastCiv: seeded ? -1 : undefined
     });
     if (mapScript) {
@@ -406,6 +409,7 @@ export class VoxCivilization {
       let restored = updateCivConfigSeedsContent(content, {
         sync: restoreState.sync,
         map: restoreState.map,
+        threadedExecute: restoreState.threadedExecute,
         lastCiv: restoreState.lastCiv
       });
       if (restoreState.mapScript) {

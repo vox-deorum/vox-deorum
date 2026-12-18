@@ -29,6 +29,7 @@ export interface CivConfigSeeds {
   sync: number | string;
   map: number | string;
   lastCiv?: number | string;
+  threadedExecute?: string;
 }
 
 /**
@@ -59,12 +60,13 @@ export function updateCivConfigMapScriptContent(content: string, selection: CivC
 }
 
 /** Read Civ's pregame seed settings and the human slot's last civ from raw config.ini content. */
-export function readCivConfigSeedsContent(content: string): { sync?: string; map?: string; lastCiv?: string } {
+export function readCivConfigSeedsContent(content: string): { sync?: string; map?: string; lastCiv?: string; threadedExecute?: string } {
   const ini = new Ini(content);
   const config = getSectionIgnoreCase(ini, CONFIG_SECTION);
   return {
     sync: getValueIgnoreCase(config, SYNC_SEED_KEY),
     map: getValueIgnoreCase(config, MAP_SEED_KEY),
+    threadedExecute: getValueIgnoreCase(getSectionIgnoreCase(ini, DEBUG_SECTION), 'ThreadedExecute'),
     lastCiv: getValueIgnoreCase(getSectionIgnoreCase(ini, USER_SETTINGS_SECTION), LAST_CIV_KEY)
   };
 }
@@ -76,6 +78,9 @@ export function updateCivConfigSeedsContent(content: string, seeds: CivConfigSee
 
   setValueIgnoreCase(config, SYNC_SEED_KEY, seeds.sync);
   setValueIgnoreCase(config, MAP_SEED_KEY, seeds.map);
+  if ('threadedExecute' in seeds) {
+    setRawValueIgnoreCase(getOrAddSection(ini, DEBUG_SECTION), 'ThreadedExecute', seeds.threadedExecute);
+  }
   if (seeds.lastCiv !== undefined) {
     setValueIgnoreCase(getOrAddSection(ini, USER_SETTINGS_SECTION), LAST_CIV_KEY, seeds.lastCiv);
   }
