@@ -35,7 +35,7 @@ local m_counterpartID, m_activePlayerID, m_mockTurn = -1, -1, 0
 local m_phaseIndex, m_phaseSeconds = 1, 0
 local m_lastStreamChunk = 0
 local m_loadingEarlier, m_loadingEarlierSeconds = false, 0
-local m_optimisticText, m_counterAppended, m_streamCommitted = "We accept your terms.", false, false
+local m_optimisticText, m_streamCommitted = "We accept your terms.", false
 local m_nextID, m_dealStep = 300, 0
 local dealMockButtons = {
 	{ control = Controls.MockDealAuthorButton, scenario = "author" },
@@ -146,7 +146,7 @@ end
 -- Advance the active counter through the reducer's visible status states.
 local function finishPendingDeal()
 	if m_dealStep == 0 then
-		m_counterAppended, m_dealStep = true, 1
+		m_dealStep = 1
 		VoxDeorumDiploUI.appendRow({ ID = 208, Turn = m_mockTurn, SpeakerID = m_counterpartID, MessageType = "deal-counter", Content = "A fair exchange to steady our border.", Payload = { Deal = buildDealB(), ProposalMessageID = 207 } })
 	elseif m_dealStep == 1 then
 		m_dealStep = 2
@@ -164,7 +164,7 @@ end
 local function onOpen(counterpartID, activePlayerID)
 	m_counterpartID, m_activePlayerID, m_mockTurn = counterpartID, activePlayerID, Game.GetGameTurn()
 	m_phaseIndex, m_phaseSeconds, m_loadingEarlier, m_loadingEarlierSeconds = 1, 0, false, 0
-	m_counterAppended, m_streamCommitted, m_nextID, m_dealStep = false, false, 300, 0
+	m_streamCommitted, m_nextID, m_dealStep = false, 300, 0
 	VoxDeorumDiploUI.setCurrentTurn(m_mockTurn + 1); VoxDeorumDiploUI.setRows(buildMockRows()); VoxDeorumDiploUI.setHasMore(true); applyPhase()
 end
 
@@ -204,7 +204,7 @@ local function onUpdate(delta)
 	end
 end
 
--- Keep the stage-01 smoke notification with the mock driver, and only with it.
+-- Post the smoke notification only while the mock driver is active.
 local function postMockNotification(counterpartID)
 	if not m_active then return end
 	local player = Players[Game.GetActivePlayer()]

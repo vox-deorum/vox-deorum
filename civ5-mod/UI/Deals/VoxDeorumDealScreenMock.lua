@@ -247,7 +247,7 @@ local function buildCoopWarMockDeal(actorID, counterpartID)
 	return { version = 1, items = {}, promises = promises, message = "Let us prepare our joint war." }
 end
 
--- Build one explicit stage-7.02 FireTuner scenario.
+-- Build the mount request for one named scenario.
 local function buildMockRequest(name, actorID, counterpartID)
 	if counterpartID == nil then return nil end
 	if name == "author" then return { counterpartID = counterpartID, mode = "author" }
