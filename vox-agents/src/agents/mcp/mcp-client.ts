@@ -22,6 +22,7 @@ import { EventEmitter } from 'node:events';
 const logger = createLogger('MCPClient');
 const connectTimeoutMs = 3_600_000;
 const toolTimeoutMs = 660_000;
+const sessionTerminationTimeoutMs = 5_000;
 const readinessPollIntervalMs = 200;
 
 /** Control how a tool call handles failures. */
@@ -177,8 +178,12 @@ export class MCPClient extends EventEmitter {
       this.transport = new StreamableHTTPClientTransport(mcpUrl, {
         fetch: (url, init) => {
           const method = (init?.method ?? 'GET').toUpperCase();
-          const dispatcher = method === 'POST' ? this.connectionPool : this.dispatcher;
-          const response = fetch(url, { ...init, dispatcher } as Parameters<typeof fetch>[1]);
+          const dispatcher = method === 'POST' || method === 'DELETE' ? this.connectionPool : this.dispatcher;
+          // A retiring session must not wait for server readiness or the long tool timeout.
+          const signal = method === 'DELETE'
+            ? AbortSignal.any([AbortSignal.timeout(sessionTerminationTimeoutMs), ...(init?.signal ? [init.signal] : [])])
+            : init?.signal;
+          const response = fetch(url, { ...init, dispatcher, signal } as Parameters<typeof fetch>[1]);
           // The SDK uses the shared Fetch API; the browser build's DOM headers additionally type their iterators as disposable.
           return response as unknown as ReturnType<typeof globalThis.fetch>;
         },
@@ -213,12 +218,13 @@ export class MCPClient extends EventEmitter {
    * @private
    */
   private setupErrorHandlers(): void {
-    this.transport.onerror = async (error: Error) => {
+    const transport = this.transport;
+    transport.onerror = async (error: Error) => {
       // The `isConnected` guard prevents recursive reconnects: `disconnect()`
       // re-initializes the transport, which would re-attach onerror, and any
       // error during that path could otherwise feedback-loop. It also avoids
       // racing with an in-flight reconnect that hasn't flipped the flag yet.
-      if (!this.isConnected) return;
+      if (!this.isConnected || this.transport !== transport) return;
       const msg = error.message ?? String(error);
       logger.warn(`MCP transport error, reconnecting: ${msg}`);
       try {
@@ -396,6 +402,14 @@ export class MCPClient extends EventEmitter {
     try {
       logger.info('Disconnecting from MCP server...');
       try {
+        if (this.transport instanceof StreamableHTTPClientTransport && this.transport.sessionId) {
+          try {
+            // Closing the SDK client only aborts local streams. DELETE releases the server session.
+            await this.transport.terminateSession();
+          } catch (error) {
+            logger.warn('Could not terminate MCP HTTP session:', error);
+          }
+        }
         await this.client.close();
       } finally {
         this.initializeClient();

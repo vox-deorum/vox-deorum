@@ -56,6 +56,8 @@ Tools, managers, and knowledge behave identically under both transports; only th
 
 Over HTTP the server exposes a small set of endpoints: a `GET /health` probe, the MCP endpoint itself (`POST`/`GET`/`DELETE /mcp`), and a `POST /shutdown` that shuts the server down gracefully for local orchestration.
 
+Vox Agents ends its HTTP session with `DELETE /mcp` before closing the local connection, including when it reconnects. This removes that session from the server's client registry and notification recipients without affecting other clients. Session termination has a five-second timeout; if the server cannot be reached, Vox Agents still closes its local connection. An abrupt client exit or an undelivered termination request can leave a server session registered until the server restarts.
+
 ### Discovering the running port
 
 A launcher that starts the MCP server needs a way to shut it down again. When the environment variable `MCP_SHUTDOWN_URL_FILE` is set, `mcp-server/src/http.ts` writes a one-line file containing the shutdown URL, so the launcher can find the server without scraping logs.
