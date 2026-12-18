@@ -49,7 +49,8 @@ function fakeSpawn(command: string, args: string[], options: SpawnOptions): Chil
   const env = options.env!;
   const urlFile = env.BRIDGE_SHUTDOWN_URL_FILE ?? env.MCP_SHUTDOWN_URL_FILE;
   if (name !== 'vox-agents' && urlFile && behavior.ready !== false) {
-    void writeFile(urlFile, 'http://127.0.0.1:1/shutdown\n');
+    const port = name === 'bridge-service' ? 32101 : 32102;
+    void writeFile(urlFile, `http://127.0.0.1:${port}/shutdown\n`);
   }
   return child;
 }
@@ -81,6 +82,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   Object.assign(timeouts, original);
   await rm(root, { recursive: true, force: true });
 });
@@ -109,6 +111,17 @@ describe('launcher arguments', () => {
       VOX_DEORUM_LAUNCHER: '1', VOX_DEORUM_PACKAGE: resolve(root),
     });
   });
+});
+
+it('routes each client to its own service when a batch requests dynamic ports', async () => {
+  vi.stubEnv('PORT', '0');
+  vi.stubEnv('MCP_PORT', '0');
+  const running = supervisor().run();
+  await vi.waitFor(() => expect(children.has('vox-agents')).toBe(true));
+  exit('vox-agents', 0);
+  expect(await running).toBe(0);
+  expect(children.get('mcp-server')).toMatchObject({ options: { env: { BRIDGE_SERVICE_PORT: '32101' } } });
+  expect(children.get('vox-agents')).toMatchObject({ options: { env: { MCP_ENDPOINT: 'http://127.0.0.1:32102/mcp' } } });
 });
 
 describe('launcher lock', () => {

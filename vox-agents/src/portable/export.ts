@@ -68,8 +68,11 @@ const tracked: Record<string, string> = {
   'vox-agents/configs/self-play.json': 'scripts/linux/self-play.json',
 };
 
-/** Shell scripts, written with LF endings whatever the checkout uses. Target: source. */
-const shellScripts: Record<string, string> = {
+/** Linux text files, written with LF endings whatever the checkout uses. Target: source. */
+const linuxFiles: Record<string, string> = {
+  'Dockerfile': 'scripts/linux/Dockerfile',
+  '.dockerignore': 'scripts/linux/.dockerignore',
+  'batch.sh': 'scripts/linux/batch.sh',
   'scripts/vox-deorum.sh': 'scripts/vox-deorum.sh',
   'setup.sh': 'scripts/linux/setup.sh',
 };
@@ -114,7 +117,7 @@ export async function findCheckoutPrerequisites(repo: string, readTracked = gitS
   const required = [
     ...copied.filter(entry => !entry.optional).map(entry => entry.path),
     ...entryPoints.filter(path => path.includes('/dist/')),
-    ...Object.values(shellScripts),
+    ...Object.values(linuxFiles),
     'package.json',
     'scripts/dll-release-info.json',
   ];
@@ -200,7 +203,7 @@ export async function stagePackage(sources: ExportSources, stage: string, readTr
     await mkdir(dirname(join(stage, target)), { recursive: true });
     await writeFile(join(stage, target), readTracked(repo, source));
   }
-  for (const [target, source] of Object.entries(shellScripts)) {
+  for (const [target, source] of Object.entries(linuxFiles)) {
     await mkdir(dirname(join(stage, target)), { recursive: true });
     await writeFile(join(stage, target), (await readFile(join(repo, source), 'utf8')).replace(/\r\n/g, '\n'), { mode: 0o755 });
   }

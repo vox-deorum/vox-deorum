@@ -308,10 +308,14 @@ export class Supervisor {
     ] as const) {
       const urlFile = join(runDir, `${workspace}.url`);
       const service = await this.start(name, join(root, workspace), 'start:dist', [], { ...env, [urlKey]: urlFile }, false);
-      if (!await this.ready(service, urlFile)) {
+      const address = await this.ready(service, urlFile);
+      if (!address) {
         await this.shutdown();
         return 1;
       }
+      // A container may share host networking. Pass each OS-assigned port to its client.
+      if (workspace === 'bridge-service' && env.PORT === '0') env.BRIDGE_SERVICE_PORT = address.port;
+      if (workspace === 'mcp-server' && env.MCP_PORT === '0') env.MCP_ENDPOINT = new URL('/mcp', address).href;
     }
     const agents = await this.start('Vox Agents', join(root, 'vox-agents'), this.request.script, this.request.args,
       { ...env, VOX_SHUTDOWN_URL_FILE: join(runDir, 'vox-agents.url') }, true);
@@ -352,19 +356,20 @@ export class Supervisor {
   }
 
   /** Wait for a service to publish its shutdown URL, which it does once it listens. */
-  private async ready(service: Service, urlFile: string): Promise<boolean> {
+  private async ready(service: Service, urlFile: string): Promise<URL | undefined> {
     const deadline = Date.now() + timeouts.ready;
     let exited = false;
     void service.exited.then(() => { exited = true; });
     while (Date.now() < deadline) {
       if (exited || this.interrupts) break;
-      if ((await readFile(urlFile, 'utf8').catch(() => '')).trim()) return true;
+      const address = (await readFile(urlFile, 'utf8').catch(() => '')).trim();
+      if (address) return new URL(address);
       await delay(250);
     }
     if (!this.interrupts) {
       this.deps.logger.error(`${service.name} ${exited ? 'exited' : 'did not start'} during startup. Output: ${service.output}`);
     }
-    return false;
+    return undefined;
   }
 
   /** Pass Ctrl+A and Ctrl+P to Vox Agents and turn Ctrl+C into an ordered stop. */

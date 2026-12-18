@@ -76,6 +76,7 @@ async function prepareInputs(): Promise<void> {
     await put(join(repo, 'mcp-server', 'docs', 'strategies', name), await readFile(join(strategies, name)));
   }
   await put(join(repo, 'scripts', 'vox-deorum.sh'), '#!/usr/bin/env bash\r\necho launch\r\n');
+  for (const name of ['Dockerfile', '.dockerignore', 'batch.sh']) await put(join(repo, 'scripts', 'linux', name), 'fixture\r\n');
   await put(join(repo, 'scripts', 'linux', 'setup.sh'), '#!/usr/bin/env bash\r\necho setup\r\n');
   // Decoys: secrets, local overrides, progress and old session data.
   for (const file of ['vox-agents/.env', 'vox-agents/config.json', 'vox-agents/configs/experiment.json',
@@ -175,7 +176,7 @@ describe('exportLinuxPackage', () => {
     expect(await exportLinuxPackage(sources, output, readTracked)).toEqual([]);
     const shipped = await files(output);
     expect(shipped).toEqual(expect.arrayContaining([
-      'setup.sh', 'scripts/vox-deorum.sh', 'scripts/maintenance/archive-raw.mjs', 'package.json', 'package-lock.json',
+      'setup.sh', 'Dockerfile', '.dockerignore', 'batch.sh', 'scripts/vox-deorum.sh', 'scripts/maintenance/archive-raw.mjs', 'package.json', 'package-lock.json',
       'patches/a.patch', 'vox-agents/dist/portable/supervisor.js', 'vox-agents/configs/self-play.json', 'vox-agents/.env.default',
       'mcp-server/docs/strategies/event-categories.json', 'temp/vp64/release/bin/VP64Server.exe', 'temp/vp64/release/bin/helper.dll',
       'game/Assets/Maps/Map.lua', 'game/Locale/text.dat', 'game/Assets/DLC/VoxDeorum/VD.Civ5Pkg',
