@@ -25,7 +25,17 @@ export function updateDllPin(root, dryRun = false) {
   }
   const commit = query('git', ['-C', source, 'rev-parse', '--verify', 'HEAD^{commit}']);
   const tag = `vd-x64-${commit}`;
-  const release = JSON.parse(query('gh', ['api', `repos/${repo}/releases/tags/${tag}`]));
+  let release;
+  try {
+    release = JSON.parse(query('gh', ['api', `repos/${repo}/releases/tags/${tag}`]));
+  } catch (error) {
+    if (!error.message.includes('HTTP 404')) throw error;
+    throw new Error(
+      `GitHub could not find or access release ${repo}@${tag} (HTTP 404). ` +
+      'CI uploads an artifact only. Check repository access or publish the matching build ' +
+      'as described in docs/developers/distribution/releasing.md#the-pre-built-dll.'
+    );
+  }
   const asset = release.assets.find(item => item.name === 'CvGameCore_Expansion2.dll');
   if (release.draft || release.prerelease || release.tag_name !== tag ||
       release.target_commitish !== commit || !(asset?.size > 0) ||
