@@ -227,8 +227,8 @@ processManager.register('telemetry', async () => {
   await setTimeout(1000);
 });
 
-// Web UI
-await startWebServer({ publishNewspapers: true });
+// Standalone games have no in-game newspaper reader.
+await startWebServer({ publishNewspapers: !headless });
 
 // Setup readline interface for keyboard input
 rl = readline.createInterface({

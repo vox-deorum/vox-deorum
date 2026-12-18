@@ -66,7 +66,7 @@ Other flags: `--config`/`-c`, `--players`/`-p`, `--strategist`/`-s`, `--autoPlay
 
 ## Headless self-play
 
-Use `--headless` on Windows to run autoplay without rendering. Leave out `--wait`, human seats and visual production. The launcher starts Bridge and MCP as usual. Keep desktop Civ V closed during the run because MCP archives the newest autosave in the shared folder.
+Use `--headless` on Windows to run autoplay without rendering or live newspaper publishing. Leave out `--wait`, human seats and visual production. The launcher starts Bridge and MCP as usual. Keep desktop Civ V closed during the run because MCP archives the newest autosave in the shared folder.
 
 1. Build the [Release server](../../../civ5-dll/building.md) with `.\build_vd.cmd --release` from `civ5-dll`. The host expects `temp\vp64\release\bin\VP64Server.exe` and its DLLs under the repository root. Use ASCII paths for the build, temporary folder and saves because VP64 reads paths through the Windows code page.
 2. Check `%LOCALAPPDATA%\Vox Populi 64-bit patch\installer-folders.txt`. The host reads the installed game from `gamedir` and the Civ V user folder from `mygames`.
