@@ -1,6 +1,6 @@
 # Split desktop Lua routing in VP64
 
-**Draft, 2026-12-18.** Keep one connection service. Run gameplay scripts locally in the 64-bit server and client scripts in Civ V's 32-bit engine. First test the [deployed workaround](lua-architecture.md) during diplomacy. Keep the existing client path while moving gameplay. This plan covers desktop VP64, including suppressed rendering. Standalone and classic 32-bit behavior stay as they are.
+**Implemented split, live checks pending, 2026-12-18.** Desktop VP64 now uses [two Lua environments](lua-architecture.md) with one connection service. Client scripts, mixed startup requests, save data and UI callbacks keep the paired route. The UI dispatch decision in step 3 depends on live testing. Compare against the paired build at `b9167b57d` if needed. Standalone and classic 32-bit keep their existing routing.
 
 ```mermaid
 flowchart TD
@@ -15,6 +15,12 @@ flowchart TD
 ```
 
 The VM determines which globals and functions a script sees. The **pump** is the code that checks the incoming queue and starts the call. A function can belong to engine Lua and still run during a game-core update. Check both before changing dispatch.
+
+## Offline verification
+
+The Debug DLL passed the database smoke test. The server Lua crossing tests passed 44 checks under clang and AddressSanitizer. A temporary standalone harness installed the desktop factory through the DLL export, leaving the engine side simulated. It opened and closed the gameplay VM, registered a function and checked player and team 0, the map and the scratch deal. All 25 table counts were nonzero, including 214 Units, with locale en_US. The normal standalone server saved at turn 2 and resumed to turn 4 with zero Lua errors.
+
+The live checks below still need Civ V. In particular, nonzero counts alone do not establish matching checksums or working UI callbacks.
 
 ## 1. Trace the working build
 

@@ -1,10 +1,11 @@
 # Desktop and standalone Lua
 
-**Desktop trial, 2026-12-17.** Keep one ConnectionService. Run its scripts in Civ V's 32-bit engine Lua, with gameplay calls going to the 64-bit DLL. Standalone keeps its local bindings. The desktop checksum and UI flows still need a live run. Check for `lua: ConnectionService paired VM: enabled` in the new desktop run `server.log` before testing.
+**Desktop VP64, 2026-12-18.** One ConnectionService routes gameplay to local 64-bit Lua and client scripts to Civ V's 32-bit engine. Standalone and classic 32-bit keep one state. Use a matching server and DLL. In the new desktop server log, check for both `ConnectionService paired VM: enabled` and a nonzero `ConnectionService gameplay VM` address. The [routing plan](lua-routing.md) lists the remaining live checks.
 
 ## What changed for desktop
 
-- **Setup and handoff.** The [remote server](../../../civ5-dll/64bit/server/src/remote/srv_remote_lua.cpp) gives ConnectionService a private scratch VM. It indexes both the script coroutine and the callback stack, so the same pair follows a drain from UI to game core. Owner 14 is a private registry label, not an IPC channel. The proxy uses the calling channel. Scripts use the engine's native globals without copying the scratch library tables over them.
+- **Gameplay.** The desktop server installs the DLL's `DllSetConnectionGameplayLua` callbacks during boot. Setup opens a local VM with the DLL's game database, locale, a separate scratch deal and native gameplay bindings. It builds the indexed player and team tables locally because the engine's `gc_post` runs in a different VM. Local scripts hold the game-core lock. Client scripts yield it before entering engine Lua. Save data and UI events stay on the client. If the local VM fails to initialize, setup stops before opening the pipe.
+- **Client setup and handoff.** The [remote server](../../../civ5-dll/64bit/server/src/remote/srv_remote_lua.cpp) gives ConnectionService a private scratch VM. It indexes both the script coroutine and the callback stack, so the same pair follows a drain from UI to game core. Owner 14 is a private registry label, not an IPC channel. The proxy uses the calling channel. Scripts use the engine's native globals without copying the scratch library tables over them.
 - **Direct UI and Bridge callbacks.** The server borrows the live pair through [DllTryLockConnectionLua](../../../civ5-dll/CvGameCoreDLL_Expansion2/CvConnectionService.cpp) for `Game.RegisterFunction`, `Game.UnregisterFunction` and `Game.CallExternal`. The engine keeps the closure and its environment. The server keeps its reference with the paired thread ID. A conflicting drain causes registration to fail immediately so the UI can retry. Synchronous external calls return `nil, error`; unregister after shutdown is a no-op.
 - **Teardown.** Shutdown fences drains and clears retained handles before the server removes the pair and closes the private VM. Use a matching server and gamecore: the server selects this path only when the DLL exports the lock hook.
 
@@ -12,24 +13,20 @@ The [Lua crossing tests](../../../civ5-dll/64bit/server/tests/remote/luacrossing
 
 ## Where a new script runs
 
-Desktop includes Civ V with rendering suppressed. Standalone runs without the client. Both use the same 64-bit gameplay DLL. The [Bridge targets](../../developers/mcp-server/bridge.md#choosing-a-target) currently select the same cached Lua state in [CvConnectionService](../../../civ5-dll/CvGameCoreDLL_Expansion2/CvConnectionService.cpp).
+Desktop includes Civ V with rendering suppressed. Standalone runs without the client. Both use the same 64-bit gameplay DLL. The [Bridge targets](../../developers/mcp-server/bridge.md#choosing-a-target) select the state for a script. A named call follows the registration, even when another pump handles the request.
 
 ```mermaid
 flowchart TD
-    CS[ConnectionService loads a script] -->|Desktop| Lookup{Caller recognizes scratch state?}
-    CS -->|Standalone| Local[64-bit standalone Lua]
-    Lookup -->|Yes| Engine[32-bit engine Lua]
-    Lookup -->|No| Scratch[64-bit scratch Lua]
-    Engine -->|Native lookup| API[Engine APIs]
-    Scratch -->|Fetch missing globals over IPC| API
-    Local -->|Local lookup| Bindings[Standalone bindings]
+    CS[ConnectionService] -->|Desktop gameplay or omitted| Local[64-bit gameplay Lua]
+    CS -->|Desktop client| Pair[Paired thread]
+    Pair --> Engine[32-bit engine Lua]
+    CS -->|Standalone either target| Standalone[64-bit host Lua]
+    Local --> DB[Server database]
+    Standalone --> DB
+    Engine --> UI[UI events and save data]
 ```
 
-Follow one expression, `GameInfo.Units()`, through the three paths:
-
-- **Desktop, recognized.** [HookLoadString](../../../civ5-dll/64bit/server/src/remote/srv_remote_lua.cpp) prepares a stub. When the DLL calls it, [ServeRunChunk](../../../civ5-dll/64bit/proxy/src/proxy_lua.cpp) runs the whole script on the paired engine Lua thread. The engine resolves `Units` and runs the iterator there. A gameplay call such as `player:GetGold()` goes back to the 64-bit DLL. The script's results or error return to the scratch state.
-- **Desktop, unrecognized.** The script runs on the cached scratch state. If `GameInfo` is missing locally, `GlobalIndex` asks the engine for that global. Scratch Lua then looks up `Units` on the decoded value. A remote function reference can call back into the engine, but an ordinary table copy loses its metatable. We have yet to verify how this session transferred `GameInfo`.
-- **Standalone.** [Server Lua](../../../civ5-dll/64bit/server/src/srv_lua.cpp) provides its own database-backed `GameInfo` and iterator, plus `DB.Query`, locale and save access. No desktop UI exists. A passing standalone checksum verifies these bindings only.
+For example, `GameInfo.Units()` on the default target reads from the server's game database using the [standalone iterator](../../../civ5-dll/64bit/server/src/srv_lua.cpp). On the client target, [HookLoadString](../../../civ5-dll/64bit/server/src/remote/srv_remote_lua.cpp) forwards the chunk to [ServeRunChunk](../../../civ5-dll/64bit/proxy/src/proxy_lua.cpp). The engine resolves `Units` and runs the iterator there. A gameplay call such as `player:GetGold()` from that script goes back to the 64-bit DLL.
 
 ## Why setup and later calls differed before the fix
 
