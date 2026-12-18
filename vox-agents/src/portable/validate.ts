@@ -3,8 +3,7 @@
  *
  * Checks that an exported Linux folder holds everything a headless game needs.
  * The exporter runs it on the staged folder before publishing, and setup.sh runs it
- * again on Linux, with `--runtime` to also load the native modules setup installed. Setup
- * runs it with `--wine32` alone before the C++ runtime installer, which needs 32-bit Wine.
+ * again on Linux, with `--runtime` to also load the native modules setup installed.
  */
 
 import { access, readdir, readFile } from 'node:fs/promises';
@@ -12,7 +11,6 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { cacheFiles, packageRoot, portableLayout, serverFiles, strategyFiles } from './layout.js';
 import { checkGameDatabases, saveMods } from '../game/standalone-config.js';
-import { checkWine32, wineEnvironment } from './wine.js';
 
 /** One missing or broken input, with the command or step that repairs it. */
 export interface PackageProblem {
@@ -129,14 +127,13 @@ export async function validateRuntime(): Promise<PackageProblem[]> {
 async function main(): Promise<void> {
   const { createConsoleLogger } = await import('./console-logger.js');
   const logger = createConsoleLogger();
-  const wine32 = process.argv.includes('--wine32');
-  const problems = wine32 ? [await checkWine32(wineEnvironment())].filter(entry => entry !== undefined) : [
+  const problems = [
     ...await validatePackage(),
     ...process.argv.includes('--runtime') ? await validateRuntime() : [],
   ];
   for (const { problem, fix } of problems) logger.error(`${problem}\n        Fix: ${fix}`);
   if (problems.length) process.exit(1);
-  logger.info(wine32 ? 'Wine runs 32-bit programs.' : `The folder at ${packageRoot} is complete.`);
+  logger.info(`The folder at ${packageRoot} is complete.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

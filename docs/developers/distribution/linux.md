@@ -80,17 +80,17 @@ Expected: `ls` shows `setup.sh`, `scripts`, `game`, `Documents`, `temp` and the 
 
 ## 3. Install system packages and run setup
 
-Install Node.js 22.23.3 or newer and Wine with its 32-bit loader. Ubuntu's own `nodejs` package is too old, so use NodeSource. Microsoft's x64 C++ runtime installer is itself a 32-bit program, so Wine needs the `i386` architecture and `wine32:i386` as well as `wine64`. The prefix setup creates is still 64-bit. On a fresh Ubuntu 24.04 or WSL install:
+Install Node.js 22.23.3 or newer and 64-bit Wine. VP64 uses Wine's built-in C++ runtime. Ubuntu's own `nodejs` package is too old, so use NodeSource. On a fresh Ubuntu 24.04 or WSL install:
 
 ```bash
 sudo apt update
 sudo apt install -y curl ca-certificates
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo dpkg --add-architecture i386
 sudo apt update
-sudo apt install -y nodejs wine wine64 wine32:i386
+sudo apt install -y nodejs
+sudo apt install -y --no-install-recommends wine wine64
 node -v
-wine --version
+WINEDEBUG=-all wine --version
 ```
 
 Expected: `node -v` prints `v22.23.3` or later, and `wine --version` prints a version such as `wine-9.0`.
@@ -101,15 +101,14 @@ Then run setup once, online, from the folder:
 bash setup.sh
 ```
 
-Setup prints five steps:
+Setup prints four steps:
 
 | Step | What it does |
 | --- | --- |
-| `1/5` | Checks x86-64, Node, npm, `wine`, `wineserver`, `winepath` and `curl`. |
-| `2/5` | Runs `npm ci --omit=dev`. Native modules download Linux builds. The Windows-only `windows-mutex-prebuilt` is optional, so its failed install is skipped. |
-| `3/5` | Creates the folder's own 64-bit Wine prefix in `.wine`, without a display, and checks that Wine can run a 32-bit program. |
-| `4/5` | Downloads Microsoft's x64 Visual C++ runtime and installs it silently. It stops if the installer fails, then checks the runtime is 14.44 or newer. |
-| `5/5` | Checks path conversion, every file the game needs, the cache databases and active mods, and loads SQLite and DuckDB. |
+| `1/4` | Checks x86-64, Node, npm, `wine`, `wineserver`, and `winepath`. |
+| `2/4` | Runs `npm ci --omit=dev`. Native modules download Linux builds. The Windows-only `windows-mutex-prebuilt` is optional, so its failed install is skipped. |
+| `3/4` | Creates the folder's own 64-bit Wine prefix in `.wine` without a display. |
+| `4/4` | Checks path conversion, every file the game needs, the cache databases and active mods, and loads SQLite and DuckDB. |
 
 Expected last lines: `[setup] Setup finished.` followed by the command for step 4. Rerunning setup is safe. Later launches install and compile nothing.
 
@@ -240,10 +239,7 @@ This keeps your configs and seating progress (`vox-agents/configs/*.seating.json
 | Symptom | Fix |
 | --- | --- |
 | `wine not found` or `winepath not found` during setup | Run the install commands in step 3. With WineHQ packages instead, add `/opt/wine-stable/bin` to `PATH`. |
-| `Wine cannot run 32-bit programs` or `has no 32-bit side` | Run `sudo dpkg --add-architecture i386 && sudo apt update && sudo apt install -y wine32:i386`, then `rm -rf .wine` and `bash setup.sh`. |
-| `The C++ runtime installer failed with exit code n` | Fix 32-bit Wine as in the row above, check the connection, then `rm -rf .wine` and `bash setup.sh`. |
 | `npm ci` fails while building `better-sqlite3` | Its Linux download failed and it tried to compile. Run `sudo apt install -y build-essential python3`, then `bash setup.sh` again. |
-| `The C++ runtime is missing or older than 14.44` | Check the connection, delete `.wine`, and rerun setup. |
 | `Setup has not finished` when launching | Run `bash setup.sh` in the folder. |
 | `Another launcher is using this folder` | Stop that launcher with Ctrl+C in its terminal. Only one launcher can use a folder at a time. |
 | `Stopping processes left by a launcher that did not shut down` | An earlier launcher was killed while its services ran. The new launcher stops them before it touches the game; nothing to do. |
@@ -260,12 +256,11 @@ This keeps your configs and seating progress (`vox-agents/configs/*.seating.json
 The Windows tests cover the launcher, host and exporter with fakes. These points depend on Wine and Linux and are confirmed by the steps above:
 
 - `npm ci --omit=dev` installs Linux builds of `better-sqlite3` and DuckDB from the Windows-generated lockfile, skips `windows-mutex-prebuilt`, and applies the `patch-package` patch (step 3).
-- Wine 9 initializes a 64-bit prefix and runs Microsoft's runtime installer silently without a display (step 3).
+- Wine 9 initializes a 64-bit prefix using its built-in C++ runtime without a display (step 3).
 - `wineserver -k` and `wineserver -w` stop and confirm an empty prefix, including after the Wine wrapper exits before the game (steps 4 and 5).
 - VP64 reads `Z:\...` paths from `winepath`, including the apostrophe and spaces in the Civ V folder name, and reads the shared `game` folder without writing to it (step 4).
 - The server needs no display and listens on the launcher's loopback TCP port, where Bridge connects (step 4).
 - Case-sensitive file names in the exported game files match what the server and map scripts request (step 4).
 - MCP reaches Bridge's event socket at `/tmp/app.vox-deorum-events` (step 4).
 - The launcher lock is an abstract Unix socket that Linux frees when the launcher dies. The `VOX_DEORUM_PACKAGE` marker in `/proc/<pid>/environ` identifies services an earlier launcher left running (steps 4 and 5).
-- `wine C:\windows\syswow64\cmd.exe` succeeds once `wine32:i386` is installed and fails without it, and the runtime installer's exit code reaches setup through `wine` (step 3).
 - The Release `bin` folder needs only its `.exe` and `.dll` files at run time (step 4).

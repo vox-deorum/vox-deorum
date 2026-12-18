@@ -7,7 +7,6 @@
 
 import { execFile } from 'node:child_process';
 import { portableLayout } from './layout.js';
-import type { PackageProblem } from './validate.js';
 
 /** Host variables Wine needs. Display variables and model credentials stay out. */
 const wineHostKeys = ['HOME', 'PATH', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TMPDIR', 'XDG_RUNTIME_DIR'];
@@ -54,23 +53,4 @@ export async function stopWinePrefix(env: NodeJS.ProcessEnv, timeout = wineComma
   // -k exits nonzero when no server is running, which already counts as stopped.
   await run('wineserver', ['-k'], env, timeout).catch(() => undefined);
   await run('wineserver', ['-w'], env, timeout);
-}
-
-/** Ubuntu and WSL packages that give Wine its 32-bit loader. */
-export const wine32Fix = 'sudo dpkg --add-architecture i386 && sudo apt update && sudo apt install -y wine32:i386';
-
-/**
- * Check that Wine in the package prefix can run a 32-bit program. Microsoft's x64 C++
- * runtime installer is itself 32-bit, so without the loader setup cannot install it.
- */
-export async function checkWine32(env: NodeJS.ProcessEnv, runCommand = run): Promise<PackageProblem | undefined> {
-  try {
-    await runCommand('wine', ['C:\\windows\\syswow64\\cmd.exe', '/c', 'exit'], env);
-    return undefined;
-  } catch (error) {
-    return {
-      problem: `Wine cannot run 32-bit programs, and the Microsoft C++ runtime installer is one: ${error instanceof Error ? error.message : String(error)}`,
-      fix: `${wine32Fix}, then run bash setup.sh again.`,
-    };
-  }
 }
