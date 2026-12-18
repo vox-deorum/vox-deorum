@@ -7,7 +7,8 @@ import createSetProductionModeTool from '../../../src/tools/actions/set-producti
 import { connectToolClient } from '../tool-client.js';
 
 vi.mock('../../../src/server.js', () => ({
-  bridgeManager: { pausePlayer: vi.fn(), resumePlayer: vi.fn(), setProductionMode: vi.fn() }
+  bridgeManager: { pausePlayer: vi.fn(), resumePlayer: vi.fn(), setProductionMode: vi.fn() },
+  knowledgeManager: { runAdmitted: (run: () => unknown) => run() }
 }));
 
 afterEach(() => { vi.resetAllMocks(); });

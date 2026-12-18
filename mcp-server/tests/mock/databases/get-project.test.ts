@@ -12,7 +12,11 @@ import { connectToolClient, type ToolClient } from '../tool-client.js';
 // Keep the rules and localization code real without starting the Bridge Service client.
 vi.mock('../../../src/server.js', async () => {
   const { DatabaseManager } = await import('../../../src/database/manager.js');
-  return { gameDatabase: new DatabaseManager(), bridgeManager: { callLuaFunction: vi.fn() } };
+  return {
+    gameDatabase: new DatabaseManager(),
+    bridgeManager: { callLuaFunction: vi.fn() },
+    knowledgeManager: { runAdmitted: (run: () => unknown) => run() }
+  };
 });
 
 const schema = `

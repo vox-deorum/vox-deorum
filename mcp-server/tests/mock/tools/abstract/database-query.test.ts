@@ -12,6 +12,7 @@ import { connectToolClient, type ToolClient } from '../../tool-client.js';
 vi.mock('../../../../src/server.js', () => ({
   gameDatabase: { getDatabase: vi.fn(), getGeneration: vi.fn(), localizeObjects: vi.fn() },
   bridgeManager: { callLuaFunction: vi.fn(), executeLuaScript: vi.fn() },
+  knowledgeManager: { runAdmitted: (run: () => unknown) => run() },
 }));
 
 const summarySchema = z.object({ Type: z.string(), Name: z.string() });
