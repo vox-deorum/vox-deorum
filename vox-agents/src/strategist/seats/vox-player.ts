@@ -610,11 +610,15 @@ export class VoxPlayer {
   }
 
   /**
-   * Accept a none-strategist turn without pausing the game, refreshing or deciding. Applies a
-   * pending reload and sends the "VPAI" model label once per game identity, which a strategist
-   * run would otherwise send.
+   * Accept a none-strategist turn without pausing the game, refreshing or deciding. Logs the turn
+   * boundary, applies a pending reload and sends the "VPAI" model label once per game identity,
+   * which a strategist run would otherwise send.
    */
   private async passTurn(turn: number, reloadTurn: number | undefined): Promise<void> {
+    this.logger.info(`Passing ${this.playerConfig.strategist} on Turn ${turn}`, {
+      GameID: this.parameters.gameID,
+      PlayerID: this.playerID
+    });
     if (reloadTurn !== undefined) {
       try {
         this.beginTimeline(reloadTurn);

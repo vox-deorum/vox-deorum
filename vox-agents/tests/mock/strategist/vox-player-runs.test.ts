@@ -139,6 +139,10 @@ describe('VoxPlayer none-strategist seat', () => {
       return {} as never;
     });
     const execute = vi.spyOn(player.context, 'execute').mockResolvedValue(undefined);
+    const logInfo = vi.spyOn(
+      (player as unknown as { logger: { info: (...args: unknown[]) => void } }).logger,
+      'info',
+    );
     // Queue the next turn each time the loop goes idle, then stop after turn 3.
     let turn = 1;
     sleepHook.onSleep = (ms) => {
@@ -160,6 +164,14 @@ describe('VoxPlayer none-strategist seat', () => {
       { Key: 'strategist-1', Value: 'none-strategist' },
       { Key: 'model-1', Value: 'VPAI' },
     ]);
+    // Each accepted turn prints its boundary with the game and player IDs.
+    for (const expectedTurn of [1, 2, 3]) {
+      expect(logInfo).toHaveBeenCalledWith(
+        expect.stringContaining(`Turn ${expectedTurn}`),
+        { GameID: 'game-none', PlayerID: 1 },
+      );
+    }
+    expect(logInfo.mock.calls.filter(([message]) => typeof message === 'string' && message.includes('Turn '))).toHaveLength(3);
   });
 });
 
